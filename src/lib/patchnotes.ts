@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.0',
+    date: '2026-12-07',
+    title: 'Paths of the valley',
+    changes: [
+      'Paths: at level 5 choose one of three subclasses for your class (9 in total).',
+      'Perk trees: earn 1 perk point per level from level 5 and spend it on 7 perks in 4 tiers, capstone at level 20.',
+      'New perk effects: lifesteal, double strikes, reflected damage, curses, companions, faster hunts and more.',
+      'Auto-battle: after 50 kills, hunt a zone on repeat. You rest automatically when wounded.',
+      'The guide explains paths, perks and auto-battle.',
+    ],
+  },
+  {
     version: '0.1.1',
     date: '2026-12-07',
     title: 'A guide for new heroes',

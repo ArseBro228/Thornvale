@@ -73,6 +73,34 @@
     </section>
 
     <section>
+      <h2>Paths and perks</h2>
+      <ul>
+        <li>At <strong>level 5</strong>, open the Perks tab and choose one of three <strong>paths</strong> (subclasses) for your class.</li>
+        <li>From level 5 on, every level gives <strong>1 perk point</strong>, so you have 16 by level 20.</li>
+        <li>Each path has 7 perks in 4 tiers. Tier 2 needs level 10 and 3 points spent, tier 3 needs level 15 and 6 points, and the capstone needs level 20 and 10 points.</li>
+        <li>The tree has 17 ranks but you only get 16 points, so you can't take everything.</li>
+        <li>Resetting your path and perks costs 25 gold per level.</li>
+      </ul>
+      <table>
+        <tbody>
+          <tr><th>Warden</th><td><strong>Bulwark</strong> (armor, HP, weakens foes) · <strong>Thornguard</strong> (reflects damage back) · <strong>Warbringer</strong> (big hits, cleaves, boss damage)</td></tr>
+          <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge first hits and crits) · <strong>Hexweaver</strong> (curses, life drain, gold) · <strong>Rootcaller</strong> (living vines, loot, faster hunts)</td></tr>
+          <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (crit chance and crit damage) · <strong>Shadowstalker</strong> (dodge, double strikes, gold) · <strong>Beastmaster</strong> (wolf companion, faster hunts, XP)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Auto-battle</h2>
+      <ul>
+        <li>Unlocks after <strong>50 monster kills</strong>. Your progress shows at the top of the Adventure tab.</li>
+        <li>Pick a zone and press Start. A new hunt begins as soon as the last one ends.</li>
+        <li>If your HP drops below 35%, you rest until it's back, then keep going.</li>
+        <li>It only runs while the game is open. "Give up" or Stop turns it off.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Gear</h2>
       <ul>
         <li>You have three slots: <strong>weapon</strong> (attack), <strong>armor</strong> (armor and HP) and <strong>trinket</strong> (stats).</li>

@@ -6,6 +6,8 @@ import type {
   ClassId,
   Monster,
   MyState,
+  Perk,
+  Subclass,
   StatId,
   WorldBoss,
   Zone,
@@ -18,6 +20,8 @@ export const game = $state({
   me: null as MyState | null,
   zones: [] as Zone[],
   monsters: [] as Monster[],
+  subclasses: [] as Subclass[],
+  perks: [] as Perk[],
   chat: [] as ChatMessage[],
   boss: null as WorldBoss | null,
   board: [] as BossDamage[],
@@ -112,12 +116,16 @@ export async function signOut() {
 // ---------------------------------------------------------------------------
 
 async function loadContent() {
-  const [z, m] = await Promise.all([
+  const [z, m, s, p] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
     supabase.from('monsters').select('id, zone_id, name, level').order('level'),
+    supabase.from('subclasses').select('*').order('sort'),
+    supabase.from('perks').select('*').order('tier').order('sort'),
   ]);
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
+  game.subclasses = (s.data ?? []) as Subclass[];
+  game.perks = (p.data ?? []) as Perk[];
 }
 
 export async function refresh() {
@@ -278,3 +286,11 @@ export async function sendChat(body: string) {
   }
   return true;
 }
+
+export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclass: id });
+export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
+export async function resetPerks() {
+  const cost = await act<number>('reset_perks');
+  if (cost) toast(`Perks reset for ${cost} gold.`);
+}
+export const setAutoBattle = (zone: string | null) => act('set_auto_battle', { p_zone: zone });
