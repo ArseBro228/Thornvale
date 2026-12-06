@@ -1,3 +1,58 @@
 # Thornvale
 
-A free online multiplayer text fantasy RPG for the browser and phones.
+A free online multiplayer text fantasy RPG that runs in the browser on PC and phones (installable as a PWA).
+
+**Stage 1 (this version):** heroes with three classes and stat builds, timed hunts in four zones, gear drops,
+world chat with an online list, and the Briar King, a world boss that every player fights together.
+
+## How it is built
+
+| Part | Tech |
+| --- | --- |
+| Client | Svelte 5 + TypeScript, built with Vite, plain CSS |
+| Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, presence) |
+| Hosting | Cloudflare Pages, auto-deploys from GitHub |
+
+The browser never writes game tables directly. Every action (hunt, equip, attack the boss…) is a Postgres
+function in `supabase/migrations/` that checks the rules on the server, so editing requests cannot cheat.
+
+```
+src/
+  App.svelte              layout and tabs
+  lib/game.svelte.ts      client state, realtime, and every action
+  lib/patchnotes.ts       the in-game "What's new" entries
+  components/             screens (Adventure, Hero, Boss, Chat, …)
+supabase/migrations/
+  0001_stage1.sql         tables, security rules, game logic
+  0002_content.sql        zones, monsters, items, loot, boss (tune numbers here)
+```
+
+## First-time Supabase setup
+
+1. In the Supabase dashboard open **SQL Editor**, paste all of `supabase/migrations/0001_stage1.sql`, run it,
+   then do the same with `0002_content.sql`.
+2. **Authentication → Sign In / Providers**: turn on **Allow anonymous sign-ins** (for "Play as guest").
+   Email is on by default.
+3. **Authentication → URL Configuration**: set **Site URL** to your live address (for example
+   `https://thornvale.pages.dev`) and add `http://localhost:5173` under Redirect URLs.
+4. **Project Settings → API Keys**: copy the **Project URL** and the **Publishable key** (`sb_publishable_…`;
+   older projects call it the **anon public** key). These two are safe in the browser. Never use the
+   **Secret** / `service_role` key in this app.
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local   # then paste your Project URL and anon key
+npm run dev                  # http://localhost:5173
+```
+
+Optional fully-local backend (needs Docker): `npx supabase start`, then use the URL and anon key it prints.
+
+## Releasing an update
+
+1. Work on a branch, open a pull request. Cloudflare builds a preview link for it.
+2. Bump `version` in `package.json`, add an entry to `src/lib/patchnotes.ts` and `CHANGELOG.md`.
+3. If the database changed, add a new numbered file in `supabase/migrations/` and run it in the SQL Editor
+   before merging.
+4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.

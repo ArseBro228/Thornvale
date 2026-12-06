@@ -1,0 +1,136 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { configured } from './lib/supabase';
+  import { game, initAuth } from './lib/game.svelte';
+  import { PATCH_NOTES } from './lib/patchnotes';
+  import SetupNeeded from './components/SetupNeeded.svelte';
+  import Login from './components/Login.svelte';
+  import CreateHero from './components/CreateHero.svelte';
+  import HeroBar from './components/HeroBar.svelte';
+  import Adventure from './components/Adventure.svelte';
+  import Hero from './components/Hero.svelte';
+  import Boss from './components/Boss.svelte';
+  import Chat from './components/Chat.svelte';
+  import WhatsNew from './components/WhatsNew.svelte';
+
+  type Tab = 'adventure' | 'hero' | 'boss' | 'chat';
+  let tab = $state<Tab>('adventure');
+  let notesOpen = $state(false);
+  let allNotes = $state(false);
+
+  onMount(() => {
+    if (!configured) return;
+    void initAuth();
+    if (localStorage.getItem('tv-seen-version') !== PATCH_NOTES[0].version) notesOpen = true;
+  });
+
+  const tabs: { id: Tab; label: string; mobileOnly?: boolean }[] = [
+    { id: 'adventure', label: 'Adventure' },
+    { id: 'hero', label: 'Hero' },
+    { id: 'boss', label: 'World boss' },
+    { id: 'chat', label: 'Chat', mobileOnly: true },
+  ];
+</script>
+
+{#if !configured}
+  <SetupNeeded />
+{:else if !game.ready}
+  <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…</p>
+{:else if !game.session}
+  <Login />
+{:else if !game.me}
+  <CreateHero />
+{:else}
+  <div class="layout">
+    <header>
+      <HeroBar />
+    </header>
+    <nav>
+      {#each tabs as t (t.id)}
+        <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} onclick={() => (tab = t.id)}>
+          {t.label}
+          {#if t.id === 'hero' && game.me.character.stat_points > 0}<span class="dot"></span>{/if}
+        </button>
+      {/each}
+      <button
+        class="news"
+        onclick={() => {
+          allNotes = true;
+          notesOpen = true;
+        }}>v{__APP_VERSION__}</button
+      >
+    </nav>
+    <main class:hide-on-mobile={tab === 'chat'}>
+      {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
+      {#if tab === 'hero'}<Hero />{/if}
+      {#if tab === 'boss'}<Boss />{/if}
+    </main>
+    <aside class:show-on-mobile={tab === 'chat'}>
+      <Chat />
+    </aside>
+  </div>
+{/if}
+
+{#if notesOpen}
+  <WhatsNew all={allNotes} onclose={() => (notesOpen = false)} />
+{/if}
+
+{#if game.toast}
+  <div class="toast {game.toast.kind}" role="status">{game.toast.text}</div>
+{/if}
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'header header' 'nav aside' 'main aside';
+    height: 100dvh;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header { grid-area: header; }
+  nav { grid-area: nav; display: flex; gap: 0.4rem; padding: 0.6rem 1rem; }
+  main { grid-area: main; overflow-y: auto; padding: 0 1rem 1rem; }
+  aside { grid-area: aside; padding: 0.6rem 1rem 1rem 0; min-height: 0; }
+  nav button { position: relative; }
+  nav button.active { border-color: var(--accent); color: var(--accent); }
+  .news { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
+  .mobile-only { display: none; }
+  .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+
+  @media (max-width: 860px) {
+    .layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas: 'header' 'main' 'nav';
+    }
+    nav {
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+      padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
+      gap: 0.25rem;
+    }
+    nav button { flex: 1; padding: 0.4rem 0.2rem; font-size: 0.85rem; }
+    .news { display: none; }
+    .mobile-only { display: inline-block; }
+    main { padding-top: 0.75rem; }
+    main.hide-on-mobile { display: none; }
+    aside { display: none; grid-area: main; padding: 0.75rem; }
+    aside.show-on-mobile { display: block; }
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 5rem;
+    transform: translateX(-50%);
+    background: var(--panel-2);
+    border: 1px solid var(--accent);
+    padding: 0.6rem 1rem;
+    border-radius: 10px;
+    z-index: 30;
+    max-width: 90vw;
+  }
+  .toast.error { border-color: var(--bad); color: #f3c2b8; }
+</style>

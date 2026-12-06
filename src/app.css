@@ -1,0 +1,67 @@
+:root {
+  --bg: #14120f;
+  --panel: #1d1a16;
+  --panel-2: #26221c;
+  --line: #3a342b;
+  --text: #e9e2d4;
+  --muted: #a39a89;
+  --accent: #c9a14a;
+  --good: #7fb069;
+  --bad: #d0644f;
+  --common: #d8d2c4;
+  --uncommon: #6fbf73;
+  --rare: #5b9bd5;
+  --epic: #b07cd8;
+  color-scheme: dark;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { overscroll-behavior: none; }
+#app { min-height: 100%; }
+h1, h2, h3 { font-weight: 600; letter-spacing: 0.02em; margin: 0 0 0.5rem; }
+h1 { font-size: 1.6rem; color: var(--accent); }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+p { margin: 0 0 0.6rem; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  min-height: 40px;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 600; }
+button.link { background: none; border: none; color: var(--accent); padding: 0; min-height: 0; }
+input, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  min-height: 40px;
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
+.stack > * + * { margin-top: 0.75rem; }
+.row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.bar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.bar > div { height: 100%; transition: width 0.4s ease; }
+.common { color: var(--common); }
+.uncommon { color: var(--uncommon); }
+.rare { color: var(--rare); }
+.epic { color: var(--epic); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
