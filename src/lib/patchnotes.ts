@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.1.1',
+    date: '2026-12-07',
+    title: 'A guide for new heroes',
+    changes: [
+      'New "? Guide" button at the top of the screen: how hunting, stats, builds, gear and the world boss work.',
+      'Fixed the game not loading data on the live site.',
+    ],
+  },
+  {
     version: '0.1.0',
     date: '2026-12-07',
     title: 'The thorns awaken',

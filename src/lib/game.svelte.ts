@@ -28,6 +28,7 @@ export const game = $state({
   fetchedAt: 0,
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
   busy: false,
+  guideOpen: false,
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;

@@ -12,6 +12,7 @@
   import Boss from './components/Boss.svelte';
   import Chat from './components/Chat.svelte';
   import WhatsNew from './components/WhatsNew.svelte';
+  import Guide from './components/Guide.svelte';
 
   type Tab = 'adventure' | 'hero' | 'boss' | 'chat';
   let tab = $state<Tab>('adventure');
@@ -73,6 +74,10 @@
 
 {#if notesOpen}
   <WhatsNew all={allNotes} onclose={() => (notesOpen = false)} />
+{/if}
+
+{#if game.guideOpen}
+  <Guide onclose={() => (game.guideOpen = false)} />
 {/if}
 
 {#if game.toast}

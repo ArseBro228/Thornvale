@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.1.1 — A guide for new heroes (2026-12-07)
+
+- New "? Guide" button at the top of the screen: how hunting, stats, builds, gear and the world boss work.
+- Fixed the game not loading data on the live site.
+
 ## v0.1.0 — The thorns awaken (2026-12-07)
 
 - Create a hero: Warden, Arcanist or Ranger.
