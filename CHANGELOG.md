@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.2.0 — Paths of the valley (2026-12-07)
+## v0.1.2 — Paths of the valley (2026-12-07)
 
 - Paths: at level 5 choose one of three subclasses for your class (9 in total).
 - Perk trees: earn 1 perk point per level from level 5 and spend it on 7 perks in 4 tiers, capstone at level 20.

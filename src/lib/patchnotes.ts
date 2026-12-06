@@ -10,7 +10,7 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: '0.2.0',
+    version: '0.1.2',
     date: '2026-12-07',
     title: 'Paths of the valley',
     changes: [

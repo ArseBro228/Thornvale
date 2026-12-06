@@ -1,4 +1,4 @@
--- v0.2.0: subclasses + perk tree, and auto-battle.
+-- v0.1.2: subclasses + perk tree, and auto-battle.
 --
 -- Subclasses: at level 5 every hero picks one of three subclasses for their
 -- class. From level 5 on, each level gives 1 perk point (16 at level 20).
