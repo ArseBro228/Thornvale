@@ -15,7 +15,10 @@
   <div class="spread">
     <strong>{me.character.name}</strong>
     <span class="muted small">Lv {me.character.level} {CLASSES[me.character.class].name}</span>
-    <span class="gold">{me.character.gold} gold</span>
+    <span class="right">
+      <span class="gold">{me.character.gold} gold</span>
+      <button class="guide" onclick={() => (game.guideOpen = true)}>? Guide</button>
+    </span>
   </div>
   <div class="meters">
     <div class="meter">
@@ -34,4 +37,6 @@
   .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.35rem; }
   .meter { display: flex; flex-direction: column; gap: 0.15rem; }
   .gold { color: var(--accent); }
+  .right { display: flex; align-items: center; gap: 0.6rem; }
+  .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }
 </style>

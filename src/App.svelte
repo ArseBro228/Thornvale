@@ -12,8 +12,10 @@
   import Boss from './components/Boss.svelte';
   import Chat from './components/Chat.svelte';
   import WhatsNew from './components/WhatsNew.svelte';
+  import Guide from './components/Guide.svelte';
+  import Perks from './components/Perks.svelte';
 
-  type Tab = 'adventure' | 'hero' | 'boss' | 'chat';
+  type Tab = 'adventure' | 'hero' | 'perks' | 'boss' | 'chat';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
   let allNotes = $state(false);
@@ -27,7 +29,8 @@
   const tabs: { id: Tab; label: string; mobileOnly?: boolean }[] = [
     { id: 'adventure', label: 'Adventure' },
     { id: 'hero', label: 'Hero' },
-    { id: 'boss', label: 'World boss' },
+    { id: 'perks', label: 'Perks' },
+    { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
   ];
 </script>
@@ -49,7 +52,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if t.id === 'hero' && game.me.character.stat_points > 0}<span class="dot"></span>{/if}
+          {#if (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && game.me.character.level >= 5 && (!game.me.character.subclass || game.me.perk_points > 0))}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -63,6 +66,7 @@
     <main class:hide-on-mobile={tab === 'chat'}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
       {#if tab === 'hero'}<Hero />{/if}
+      {#if tab === 'perks'}<Perks />{/if}
       {#if tab === 'boss'}<Boss />{/if}
     </main>
     <aside class:show-on-mobile={tab === 'chat'}>
@@ -73,6 +77,10 @@
 
 {#if notesOpen}
   <WhatsNew all={allNotes} onclose={() => (notesOpen = false)} />
+{/if}
+
+{#if game.guideOpen}
+  <Guide onclose={() => (game.guideOpen = false)} />
 {/if}
 
 {#if game.toast}

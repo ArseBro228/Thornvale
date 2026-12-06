@@ -29,7 +29,10 @@
       {/each}
     </div>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
-    <button class="link small" type="button" onclick={signOut}>Sign out</button>
+    <div class="spread">
+      <button class="link small" type="button" onclick={() => (game.guideOpen = true)}>How to play</button>
+      <button class="link small" type="button" onclick={signOut}>Sign out</button>
+    </div>
   </form>
 </div>
 
