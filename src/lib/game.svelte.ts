@@ -1,0 +1,279 @@
+import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import type {
+  BossDamage,
+  ChatMessage,
+  ClassId,
+  Monster,
+  MyState,
+  StatId,
+  WorldBoss,
+  Zone,
+} from './types';
+
+// One shared reactive store for the whole client.
+export const game = $state({
+  ready: false,
+  session: null as Session | null,
+  me: null as MyState | null,
+  zones: [] as Zone[],
+  monsters: [] as Monster[],
+  chat: [] as ChatMessage[],
+  boss: null as WorldBoss | null,
+  board: [] as BossDamage[],
+  online: [] as string[],
+  // difference between server clock and ours, so timers line up
+  clockSkewMs: 0,
+  // when `me` was fetched (local ms), for HP regen display
+  fetchedAt: 0,
+  toast: null as { text: string; kind: 'error' | 'ok' } | null,
+  busy: false,
+});
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
+  game.toast = { text, kind };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (game.toast = null), 3500);
+}
+
+function errText(e: unknown): string {
+  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
+  return String(e);
+}
+
+export function serverNow(): number {
+  return Date.now() + game.clockSkewMs;
+}
+
+/** HP including regeneration since we last fetched (full regen in 120s, like the server). */
+export function liveHp(now = Date.now()): number {
+  if (!game.me) return 0;
+  const max = game.me.stats.max_hp;
+  const regen = Math.floor(((now - game.fetchedAt) / 1000) * (max / 120));
+  return Math.min(max, game.me.hp + regen);
+}
+
+// ---------------------------------------------------------------------------
+// Auth
+// ---------------------------------------------------------------------------
+
+export async function initAuth() {
+  const { data } = await supabase.auth.getSession();
+  game.session = data.session;
+  supabase.auth.onAuthStateChange((_event, session) => {
+    const changedUser = session?.user.id !== game.session?.user.id;
+    game.session = session;
+    if (changedUser) void afterLogin();
+  });
+  await afterLogin();
+  game.ready = true;
+}
+
+async function afterLogin() {
+  if (!game.session) {
+    game.me = null;
+    stopRealtime();
+    return;
+  }
+  await Promise.all([loadContent(), refresh()]);
+  await Promise.all([loadChat(), loadBoss()]);
+  startRealtime();
+}
+
+export async function playAsGuest() {
+  const { error } = await supabase.auth.signInAnonymously();
+  if (error) toast(errText(error), 'error');
+}
+
+export async function sendMagicLink(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: window.location.origin },
+  });
+  if (error) toast(errText(error), 'error');
+  else toast('Check your email for a sign-in link.');
+}
+
+/** Lets a guest attach an email so they can log in on another device. */
+export async function linkEmail(email: string) {
+  const { error } = await supabase.auth.updateUser({ email });
+  if (error) toast(errText(error), 'error');
+  else toast('Confirm the link we emailed you to save your hero.');
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+// ---------------------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------------------
+
+async function loadContent() {
+  const [z, m] = await Promise.all([
+    supabase.from('zones').select('*').order('sort'),
+    supabase.from('monsters').select('id, zone_id, name, level').order('level'),
+  ]);
+  game.zones = (z.data ?? []) as Zone[];
+  game.monsters = (m.data ?? []) as Monster[];
+}
+
+export async function refresh() {
+  const { data, error } = await supabase.rpc('get_my_state');
+  if (error) {
+    toast(errText(error), 'error');
+    return;
+  }
+  const s = data as MyState | null;
+  game.me = s;
+  game.fetchedAt = Date.now();
+  if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
+}
+
+async function loadChat() {
+  const { data } = await supabase
+    .from('chat_messages')
+    .select('id, author, kind, body, created_at')
+    .order('id', { ascending: false })
+    .limit(80);
+  game.chat = ((data ?? []) as ChatMessage[]).reverse();
+}
+
+async function loadBoss() {
+  const { data } = await supabase.from('world_boss').select('*').eq('id', 1).single();
+  game.boss = data as WorldBoss | null;
+  if (game.boss) await loadBoard(game.boss.generation);
+}
+
+async function loadBoard(generation: number) {
+  const { data } = await supabase
+    .from('boss_damage')
+    .select('*')
+    .eq('generation', generation)
+    .order('damage', { ascending: false })
+    .limit(20);
+  game.board = (data ?? []) as BossDamage[];
+}
+
+// ---------------------------------------------------------------------------
+// Realtime: chat, boss and who is online
+// ---------------------------------------------------------------------------
+
+let channels: RealtimeChannel[] = [];
+
+function startRealtime() {
+  stopRealtime();
+  const live = supabase
+    .channel('world')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (p) => {
+      game.chat = [...game.chat.slice(-149), p.new as ChatMessage];
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'world_boss' }, (p) => {
+      const next = p.new as WorldBoss;
+      const newGen = game.boss && next.generation !== game.boss.generation;
+      game.boss = next;
+      if (newGen) {
+        game.board = [];
+        void refresh(); // rewards may have landed in our log
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'boss_damage' }, (p) => {
+      const row = p.new as BossDamage;
+      if (!game.boss || row.generation !== game.boss.generation) return;
+      const others = game.board.filter((b) => b.character_id !== row.character_id);
+      game.board = [...others, row].sort((a, b) => b.damage - a.damage).slice(0, 20);
+    })
+    .subscribe();
+
+  const presence = supabase.channel('presence', {
+    config: { presence: { key: game.session?.user.id } },
+  });
+  presence
+    .on('presence', { event: 'sync' }, () => {
+      const st = presence.presenceState<{ name: string }>();
+      game.online = Object.values(st)
+        .map((metas) => metas[0]?.name)
+        .filter(Boolean)
+        .sort();
+    })
+    .subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') await trackPresence(presence);
+    });
+  channels = [live, presence];
+}
+
+async function trackPresence(ch?: RealtimeChannel) {
+  const presence = ch ?? channels[1];
+  if (presence && game.me) await presence.track({ name: game.me.character.name });
+}
+
+function stopRealtime() {
+  for (const c of channels) void supabase.removeChannel(c);
+  channels = [];
+}
+
+// ---------------------------------------------------------------------------
+// Actions. Each one is an RPC; the server checks every rule.
+// ---------------------------------------------------------------------------
+
+async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
+  game.busy = true;
+  try {
+    const { data, error } = await supabase.rpc(fn, args);
+    if (error) {
+      toast(errText(error), 'error');
+      return null;
+    }
+    if (reload) await refresh();
+    return data as T;
+  } finally {
+    game.busy = false;
+  }
+}
+
+export async function createHero(name: string, cls: ClassId) {
+  const id = await act<string>('create_character', { p_name: name, p_class: cls });
+  if (id) {
+    await trackPresence();
+    toast(`Welcome to Thornvale, ${name}.`);
+  }
+}
+
+export const startHunt = (zone: string) => act('start_hunt', { p_zone: zone });
+export const cancelHunt = () => act('cancel_hunt');
+
+export async function finishHunt() {
+  const r = await act<{ won: boolean; monster: string; loot: { name: string } | null }>('finish_hunt');
+  if (r?.loot) toast(`Loot: ${r.loot.name}`);
+  return r;
+}
+
+export const allocate = (stat: StatId, amount = 1) =>
+  act('allocate_stat', { p_stat: stat, p_amount: amount });
+export const equip = (id: number) => act('equip_item', { p_inventory_id: id });
+export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
+export async function sell(id: number) {
+  const gold = await act<number>('sell_item', { p_inventory_id: id });
+  if (gold) toast(`Sold for ${gold} gold.`);
+}
+
+export async function attackBoss() {
+  const r = await act<{ damage: number; crit: boolean; taken: number; killed: boolean }>('attack_boss');
+  if (r) {
+    toast(
+      r.killed
+        ? `Final blow! You dealt ${r.damage}.`
+        : `You hit for ${r.damage}${r.crit ? ' (critical!)' : ''}. The king lashes you for ${r.taken}.`,
+    );
+  }
+}
+
+export async function sendChat(body: string) {
+  const { error } = await supabase.rpc('send_chat', { p_body: body });
+  if (error) {
+    toast(errText(error), 'error');
+    return false;
+  }
+  return true;
+}
