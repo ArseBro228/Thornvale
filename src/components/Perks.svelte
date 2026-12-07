@@ -30,7 +30,7 @@
       <h2>Paths and perks</h2>
       <p>
         At <strong>level 5</strong> you choose one of three paths for your {CLASSES[c.class].name}. Each path has its own
-        perk tree, and you get <strong>1 perk point every level</strong> from then on.
+        perk tree, and you get <strong>1 perk point every 2 levels</strong> from then on.
       </p>
       <p class="muted small">You are level {c.level}. Here is what's waiting for you:</p>
     </div>

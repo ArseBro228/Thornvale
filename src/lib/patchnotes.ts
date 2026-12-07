@@ -10,6 +10,23 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.2',
+    date: '2026-12-07',
+    title: 'The road to forty',
+    changes: [
+      'Every hero starts again at level 1 with their name and first weapon. The valley is bigger and much harder now.',
+      'The level cap is now 40. Leveling is much slower: level 10 takes about 100 wins and the last levels several hundred each, so every level is an achievement.',
+      'Every monster is much stronger. Monsters in the old places have about 70% more HP and hit 50% harder. Bosses have 60% more HP and hit 30% harder.',
+      'Wardens now get 6 extra max HP per level, so they can hold the line against the new monsters.',
+      'Monsters far below your level give much less XP: 15% less for each level past 2 below you, down to 10%. Monsters above your level give up to 40% more.',
+      'Six new places past the Heart of the Briars: the Ashen Steppe, Hollowcrown Barrow, Glasswater Mire, the Witherdeep, Gallows Peak and the Briar Throne.',
+      '42 new monsters up to level 42, including six new bosses. The last one is the Thornfather.',
+      '28 new rare and epic items for levels 22, 28, 34 and 40, dropped in the new places and by their bosses.',
+      '18 new skills: late universal skills (Whirlwind, Meditation, Sunder, Vampiric Strike, Stoneskin, Doom), a level 32 capstone for every path, and a level 38 capstone for every class.',
+      'Perk points now come every 2 levels (18 by level 40). Perk tiers need 2, 4 and 7 points spent.',
+    ],
+  },
+  {
     version: '0.2.1',
     date: '2026-12-07',
     title: 'Skills and mana',

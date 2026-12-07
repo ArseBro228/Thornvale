@@ -327,9 +327,9 @@ export interface Perk {
 /** Level and points-in-tree needed per perk tier. Mirrors learn_perk() on the server. */
 export const TIER_RULES: Record<number, { level: number; points: number }> = {
   1: { level: 5, points: 0 },
-  2: { level: 10, points: 3 },
-  3: { level: 15, points: 6 },
-  4: { level: 20, points: 10 },
+  2: { level: 10, points: 2 },
+  3: { level: 15, points: 4 },
+  4: { level: 20, points: 7 },
 };
 
 /** Wins against a monster needed to unlock auto-combat for it. Mirrors auto_unlock_kills(). */
@@ -360,4 +360,12 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'boss_pct': return `+${pct(v)} damage to the world boss`;
     case 'hunt_speed': return `auto-combat searches and travel are ${pct(v)} faster`;
   }
+}
+
+/** XP multiplier from the level gap, same as the server's xp_gap(). */
+export function xpGap(heroLevel: number, monsterLevel: number): number {
+  const d = heroLevel - monsterLevel;
+  if (d > 2) return Math.max(0.1, 1 - 0.15 * (d - 2));
+  if (monsterLevel > heroLevel) return Math.min(1.4, 1 + 0.08 * (monsterLevel - heroLevel));
+  return 1;
 }

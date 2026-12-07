@@ -15,12 +15,20 @@
     BOSS_COOLDOWN_MIN,
     DEFAULT_AUTO_STYLE,
     OFFLINE_HOURS,
+    xpGap,
     type Battle,
     type Monster,
   } from '../lib/types';
   import Fight from './Fight.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
+
+  /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
+  function xpTag(monsterLevel: number): string {
+    const g = xpGap(game.me?.character.level ?? 1, monsterLevel);
+    if (g === 1) return '';
+    return g < 1 ? ` · only ${Math.round(g * 100)}% XP` : ` · +${Math.round((g - 1) * 100)}% XP`;
+  }
 
   let now = $state(serverNow());
   $effect(() => {
@@ -163,7 +171,7 @@
         {@const kills = r?.kills ?? 0}
         <div class="monster">
           <div class="grow">
-            <strong>{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack</span>
+            <strong>{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
             <div class="muted small">
               {#if r && r.fights}Won {r.kills} · Lost {r.deaths}{r.fled ? ` · Fled ${r.fled}` : ''} · Best hit {r.best_hit}{:else}Never fought{/if}
             </div>
@@ -182,7 +190,7 @@
         {@const r = me.records[m.id]}
         <div class="monster boss">
           <div class="grow">
-            <strong class="epic">☠ {m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack</span>
+            <strong class="epic">☠ {m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
             {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
             <div class="muted small">
               Every {m.heavy_every}rd turn a crushing blow (Guard!). Always drops an item. Manual only.
