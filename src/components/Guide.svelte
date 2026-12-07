@@ -96,9 +96,14 @@
       <ul>
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
-        <li><strong>Class skill</strong> uses one attack, then needs 3 turns to recover. Warden: <em>Shield Bash</em> (120% damage, the monster skips its next attack). Arcanist: <em>Firebolt</em> (200% damage). Ranger: <em>Aimed Shot</em> (always a critical hit).</li>
-        <li><strong>Guard</strong> ends your turn and halves the next hit. <strong>Bandage</strong> heals 30% HP and ends your turn (2 per fight). <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
-        <li>On a keyboard: A attack, S skill, G guard, B bandage.</li>
+        <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
+        <li><strong>Skills</strong> opens your class's skill list. A skill uses one attack, then recovers for a few turns. Every class learns new skills at levels 1, 5 and 10:
+          Warden: <em>Shield Bash</em> (120% + stun), <em>Rallying Cry</em> (heal 25%), <em>Execute</em> (150%, or 300% below 30% HP).
+          Arcanist: <em>Firebolt</em> (200%), <em>Frost Ward</em> (monster deals 50% less for 2 turns), <em>Arcane Barrage</em> (3 × 80%).
+          Ranger: <em>Aimed Shot</em> (sure crit), <em>Crippling Shot</em> (100%, monster 30% weaker for 3 turns), <em>Rain of Arrows</em> (4 × 55%).</li>
+        <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Bandage</strong> heals 30% HP and ends your turn (2 per fight). <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
+        <li>Thornguards reflect damage from the full blow, before armor softens it.</li>
+        <li>On a keyboard: A attack, S skills (then 1-3), D defend, B bandage, W skip.</li>
       </ul>
     </section>
 
@@ -114,7 +119,7 @@
     <section>
       <h2>Bosses and ambushers</h2>
       <ul>
-        <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, and every 3rd turn they wind up a crushing blow for double damage: <strong>Guard</strong> that turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
+        <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, and every 3rd turn they wind up a crushing blow for double damage: <strong>Defend</strong> that turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
         <li><strong class="bad">Ambushers</strong> (⚠) are rare monsters you cannot hunt. They find you: when you arrive somewhere, after you win a fight, and between auto fights. They strike first.</li>
         <li>The weaker you are compared to them, and the more wounded, the more likely they come. Heroes below level 3 are left alone. They give more XP and gold and drop gear more often.</li>
       </ul>
@@ -137,6 +142,9 @@
         <li>Rarity goes <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold.</li>
         <li>Bonus stats on gear count the same as stat points, so a Strength trinket helps a Warden's attack.</li>
+        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), sometimes a higher rarity than usual, and random bonus attributes (more on rarer items).</li>
+        <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, with an extra, doubled bonus. The whole valley hears about it.</li>
+        <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it on the Hero tab for gold.</li>
       </ul>
     </section>
 

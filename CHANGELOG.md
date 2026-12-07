@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.1.5 — Sharper thorns (2026-12-07)
+
+- Monsters are much tougher: a fight against a monster of your level now takes 4 to 6 turns. XP and gold from fights went up by half to match.
+- New Skills menu: every class now has 3 skills (learned at levels 1, 5 and 10), and you pick which one to use.
+- Guard is now Defend, and there is a new Skip turn button.
+- Double strike: every Attack has a chance to hit twice, from Agility and gear.
+- No two drops are the same: items roll quality, sometimes higher rarity, and random bonus attributes. Extremely rarely an item drops Thornblessed.
+- Weapons and armor now have durability. Broken gear gives nothing until you repair it on the Hero tab.
+- Thornguards now reflect damage before armor reduces it.
+
 ## v0.1.4 — Paths into the thorns (2026-12-07)
 
 - The valley is hidden: you only see the places you have been and the paths out of where you are. Travel between places takes 1 to 3 minutes.

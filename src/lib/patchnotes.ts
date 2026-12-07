@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.1.5',
+    date: '2026-12-07',
+    title: 'Sharper thorns',
+    changes: [
+      'Monsters are much tougher: a fight against a monster of your level now takes 4 to 6 turns. XP and gold from fights went up by half to match.',
+      'New Skills menu: every class now has 3 skills (learned at levels 1, 5 and 10), and you pick which one to use.',
+      'Guard is now Defend, and there is a new Skip turn button.',
+      'Double strike: every Attack has a chance to hit twice, from Agility and gear.',
+      'No two drops are the same: items roll quality, sometimes higher rarity, and random bonus attributes. Extremely rarely an item drops Thornblessed.',
+      'Weapons and armor now have durability. Broken gear gives nothing until you repair it on the Hero tab.',
+      'Thornguards now reflect damage before armor reduces it.',
+    ],
+  },
+  {
     version: '0.1.4',
     date: '2026-12-07',
     title: 'Paths into the thorns',
