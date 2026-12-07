@@ -1,5 +1,6 @@
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
-export type Slot = 'weapon' | 'armor' | 'trinket';
+export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack';
+export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack'];
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 
@@ -58,6 +59,8 @@ export interface ItemTemplate {
   vit: number;
   value: number;
   speed: number;
+  /** Extra bag slots (backpacks only). */
+  capacity?: number;
   flavor: string | null;
 }
 
@@ -78,6 +81,8 @@ export interface InventoryEntry {
   durability: number | null;
   max_durability: number | null;
   enchanted: boolean;
+  locked?: boolean;
+  acquired_at?: string;
   value: number;
   repair_cost: number;
 }
@@ -119,6 +124,8 @@ export interface MyState {
   records: Record<string, MonsterRecord>;
   server_time: string;
   inventory: InventoryEntry[];
+  /** Bag space; missing on databases older than v0.1.7. */
+  bag?: { used: number; capacity: number; from_str: number };
   log: LogEntry[];
 }
 

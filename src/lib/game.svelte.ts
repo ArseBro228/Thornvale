@@ -345,6 +345,12 @@ export async function loadBattles(limit = 15): Promise<Battle[]> {
 export const allocate = (stat: StatId, amount = 1) =>
   act('allocate_stat', { p_stat: stat, p_amount: amount });
 export const equip = (id: number) => act('equip_item', { p_inventory_id: id });
+export const lockItem = (id: number, locked: boolean) => act('lock_item', { p_inventory_id: id, p_locked: locked });
+export async function sellMany(ids: number[]) {
+  const r = await act<{ count: number; gold: number }>('sell_items', { p_ids: ids });
+  if (r) toast(`Sold ${r.count} item${r.count === 1 ? '' : 's'} for ${r.gold} gold.`);
+  return r;
+}
 export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
 export async function repair(id: number | null = null) {
   const cost = await act<number>('repair_items', id === null ? {} : { p_inventory_id: id });

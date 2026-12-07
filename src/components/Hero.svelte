@@ -1,11 +1,67 @@
 <script lang="ts">
-  import { allocate, equip, game, linkEmail, repair, sell, signOut, unequip } from '../lib/game.svelte';
-  import { CLASSES, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { allocate, equip, game, linkEmail, lockItem, repair, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
+  import { CLASSES, SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const equipped = $derived(me.inventory.filter((i) => i.equipped));
-  const bag = $derived(me.inventory.filter((i) => !i.equipped));
+  const RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3 } as const;
+  const QUALITY_RANK = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 } as const;
+  type SortId = 'newest' | 'oldest' | 'rarity' | 'value' | 'slot' | 'level' | 'name';
+  const SORTS: { id: SortId; label: string }[] = [
+    { id: 'newest', label: 'Newest first' },
+    { id: 'oldest', label: 'Oldest first' },
+    { id: 'rarity', label: 'Rarity' },
+    { id: 'value', label: 'Value' },
+    { id: 'slot', label: 'Slot' },
+    { id: 'level', label: 'Level needed' },
+    { id: 'name', label: 'Name' },
+  ];
+  let sortBy = $state<SortId>((localStorage.getItem('tv-bag-sort') as SortId) || 'newest');
+  $effect(() => localStorage.setItem('tv-bag-sort', sortBy));
+  const rarityOf = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 0;
+  const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
+  const bag = $derived(
+    me.inventory
+      .filter((i) => !i.equipped)
+      .sort((a, b) => {
+        switch (sortBy) {
+          case 'oldest': return a.id - b.id;
+          case 'rarity': return rarityOf(b) - rarityOf(a) || (QUALITY_RANK[b.quality] ?? 1) - (QUALITY_RANK[a.quality] ?? 1) || b.id - a.id;
+          case 'value': return valueOf(b) - valueOf(a) || b.id - a.id;
+          case 'slot': return SLOTS.indexOf(a.item.slot) - SLOTS.indexOf(b.item.slot) || rarityOf(b) - rarityOf(a) || b.id - a.id;
+          case 'level': return b.item.min_level - a.item.min_level || b.id - a.id;
+          case 'name': return (a.name ?? a.item.name).localeCompare(b.name ?? b.item.name);
+          default: return b.id - a.id;
+        }
+      }),
+  );
+  const bagInfo = $derived(me.bag ?? { used: bag.length, capacity: 0, from_str: 0 });
+  const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
+
+  // Quick sell: tick items (or use a shortcut), then sell them all at once.
+  let selecting = $state(false);
+  let picked = $state<Set<number>>(new Set());
+  const sellable = (e: InventoryEntry) => !e.locked;
+  const pickedList = $derived(bag.filter((e) => picked.has(e.id) && sellable(e)));
+  const pickedGold = $derived(pickedList.reduce((a, e) => a + valueOf(e), 0));
+  function toggle(id: number) {
+    const next = new Set(picked);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    picked = next;
+  }
+  function pickWhere(fn: (e: InventoryEntry) => boolean) {
+    picked = new Set(bag.filter((e) => sellable(e) && fn(e)).map((e) => e.id));
+  }
+  async function sellPicked() {
+    if (!pickedList.length) return;
+    if (!confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`)) return;
+    if (await sellMany(pickedList.map((e) => e.id))) {
+      picked = new Set();
+      selecting = false;
+    }
+  }
   const isGuest = $derived(Boolean(game.session?.user.is_anonymous));
   let email = $state('');
 
@@ -35,6 +91,7 @@
     if (t.def) parts.push(`+${Math.round(t.def * q)} armor`);
     for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
     if (t.speed) parts.push(`+${t.speed} attack speed`);
+    if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
     return parts.join(', ');
   }
   const bonusList = (e: InventoryEntry) =>
@@ -100,7 +157,7 @@
         <button class="small" disabled={game.busy || me.character.gold < totalRepair} onclick={() => repair()}>Repair all ({totalRepair}g)</button>
       {/if}
     </div>
-    {#each ['weapon', 'armor', 'trinket'] as slot (slot)}
+    {#each SLOTS as slot (slot)}
       {@const e = equipped.find((i) => i.item.slot === slot)}
       <div class="item">
         <span class="slot muted small">{slot}</span>
@@ -118,16 +175,54 @@
   </div>
 
   <div class="panel">
-    <h3>Bag ({bag.length})</h3>
+    <div class="spread wrap">
+      <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})</h3>
+      <div class="row">
+        <select bind:value={sortBy} aria-label="Sort the bag" class="small">
+          {#each SORTS as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
+        </select>
+        {#if bag.length}
+          <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }}>{selecting ? 'Cancel' : 'Quick sell'}</button>
+        {/if}
+      </div>
+    </div>
+    {#if bagInfo.capacity}
+      <p class="muted small">
+        {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}. Equipped gear does not count.
+      </p>
+    {/if}
+    {#if selecting}
+      <div class="quick stack">
+        <div class="row small">
+          <span class="muted">Select:</span>
+          <button class="small" onclick={() => pickWhere((e) => (e.rarity ?? e.item.rarity) === 'common')}>All common</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Common + uncommon</button>
+          <button class="small" onclick={() => pickWhere((e) => e.quality === 'crude')}>All crude</button>
+          <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rarityOf(e) <= 1)}>Low level</button>
+          <button class="small" onclick={() => pickWhere(() => true)}>Everything</button>
+          <button class="small" onclick={() => (picked = new Set())}>None</button>
+        </div>
+        <div class="row">
+          <button class="primary" disabled={game.busy || !pickedList.length} onclick={sellPicked}>
+            Sell {pickedList.length} for {pickedGold}g
+          </button>
+          <span class="muted small">Locked 🔒 items are never sold.</span>
+        </div>
+      </div>
+    {/if}
     {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>{/if}
     {#each bag as e (e.id)}
-      <div class="item">
+      <div class="item" class:picked={selecting && picked.has(e.id)}>
+        {#if selecting}
+          <input type="checkbox" aria-label="Select {e.name ?? e.item.name}" disabled={e.locked} checked={picked.has(e.id)} onchange={() => toggle(e.id)} />
+        {/if}
         <span class="slot muted small">{e.item.slot}</span>
         {@render itemInfo(e)}
         <div class="row">
+          <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
           {#if e.repair_cost > 0}<button disabled={game.busy || me.character.gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
           <button disabled={game.busy || e.item.min_level > c.level} onclick={() => equip(e.id)}>Equip</button>
-          <button disabled={game.busy} onclick={() => sell(e.id)}>Sell {e.value ?? e.item.value}g</button>
+          <button disabled={game.busy || e.locked} onclick={() => sell(e.id)}>Sell {valueOf(e)}g</button>
         </div>
       </div>
     {/each}
@@ -163,5 +258,10 @@
   .slot { width: 4.5rem; text-transform: capitalize; }
   .grow { flex: 1; min-width: 10rem; }
   .bonus { color: var(--uncommon); }
+  .wrap { flex-wrap: wrap; }
+  .quick { background: var(--panel-2); border-radius: 8px; padding: 0.6rem; margin: 0.5rem 0; }
+  .item.picked { background: rgba(201, 161, 74, 0.08); }
+  .icon { min-width: 40px; padding: 0.3rem; }
+  .bad { color: var(--bad); }
   .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
 </style>

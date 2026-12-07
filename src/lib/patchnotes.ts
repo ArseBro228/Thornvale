@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.1.7',
+    date: '2026-12-07',
+    title: 'Room in the pack',
+    changes: [
+      'Your bag now has a size: 20 slots, plus 1 for every 5 Strength. Equipped gear does not count. When the bag is full, new loot is left behind.',
+      'New equipment slot: backpacks. Four of them drop in the wild, adding 4 to 16 bag slots.',
+      'Sort your bag by newest, rarity, value, slot, level or name.',
+      'Quick sell: tick items, or pick all common, all crude or low-level items in one tap, and sell them together.',
+      'Lock items you want to keep. Locked items can never be sold.',
+    ],
+  },
+  {
     version: '0.1.6',
     date: '2026-12-07',
     title: 'Keepers of Thornvale',
