@@ -14,8 +14,9 @@
   import WhatsNew from './components/WhatsNew.svelte';
   import Guide from './components/Guide.svelte';
   import Perks from './components/Perks.svelte';
+  import Admin from './components/Admin.svelte';
 
-  type Tab = 'adventure' | 'hero' | 'perks' | 'boss' | 'chat';
+  type Tab = 'adventure' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
   let allNotes = $state(false);
@@ -26,13 +27,14 @@
     if (localStorage.getItem('tv-seen-version') !== PATCH_NOTES[0].version) notesOpen = true;
   });
 
-  const tabs: { id: Tab; label: string; mobileOnly?: boolean }[] = [
+  const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
     { id: 'hero', label: 'Hero' },
     { id: 'perks', label: 'Perks' },
     { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
-  ];
+    ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin' }] : []),
+  ]);
 </script>
 
 {#if !configured}
@@ -68,6 +70,7 @@
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}<Perks />{/if}
       {#if tab === 'boss'}<Boss />{/if}
+      {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
     </main>
     <aside class:show-on-mobile={tab === 'chat'}>
       <Chat />

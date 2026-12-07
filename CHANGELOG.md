@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.1.6 — Keepers of Thornvale (2026-12-07)
+
+- New admin panel for the game's keepers: they can look up heroes and grant XP, gold, stat points and items, heal heroes, and fix problems. Players see what was given in their log.
+
 ## v0.1.5 — Sharper thorns (2026-12-07)
 
 - Monsters are much tougher: a fight against a monster of your level now takes 4 to 6 turns. XP and gold from fights went up by half to match.

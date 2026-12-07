@@ -1,0 +1,340 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { supabase } from '../lib/supabase';
+  import { adminCall, game } from '../lib/game.svelte';
+  import {
+    CLASSES,
+    describeBonus,
+    type BonusKey,
+    type Character,
+    type ClassId,
+    type InventoryEntry,
+    type ItemTemplate,
+    type LogEntry,
+    type Quality,
+    type Rarity,
+    type Stats,
+  } from '../lib/types';
+
+  interface Found {
+    id: string;
+    name: string;
+    class: ClassId;
+    level: number;
+    gold: number;
+    kills: number;
+    created_at: string;
+    is_admin: boolean;
+  }
+  interface HeroView {
+    character: Character;
+    stats: Stats;
+    hp: number;
+    xp_to_next: number;
+    is_admin: boolean;
+    is_guest: boolean;
+    character_created: string;
+    inventory: InventoryEntry[];
+    log: LogEntry[];
+  }
+  interface AdminAction {
+    id: number;
+    admin_name: string;
+    target_name: string | null;
+    action: string;
+    detail: string;
+    created_at: string;
+  }
+
+  const QUALITIES: Quality[] = ['crude', 'normal', 'fine', 'superior', 'masterwork'];
+  const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic'];
+  const BONUS_KEYS: BonusKey[] = ['atk', 'def', 'str', 'agi', 'intellect', 'vit', 'hp_pct', 'crit', 'dodge', 'speed', 'double', 'lifesteal'];
+  const BONUS_LABELS: Record<BonusKey, string> = {
+    atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
+    hp_pct: 'Max HP %', crit: 'Critical hit %', dodge: 'Dodge %', speed: 'Attack speed',
+    double: 'Double strike %', lifesteal: 'Lifesteal %',
+  };
+  const PERCENT_KEYS = new Set<BonusKey>(['hp_pct', 'crit', 'dodge', 'double', 'lifesteal']);
+
+  let query = $state('');
+  let found = $state<Found[]>([]);
+  let selectedId = $state<string | null>(null);
+  let hero = $state<HeroView | null>(null);
+  let history = $state<AdminAction[]>([]);
+  let items = $state<ItemTemplate[]>([]);
+
+  let xp = $state(1000);
+  let gold = $state(500);
+  let points = $state(5);
+
+  let itemId = $state('');
+  let count = $state(1);
+  let random = $state(true);
+  let quality = $state<Quality>('normal');
+  let rarity = $state<Rarity | ''>('');
+  let enchanted = $state(false);
+  let bonusKey = $state<BonusKey>('atk');
+  let bonusValue = $state(1);
+  let bonus = $state<Partial<Record<BonusKey, number>>>({});
+
+  const itemsBySlot = $derived(
+    (['weapon', 'armor', 'trinket'] as const).map((slot) => ({
+      slot,
+      list: items.filter((i) => i.slot === slot),
+    })),
+  );
+
+  onMount(async () => {
+    const { data } = await supabase.from('item_templates').select('*').order('min_level').order('name');
+    items = (data ?? []) as ItemTemplate[];
+    itemId = items[0]?.id ?? '';
+    await Promise.all([search(), loadHistory()]);
+  });
+
+  async function search() {
+    found = (await adminCall<Found[]>('admin_find', { p_query: query.trim() })) ?? [];
+  }
+
+  async function open(id: string) {
+    selectedId = id;
+    hero = await adminCall<HeroView>('admin_hero', { p_char: id });
+  }
+
+  async function loadHistory() {
+    history = (await adminCall<AdminAction[]>('admin_history', { p_limit: 50 })) ?? [];
+  }
+
+  /** Runs an admin action on the open hero, then reloads it and the history. */
+  async function run(fn: string, args: Record<string, unknown>, okText: string) {
+    if (!selectedId) return;
+    const r = await adminCall(fn, { p_char: selectedId, ...args }, okText);
+    if (r !== null) await Promise.all([open(selectedId), loadHistory(), search()]);
+  }
+
+  function addBonus() {
+    if (!bonusValue) return;
+    bonus = { ...bonus, [bonusKey]: PERCENT_KEYS.has(bonusKey) ? bonusValue / 100 : bonusValue };
+  }
+  function removeBonus(k: string) {
+    const { [k as BonusKey]: _, ...rest } = bonus;
+    bonus = rest;
+  }
+
+  function giveItem() {
+    const t = items.find((i) => i.id === itemId);
+    if (!t) return;
+    void run(
+      'admin_give_item',
+      {
+        p_item: itemId,
+        p_count: count,
+        p_random: random,
+        p_quality: quality,
+        p_rarity: rarity || null,
+        p_enchanted: enchanted,
+        p_bonus: bonus,
+      },
+      `Gave ${count} x ${t.name}.`,
+    );
+  }
+
+  function toggleAdmin() {
+    if (!hero) return;
+    const makeAdmin = !hero.is_admin;
+    if (!makeAdmin && !confirm(`Remove ${hero.character.name} as admin?`)) return;
+    if (makeAdmin && !confirm(`Make ${hero.character.name} an admin? They will be able to use this panel.`)) return;
+    void run('admin_set_admin', { p_admin: makeAdmin }, makeAdmin ? 'Made admin.' : 'Removed as admin.');
+  }
+
+  function takeItem(e: InventoryEntry) {
+    if (!confirm(`Take ${e.name} away from ${hero?.character.name}? It is deleted.`)) return;
+    void run('admin_take_item', { p_inventory_id: e.id }, `Took ${e.name}.`);
+  }
+
+  const when = (t: string) => new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+  const bonusText = (e: InventoryEntry) =>
+    Object.entries(e.bonus ?? {})
+      .map(([k, v]) => describeBonus(k as BonusKey, Number(v)))
+      .join(', ');
+</script>
+
+<div class="stack">
+  <div class="panel stack">
+    <div class="spread">
+      <h2>Admin panel</h2>
+      <span class="muted small">Only admins see this. Every action is logged.</span>
+    </div>
+    <form
+      class="row"
+      onsubmit={(e) => {
+        e.preventDefault();
+        void search();
+      }}
+    >
+      <input placeholder="Hero name" bind:value={query} style="flex:1;min-width:10rem" />
+      <button type="submit" disabled={game.busy}>Search</button>
+    </form>
+    {#if found.length === 0}
+      <p class="muted">No heroes found.</p>
+    {:else}
+      <ul class="list">
+        {#each found as f (f.id)}
+          <li>
+            <button class="hero-row" class:active={f.id === selectedId} onclick={() => open(f.id)}>
+              <strong>{f.name}</strong>
+              {#if f.is_admin}<span class="tag">admin</span>{/if}
+              <span class="muted small">Lv {f.level} {CLASSES[f.class]?.name ?? f.class} · {f.gold} gold · {f.kills} kills</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+
+  {#if hero}
+    {@const c = hero.character}
+    <div class="panel stack">
+      <div class="spread">
+        <h2>{c.name}{#if hero.is_admin}<span class="tag">admin</span>{/if}</h2>
+        <span class="muted">Level {c.level} {CLASSES[c.class]?.name ?? c.class}{hero.is_guest ? ' · guest' : ''}</span>
+      </div>
+      <p class="small muted">
+        {hero.hp}/{hero.stats.max_hp} HP · {c.xp}/{hero.xp_to_next} XP · {c.gold} gold · {c.stat_points} unspent points ·
+        {c.kills} kills · joined {when(hero.character_created)}
+        {#if c.action}· busy: {c.action}{/if}
+      </p>
+
+      <div class="grid">
+        <div class="tool">
+          <h3>XP</h3>
+          <div class="row">
+            <input type="number" min="1" bind:value={xp} />
+            <button disabled={game.busy} onclick={() => run('admin_give_xp', { p_amount: xp }, `Gave ${xp} XP.`)}>Give</button>
+          </div>
+        </div>
+        <div class="tool">
+          <h3>Gold</h3>
+          <div class="row">
+            <input type="number" bind:value={gold} />
+            <button disabled={game.busy} onclick={() => run('admin_give_gold', { p_amount: gold }, `Gave ${gold} gold.`)}>Give</button>
+            <button disabled={game.busy} onclick={() => run('admin_give_gold', { p_amount: -Math.abs(gold) }, `Took ${Math.abs(gold)} gold.`)}>Take</button>
+          </div>
+        </div>
+        <div class="tool">
+          <h3>Stat points</h3>
+          <div class="row">
+            <input type="number" bind:value={points} />
+            <button disabled={game.busy} onclick={() => run('admin_give_points', { p_amount: points }, `Gave ${points} stat points.`)}>Give</button>
+          </div>
+        </div>
+        <div class="tool">
+          <h3>Health and role</h3>
+          <div class="row">
+            <button disabled={game.busy} onclick={() => run('admin_heal', {}, 'Healed to full.')}>Heal to full</button>
+            <button disabled={game.busy || (hero.is_admin && c.id === game.me?.character.id)} onclick={toggleAdmin}>
+              {hero.is_admin ? 'Remove admin' : 'Make admin'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tool stack">
+        <h3>Give item</h3>
+        <div class="row">
+          <select bind:value={itemId} style="flex:1;min-width:12rem">
+            {#each itemsBySlot as g (g.slot)}
+              <optgroup label={g.slot}>
+                {#each g.list as i (i.id)}
+                  <option value={i.id}>{i.name} (lv {i.min_level}, {i.rarity})</option>
+                {/each}
+              </optgroup>
+            {/each}
+          </select>
+          <label class="row small">Count <input type="number" min="1" max="20" bind:value={count} style="width:5rem" /></label>
+        </div>
+        <div class="row small">
+          <label><input type="radio" bind:group={random} value={true} /> Random roll, like a monster drop</label>
+          <label><input type="radio" bind:group={random} value={false} /> Choose exactly</label>
+        </div>
+        {#if !random}
+          <div class="row">
+            <select bind:value={quality}>
+              {#each QUALITIES as q (q)}<option value={q}>{q}</option>{/each}
+            </select>
+            <select bind:value={rarity}>
+              <option value="">usual rarity</option>
+              {#each RARITIES as r (r)}<option value={r}>{r}</option>{/each}
+            </select>
+            <label class="row small"><input type="checkbox" bind:checked={enchanted} /> Thornblessed</label>
+          </div>
+          <div class="row">
+            <select bind:value={bonusKey}>
+              {#each BONUS_KEYS as k (k)}<option value={k}>{BONUS_LABELS[k]}</option>{/each}
+            </select>
+            <input type="number" step="any" bind:value={bonusValue} style="width:6rem" />
+            <span class="muted small">{PERCENT_KEYS.has(bonusKey) ? '%' : ''}</span>
+            <button onclick={addBonus}>Add bonus</button>
+          </div>
+          {#if Object.keys(bonus).length}
+            <div class="row small">
+              {#each Object.entries(bonus) as [k, v] (k)}
+                <span class="tag">{describeBonus(k as BonusKey, Number(v))} <button class="link" aria-label="Remove bonus" onclick={() => removeBonus(k)}>×</button></span>
+              {/each}
+            </div>
+          {/if}
+        {/if}
+        <div><button class="primary" disabled={game.busy || !itemId} onclick={giveItem}>Give item</button></div>
+      </div>
+
+      <div class="tool stack">
+        <h3>Items ({hero.inventory.length})</h3>
+        {#if hero.inventory.length === 0}<p class="muted">Empty bag.</p>{/if}
+        <ul class="list">
+          {#each hero.inventory as e (e.id)}
+            <li class="spread">
+              <span>
+                <span style="color:var(--{e.rarity})">{e.name}</span>
+                <span class="muted small">
+                  {e.item.slot}{e.equipped ? ', equipped' : ''}{e.max_durability ? `, ${e.durability}/${e.max_durability}` : ''}{bonusText(e) ? ` · ${bonusText(e)}` : ''}
+                </span>
+              </span>
+              <button disabled={game.busy} onclick={() => takeItem(e)}>Take</button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+
+      <details>
+        <summary class="muted">Their recent log</summary>
+        <ul class="list small">
+          {#each hero.log as l (l.id)}<li><span class="muted">{when(l.created_at)}</span> {l.body}</li>{/each}
+        </ul>
+      </details>
+    </div>
+  {/if}
+
+  <div class="panel stack">
+    <div class="spread">
+      <h3>Admin history</h3>
+      <button class="link" onclick={loadHistory}>Refresh</button>
+    </div>
+    {#if history.length === 0}<p class="muted">Nothing yet.</p>{/if}
+    <ul class="list small">
+      {#each history as h (h.id)}
+        <li><span class="muted">{when(h.created_at)}</span> <strong>{h.admin_name}</strong> → {h.target_name ?? '?'}: {h.detail}</li>
+      {/each}
+    </ul>
+  </div>
+</div>
+
+<style>
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list > li + li { margin-top: 0.35rem; }
+  .hero-row { width: 100%; text-align: left; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+  .hero-row.active { border-color: var(--accent); }
+  .tag { font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; margin-left: 0.4rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+  .tool { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; }
+  .tool input[type='number'] { width: 8rem; }
+  label { display: inline-flex; gap: 0.35rem; align-items: center; }
+</style>
