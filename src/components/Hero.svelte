@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { allocate, equip, game, linkEmail, sell, signOut, unequip } from '../lib/game.svelte';
-  import { CLASSES, STAT_NAMES, type ItemTemplate, type StatId } from '../lib/types';
+  import { allocate, equip, game, linkEmail, repair, sell, signOut, unequip } from '../lib/game.svelte';
+  import { CLASSES, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -27,14 +27,20 @@
     ),
   );
 
-  function bonuses(t: ItemTemplate): string {
+  /** Base stats after quality, then the rolled bonus attributes. */
+  function baseStats(e: InventoryEntry): string {
+    const t = e.item, q = e.quality_mult ?? 1;
     const parts: string[] = [];
-    if (t.atk) parts.push(`+${t.atk} attack`);
-    if (t.def) parts.push(`+${t.def} armor`);
-    for (const s of statIds) if (t[s]) parts.push(`+${t[s]} ${STAT_NAMES[s]}`);
+    if (t.atk) parts.push(`+${Math.round(t.atk * q)} attack`);
+    if (t.def) parts.push(`+${Math.round(t.def * q)} armor`);
+    for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
     if (t.speed) parts.push(`+${t.speed} attack speed`);
     return parts.join(', ');
   }
+  const bonusList = (e: InventoryEntry) =>
+    Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
+  const broken = (e: InventoryEntry) => e.durability !== null && e.durability <= 0;
+  const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
 </script>
 
 <div class="stack">
@@ -59,7 +65,7 @@
     {/if}
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
-      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Kills {c.kills}
+      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}% · Kills {c.kills}
     </p>
   </div>
 
@@ -72,18 +78,38 @@
     <p class="muted small">Per-monster records are on the Adventure tab. Counted from v0.1.3.</p>
   </div>
 
+  {#snippet itemInfo(e: InventoryEntry)}
+    <div class="grow">
+      <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
+      <span class="muted small">{e.rarity ?? e.item.rarity}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
+      <div class="muted small">{baseStats(e)}</div>
+      {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
+      {#if e.max_durability}
+        <div class="small" class:bad={broken(e)} class:muted={!broken(e)}>
+          Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
+        </div>
+      {/if}
+      {#if e.item.flavor}<div class="muted small"><em>{e.item.flavor}</em></div>{/if}
+    </div>
+  {/snippet}
+
   <div class="panel">
-    <h3>Equipped</h3>
+    <div class="spread">
+      <h3>Equipped</h3>
+      {#if totalRepair > 0}
+        <button class="small" disabled={game.busy || me.character.gold < totalRepair} onclick={() => repair()}>Repair all ({totalRepair}g)</button>
+      {/if}
+    </div>
     {#each ['weapon', 'armor', 'trinket'] as slot (slot)}
       {@const e = equipped.find((i) => i.item.slot === slot)}
       <div class="item">
         <span class="slot muted small">{slot}</span>
         {#if e}
-          <div class="grow">
-            <span class={e.item.rarity}>{e.item.name}</span>
-            <div class="muted small">{bonuses(e.item)}</div>
+          {@render itemInfo(e)}
+          <div class="row">
+            {#if e.repair_cost > 0}<button disabled={game.busy || me.character.gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
+            <button disabled={game.busy} onclick={() => unequip(e.id)}>Remove</button>
           </div>
-          <button disabled={game.busy} onclick={() => unequip(e.id)}>Remove</button>
         {:else}
           <span class="grow muted">empty</span>
         {/if}
@@ -93,19 +119,15 @@
 
   <div class="panel">
     <h3>Bag ({bag.length})</h3>
-    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear.</p>{/if}
+    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>{/if}
     {#each bag as e (e.id)}
       <div class="item">
         <span class="slot muted small">{e.item.slot}</span>
-        <div class="grow">
-          <span class={e.item.rarity}>{e.item.name}</span>
-          <span class="muted small">{e.item.min_level > c.level ? `(needs lv ${e.item.min_level})` : ''}</span>
-          <div class="muted small">{bonuses(e.item)}</div>
-          {#if e.item.flavor}<div class="muted small"><em>{e.item.flavor}</em></div>{/if}
-        </div>
+        {@render itemInfo(e)}
         <div class="row">
+          {#if e.repair_cost > 0}<button disabled={game.busy || me.character.gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
           <button disabled={game.busy || e.item.min_level > c.level} onclick={() => equip(e.id)}>Equip</button>
-          <button disabled={game.busy} onclick={() => sell(e.id)}>Sell {e.item.value}g</button>
+          <button disabled={game.busy} onclick={() => sell(e.id)}>Sell {e.value ?? e.item.value}g</button>
         </div>
       </div>
     {/each}
@@ -140,4 +162,6 @@
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .slot { width: 4.5rem; text-transform: capitalize; }
   .grow { flex: 1; min-width: 10rem; }
+  .bonus { color: var(--uncommon); }
+  .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
 </style>

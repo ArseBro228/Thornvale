@@ -132,7 +132,7 @@
         <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
       {/if}
       <p class="muted small">
-        Style: {autoStyle.skill ? 'use skill' : 'no skill'} · bandage below {autoStyle.heal_below || '—'}% · flee below
+        Style: {autoStyle.skill ? 'use skills' : 'no skills'} · bandage below {autoStyle.heal_below || '—'}% · flee below
         {autoStyle.flee_below || '—'}% · rest to {autoStyle.rest_at}% · {autoStyle.keep_going ? 'keeps going after a defeat' : 'stops after a defeat'}.
         Keeps fighting while you are away, for up to {OFFLINE_HOURS} hours.
       </p>

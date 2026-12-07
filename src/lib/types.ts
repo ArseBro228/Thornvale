@@ -39,6 +39,9 @@ export interface Stats {
   dodge: number;
   /** Attacks per turn on average (1.0 = one). */
   speed: number;
+  /** Chance that a basic attack hits twice. */
+  double: number;
+  gear_lifesteal: number;
 }
 
 export interface ItemTemplate {
@@ -58,10 +61,43 @@ export interface ItemTemplate {
   flavor: string | null;
 }
 
+export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
+export type BonusKey =
+  | 'str' | 'agi' | 'intellect' | 'vit' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal';
+
+/** One rolled copy of an item. */
 export interface InventoryEntry {
   id: number;
   equipped: boolean;
   item: ItemTemplate;
+  name: string;
+  quality: Quality;
+  quality_mult: number;
+  rarity: Rarity;
+  bonus: Partial<Record<BonusKey, number>>;
+  durability: number | null;
+  max_durability: number | null;
+  enchanted: boolean;
+  value: number;
+  repair_cost: number;
+}
+
+export function describeBonus(k: BonusKey, v: number): string {
+  const p = (x: number) => `${Math.round(x * 1000) / 10}%`;
+  switch (k) {
+    case 'str': return `+${v} Strength`;
+    case 'agi': return `+${v} Agility`;
+    case 'intellect': return `+${v} Intellect`;
+    case 'vit': return `+${v} Vitality`;
+    case 'atk': return `+${v} attack`;
+    case 'def': return `+${v} armor`;
+    case 'hp_pct': return `+${p(v)} max HP`;
+    case 'crit': return `+${p(v)} critical hit chance`;
+    case 'dodge': return `+${p(v)} dodge`;
+    case 'speed': return `+${v} attack speed`;
+    case 'double': return `+${p(v)} double strike chance`;
+    case 'lifesteal': return `heal ${p(v)} of damage dealt`;
+  }
 }
 
 export interface LogEntry {
@@ -137,6 +173,9 @@ export interface Battle {
   swings_left: number;
   swings_total: number;
   skill_cd: number;
+  skill_cds: Record<string, number>;
+  m_weak_turns: number;
+  m_weak_pct: number;
   bandages: number;
   stunned: boolean;
   hero: Record<string, number | string>;
@@ -174,7 +213,17 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'skill' | 'guard' | 'bandage' | 'flee';
+export type FightAction = 'attack' | 'skill' | 'guard' | 'skip' | 'bandage' | 'flee' | `skill:${string}`;
+
+export interface Skill {
+  id: string;
+  class: ClassId;
+  name: string;
+  description: string;
+  min_level: number;
+  cooldown: number;
+  sort: number;
+}
 
 export interface ChatMessage {
   id: number;
@@ -265,15 +314,6 @@ export const DEFAULT_AUTO_STYLE: AutoStyle = { skill: true, heal_below: 40, flee
 export const BOSS_COOLDOWN_MIN = 30;
 export const OFFLINE_HOURS = 12;
 export const BANDAGES_PER_FIGHT = 2;
-export const SKILL_COOLDOWN = 4;
-
-/** Class skills. Mirrors battle_act() on the server. */
-export const SKILLS: Record<ClassId, { name: string; text: string }> = {
-  warden: { name: 'Shield Bash', text: 'Hit for 120% damage and stun: the monster skips its next attack.' },
-  arcanist: { name: 'Firebolt', text: 'Hit for 200% damage.' },
-  ranger: { name: 'Aimed Shot', text: 'A guaranteed critical hit.' },
-};
-
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 export function describeEffect(effect: PerkEffect, v: number): string {
   switch (effect) {

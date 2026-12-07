@@ -9,6 +9,7 @@ import type {
   ClassId,
   Monster,
   MyState,
+  Skill,
   ZonePath,
   Perk,
   Subclass,
@@ -25,6 +26,7 @@ export const game = $state({
   zones: [] as Zone[],
   monsters: [] as Monster[],
   paths: [] as ZonePath[],
+  skills: [] as Skill[],
   subclasses: [] as Subclass[],
   perks: [] as Perk[],
   chat: [] as ChatMessage[],
@@ -124,14 +126,16 @@ export async function signOut() {
 // ---------------------------------------------------------------------------
 
 async function loadContent() {
-  const [z, m, s, p, items, paths] = await Promise.all([
+  const [z, m, s, p, items, paths, sk] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
     supabase.from('monsters').select('id, zone_id, name, level, hp, atk, kind, heavy_every, flavor').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('tier').order('sort'),
     supabase.from('item_templates').select('id, name'),
     supabase.from('zone_paths').select('*'),
+    supabase.from('skills').select('*').order('sort'),
   ]);
+  game.skills = (sk.data ?? []) as Skill[];
   game.paths = (paths.data ?? []) as ZonePath[];
   game.lootNames = Object.fromEntries(((items.data ?? []) as { id: string; name: string }[]).map((i) => [i.id, i.name]));
   game.zones = (z.data ?? []) as Zone[];
@@ -334,6 +338,10 @@ export const allocate = (stat: StatId, amount = 1) =>
   act('allocate_stat', { p_stat: stat, p_amount: amount });
 export const equip = (id: number) => act('equip_item', { p_inventory_id: id });
 export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
+export async function repair(id: number | null = null) {
+  const cost = await act<number>('repair_items', id === null ? {} : { p_inventory_id: id });
+  if (cost) toast(`Repaired for ${cost} gold.`);
+}
 export async function sell(id: number) {
   const gold = await act<number>('sell_item', { p_inventory_id: id });
   if (gold) toast(`Sold for ${gold} gold.`);
