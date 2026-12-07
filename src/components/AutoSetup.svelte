@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game, setAutoStyle, startAuto } from '../lib/game.svelte';
+  import { game, setAutoStyle, startAuto, equippedSkills } from '../lib/game.svelte';
   import { AUTO_COMBAT_KILLS, DEFAULT_AUTO_STYLE, OFFLINE_HOURS, type AutoStyle, type Monster } from '../lib/types';
 
   let { monster, onclose }: { monster: Monster; onclose: () => void } = $props();
@@ -8,7 +8,7 @@
   const rec = $derived(me.records[monster.id]);
   const kills = $derived(rec?.kills ?? 0);
   const unlocked = $derived(kills >= AUTO_COMBAT_KILLS);
-  const skillNames = $derived(game.skills.filter((s) => s.class === me.character.class && s.min_level <= me.character.level).map((s) => s.name).join(', '));
+  const skillNames = $derived(equippedSkills().map((s) => s.name).join(', '));
 
   // Local copy of the style; saved on the server only when the player presses a button.
   let style = $state<AutoStyle>({ ...DEFAULT_AUTO_STYLE });
@@ -49,7 +49,7 @@
 
     <label class="check">
       <input type="checkbox" bind:checked={style.skill} />
-      Use skills whenever they are ready ({skillNames || 'none yet'})
+      Use equipped skills when they are ready and there is mana ({skillNames || 'none equipped'})
     </label>
     <label>
       <span class="spread"><span>Bandage when HP is below</span><strong>{style.heal_below ? `${style.heal_below}%` : 'never'}</strong></span>

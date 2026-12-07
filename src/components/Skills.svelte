@@ -1,0 +1,95 @@
+<script lang="ts">
+  import { equipSkill, game, learnSkill, skillOpen } from '../lib/game.svelte';
+  import { CLASSES, type Skill } from '../lib/types';
+
+  const me = $derived(game.me!);
+  const c = $derived(me.character);
+  const learned = $derived(me.my_skills ?? {});
+  const slots = $derived(me.skill_slots ?? 0);
+  const usedSlots = $derived(game.skills.filter((s) => learned[s.id] && skillOpen(s)).length);
+  const tomes = $derived(me.inventory.filter((i) => i.item.slot === 'tome' && !i.equipped).length);
+  const sub = $derived(game.subclasses.find((s) => s.id === c.subclass));
+  const nextSlotAt = $derived(slots >= 8 ? null : (Math.floor(c.level / 5) + 1) * 5);
+
+  const groups = $derived([
+    { title: `${CLASSES[c.class].name} skills`, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) },
+    {
+      title: sub ? `${sub.name} skills` : 'Path skills',
+      note: sub ? null : 'Choose a path at level 5 (Perks) to see its skills.',
+      list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
+    },
+    { title: 'Universal skills', note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },
+  ]);
+
+  function state(s: Skill): 'equipped' | 'learned' | 'can' | 'locked' {
+    if (learned[s.id] === true) return 'equipped';
+    if (learned[s.id] === false) return 'learned';
+    if (c.level >= s.min_level) return 'can';
+    return 'locked';
+  }
+  const kindLabel = { physical: 'Physical', magic: 'Magic', support: 'Support' } as const;
+</script>
+
+<div class="stack">
+  {#if me.skill_slots === undefined}
+    <div class="panel"><p class="muted">Skills arrive with the next update.</p></div>
+  {:else}
+    <div class="panel stack">
+      <div class="spread">
+        <h2>Skills</h2>
+        <span class="small" class:full={usedSlots >= slots}>{usedSlots} / {slots} slots used</span>
+      </div>
+      <p class="small muted">
+        Learn a skill with gold once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
+        You get 2 slots, plus 1 every 5 levels (up to 8){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
+        Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: it is full when a fight starts and recovers 5% each turn.
+        Magic skills deal <strong>{Math.round(((me.magic_power ?? 1) - 1) * 100)}%</strong> more damage from your Intellect.
+        {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}
+      </p>
+    </div>
+
+    {#each groups as g (g.title)}
+      <div class="panel">
+        <h3>{g.title}</h3>
+        {#if g.note}<p class="muted small">{g.note}</p>{/if}
+        {#each g.list as s (s.id)}
+          {@const st = state(s)}
+          <div class="skill" class:on={st === 'equipped'} class:dim={st === 'locked'}>
+            <div class="grow">
+              <div>
+                <strong>{s.name}</strong>
+                <span class="muted small">
+                  {kindLabel[s.kind]} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}
+                </span>
+              </div>
+              <div class="small">{s.description}</div>
+            </div>
+            <div class="row">
+              {#if st === 'equipped'}
+                <span class="tag">equipped</span>
+                <button disabled={game.busy || c.action === 'fight'} onclick={() => equipSkill(s.id, false)}>Unequip</button>
+              {:else if st === 'learned'}
+                <button disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
+              {:else if st === 'can'}
+                <button class="primary" disabled={game.busy || c.gold < s.unlock_gold || (s.tome && tomes < 1)} onclick={() => learnSkill(s.id)}>
+                  Learn {s.unlock_gold}g{s.tome ? ' + tome' : ''}
+                </button>
+              {:else}
+                <span class="muted small">level {s.min_level} · {s.unlock_gold}g{s.tome ? ' + Ancient Tome' : ''}</span>
+              {/if}
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/each}
+  {/if}
+</div>
+
+<style>
+  .skill { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .skill.on strong { color: var(--accent); }
+  .skill.dim { opacity: 0.55; }
+  .grow { flex: 1; min-width: 12rem; }
+  .tag { font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; }
+  .full { color: var(--accent); }
+</style>

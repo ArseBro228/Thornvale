@@ -65,3 +65,4 @@ input, select {
 .epic { color: var(--epic); }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
+.bar.thin { height: 6px; }

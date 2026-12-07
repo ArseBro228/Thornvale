@@ -122,7 +122,7 @@
     {/if}
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
-      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}% · Kills {c.kills}
+      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Kills {c.kills}
     </p>
   </div>
 
@@ -221,7 +221,7 @@
         <div class="row">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
           {#if e.repair_cost > 0}<button disabled={game.busy || me.character.gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
-          <button disabled={game.busy || e.item.min_level > c.level} onclick={() => equip(e.id)}>Equip</button>
+          <button disabled={game.busy || e.item.min_level > c.level || e.item.slot === 'tome'} onclick={() => equip(e.id)}>Equip</button>
           <button disabled={game.busy || e.locked} onclick={() => sell(e.id)}>Sell {valueOf(e)}g</button>
         </div>
       </div>

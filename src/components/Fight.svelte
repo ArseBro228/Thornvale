@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fightAction, game, startFight } from '../lib/game.svelte';
+  import { equippedSkills, fightAction, game, startFight } from '../lib/game.svelte';
   import type { Battle, FightAction } from '../lib/types';
   import BattleLog from './BattleLog.svelte';
 
@@ -8,10 +8,12 @@
   const me = $derived(game.me!);
   const active = $derived(battle.status === 'active');
   const level = $derived(Number(battle.hero.level ?? me.character.level));
-  const skills = $derived(game.skills.filter((s) => s.class === battle.hero.class && s.min_level <= level));
-  const lockedSkills = $derived(game.skills.filter((s) => s.class === battle.hero.class && s.min_level > level));
+  const skills = $derived(equippedSkills(level));
   const cd = (id: string) => battle.skill_cds?.[id] ?? 0;
-  const anyReady = $derived(skills.some((s) => cd(s.id) === 0));
+  const mana = $derived(battle.mana ?? 0);
+  const hasMana = $derived((battle.max_mana ?? 0) > 0);
+  const usable = (s: { id: string; mana?: number }) => cd(s.id) === 0 && (!hasMana || (s.mana ?? 0) <= mana);
+  const anyReady = $derived(skills.some(usable));
   let skillsOpen = $state(false);
   function act(a: FightAction) {
     skillsOpen = false;
@@ -28,7 +30,7 @@
     const k = e.key.toLowerCase();
     if (skillsOpen && /^[1-9]$/.test(k)) {
       const sk = skills[Number(k) - 1];
-      if (sk && cd(sk.id) === 0) { e.preventDefault(); act(`skill:${sk.id}`); }
+      if (sk && usable(sk)) { e.preventDefault(); act(`skill:${sk.id}`); }
       return;
     }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; return; }
@@ -60,13 +62,19 @@
   {/if}
 
   <div>
-    <div class="spread small"><span>{battle.monster_name}{battle.stunned ? ' (stunned)' : ''}{battle.m_weak_turns > 0 ? ` (weakened ${battle.m_weak_turns})` : ''}</span><span>{battle.monster_hp} / {battle.monster_max_hp}</span></div>
+    <div class="spread small"><span>{battle.monster_name}{battle.stunned ? ' (stunned)' : ''}{battle.m_weak_turns > 0 ? ` (weakened ${battle.m_weak_turns})` : ''}{battle.dot_turns ? ` (suffering ${battle.dot_dmg}/turn, ${battle.dot_turns})` : ''}</span><span>{battle.monster_hp} / {battle.monster_max_hp}</span></div>
     <div class="bar"><div style="width:{monPct}%; background: var(--bad)"></div></div>
   </div>
   <div>
-    <div class="spread small"><span>{me.character.name}</span><span>{battle.hero_hp} / {battle.hero_max_hp}</span></div>
+    <div class="spread small"><span>{me.character.name}{battle.shield ? ` (shield ${battle.shield})` : ''}</span><span>{battle.hero_hp} / {battle.hero_max_hp}</span></div>
     <div class="bar"><div style="width:{heroPct}%; background: var(--good)"></div></div>
   </div>
+  {#if hasMana}
+    <div>
+      <div class="spread small"><span class="muted">Mana</span><span>{mana} / {battle.max_mana}</span></div>
+      <div class="bar thin"><div style="width:{(mana / (battle.max_mana || 1)) * 100}%; background: var(--rare)"></div></div>
+    </div>
+  {/if}
 
   {#if active}
     <div class="spread small">
@@ -79,7 +87,7 @@
     <div class="actions">
       <button class="primary big" disabled={game.busy} onclick={() => act('attack')}>Attack</button>
       <button class:open={skillsOpen} disabled={game.busy || skills.length === 0} onclick={() => (skillsOpen = !skillsOpen)}>
-        Skills{anyReady ? '' : ' (recovering)'}
+        Skills{skills.length === 0 ? ' (none equipped)' : anyReady ? '' : ' (recovering)'}
       </button>
       <button disabled={game.busy} onclick={() => act('guard')} title="End your turn and take half damage">Defend</button>
       <button disabled={game.busy || battle.bandages < 1} onclick={() => act('bandage')} title="Heal 30% HP, ends your turn">
@@ -92,19 +100,18 @@
       <div class="skills">
         {#each skills as sk, i (sk.id)}
           {@const wait = cd(sk.id)}
-          <button class="skill" disabled={game.busy || wait > 0} onclick={() => act(`skill:${sk.id}`)}>
-            <span class="spread"><strong>{i + 1}. {sk.name}</strong><span class="small muted">{wait > 0 ? `ready in ${wait}` : `cooldown ${sk.cooldown - 1}`}</span></span>
+          {@const short = hasMana && (sk.mana ?? 0) > mana}
+          <button class="skill" disabled={game.busy || wait > 0 || short} onclick={() => act(`skill:${sk.id}`)}>
+            <span class="spread"><strong>{i + 1}. {sk.name}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{sk.description}</span>
           </button>
         {/each}
-        {#each lockedSkills as sk (sk.id)}
-          <div class="skill locked small muted">{sk.name}: unlocks at level {sk.min_level}</div>
-        {/each}
+        <div class="skill locked small muted">Learn and equip skills on the Skills tab.</div>
       </div>
     {/if}
     <p class="muted small hint">
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
-      attack. Defend, Bandage, Skip and Flee end your turn. Keys: A attack, S skills, D defend, B bandage, W skip.
+      attack and most cost mana. Defend, Bandage, Skip and Flee end your turn. Keys: A attack, S skills, D defend, B bandage, W skip.
     </p>
   {:else}
     <div class="result {battle.status}">

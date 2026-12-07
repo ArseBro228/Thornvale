@@ -15,10 +15,12 @@
   import Guide from './components/Guide.svelte';
   import Perks from './components/Perks.svelte';
   import Admin from './components/Admin.svelte';
+  import Skills from './components/Skills.svelte';
 
   type Tab = 'adventure' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
+  let perksView = $state<'skills' | 'perks'>('skills');
   let allNotes = $state(false);
 
   onMount(() => {
@@ -30,7 +32,7 @@
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
     { id: 'hero', label: 'Hero' },
-    { id: 'perks', label: 'Perks' },
+    { id: 'perks', label: 'Skills' },
     { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
     ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin' }] : []),
@@ -68,7 +70,13 @@
     <main class:hide-on-mobile={tab === 'chat'}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
       {#if tab === 'hero'}<Hero />{/if}
-      {#if tab === 'perks'}<Perks />{/if}
+      {#if tab === 'perks'}
+        <div class="subnav">
+          <button class:active={perksView === 'skills'} onclick={() => (perksView = 'skills')}>Skills</button>
+          <button class:active={perksView === 'perks'} onclick={() => (perksView = 'perks')}>Path & perks</button>
+        </div>
+        {#if perksView === 'skills'}<Skills />{:else}<Perks />{/if}
+      {/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
     </main>
@@ -108,6 +116,8 @@
   nav button.active { border-color: var(--accent); color: var(--accent); }
   .news { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
   .mobile-only { display: none; }
+  .subnav { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
+  .subnav button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 
   @media (max-width: 860px) {

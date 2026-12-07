@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.1',
+    date: '2026-12-07',
+    title: 'Skills and mana',
+    changes: [
+      'New Skills tab. Skills come in three kinds: universal skills anyone can learn, skills for your class, and skills for your path. There are 43 in all.',
+      'Learn a skill with gold once you reach its level, then equip it. Only equipped skills can be used in fights and auto-combat.',
+      'Skill slots are limited: 2 to start, plus 1 every 5 levels, up to 8.',
+      'The strongest skills also need an Ancient Tome. Every boss can drop one.',
+      'Mana: most skills cost mana. It is full at the start of every fight and recovers 5% each turn.',
+      'Intellect now gives more mana, and every point makes magic skills hit 1.5% harder.',
+      'New skill effects: shields, poison and burning, life drain, and skills that restore mana.',
+      'Your class\'s starting skill, plus any class skills your level already unlocked, are learned and equipped for free.',
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-07',
     title: 'Room in the pack',
