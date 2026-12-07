@@ -1,6 +1,18 @@
 <script lang="ts">
-  import { cancelHunt, finishHunt, game, liveHp, serverNow, setAutoBattle, startHunt } from '../lib/game.svelte';
-  import { AUTO_BATTLE_KILLS, AUTO_BATTLE_MIN_HP } from '../lib/types';
+  import {
+    autoContinue,
+    finishHunt,
+    game,
+    liveHp,
+    loadBattles,
+    serverNow,
+    startFight,
+    stopAuto,
+  } from '../lib/game.svelte';
+  import { AUTO_COMBAT_KILLS, DEFAULT_AUTO_STYLE, type Battle, type Monster } from '../lib/types';
+  import Fight from './Fight.svelte';
+  import AutoSetup from './AutoSetup.svelte';
+  import BattleLog from './BattleLog.svelte';
 
   let now = $state(serverNow());
   $effect(() => {
@@ -10,15 +22,20 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
-  const huntZone = $derived(game.zones.find((z) => z.id === c.action_zone));
-  const endsAt = $derived(c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
-  const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
-  const huntMs = $derived(
-    huntZone ? Math.max(3000, huntZone.hunt_seconds * 1000 * (1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0))) : 1,
-  );
-  const progress = $derived(huntZone ? 1 - (endsAt - now) / huntMs : 0);
 
-  // Collect automatically when the timer runs out.
+  // --- Auto-combat --------------------------------------------------------
+  const autoMonster = $derived(game.monsters.find((m) => m.id === c.auto_monster));
+  const autoStyle = $derived({ ...DEFAULT_AUTO_STYLE, ...(c.auto_monster ? me.records[c.auto_monster]?.auto_style : {}) });
+  const needHp = $derived(Math.max(1, Math.ceil((me.stats.max_hp * autoStyle.rest_at) / 100)));
+  const endsAt = $derived(c.action === 'hunt' && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
+  const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
+  const searchZone = $derived(game.zones.find((z) => z.id === c.action_zone));
+  const searchMs = $derived(
+    searchZone ? Math.max(3000, searchZone.hunt_seconds * 1000 * (1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0))) : 1,
+  );
+  const progress = $derived(endsAt ? 1 - (endsAt - now) / searchMs : 0);
+
+  // Resolve the auto fight when the search timer runs out.
   let finishing = false;
   $effect(() => {
     if (c.action === 'hunt' && endsAt && now >= endsAt + 300 && !finishing) {
@@ -26,88 +43,123 @@
       void finishHunt().finally(() => (finishing = false));
     }
   });
-
-  // Auto-battle: the server chains hunts while HP is high enough; after a
-  // rest we start the next one ourselves once HP is back above the threshold.
-  const autoZone = $derived(game.zones.find((z) => z.id === c.auto_zone));
-  const autoUnlocked = $derived(c.kills >= AUTO_BATTLE_KILLS);
-  const needHp = $derived(Math.ceil(me.stats.max_hp * AUTO_BATTLE_MIN_HP));
-  let autoPick = $state('');
+  // After resting, start the next search ourselves once HP is high enough.
   let restarting = false;
   $effect(() => {
-    if (c.auto_zone && !c.action && !game.busy && !restarting && liveHp(now - game.clockSkewMs) >= needHp) {
+    if (c.auto_monster && !c.action && !game.busy && !restarting && liveHp(now - game.clockSkewMs) >= needHp) {
       restarting = true;
-      void startHunt(c.auto_zone).finally(() => (restarting = false));
+      void autoContinue().finally(() => (restarting = false));
     }
   });
-  const unlockedZones = $derived(game.zones.filter((z) => z.min_level <= c.level));
 
+  // --- Map ----------------------------------------------------------------
   const monstersIn = (zone: string) => game.monsters.filter((m) => m.zone_id === zone);
+  let setup = $state<Monster | null>(null);
+  const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
+
+  // --- History ------------------------------------------------------------
+  let historyOpen = $state(false);
+  let history = $state<Battle[]>([]);
+  let openId = $state<number | null>(null);
+  async function toggleHistory() {
+    historyOpen = !historyOpen;
+    if (historyOpen) history = await loadBattles();
+  }
+  const ago = (iso: string) => {
+    const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+    return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`;
+  };
 </script>
 
 <div class="stack">
-  <div class="panel auto">
-    {#if !autoUnlocked}
-      <div class="spread">
-        <span><strong>Auto-battle</strong> <span class="muted small">unlocks at {AUTO_BATTLE_KILLS} kills</span></span>
-        <span class="small">{c.kills}/{AUTO_BATTLE_KILLS}</span>
-      </div>
-      <div class="bar"><div style="width:{(c.kills / AUTO_BATTLE_KILLS) * 100}%; background: var(--good)"></div></div>
-    {:else if autoZone}
-      <div class="spread">
-        <span>
-          <strong class="good">Auto-battle on</strong> in {autoZone.name}
-          {#if !c.action}<span class="muted small"> · resting until {needHp} HP</span>{/if}
-        </span>
-        <button disabled={game.busy} onclick={() => setAutoBattle(null)}>Stop</button>
-      </div>
-      <p class="muted small">Keeps hunting while the game is open. Rests below {Math.round(AUTO_BATTLE_MIN_HP * 100)}% HP.</p>
-    {:else}
-      <div class="row">
-        <strong>Auto-battle</strong>
-        <select bind:value={autoPick} style="flex:1">
-          <option value="" disabled>Pick a zone</option>
-          {#each unlockedZones as z (z.id)}<option value={z.id}>{z.name}</option>{/each}
-        </select>
-        <button class="primary" disabled={!autoPick || game.busy} onclick={() => setAutoBattle(autoPick)}>Start</button>
-      </div>
-    {/if}
-  </div>
+  {#if me.battle}
+    <Fight battle={me.battle} />
+  {:else if game.lastBattle && game.lastBattle.mode === 'manual'}
+    <Fight battle={game.lastBattle} />
+  {/if}
 
-  {#if c.action === 'hunt' && huntZone}
+  {#if autoMonster}
     <div class="panel stack">
       <div class="spread">
-        <h2>Hunting in {huntZone.name}</h2>
-        <span>{left}s</span>
+        <span><strong class="good">Auto-combat</strong> vs {autoMonster.name}</span>
+        <button disabled={game.busy} onclick={stopAuto}>Stop</button>
       </div>
-      <div class="bar"><div style="width:{Math.min(100, progress * 100)}%; background: var(--accent)"></div></div>
-      <div class="row">
-        <button onclick={cancelHunt} disabled={game.busy}>{c.auto_zone ? 'Give up and stop auto' : 'Give up'}</button>
-      </div>
+      {#if c.action === 'hunt'}
+        <div class="spread small"><span class="muted">Searching…</span><span>{left}s</span></div>
+        <div class="bar"><div style="width:{Math.min(100, progress * 100)}%; background: var(--accent)"></div></div>
+      {:else}
+        <p class="muted small">Resting until {needHp} HP ({autoStyle.rest_at}%).</p>
+      {/if}
+      <p class="muted small">
+        Style: {autoStyle.skill ? 'use skill' : 'no skill'} · bandage below {autoStyle.heal_below || '—'}% · flee below
+        {autoStyle.flee_below || '—'}%. Runs while the game is open.
+      </p>
+      {#if game.lastBattle && game.lastBattle.mode === 'auto'}
+        <Fight battle={game.lastBattle} />
+      {/if}
     </div>
-  {:else}
+  {/if}
+
+  {#if !me.battle}
     {#each game.zones as z (z.id)}
       {@const locked = c.level < z.min_level}
       <div class="panel zone" class:locked>
         <div class="spread">
           <h2>{z.name}</h2>
-          <span class="muted small">Lv {z.min_level}+ · {z.hunt_seconds}s</span>
+          <span class="muted small">Lv {z.min_level}+</span>
         </div>
         <p class="muted small">{z.description}</p>
-        <p class="small">
-          {#each monstersIn(z.id) as m, i (m.id)}{i ? ', ' : ''}{m.name} <span class="muted">({m.level})</span>{/each}
-        </p>
-        <button
-          class="primary"
-          disabled={locked || game.busy || liveHp() < 1}
-          onclick={() => startHunt(z.id)}
-        >
-          {locked ? `Reach level ${z.min_level}` : 'Hunt'}
-        </button>
+        {#each monstersIn(z.id) as m (m.id)}
+          {@const r = me.records[m.id]}
+          {@const kills = r?.kills ?? 0}
+          <div class="monster">
+            <div class="grow">
+              <strong>{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack</span>
+              <div class="muted small">
+                {#if r}Won {r.kills} · Lost {r.deaths}{r.fled ? ` · Fled ${r.fled}` : ''} · Best hit {r.best_hit}{:else}Never fought{/if}
+              </div>
+            </div>
+            <div class="row">
+              <button class="primary" disabled={locked || busy || liveHp() < 1} onclick={() => startFight(m.id)}>Fight</button>
+              <button disabled={locked || busy} onclick={() => (setup = m)} title="Auto-combat settings for this monster">
+                {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `Auto ${kills}/${AUTO_COMBAT_KILLS}`}
+              </button>
+            </div>
+          </div>
+        {/each}
+        {#if locked}<p class="small muted">Reach level {z.min_level} to fight here.</p>{/if}
       </div>
     {/each}
     {#if liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
   {/if}
+
+  <div class="panel">
+    <div class="spread">
+      <h3>Battle history</h3>
+      <button class="link small" onclick={toggleHistory}>{historyOpen ? 'Hide' : 'Show'}</button>
+    </div>
+    {#if historyOpen}
+      {#if history.length === 0}<p class="muted small">No fights yet.</p>{/if}
+      {#each history as b (b.id)}
+        <div class="hist">
+          <button class="link" onclick={() => (openId = openId === b.id ? null : b.id)}>
+            <span class={b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : 'muted'}>
+              {b.status === 'won' ? 'Won' : b.status === 'lost' ? 'Lost' : 'Ended'}
+            </span>
+            vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}
+            <span class="muted small">· {b.ended_at ? ago(b.ended_at) : ''}</span>
+          </button>
+          {#if openId === b.id}
+            <p class="muted small">
+              Dealt {b.dmg_dealt} · Taken {b.dmg_taken} · Best hit {b.best_hit} · Crits {b.crits} · Your attack {b.hero.atk},
+              armor {b.hero.def}, speed {Number(b.hero.speed).toFixed(2)}
+            </p>
+            <BattleLog lines={b.log} />
+          {/if}
+        </div>
+      {/each}
+    {/if}
+  </div>
 
   <div class="panel">
     <h3>Journal</h3>
@@ -119,10 +171,16 @@
   </div>
 </div>
 
+{#if setup}
+  <AutoSetup monster={setup} onclose={() => (setup = null)} />
+{/if}
+
 <style>
   .zone.locked { opacity: 0.55; }
-  .auto .bar { margin-top: 0.4rem; }
-  .auto p { margin: 0.3rem 0 0; }
+  .monster { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 12rem; }
+  .hist { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+  .hist .link { color: var(--text); text-align: left; }
   .log { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }
   .log li { padding: 0.3rem 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
   .log li.win { color: var(--text); }

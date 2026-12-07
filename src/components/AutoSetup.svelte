@@ -1,0 +1,84 @@
+<script lang="ts">
+  import { game, setAutoStyle, startAuto } from '../lib/game.svelte';
+  import { AUTO_COMBAT_KILLS, DEFAULT_AUTO_STYLE, SKILLS, type AutoStyle, type Monster } from '../lib/types';
+
+  let { monster, onclose }: { monster: Monster; onclose: () => void } = $props();
+
+  const me = $derived(game.me!);
+  const rec = $derived(me.records[monster.id]);
+  const kills = $derived(rec?.kills ?? 0);
+  const unlocked = $derived(kills >= AUTO_COMBAT_KILLS);
+  const skill = $derived(SKILLS[me.character.class]);
+
+  // Local copy of the style; saved on the server only when the player presses a button.
+  let style = $state<AutoStyle>({ ...DEFAULT_AUTO_STYLE });
+  $effect.pre(() => {
+    style = { ...DEFAULT_AUTO_STYLE, ...(game.me?.records[monster.id]?.auto_style ?? {}) };
+  });
+
+  async function save(start: boolean) {
+    await setAutoStyle(monster.id, style);
+    if (start) await startAuto(monster.id);
+    onclose();
+  }
+</script>
+
+<div class="backdrop" role="presentation" onclick={onclose}>
+  <div
+    class="panel modal stack"
+    role="dialog"
+    aria-label="Auto-combat for {monster.name}"
+    tabindex="-1"
+    onclick={(e) => e.stopPropagation()}
+    onkeydown={(e) => e.key === 'Escape' && onclose()}
+  >
+    <div class="spread">
+      <h2>Auto-combat: {monster.name}</h2>
+      <button onclick={onclose} aria-label="Close">✕</button>
+    </div>
+    {#if !unlocked}
+      <p class="small">
+        Win {AUTO_COMBAT_KILLS} fights against the {monster.name} to unlock auto-combat for it ({kills} so far). You can
+        set up the style now.
+      </p>
+    {/if}
+    <p class="muted small">
+      Your hero fights this monster on repeat with the rules below, one fight per search ({game.zones.find((z) => z.id === monster.zone_id)?.hunt_seconds}s).
+      Each monster keeps its own settings.
+    </p>
+
+    <label class="check">
+      <input type="checkbox" bind:checked={style.skill} />
+      Use {skill.name} whenever it is ready
+    </label>
+    <label>
+      <span class="spread"><span>Bandage when HP is below</span><strong>{style.heal_below ? `${style.heal_below}%` : 'never'}</strong></span>
+      <input type="range" min="0" max="90" step="5" bind:value={style.heal_below} />
+    </label>
+    <label>
+      <span class="spread"><span>Flee when HP is below</span><strong>{style.flee_below ? `${style.flee_below}%` : 'never'}</strong></span>
+      <input type="range" min="0" max="90" step="5" bind:value={style.flee_below} />
+    </label>
+    <label>
+      <span class="spread"><span>Rest between fights until HP is at least</span><strong>{style.rest_at}%</strong></span>
+      <input type="range" min="10" max="100" step="5" bind:value={style.rest_at} />
+    </label>
+    <p class="muted small">Order each turn: flee, then bandage (2 per fight), then skill, otherwise attack.</p>
+
+    <div class="row">
+      <button class="primary" disabled={game.busy || !unlocked || !!me.character.action} onclick={() => save(true)}>
+        Save and start
+      </button>
+      <button disabled={game.busy} onclick={() => save(false)}>Save</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 20; }
+  .modal { max-width: 440px; width: 100%; max-height: 88vh; overflow: auto; }
+  label { display: block; font-size: 0.92rem; }
+  label input[type='range'] { width: 100%; }
+  .check { display: flex; gap: 0.5rem; align-items: center; }
+  .check input { min-height: 0; width: 18px; height: 18px; }
+</style>
