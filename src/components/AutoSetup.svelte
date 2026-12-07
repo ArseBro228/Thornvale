@@ -1,6 +1,6 @@
 <script lang="ts">
   import { game, setAutoStyle, startAuto } from '../lib/game.svelte';
-  import { AUTO_COMBAT_KILLS, DEFAULT_AUTO_STYLE, SKILLS, type AutoStyle, type Monster } from '../lib/types';
+  import { AUTO_COMBAT_KILLS, DEFAULT_AUTO_STYLE, OFFLINE_HOURS, SKILLS, type AutoStyle, type Monster } from '../lib/types';
 
   let { monster, onclose }: { monster: Monster; onclose: () => void } = $props();
 
@@ -43,7 +43,7 @@
       </p>
     {/if}
     <p class="muted small">
-      Your hero fights this monster on repeat with the rules below, one fight per search ({game.zones.find((z) => z.id === monster.zone_id)?.hunt_seconds}s).
+      Your hero fights this monster on repeat with the rules below, one fight per search ({game.zones.find((z) => z.id === monster.zone_id)?.hunt_seconds}s, plus rest).
       Each monster keeps its own settings.
     </p>
 
@@ -63,7 +63,14 @@
       <span class="spread"><span>Rest between fights until HP is at least</span><strong>{style.rest_at}%</strong></span>
       <input type="range" min="10" max="100" step="5" bind:value={style.rest_at} />
     </label>
-    <p class="muted small">Order each turn: flee, then bandage (2 per fight), then skill, otherwise attack.</p>
+    <label class="check">
+      <input type="checkbox" bind:checked={style.keep_going} />
+      Keep going after a defeat (you lose 10% of your gold each time)
+    </label>
+    <p class="muted small">
+      Order each turn: flee, then bandage (2 per fight), then skill, otherwise attack. Auto-combat keeps running while
+      you are away, for up to {OFFLINE_HOURS} hours, and rare monsters may ambush you on the way.
+    </p>
 
     <div class="row">
       <button class="primary" disabled={game.busy || !unlocked || !!me.character.action} onclick={() => save(true)}>

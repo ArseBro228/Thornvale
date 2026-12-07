@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.1.4 — Paths into the thorns (2026-12-07)
+
+- The valley is hidden: you only see the places you have been and the paths out of where you are. Travel between places takes 1 to 3 minutes.
+- Four new places: Whisperwood, the Sunken Quarry, the Drowned Chapel and the Heart of the Briars, for eight in total.
+- Many more monsters: 54 in all, 5 to choose from in every place.
+- Bosses in six places. Every 3rd turn they wind up a crushing blow (Guard!), they always drop an item from their own loot, and they return 30 minutes after a defeat.
+- Ambushers: rare monsters that attack you first. The weaker and more wounded you are, the more likely they come. Heroes below level 3 are safe.
+- Auto-combat keeps going while the game is closed, for up to 12 hours. The Journal sums up what happened while you were away.
+- New auto-combat option: keep going after a defeat (off by default).
+- 28 new items, including two drops for every boss.
+
 ## v0.1.3 — Blade in hand (2026-12-07)
 
 - Turn-based fights: pick a monster and fight it yourself. Press Attack on your turn; with enough attack speed you strike more than once per turn.

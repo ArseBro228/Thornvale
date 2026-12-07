@@ -12,6 +12,7 @@
   const monPct = $derived((battle.monster_hp / battle.monster_max_hp) * 100);
   const loot = $derived(battle.loot_item ? game.lootNames[battle.loot_item] : null);
   const used = $derived(battle.swings_total - battle.swings_left);
+  const heavyNext = $derived(!!battle.monster_heavy && battle.turn % battle.monster_heavy === 0);
 
   function onKey(e: KeyboardEvent) {
     if (!active || game.busy || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -31,9 +32,19 @@
 
 <div class="panel stack fight">
   <div class="spread">
-    <h2>{battle.monster_name} <span class="muted small">lv {battle.monster_level}</span></h2>
+    <h2>
+      {#if battle.kind === 'boss'}<span class="epic">☠</span>{/if}
+      {battle.monster_name} <span class="muted small">lv {battle.monster_level}{battle.kind === 'boss' ? ' · boss' : ''}</span>
+    </h2>
     <span class="muted small">{battle.mode === 'auto' ? 'Auto fight · ' : ''}Turn {battle.turn}</span>
   </div>
+
+  {#if battle.ambush && active}
+    <p class="bad small banner">Ambush! It struck first. Fight, or try to flee.</p>
+  {/if}
+  {#if heavyNext && active}
+    <p class="small banner warn">A crushing blow is coming this turn. Guard to halve it.</p>
+  {/if}
 
   <div>
     <div class="spread small"><span>{battle.monster_name}{battle.stunned ? ' (stunned)' : ''}</span><span>{battle.monster_hp} / {battle.monster_max_hp}</span></div>
@@ -98,6 +109,8 @@
   .pip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-left: 4px; }
   .pip.spent { background: var(--line); }
   .hint { margin: 0; }
+  .banner { margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(208, 100, 79, 0.12); }
+  .banner.warn { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
   .result { background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem; }
   .result.won strong { color: var(--good); }
   .result.lost strong { color: var(--bad); }

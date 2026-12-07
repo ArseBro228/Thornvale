@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.1.4',
+    date: '2026-12-07',
+    title: 'Paths into the thorns',
+    changes: [
+      'The valley is hidden: you only see the places you have been and the paths out of where you are. Travel between places takes 1 to 3 minutes.',
+      'Four new places: Whisperwood, the Sunken Quarry, the Drowned Chapel and the Heart of the Briars, for eight in total.',
+      'Many more monsters: 54 in all, 5 to choose from in every place.',
+      'Bosses in six places. Every 3rd turn they wind up a crushing blow (Guard!), they always drop an item from their own loot, and they return 30 minutes after a defeat.',
+      'Ambushers: rare monsters that attack you first. The weaker and more wounded you are, the more likely they come. Heroes below level 3 are safe.',
+      'Auto-combat keeps going while the game is closed, for up to 12 hours. The Journal sums up what happened while you were away.',
+      'New auto-combat option: keep going after a defeat (off by default).',
+      '28 new items, including two drops for every boss.',
+    ],
+  },
+  {
     version: '0.1.3',
     date: '2026-12-07',
     title: 'Blade in hand',
