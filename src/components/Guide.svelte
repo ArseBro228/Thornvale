@@ -1,7 +1,8 @@
 <script lang="ts">
   // "How to play" guide. Numbers here mirror the server rules in
-  // supabase/migrations/0001_stage1.sql (char_stats, finish_hunt, attack_boss):
+  // supabase/migrations (char_stats, battle_act, attack_boss):
   // keep them in sync when balance changes.
+  import { AUTO_COMBAT_KILLS } from '../lib/types';
   let { onclose }: { onclose: () => void } = $props();
 </script>
 
@@ -22,8 +23,8 @@
     <section>
       <h2>The basics</h2>
       <ul>
-        <li><strong>Hunt</strong> in a zone from the Adventure tab. A hunt takes 10 to 25 seconds, then you fight one monster automatically.</li>
-        <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Your Journal shows every fight.</li>
+        <li>Pick a monster on the Adventure tab and press <strong>Fight</strong>. Fights are turn-based: you act, then the monster strikes back.</li>
+        <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
         <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 20 for now.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
@@ -44,7 +45,7 @@
             <th>Agility</th>
             <td>
               <strong>Ranger's main stat:</strong> +2 attack per point. For <em>every</em> class: +0.5% critical hit chance
-              (crits deal double damage, max 40%) and +0.3% dodge chance (max 25%).
+              (crits deal double damage, max 50%) and +0.3% dodge chance (max 35%), plus +0.02 attack speed.
             </td>
           </tr>
           <tr>
@@ -84,19 +85,29 @@
       <table>
         <tbody>
           <tr><th>Warden</th><td><strong>Bulwark</strong> (armor, HP, weakens foes) · <strong>Thornguard</strong> (reflects damage back) · <strong>Warbringer</strong> (big hits, cleaves, boss damage)</td></tr>
-          <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge first hits and crits) · <strong>Hexweaver</strong> (curses, life drain, gold) · <strong>Rootcaller</strong> (living vines, loot, faster hunts)</td></tr>
-          <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (crit chance and crit damage) · <strong>Shadowstalker</strong> (dodge, double strikes, gold) · <strong>Beastmaster</strong> (wolf companion, faster hunts, XP)</td></tr>
+          <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge first hits and crits) · <strong>Hexweaver</strong> (curses, life drain, gold) · <strong>Rootcaller</strong> (living vines, loot, faster auto searches)</td></tr>
+          <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (crit chance and crit damage) · <strong>Shadowstalker</strong> (dodge, attack speed, gold) · <strong>Beastmaster</strong> (wolf companion, faster auto searches, XP)</td></tr>
         </tbody>
       </table>
     </section>
 
     <section>
-      <h2>Auto-battle</h2>
+      <h2>Fighting</h2>
       <ul>
-        <li>Unlocks after <strong>50 monster kills</strong>. Your progress shows at the top of the Adventure tab.</li>
-        <li>Pick a zone and press Start. A new hunt begins as soon as the last one ends.</li>
-        <li>If your HP drops below 35%, you rest until it's back, then keep going.</li>
-        <li>It only runs while the game is open. "Give up" or Stop turns it off.</li>
+        <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
+        <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
+        <li><strong>Class skill</strong> uses one attack, then needs 3 turns to recover. Warden: <em>Shield Bash</em> (120% damage, the monster skips its next attack). Arcanist: <em>Firebolt</em> (200% damage). Ranger: <em>Aimed Shot</em> (always a critical hit).</li>
+        <li><strong>Guard</strong> ends your turn and halves the next hit. <strong>Bandage</strong> heals 30% HP and ends your turn (2 per fight). <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
+        <li>On a keyboard: A attack, S skill, G guard, B bandage.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Auto-combat</h2>
+      <ul>
+        <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
+        <li>Each monster has its <strong>own style</strong>: use your skill or not, bandage below X% HP, flee below X% HP, and how much HP to rest back to between fights. Set it with the Auto button next to the monster.</li>
+        <li>Auto fights follow the same rules as yours, one fight per search (10 to 25 seconds). It only runs while the game is open.</li>
       </ul>
     </section>
 

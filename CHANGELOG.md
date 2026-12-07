@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.1.3 — Blade in hand (2026-12-07)
+
+- Turn-based fights: pick a monster and fight it yourself. Press Attack on your turn; with enough attack speed you strike more than once per turn.
+- New stat: attack speed. Agility, some weapons and trinkets, and the old double strike perks now raise it.
+- Every class has a skill (Shield Bash, Firebolt, Aimed Shot), and every fight has Guard, Bandage and Flee.
+- Battle history: the full turn-by-turn log of your last 30 fights, with a snapshot of your stats.
+- Combat record: wins, losses, damage and best hit for every monster and in total.
+- Auto-combat now unlocks per monster after 20 wins against it, and each monster gets its own style: skill use, when to bandage, when to flee and how long to rest.
+- Hunting a whole zone is gone: you choose your monster. Hunts in progress and auto-battles from v0.1.2 were stopped, and kills before this update do not count toward per-monster unlocks.
+
 ## v0.1.2 — Paths of the valley (2026-12-07)
 
 - Paths: at level 5 choose one of three subclasses for your class (9 in total).

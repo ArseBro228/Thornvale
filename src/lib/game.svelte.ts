@@ -1,7 +1,10 @@
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type {
+  AutoStyle,
+  Battle,
   BossDamage,
+  FightAction,
   ChatMessage,
   ClassId,
   Monster,
@@ -33,6 +36,9 @@ export const game = $state({
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
   busy: false,
   guideOpen: false,
+  // the fight that just ended, shown until the player moves on
+  lastBattle: null as Battle | null,
+  lootNames: {} as Record<string, string>,
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -116,12 +122,14 @@ export async function signOut() {
 // ---------------------------------------------------------------------------
 
 async function loadContent() {
-  const [z, m, s, p] = await Promise.all([
+  const [z, m, s, p, items] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
-    supabase.from('monsters').select('id, zone_id, name, level').order('level'),
+    supabase.from('monsters').select('id, zone_id, name, level, hp, atk').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('tier').order('sort'),
+    supabase.from('item_templates').select('id, name'),
   ]);
+  game.lootNames = Object.fromEntries(((items.data ?? []) as { id: string; name: string }[]).map((i) => [i.id, i.name]));
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
@@ -249,13 +257,68 @@ export async function createHero(name: string, cls: ClassId) {
   }
 }
 
-export const startHunt = (zone: string) => act('start_hunt', { p_zone: zone });
-export const cancelHunt = () => act('cancel_hunt');
+function lootName(b: Battle) {
+  return b.loot_item ? game.lootNames[b.loot_item] : null;
+}
+
+export async function startFight(monster: string) {
+  game.lastBattle = null;
+  await act<Battle>('start_fight', { p_monster: monster });
+}
+
+/** One action in the current fight. The server answers with the updated battle. */
+export async function fightAction(action: FightAction) {
+  if (game.busy || !game.me?.battle) return;
+  game.busy = true;
+  try {
+    const { data, error } = await supabase.rpc('fight_action', { p_action: action });
+    if (error) {
+      toast(errText(error), 'error');
+      return;
+    }
+    const b = data as Battle;
+    if (b.status === 'active') {
+      game.me.battle = b;
+    } else {
+      game.lastBattle = b;
+      await refresh();
+      const loot = lootName(b);
+      if (loot) toast(`Loot: ${loot}`);
+    }
+  } finally {
+    game.busy = false;
+  }
+}
 
 export async function finishHunt() {
-  const r = await act<{ won: boolean; monster: string; loot: { name: string } | null }>('finish_hunt');
-  if (r?.loot) toast(`Loot: ${r.loot.name}`);
+  const r = await act<{ battle: Battle; next_ends: string | null } | null>('finish_hunt');
+  if (r?.battle) {
+    game.lastBattle = r.battle;
+    const loot = lootName(r.battle);
+    if (loot) toast(`Loot: ${loot}`);
+  }
   return r;
+}
+
+export const setAutoStyle = (monster: string, style: AutoStyle) =>
+  act('set_auto_style', { p_monster: monster, p_style: style });
+export async function startAuto(monster: string) {
+  game.lastBattle = null;
+  await act('start_auto', { p_monster: monster });
+}
+export const stopAuto = () => act('stop_auto');
+/** Starts the next auto search after resting. */
+export const autoContinue = () => act('auto_continue');
+
+export async function loadBattles(limit = 15): Promise<Battle[]> {
+  const { data, error } = await supabase
+    .from('battles')
+    .select('*')
+    .neq('status', 'active')
+    .order('id', { ascending: false })
+    .limit(limit);
+  if (error) toast(errText(error), 'error');
+  return (data ?? []) as Battle[];
 }
 
 export const allocate = (stat: StatId, amount = 1) =>
@@ -293,4 +356,3 @@ export async function resetPerks() {
   const cost = await act<number>('reset_perks');
   if (cost) toast(`Perks reset for ${cost} gold.`);
 }
-export const setAutoBattle = (zone: string | null) => act('set_auto_battle', { p_zone: zone });

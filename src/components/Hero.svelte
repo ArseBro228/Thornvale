@@ -11,11 +11,28 @@
 
   const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
 
+  // Lifetime combat numbers, summed over every monster.
+  const totals = $derived(
+    Object.values(me.records).reduce(
+      (a, r) => ({
+        fights: a.fights + r.fights,
+        kills: a.kills + r.kills,
+        deaths: a.deaths + r.deaths,
+        dealt: a.dealt + r.dmg_dealt,
+        taken: a.taken + r.dmg_taken,
+        crits: a.crits + r.crits,
+        best: Math.max(a.best, r.best_hit),
+      }),
+      { fights: 0, kills: 0, deaths: 0, dealt: 0, taken: 0, crits: 0, best: 0 },
+    ),
+  );
+
   function bonuses(t: ItemTemplate): string {
     const parts: string[] = [];
     if (t.atk) parts.push(`+${t.atk} attack`);
     if (t.def) parts.push(`+${t.def} armor`);
     for (const s of statIds) if (t[s]) parts.push(`+${t[s]} ${STAT_NAMES[s]}`);
+    if (t.speed) parts.push(`+${t.speed} attack speed`);
     return parts.join(', ');
   }
 </script>
@@ -42,8 +59,17 @@
     {/if}
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
-      Dodge {Math.round(me.stats.dodge * 100)}% · Kills {c.kills}
+      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Kills {c.kills}
     </p>
+  </div>
+
+  <div class="panel">
+    <h3>Combat record</h3>
+    <p class="small">
+      Fights {totals.fights} · Won {totals.kills} · Lost {totals.deaths} · Damage dealt {totals.dealt.toLocaleString()} ·
+      Damage taken {totals.taken.toLocaleString()} · Crits {totals.crits} · Best hit {totals.best}
+    </p>
+    <p class="muted small">Per-monster records are on the Adventure tab. Counted from v0.1.3.</p>
   </div>
 
   <div class="panel">

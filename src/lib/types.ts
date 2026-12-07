@@ -15,13 +15,13 @@ export interface Character {
   intellect: number;
   vit: number;
   stat_points: number;
-  action: 'hunt' | null;
+  action: 'hunt' | 'fight' | null;
   action_zone: string | null;
   action_ends_at: string | null;
   last_boss_hit: string | null;
   kills: number;
   subclass: string | null;
-  auto_zone: string | null;
+  auto_monster: string | null;
 }
 
 export interface Stats {
@@ -34,6 +34,8 @@ export interface Stats {
   max_hp: number;
   crit: number;
   dodge: number;
+  /** Attacks per turn on average (1.0 = one). */
+  speed: number;
 }
 
 export interface ItemTemplate {
@@ -49,6 +51,7 @@ export interface ItemTemplate {
   intellect: number;
   vit: number;
   value: number;
+  speed: number;
   flavor: string | null;
 }
 
@@ -73,6 +76,8 @@ export interface MyState {
   perk_points: number;
   perks: Record<string, number>;
   perk_effects: Record<string, number>;
+  battle: Battle | null;
+  records: Record<string, MonsterRecord>;
   server_time: string;
   inventory: InventoryEntry[];
   log: LogEntry[];
@@ -92,7 +97,67 @@ export interface Monster {
   zone_id: string;
   name: string;
   level: number;
+  hp: number;
+  atk: number;
 }
+
+export interface BattleLine {
+  t: number;
+  w: 'hero' | 'monster' | 'pet' | 'info';
+  x: string;
+}
+
+export interface Battle {
+  id: number;
+  monster_id: string;
+  monster_name: string;
+  monster_level: number;
+  mode: 'manual' | 'auto';
+  status: 'active' | 'won' | 'lost' | 'fled';
+  turn: number;
+  hero_hp: number;
+  hero_max_hp: number;
+  monster_hp: number;
+  monster_max_hp: number;
+  swings_left: number;
+  swings_total: number;
+  skill_cd: number;
+  bandages: number;
+  stunned: boolean;
+  hero: Record<string, number | string>;
+  log: BattleLine[];
+  hits: number;
+  crits: number;
+  dmg_dealt: number;
+  dmg_taken: number;
+  best_hit: number;
+  xp: number;
+  gold: number;
+  loot_item: string | null;
+  started_at: string;
+  ended_at: string | null;
+}
+
+export interface AutoStyle {
+  skill: boolean;
+  heal_below: number;
+  flee_below: number;
+  rest_at: number;
+}
+
+export interface MonsterRecord {
+  fights: number;
+  kills: number;
+  deaths: number;
+  fled: number;
+  dmg_dealt: number;
+  dmg_taken: number;
+  crits: number;
+  best_hit: number;
+  auto_style: AutoStyle;
+}
+
+export type FightAction = 'attack' | 'skill' | 'guard' | 'bandage' | 'flee';
 
 export interface ChatMessage {
   id: number;
@@ -176,8 +241,18 @@ export const TIER_RULES: Record<number, { level: number; points: number }> = {
   4: { level: 20, points: 10 },
 };
 
-export const AUTO_BATTLE_KILLS = 50;
-export const AUTO_BATTLE_MIN_HP = 0.35;
+/** Wins against a monster needed to unlock auto-combat for it. Mirrors auto_unlock_kills(). */
+export const AUTO_COMBAT_KILLS = 20;
+export const DEFAULT_AUTO_STYLE: AutoStyle = { skill: true, heal_below: 40, flee_below: 0, rest_at: 50 };
+export const BANDAGES_PER_FIGHT = 2;
+export const SKILL_COOLDOWN = 4;
+
+/** Class skills. Mirrors battle_act() on the server. */
+export const SKILLS: Record<ClassId, { name: string; text: string }> = {
+  warden: { name: 'Shield Bash', text: 'Hit for 120% damage and stun: the monster skips its next attack.' },
+  arcanist: { name: 'Firebolt', text: 'Hit for 200% damage.' },
+  ranger: { name: 'Aimed Shot', text: 'A guaranteed critical hit.' },
+};
 
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 export function describeEffect(effect: PerkEffect, v: number): string {
@@ -190,14 +265,14 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'crit_dmg': return `critical hits deal +${pct(v)} more damage`;
     case 'lifesteal': return `heal ${pct(v)} of the damage you deal`;
     case 'first_strike': return `your first hit in each fight deals +${pct(v)} damage`;
-    case 'double_strike': return `${pct(v)} chance to strike twice`;
+    case 'double_strike': return `+${Math.round(v * 100) / 100} attack speed`;
     case 'thorns': return `reflect ${pct(v)} of the damage you take`;
     case 'weaken': return `enemies deal ${pct(v)} less damage`;
-    case 'pet': return `a companion hits for ${pct(v)} of your attack every round`;
-    case 'xp_pct': return `+${pct(v)} XP from hunts`;
-    case 'gold_pct': return `+${pct(v)} gold from hunts`;
+    case 'pet': return `a companion hits for ${pct(v)} of your attack every turn`;
+    case 'xp_pct': return `+${pct(v)} XP from fights`;
+    case 'gold_pct': return `+${pct(v)} gold from fights`;
     case 'loot_pct': return `+${pct(v)} chance to find gear`;
     case 'boss_pct': return `+${pct(v)} damage to the world boss`;
-    case 'hunt_speed': return `hunts finish ${pct(v)} faster`;
+    case 'hunt_speed': return `auto-combat finds monsters ${pct(v)} faster`;
   }
 }
