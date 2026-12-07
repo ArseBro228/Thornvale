@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.1.6',
+    date: '2026-12-07',
+    title: 'Keepers of Thornvale',
+    changes: [
+      'New admin panel for the game\'s keepers: they can look up heroes and grant XP, gold, stat points and items, heal heroes, and fix problems. Players see what was given in their log.',
+    ],
+  },
+  {
     version: '0.1.5',
     date: '2026-12-07',
     title: 'Sharper thorns',

@@ -43,6 +43,7 @@ export const game = $state({
   // the fight that just ended, shown until the player moves on
   lastBattle: null as Battle | null,
   lootNames: {} as Record<string, string>,
+  isAdmin: false,
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -88,10 +89,11 @@ export async function initAuth() {
 async function afterLogin() {
   if (!game.session) {
     game.me = null;
+    game.isAdmin = false;
     stopRealtime();
     return;
   }
-  await Promise.all([loadContent(), refresh()]);
+  await Promise.all([loadContent(), refresh(), checkAdmin()]);
   await Promise.all([loadChat(), loadBoss()]);
   startRealtime();
 }
@@ -157,6 +159,12 @@ export async function refresh() {
   if (s?.battle?.ambush && s.battle.id !== prevBattle) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   game.fetchedAt = Date.now();
   if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
+}
+
+async function checkAdmin() {
+  // Older databases have no is_admin(); treat that as "not an admin".
+  const { data } = await supabase.rpc('is_admin');
+  game.isAdmin = data === true;
 }
 
 async function loadChat() {
@@ -372,4 +380,25 @@ export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
 export async function resetPerks() {
   const cost = await act<number>('reset_perks');
   if (cost) toast(`Perks reset for ${cost} gold.`);
+}
+
+// ---------------------------------------------------------------------------
+// Admin tools. The server refuses all of these unless the caller is an admin.
+// ---------------------------------------------------------------------------
+
+export async function adminCall<T>(fn: string, args: Record<string, unknown> = {}, okText?: string): Promise<T | null> {
+  game.busy = true;
+  try {
+    const { data, error } = await supabase.rpc(fn, args);
+    if (error) {
+      toast(errText(error), 'error');
+      return null;
+    }
+    if (okText) toast(okText);
+    // An admin acting on their own hero should see the change straight away.
+    if (args.p_char && args.p_char === game.me?.character.id) await refresh();
+    return (data ?? true) as T;
+  } finally {
+    game.busy = false;
+  }
 }
