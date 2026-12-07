@@ -345,6 +345,28 @@ export async function loadBattles(limit = 15): Promise<Battle[]> {
 export const allocate = (stat: StatId, amount = 1) =>
   act('allocate_stat', { p_stat: stat, p_amount: amount });
 export const equip = (id: number) => act('equip_item', { p_inventory_id: id });
+/** Can this hero use the skill at all (class, subclass)? */
+export function skillOpen(sk: Skill): boolean {
+  const c = game.me?.character;
+  if (!c) return false;
+  return sk.scope === 'universal' || (sk.scope === 'class' && sk.class === c.class) ||
+    (sk.scope === 'subclass' && !!c.subclass && sk.subclass === c.subclass);
+}
+
+/** Skills the hero has equipped and can use, in the order the server uses. */
+export function equippedSkills(level = game.me?.character.level ?? 1): Skill[] {
+  const me = game.me;
+  if (!me) return [];
+  const mine = me.my_skills;
+  const list = game.skills.filter((s) =>
+    mine ? mine[s.id] === true && skillOpen(s) && s.min_level <= level
+         : s.class === me.character.class && s.min_level <= level && (s.scope ?? 'class') === 'class');
+  const rank = (s: Skill) => (s.scope === 'universal' ? 1 : 0);
+  return list.sort((a, b) => rank(a) - rank(b) || a.min_level - b.min_level || a.sort - b.sort);
+}
+
+export const learnSkill = (id: string) => act('learn_skill', { p_skill: id });
+export const equipSkill = (id: string, on: boolean) => act('equip_skill', { p_skill: id, p_equip: on });
 export const lockItem = (id: number, locked: boolean) => act('lock_item', { p_inventory_id: id, p_locked: locked });
 export async function sellMany(ids: number[]) {
   const r = await act<{ count: number; gold: number }>('sell_items', { p_ids: ids });

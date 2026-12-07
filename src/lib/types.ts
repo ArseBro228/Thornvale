@@ -1,5 +1,5 @@
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
-export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack';
+export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack' | 'tome';
 export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack'];
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
@@ -126,6 +126,12 @@ export interface MyState {
   inventory: InventoryEntry[];
   /** Bag space; missing on databases older than v0.2.0. */
   bag?: { used: number; capacity: number; from_str: number };
+  /** Skills; missing on databases older than v0.2.1. */
+  max_mana?: number;
+  magic_power?: number;
+  skill_slots?: number;
+  /** Learned skills: id -> equipped. */
+  my_skills?: Record<string, boolean>;
   log: LogEntry[];
 }
 
@@ -183,6 +189,11 @@ export interface Battle {
   skill_cds: Record<string, number>;
   m_weak_turns: number;
   m_weak_pct: number;
+  mana?: number;
+  max_mana?: number;
+  shield?: number;
+  dot_dmg?: number;
+  dot_turns?: number;
   bandages: number;
   stunned: boolean;
   hero: Record<string, number | string>;
@@ -224,11 +235,18 @@ export type FightAction = 'attack' | 'skill' | 'guard' | 'skip' | 'bandage' | 'f
 
 export interface Skill {
   id: string;
-  class: ClassId;
+  scope: 'universal' | 'class' | 'subclass';
+  class: ClassId | null;
+  subclass: string | null;
+  kind: 'physical' | 'magic' | 'support';
   name: string;
   description: string;
   min_level: number;
   cooldown: number;
+  mana: number;
+  unlock_gold: number;
+  /** Needs an Ancient Tome to learn. */
+  tome: boolean;
   sort: number;
 }
 
