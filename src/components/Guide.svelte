@@ -25,7 +25,8 @@
       <ul>
         <li>You are always in one <strong>place</strong>. Pick a monster there on the Adventure tab and press <strong>Fight</strong>. Fights are turn-based: you act, then the monster strikes back.</li>
         <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
-        <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 20 for now.</li>
+        <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 40, and every level takes longer than the one before.</li>
+        <li>Monsters far below your level give much less XP (down to 10%). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
@@ -77,9 +78,9 @@
       <h2>Paths and perks</h2>
       <ul>
         <li>At <strong>level 5</strong>, open the Perks tab and choose one of three <strong>paths</strong> (subclasses) for your class.</li>
-        <li>From level 5 on, every level gives <strong>1 perk point</strong>, so you have 16 by level 20.</li>
-        <li>Each path has 7 perks in 4 tiers. Tier 2 needs level 10 and 3 points spent, tier 3 needs level 15 and 6 points, and the capstone needs level 20 and 10 points.</li>
-        <li>The tree has 17 ranks but you only get 16 points, so you can't take everything.</li>
+        <li>From level 5 on, you get <strong>1 perk point every 2 levels</strong>: 8 by level 20 and 18 by level 40.</li>
+        <li>Each path has 7 perks in 4 tiers. Tier 2 needs level 10 and 2 points spent, tier 3 needs level 15 and 4 points, and the capstone needs level 20 and 7 points.</li>
+        <li>The tree has 17 ranks, so you only finish it near level 40. Choose what matters most first.</li>
         <li>Resetting your path and perks costs 25 gold per level.</li>
       </ul>
       <table>
