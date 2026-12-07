@@ -29,7 +29,7 @@
 
   /** Base stats after quality, then the rolled bonus attributes. */
   function baseStats(e: InventoryEntry): string {
-    const t = e.item, q = e.quality_mult;
+    const t = e.item, q = e.quality_mult ?? 1;
     const parts: string[] = [];
     if (t.atk) parts.push(`+${Math.round(t.atk * q)} attack`);
     if (t.def) parts.push(`+${Math.round(t.def * q)} armor`);
@@ -65,7 +65,7 @@
     {/if}
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
-      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round(me.stats.double * 100)}% · Kills {c.kills}
+      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}% · Kills {c.kills}
     </p>
   </div>
 
@@ -80,8 +80,8 @@
 
   {#snippet itemInfo(e: InventoryEntry)}
     <div class="grow">
-      <span class={e.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name}</span>
-      <span class="muted small">{e.rarity}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
+      <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
+      <span class="muted small">{e.rarity ?? e.item.rarity}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
       <div class="muted small">{baseStats(e)}</div>
       {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
       {#if e.max_durability}
@@ -127,7 +127,7 @@
         <div class="row">
           {#if e.repair_cost > 0}<button disabled={game.busy || me.character.gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
           <button disabled={game.busy || e.item.min_level > c.level} onclick={() => equip(e.id)}>Equip</button>
-          <button disabled={game.busy} onclick={() => sell(e.id)}>Sell {e.value}g</button>
+          <button disabled={game.busy} onclick={() => sell(e.id)}>Sell {e.value ?? e.item.value}g</button>
         </div>
       </div>
     {/each}
