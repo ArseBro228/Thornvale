@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.2.0 — Room in the pack (2026-12-07)
+
+- Your bag now has a size: 20 slots, plus 1 for every 5 Strength. Equipped gear does not count. When the bag is full, new loot is left behind.
+- New equipment slot: backpacks. Four of them drop in the wild, adding 4 to 16 bag slots.
+- Sort your bag by newest, rarity, value, slot, level or name.
+- Quick sell: tick items, or pick all common, all crude or low-level items in one tap, and sell them together.
+- Lock items you want to keep. Locked items can never be sold.
+
 ## v0.1.6 — Keepers of Thornvale (2026-12-07)
 
 - New admin panel for the game's keepers: they can look up heroes and grant XP, gold, stat points and items, heal heroes, and fix problems. Players see what was given in their log.
