@@ -10,7 +10,7 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: '0.1.7',
+    version: '0.2.0',
     date: '2026-12-07',
     title: 'Room in the pack',
     changes: [

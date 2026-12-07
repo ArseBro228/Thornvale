@@ -124,7 +124,7 @@ export interface MyState {
   records: Record<string, MonsterRecord>;
   server_time: string;
   inventory: InventoryEntry[];
-  /** Bag space; missing on databases older than v0.1.7. */
+  /** Bag space; missing on databases older than v0.2.0. */
   bag?: { used: number; capacity: number; from_str: number };
   log: LogEntry[];
 }

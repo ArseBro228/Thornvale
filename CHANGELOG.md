@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.1.7 — Room in the pack (2026-12-07)
+## v0.2.0 — Room in the pack (2026-12-07)
 
 - Your bag now has a size: 20 slots, plus 1 for every 5 Strength. Equipped gear does not count. When the bag is full, new loot is left behind.
 - New equipment slot: backpacks. Four of them drop in the wild, adding 4 to 16 bag slots.
