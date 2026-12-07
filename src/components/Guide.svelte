@@ -23,12 +23,12 @@
     <section>
       <h2>The basics</h2>
       <ul>
-        <li>Pick a monster on the Adventure tab and press <strong>Fight</strong>. Fights are turn-based: you act, then the monster strikes back.</li>
+        <li>You are always in one <strong>place</strong>. Pick a monster there on the Adventure tab and press <strong>Fight</strong>. Fights are turn-based: you act, then the monster strikes back.</li>
         <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
         <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 20 for now.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
-        <li>New zones open at levels 4, 8 and 13. Tougher zones give more XP, gold and better loot.</li>
+        <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
       </ul>
     </section>
 
@@ -103,11 +103,30 @@
     </section>
 
     <section>
+      <h2>Travel</h2>
+      <ul>
+        <li>The valley is hidden at first. You only know the places you have been and the paths out of where you stand.</li>
+        <li>Walking to the next place takes 1 to 3 minutes. You can close the game meanwhile; you arrive anyway.</li>
+        <li>Each place needs a minimum level. Eight places so far, some of them off the main road.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Bosses and ambushers</h2>
+      <ul>
+        <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, and every 3rd turn they wind up a crushing blow for double damage: <strong>Guard</strong> that turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
+        <li><strong class="bad">Ambushers</strong> (⚠) are rare monsters you cannot hunt. They find you: when you arrive somewhere, after you win a fight, and between auto fights. They strike first.</li>
+        <li>The weaker you are compared to them, and the more wounded, the more likely they come. Heroes below level 3 are left alone. They give more XP and gold and drop gear more often.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Auto-combat</h2>
       <ul>
         <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
-        <li>Each monster has its <strong>own style</strong>: use your skill or not, bandage below X% HP, flee below X% HP, and how much HP to rest back to between fights. Set it with the Auto button next to the monster.</li>
-        <li>Auto fights follow the same rules as yours, one fight per search (10 to 25 seconds). It only runs while the game is open.</li>
+        <li>Each monster has its <strong>own style</strong>: use your skill or not, bandage below X% HP, flee below X% HP, how much HP to rest back to between fights, and whether to keep going after a defeat. Set it with the Auto button next to the monster.</li>
+        <li>Auto fights follow the same rules as yours, one fight per search (10 to 28 seconds) plus rest.</li>
+        <li>It <strong>keeps going when you close the game</strong>, for up to 12 hours. When you come back, the Journal sums up what happened.</li>
       </ul>
     </section>
 

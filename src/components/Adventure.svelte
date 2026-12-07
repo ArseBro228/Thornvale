@@ -1,15 +1,23 @@
 <script lang="ts">
   import {
-    autoContinue,
-    finishHunt,
+    cancelTravel,
+    catchUp,
     game,
     liveHp,
     loadBattles,
     serverNow,
     startFight,
     stopAuto,
+    travel,
   } from '../lib/game.svelte';
-  import { AUTO_COMBAT_KILLS, DEFAULT_AUTO_STYLE, type Battle, type Monster } from '../lib/types';
+  import {
+    AUTO_COMBAT_KILLS,
+    BOSS_COOLDOWN_MIN,
+    DEFAULT_AUTO_STYLE,
+    OFFLINE_HOURS,
+    type Battle,
+    type Monster,
+  } from '../lib/types';
   import Fight from './Fight.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -22,42 +30,64 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
+  const here = $derived(game.zones.find((z) => z.id === c.location));
+  const zoneName = (id: string | null) => game.zones.find((z) => z.id === id)?.name ?? '???';
 
-  // --- Auto-combat --------------------------------------------------------
+  // --- Timers (travel and auto search) --------------------------------------
+  const startedAt = $derived(c.action_started_at ? new Date(c.action_started_at).getTime() : 0);
+  const endsAt = $derived(
+    (c.action === 'hunt' || c.action === 'travel') && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0,
+  );
+  const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
+  const progress = $derived(endsAt && startedAt ? Math.min(1, (now - startedAt) / Math.max(1, endsAt - startedAt)) : 0);
+
+  // When a timer runs out, ask the server to resolve it.
+  let lastAsked = 0;
+  $effect(() => {
+    if (endsAt && now >= endsAt + 300 && lastAsked !== endsAt && !game.busy) {
+      lastAsked = endsAt;
+      void catchUp();
+    }
+  });
+
+  // --- Map ------------------------------------------------------------------
+  const exits = $derived(
+    game.paths
+      .filter((p) => p.a === c.location || p.b === c.location)
+      .map((p) => ({ zone: game.zones.find((z) => z.id === (p.a === c.location ? p.b : p.a))!, seconds: p.seconds }))
+      .filter((e) => e.zone)
+      .sort((x, y) => x.zone.sort - y.zone.sort),
+  );
+  const travelMul = $derived(1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0));
+  const known = $derived(game.zones.filter((z) => c.discovered.includes(z.id)));
+  const unexplored = $derived(game.zones.length - known.length);
+
+  // --- Monsters here --------------------------------------------------------
+  const here_monsters = $derived(game.monsters.filter((m) => m.zone_id === c.location));
+  const normals = $derived(here_monsters.filter((m) => m.kind === 'normal'));
+  const bosses = $derived(here_monsters.filter((m) => m.kind === 'boss'));
+  const lurkers = $derived(here_monsters.filter((m) => m.kind === 'aggressive'));
+  const tooLow = $derived(!!here && c.level < here.min_level);
+  const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
+  let setup = $state<Monster | null>(null);
+
+  function bossWait(m: Monster): number {
+    const last = me.records[m.id]?.last_win_at;
+    if (!last) return 0;
+    return Math.max(0, Math.ceil((new Date(last).getTime() + BOSS_COOLDOWN_MIN * 60_000 - now) / 60_000));
+  }
+
+  // --- Auto-combat ----------------------------------------------------------
   const autoMonster = $derived(game.monsters.find((m) => m.id === c.auto_monster));
   const autoStyle = $derived({ ...DEFAULT_AUTO_STYLE, ...(c.auto_monster ? me.records[c.auto_monster]?.auto_style : {}) });
-  const needHp = $derived(Math.max(1, Math.ceil((me.stats.max_hp * autoStyle.rest_at) / 100)));
-  const endsAt = $derived(c.action === 'hunt' && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
-  const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
-  const searchZone = $derived(game.zones.find((z) => z.id === c.action_zone));
-  const searchMs = $derived(
-    searchZone ? Math.max(3000, searchZone.hunt_seconds * 1000 * (1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0))) : 1,
-  );
-  const progress = $derived(endsAt ? 1 - (endsAt - now) / searchMs : 0);
-
-  // Resolve the auto fight when the search timer runs out.
-  let finishing = false;
+  let lastAuto = $state<Battle | null>(null);
+  let showAutoLog = $state(false);
   $effect(() => {
-    if (c.action === 'hunt' && endsAt && now >= endsAt + 300 && !finishing) {
-      finishing = true;
-      void finishHunt().finally(() => (finishing = false));
-    }
-  });
-  // After resting, start the next search ourselves once HP is high enough.
-  let restarting = false;
-  $effect(() => {
-    if (c.auto_monster && !c.action && !game.busy && !restarting && liveHp(now - game.clockSkewMs) >= needHp) {
-      restarting = true;
-      void autoContinue().finally(() => (restarting = false));
-    }
+    void c.action_started_at;
+    if (c.auto_monster) void loadBattles(1).then((b) => (lastAuto = b[0]?.mode === 'auto' ? b[0] : null));
   });
 
-  // --- Map ----------------------------------------------------------------
-  const monstersIn = (zone: string) => game.monsters.filter((m) => m.zone_id === zone);
-  let setup = $state<Monster | null>(null);
-  const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
-
-  // --- History ------------------------------------------------------------
+  // --- History --------------------------------------------------------------
   let historyOpen = $state(false);
   let history = $state<Battle[]>([]);
   let openId = $state<number | null>(null);
@@ -69,6 +99,7 @@
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
     return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`;
   };
+  const fmtSecs = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60 ? `${s % 60}s` : ''}`.trim() : `${s}s`);
 </script>
 
 <div class="stack">
@@ -78,6 +109,18 @@
     <Fight battle={game.lastBattle} />
   {/if}
 
+  {#if c.action === 'travel'}
+    <div class="panel stack">
+      <div class="spread">
+        <h2>On the road to {zoneName(c.action_zone)}</h2>
+        <span>{fmtSecs(left)}</span>
+      </div>
+      <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
+      <p class="muted small">You can close the game; you will be there when you come back. Something may be waiting.</p>
+      <div class="row"><button disabled={game.busy} onclick={cancelTravel}>Turn back</button></div>
+    </div>
+  {/if}
+
   {#if autoMonster}
     <div class="panel stack">
       <div class="spread">
@@ -85,52 +128,106 @@
         <button disabled={game.busy} onclick={stopAuto}>Stop</button>
       </div>
       {#if c.action === 'hunt'}
-        <div class="spread small"><span class="muted">Searching…</span><span>{left}s</span></div>
-        <div class="bar"><div style="width:{Math.min(100, progress * 100)}%; background: var(--accent)"></div></div>
-      {:else}
-        <p class="muted small">Resting until {needHp} HP ({autoStyle.rest_at}%).</p>
+        <div class="spread small"><span class="muted">Resting and searching…</span><span>next fight in {fmtSecs(left)}</span></div>
+        <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
       {/if}
       <p class="muted small">
         Style: {autoStyle.skill ? 'use skill' : 'no skill'} · bandage below {autoStyle.heal_below || '—'}% · flee below
-        {autoStyle.flee_below || '—'}%. Runs while the game is open.
+        {autoStyle.flee_below || '—'}% · rest to {autoStyle.rest_at}% · {autoStyle.keep_going ? 'keeps going after a defeat' : 'stops after a defeat'}.
+        Keeps fighting while you are away, for up to {OFFLINE_HOURS} hours.
       </p>
-      {#if game.lastBattle && game.lastBattle.mode === 'auto'}
-        <Fight battle={game.lastBattle} />
+      {#if lastAuto}
+        <div class="small">
+          Last fight: <span class={lastAuto.status === 'won' ? 'good' : lastAuto.status === 'lost' ? 'bad' : 'muted'}>
+            {lastAuto.status === 'won' ? 'won' : lastAuto.status === 'lost' ? 'lost' : 'ended'}
+          </span>
+          vs {lastAuto.monster_name}{lastAuto.ambush ? ' (ambush!)' : ''} in {lastAuto.turn} turns
+          {#if lastAuto.status === 'won'}· +{lastAuto.xp} XP, +{lastAuto.gold} gold{/if}
+          · <button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{showAutoLog ? 'hide log' : 'log'}</button>
+        </div>
+        {#if showAutoLog}<BattleLog lines={lastAuto.log} />{/if}
       {/if}
     </div>
   {/if}
 
-  {#if !me.battle}
-    {#each game.zones as z (z.id)}
-      {@const locked = c.level < z.min_level}
-      <div class="panel zone" class:locked>
-        <div class="spread">
-          <h2>{z.name}</h2>
-          <span class="muted small">Lv {z.min_level}+</span>
-        </div>
-        <p class="muted small">{z.description}</p>
-        {#each monstersIn(z.id) as m (m.id)}
-          {@const r = me.records[m.id]}
-          {@const kills = r?.kills ?? 0}
-          <div class="monster">
-            <div class="grow">
-              <strong>{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack</span>
-              <div class="muted small">
-                {#if r}Won {r.kills} · Lost {r.deaths}{r.fled ? ` · Fled ${r.fled}` : ''} · Best hit {r.best_hit}{:else}Never fought{/if}
-              </div>
-            </div>
-            <div class="row">
-              <button class="primary" disabled={locked || busy || liveHp() < 1} onclick={() => startFight(m.id)}>Fight</button>
-              <button disabled={locked || busy} onclick={() => (setup = m)} title="Auto-combat settings for this monster">
-                {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `Auto ${kills}/${AUTO_COMBAT_KILLS}`}
-              </button>
+  {#if !me.battle && here}
+    <div class="panel stack">
+      <div class="spread">
+        <h2>{here.name}</h2>
+        <span class="muted small">Lv {here.min_level}+</span>
+      </div>
+      <p class="muted small">{here.description}</p>
+
+      {#each normals as m (m.id)}
+        {@const r = me.records[m.id]}
+        {@const kills = r?.kills ?? 0}
+        <div class="monster">
+          <div class="grow">
+            <strong>{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack</span>
+            <div class="muted small">
+              {#if r && r.fights}Won {r.kills} · Lost {r.deaths}{r.fled ? ` · Fled ${r.fled}` : ''} · Best hit {r.best_hit}{:else}Never fought{/if}
             </div>
           </div>
-        {/each}
-        {#if locked}<p class="small muted">Reach level {z.min_level} to fight here.</p>{/if}
-      </div>
-    {/each}
-    {#if liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
+          <div class="row">
+            <button class="primary" disabled={tooLow || busy || liveHp() < 1} onclick={() => startFight(m.id)}>Fight</button>
+            <button disabled={tooLow || busy} onclick={() => (setup = m)} title="Auto-combat settings for this monster">
+              {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `Auto ${kills}/${AUTO_COMBAT_KILLS}`}
+            </button>
+          </div>
+        </div>
+      {/each}
+
+      {#each bosses as m (m.id)}
+        {@const wait = bossWait(m)}
+        {@const r = me.records[m.id]}
+        <div class="monster boss">
+          <div class="grow">
+            <strong class="epic">☠ {m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack</span>
+            {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
+            <div class="muted small">
+              Every {m.heavy_every}rd turn a crushing blow (Guard!). Always drops an item. Manual only.
+              {#if r?.kills}Defeated {r.kills}×.{/if}
+            </div>
+          </div>
+          <button class="primary" disabled={tooLow || busy || wait > 0 || liveHp() < 1} onclick={() => startFight(m.id)}>
+            {wait > 0 ? `Back in ${wait} min` : 'Challenge'}
+          </button>
+        </div>
+      {/each}
+
+      {#each lurkers as m (m.id)}
+        <div class="monster lurker">
+          <div class="grow">
+            <strong class="bad">⚠ {m.name}</strong> <span class="muted small">rare · lv {m.level} · {m.hp} HP · {m.atk} attack</span>
+            {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
+            <div class="muted small">You can't hunt it. It ambushes heroes, most often the weak and the wounded.</div>
+          </div>
+        </div>
+      {/each}
+      {#if liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
+    </div>
+
+    <div class="panel stack">
+      <h3>Paths from here</h3>
+      {#each exits as e (e.zone.id)}
+        {@const new_ = !c.discovered.includes(e.zone.id)}
+        {@const locked = c.level < e.zone.min_level}
+        <div class="monster">
+          <div class="grow">
+            <strong>{e.zone.name}</strong>
+            {#if new_}<span class="good small"> · unexplored</span>{/if}
+            <div class="muted small">Lv {e.zone.min_level}+ · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} on foot</div>
+          </div>
+          <button disabled={busy || locked} onclick={() => travel(e.zone.id)}>
+            {locked ? `Reach level ${e.zone.min_level}` : 'Travel'}
+          </button>
+        </div>
+      {/each}
+      <p class="muted small">
+        Known places: {known.map((z) => z.name).join(', ')}.
+        {#if unexplored > 0}{unexplored} more {unexplored === 1 ? 'place lies' : 'places lie'} somewhere beyond.{/if}
+      </p>
+    </div>
   {/if}
 
   <div class="panel">
@@ -146,7 +243,7 @@
             <span class={b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : 'muted'}>
               {b.status === 'won' ? 'Won' : b.status === 'lost' ? 'Lost' : 'Ended'}
             </span>
-            vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}
+            vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}{b.ambush ? ' · ambush' : ''}
             <span class="muted small">· {b.ended_at ? ago(b.ended_at) : ''}</span>
           </button>
           {#if openId === b.id}
@@ -176,8 +273,9 @@
 {/if}
 
 <style>
-  .zone.locked { opacity: 0.55; }
   .monster { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .monster.boss { background: rgba(176, 124, 216, 0.06); }
+  .monster.lurker { background: rgba(208, 100, 79, 0.06); }
   .grow { flex: 1; min-width: 12rem; }
   .hist { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
   .hist .link { color: var(--text); text-align: left; }

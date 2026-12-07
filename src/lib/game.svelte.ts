@@ -9,6 +9,7 @@ import type {
   ClassId,
   Monster,
   MyState,
+  ZonePath,
   Perk,
   Subclass,
   StatId,
@@ -23,6 +24,7 @@ export const game = $state({
   me: null as MyState | null,
   zones: [] as Zone[],
   monsters: [] as Monster[],
+  paths: [] as ZonePath[],
   subclasses: [] as Subclass[],
   perks: [] as Perk[],
   chat: [] as ChatMessage[],
@@ -122,13 +124,15 @@ export async function signOut() {
 // ---------------------------------------------------------------------------
 
 async function loadContent() {
-  const [z, m, s, p, items] = await Promise.all([
+  const [z, m, s, p, items, paths] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
-    supabase.from('monsters').select('id, zone_id, name, level, hp, atk').order('level'),
+    supabase.from('monsters').select('id, zone_id, name, level, hp, atk, kind, heavy_every, flavor').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('tier').order('sort'),
     supabase.from('item_templates').select('id, name'),
+    supabase.from('zone_paths').select('*'),
   ]);
+  game.paths = (paths.data ?? []) as ZonePath[];
   game.lootNames = Object.fromEntries(((items.data ?? []) as { id: string; name: string }[]).map((i) => [i.id, i.name]));
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
@@ -136,14 +140,17 @@ async function loadContent() {
   game.perks = (p.data ?? []) as Perk[];
 }
 
+/** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
 export async function refresh() {
-  const { data, error } = await supabase.rpc('get_my_state');
+  const { data, error } = await supabase.rpc('sync');
   if (error) {
     toast(errText(error), 'error');
     return;
   }
   const s = data as MyState | null;
+  const prevBattle = game.me?.battle?.id;
   game.me = s;
+  if (s?.battle?.ambush && s.battle.id !== prevBattle) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   game.fetchedAt = Date.now();
   if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
 }
@@ -290,15 +297,19 @@ export async function fightAction(action: FightAction) {
   }
 }
 
-export async function finishHunt() {
-  const r = await act<{ battle: Battle; next_ends: string | null } | null>('finish_hunt');
-  if (r?.battle) {
-    game.lastBattle = r.battle;
-    const loot = lootName(r.battle);
-    if (loot) toast(`Loot: ${loot}`);
+/** Called when a timer (travel or auto search) runs out; the server resolves what is due. */
+export async function catchUp() {
+  if (game.busy) return;
+  game.busy = true;
+  try {
+    await refresh();
+  } finally {
+    game.busy = false;
   }
-  return r;
 }
+
+export const travel = (zone: string) => act('travel', { p_zone: zone });
+export const cancelTravel = () => act('cancel_travel');
 
 export const setAutoStyle = (monster: string, style: AutoStyle) =>
   act('set_auto_style', { p_monster: monster, p_style: style });
@@ -307,8 +318,6 @@ export async function startAuto(monster: string) {
   await act('start_auto', { p_monster: monster });
 }
 export const stopAuto = () => act('stop_auto');
-/** Starts the next auto search after resting. */
-export const autoContinue = () => act('auto_continue');
 
 export async function loadBattles(limit = 15): Promise<Battle[]> {
   const { data, error } = await supabase

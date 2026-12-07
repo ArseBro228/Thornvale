@@ -15,9 +15,12 @@ export interface Character {
   intellect: number;
   vit: number;
   stat_points: number;
-  action: 'hunt' | 'fight' | null;
+  action: 'hunt' | 'fight' | 'travel' | null;
   action_zone: string | null;
   action_ends_at: string | null;
+  action_started_at: string | null;
+  location: string;
+  discovered: string[];
   last_boss_hit: string | null;
   kills: number;
   subclass: string | null;
@@ -99,6 +102,15 @@ export interface Monster {
   level: number;
   hp: number;
   atk: number;
+  kind: 'normal' | 'aggressive' | 'boss';
+  heavy_every: number | null;
+  flavor: string | null;
+}
+
+export interface ZonePath {
+  a: string;
+  b: string;
+  seconds: number;
 }
 
 export interface BattleLine {
@@ -113,6 +125,9 @@ export interface Battle {
   monster_name: string;
   monster_level: number;
   mode: 'manual' | 'auto';
+  kind: Monster['kind'];
+  ambush: boolean;
+  monster_heavy: number | null;
   status: 'active' | 'won' | 'lost' | 'fled';
   turn: number;
   hero_hp: number;
@@ -143,6 +158,7 @@ export interface AutoStyle {
   heal_below: number;
   flee_below: number;
   rest_at: number;
+  keep_going: boolean;
 }
 
 export interface MonsterRecord {
@@ -154,6 +170,7 @@ export interface MonsterRecord {
   dmg_taken: number;
   crits: number;
   best_hit: number;
+  last_win_at: string | null;
   auto_style: AutoStyle;
 }
 
@@ -243,7 +260,10 @@ export const TIER_RULES: Record<number, { level: number; points: number }> = {
 
 /** Wins against a monster needed to unlock auto-combat for it. Mirrors auto_unlock_kills(). */
 export const AUTO_COMBAT_KILLS = 20;
-export const DEFAULT_AUTO_STYLE: AutoStyle = { skill: true, heal_below: 40, flee_below: 0, rest_at: 50 };
+export const DEFAULT_AUTO_STYLE: AutoStyle = { skill: true, heal_below: 40, flee_below: 0, rest_at: 50, keep_going: false };
+/** Mirrors boss_cooldown() and offline_cap() on the server. */
+export const BOSS_COOLDOWN_MIN = 30;
+export const OFFLINE_HOURS = 12;
 export const BANDAGES_PER_FIGHT = 2;
 export const SKILL_COOLDOWN = 4;
 
@@ -273,6 +293,6 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'gold_pct': return `+${pct(v)} gold from fights`;
     case 'loot_pct': return `+${pct(v)} chance to find gear`;
     case 'boss_pct': return `+${pct(v)} damage to the world boss`;
-    case 'hunt_speed': return `auto-combat finds monsters ${pct(v)} faster`;
+    case 'hunt_speed': return `auto-combat searches and travel are ${pct(v)} faster`;
   }
 }

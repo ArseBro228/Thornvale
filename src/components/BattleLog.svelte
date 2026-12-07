@@ -13,7 +13,7 @@
 
 <ol class="blog" bind:this={box}>
   {#each lines as l, i (i)}
-    {#if i === 0 || lines[i - 1].t !== l.t}<li class="turn">Turn {l.t}</li>{/if}
+    {#if i === 0 || lines[i - 1].t !== l.t}<li class="turn">{l.t === 0 ? 'Ambush' : `Turn ${l.t}`}</li>{/if}
     <li class={l.w}>{l.x}</li>
   {/each}
 </ol>
