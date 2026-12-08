@@ -9,7 +9,7 @@
   import SettlementsPanel from './SettlementsPanel.svelte';
   import { settle, typeOf } from '../lib/settlement.svelte';
   import { activeSiege, siege } from '../lib/siege.svelte';
-  import { cells, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { cells, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
 
   let { onclose }: { onclose?: () => void } = $props();
@@ -76,6 +76,7 @@
   // v0.4.8: the map is drawn at full size (1 map pixel = 1 screen pixel) and you scroll or drag around it.
   const STEP = 120;
   const R = 30;
+  const RL = R, RP = 22; // node size of a main land and of a province (v0.4.9)
   const box = $derived.by(() => {
     const xs = game.regions.map((r) => r.x), ys = game.regions.map((r) => r.y);
     // Room for the names: wide at the sides, a little above, more below (two label lines).
@@ -93,6 +94,51 @@
     return game.regions.map((r, i) => ({ r, poly: cs[i], d: wobblyPath(cs[i], 7) }));
   });
   const valleyPath = $derived(outline.length ? wobblyPath(outline, 7) : '');
+
+  // --- Realms (v0.4.9): lands with the same ruler share one border and one name on the map ------
+  const realmKey = (r: Region) =>
+    !r.open || !r.owner_kind || r.owner_kind === 'none' ? null : `${r.owner_kind}:${r.owner_ref ?? r.owner_name}`;
+  const realmTitle = (r: Region) =>
+    r.owner_kind === 'guild' ? `Lands of ${r.owner_name}` : r.owner_kind === 'faction' ? `${r.owner_name}` : `Realm of ${(r.owner_name ?? '').replace(/^The /, 'the ')}`;
+  const realms = $derived.by(() => {
+    if (!territories.length) return [];
+    const keys = territories.map((t) => realmKey(t.r));
+    const polys = territories.map((t) => t.poly);
+    const groups = new Map<string, Region[]>();
+    territories.forEach((t, i) => {
+      const k = keys[i];
+      if (k) groups.set(k, [...(groups.get(k) ?? []), t.r]);
+    });
+    const placed: { x: number; y: number; w: number }[] = [];
+    return [...groups.entries()]
+      .filter(([, rs]) => rs.length > 1)
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([key, rs]) => {
+        const seat = rs.find((r) => !r.parent) ?? rs[0];
+        const title = realmTitle(seat);
+        const mine = territories.filter((t) => rs.includes(t.r)).map((t) => t.poly);
+        // The name goes inside the realm, clear of every land's node and name, and of other realm names.
+        const w = title.length * 10.5 + 16;
+        const free = (x: number, y: number) =>
+          [[x - w / 2, y], [x + w / 2, y], [x, y]].every((pt) => mine.some((poly) => inside(pt as Pt, poly))) &&
+          game.regions.every((r) => Math.abs(x - r.x * STEP) > w / 2 + 78 || y < r.y * STEP - 42 || y > r.y * STEP + 80) &&
+          placed.every((o) => Math.abs(x - o.x) > (w + o.w) / 2 || Math.abs(y - o.y) > 26);
+        const cx = (rs.reduce((a, r) => a + r.x, 0) / rs.length) * STEP, cy = (rs.reduce((a, r) => a + r.y, 0) / rs.length) * STEP;
+        let best: [number, number] | null = null, bestD = Infinity;
+        for (const poly of mine) {
+          const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
+          for (let y = Math.min(...ys); y < Math.max(...ys); y += 12)
+            for (let x = Math.min(...xs); x < Math.max(...xs); x += 12) {
+              const d = Math.hypot(x - cx, y - cy);
+              if (d < bestD && free(x, y)) [best, bestD] = [[x, y], d];
+            }
+        }
+        const [x, y] = best ?? [cx, cy];
+        if (best) placed.push({ x, y, w });
+        return { key, lands: rs, seat, title, color: ownerColor(seat), d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
+      });
+  });
+  const realmOf = (r: Region) => realms.find((rm) => rm.key === realmKey(r));
 
   // Places inside each land, as small marks in an arc above the land's node (names in the land card).
   const placeMarks = $derived(
@@ -190,8 +236,9 @@
       {#if onclose}<button class="link small" onclick={onclose}>Back to {byId[hereRegion ?? '']?.name ?? 'the land you are in'}</button>{/if}
     </div>
     <p class="small muted intro">
-      The valley is made of lands. Inside a land you travel between its places as before. To reach another land, set out on a
+      The world is made of lands. Inside a land you travel between its places as before. To reach another land, set out on a
       <strong>long road</strong>: it takes minutes, and you arrive at that land's first place. Further lands are more dangerous.
+      Lands with the same ruler form a <strong>realm</strong>, drawn inside one coloured border. Every land but the Vale can be besieged.
     </p>
     {#if headingTo}<p class="small good">You are on the road to {byId[headingTo]?.name}.</p>{/if}
   </div>
@@ -202,7 +249,7 @@
     {:else}
       <div class="map-tools small">
         <button class="link small" onclick={() => centreOn(hereRegion)}>⌂ Where am I</button>
-        <span class="muted">Drag or scroll to explore · {game.regions.filter((r) => r.open).length} lands</span>
+        <span class="muted">Drag or scroll to explore · {game.regions.filter((r) => r.open).length} lands · {realms.length} realms</span>
       </div>
       <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
         onpointerleave={up} onclickcapture={swallow} role="presentation">
@@ -219,6 +266,12 @@
             <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => (selected = t.r.id)} role="presentation">
               <path d={t.d} class="hitarea" />
               <path d={t.d} class="border" />
+            </g>
+          {/each}
+          {#each realms as rm (rm.key)}
+            <g class="realm" style="--o:{rm.color}">
+              <path d={rm.d} class="band" />
+              <path d={rm.d} class="line" />
             </g>
           {/each}
           <!-- Small markers drawn inside lands (settlements, strategic points: a later update). Map pixels = land x,y × STEP. -->
@@ -269,8 +322,12 @@
               {/if}
             </g>
           {/each}
+          {#each realms.filter((rm) => rm.shown) as rm (rm.key)}
+            <text class="realm-name" x={rm.x} y={rm.y} style="--o:{rm.color}">{rm.title}</text>
+          {/each}
           {#each game.regions as r (r.id)}
             {@const st = landState(r)}
+            {@const R = r.parent ? RP : RL}
             <g
               class="node {st}"
               class:selected={selected === r.id}
@@ -296,7 +353,7 @@
               {/if}
               <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : st === 'locked' ? '🔒' : visited(r) ? '◉' : '?'}</text>
               {#if hasQuest(r) && st !== 'sealed'}<text class="quest" x={R * 0.75} y={-R * 0.7}>📜</text>{/if}
-              <text class="name" y={R + 18}>{r.name}</text>
+              <text class="name" class:prov={!!r.parent} y={R + 18}>{r.name}</text>
               <text class="lv" y={R + 34}>{st === 'here' ? 'you are here' : levels(r)}</text>
             </g>
           {/each}
@@ -309,6 +366,16 @@
         <span>🔒 level too low</span>
         <span>✕ sealed for now</span>
       </div>
+      {#if realms.length}
+        <div class="realms small">
+          <span class="muted">Realms:</span>
+          {#each realms as rm (rm.key)}
+            <button class="link small chip" style="--o:{rm.color}" onclick={() => { selected = rm.seat.id; centreOn(rm.seat.id); }}>
+              <i></i>{rm.title} · {rm.lands.length}
+            </button>
+          {/each}
+        </div>
+      {/if}
     {/if}
   </div>
 
@@ -329,6 +396,11 @@
           <span class="small muted">{TERRAIN_NAME[terrainOf(sel)]}</span>
         </div>
         {#if sel.owner_note}<p class="small muted">{sel.owner_note}</p>{/if}
+        {#if sel.parent && byId[sel.parent]}<p class="small muted">A province on the borders of {byId[sel.parent].name}.</p>{/if}
+        {#if realmOf(sel)}
+          {@const rm = realmOf(sel)!}
+          <p class="small">Part of the <strong class="oname">{rm.title}</strong>, {rm.lands.length} lands: {rm.lands.map((r) => r.name).join(', ')}.</p>
+        {/if}
         {#if ownerBoss(sel)}
           {@const b = ownerBoss(sel)!}
           <p class="small">Their seat: {game.zones.find((z) => z.id === b.zone_id)?.name}, where you can challenge them (boss, lv {b.level}).</p>
@@ -387,6 +459,14 @@
   .place.known circle, .place.known path { fill: #4a3220; }
   .place.city.known path { fill: #a8742c; }
   .banner { pointer-events: none; }
+  .realm { pointer-events: none; }
+  .realm .band { fill: none; stroke: var(--o); stroke-opacity: 0.38; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round; }
+  .realm .line { fill: none; stroke: var(--o); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; filter: brightness(0.55); }
+  .realm-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; font-style: italic;
+    font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--o); filter: brightness(0.55); paint-order: stroke;
+    stroke: #f1e4c2; stroke-width: 5px; stroke-opacity: 0.85; }
+  .realms { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; align-items: center; justify-content: center; margin-top: 0.4rem; }
+  .chip i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--o); margin-right: 0.3rem; vertical-align: -0.05rem; }
   .banner path { fill: var(--o); stroke: #17130d; stroke-width: 1.5; }
   .banner text { text-anchor: middle; font-size: 11px; fill: #17130d; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .owner { border-left: 3px solid var(--o); padding-left: 0.6rem; margin: 0.5rem 0; }
@@ -403,6 +483,7 @@
   .node .glyph { text-anchor: middle; font-size: 22px; fill: var(--c); pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .node .quest { font-size: 15px; pointer-events: none; }
   .node .name { text-anchor: middle; font-size: 15px; font-weight: 600; fill: #2b1d10; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; pointer-events: none; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
+  .node .name.prov { font-size: 13px; }
   .node .lv { text-anchor: middle; font-size: 12px; fill: #5b4630; pointer-events: none; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
   .node.here .shape { fill: #c9a14a; stroke: #6b3f12; stroke-width: 4; stroke-opacity: 1; }
   .node.here .glyph { fill: #17130d; }
