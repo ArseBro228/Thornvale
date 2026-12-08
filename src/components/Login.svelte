@@ -1,6 +1,20 @@
 <script lang="ts">
-  import { game, playAsGuest, sendMagicLink } from '../lib/game.svelte';
+  import { game, logIn, playAsGuest, sendPasswordReset, signUp } from '../lib/game.svelte';
+
+  let mode = $state<'login' | 'signup' | 'forgot'>('login');
+  let login = $state('');
   let email = $state('');
+  let password = $state('');
+  let password2 = $state('');
+  let showPw = $state(false);
+  let mismatch = $derived(mode === 'signup' && password2 !== '' && password !== password2);
+
+  function go(m: typeof mode) {
+    mode = m;
+    if (m === 'signup' || m === 'forgot') {
+      if (login.includes('@') && !email) email = login;
+    }
+  }
 </script>
 
 <div class="wrap">
@@ -10,23 +24,94 @@
       The valley was quiet for a hundred years. Now the thorns are growing again, and every hero who answers the call
       fights in the same world.
     </p>
-    <button class="primary" disabled={game.busy} onclick={playAsGuest}>Play now as a guest</button>
-    <p class="muted small">You can save your guest hero with an email later, from the Hero tab.</p>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" class:active={mode === 'login'} onclick={() => go('login')}>Log in</button>
+      <button role="tab" class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
+    </div>
+
+    {#if mode === 'login'}
+      <form
+        class="stack"
+        onsubmit={(e) => {
+          e.preventDefault();
+          if (login && password) void logIn(login, password);
+        }}
+      >
+        <label class="field small">
+          Hero name or email
+          <input autocomplete="username" bind:value={login} required placeholder="WardenSen or you@example.com" />
+        </label>
+        <label class="field small">
+          Password
+          <input type={showPw ? 'text' : 'password'} autocomplete="current-password" bind:value={password} required />
+        </label>
+        <label class="row small muted"><input type="checkbox" bind:checked={showPw} /> Show password</label>
+        <button class="primary" type="submit" disabled={game.busy}>Log in</button>
+        <button class="link small" type="button" onclick={() => go('forgot')}>Forgot your password?</button>
+      </form>
+    {:else if mode === 'signup'}
+      <form
+        class="stack"
+        onsubmit={(e) => {
+          e.preventDefault();
+          if (email && password && !mismatch) void signUp(email, password);
+        }}
+      >
+        <label class="field small">
+          Email
+          <input type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
+        </label>
+        <label class="field small">
+          Password (at least 8 characters)
+          <input type={showPw ? 'text' : 'password'} autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} required />
+        </label>
+        <label class="field small">
+          Password again
+          <input type={showPw ? 'text' : 'password'} autocomplete="new-password" bind:value={password2} required />
+        </label>
+        {#if mismatch}<p class="small bad">The passwords don't match.</p>{/if}
+        <label class="row small muted"><input type="checkbox" bind:checked={showPw} /> Show password</label>
+        <button class="primary" type="submit" disabled={game.busy || mismatch}>Create account</button>
+        <p class="muted small">
+          Next you name your hero. That name is also your username: you can log in with it or with your email. Your
+          email is never shown to other players.
+        </p>
+      </form>
+    {:else}
+      <form
+        class="stack"
+        onsubmit={(e) => {
+          e.preventDefault();
+          if (email) void sendPasswordReset(email);
+        }}
+      >
+        <p class="small">Enter your account's email and we'll send you a link to set a new password.</p>
+        <input type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
+        <button class="primary" type="submit" disabled={game.busy}>Send reset link</button>
+        <p class="muted small">No email arriving? Ask an admin in chat or on Discord: they can set a new password for your hero.</p>
+        <button class="link small" type="button" onclick={() => go('login')}>Back to log in</button>
+      </form>
+    {/if}
+
     <hr />
-    <form
-      class="row"
-      onsubmit={(e) => {
-        e.preventDefault();
-        if (email) void sendMagicLink(email);
-      }}
-    >
-      <input type="email" placeholder="you@example.com" bind:value={email} required style="flex:1" />
-      <button type="submit">Email me a sign-in link</button>
-    </form>
+    <button disabled={game.busy} onclick={playAsGuest}>Play now as a guest</button>
+    <p class="muted small">
+      Guests can't log back in after logging out or on another device. You can save a guest hero with an email and
+      password at any time, from the Hero tab.
+    </p>
   </div>
 </div>
 
 <style>
   .wrap { max-width: 480px; margin: 8vh auto; padding: 1rem; }
-  hr { border: none; border-top: 1px solid var(--line); }
+  hr { border: none; border-top: 1px solid var(--line); width: 100%; }
+  .tabs { display: flex; gap: 0.25rem; }
+  .tabs button { flex: 1; }
+  .tabs button.active { background: var(--accent); color: var(--bg); }
+  .field { display: flex; flex-direction: column; gap: 0.3rem; }
+  .field input { width: 100%; }
+  form > button { display: block; width: 100%; }
+  form > button.link { width: auto; margin-left: auto; margin-right: auto; }
+  .bad { color: var(--bad); margin: 0; }
 </style>

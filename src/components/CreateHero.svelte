@@ -16,7 +16,7 @@
   >
     <h1>Create your hero</h1>
     <label class="stack">
-      <span class="muted small">Name (3-16 letters, numbers or _)</span>
+      <span class="muted small">Name (3-16 letters, numbers or _). It is also your username for logging in.</span>
       <input bind:value={name} maxlength="16" autocomplete="off" />
     </label>
     <p class="small">
@@ -34,7 +34,7 @@
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
     <div class="spread">
       <button class="link small" type="button" onclick={() => (game.guideOpen = true)}>How to play</button>
-      <button class="link small" type="button" onclick={signOut}>Sign out</button>
+      <button class="link small" type="button" onclick={signOut}>Log out</button>
     </div>
   </form>
 </div>

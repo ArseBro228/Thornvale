@@ -6,6 +6,7 @@
   import SetupNeeded from './components/SetupNeeded.svelte';
   import Login from './components/Login.svelte';
   import CreateHero from './components/CreateHero.svelte';
+  import NewPassword from './components/NewPassword.svelte';
   import HeroBar from './components/HeroBar.svelte';
   import Adventure from './components/Adventure.svelte';
   import Hero from './components/Hero.svelte';
@@ -73,6 +74,8 @@
   <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…</p>
 {:else if !game.session}
   <Login />
+{:else if game.passwordRecovery}
+  <NewPassword />
 {:else if !game.me}
   <CreateHero />
 {:else}

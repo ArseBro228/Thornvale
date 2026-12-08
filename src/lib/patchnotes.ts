@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.3.9',
+    date: '2026-12-08',
+    title: 'Keys to the gate',
+    changes: [
+      "New login: log in with your hero name or your email, plus a password. Your hero name works as your username, and other players never see your email.",
+      "Create account: sign up with an email and a password (at least 8 characters), then name your hero. No confirmation email to wait for.",
+      "Guests can now save their hero with an email and a password, on the Hero tab under Account. It is the same hero, with its items, gold, quests and progress (and admin rights) kept. The game warns you before you log out of a guest hero, because a guest can't log back in.",
+      "Change your password any time on the Hero tab. Forgot it? \"Forgot your password?\" on the login screen sends a reset link, and admins can now set a new password for a player's hero from the Admin panel.",
+      "After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Logging in with your email still works.",
+      "The old \"email me a sign-in link\" option is gone. If you used it, log in with your email after an admin sets a password for you, or use \"Forgot your password?\".",
+      "Guide: the account section explains logging in, saving a guest hero and resetting your password.",
+    ],
+  },
+  {
     version: '0.3.8',
     date: '2026-12-08',
     title: 'Voices of Hearthmoor',

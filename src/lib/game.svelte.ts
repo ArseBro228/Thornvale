@@ -46,6 +46,8 @@ export const game = $state({
   lastBattle: null as Battle | null,
   lootNames: {} as Record<string, string>,
   isAdmin: false,
+  /** True after opening a password reset link: the app asks for a new password. */
+  passwordRecovery: false,
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
   party: null as PartyState | null,
   /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
@@ -83,7 +85,8 @@ export function liveHp(now = Date.now()): number {
 export async function initAuth() {
   const { data } = await supabase.auth.getSession();
   game.session = data.session;
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') game.passwordRecovery = true;
     const changedUser = session?.user.id !== game.session?.user.id;
     game.session = session;
     if (changedUser) void afterLogin();
@@ -112,20 +115,133 @@ export async function playAsGuest() {
   if (error) toast(errText(error), 'error');
 }
 
-export async function sendMagicLink(email: string) {
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: window.location.origin },
-  });
-  if (error) toast(errText(error), 'error');
-  else toast('Check your email for a sign-in link.');
+/** Passwords: 8 to 72 characters (72 is the most bcrypt uses). */
+export function passwordProblem(pw: string): string | null {
+  if (pw.length < 8) return 'Use at least 8 characters for your password.';
+  if (pw.length > 72) return 'Use at most 72 characters for your password.';
+  return null;
 }
 
-/** Lets a guest attach an email so they can log in on another device. */
-export async function linkEmail(email: string) {
-  const { error } = await supabase.auth.updateUser({ email });
-  if (error) toast(errText(error), 'error');
-  else toast('Confirm the link we emailed you to save your hero.');
+function authErrText(e: unknown): string {
+  const msg = errText(e);
+  if (/invalid login credentials/i.test(msg)) return 'Wrong name or password.';
+  if (/already (been )?registered|already exists/i.test(msg)) return 'That email already has an account. Log in instead.';
+  if (/rate limit|too many/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
+  return msg;
+}
+
+/** Logs in with a hero name or an email, plus a password. Returns true on success. */
+export async function logIn(login: string, password: string): Promise<boolean> {
+  login = login.trim();
+  let email = login;
+  game.busy = true;
+  try {
+    if (!login.includes('@')) {
+      const { data, error } = await supabase.rpc('login_email', { p_name: login, p_password: password });
+      if (error) throw error;
+      const r = data as { email?: string; error?: string };
+      if (!r.email) {
+        toast(r.error ?? 'Wrong name or password.', 'error');
+        return false;
+      }
+      email = r.email;
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    toast(authErrText(e), 'error');
+    return false;
+  } finally {
+    game.busy = false;
+  }
+}
+
+/** Makes a new account with an email and password. Your hero name is chosen next. */
+export async function signUp(email: string, password: string): Promise<boolean> {
+  const bad = passwordProblem(password);
+  if (bad) {
+    toast(bad, 'error');
+    return false;
+  }
+  game.busy = true;
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    if (error) throw error;
+    if (!data.session) {
+      toast('Check your email to confirm your account, then log in.');
+      return false;
+    }
+    return true;
+  } catch (e) {
+    toast(authErrText(e), 'error');
+    return false;
+  } finally {
+    game.busy = false;
+  }
+}
+
+/** Emails a link to set a new password. */
+export async function sendPasswordReset(email: string) {
+  game.busy = true;
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+  game.busy = false;
+  if (error) toast(authErrText(error), 'error');
+  else toast('If that email has an account, a link to set a new password is on its way. Check your spam folder too.');
+}
+
+/** Sets a new password for the signed-in account (also used after a reset link). */
+export async function changePassword(password: string): Promise<boolean> {
+  const bad = passwordProblem(password);
+  if (bad) {
+    toast(bad, 'error');
+    return false;
+  }
+  game.busy = true;
+  const { error } = await supabase.auth.updateUser({ password });
+  game.busy = false;
+  if (error) {
+    toast(authErrText(error), 'error');
+    return false;
+  }
+  game.passwordRecovery = false;
+  toast('Password saved.');
+  return true;
+}
+
+/**
+ * Turns a guest into a full account with an email and password. The account (and
+ * hero, items and admin rights) stays the same; only a way to log back in is added.
+ */
+export async function saveGuest(email: string, password: string): Promise<boolean> {
+  const bad = passwordProblem(password);
+  if (bad) {
+    toast(bad, 'error');
+    return false;
+  }
+  game.busy = true;
+  try {
+    const { data, error } = await supabase.auth.updateUser({ email: email.trim() });
+    if (error) throw error;
+    if (data.user?.is_anonymous !== false && data.user?.email !== email.trim()) {
+      toast('Confirm the link we emailed you, then come back here to set your password.');
+      return false;
+    }
+    const pw = await supabase.auth.updateUser({ password });
+    if (pw.error) throw pw.error;
+    await supabase.auth.refreshSession();
+    toast('Hero saved. You can now log in with your hero name or email and this password.');
+    return true;
+  } catch (e) {
+    toast(authErrText(e), 'error');
+    return false;
+  } finally {
+    game.busy = false;
+  }
 }
 
 export async function signOut() {

@@ -254,9 +254,14 @@
 
     <section>
       <h2>Your account</h2>
-      <p class="small">
-        Guest heroes live in this browser only. To keep your hero and play on another device, add your email on the Hero tab.
-      </p>
+      <ul class="small">
+        <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
+        <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
+        <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero on the Hero tab with an email and password. It stays the same hero, with all its items, gold and progress.</li>
+        <li><strong>Change your password</strong> on the Hero tab, under Account.</li>
+        <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on Discord: they can set a new password for your hero.</li>
+        <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
+      </ul>
     </section>
 
     <button class="primary" onclick={onclose}>Got it</button>
