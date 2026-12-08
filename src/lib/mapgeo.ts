@@ -90,6 +90,54 @@ export function wobblyPath(poly: Pt[], amp: number, seg = 18): string {
   return 'M' + out.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z';
 }
 
+/** The same wobbly line as one edge of wobblyPath, from a to b, as a list of points. */
+function wobblyEdge(a: Pt, b: Pt, amp: number, seg = 18): Pt[] {
+  a = [r2(a[0]), r2(a[1])];
+  b = [r2(b[0]), r2(b[1])];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const flip = a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+  const [p, q] = flip ? [b, a] : [a, b];
+  const h = hash(`${p}|${q}`);
+  const n = Math.max(2, Math.round(len / seg));
+  const nx = -(q[1] - p[1]) / len, ny = (q[0] - p[0]) / len;
+  const ph1 = (h % 628) / 100, ph2 = ((h >>> 10) % 628) / 100;
+  const edge: Pt[] = [];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n;
+    const w = Math.sin(Math.PI * t) * amp * (0.6 * Math.sin(t * 7 + ph1) + 0.4 * Math.sin(t * 17 + ph2));
+    edge.push([p[0] + (q[0] - p[0]) * t + nx * w, p[1] + (q[1] - p[1]) * t + ny * w]);
+  }
+  return flip ? edge.reverse() : edge;
+}
+
+/**
+ * v0.4.9: the outer border of a group of cells (a realm: lands with the same ruler). An edge is inside
+ * the realm when the cell just across it belongs to the same group; the rest are drawn, with the same
+ * wobble as the land borders so the lines sit exactly on top of them.
+ */
+export function groupBorder(polys: Pt[][], group: (string | null)[], key: string, amp: number): string {
+  let d = '';
+  polys.forEach((poly, i) => {
+    if (group[i] !== key || poly.length < 3) return;
+    for (let k = 0; k < poly.length; k++) {
+      const a = poly[k], b = poly[(k + 1) % poly.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 0.5) continue;
+      // A point just outside the middle of the edge: which cell is it in?
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const c = centroid(poly);
+      let nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+      if ((mx - c[0]) * nx + (my - c[1]) * ny < 0) [nx, ny] = [-nx, -ny];
+      const probe: Pt = [mx + nx * 4, my + ny * 4];
+      const j = polys.findIndex((p, jj) => jj !== i && inside(probe, p));
+      if (j !== -1 && group[j] === key) continue;
+      const pts = wobblyEdge(a, b, amp);
+      d += 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
+    }
+  });
+  return d;
+}
+
 /** Middle of a polygon (average of its corners), for placing a label. */
 export function centroid(poly: Pt[]): Pt {
   const n = poly.length || 1;

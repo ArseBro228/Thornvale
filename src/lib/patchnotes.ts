@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.9',
+    date: '2026-12-08',
+    title: 'Banners on every hill',
+    changes: [
+      "25 new provinces on the World map: smaller lands around the big ones, from Millbrook (lv 3) and the Eastmarch Farms near Hearthmoor to the Gallows Moor (30) and Shardmere (37). Each has one place with three monsters that fit its land and a warlord boss who drops what the bosses of that land drop. 100 new monsters in all.",
+      "Realms. All the lands one ruler holds now form a realm, drawn inside one coloured border with the realm's name on the map, like the Realm of the Charred Khan (the Ashen Marches, the Khan's Road and the Burned Steppe). Every province starts in the realm of the land next to it. A list under the map shows each realm and how many lands it holds. Tap one to jump to it.",
+      "Every province can be besieged on its own, so guilds have 38 lands to fight over instead of 13. When a guild takes lands, they show as that guild's realm.",
+      "42 new roads (3 to 6 minutes) link each province to its land and to a neighbour.",
+      "The land card says which realm a land belongs to and which lands are in it.",
+      "Guide: provinces and realms in the Travel section.",
+    ],
+  },
+  {
     version: '0.4.8',
     date: '2026-12-08',
     title: 'Beyond the hedges',

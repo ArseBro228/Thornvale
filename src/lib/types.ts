@@ -189,6 +189,8 @@ export interface Region {
   owner_since?: string | null;
   /** True once the land can be fought over. */
   contestable?: boolean;
+  /** v0.4.9: set for a province, the main land whose realm it belongs to in the lore. */
+  parent?: string | null;
 }
 
 export type Terrain =

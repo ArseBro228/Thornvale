@@ -97,7 +97,7 @@
     const out: Sym[] = [];
     for (const l of lands) {
       const k = LANDMARK[terrainOf(l.r)];
-      if (!k) continue;
+      if (!k || l.r.parent) continue; // provinces (v0.4.9) share their land's landmark
       // Try spots around the land's node, furthest first, and take the first one that is clear and inside.
       const r = rng(seedOf(l.r.id + 'landmark'));
       const [nx, ny] = [l.r.x * step, l.r.y * step];
