@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.4.8 — Beyond the hedges (2026-12-08)
+
+- The World map is much bigger. It is drawn full size now: drag it (or scroll, or swipe on a phone) to explore, and press ⌂ Where am I to jump back to your land.
+- Eight new lands, each with two places of six monsters and a boss ruler, 96 new monsters in all: the Gloomwood (lv 5, fungus woods and giant spiders), the Saltreach Coast (lv 10, wreckers, crabs and sirens), the Emberfall Caldera (lv 15, fire and lava creatures), the Sunscour Barrens (lv 18, dunes, scorpions and a buried temple), the Rimefang Reach (lv 22, frost beasts and ice tombs), the Hollow Deep (lv 26, caves and a lost dwarf forge), the Stormcrag Peaks (lv 30, lightning-struck heights) and the Crystal Wastes (lv 34, living crystal).
+- Every land looks like what lives there: mushrooms and webs in the Gloomwood, waves and ships on the coast, lava cracks and a smoking volcano in the Caldera, dunes and a half-buried pyramid in the Barrens, glaciers in the Reach, cave mouths in the Deep, storm clouds over the Peaks and crystal spires in the Wastes. Monsters in each land deal and resist the damage type that fits it, so bring fire resistance to the volcano.
+- Each new boss drops its own epic item, 16 in all (for example Slagplate, Saltbones' Cutlass and Skyrender's Bow).
+- The old five lands moved a little on the map to make room. Roads link every new land to its neighbours (4 to 11 minutes). Your hero stays where they are.
+- The new lands are held by their boss rulers and can be besieged by guilds, and guilds can build settlements there.
+- Guide: Travel section lists all thirteen lands.
+
 ## v0.4.7 — A drop of starwater (2026-12-08)
 
 - Mana potions. Your belt now has two slots: one for medicine (bandages, salves, tonics) and a new one for mana potions. In a fight the new mana potion button drinks one and ends your turn (key M). Each slot gets your belt's uses per fight, so the Worn Belt gives 3 bandages and 3 potions.

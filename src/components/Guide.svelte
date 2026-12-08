@@ -170,12 +170,12 @@
     <section>
       <h2>Travel</h2>
       <ul>
-        <li>Travel has two scales. The valley is split into five <strong>lands</strong>: Hearthmoor Vale (level 1), the Lisle Fens (8), Thornspire Heights (13), the Ashen Marches (20) and the Withered Reach (29). Each land holds several <strong>places</strong>.</li>
+        <li>Travel has two scales. The world is split into thirteen <strong>lands</strong>: Hearthmoor Vale (level 1), the Gloomwood (5), the Lisle Fens (8), the Saltreach Coast (10), Thornspire Heights (13), the Emberfall Caldera (15), the Sunscour Barrens (18), the Ashen Marches (20), the Rimefang Reach (22), the Hollow Deep (26), the Withered Reach (29), the Stormcrag Peaks (30) and the Crystal Wastes (34). Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds several <strong>places</strong>.</li>
         <li><strong>Inside a land</strong> you travel place to place along the paths on the Adventure tab, as before. A walk takes 1 to 3 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
         <li><strong>Between lands</strong> you take a long road on the <strong>World map</strong> (🗺 on the Adventure tab, or tap the land's name above the place you are in). A journey takes 5 to 12 minutes and arrives at the land's first place, where something may be waiting. You can only take a road from the land you are in to a land next to it, and you need that land's level. Turn back any time.</li>
         <li>Lands are sealed from each other: no path leads from one land into another, so the World map is the only way across. On the map, the small marks next to a land are its places (filled once found, hollow while unexplored, a house for a city).</li>
         <li>Every land has a <strong>ruler</strong>, shown by a banner on the World map (⚑ a faction, ☠ a boss). Tap a land to see who holds it. A boss ruler has a seat in one of the land's places, where you can challenge them like any boss. Guilds can take lands in sieges (⚔ on the map marks a guild-held land; see Guilds).</li>
-        <li>Further lands are more dangerous. Two more are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.</li>
+        <li>The World map is big: drag or scroll it to explore, and press ⌂ Where am I to find your land again. Further lands are more dangerous. Two more are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.</li>
         <li>Each place needs a minimum level. You can close the game while you travel; you arrive anyway. Skill tree bonuses to travel speed shorten long roads too, down to at least 1 minute.</li>
       </ul>
     </section>

@@ -73,7 +73,8 @@
     return `hsl(${110 - t * 105} 50% 30%)`;
   }
 
-  const STEP = 100;
+  // v0.4.8: the map is drawn at full size (1 map pixel = 1 screen pixel) and you scroll or drag around it.
+  const STEP = 120;
   const R = 30;
   const box = $derived.by(() => {
     const xs = game.regions.map((r) => r.x), ys = game.regions.map((r) => r.y);
@@ -107,6 +108,8 @@
   const TERRAIN_NAME: Record<Terrain, string> = {
     meadow: 'meadows and hedges', fen: 'reed and black water', highland: 'briar-choked uplands', ash: 'burned steppe',
     wither: 'dead ground', mountain: 'thorn-sealed mountains', fog: 'fog',
+    fungal: 'glowing fungus and webs', coast: 'strand and grey sea', volcano: 'fire and black glass', desert: 'dunes and ruins',
+    ice: 'ice and snow', cavern: 'caves and deep halls', storm: 'peaks in the storm', crystal: 'singing crystal',
   };
   const ownerColor = (r: Region) => r.owner_color ?? '#c9a14a';
   const ownerLine = (r: Region) =>
@@ -121,14 +124,48 @@
     game.roads.map((x) => ({ road: x, a: byId[x.a], b: byId[x.b] })).filter((e) => e.a && e.b),
   );
 
-  // On narrow screens the map is wider than the screen: start the scroll on the land you are in.
+  // The map is bigger than the screen: start centred on the land you are in (once), then let the player
+  // scroll, or drag with the mouse or a finger.
   let scroller = $state<HTMLDivElement>();
+  let centred = false;
   $effect(() => {
     const r = hereRegion ? byId[hereRegion] : null;
-    if (!scroller || !r) return;
-    const k = scroller.scrollWidth / box.w;
-    scroller.scrollLeft = (r.x * STEP - box.x0) * k - scroller.clientWidth / 2;
+    if (!scroller || !r || centred) return;
+    centred = true;
+    scroller.scrollLeft = r.x * STEP - box.x0 - scroller.clientWidth / 2;
+    scroller.scrollTop = r.y * STEP - box.y0 - scroller.clientHeight / 2;
   });
+  let drag: { x: number; y: number; l: number; t: number; moved: boolean } | null = null;
+  let dragging = $state(false);
+  function down(e: PointerEvent) {
+    if (!scroller || e.pointerType === 'touch') return; // touch scrolls natively
+    drag = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: scroller.scrollTop, moved: false };
+  }
+  function move(e: PointerEvent) {
+    if (!drag || !scroller) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    drag.moved = true;
+    dragging = true;
+    scroller.scrollLeft = drag.l - dx;
+    scroller.scrollTop = drag.t - dy;
+  }
+  function up() {
+    // A drag is not a click: swallow the click that follows it.
+    if (drag?.moved) setTimeout(() => (dragging = false), 0);
+    drag = null;
+  }
+  function swallow(e: MouseEvent) {
+    if (dragging) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }
+  function centreOn(id: string | null) {
+    const r = id ? byId[id] : null;
+    if (!scroller || !r) return;
+    scroller.scrollTo({ left: r.x * STEP - box.x0 - scroller.clientWidth / 2, top: r.y * STEP - box.y0 - scroller.clientHeight / 2, behavior: 'smooth' });
+  }
 
   let selected = $state<string | null>(null);
   const sel = $derived(selected ? byId[selected] : null);
@@ -163,8 +200,13 @@
     {#if game.regions.length === 0}
       <p class="muted">The cartographers are still drawing. (The server has not been updated for this version yet.)</p>
     {:else}
-      <div class="scroller" bind:this={scroller}>
-        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" role="group" aria-label="World map">
+      <div class="map-tools small">
+        <button class="link small" onclick={() => centreOn(hereRegion)}>⌂ Where am I</button>
+        <span class="muted">Drag or scroll to explore · {game.regions.filter((r) => r.open).length} lands</span>
+      </div>
+      <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
+        onpointerleave={up} onclickcapture={swallow} role="presentation">
+        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} role="group" aria-label="World map">
           <defs>
             <radialGradient id="tv-map-glow">
               <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
@@ -266,7 +308,6 @@
         <span><i class="dot far"></i> further away</span>
         <span>🔒 level too low</span>
         <span>✕ sealed for now</span>
-        <span class="mobile-hint">swipe to see the whole map</span>
       </div>
     {/if}
   </div>
@@ -330,8 +371,11 @@
   @keyframes siege-pulse { 50% { opacity: 0.55; } }
   @media (max-width: 600px) { .intro { display: none; } }
   .map-panel { padding: 0.5rem; }
-  .scroller { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
-  svg { display: block; width: 100%; min-width: 480px; max-width: 640px; margin: 0 auto; height: auto; touch-action: manipulation; user-select: none; }
+  .scroller { overflow: auto; max-height: 72vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; border-radius: 8px; background: #15120e; }
+  .scroller.dragging { cursor: grabbing; }
+  svg { display: block; max-width: none; user-select: none; }
+  .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0 0.3rem 0.4rem; flex-wrap: wrap; }
+  @media (max-width: 600px) { .scroller { max-height: 62vh; } }
   .land { cursor: pointer; }
   .land .hitarea { fill: transparent; }
   .land .border { fill: none; stroke: var(--o); stroke-opacity: 0.75; stroke-width: 2; stroke-dasharray: 8 5; stroke-linejoin: round; filter: brightness(0.6); }
