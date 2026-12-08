@@ -83,13 +83,15 @@
     </section>
 
     <section>
-      <h2>Paths and perks</h2>
+      <h2>Skill tree and paths</h2>
       <ul>
-        <li>At <strong>level 5</strong>, open the Perks tab and choose one of three <strong>paths</strong> (subclasses) for your class.</li>
-        <li>From level 5 on, you get <strong>1 perk point every 2 levels</strong>: 8 by level 20 and 18 by level 40.</li>
-        <li>Each path has 7 perks in 4 tiers. Tier 2 needs level 10 and 2 points spent, tier 3 needs level 15 and 4 points, and the capstone needs level 20 and 7 points.</li>
-        <li>The tree has 17 ranks, so you only finish it near level 40. Choose what matters most first.</li>
-        <li>Resetting your path and perks costs 25 gold per level.</li>
+        <li>Every class has one <strong>passive skill tree</strong> on the Skills tab. You get <strong>1 passive point every level</strong> (40 by level 40).</li>
+        <li>Start with the root in the middle. After that you can take any node that touches one you already own, so the tree grows outward in the directions you choose.</li>
+        <li>Three branches belong to your class's <strong>paths</strong> and three are general branches (for example more attack, more armor, or more gold and XP). You can reach into any branch.</li>
+        <li>At <strong>level 5</strong> you choose one of three paths (subclasses). Your path unlocks its path skills and its <strong>capstone</strong>, the big diamond at the end of its branch (level 20).</li>
+        <li>The tree has 82 ranks, so you can fill about half of it by level 40. Choose what matters most first.</li>
+        <li>Resetting the tree and your path costs 25 gold per level.</li>
+        <li><strong>Skill points:</strong> you also get 1 skill point every 2 levels (20 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
       </ul>
       <table>
         <tbody>
@@ -170,11 +172,14 @@
       <h2>Gear</h2>
       <ul>
         <li>You have three slots: <strong>weapon</strong> (attack), <strong>armor</strong> (armor and HP) and <strong>trinket</strong> (stats).</li>
-        <li>Rarity goes <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>.</li>
+        <li>Rarity goes <span class="trash">trash</span>, <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>, <span class="legendary">legendary</span>, <span class="mythical">mythical</span>.</li>
+        <li>Every item has a usual rarity, but each drop rolls its own. About 6% of drops come out one tier higher (+10% to its stats per tier above usual, and it sells for more). A tier higher than epic is much harder: an epic drop turns <span class="legendary">legendary</span> 2% of the time, and one in ten of those becomes <span class="mythical">mythical</span>.</li>
+        <li>Some common and uncommon drops come out as <span class="trash">trash</span>: 25% weaker, no bonus attributes, worth little. Sell it.</li>
+        <li>Bonus attributes by rarity: trash none, common sometimes 1, uncommon 1, rare 1–2, epic 2, legendary 3 (25% stronger), mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold.</li>
         <li>Bonus stats on gear count the same as stat points, so a Strength trinket helps a Warden's attack.</li>
-        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), sometimes a higher rarity than usual, and random bonus attributes (more on rarer items).</li>
-        <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, with an extra, doubled bonus. The whole valley hears about it.</li>
+        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
+        <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
         <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it on the Hero tab for gold.</li>
       </ul>
     </section>

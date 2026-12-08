@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.2.5 — Fire, frost and friends (2026-12-08)
+## v0.2.7 — Fire, frost and friends (2026-12-08)
 
 - Parties: invite up to 3 other heroes from the new Party panel on the Adventure tab. The leader picks a monster with Fight together, and everyone in the party who is there and free joins the fight.
 - Party fights: everyone acts each turn, then the monster strikes. It has +75% HP per extra hero, strikes twice a turn against 3 or more, and goes for Wardens and defenders more often. Every hero gets full XP, 75% of the gold and their own loot roll.
@@ -13,6 +13,23 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - New health and mana bars: smoother, easier to read, with a trail that shows how much a hit took, floating numbers, shields shown on the bar, and a warning glow when HP is low.
 - Auto-combat and the Skills shortcut now prefer skills that hit a monster's weak spot.
 - Fixed: in fights you play by hand, mana, shields and lingering damage were not kept between turns (mana was always full).
+
+## v0.2.6 — The skill tree (2026-12-08)
+
+- The old perk lists are now one branching passive skill tree for each class, on the Skills tab. Start in the centre and grow outward in any direction.
+- You get a passive point every level again (40 by level 40). Everyone's passive points were refunded, and your path stays chosen.
+- Each tree has 34 nodes in six branches: one for each of your three paths and three general ones (Might, Grit, Focus, Ward, Edge, Wilds and Spoils). You can reach into any branch; only a path's capstone needs that path and level 20.
+- Path perks give 70% of their old values, because you now get more than twice as many points.
+- New: skill points. You get 1 every 2 levels, and learning a skill now costs skill points as well as gold (1 point, or 2 for skills that need an Ancient Tome). Skills you already know stay learned.
+
+## v0.2.5 — Trash to Mythical (2026-12-08)
+
+- Seven rarity tiers: Trash, Common, Uncommon, Rare, Epic, and the new Legendary (orange) and Mythical (red).
+- Some common and uncommon drops now come out as Trash: 25% weaker, no bonus attributes, made for selling.
+- Each rarity tier above an item's usual one adds 10% to its stats. Items you already own that rolled above their usual rarity get this boost too.
+- Epic drops turn Legendary 2% of the time, and one in ten of those becomes Mythical. Legendary items get 3 bonus attributes (25% stronger) and Mythical 4 (50% stronger). Both are announced to the whole valley.
+- Thornblessed stays a blessing on top of rarity and now also lifts the item one tier.
+- Bulk sell has new quick picks: All trash, Trash + common, Up to uncommon.
 
 ## v0.2.4 — A clearer guide (2026-12-08)
 

@@ -13,6 +13,7 @@ import type {
   ZonePath,
   PartyState,
   Perk,
+  SkillPoints,
   Subclass,
   StatId,
   WorldBoss,
@@ -30,6 +31,7 @@ export const game = $state({
   skills: [] as Skill[],
   subclasses: [] as Subclass[],
   perks: [] as Perk[],
+  skillPoints: null as SkillPoints | null,
   chat: [] as ChatMessage[],
   boss: null as WorldBoss | null,
   board: [] as BossDamage[],
@@ -138,7 +140,7 @@ async function loadContent() {
     supabase.from('zones').select('*').order('sort'),
     supabase.from('monsters').select('*').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
-    supabase.from('perks').select('*').order('tier').order('sort'),
+    supabase.from('perks').select('*').order('sort'),
     supabase.from('item_templates').select('id, name'),
     supabase.from('zone_paths').select('*'),
     supabase.from('skills').select('*').order('sort'),
@@ -154,7 +156,9 @@ async function loadContent() {
 
 /** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
 export async function refresh() {
-  const { data, error } = await supabase.rpc('sync');
+  const [{ data, error }, sp] = await Promise.all([supabase.rpc('sync'), supabase.rpc('get_skill_points')]);
+  // Older databases have no get_skill_points(); then skills cost gold only.
+  game.skillPoints = sp.error ? null : ((sp.data ?? null) as SkillPoints | null);
   if (error) {
     toast(errText(error), 'error');
     return;
@@ -495,7 +499,7 @@ export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclas
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
 export async function resetPerks() {
   const cost = await act<number>('reset_perks');
-  if (cost) toast(`Perks reset for ${cost} gold.`);
+  if (cost) toast(`Skill tree reset for ${cost} gold.`);
 }
 
 // ---------------------------------------------------------------------------

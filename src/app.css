@@ -12,6 +12,9 @@
   --uncommon: #6fbf73;
   --rare: #5b9bd5;
   --epic: #b07cd8;
+  --trash: #7d776d;
+  --legendary: #e8973a;
+  --mythical: #ef5a5a;
   color-scheme: dark;
   font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   font-size: 16px;
@@ -63,6 +66,9 @@ input, select {
 .uncommon { color: var(--uncommon); }
 .rare { color: var(--rare); }
 .epic { color: var(--epic); }
+.trash { color: var(--trash); }
+.legendary { color: var(--legendary); }
+.mythical { color: var(--mythical); text-shadow: 0 0 6px rgba(239, 90, 90, 0.45); }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
 .bar.thin { height: 6px; }
