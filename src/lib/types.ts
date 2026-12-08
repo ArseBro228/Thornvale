@@ -211,7 +211,7 @@ export interface Battle {
   m_res?: Resists;
   /** Party fight this battle belongs to (v0.2.5). */
   group_id?: number | null;
-  /** Companions and summons fighting beside this hero (v0.3.2). */
+  /** Companions and summons fighting beside this hero (v0.3.4). */
   pets?: Pet[];
   bandages: number;
   stunned: boolean;

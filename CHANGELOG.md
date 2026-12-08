@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.3.2 — Not alone (2026-12-08)
+## v0.3.4 — Not alone (2026-12-08)
 
 - Companions are real now. Every Ranger has a Young Wolf from level 1, Beastmasters raise a stronger Grey Wolf (Alpha Wolf with the Alpha capstone), and Rootcaller Arcanists fight beside a Thornling made of living vines.
 - You can see them: companions stand under your health bar in every fight with their own HP bar, and on each hero's card in party fights.
@@ -11,6 +11,13 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Wild Growth now summons Thorny Vines that lash the monster for 4 turns, shown with a turn counter. They no longer use up the lingering-damage slot, so they stack with poisons and curses.
 - Beastmaster skills (Maul, Pack Hunt, Alpha's Call) are now done by your wolf while it stands.
 - Guide: new section on companions and summons.
+
+## v0.3.3 — No ceiling at the forge (2026-12-08)
+
+- Smith upgrades have no limit any more: keep upgrading any gear past +5, belts included.
+- Each level costs about 1.5 times more than the last, on top of the item's rising value. For an item worth 100 gold: 60 for +1, about 2,000 for +5, 40,000 for +10, and millions past +20. Upgrades you already paid for are kept; the next level costs the new price.
+- Belts keep growing too: every second upgrade level (+2, +4, +6 and so on) adds one more use per fight, and every level adds 4 to what they carry.
+- Guide updated for uncapped upgrades.
 
 ## v0.3.1 — Buckle up (2026-12-08)
 

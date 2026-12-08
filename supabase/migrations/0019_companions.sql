@@ -1,4 +1,4 @@
--- v0.3.2: companions and summons you can see.
+-- v0.3.4: companions and summons you can see.
 --
 -- Before this, a "companion" was only a perk number: a line in the log ("Your companion strikes
 -- for 12") and nothing else, and only if you had learned a companion node. Rangers read about a
