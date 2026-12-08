@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.3',
+    date: '2026-12-08',
+    title: 'The cartographer\'s valley',
+    changes: [
+      "The World map is now a painted parchment map of the valley: forests and fields in Hearthmoor Vale, reeds, pools and a lake in the Lisle Fens, hills and thorn trees on Thornspire Heights, burned steppe in the Ashen Marches, dead trees in the Withered Reach, and a ring of mountains around it all. The river Lisle runs from the Withered Reach down into the Fens. A title scroll and a compass finish it off.",
+      "Each land now shows its own places as small marks next to it: filled once you have found them, hollow while they are still unexplored, and a little house for a city. Hover or tap the land to see the names.",
+      "Lands are sealed from each other: no path leads from one land into the next, and the game now refuses any path that would. The only way between lands is a long road on the World map.",
+      "Guide: the Travel section explains the painted map and the place marks.",
+    ],
+  },
+  {
     version: '0.4.2',
     date: '2026-12-08',
     title: 'Who holds the land',

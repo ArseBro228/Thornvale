@@ -6,6 +6,7 @@
   import { questZones } from '../lib/city.svelte';
   import type { Region, Terrain } from '../lib/types';
   import { cells, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
+  import MapPaint from './MapPaint.svelte';
 
   let { onclose }: { onclose?: () => void } = $props();
 
@@ -61,6 +62,12 @@
     const hue = 110 - t * 105;
     return `hsl(${hue} 45% 55%)`;
   }
+  /** Darker ink of the same colour, for drawing on the parchment. */
+  function ink(r: Region) {
+    if (!r.open) return '#6b5d4d';
+    const t = Math.min(1, (r.min_level - 1) / 30);
+    return `hsl(${110 - t * 105} 50% 30%)`;
+  }
 
   const STEP = 100;
   const R = 30;
@@ -71,20 +78,27 @@
     return { x0, y0, w: (Math.max(...xs) + 1.0) * STEP - x0, h: (Math.max(...ys) + 0.85) * STEP - y0 };
   });
   // --- Territories (v0.4.2): each land's area, its border and its terrain ---------------------
+  const outline = $derived(
+    game.regions.length ? valleyOutline(box.x0 + 6, box.y0 + 6, box.x0 + box.w - 6, box.y0 + box.h - 6, 38) : [],
+  );
   const territories = $derived.by(() => {
     if (!game.regions.length) return [];
-    const m = 6;
-    const outline = valleyOutline(box.x0 + m, box.y0 + m, box.x0 + box.w - m, box.y0 + box.h - m, 38);
     const sites: Pt[] = game.regions.map((r) => [r.x * STEP, r.y * STEP]);
     const cs = cells(sites, outline);
-    return game.regions.map((r, i) => ({ r, d: wobblyPath(cs[i], 7) }));
+    return game.regions.map((r, i) => ({ r, poly: cs[i], d: wobblyPath(cs[i], 7) }));
   });
-  const valleyPath = $derived(
-    game.regions.length ? wobblyPath(valleyOutline(box.x0 + 6, box.y0 + 6, box.x0 + box.w - 6, box.y0 + box.h - 6, 38), 7) : '',
+  const valleyPath = $derived(outline.length ? wobblyPath(outline, 7) : '');
+
+  // Places inside each land, as small marks in an arc above the land's node (names in the land card).
+  const placeMarks = $derived(
+    game.regions.flatMap((r) => {
+      const zs = placesIn(r);
+      return zs.map((z, i) => {
+        const a = (-155 + (zs.length === 1 ? 65 : (130 * i) / (zs.length - 1))) * (Math.PI / 180);
+        return { r, z, known: c.discovered.includes(z.id), x: r.x * STEP + Math.cos(a) * 50, y: r.y * STEP + Math.sin(a) * 50 };
+      });
+    }),
   );
-  const TERRAIN_FILL: Record<Terrain, string> = {
-    meadow: '#27331f', fen: '#1d2f2e', highland: '#2a3021', ash: '#33241f', wither: '#2a2230', mountain: '#2b2927', fog: '#26262b',
-  };
   const terrainOf = (r: Region): Terrain => r.terrain ?? 'meadow';
   const TERRAIN_NAME: Record<Terrain, string> = {
     meadow: 'meadows and hedges', fen: 'reed and black water', highland: 'briar-choked uplands', ash: 'burned steppe',
@@ -153,40 +167,16 @@
               <stop offset="100%" stop-color="#c9a14a" stop-opacity="0" />
             </radialGradient>
           </defs>
-          <defs>
-            <pattern id="tv-t-meadow" width="28" height="24" patternUnits="userSpaceOnUse">
-              <path d="M4 15 l2 -6 l2 6 M17 22 l2 -6 l2 6" class="tp" stroke="#8fbf6f" />
-            </pattern>
-            <pattern id="tv-t-fen" width="40" height="20" patternUnits="userSpaceOnUse">
-              <path d="M0 10 q5 -4 10 0 t10 0 t10 0 t10 0 M33 2 v6 M36 1 v7" class="tp" stroke="#6fb3a8" />
-            </pattern>
-            <pattern id="tv-t-highland" width="36" height="30" patternUnits="userSpaceOnUse">
-              <path d="M3 25 l8 -11 l8 11 M23 11 l3 6 l3 -6" class="tp" stroke="#a6bb73" />
-            </pattern>
-            <pattern id="tv-t-ash" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="5" cy="6" r="1.4" fill="#d27a5e" opacity="0.35" />
-              <circle cx="16" cy="17" r="1" fill="#d27a5e" opacity="0.3" />
-              <path d="M15 5 l3 3 M18 5 l-3 3" class="tp" stroke="#b9917f" />
-            </pattern>
-            <pattern id="tv-t-wither" width="44" height="38" patternUnits="userSpaceOnUse">
-              <path d="M2 10 l8 4 l6 -3 l9 6 M31 36 v-11 M31 29 l-4 -4 M31 27 l4 -3" class="tp" stroke="#ad93c7" />
-            </pattern>
-            <pattern id="tv-t-mountain" width="48" height="36" patternUnits="userSpaceOnUse">
-              <path d="M2 32 l12 -19 l6 8 l8 -12 l15 23 M11 17.5 l3 -4.5 l3 4.5" class="tp" stroke="#bdb3a6" />
-            </pattern>
-            <pattern id="tv-t-fog" width="64" height="26" patternUnits="userSpaceOnUse">
-              <path d="M4 8 h22 M32 19 h26" class="tp fogline" stroke="#c4bfd0" />
-            </pattern>
-          </defs>
-          <path d={valleyPath} class="valley" />
+          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} />
           {#each territories as t (t.r.id)}
             {@const st = landState(t.r)}
             <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => (selected = t.r.id)} role="presentation">
-              <path d={t.d} fill={TERRAIN_FILL[terrainOf(t.r)]} />
-              <path d={t.d} fill="url(#tv-t-{terrainOf(t.r)})" />
+              <path d={t.d} class="hitarea" />
               <path d={t.d} class="border" />
             </g>
           {/each}
+          <!-- Small markers drawn inside lands (settlements, strategic points: a later update). Map pixels = land x,y × STEP. -->
+          <g class="markers"></g>
           {#if hereRegion && byId[hereRegion]}
             <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
           {/if}
@@ -204,12 +194,22 @@
               </text>
             {/if}
           {/each}
+          {#each placeMarks as pm (pm.z.id)}
+            <g class="place" class:known={pm.known} class:city={pm.z.city} transform="translate({pm.x.toFixed(1)} {pm.y.toFixed(1)})">
+              <title>{pm.known ? pm.z.name : 'An unexplored place'}</title>
+              {#if pm.z.city}
+                <path d="M-6 4 V-2 L0 -7 L6 -2 V4 Z" />
+              {:else}
+                <circle r="4" />
+              {/if}
+            </g>
+          {/each}
           {#each game.regions as r (r.id)}
             {@const st = landState(r)}
             <g
               class="node {st}"
               class:selected={selected === r.id}
-              style="--c:{color(r)}"
+              style="--c:{ink(r)}"
               transform="translate({r.x * STEP} {r.y * STEP})"
               role="button"
               tabindex="0"
@@ -299,41 +299,42 @@
   .map-panel { padding: 0.5rem; }
   .scroller { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   svg { display: block; width: 100%; min-width: 480px; max-width: 640px; margin: 0 auto; height: auto; touch-action: manipulation; user-select: none; }
-  .valley { fill: #15120e; stroke: #3a332a; stroke-width: 3; }
   .land { cursor: pointer; }
-  .land .border { fill: none; stroke: var(--o); stroke-opacity: 0.55; stroke-width: 2; stroke-dasharray: 7 5; stroke-linejoin: round; }
-  .land.sealed > path:first-child { opacity: 0.6; }
-  .land.here .border { stroke-opacity: 0.95; stroke-width: 3; stroke-dasharray: none; }
-  .land.selected .border { stroke: var(--text); stroke-opacity: 0.8; stroke-width: 2.5; }
-  .land.here.selected .border { stroke: var(--o); }
-  :global(.tp) { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.22; }
-  :global(.fogline) { stroke-width: 5; opacity: 0.09; }
+  .land .hitarea { fill: transparent; }
+  .land .border { fill: none; stroke: var(--o); stroke-opacity: 0.75; stroke-width: 2; stroke-dasharray: 8 5; stroke-linejoin: round; filter: brightness(0.6); }
+  .land.here .border { stroke-opacity: 1; stroke-width: 3.5; stroke-dasharray: none; }
+  .land.selected .border { stroke: #2b1d10; stroke-opacity: 0.9; stroke-width: 2.5; filter: none; }
+  .land.here.selected .border { stroke: var(--o); filter: brightness(0.6); }
+  .place { pointer-events: auto; }
+  .place circle, .place path { fill: #efe0bb; stroke: #4a3220; stroke-width: 1.5; }
+  .place.known circle, .place.known path { fill: #4a3220; }
+  .place.city.known path { fill: #a8742c; }
   .banner { pointer-events: none; }
   .banner path { fill: var(--o); stroke: #17130d; stroke-width: 1.5; }
   .banner text { text-anchor: middle; font-size: 11px; fill: #17130d; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .owner { border-left: 3px solid var(--o); padding-left: 0.6rem; margin: 0.5rem 0; }
   .owner .oname { color: var(--o); }
-  .road { stroke: var(--line); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 9; }
-  .road.mine { stroke: var(--accent); stroke-opacity: 0.6; stroke-dasharray: 10 8; }
+  .road { stroke: #5a3d22; stroke-opacity: 0.55; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 2 9; }
+  .road.mine { stroke: #7a3b12; stroke-opacity: 0.85; stroke-dasharray: 10 8; }
   .road.going { stroke-opacity: 1; stroke-width: 5; animation: march 1s linear infinite; }
   .road.sealed { stroke-opacity: 0.4; }
   @keyframes march { to { stroke-dashoffset: -18; } }
-  .road-time { font-size: 13px; fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+  .road-time { font-size: 13px; font-weight: 600; fill: #3b2a1a; text-anchor: middle; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
   .node { cursor: pointer; outline: none; }
   .node .hit { fill: transparent; }
-  .node .shape { fill: var(--panel-2); stroke: var(--c); stroke-width: 2.5; stroke-opacity: 0.6; transition: fill 0.2s; }
+  .node .shape { fill: #efe0bb; stroke: var(--c); stroke-width: 2.5; stroke-opacity: 0.8; transition: fill 0.2s; }
   .node .glyph { text-anchor: middle; font-size: 22px; fill: var(--c); pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .node .quest { font-size: 15px; pointer-events: none; }
-  .node .name { text-anchor: middle; font-size: 15px; font-weight: 600; fill: var(--text); letter-spacing: 0.03em; pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
-  .node .lv { text-anchor: middle; font-size: 12px; fill: var(--muted); pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
-  .node.here .shape { fill: var(--c); stroke: var(--accent); stroke-width: 4; stroke-opacity: 1; }
+  .node .name { text-anchor: middle; font-size: 15px; font-weight: 600; fill: #2b1d10; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; pointer-events: none; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
+  .node .lv { text-anchor: middle; font-size: 12px; fill: #5b4630; pointer-events: none; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
+  .node.here .shape { fill: #c9a14a; stroke: #6b3f12; stroke-width: 4; stroke-opacity: 1; }
   .node.here .glyph { fill: #17130d; }
   .node.open .shape { stroke-opacity: 1; stroke-width: 3; animation: pulse 1.8s ease-in-out infinite; }
-  .node.far { opacity: 0.8; }
-  .node.locked { opacity: 0.5; }
-  .node.sealed { opacity: 0.45; }
+  .node.far { opacity: 0.9; }
+  .node.locked { opacity: 0.7; }
+  .node.sealed { opacity: 0.65; }
   .node.sealed .shape { stroke-dasharray: 5 4; }
-  .node.selected .shape { stroke: var(--text); stroke-width: 3.5; stroke-opacity: 1; }
+  .node.selected .shape { stroke: #2b1d10; stroke-width: 3.5; stroke-opacity: 1; }
   .node:focus-visible .shape { stroke: var(--text); }
   @keyframes pulse { 50% { stroke-opacity: 0.35; } }
   .legend { display: flex; gap: 0.9rem; flex-wrap: wrap; justify-content: center; margin-top: 0.3rem; }
