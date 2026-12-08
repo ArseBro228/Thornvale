@@ -1,6 +1,6 @@
 <script lang="ts">
   import { equipSkill, game, learnSkill, skillOpen } from '../lib/game.svelte';
-  import { CLASSES, DMG_INFO, type Skill } from '../lib/types';
+  import { DMG_INFO, className, type Skill } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -14,10 +14,12 @@
   const nextSlotAt = $derived(slots >= 8 ? null : (Math.floor(c.level / 5) + 1) * 5);
 
   const groups = $derived([
-    { title: `${CLASSES[c.class].name} skills`, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) },
+    c.class
+      ? { title: `${className(c.class)} skills`, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
+      : { title: 'Class skills', note: 'You have no class yet. Finish an initiation quest from a trainer in the Hearthmoor class hall to learn class skills.', list: [] },
     {
       title: sub ? `${sub.name} skills` : 'Path skills',
-      note: sub ? null : 'Choose a path at level 5 (Skill tree) to see its skills.',
+      note: sub ? null : c.class ? 'Choose a path at level 5 (Skill tree) to see its skills.' : 'Paths open once you have a class.',
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
     },
     { title: 'Universal skills', note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { allocate, equip, game, linkEmail, lockItem, repair, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
-  import { CLASSES, DMG_INFO, DMG_TYPES, SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { allocate, equip, game, linkEmail, lockItem, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -110,12 +110,12 @@
   <div class="panel stack">
     <div class="spread">
       <h2>{c.name}</h2>
-      <span class="muted">Level {c.level} {CLASSES[c.class].name}</span>
+      <span class="muted">Level {c.level} {className(c.class)}</span>
     </div>
     <div class="grid">
       {#each statIds as s (s)}
         <div class="stat">
-          <span>{STAT_NAMES[s]}{CLASSES[c.class].primary === s ? ' ★' : ''}</span>
+          <span>{STAT_NAMES[s]}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}</span>
           <strong>{me.stats[s]}</strong>
           {#if c.stat_points > 0}
             <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
@@ -124,7 +124,10 @@
       {/each}
     </div>
     {#if c.stat_points > 0}
-      <p class="good small">{c.stat_points} stat points to spend. ★ marks your class's main stat.</p>
+      <p class="good small">{c.stat_points} stat points to spend.{c.class ? " ★ marks your class's main stat." : ''} Points are permanent: only your class trainer in a city can reset them.</p>
+    {/if}
+    {#if !c.class}
+      <p class="small muted">You have no class yet, so your attacks follow Agility. Visit the class hall in Hearthmoor to join one.</p>
     {/if}
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
@@ -173,7 +176,7 @@
     <div class="spread">
       <h3>Equipped</h3>
       {#if totalRepair > 0}
-        <button class="small" disabled={game.busy || me.character.gold < totalRepair} onclick={() => repair()}>Repair all ({totalRepair}g)</button>
+        <span class="small muted" title="Walk to the smithy in Hearthmoor to repair">Repairs at the Smith: {totalRepair}g</span>
       {/if}
     </div>
     {#each SLOTS as slot (slot)}
@@ -183,7 +186,6 @@
         {#if e}
           {@render itemInfo(e)}
           <div class="row">
-            {#if e.repair_cost > 0}<button disabled={game.busy || me.character.gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
             <button disabled={game.busy} onclick={() => unequip(e.id)}>Remove</button>
           </div>
         {:else}
@@ -240,7 +242,6 @@
         {@render itemInfo(e)}
         <div class="row">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          {#if e.repair_cost > 0}<button disabled={game.busy || me.character.gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
           <button disabled={game.busy || e.item.min_level > c.level || e.item.slot === 'tome'} onclick={() => equip(e.id)}>Equip</button>
           <button disabled={game.busy || e.locked} onclick={() => sell(e.id)}>Sell {valueOf(e)}g</button>
         </div>

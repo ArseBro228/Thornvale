@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.3.5',
+    date: '2026-12-08',
+    title: 'Through the gate',
+    changes: [
+      "Hearthmoor is now a place on the map, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). To shop, take quests or upgrade gear you have to travel there first. Every hero already knows the way.",
+      "Inside the city you walk from place to place: the gate, the bounty board, the Watch house, the apothecary, Old Mag's garden, the smithy, the chapel steps, the auction house and the new class hall. Each walk takes a few seconds, and each service only works where it stands.",
+      "New: the class hall, with a trainer for every class. Marshal Hedda Strand trains Wardens, Ember-reader Osk trains Arcanists and Fenna Longstride trains Rangers. Each gives an initiation quest you can finish at level 1; hand it in to join the class.",
+      "New heroes start classless at the gate of Hearthmoor, with even stats, an Oak Cudgel and Heavy Blow. Joining a class sets your stats to its base, refunds every point you spent, and gives you the class weapon and first class skill.",
+      "Every existing hero is classless again too. Levels, XP, gold, gear and quests stay. All your stat points, passive points and the skill points paid for class and path skills are refunded, and you get an Oak Cudgel in your bag. Visit the class hall to be initiated again (free the first time).",
+      "You can switch class later, but it is very expensive: do another trainer's initiation and pay 1,000 gold per level. Stats, tree and path are reset with points refunded, and your old class skills are forgotten (skill points back).",
+      "Stat resets are new, and only your own class trainer can do them (25 gold per level). Skill tree and path resets moved there too (same price). You can no longer reset from the Skills tab.",
+      "Repairs are now done only at the smithy. The Hero tab shows what your repairs will cost.",
+      "Guide: new section on classes and the class hall, and the city section explains travel and walking.",
+    ],
+  },
+  {
     version: '0.3.4',
     date: '2026-12-08',
     title: 'Not alone',

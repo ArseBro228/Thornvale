@@ -30,6 +30,13 @@
     if (localStorage.getItem('tv-seen-version') !== PATCH_NOTES[0].version) notesOpen = true;
   });
 
+  $effect(() => {
+    if (game.wantTab) {
+      tab = game.wantTab as Tab;
+      game.wantTab = null;
+    }
+  });
+
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
     { id: 'city', label: 'City' },

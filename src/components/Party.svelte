@@ -1,6 +1,6 @@
 <script lang="ts">
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
-  import { CLASSES, PARTY_MAX } from '../lib/types';
+  import { PARTY_MAX, className } from '../lib/types';
   import Meter from './Meter.svelte';
 
   const me = $derived(game.me!);
@@ -23,6 +23,7 @@
     if (m.location !== me.character.location) return zoneName(m.location);
     if (m.action === 'fight') return 'fighting';
     if (m.action === 'travel') return 'travelling';
+    if (m.action === 'walk') return 'in town';
     if (m.auto || m.action === 'hunt') return 'on auto-combat';
     return 'here';
   }
@@ -53,7 +54,7 @@
               <span class="nm">
                 {#if m.id === party.leader_id}<span class="crown" title="Party leader">♛</span>{/if}
                 <strong>{m.name}</strong>
-                <span class="muted">{CLASSES[m.class]?.name ?? m.class} {m.level}</span>
+                <span class="muted">{className(m.class)} {m.level}</span>
                 {#if game.online.includes(m.name)}<span class="dot" title="Online"></span>{/if}
               </span>
               <span class="where" class:here={w === 'here'}>{w}</span>
