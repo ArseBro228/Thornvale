@@ -21,7 +21,7 @@
     fungal: '#5f6f4c', coast: '#6f9fb8', volcano: '#8f3a26', desert: '#d8b468', ice: '#cfe2ea', cavern: '#7a6c5e', storm: '#6a6d8e', crystal: '#a88cc8',
   };
   const terrainOf = (r: Region): Terrain => r.terrain ?? 'meadow';
-  const nodes = $derived(lands.map((l) => [l.r.x * step, l.r.y * step] as Pt));
+  const nodes = $derived(lands.filter((l) => !l.r.water).map((l) => [l.r.x * step, l.r.y * step] as Pt));
 
   // Corners kept clear for the title and the compass.
   const cart = $derived({ x: box.x0 + 22, y: box.y0 + 20, w: 214, h: 58 });
@@ -97,7 +97,7 @@
     const out: Sym[] = [];
     for (const l of lands) {
       const k = LANDMARK[terrainOf(l.r)];
-      if (!k || l.r.parent) continue; // provinces (v0.4.9) share their land's landmark
+      if (!k || l.r.parent || l.r.water) continue; // provinces (v0.4.9) share their land's landmark
       // Try spots around the land's node, furthest first, and take the first one that is clear and inside.
       const r = rng(seedOf(l.r.id + 'landmark'));
       const [nx, ny] = [l.r.x * step, l.r.y * step];
@@ -113,6 +113,8 @@
     }
     return out;
   });
+  /** True inside open water (v0.5.2): no mountains along the map's edge there, so the sea runs off the map. */
+  const wet = (p: Pt) => lands.some((l) => l.r.water && inside(p, l.poly));
   const nearLandmark = (p: Pt) => landmarks.some((m) => Math.hypot(m.x - p[0], m.y - p[1]) < 46);
 
   // A ring of mountains just inside the edge of the valley.
@@ -132,7 +134,7 @@
         const inward = 16 + r() * 10;
         x += ((cx - x) / d) * inward;
         y += ((cy - y) / d) * inward;
-        if (blocked([x, y])) continue;
+        if (blocked([x, y]) || wet([x, y])) continue;
         out.push({ k: r() < 0.35 ? 'snowpeak' : 'peak', x, y, s: 0.75 + r() * 0.35, f: r() < 0.5 });
       }
     }

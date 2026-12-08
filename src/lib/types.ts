@@ -191,6 +191,8 @@ export interface Region {
   contestable?: boolean;
   /** v0.4.9: set for a province, the main land whose realm it belongs to in the lore. */
   parent?: string | null;
+  /** v0.5.2: open water drawn on the map; not a land (no node, no roads, no ruler). */
+  water?: boolean;
 }
 
 export type Terrain =

@@ -103,12 +103,12 @@
     r.owner_kind === 'guild' ? `Lands of ${r.owner_name}` : r.owner_kind === 'faction' ? `${r.owner_name}` : `Realm of ${(r.owner_name ?? '').replace(/^The /, 'the ')}`;
   const realms = $derived.by(() => {
     if (!territories.length) return [];
-    const keys = territories.map((t) => realmKey(t.r));
+    const keys = territories.map((t) => (t.r.water ? '~' : realmKey(t.r)));
     const polys = territories.map((t) => t.poly);
     const groups = new Map<string, Region[]>();
     territories.forEach((t, i) => {
       const k = keys[i];
-      if (k) groups.set(k, [...(groups.get(k) ?? []), t.r]);
+      if (k && k !== '~') groups.set(k, [...(groups.get(k) ?? []), t.r]);
     });
     const placed: { x: number; y: number; w: number }[] = [];
     return [...groups.entries()]
@@ -138,6 +138,13 @@
         if (best) placed.push({ x, y, w });
         return { key, lands: rs, seat, title, color: ownerColor(seat), d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
       });
+  });
+  // Open water (v0.5.2): one name in the middle of the sea, no node.
+  const seaLabels = $derived.by(() => {
+    const ws = territories.filter((t) => t.r.water);
+    if (!ws.length) return [];
+    const mid = ws[Math.floor(ws.length / 2)];
+    return [{ r: mid.r, x: mid.r.x * STEP, y: mid.r.y * STEP }];
   });
   const realmOf = (r: Region) => realms.find((rm) => rm.key === realmKey(r));
 
@@ -331,7 +338,7 @@
             </radialGradient>
           </defs>
           <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} />
-          {#each territories as t (t.r.id)}
+          {#each territories.filter((t) => !t.r.water) as t (t.r.id)}
             {@const st = landState(t.r)}
             <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => (selected = t.r.id)} role="presentation">
               <path d={t.d} class="hitarea" />
@@ -395,7 +402,10 @@
           {#each realms.filter((rm) => rm.shown) as rm (rm.key)}
             <text class="realm-name" x={rm.x} y={rm.y} style="--o:{rm.color}">{rm.title}</text>
           {/each}
-          {#each game.regions as r (r.id)}
+          {#each seaLabels as t (t.r.id)}
+            <text class="sea-name" x={t.x} y={t.y}>{t.r.name}</text>
+          {/each}
+          {#each game.regions.filter((r) => !r.water) as r (r.id)}
             {@const st = landState(r)}
             {@const R = r.parent ? RP : RL}
             <g
@@ -537,6 +547,8 @@
   .realm-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; font-style: italic;
     font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--o); filter: brightness(0.55); paint-order: stroke;
     stroke: #f1e4c2; stroke-width: 5px; stroke-opacity: 0.85; }
+  .sea-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-style: italic;
+    letter-spacing: 0.25em; fill: #2f5f78; opacity: 0.8; paint-order: stroke; stroke: #e6eef0; stroke-width: 3px; stroke-opacity: 0.5; }
   .realms { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; align-items: center; justify-content: center; margin-top: 0.4rem; }
   .chip i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--o); margin-right: 0.3rem; vertical-align: -0.05rem; }
   .banner path { fill: var(--o); stroke: #17130d; stroke-width: 1.5; }

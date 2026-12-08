@@ -130,7 +130,8 @@ export function groupBorder(polys: Pt[][], group: (string | null)[], key: string
       if ((mx - c[0]) * nx + (my - c[1]) * ny < 0) [nx, ny] = [-nx, -ny];
       const probe: Pt = [mx + nx * 4, my + ny * 4];
       const j = polys.findIndex((p, jj) => jj !== i && inside(probe, p));
-      if (j !== -1 && group[j] === key) continue;
+      // '~' marks open water: a realm on the coast has no border line against the sea.
+      if (j !== -1 && (group[j] === key || group[j] === '~')) continue;
       const pts = wobblyEdge(a, b, amp);
       d += 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
     }
