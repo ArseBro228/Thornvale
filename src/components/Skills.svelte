@@ -1,6 +1,7 @@
 <script lang="ts">
   import { equipSkill, game, learnSkill, skillOpen } from '../lib/game.svelte';
   import { DMG_INFO, className, type Skill } from '../lib/types';
+  import SpecChooser from './SpecChooser.svelte';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -15,14 +16,15 @@
 
   const groups = $derived([
     c.class
-      ? { title: `${className(c.class)} skills`, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
-      : { title: 'Class skills', note: 'You have no class yet. Finish an initiation quest from a trainer in the Hearthmoor class hall to learn class skills.', list: [] },
+      ? { title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
+      : { title: 'Class skills', chooser: false, note: 'You have no class yet. Finish an initiation quest from a trainer in the Hearthmoor class hall to learn class skills.', list: [] },
     {
-      title: sub ? `${sub.name} skills` : 'Path skills',
-      note: sub ? null : c.class ? 'Choose a path at level 5 (Skill tree) to see its skills.' : 'Paths open once you have a class.',
+      title: sub ? `${sub.name} skills (your specialization)` : 'Specialist skills',
+      note: sub ? null : 'Specializations open once you have a class.',
+      chooser: !sub && !!c.class,
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
     },
-    { title: 'Universal skills', note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },
+    { title: 'Universal skills', chooser: false, note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },
   ]);
 
   function state(s: Skill): 'equipped' | 'learned' | 'can' | 'locked' {
@@ -58,6 +60,9 @@
     </div>
 
     {#each groups as g (g.title)}
+      {#if g.chooser}
+        <SpecChooser />
+      {:else}
       <div class="panel">
         <h3>{g.title}</h3>
         {#if g.note}<p class="muted small">{g.note}</p>{/if}
@@ -90,6 +95,7 @@
           </div>
         {/each}
       </div>
+      {/if}
     {/each}
   {/if}
 </div>
