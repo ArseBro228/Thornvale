@@ -9,13 +9,15 @@
   const usedSlots = $derived(game.skills.filter((s) => learned[s.id] && skillOpen(s)).length);
   const tomes = $derived(me.inventory.filter((i) => i.item.slot === 'tome' && !i.equipped).length);
   const sub = $derived(game.subclasses.find((s) => s.id === c.subclass));
+  const sp = $derived(game.skillPoints);
+  const cost = (s: Skill) => s.skill_points ?? 1;
   const nextSlotAt = $derived(slots >= 8 ? null : (Math.floor(c.level / 5) + 1) * 5);
 
   const groups = $derived([
     { title: `${CLASSES[c.class].name} skills`, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) },
     {
       title: sub ? `${sub.name} skills` : 'Path skills',
-      note: sub ? null : 'Choose a path at level 5 (Perks) to see its skills.',
+      note: sub ? null : 'Choose a path at level 5 (Skill tree) to see its skills.',
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
     },
     { title: 'Universal skills', note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },
@@ -37,10 +39,13 @@
     <div class="panel stack">
       <div class="spread">
         <h2>Skills</h2>
-        <span class="small" class:full={usedSlots >= slots}>{usedSlots} / {slots} slots used</span>
+        <span class="small">
+          {#if sp}<span class="pts" class:good={sp.left > 0}>{sp.left} skill point{sp.left === 1 ? '' : 's'}</span> · {/if}
+          <span class:full={usedSlots >= slots}>{usedSlots} / {slots} slots used</span>
+        </span>
       </div>
       <p class="small muted">
-        Learn a skill with gold once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
+        Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
         You get 2 slots, plus 1 every 5 levels (up to 8){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
         Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: it is full when a fight starts and recovers 5% each turn.
         Magic skills deal <strong>{Math.round(((me.magic_power ?? 1) - 1) * 100)}%</strong> more damage from your Intellect.
@@ -71,11 +76,11 @@
               {:else if st === 'learned'}
                 <button disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
               {:else if st === 'can'}
-                <button class="primary" disabled={game.busy || c.gold < s.unlock_gold || (s.tome && tomes < 1)} onclick={() => learnSkill(s.id)}>
-                  Learn {s.unlock_gold}g{s.tome ? ' + tome' : ''}
+                <button class="primary" disabled={game.busy || c.gold < s.unlock_gold || (s.tome && tomes < 1) || (!!sp && sp.left < cost(s))} onclick={() => learnSkill(s.id)}>
+                  Learn {s.unlock_gold}g{sp && cost(s) ? ` + ${cost(s)} pt` : ''}{s.tome ? ' + tome' : ''}
                 </button>
               {:else}
-                <span class="muted small">level {s.min_level} · {s.unlock_gold}g{s.tome ? ' + Ancient Tome' : ''}</span>
+                <span class="muted small">level {s.min_level} · {s.unlock_gold}g{sp && cost(s) ? ` · ${cost(s)} skill point${cost(s) === 1 ? '' : 's'}` : ''}{s.tome ? ' + Ancient Tome' : ''}</span>
               {/if}
             </div>
           </div>
@@ -92,4 +97,5 @@
   .grow { flex: 1; min-width: 12rem; }
   .tag { font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; }
   .full { color: var(--accent); }
+  .pts { font-weight: 600; }
 </style>

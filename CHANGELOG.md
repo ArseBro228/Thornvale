@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.2.5 — The skill tree (2026-12-08)
+
+- The old perk lists are now one branching passive skill tree for each class, on the Skills tab. Start in the centre and grow outward in any direction.
+- You get a passive point every level again (40 by level 40). Everyone's passive points were refunded, and your path stays chosen.
+- Each tree has 34 nodes in six branches: one for each of your three paths and three general ones (Might, Grit, Focus, Ward, Edge, Wilds and Spoils). You can reach into any branch; only a path's capstone needs that path and level 20.
+- Path perks give 70% of their old values, because you now get more than twice as many points.
+- New: skill points. You get 1 every 2 levels, and learning a skill now costs skill points as well as gold (1 point, or 2 for skills that need an Ancient Tome). Skills you already know stay learned.
+
 ## v0.2.4 — A clearer guide (2026-12-08)
 
 - The How to play guide now explains Intellect fully: +2.4 attack per point for Arcanists, and for every class +4 max mana and 1.5% stronger magic skills per point.

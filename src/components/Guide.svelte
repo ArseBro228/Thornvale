@@ -81,13 +81,15 @@
     </section>
 
     <section>
-      <h2>Paths and perks</h2>
+      <h2>Skill tree and paths</h2>
       <ul>
-        <li>At <strong>level 5</strong>, open the Perks tab and choose one of three <strong>paths</strong> (subclasses) for your class.</li>
-        <li>From level 5 on, you get <strong>1 perk point every 2 levels</strong>: 8 by level 20 and 18 by level 40.</li>
-        <li>Each path has 7 perks in 4 tiers. Tier 2 needs level 10 and 2 points spent, tier 3 needs level 15 and 4 points, and the capstone needs level 20 and 7 points.</li>
-        <li>The tree has 17 ranks, so you only finish it near level 40. Choose what matters most first.</li>
-        <li>Resetting your path and perks costs 25 gold per level.</li>
+        <li>Every class has one <strong>passive skill tree</strong> on the Skills tab. You get <strong>1 passive point every level</strong> (40 by level 40).</li>
+        <li>Start with the root in the middle. After that you can take any node that touches one you already own, so the tree grows outward in the directions you choose.</li>
+        <li>Three branches belong to your class's <strong>paths</strong> and three are general branches (for example more attack, more armor, or more gold and XP). You can reach into any branch.</li>
+        <li>At <strong>level 5</strong> you choose one of three paths (subclasses). Your path unlocks its path skills and its <strong>capstone</strong>, the big diamond at the end of its branch (level 20).</li>
+        <li>The tree has 82 ranks, so you can fill about half of it by level 40. Choose what matters most first.</li>
+        <li>Resetting the tree and your path costs 25 gold per level.</li>
+        <li><strong>Skill points:</strong> you also get 1 skill point every 2 levels (20 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
       </ul>
       <table>
         <tbody>

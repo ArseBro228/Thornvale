@@ -245,6 +245,8 @@ export interface Skill {
   cooldown: number;
   mana: number;
   unlock_gold: number;
+  /** Skill points needed to learn (1 every 2 levels). */
+  skill_points?: number;
   /** Needs an Ancient Tome to learn. */
   tome: boolean;
   sort: number;
@@ -314,23 +316,32 @@ export type PerkEffect =
 
 export interface Perk {
   id: string;
-  subclass_id: string;
+  class: ClassId;
+  /** Path branch this node belongs to (null for the root and general branches). */
+  subclass_id: string | null;
+  /** General branch name (null on path branches). */
+  branch: string | null;
   tier: number;
   sort: number;
+  kind: 'root' | 'minor' | 'notable' | 'keystone';
   name: string;
   flavor: string | null;
   effect: PerkEffect;
   per_rank: number;
   max_rank: number;
+  /** Position in steps from the root; y grows downward. */
+  x: number;
+  y: number;
+  /** Neighbours toward the root. A node can be learned when it touches an owned node. */
+  links: string[];
+  req_subclass: string | null;
+  req_level: number;
 }
 
-/** Level and points-in-tree needed per perk tier. Mirrors learn_perk() on the server. */
-export const TIER_RULES: Record<number, { level: number; points: number }> = {
-  1: { level: 5, points: 0 },
-  2: { level: 10, points: 2 },
-  3: { level: 15, points: 4 },
-  4: { level: 20, points: 7 },
-};
+export interface SkillPoints {
+  total: number;
+  left: number;
+}
 
 /** Wins against a monster needed to unlock auto-combat for it. Mirrors auto_unlock_kills(). */
 export const AUTO_COMBAT_KILLS = 20;
