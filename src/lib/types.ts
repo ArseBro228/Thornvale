@@ -1,7 +1,7 @@
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
 export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack' | 'tome';
 export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack'];
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic';
+export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 
 export interface Character {

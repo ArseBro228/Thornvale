@@ -147,11 +147,14 @@
       <h2>Gear</h2>
       <ul>
         <li>You have three slots: <strong>weapon</strong> (attack), <strong>armor</strong> (armor and HP) and <strong>trinket</strong> (stats).</li>
-        <li>Rarity goes <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>.</li>
+        <li>Rarity goes <span class="trash">trash</span>, <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>, <span class="legendary">legendary</span>, <span class="mythical">mythical</span>.</li>
+        <li>Every item has a usual rarity, but each drop rolls its own. About 6% of drops come out one tier higher (+10% to its stats per tier above usual, and it sells for more). A tier higher than epic is much harder: an epic drop turns <span class="legendary">legendary</span> 2% of the time, and one in ten of those becomes <span class="mythical">mythical</span>.</li>
+        <li>Some common and uncommon drops come out as <span class="trash">trash</span>: 25% weaker, no bonus attributes, worth little. Sell it.</li>
+        <li>Bonus attributes by rarity: trash none, common sometimes 1, uncommon 1, rare 1–2, epic 2, legendary 3 (25% stronger), mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold.</li>
         <li>Bonus stats on gear count the same as stat points, so a Strength trinket helps a Warden's attack.</li>
-        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), sometimes a higher rarity than usual, and random bonus attributes (more on rarer items).</li>
-        <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, with an extra, doubled bonus. The whole valley hears about it.</li>
+        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
+        <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
         <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it on the Hero tab for gold.</li>
       </ul>
     </section>

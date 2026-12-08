@@ -1,4 +1,4 @@
--- v0.2.5: the passive skill tree, and skill points.
+-- v0.2.6: the passive skill tree, and skill points.
 --
 -- Passive tree: every class has one branching tree (34 nodes, 82 ranks). The root sits
 -- in the middle; three path branches (one per subclass) and three general branches grow
