@@ -4,7 +4,7 @@
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { game, journey } from '../lib/game.svelte';
   import { questZones } from '../lib/city.svelte';
-  import type { Region, Terrain } from '../lib/types';
+  import { mountMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
   import { settle, typeOf } from '../lib/settlement.svelte';
@@ -20,7 +20,7 @@
   const zoneRegion = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.region ?? null;
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
-  const travelMul = $derived(1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0));
+  const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const headingTo = $derived(c.action === 'travel' ? zoneRegion(c.action_zone) : null);
   const questZoneSet = $derived(questZones(game.monsters));

@@ -31,6 +31,8 @@ export interface Character {
   city_spot?: string | null;
   /** Where the hero is walking to inside the city. */
   walk_to?: string | null;
+  /** mounts.id of the horse the hero rides (v0.5.3+). */
+  mount?: string | null;
 }
 
 export interface Stats {
@@ -138,6 +140,8 @@ export interface MyState {
   inventory: InventoryEntry[];
   /** Bag space; missing on databases older than v0.2.0. */
   bag?: { used: number; capacity: number; from_str: number };
+  /** The horse the hero rides (v0.5.3+), or null on foot. */
+  mount?: Mount | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
   /** Current mana with out-of-fight regen (v0.4.0+; older databases: missing = full). */
@@ -575,3 +579,21 @@ export interface PartyState {
   fight: PartyFight | null;
   server_time: string;
 }
+
+/** A horse from the Hearthmoor stables (v0.5.3). */
+export interface Mount {
+  id: string;
+  name: string;
+  tier: number;
+  price: number;
+  min_level: number;
+  /** Share of travel time saved (0.2 = 20% faster). */
+  speed: number;
+  /** Extra bag slots. */
+  bag: number;
+  flavor: string | null;
+  sort: number;
+}
+
+/** Multiplier on travel times from the hero's horse (1 on foot). */
+export const mountMul = (m: Mount | null | undefined) => 1 - Number(m?.speed ?? 0);
