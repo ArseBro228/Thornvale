@@ -306,7 +306,7 @@
               x1={e.a.x * STEP} y1={e.a.y * STEP} x2={e.b.x * STEP} y2={e.b.y * STEP}
               class="road" class:sealed class:mine class:going
             />
-            {#if !sealed}
+            {#if !sealed && (mine || e.a.id === selected || e.b.id === selected)}
               <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
                 {fmt(secs(e.road.seconds))}
               </text>
