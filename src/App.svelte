@@ -21,6 +21,7 @@
   import Guild from './components/Guild.svelte';
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
+  import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
   import { city, loadCity, myQuests, refreshQuests } from './lib/city.svelte';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'boss' | 'chat' | 'admin';
@@ -68,9 +69,12 @@
       void loadGuild();
       void loadSieges();
       watchSieges();
+      void loadSettlements();
+      watchSettlements();
     } else {
       stopGuild();
       stopSieges();
+      stopSettlements();
     }
   });
   const guildAsks = $derived(guild.mine?.rank && guild.mine.rank !== 'member' ? (guild.mine.requests?.length ?? 0) > 0 : false);

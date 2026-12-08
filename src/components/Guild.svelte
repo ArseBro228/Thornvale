@@ -20,6 +20,7 @@
   } from '../lib/guild.svelte';
   import { className, type ClassId } from '../lib/types';
   import { countdown, phase, siege } from '../lib/siege.svelte';
+  import { donate, settle, typeOf } from '../lib/settlement.svelte';
 
   let { embedded = false }: { embedded?: boolean } = $props();
 
@@ -84,6 +85,9 @@
     if (await guildSettings(motto, open, color)) editing = false;
   }
 
+  let gift = $state(100);
+  const ours = $derived(settle.data?.settlements.filter((x) => g && x.guild_id === g.id) ?? []);
+  const upkeepDay = $derived(ours.reduce((a, x) => a + x.soldiers, 0) * (settle.data?.upkeep ?? 0));
   const canKick = (m: GuildMember) =>
     m.id !== c.id && m.rank !== 'leader' && (rank === 'leader' || (rank === 'officer' && m.rank === 'member'));
   const since = (iso: string) => new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
@@ -124,6 +128,28 @@
         <p class="muted small">Talk to your guild in the <strong>Guild</strong> chat.</p>
       {/if}
     </div>
+
+    {#if g.treasury !== undefined}
+      <div class="panel stack">
+        <div class="spread"><h3>Treasury</h3><strong class="gold">{(g.treasury ?? 0).toLocaleString()} gold</strong></div>
+        <p class="small muted">
+          Pays for settlements and strategic points in lands your guild holds, and for their garrisons.
+          {#if upkeepDay}Garrisons cost <strong>{upkeepDay.toLocaleString()} gold a day</strong>; soldiers leave if it runs dry.{/if}
+        </p>
+        <div class="row">
+          <input type="number" min="1" max={c.gold} bind:value={gift} style="width:7rem" />
+          <button disabled={game.busy || gift < 1 || gift > c.gold} onclick={() => donate(Math.floor(gift))}>Give gold</button>
+          <span class="small muted">You have {c.gold.toLocaleString()}.</span>
+        </div>
+        {#if ours.length}
+          <div class="small">
+            {#each ours as x (x.id)}
+              <div>{typeOf(x.type)?.icon} <strong>{x.name}</strong> <span class="muted">· {landName(x.region)} · garrison {x.soldiers}{typeOf(x.type)?.kind === 'settlement' ? ` · stash ${x.stash.toLocaleString()}` : ''}</span></div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     {#if officer && (mine.requests?.length ?? 0) > 0}
       <div class="panel stack">
@@ -291,6 +317,7 @@
   .on.yes { background: var(--good); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
   .warn { color: var(--accent); }
+  .gold { color: var(--accent); }
   button.danger { border-color: var(--bad); color: var(--bad); }
   label { display: flex; gap: 0.4rem; align-items: center; }
 </style>

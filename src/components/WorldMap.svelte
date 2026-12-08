@@ -6,6 +6,8 @@
   import { questZones } from '../lib/city.svelte';
   import type { Region, Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
+  import SettlementsPanel from './SettlementsPanel.svelte';
+  import { settle, typeOf } from '../lib/settlement.svelte';
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
@@ -179,6 +181,16 @@
           {/each}
           <!-- Small markers drawn inside lands (settlements, strategic points: a later update). Map pixels = land x,y × STEP. -->
           <g class="markers">
+            {#each settle.data?.settlements ?? [] as st (st.id)}
+              {@const ty = typeOf(st.type)}
+              <g class="settle-mark" class:rest={!!st.rest_until && new Date(st.rest_until).getTime() > Date.now()} class:strategic={ty?.kind === 'strategic'}
+                transform="translate({st.x * STEP} {st.y * STEP})" style="--g:{st.color}"
+                onclick={() => (selected = st.region)} role="presentation">
+                <title>{st.name} ({ty?.name}) · {st.guild_tag}</title>
+                {#if ty?.kind === 'strategic'}<rect x="-10" y="-10" width="20" height="20" rx="4" />{:else}<circle r="10" />{/if}
+                <text dy="0.36em">{ty?.icon}</text>
+              </g>
+            {/each}
             {#each game.regions.filter((r) => activeSiege(r.id)) as r (r.id)}
               {@const sg = activeSiege(r.id)!}
               <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
@@ -285,6 +297,7 @@
         {/if}
       </div>
       <SiegePanel land={sel} />
+      <SettlementsPanel land={sel} />
       {#if sel.open}
         <p class="small">
           {#if known.length}Places you know: {known.map((z) => z.name).join(', ')}.{:else}You have never been here.{/if}
@@ -307,6 +320,10 @@
 </div>
 
 <style>
+  .settle-mark { cursor: pointer; }
+  .settle-mark circle, .settle-mark rect { fill: #f3e6c4; stroke: var(--g); stroke-width: 2.5; }
+  .settle-mark text { font-size: 11px; text-anchor: middle; }
+  .settle-mark.rest { opacity: 0.5; }
   .siege-mark circle { fill: #f3e6c4; stroke: var(--a); stroke-width: 2.5; }
   .siege-mark text { font-size: 13px; text-anchor: middle; fill: #3a2a12; }
   .siege-mark { animation: siege-pulse 1.6s ease-in-out infinite; }

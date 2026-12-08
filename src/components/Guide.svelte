@@ -246,7 +246,11 @@
         <li>The land's holders get <strong>12 hours of warning</strong>. Then the <strong>assault</strong> lasts 2 hours. Members of the besieging guild who are in the land press <strong>Assault the walls</strong> once a minute: the hit uses your attack and Intellect, and the walls hit back. Members of a guild that holds the land press <strong>Repair the walls</strong> instead.</li>
         <li>If the garrison falls inside the 2 hours, the land and all its places belong to the besieging guild. If it stands, the siege fails. After any siege the land has a 24 hour truce. A guild can run one siege at a time, and it can be called off before the assault opens (no refund).</li>
         <li>If a guild that holds land disbands, the land goes back to its old ruler.</li>
-        <li>Coming next: guilds that hold a land can build settlements and strategic points in it.</li>
+        <li><strong>Treasury:</strong> members give gold to their guild on the Guild tab. It pays for buildings and garrisons.</li>
+        <li><strong>Settlements and strategic points:</strong> officers of a guild that holds a land, standing in it, build up to 5 there: Camp (1,500, 20 gold/hour), Mine (4,000, 50/hour), Village (8,000, 90/hour), Watchtower (3,000, +15% siege garrison) and Castle (15,000, +35% siege garrison). They show as small markers on the World map. A settlement's stash fills up to a day's worth; any member in the land can bring it home to the treasury.</li>
+        <li><strong>Garrisons:</strong> officers hire soldiers for each building (Camp 2, Mine 4, Village 6, Watchtower 4, Castle 10). Each soldier makes the guards about a quarter tougher and costs 60 gold a day from the treasury; if it can't pay, soldiers leave.</li>
+        <li><strong>Raids:</strong> anyone outside the owning guild can raid a settlement at any time. Stand in its land and press Raid to fight its garrison (or its settlers, if it has none). Win and you take half its stash; a watchtower or castle is burned instead. A raided building recovers for 6 hours: no raids, no stash and no siege bonus until then.</li>
+        <li>If another guild takes the land, the buildings become theirs. If the land goes back to its old ruler, they burn.</li>
       </ul>
     </section>
 
