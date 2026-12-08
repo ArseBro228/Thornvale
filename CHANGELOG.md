@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.3.8 — Voices of Hearthmoor (2026-12-08)
+
+- New Quests tab: your quest log. It shows every quest you carry, wherever you are: what to beat and where, your progress, the reward, and who to hand it in to. Finished quests are listed first, and the tab gets a green dot when one is ready.
+- You can still carry at most 6 quests at once, class initiations included. The quest log shows your 6 slots, and a finished quest keeps its slot until you hand it in. You can abandon a quest from the log anywhere.
+- Quest monsters are marked. On the Adventure tab, every monster that counts toward one of your quests has a 📜 and a gold edge, with the quest and your progress under its name. For "win fights in a place" quests every monster there is marked. Paths that lead to places with quest monsters show "📜 quest", and a fight against a quest monster shows a 📜 Quest tag.
+- The people of Hearthmoor will talk to you now. Eleven townsfolk stand around the city: Tobin the gatekeeper, Pell the Watch clerk at the bounty board, Captain Brannoc, Jory at the apothecary, Old Mag in her garden, Dunmar the smith, Orsolya the auctioneer, Sister Wren and the three class trainers. Walk to them on the City tab and choose Talk.
+- Ask them about themselves and about the valley: the Waking, the lost villages, the Briar King, the Burning, the closed pass. Some answers open new questions, and some people only share certain things once you have seen more of the valley (higher level). A 💬 on a city spot means someone there has something new to tell you.
+- Guide: the city section explains the quest log, quest markers and talking to townsfolk.
+
 ## v0.3.7 — Thorn and steel (2026-12-08)
 
 - Physical Resistance works now. It comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks) and grows with diminishing returns: armor ÷ (armor + 40 + 8 × your level), up to 60%. The Hero tab shows the real number, and hovering it shows the armor behind it.

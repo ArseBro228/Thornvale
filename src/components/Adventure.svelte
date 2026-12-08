@@ -194,7 +194,7 @@
         {@const qs = questsFor(m)}
         <div class="monster" class:quest={qs.length > 0}>
           <div class="grow">
-            <strong>{#if qs.length}<span class="qm" title="Counts toward a quest">📜</span> {/if}{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
+            <strong>{#if qs.length}<span class="qm" title="Counts toward a quest">📜</span>{" "}{/if}{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
             {@render dmgLine(m)}
             {@render questLine(qs)}
             <div class="muted small">
@@ -220,7 +220,7 @@
         {@const qs = questsFor(m)}
         <div class="monster boss" class:quest={qs.length > 0}>
           <div class="grow">
-            <strong class="epic">☠ {#if qs.length}<span class="qm" title="Counts toward a quest">📜</span> {/if}{m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
+            <strong class="epic">☠ {#if qs.length}<span class="qm" title="Counts toward a quest">📜</span>{" "}{/if}{m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
             {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
             {@render dmgLine(m)}
             {@render questLine(qs)}

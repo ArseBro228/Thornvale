@@ -29,7 +29,7 @@
     type QuestNpc,
     type TrainerNpc,
   } from '../lib/city.svelte';
-  import { loadHeard, newAt } from '../lib/townsfolk.svelte';
+  import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
   import Talk from './Talk.svelte';
   import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
@@ -219,10 +219,10 @@
 {#snippet spotButton(s: CitySpot)}
   {@const at = !walking && spot?.id === s.id}
   {@const going = target?.id === s.id}
-  {@const who = spotNpc(s)}
+  {@const who = spotNpc(s) ?? (TOWNSFOLK.find((p) => p.spot === s.id && p.name !== s.name)?.name ?? null)}
   {@const ready = cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
-    <span class="sname">{s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)} <span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
+    <span class="sname">{s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : `${walkSeconds(spot, s)}s walk`}</span>
   </button>

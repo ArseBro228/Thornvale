@@ -29,7 +29,10 @@
   const here = $derived(game.zones.find((z) => z.id === c.location));
 
   const isInitiation = (q: Quest) => q.npc in TRAINERS;
-  const handInAt = (q: Quest) => city.spots.find((s) => s.npc === q.npc)?.name ?? null;
+  const handInAt = (q: Quest) => {
+    const s = city.spots.find((x) => x.npc === q.npc);
+    return !s ? null : s.area === 'class_hall' ? 'the class hall' : `the ${s.name.toLowerCase()}`;
+  };
   const rewardText = (q: Quest) =>
     questRewards(q, isInitiation(q) ? `a ${CLASSES[q.npc as TrainerNpc].name}` : undefined);
   const hereToo = (q: Quest) => questWhere(q) === here?.name;
@@ -91,8 +94,8 @@
     </div>
     <p class="small muted"><em>“{q.intro}”</em></p>
     <div class="small">
-      {questGoal(q)}{#if where && q.kind === 'kill'} <span class="muted">in {where}</span>{/if}
-      {#if q.status === 'active' && hereToo(q)} <span class="good">· you are here</span>{/if}
+      {questGoal(q)}{#if where && q.kind === 'kill'}<span class="muted">{' '}in {where}</span>{/if}
+      {#if q.status === 'active' && hereToo(q)}<span class="good">{' '}· you are here</span>{/if}
     </div>
     <div class="track"><div style="width:{(q.progress / q.need) * 100}%"></div></div>
     <div class="spread small">
@@ -100,7 +103,7 @@
       <span class="muted">Reward: {rewardText(q)}</span>
     </div>
     {#if q.status === 'ready'}
-      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{spot ? ` at the ${spot.toLowerCase()} in Hearthmoor` : ''}.</p>
+      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <div class="row">
       {#if q.status === 'ready'}
