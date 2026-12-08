@@ -160,6 +160,29 @@ export interface Zone {
   sort: number;
   /** Cities have no monsters; you walk between their services. */
   city?: boolean;
+  /** The land (world map region) this place lies in. Missing before v0.4.1. */
+  region?: string;
+}
+
+/** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */
+export interface Region {
+  id: string;
+  name: string;
+  description: string;
+  min_level: number;
+  x: number;
+  y: number;
+  /** Where a journey here arrives. Null for sealed lands. */
+  entry: string | null;
+  /** Sealed lands are shown on the map but nobody can go there yet. */
+  open: boolean;
+  sort: number;
+}
+
+export interface RegionRoad {
+  a: string;
+  b: string;
+  seconds: number;
 }
 
 export interface Monster {

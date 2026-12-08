@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.1',
+    date: '2026-12-08',
+    title: 'The long roads',
+    changes: [
+      "New World map. Travel now has two scales: the valley is split into five lands (Hearthmoor Vale, the Lisle Fens, Thornspire Heights, the Ashen Marches and the Withered Reach), each holding several places. Open it with 🗺 World map on the Adventure tab.",
+      "Inside a land nothing changes: you travel place to place along the paths, as before. Between lands you take a long road on the World map. Journeys take 5 to 12 minutes, arrive at the land's first place and may end in an ambush. Further lands are more dangerous, and each needs a level (8, 13, 20 and 29).",
+      "The paths that used to cross from one land into the next (for example Old Mill Road to the Weeping Fen) are gone; the long roads replace them. Two more lands are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.",
+      "No more City button. When you are in Hearthmoor, the city opens right on the Adventure tab, with its paths and the World map below it.",
+      "The Adventure tab shows where you are on both scales at the top (land › place). Tap the land's name to open the map.",
+      "Guide: the Travel and Hearthmoor sections explain lands, long roads and the city on the Adventure tab.",
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-12-08',
     title: 'What the well holds',

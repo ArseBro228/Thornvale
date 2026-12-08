@@ -17,11 +17,10 @@
   import SkillTree from './components/SkillTree.svelte';
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
-  import City from './components/City.svelte';
   import QuestLog from './components/QuestLog.svelte';
   import { city, loadCity, myQuests, refreshQuests } from './lib/city.svelte';
 
-  type Tab = 'adventure' | 'city' | 'quests' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
+  type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
   let perksView = $state<'skills' | 'perks'>('skills');
@@ -35,7 +34,9 @@
 
   $effect(() => {
     if (game.wantTab) {
-      tab = game.wantTab as Tab;
+      // The city lives inside the Adventure tab since v0.4.1.
+      tab = (game.wantTab === 'city' ? 'adventure' : game.wantTab) as Tab;
+      if (game.wantTab === 'city') game.mapOpen = false;
       game.wantTab = null;
     }
   });
@@ -58,7 +59,6 @@
 
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
-    { id: 'city', label: 'City' },
     { id: 'quests', label: 'Quests' },
     { id: 'hero', label: 'Hero' },
     { id: 'perks', label: 'Skills' },
@@ -100,7 +100,6 @@
     </nav>
     <main class:hide-on-mobile={tab === 'chat'}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
-      {#if tab === 'city'}<City />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}

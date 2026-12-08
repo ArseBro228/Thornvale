@@ -246,7 +246,7 @@
           {#each myInitiations as q (q.id)} {q.title}: {q.progress}/{q.need}.{/each}
         </p>
       {/if}
-      <div class="row"><button class="primary" onclick={() => (game.wantTab = 'adventure')}>Open the map</button></div>
+      <div class="row"><button class="primary" onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
     </div>
   {:else}
   <div class="panel hero-panel">
@@ -285,8 +285,8 @@
         <p class="muted small">On your way. You can do nothing else until you get there, but it only takes a moment.</p>
       {:else}
         <h3>{spot?.name ?? 'City gate'}</h3>
-        <p class="muted small">{spot?.blurb ?? ''} To leave, pick a path on the Adventure tab.</p>
-        <div class="row"><button onclick={() => (game.wantTab = 'adventure')}>Open the map</button></div>
+        <p class="muted small">{spot?.blurb ?? ''} To leave, pick a path below, or open the world map for the long roads.</p>
+        <div class="row"><button onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
       {/if}
       {#if activeCount > 0 || myInitiations.length}
         <h3>Your quests</h3>
