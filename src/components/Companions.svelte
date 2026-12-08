@@ -17,10 +17,10 @@
       <div class="pet" class:down={down(p)} class:summon={p.kind === 'summon'} title="{p.name}: hits for {Math.round(p.power * 100)}% of your attack every turn{p.kind === 'summon' ? '' : '. The monster sometimes attacks it instead of you.'}">
         <span class="icon" aria-hidden="true">{p.icon}</span>
         <div class="body">
-          <div class="spread small">
+          <div class="head small">
             <span class="nm">{p.name}</span>
             <span class="muted tag">
-              {#if p.kind === 'summon'}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{:else if down(p)}down until next fight{:else}{Math.round(p.power * 100)}% atk{/if}
+              {#if p.kind === 'summon'}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{:else if down(p)}down until next fight{:else if !compact}{Math.round(p.power * 100)}% atk{/if}
             </span>
           </div>
           {#if p.kind === 'summon'}
@@ -47,8 +47,10 @@
   .icon { font-size: 1.25rem; line-height: 1; }
   .compact .icon { font-size: 1rem; }
   .body { flex: 1; min-width: 0; display: grid; gap: 0.2rem; }
-  .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--good); font-weight: 600; }
-  .tag { font-size: 0.72rem; white-space: nowrap; }
+  .head { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
+  .nm { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--good); font-weight: 600; }
+  .tag { flex: 0 0 auto; font-size: 0.72rem; white-space: nowrap; }
+  .compact .tag { font-size: 0.68rem; }
   .turns { display: flex; gap: 3px; }
   .t { flex: 1; height: 6px; border-radius: 3px; background: var(--good); opacity: 0.85; }
   .t.gone { background: var(--line); opacity: 1; }

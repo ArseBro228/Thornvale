@@ -211,7 +211,7 @@
   .chip.weak { border-style: dashed; }
   .chip.state { --c: var(--accent); }
   .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.5rem; }
-  .hero-card { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+  .hero-card { min-width: 0; display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
   .hero-card.mine { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 1px rgba(201, 161, 74, 0.15); }
   .hero-card.out { opacity: 0.55; }
   .hname { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
