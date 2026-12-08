@@ -10,7 +10,7 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: '0.2.7',
+    version: '0.2.8',
     date: '2026-12-08',
     title: 'Hearthmoor, the Starting City',
     changes: [

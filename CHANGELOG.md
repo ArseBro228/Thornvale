@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.2.7 — Hearthmoor, the Starting City (2026-12-08)
+## v0.2.8 — Hearthmoor, the Starting City (2026-12-08)
 
 - New City tab: Hearthmoor, the last walls before the thorns.
 - Quests: Captain Brannoc, Old Mag and Sister Wren each give a chain of quests with gold, XP, gear and potions as rewards. A bounty board posts repeatable bounties near your level every 20 hours.
