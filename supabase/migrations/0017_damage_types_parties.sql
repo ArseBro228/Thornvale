@@ -399,9 +399,10 @@ end $$;
 
 -- Same as before, except that in a party fight the monster does not answer each hero:
 -- the party fight moves on once everyone has acted (see party_after_action).
+-- Includes the Starting City's belt-based bandage branch (0016), so both work together.
 create or replace function public.battle_act(b public.battles, act text) returns public.battles
 language plpgsql security definer set search_path = public as $$
-declare heal int; chance numeric; sk public.skills; sid text;
+declare heal int; mana_gain int; chance numeric; sk public.skills; sid text;
 begin
   if b.status <> 'active' then raise exception 'This fight is over'; end if;
   if b.group_id is not null and b.swings_left <= 0 then raise exception 'Wait for your party to finish the turn'; end if;
@@ -436,12 +437,21 @@ begin
     b.swings_left := 0;
     b.log := b.log || public.log_entry(b.turn, 'hero', 'You wait.');
   elsif act = 'bandage' then
-    if b.bandages < 1 then raise exception 'No bandages left'; end if;
-    heal := least(b.hero_max_hp - b.hero_hp, round(b.hero_max_hp * 0.3)::int);
+    -- Same as the Starting City's 0016: heal (and mana) come from the belt item, 30% HP by default.
+    if b.bandages < 1 then raise exception 'Nothing left on your belt for this fight'; end if;
+    heal := least(b.hero_max_hp - b.hero_hp,
+                  round(b.hero_max_hp * coalesce((b.hero ->> 'belt_heal')::numeric, 0.3))::int);
+    mana_gain := least(b.max_mana - b.mana,
+                       round(b.max_mana * coalesce((b.hero ->> 'belt_mana')::numeric, 0))::int);
     b.hero_hp := b.hero_hp + heal;
+    b.mana := b.mana + greatest(0, mana_gain);
     b.bandages := b.bandages - 1;
     b.swings_left := 0;
-    b.log := b.log || public.log_entry(b.turn, 'hero', format('You bind your wounds (+%s HP).', heal));
+    b.log := b.log || public.log_entry(b.turn, 'hero',
+      case when coalesce(b.hero ->> 'belt_id', 'bandage') = 'bandage'
+           then format('You bind your wounds (+%s HP).', heal)
+           else format('You use a %s (+%s HP%s).', b.hero ->> 'belt_name', heal,
+                       case when mana_gain > 0 then format(', +%s mana', mana_gain) else '' end) end);
   elsif act = 'flee' then
     chance := least(0.9, 0.5 + public.hn(b, 'dodge'));
     b.swings_left := 0;
@@ -903,6 +913,7 @@ create or replace function public.party_text(txt text, n text) returns text
 language plpgsql immutable as $$
 begin
   txt := replace(txt, 'You bind your wounds', n || ' binds their wounds');
+  txt := replace(txt, 'You use a', n || ' uses a');
   txt := replace(txt, 'You slip away', n || ' slips away');
   txt := replace(txt, 'You try to run', n || ' tries to run');
   txt := replace(txt, 'cuts you off', 'cuts ' || n || ' off');
