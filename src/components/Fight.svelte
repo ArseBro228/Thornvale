@@ -1,6 +1,7 @@
 <script lang="ts">
   import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
   import { DMG_INFO, className, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
+  import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
   import DualMeter from './DualMeter.svelte';
@@ -22,6 +23,9 @@
     skillsOpen = false;
     void fightAction(a);
   }
+  // Quests this fight counts toward (only while it is still going).
+  const fightMonster = $derived(game.monsters.find((m) => m.id === battle.monster_id));
+  const fightQuests = $derived(active && fightMonster ? questsFor(fightMonster) : []);
   // --- Party fight -----------------------------------------------------------
   const pf = $derived(game.party?.fight && battle.group_id && game.party.fight.id === battle.group_id ? game.party.fight : null);
   const party = $derived(!!battle.group_id);
@@ -72,6 +76,9 @@
     <h2>
       {#if battle.kind === 'boss'}<span class="epic">☠</span>{/if}
       {battle.monster_name} <span class="muted small">lv {battle.monster_level}{battle.kind === 'boss' ? ' · boss' : ''}</span>
+      {#if fightQuests.length}
+        <span class="qtag" title={fightQuests.map((q) => `${q.title}: ${q.progress}/${q.need}`).join('\n')}>📜 Quest</span>
+      {/if}
     </h2>
     <span class="muted small">
       {battle.mode === 'auto' ? 'Auto fight · ' : ''}{party ? 'Party fight · ' : ''}Turn {pf && active ? pf.turn : battle.turn}
@@ -205,6 +212,7 @@
 </div>
 
 <style>
+  .qtag { font-size: 0.75rem; font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
   .foe, .you { display: grid; gap: 0.45rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.75rem; background: color-mix(in srgb, var(--c) 10%, transparent); }

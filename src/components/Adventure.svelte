@@ -22,6 +22,7 @@
     type Battle,
     type Monster,
   } from '../lib/types';
+  import { questsFor, questZones } from '../lib/city.svelte';
   import Fight from './Fight.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -79,6 +80,7 @@
   const normals = $derived(here_monsters.filter((m) => m.kind === 'normal'));
   const bosses = $derived(here_monsters.filter((m) => m.kind === 'boss'));
   const lurkers = $derived(here_monsters.filter((m) => m.kind === 'aggressive'));
+  const questZoneSet = $derived(questZones(game.monsters));
   const tooLow = $derived(!!here && c.level < here.min_level);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   let setup = $state<Monster | null>(null);
@@ -189,10 +191,12 @@
       {#each normals as m (m.id)}
         {@const r = me.records[m.id]}
         {@const kills = r?.kills ?? 0}
-        <div class="monster">
+        {@const qs = questsFor(m)}
+        <div class="monster" class:quest={qs.length > 0}>
           <div class="grow">
-            <strong>{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
+            <strong>{#if qs.length}<span class="qm" title="Counts toward a quest">📜</span> {/if}{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
             {@render dmgLine(m)}
+            {@render questLine(qs)}
             <div class="muted small">
               {#if r && r.fights}Won {r.kills} · Lost {r.deaths}{r.fled ? ` · Fled ${r.fled}` : ''} · Best hit {r.best_hit}{:else}Never fought{/if}
             </div>
@@ -213,11 +217,13 @@
       {#each bosses as m (m.id)}
         {@const wait = bossWait(m)}
         {@const r = me.records[m.id]}
-        <div class="monster boss">
+        {@const qs = questsFor(m)}
+        <div class="monster boss" class:quest={qs.length > 0}>
           <div class="grow">
-            <strong class="epic">☠ {m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
+            <strong class="epic">☠ {#if qs.length}<span class="qm" title="Counts toward a quest">📜</span> {/if}{m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
             {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
             {@render dmgLine(m)}
+            {@render questLine(qs)}
             <div class="muted small">
               Every {m.heavy_every}rd turn a crushing blow (Guard!). Always drops an item. Manual only.
               {#if r?.kills}Defeated {r.kills}×.{/if}
@@ -257,6 +263,7 @@
           <div class="grow">
             <strong>{e.zone.name}</strong>
             {#if new_}<span class="good small"> · unexplored</span>{/if}
+            {#if questZoneSet.has(e.zone.id)}<span class="qz small" title="An active quest can be done there"> · 📜 quest</span>{/if}
             <div class="muted small">{e.zone.city ? 'City' : `Lv ${e.zone.min_level}+`} · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} on foot</div>
           </div>
           <button disabled={busy || locked} onclick={() => travel(e.zone.id)}>
@@ -309,6 +316,12 @@
   </div>
 </div>
 
+{#snippet questLine(qs: ReturnType<typeof questsFor>)}
+  {#each qs as q (q.id)}
+    <div class="qline small">📜 {q.title} · {q.progress}/{q.need}{q.kind === 'zone' ? ' (any win here counts)' : ''}</div>
+  {/each}
+{/snippet}
+
 {#snippet dmgLine(m: Monster)}
   {#if m.dmg_type}
     {@const t = DMG_INFO[m.dmg_type]}
@@ -330,6 +343,10 @@
 <style>
   .monster { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .monster.boss { background: rgba(176, 124, 216, 0.06); }
+  .monster.quest { box-shadow: inset 3px 0 0 var(--accent); padding-left: 0.6rem; }
+  .qm { font-size: 0.9em; }
+  .qline { color: var(--accent); }
+  .qz { color: var(--accent); }
   .monster.lurker { background: rgba(208, 100, 79, 0.06); }
   .grow { flex: 1; min-width: 12rem; }
   .together { border-color: rgba(91, 155, 213, 0.6); color: #a9cdf0; }
