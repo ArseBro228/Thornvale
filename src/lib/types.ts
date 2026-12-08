@@ -191,7 +191,10 @@ export interface Region {
   contestable?: boolean;
 }
 
-export type Terrain = 'meadow' | 'fen' | 'highland' | 'ash' | 'wither' | 'mountain' | 'fog';
+export type Terrain =
+  | 'meadow' | 'fen' | 'highland' | 'ash' | 'wither' | 'mountain' | 'fog'
+  // v0.4.8
+  | 'fungal' | 'coast' | 'volcano' | 'desert' | 'ice' | 'cavern' | 'storm' | 'crystal';
 
 export interface RegionRoad {
   a: string;
