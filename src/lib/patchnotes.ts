@@ -10,17 +10,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.5.1',
+    date: '2026-12-08',
+    title: 'Smaller lands, closer looks',
+    changes: [
+      "Many more, smaller lands: every big land is split into more provinces, 83 lands in all (up from 38). 41 new provinces, each with one place, three monsters that fit its landscape and a warlord boss, from Hollin Farm (lv 2) next to Hearthmoor to the Molten Falls (lv 39). Every one of them can be besieged. 196 new monsters in all, counting the four edge lands.",
+      "The sea is only on Hearthmoor's side for now: the Saltreach Coast, the Gull Isles, the Drowned Bay, Seal Rocks, Lantern Point and Smugglers' Cove.",
+      "Zoom. Use the ＋ and － buttons, the mouse wheel, or two fingers on a phone. Whole map shows everything at once, and ⌂ Where am I takes you back to your land.",
+      "Guide: the Travel section explains the rings and zoom.",
+    ],
+  },
+  {
     version: '0.5.0',
     date: '2026-12-08',
     title: 'The world in rings',
     changes: [
       "The world map is redrawn in rings around Hearthmoor. The further you travel from Hearthmoor, in any direction, the more dangerous the lands get: easy lands close by, middle lands in the next ring, and the hardest lands all around the edge of the map instead of crowded into the north.",
-      "Many more, smaller lands: every big land is split into more provinces, 83 lands in all (up from 38). 41 new provinces, each with one place, three monsters that fit its landscape and a warlord boss, from Hollin Farm (lv 2) next to Hearthmoor to the Molten Falls (lv 39). Every one of them can be besieged.",
-      "Four new lands on the edge of the world, each with two places and a ruler who drops their own epic item: the Blightmarsh (lv 33, the Plague Mother), the Glass Sea (lv 35, the Glass Pharaoh), the Frozen Crown (lv 36, Vorhal the Frost Wyrm) and the Ember Deeps (lv 37, Ignaroth the Cinder Wyrm). 196 new monsters in all.",
-      "The sea is only on Hearthmoor's side for now: the Saltreach Coast, the Gull Isles, the Drowned Bay, Seal Rocks, Lantern Point and Smugglers' Cove.",
-      "Zoom. Use the ＋ and － buttons, the mouse wheel, or two fingers on a phone. Whole map shows everything at once, and ⌂ Where am I takes you back to your land.",
+      "Four new lands on the edge of the world, each with two places and a ruler who drops their own epic item: the Blightmarsh (lv 33, the Plague Mother), the Glass Sea (lv 35, the Glass Pharaoh), the Frozen Crown (lv 36, Vorhal the Frost Wyrm) and the Ember Deeps (lv 37, Ignaroth the Cinder Wyrm).",
       "Roads are rebuilt: every two lands that share a border are now linked, so there are many more ways across the world. Heroes already on the road arrive as planned, and settlements moved with their land. Road times show only on roads from where you are and from the land you have picked.",
-      "Guide: the Travel section explains the rings and zoom.",
     ],
   },
   {
