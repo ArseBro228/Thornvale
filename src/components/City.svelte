@@ -31,6 +31,7 @@
   } from '../lib/city.svelte';
   import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
   import Talk from './Talk.svelte';
+  import Guild from './Guild.svelte';
   import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
@@ -81,7 +82,7 @@
     }
   });
 
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
@@ -370,6 +371,8 @@
         {/if}
       </div>
     {/if}
+  {:else if shown === 'guild'}
+    <Guild embedded />
   {:else if shown === 'quests'}
     <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active} (see the <button class="link small" onclick={() => (game.wantTab = 'quests')}>Quests tab</button>). Wins count from the moment you accept, in manual and auto fights alike.</p>
     {#each questNpcs as npc (npc)}

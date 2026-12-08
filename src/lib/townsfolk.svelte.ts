@@ -638,6 +638,52 @@ export const TOWNSFOLK: Townsperson[] = [
       },
     ],
   },
+  {
+    id: 'odile',
+    spot: 'hm_guildhall',
+    name: 'Odile Varn',
+    role: 'Keeper of the guild rolls',
+    look: 'A narrow woman in a wool coat gone shiny at the cuffs, with ink on two fingers and a ledger she does not let go of.',
+    greeting: 'Name, tag, five hundred gold. Or a request to someone else’s banner. Either way, I write it down.',
+    topics: [
+      {
+        id: 'hall',
+        ask: 'What was this hall before?',
+        say: [
+          'The drovers’ hall. Wool buyers met here every autumn to cheat each other politely. The hooks in the rafters were for fleeces.',
+          'Now they hold banners. Most of them belong to companies that are still alive. I take the others down when I hear.',
+        ],
+      },
+      {
+        id: 'why_guilds',
+        after: 'hall',
+        ask: 'Why do adventurers band together?',
+        say: [
+          'Because one sword gets lost in the Fens and twenty swords come back with a map. The Watch holds the walls. Nobody holds anything past them.',
+          'The lands out there have masters. Morwen, the Khan, worse. A company that pulls one of them down could hold that ground. That is what the Captain hopes, anyway. He would never say it to your face.',
+        ],
+      },
+      {
+        id: 'fee',
+        after: 'hall',
+        ask: 'Why does founding cost so much?',
+        say: [
+          'Five hundred is what a company owes the Watch for the right to fly a banner inside the walls. The Captain set it. I only collect.',
+          'It keeps out the ones who would found a guild every Tuesday. The ones who pay tend to stay.',
+        ],
+      },
+      {
+        id: 'lands',
+        after: 'why_guilds',
+        level: 10,
+        ask: 'Could a guild really hold a land?',
+        say: [
+          'The Wardens held Thornspire for two hundred years, and they were only a company with better boots.',
+          'If you mean to try, bring more than courage. Whoever holds a land now will not hand it over, and whoever takes it after you will not ask nicely either.',
+        ],
+      },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------------------
