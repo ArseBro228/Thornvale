@@ -13,7 +13,7 @@
   import Chat from './components/Chat.svelte';
   import WhatsNew from './components/WhatsNew.svelte';
   import Guide from './components/Guide.svelte';
-  import Perks from './components/Perks.svelte';
+  import SkillTree from './components/SkillTree.svelte';
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
   import City from './components/City.svelte';
@@ -58,7 +58,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && game.me.character.level >= 5 && (!game.me.character.subclass || game.me.perk_points > 0))}<span class="dot"></span>{/if}
+          {#if (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass)))}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -76,9 +76,9 @@
       {#if tab === 'perks'}
         <div class="subnav">
           <button class:active={perksView === 'skills'} onclick={() => (perksView = 'skills')}>Skills</button>
-          <button class:active={perksView === 'perks'} onclick={() => (perksView = 'perks')}>Path & perks</button>
+          <button class:active={perksView === 'perks'} onclick={() => (perksView = 'perks')}>Skill tree</button>
         </div>
-        {#if perksView === 'skills'}<Skills />{:else}<Perks />{/if}
+        {#if perksView === 'skills'}<Skills />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}

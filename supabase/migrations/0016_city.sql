@@ -109,13 +109,13 @@ create trigger battle_belt_on_update after update of bandages on public.battles
   for each row execute function public.battle_belt_on_update();
 
 -- Same as 0010, except the bandage branch: heal (and mana) come from the belt.
--- Kept identical to 0017's version (party fights: group_id), because 0017 went live before this one.
+-- Kept identical to 0017's version (party fights: group_id), because 0017 went live before this one. group_id is read via to_jsonb so this also works on a database without 0017.
 create or replace function public.battle_act(b public.battles, act text) returns public.battles
 language plpgsql security definer set search_path = public as $$
 declare heal int; mana_gain int; chance numeric; sk public.skills; sid text;
 begin
   if b.status <> 'active' then raise exception 'This fight is over'; end if;
-  if b.group_id is not null and b.swings_left <= 0 then raise exception 'Wait for your party to finish the turn'; end if;
+  if to_jsonb(b) ->> 'group_id' is not null and b.swings_left <= 0 then raise exception 'Wait for your party to finish the turn'; end if;
   if act = 'defend' then act := 'guard'; end if;
   if act = 'skill' then
     sid := public.pick_skill(b);
@@ -175,7 +175,7 @@ begin
     raise exception 'Unknown action';
   end if;
 
-  if b.status = 'active' and b.swings_left <= 0 and b.group_id is null then
+  if b.status = 'active' and b.swings_left <= 0 and to_jsonb(b) ->> 'group_id' is null then
     b := public.battle_monster_turn(b);
   end if;
   return b;

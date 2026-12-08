@@ -10,6 +10,13 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - The Smith repairs gear and upgrades it from +1 to +5. Each level adds 8% to the item's base stats.
 - Auction house from level 5: sell your finds to other players at your own price and buy theirs. 2% listing fee, 5% cut on sale, listings last 48 hours.
 
+## v0.2.6 — The skill tree (2026-12-08)
+
+- The old perk lists are now one branching passive skill tree for each class, on the Skills tab. Start in the centre and grow outward in any direction.
+- You get a passive point every level again (40 by level 40). Everyone's passive points were refunded, and your path stays chosen.
+- Each tree has 34 nodes in six branches: one for each of your three paths and three general ones (Might, Grit, Focus, Ward, Edge, Wilds and Spoils). You can reach into any branch; only a path's capstone needs that path and level 20.
+- Path perks give 70% of their old values, because you now get more than twice as many points.
+- New: skill points. You get 1 every 2 levels, and learning a skill now costs skill points as well as gold (1 point, or 2 for skills that need an Ancient Tome). Skills you already know stay learned.
 ## v0.2.5 — Trash to Mythical (2026-12-08)
 
 - Seven rarity tiers: Trash, Common, Uncommon, Rare, Epic, and the new Legendary (orange) and Mythical (red).
