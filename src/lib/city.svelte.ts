@@ -53,6 +53,8 @@ export interface Listing {
 export interface CityState {
   belt: string | null;
   belt_per_fight: number;
+  /** Name of the belt you wear, or null. */
+  belt_item: string | null;
   pouch_max: number;
   pouch: Record<string, number>;
   shop: Consumable[];

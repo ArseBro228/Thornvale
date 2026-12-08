@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.3.1',
+    date: '2026-12-08',
+    title: 'Buckle up',
+    changes: [
+      'The belt is now real gear: a new belt slot on the Hero tab. Belts drop as loot with their own quality, rarity and bonus attributes, can be sold or put on the auction house, and the Smith upgrades them +1 to +5.',
+      'Your belt decides how many consumables you can use in one fight and how many of each you can carry. Better belts drop in later zones: from the Worn Belt (3 per fight, carries 30) up to the King\'s Baldric (7 per fight, carries 200).',
+      'Rarer and better-quality belts carry more. Each Smith upgrade adds 4 to what you carry, and +2 and +4 each add one more use per fight. Legendary and mythical belts give one more use too.',
+      'Every hero has been given a Worn Belt, already worn, so you still get 3 uses per fight. With no belt at all you get 1 use and carry 20.',
+      'Nothing in your pouch was taken away. If you carry more than your belt holds, you keep it all, but you can\'t buy or earn more of that kind until you are under the limit.',
+      'Guide updated: the Gear section explains belts.',
+    ],
+  },
+  {
     version: '0.3.0',
     date: '2026-12-08',
     title: 'Heart and mind',

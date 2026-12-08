@@ -1,6 +1,6 @@
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
-export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack' | 'tome';
-export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack'];
+export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack' | 'belt' | 'tome';
+export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack', 'belt'];
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 
@@ -63,6 +63,9 @@ export interface ItemTemplate {
   speed: number;
   /** Extra bag slots (backpacks only). */
   capacity?: number;
+  /** Belts only: consumables usable per fight, and how many of each the pouch holds. */
+  belt_uses?: number;
+  belt_carry?: number;
   flavor: string | null;
 }
 
@@ -87,6 +90,8 @@ export interface InventoryEntry {
   acquired_at?: string;
   value: number;
   repair_cost: number;
+  /** Smith upgrade level, when the server sends it (the name also ends in "+N"). */
+  upgrade?: number;
 }
 
 export function describeBonus(k: BonusKey, v: number): string {
