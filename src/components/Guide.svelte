@@ -106,8 +106,8 @@
       <table>
         <tbody>
           <tr><th>Warden</th><td><strong>Bulwark</strong> (armor, HP, weakens foes) · <strong>Thornguard</strong> (reflects damage back) · <strong>Warbringer</strong> (big hits, cleaves, boss damage)</td></tr>
-          <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge first hits and crits) · <strong>Hexweaver</strong> (curses, life drain, gold) · <strong>Rootcaller</strong> (living vines, loot, faster auto searches)</td></tr>
-          <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (crit chance and crit damage) · <strong>Shadowstalker</strong> (dodge, attack speed, gold) · <strong>Beastmaster</strong> (wolf companion, faster auto searches, XP)</td></tr>
+          <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge first hits and crits) · <strong>Hexweaver</strong> (curses, life drain, gold) · <strong>Rootcaller</strong> (a Thornling companion, living vines, loot, faster auto searches)</td></tr>
+          <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (crit chance and crit damage) · <strong>Shadowstalker</strong> (dodge, attack speed, gold) · <strong>Beastmaster</strong> (a stronger wolf, wolf skills, faster auto searches, XP)</td></tr>
         </tbody>
       </table>
     </section>
@@ -124,6 +124,21 @@
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Belt</strong> (shows the name of your belt item, Bandage at first) uses one consumable from your belt and ends your turn: a Bandage heals 30% HP, stronger ones heal more or restore mana. Up to 3 per fight. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Thornguards reflect damage from the full blow, before armor softens it.</li>
         <li>On a keyboard: A attack, S skills (then 1-8), D defend, B bandage, W skip.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Companions and summons</h2>
+      <ul>
+        <li><strong>Companions</strong> fight beside you in every fight: by hand, on auto-combat, offline and in parties. They appear under your health bar with their own HP bar.</li>
+        <li>Every <strong>Ranger</strong> has a 🐺 <strong>Young Wolf</strong> from level 1 (12% of your attack, HP 35% of yours). <strong>Beastmasters</strong> raise a <strong>Grey Wolf</strong> instead (25% of your attack, HP 50% of yours), an <strong>Alpha Wolf</strong> with the Alpha capstone.</li>
+        <li><strong>Rootcaller</strong> Arcanists have a 🌿 <strong>Thornling</strong>, a creature of living vines (20% of your attack, HP 45% of yours), an <strong>Elder Thornling</strong> with Heart of the Grove. Other Arcanists who learn Thornlash get a weaker one.</li>
+        <li>Companion nodes in the skill tree (Wolf Companion, Alpha, Thornlash, Heart of the Grove) add their share of your attack to your companion's hits.</li>
+        <li>Companions strike after you each turn. About 30% of the monster's ordinary blows go to your companion instead of you (never a crushing blow, so Defend still matters). Its own armor is half of yours.</li>
+        <li>A companion that falls sits out the rest of that fight and is back, fully healed, for the next one.</li>
+        <li>Beastmaster skills (Maul, Pack Hunt, Alpha's Call) are done by your wolf while it stands.</li>
+        <li><strong>Summons</strong> are brought by skills and last a few turns. Wild Growth raises <strong>Thorny Vines</strong> that lash the monster every turn for 4 turns. Summons cannot be attacked; the dots under them show the turns left.</li>
+        <li>In party fights each hero's card shows their companions, and the log names whose wolf bit.</li>
       </ul>
     </section>
 

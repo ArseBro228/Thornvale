@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.3.2 — Not alone (2026-12-08)
+
+- Companions are real now. Every Ranger has a Young Wolf from level 1, Beastmasters raise a stronger Grey Wolf (Alpha Wolf with the Alpha capstone), and Rootcaller Arcanists fight beside a Thornling made of living vines.
+- You can see them: companions stand under your health bar in every fight with their own HP bar, and on each hero's card in party fights.
+- Companions attack after you every turn, in fights by hand, auto-combat, offline auto and party fights. The monster now goes for your companion about 30% of the time (never with a crushing blow). A fallen companion sits out the rest of the fight and is back for the next one.
+- Companion nodes in the skill tree (Wolf Companion, Alpha, Thornlash, Heart of the Grove) now make your companion hit harder instead of adding an invisible extra hit.
+- Wild Growth now summons Thorny Vines that lash the monster for 4 turns, shown with a turn counter. They no longer use up the lingering-damage slot, so they stack with poisons and curses.
+- Beastmaster skills (Maul, Pack Hunt, Alpha's Call) are now done by your wolf while it stands.
+- Guide: new section on companions and summons.
+
 ## v0.3.0 — Heart and mind (2026-12-08)
 
 - One bar for health and mana: the bar at the top of the screen now shows HP on the left half and mana on the right half. Lost HP empties from the left edge toward the middle, and spent mana empties from the right edge toward the middle.

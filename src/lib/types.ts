@@ -206,6 +206,8 @@ export interface Battle {
   m_res?: Resists;
   /** Party fight this battle belongs to (v0.2.5). */
   group_id?: number | null;
+  /** Companions and summons fighting beside this hero (v0.3.2). */
+  pets?: Pet[];
   bandages: number;
   stunned: boolean;
   hero: Record<string, number | string | Resists | null>;
@@ -378,7 +380,7 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'double_strike': return `+${Math.round(v * 100) / 100} attack speed`;
     case 'thorns': return `reflect ${pct(v)} of the damage you take`;
     case 'weaken': return `enemies deal ${pct(v)} less damage`;
-    case 'pet': return `a companion hits for ${pct(v)} of your attack every turn`;
+    case 'pet': return `your companion hits for +${pct(v)} of your attack every turn`;
     case 'xp_pct': return `+${pct(v)} XP from fights`;
     case 'gold_pct': return `+${pct(v)} gold from fights`;
     case 'loot_pct': return `+${pct(v)} chance to find gear`;
@@ -440,6 +442,21 @@ export interface PartyMember {
   auto: boolean;
 }
 
+/** A companion (own HP, back every fight) or a summon (no HP, lasts a few turns). Mirrors hero_pets() / battle_pets_act(). */
+export interface Pet {
+  id: string;
+  name: string;
+  icon: string;
+  kind: 'companion' | 'summon';
+  /** Share of the hero's attack it hits for each turn. */
+  power: number;
+  dtype?: DmgType;
+  hp?: number;
+  max_hp?: number;
+  turns?: number;
+  max_turns?: number;
+}
+
 export interface PartyHero {
   character_id: string;
   name: string;
@@ -456,6 +473,7 @@ export interface PartyHero {
   swings_left: number;
   swings_total: number;
   done: boolean;
+  pets?: Pet[];
 }
 
 export interface PartyFight {
