@@ -47,6 +47,12 @@
     for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
     if (t.speed) parts.push(`+${t.speed} attack speed`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
+    if (t.slot === 'belt') {
+      const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
+      const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
+      parts.push(`${(t.belt_uses ?? 0) + Math.floor(up / 2) + legend} uses per fight`);
+      parts.push(`carries ${Math.round((t.belt_carry ?? 0) * q) + 4 * up} of each consumable`);
+    }
     return parts.join(', ');
   }
   const bonusList = (e: InventoryEntry) =>
@@ -217,9 +223,14 @@
           Nothing on your belt.
         {/if}
       </p>
+      <p class="small">
+        {#if cs.belt_item}You wear a <strong>{cs.belt_item}</strong>{:else}You wear no belt{/if}: <strong>{cs.belt_per_fight}</strong>
+        use{cs.belt_per_fight === 1 ? '' : 's'} per fight, carries <strong>{cs.pouch_max}</strong> of each consumable.
+      </p>
       <p class="muted small">
-        The belt is your consumable slot. In a fight the belt button uses it (up to {cs.belt_per_fight} per fight), and auto-combat uses it at your
-        heal threshold. Consumables sit in your pouch and take no bag space (up to {cs.pouch_max} of each).
+        Pick which consumable sits on your belt. In a fight the belt button uses it, and auto-combat uses it at your heal threshold.
+        Consumables sit in your pouch and take no bag space. Better belts (loot, the auction house, Smith upgrades) give more uses per fight and
+        carry more. Change belts on the Hero tab.
       </p>
       {#each cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) as k (k.id)}
         <div class="item">
@@ -258,7 +269,7 @@
         {/if}
       </div>
       <p class="muted small">
-        Each upgrade adds {Math.round(cs.upgrade_step * 100)}% to an item's base stats (attack, armor, attributes, bag slots), up to +{cs.upgrade_max}.
+        Each upgrade adds {Math.round(cs.upgrade_step * 100)}% to an item's base stats (attack, armor, attributes, bag slots, belt carry), up to +{cs.upgrade_max}. Belts also carry 4 more of each consumable per level and get an extra use per fight at +2 and +4.
         Rolled bonuses stay the same. Upgrades always succeed and raise the item's sale value.
         {#if inFight}<span class="bad">Finish your fight first.</span>{/if}
       </p>
