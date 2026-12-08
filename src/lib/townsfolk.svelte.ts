@@ -684,6 +684,42 @@ export const TOWNSFOLK: Townsperson[] = [
       },
     ],
   },
+  {
+    id: 'hobb',
+    spot: 'hm_stable',
+    name: 'Hobb Tanner',
+    role: 'Stablemaster',
+    look: 'A broad, bow-legged man with straw in his beard and a bite scar on his forearm he is oddly proud of.',
+    greeting: 'Mind the grey, she kicks. Come to look, or come to buy? Looking is free. Nothing else here is.',
+    topics: [
+      {
+        id: 'price',
+        ask: 'Why are your horses so dear?',
+        say: [
+          'Because there are hardly any left. Before the Waking every farm up the valley had a horse or three. When the villages ran, the horses ran too, and the thorns had most of them.',
+          'What you see in these stalls I bred myself, from a handful my father led down the road. Every foal costs me a year. You are paying for the year.',
+        ],
+      },
+      {
+        id: 'trade',
+        after: 'price',
+        ask: 'Will you take my old horse back?',
+        say: [
+          'For half. Not a copper more, and only if you are buying something better from me. A horse that has been down the long roads is worth less than it was, and so is anyone who rode it.',
+        ],
+      },
+      {
+        id: 'thornbred',
+        after: 'price',
+        level: 20,
+        ask: 'What is the black horse at the back?',
+        say: [
+          'The Thornbred. I found her dam walking out of the briars on the Old Mill Road with a scar on each flank, calm as a Sunday. The thorns had not touched her. They still do not touch her foals.',
+          'Old Mag says thorns grow where something was left unfinished. Maybe that horse is the one thing out there that is finished. I do not ask. I just charge accordingly.',
+        ],
+      },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------------------

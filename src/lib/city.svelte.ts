@@ -3,7 +3,7 @@
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
-import type { InventoryEntry } from './types';
+import type { InventoryEntry, Mount } from './types';
 
 export interface Consumable {
   id: string;
@@ -24,7 +24,7 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild';
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable';
   npc: QuestNpc | TrainerNpc | 'guildmaster' | null;
   area: 'town' | 'class_hall';
   x: number;
@@ -129,9 +129,10 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
 };
 
 /** Seconds to walk between two spots; same formula as the server's walk_seconds(). */
-export function walkSeconds(a: CitySpot | undefined, b: CitySpot): number {
-  if (!a) return 3;
-  return Math.max(3, Math.round(Math.hypot(a.x - b.x, a.y - b.y)));
+/** Mirrors city_walk(): horses (mul < 1) shorten walks down to 2 s. */
+export function walkSeconds(a: CitySpot | undefined, b: CitySpot, mul = 1): number {
+  const base = a ? Math.max(3, Math.round(Math.hypot(a.x - b.x, a.y - b.y))) : 3;
+  return mul < 1 ? Math.max(2, Math.round(base * mul)) : base;
 }
 
 export const city = $state({
@@ -139,6 +140,7 @@ export const city = $state({
   /** null on databases older than v0.3.5 (then the City tab works from anywhere, like before). */
   town: null as TownState | null,
   spots: [] as CitySpot[],
+  mounts: [] as Mount[],
   listings: [] as Listing[],
   browsing: false,
 });
@@ -190,6 +192,14 @@ async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): 
 export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
 export const equipBelt = (id: string | null, slot: 'heal' | 'mana' = 'heal') => call('equip_belt', { p_id: id, p_slot: slot });
+export const buyMount = (id: string, name: string) => call<number>('buy_mount', { p_id: id }, `The ${name} is yours.`);
+
+/** Horses for sale (v0.5.3); empty on older databases. */
+export async function loadMounts() {
+  if (city.mounts.length) return;
+  const { data, error } = await supabase.from('mounts').select('*').order('sort');
+  if (!error) city.mounts = (data ?? []) as Mount[];
+}
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
 export async function walkTo(spot: CitySpot) {
   game.busy = true;

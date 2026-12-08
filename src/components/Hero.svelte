@@ -213,7 +213,7 @@
     </div>
     {#if bagInfo.capacity}
       <p class="muted small">
-        {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}. Equipped gear does not count.
+        {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ''}. Equipped gear does not count.
       </p>
     {/if}
     {#if selecting}

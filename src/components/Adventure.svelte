@@ -16,6 +16,7 @@
     BOSS_COOLDOWN_MIN,
     DEFAULT_AUTO_STYLE,
     DMG_INFO,
+    mountMul,
     OFFLINE_HOURS,
     resistList,
     xpGap,
@@ -77,7 +78,7 @@
       .filter((e) => e.zone && sameLand(e.zone.id))
       .sort((x, y) => x.zone.sort - y.zone.sort),
   );
-  const travelMul = $derived(1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0));
+  const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   // --- Two scales (v0.4.1): the land you are in, and the world map above it ---
   const land = $derived(game.regions.find((r) => r.id === here?.region));
   const sameLand = (zoneId: string) => !land || game.zones.find((z) => z.id === zoneId)?.region === land.id;
@@ -304,7 +305,7 @@
             <strong>{e.zone.name}</strong>
             {#if new_}<span class="good small"> · unexplored</span>{/if}
             {#if questZoneSet.has(e.zone.id)}<span class="qz small" title="An active quest can be done there"> · 📜 quest</span>{/if}
-            <div class="muted small">{e.zone.city ? 'City' : `Lv ${e.zone.min_level}+`} · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} on foot</div>
+            <div class="muted small">{e.zone.city ? 'City' : `Lv ${e.zone.min_level}+`} · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} {me.mount ? 'on horseback' : 'on foot'}</div>
           </div>
           <button disabled={busy || locked} onclick={() => travel(e.zone.id)}>
             {locked ? `Reach level ${e.zone.min_level}` : 'Travel'}

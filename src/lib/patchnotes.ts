@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.5.3',
+    date: '2026-12-08',
+    title: 'Horses',
+    changes: [
+      "Hearthmoor has Stables, just inside the gate. Hobb Tanner sells four horses, and they are very expensive: the Hill Pony (level 5, 6,000 gold), the Vale Cob (level 12, 30,000), the Fen Courser (level 20, 120,000) and the Thornbred Charger (level 30, 500,000).",
+      "A horse makes every journey faster: walks across the city, paths between places and the long roads between lands, from 10% (Hill Pony) to 40% (Thornbred Charger). It stacks with travel bonuses from the skill tree.",
+      "Its saddlebags add bag slots: +6, +10, +15 or +22.",
+      "You ride one horse at a time. Buy a better one and Hobb takes your old horse back for half of what it cost. He won't trade you down.",
+      "Hobb has stories too: walk to the Stables and Talk.",
+    ],
+  },
+  {
     version: '0.5.2',
     date: '2026-12-08',
     title: 'To the open sea',

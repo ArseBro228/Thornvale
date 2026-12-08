@@ -32,7 +32,8 @@
   import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
   import Talk from './Talk.svelte';
   import Guild from './Guild.svelte';
-  import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import Stable from './Stable.svelte';
+  import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
   let view = $state<View>((localStorage.getItem('tv-city-view') as View) || 'quests');
@@ -82,7 +83,7 @@
     }
   });
 
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
@@ -232,7 +233,7 @@
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
     <span class="sname">{s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
-    <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : `${walkSeconds(spot, s)}s walk`}</span>
+    <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : `${walkSeconds(spot, s, mountMul(me.mount))}s ${me.mount ? 'ride' : 'walk'}`}</span>
   </button>
 {/snippet}
 
@@ -380,6 +381,8 @@
     {/if}
   {:else if shown === 'guild'}
     <Guild embedded />
+  {:else if shown === 'stable'}
+    <Stable />
   {:else if shown === 'quests'}
     <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active} (see the <button class="link small" onclick={() => (game.wantTab = 'quests')}>Quests tab</button>). Wins count from the moment you accept, in manual and auto fights alike.</p>
     {#each questNpcs as npc (npc)}
