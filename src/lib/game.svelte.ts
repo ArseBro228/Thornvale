@@ -78,6 +78,16 @@ export function liveHp(now = Date.now()): number {
   return Math.min(max, game.me.hp + regen);
 }
 
+/** Mana outside fights, including slow regeneration since we last fetched (like the server). */
+export function liveMana(now = Date.now()): number {
+  if (!game.me) return 0;
+  const max = game.me.max_mana ?? 0;
+  if (game.me.mana == null) return max;
+  const secs = game.me.mana_regen_secs ?? 300;
+  const regen = Math.floor(((now - game.fetchedAt) / 1000) * (max / secs));
+  return Math.min(max, game.me.mana + regen);
+}
+
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------

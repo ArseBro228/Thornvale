@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.4.0 — What the well holds (2026-12-08)
+
+- Mana now carries over between fights. When a fight ends you keep the mana you have left, so the next fight starts with that instead of a full bar. Spend it wisely on long hunts.
+- Between fights mana refills slowly by itself, from empty to full in 5 minutes (HP still takes 2). The bar at the top shows it refilling.
+- In a fight nothing changes: mana still recovers 5% of the max each turn, and Focus, Meditation and belt tonics (Briarblood Tonic, King's Elixir) still restore it. Leveling up refills your mana, like your HP.
+- Auto-combat, offline auto-combat and party fights all keep mana between fights too. Auto-combat uses skills only when there is mana for them, and attacks otherwise.
+- Guide and Skills tab: the mana sections explain the new rules.
+
 ## v0.3.9 — Keys to the gate (2026-12-08)
 
 - New login: log in with your hero name or your email, plus a password. Your hero name works as your username, and other players never see your email.

@@ -140,6 +140,10 @@ export interface MyState {
   bag?: { used: number; capacity: number; from_str: number };
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
+  /** Current mana with out-of-fight regen (v0.4.0+; older databases: missing = full). */
+  mana?: number;
+  /** Seconds for mana to refill from empty outside fights. */
+  mana_regen_secs?: number;
   magic_power?: number;
   skill_slots?: number;
   /** Learned skills: id -> equipped. */
