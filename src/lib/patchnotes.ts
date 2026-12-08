@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.3',
+    date: '2026-12-08',
+    title: 'Fixes',
+    changes: [
+      'Fixed heroes with very strong gear failing to load with "integer out of range".',
+      'Admin-made item bonuses now have limits: 1,000 for flat stats, 2 for attack speed and 100% for percent bonuses. Items above the limits were brought down to them.',
+    ],
+  },
+  {
     version: '0.2.2',
     date: '2026-12-07',
     title: 'The road to forty',

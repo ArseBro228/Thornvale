@@ -55,6 +55,8 @@
     double: 'Double strike %', lifesteal: 'Lifesteal %',
   };
   const PERCENT_KEYS = new Set<BonusKey>(['hp_pct', 'crit', 'dodge', 'double', 'lifesteal']);
+  /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
+  const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100 : k === 'speed' ? 2 : 1000);
 
   let query = $state('');
   let found = $state<Found[]>([]);
@@ -113,6 +115,8 @@
 
   function addBonus() {
     if (!bonusValue) return;
+    const lim = bonusLimit(bonusKey);
+    bonusValue = Math.max(-lim, Math.min(lim, bonusValue));
     bonus = { ...bonus, [bonusKey]: PERCENT_KEYS.has(bonusKey) ? bonusValue / 100 : bonusValue };
   }
   function removeBonus(k: string) {
@@ -271,8 +275,9 @@
             <select bind:value={bonusKey}>
               {#each BONUS_KEYS as k (k)}<option value={k}>{BONUS_LABELS[k]}</option>{/each}
             </select>
-            <input type="number" step="any" bind:value={bonusValue} style="width:6rem" />
-            <span class="muted small">{PERCENT_KEYS.has(bonusKey) ? '%' : ''}</span>
+            <input type="number" step="any" min={-bonusLimit(bonusKey)} max={bonusLimit(bonusKey)}
+                   bind:value={bonusValue} style="width:6rem" />
+            <span class="muted small">{PERCENT_KEYS.has(bonusKey) ? '%' : ''} (max {bonusLimit(bonusKey)})</span>
             <button onclick={addBonus}>Add bonus</button>
           </div>
           {#if Object.keys(bonus).length}

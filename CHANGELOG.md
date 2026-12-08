@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.2.3 — Fixes (2026-12-08)
+
+- Fixed heroes with very strong gear failing to load with "integer out of range".
+- Admin-made item bonuses now have limits: 1,000 for flat stats, 2 for attack speed and 100% for percent bonuses. Items above the limits were brought down to them.
+
 ## v0.2.2 — The road to forty (2026-12-07)
 
 - Every hero starts again at level 1 with their name and first weapon. The valley is bigger and much harder now.
