@@ -233,3 +233,78 @@ export async function browse(q = lastQuery) {
 /** Auction listing fee and cut, same as the server. */
 export const auctionFee = (price: number) => Math.max(1, Math.ceil(price * 0.02));
 export const auctionCut = (price: number) => Math.ceil(price * 0.05);
+
+// ---------------------------------------------------------------------------
+// Quest log (v0.3.6): active quests are shown everywhere, not only in the city,
+// and monsters that count toward one are marked on the map and in fights.
+// ---------------------------------------------------------------------------
+
+/** Active or finished-but-not-handed-in quests, initiations included (they count toward the limit too). */
+export function myQuests(): Quest[] {
+  return city.state ? city.state.quests.filter((q) => q.status === 'active' || q.status === 'ready') : [];
+}
+
+/** Quests still counting kills that this monster advances (kill quests for it, or win-in-zone quests for its zone). */
+export function questsFor(m: { id: string; zone_id: string }): Quest[] {
+  return myQuests().filter(
+    (q) => q.status === 'active' && ((q.kind === 'kill' && q.target === m.id) || (q.kind === 'zone' && q.target === m.zone_id)),
+  );
+}
+
+/** Zones where some active quest can be advanced. */
+export function questZones(monsters: { id: string; zone_id: string }[]): Set<string> {
+  const out = new Set<string>();
+  for (const q of myQuests()) {
+    if (q.status !== 'active') continue;
+    if (q.kind === 'zone') out.add(q.target);
+    else {
+      const m = monsters.find((x) => x.id === q.target);
+      if (m) out.add(m.zone_id);
+    }
+  }
+  return out;
+}
+
+/** Who gives a quest (quest givers and class trainers). */
+export function questGiver(npc: string): string {
+  if (npc in NPCS) return NPCS[npc as QuestNpc].name;
+  if (npc in TRAINERS) return TRAINERS[npc as TrainerNpc].name;
+  return npc;
+}
+
+let lastQuestLoad = 0;
+let pendingQuestLoad: ReturnType<typeof setTimeout> | null = null;
+/** Reloads quest progress at most every few seconds (called after fights end). */
+export function refreshQuests() {
+  if (pendingQuestLoad) return;
+  const wait = Math.max(0, 3000 - (Date.now() - lastQuestLoad));
+  pendingQuestLoad = setTimeout(() => {
+    pendingQuestLoad = null;
+    lastQuestLoad = Date.now();
+    void loadCity();
+  }, wait);
+}
+
+/** "Defeat 6 × Thornrat" / "Win 10 fights in Mossy Hollow". */
+export function questGoal(q: Pick<Quest, 'kind' | 'need' | 'target'>): string {
+  const name =
+    q.kind === 'kill'
+      ? (game.monsters.find((m) => m.id === q.target)?.name ?? q.target)
+      : (game.zones.find((z) => z.id === q.target)?.name ?? q.target);
+  if (q.kind === 'zone') return `Win ${q.need} fights in ${name}`;
+  return q.need === 1 ? `Defeat ${name}` : `Defeat ${q.need} × ${name}`;
+}
+
+/** Where to go to advance a quest. */
+export function questWhere(q: Pick<Quest, 'kind' | 'target'>): string | null {
+  const zid = q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id;
+  return game.zones.find((z) => z.id === zid)?.name ?? null;
+}
+
+export function questRewards(q: Quest, cls?: string): string {
+  const r = [`${q.reward_gold} gold`, `${q.reward_xp} XP`];
+  if (cls) r.unshift(`become ${cls}`);
+  if (q.reward_item) r.push(q.reward_item);
+  if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
+  return r.join(' · ');
+}

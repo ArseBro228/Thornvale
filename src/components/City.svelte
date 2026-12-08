@@ -29,6 +29,8 @@
     type QuestNpc,
     type TrainerNpc,
   } from '../lib/city.svelte';
+  import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
+  import Talk from './Talk.svelte';
   import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
@@ -37,6 +39,10 @@
 
   onMount(() => {
     void loadCity();
+  });
+  $effect.pre(() => {
+    void game.me?.character.id;
+    loadHeard();
   });
 
   const me = $derived(game.me!);
@@ -213,10 +219,10 @@
 {#snippet spotButton(s: CitySpot)}
   {@const at = !walking && spot?.id === s.id}
   {@const going = target?.id === s.id}
-  {@const who = spotNpc(s)}
+  {@const who = spotNpc(s) ?? (TOWNSFOLK.find((p) => p.spot === s.id && p.name !== s.name)?.name ?? null)}
   {@const ready = cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
-    <span class="sname">{s.name}{#if ready}<span class="dot"></span>{/if}</span>
+    <span class="sname">{s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : `${walkSeconds(spot, s)}s walk`}</span>
   </button>
@@ -365,7 +371,7 @@
       </div>
     {/if}
   {:else if shown === 'quests'}
-    <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active}. Wins count from the moment you accept, in manual and auto fights alike.</p>
+    <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active} (see the <button class="link small" onclick={() => (game.wantTab = 'quests')}>Quests tab</button>). Wins count from the moment you accept, in manual and auto fights alike.</p>
     {#each questNpcs as npc (npc)}
       {@const list = byNpc(npc)}
       <div class="panel">
@@ -562,6 +568,7 @@
       </div>
     {/if}
   {/if}
+  {#if town && !walking && spot}<Talk spot={spot.id} />{/if}
   {/if}
 </div>
 
@@ -588,5 +595,6 @@
   .spot.at { border-color: var(--good); opacity: 1; }
   .spot.going { border-color: var(--accent); }
   .sname { font-weight: 600; }
+  .talk { font-size: 0.8em; font-weight: normal; }
   .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
 </style>

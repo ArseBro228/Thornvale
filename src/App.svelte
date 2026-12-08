@@ -17,8 +17,10 @@
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
   import City from './components/City.svelte';
+  import QuestLog from './components/QuestLog.svelte';
+  import { city, loadCity, myQuests, refreshQuests } from './lib/city.svelte';
 
-  type Tab = 'adventure' | 'city' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
+  type Tab = 'adventure' | 'city' | 'quests' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
   let perksView = $state<'skills' | 'perks'>('skills');
@@ -37,9 +39,26 @@
     }
   });
 
+  // Quest progress for the quest log and the monster markers: load once, then again whenever a fight ends
+  // (a new journal line) or a fight starts or stops.
+  let questsLoaded = false;
+  $effect(() => {
+    const me = game.me;
+    void me?.log[0]?.id;
+    void me?.battle?.id;
+    void me?.character.location;
+    if (!me) return;
+    if (!questsLoaded) {
+      questsLoaded = true;
+      void loadCity();
+    } else refreshQuests();
+  });
+  const questsReady = $derived(city.state ? myQuests().some((q) => q.status === 'ready') : false);
+
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
     { id: 'city', label: 'City' },
+    { id: 'quests', label: 'Quests' },
     { id: 'hero', label: 'Hero' },
     { id: 'perks', label: 'Skills' },
     { id: 'boss', label: 'Boss' },
@@ -65,7 +84,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass)))}<span class="dot"></span>{/if}
+          {#if (t.id === 'quests' && questsReady) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass)))}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -79,6 +98,7 @@
     <main class:hide-on-mobile={tab === 'chat'}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
       {#if tab === 'city'}<City />{/if}
+      {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
         <div class="subnav">
