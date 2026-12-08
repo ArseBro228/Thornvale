@@ -5,7 +5,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 ## v0.2.3 — Fixes (2026-12-08)
 
 - Fixed heroes with very strong gear failing to load with "integer out of range".
-- Admin-made item bonuses now have limits: 1,000 for flat stats, 2 for attack speed and 100% for percent bonuses. Items above the limits were brought down to them.
+- Hero stats are now worked out safely for any gear size, so admin test items can be as strong as needed without breaking a hero.
 
 ## v0.2.2 — The road to forty (2026-12-07)
 

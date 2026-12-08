@@ -56,7 +56,7 @@
   };
   const PERCENT_KEYS = new Set<BonusKey>(['hp_pct', 'crit', 'dodge', 'double', 'lifesteal']);
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
-  const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100 : k === 'speed' ? 2 : 1000);
+  const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
   let query = $state('');
   let found = $state<Found[]>([]);
