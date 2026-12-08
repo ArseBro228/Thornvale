@@ -175,9 +175,16 @@
     <div class="panel stack">
       <div class="spread">
         <h2>{here.name}</h2>
-        <span class="muted small">Lv {here.min_level}+</span>
+        <span class="muted small">{here.city ? 'City' : `Lv ${here.min_level}+`}</span>
       </div>
       <p class="muted small">{here.description}</p>
+      {#if here.city}
+        <p class="small">
+          A city: no monsters here. Walk to the smith, the apothecary, the quest givers, the auction house and the class trainers
+          on the City tab. {#if c.action === 'walk'}You are walking through the streets.{/if}
+        </p>
+        <div class="row"><button class="primary" onclick={() => (game.wantTab = 'city')}>Go into {here.name}</button></div>
+      {/if}
 
       {#each normals as m (m.id)}
         {@const r = me.records[m.id]}
@@ -250,7 +257,7 @@
           <div class="grow">
             <strong>{e.zone.name}</strong>
             {#if new_}<span class="good small"> · unexplored</span>{/if}
-            <div class="muted small">Lv {e.zone.min_level}+ · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} on foot</div>
+            <div class="muted small">{e.zone.city ? 'City' : `Lv ${e.zone.min_level}+`} · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} on foot</div>
           </div>
           <button disabled={busy || locked} onclick={() => travel(e.zone.id)}>
             {locked ? `Reach level ${e.zone.min_level}` : 'Travel'}

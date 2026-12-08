@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { game, repair } from '../lib/game.svelte';
+  import { catchUp, game, repair, serverNow } from '../lib/game.svelte';
   import {
     NPCS,
+    TRAINERS,
     abandonQuest,
     acceptQuest,
     auctionCut,
@@ -16,12 +17,19 @@
     equipBelt,
     listItem,
     loadCity,
+    resetStats,
+    resetTree,
     upgradeItem,
+    walkSeconds,
+    walkTo,
+    type CitySpot,
+    type Initiation,
     type Listing,
     type Quest,
     type QuestNpc,
+    type TrainerNpc,
   } from '../lib/city.svelte';
-  import { SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
   let view = $state<View>((localStorage.getItem('tv-city-view') as View) || 'quests');
@@ -36,6 +44,52 @@
   const cs = $derived(city.state);
   const gold = $derived(c.gold);
   const inFight = $derived(Boolean(me.battle));
+
+  // ---- where you are (v0.3.5: cities are places, and you walk to each service) ----
+  const town = $derived(city.town);
+  const here = $derived(game.zones.find((z) => z.id === c.location));
+  const inCity = $derived(!town || !!here?.city);
+  const spots = $derived(city.spots.filter((s) => s.city === c.location));
+  const townSpots = $derived(spots.filter((s) => s.area === 'town'));
+  const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
+  const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
+  const walking = $derived(c.action === 'walk');
+  const target = $derived(walking ? spots.find((s) => s.id === (town?.walk_to ?? c.walk_to)) : undefined);
+  const cities = $derived(game.zones.filter((z) => z.city));
+  const headingTo = $derived(c.action === 'travel' ? game.zones.find((z) => z.id === c.action_zone) : undefined);
+
+  let now = $state(serverNow());
+  $effect(() => {
+    const t = setInterval(() => (now = serverNow()), 250);
+    return () => clearInterval(t);
+  });
+  const walkStart = $derived(walking && c.action_started_at ? new Date(c.action_started_at).getTime() : 0);
+  const walkEnd = $derived(walking && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
+  const walkLeft = $derived(Math.max(0, Math.ceil((walkEnd - now) / 1000)));
+  const walkProgress = $derived(walkEnd ? Math.min(1, (now - walkStart) / Math.max(1, walkEnd - walkStart)) : 0);
+  let lastArrive = 0;
+  $effect(() => {
+    if (walkEnd && now >= walkEnd + 200 && lastArrive !== walkEnd && !game.busy) {
+      lastArrive = walkEnd;
+      void catchUp().then(loadCity);
+    }
+  });
+
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate';
+  const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
+  const spotNpc = (s: CitySpot) =>
+    s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
+    : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
+  const aClass = (id: TrainerNpc) => `${id === 'arcanist' ? 'an' : 'a'} ${CLASSES[id].name}`;
+  const questNpcs = $derived<QuestNpc[]>(
+    town ? (spot?.kind === 'quests' && spot.npc ? [spot.npc as QuestNpc] : []) : ['captain', 'mag', 'wren', 'board'],
+  );
+  const npcName = (npc: string) => (npc in NPCS ? NPCS[npc as QuestNpc].name : npc in TRAINERS ? TRAINERS[npc as TrainerNpc].name : npc);
+
+  // ---- class trainers ----
+  const trainer = $derived(shown === 'trainer' && spot?.npc ? (spot.npc as TrainerNpc) : null);
+  const initiation = $derived<Initiation | undefined>(town?.initiations.find((q) => q.npc === trainer));
+  const myInitiations = $derived(town ? town.initiations.filter((q) => q.status) : []);
 
   // ---- item display (same wording as the Hero tab) ----
   const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
@@ -78,11 +132,11 @@
   const beltQty = $derived(cs && cs.belt ? (cs.pouch[cs.belt] ?? 0) : 0);
 
   // ---- quests ----
-  const targetName = (q: Quest) =>
+  const targetName = (q: Pick<Quest, 'kind' | 'target'>) =>
     q.kind === 'kill'
       ? (game.monsters.find((m) => m.id === q.target)?.name ?? q.target)
       : (game.zones.find((z) => z.id === q.target)?.name ?? q.target);
-  const goal = (q: Quest) =>
+  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'>) =>
     q.kind === 'kill'
       ? q.need === 1 ? `Defeat ${targetName(q)}` : `Defeat ${q.need} × ${targetName(q)}`
       : `Win ${q.need} fights in ${targetName(q)}`;
@@ -118,7 +172,7 @@
   }
   let browsed = false;
   $effect(() => {
-    if (view === 'auction' && auctionOpen && !browsed) {
+    if (shown === 'auction' && auctionOpen && !browsed) {
       browsed = true;
       doBrowse(0);
     }
@@ -156,27 +210,163 @@
   </div>
 {/snippet}
 
+{#snippet spotButton(s: CitySpot)}
+  {@const at = !walking && spot?.id === s.id}
+  {@const going = target?.id === s.id}
+  {@const who = spotNpc(s)}
+  {@const ready = cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
+  <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
+    <span class="sname">{s.name}{#if ready}<span class="dot"></span>{/if}</span>
+    {#if who}<span class="muted small">{who}</span>{/if}
+    <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : `${walkSeconds(spot, s)}s walk`}</span>
+  </button>
+{/snippet}
+
 <div class="stack">
-  <div class="panel hero-panel">
-    <h2>Hearthmoor <span class="muted small">· the Starting City</span></h2>
-    <p class="muted small">
-      The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk and trade with other
-      adventurers. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
-    </p>
-    <div class="subnav">
-      {#each VIEWS as v (v.id)}
-        <button class:active={view === v.id} onclick={() => (view = v.id)}>
-          {v.label}{#if v.id === 'quests' && readyCount > 0}<span class="dot"></span>{/if}
-        </button>
-      {/each}
+  {#if town && !inCity}
+    <div class="panel stack">
+      <h2>No city here</h2>
+      <p class="small">
+        You are in <strong>{here?.name ?? 'the wilds'}</strong>. Cities are places on the map now: travel to
+        {cities.map((z) => z.name).join(' or ')} to shop, take quests, upgrade gear and visit the class trainers.
+        {#if cities.some((z) => z.id === 'hearthmoor')}Hearthmoor lies next to Mossy Hollow and the Old Mill Road.{/if}
+      </p>
+      {#if headingTo?.city}
+        <p class="good small">You are on the road to {headingTo.name}.</p>
+      {/if}
+      {#if myInitiations.length || (cs && readyCount > 0)}
+        <p class="small muted">
+          {#if readyCount > 0}{readyCount} quest{readyCount === 1 ? ' is' : 's are'} ready to hand in.{/if}
+          {#each myInitiations as q (q.id)} {q.title}: {q.progress}/{q.need}.{/each}
+        </p>
+      {/if}
+      <div class="row"><button class="primary" onclick={() => (game.wantTab = 'adventure')}>Open the map</button></div>
     </div>
+  {:else}
+  <div class="panel hero-panel">
+    <h2>{town ? (here?.name ?? 'Hearthmoor') : 'Hearthmoor'} <span class="muted small">· the Starting City</span></h2>
+    <p class="muted small">
+      The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other
+      adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
+    </p>
+    {#if town}
+      {#if walking}
+        <div class="spread small"><span>Walking to <strong>{target?.name ?? '…'}</strong></span><span>{walkLeft}s</span></div>
+        <div class="bar"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
+      {:else}
+        <p class="small">You stand at <strong>{spot?.name ?? 'the gate'}</strong>. Walk to a place to use it.</p>
+      {/if}
+      <h3 class="area">Town</h3>
+      <div class="spots">{#each townSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
+      <h3 class="area">Class hall</h3>
+      <div class="spots">{#each hallSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
+    {:else}
+      <div class="subnav">
+        {#each VIEWS as v (v.id)}
+          <button class:active={view === v.id} onclick={() => (view = v.id)}>
+            {v.label}{#if v.id === 'quests' && readyCount > 0}<span class="dot"></span>{/if}
+          </button>
+        {/each}
+      </div>
+    {/if}
   </div>
 
   {#if !cs}
     <div class="panel"><p class="muted">The city gates are still being built. (The server has not been updated for this version yet.)</p></div>
-  {:else if view === 'quests'}
+  {:else if shown === 'gate'}
+    <div class="panel stack">
+      {#if walking}
+        <p class="muted small">On your way. You can do nothing else until you get there, but it only takes a moment.</p>
+      {:else}
+        <h3>{spot?.name ?? 'City gate'}</h3>
+        <p class="muted small">{spot?.blurb ?? ''} To leave, pick a path on the Adventure tab.</p>
+        <div class="row"><button onclick={() => (game.wantTab = 'adventure')}>Open the map</button></div>
+      {/if}
+      {#if activeCount > 0 || myInitiations.length}
+        <h3>Your quests</h3>
+        {#each cs.quests.filter((q) => q.status === 'active' || q.status === 'ready') as q (q.id)}
+          <div class="small">
+            <strong class:good={q.status === 'ready'}>{q.title}</strong>
+            <span class="muted">· {npcName(q.npc)} · {q.status === 'ready' ? 'ready to hand in' : `${q.progress}/${q.need}`}</span>
+          </div>
+        {/each}
+      {/if}
+    </div>
+  {:else if shown === 'trainer' && trainer}
+    {@const t = TRAINERS[trainer]}
+    {@const mine = c.class === trainer}
+    <div class="panel stack">
+      <div class="spread"><h3>{t.name}</h3><span class="muted small">{CLASSES[trainer].name} trainer</span></div>
+      <p class="muted small"><em>{t.blurb}</em></p>
+      <p class="small">{CLASSES[trainer].blurb}</p>
+      {#if mine}
+        <p class="small good">You are {aClass(trainer)}. Your trainer can undo your training, for a price.</p>
+      {:else if initiation}
+        {@const q = initiation}
+        {@const switching = !!c.class}
+        <div class="quest" class:ready={q.status === 'ready'}>
+          <strong>Initiation: {q.title}</strong>
+          <p class="small"><em>“{q.intro}”</em></p>
+          <div class="small">{goal(q)}</div>
+          {#if q.status}
+            <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
+            <div class="small muted">{q.progress}/{q.need}</div>
+          {/if}
+          <div class="small muted">Reward: become {aClass(trainer)} · {q.reward_gold} gold · {q.reward_xp} XP · {CLASSES[trainer].name} weapon and first class skill</div>
+          {#if switching}
+            <p class="small bad">
+              You are {c.class ? aClass(c.class) : 'classless'}. Switching costs <strong>{town?.class_switch_cost.toLocaleString()} gold</strong>, paid when you hand this in.
+              Your stats go back to the {CLASSES[trainer].name} base (every spent point refunded), your skill tree and path are cleared, and your
+              {className(c.class)} skills are forgotten (their skill points come back, the gold does not).
+            </p>
+          {:else}
+            <p class="small muted">Joining sets your stats to the {CLASSES[trainer].name} base and refunds every point you spent, so nothing is lost.</p>
+          {/if}
+          <div class="row">
+            {#if q.status === 'ready'}
+              <button class="primary" disabled={game.busy || (switching && gold < (town?.class_switch_cost ?? 0))}
+                onclick={() => { if (!switching || confirm(`Pay ${town?.class_switch_cost} gold and become ${aClass(trainer)}?`)) void claimQuest(q.id); }}>
+                {switching ? `Switch class (${town?.class_switch_cost.toLocaleString()}g)` : `Become ${aClass(trainer)}`}
+              </button>
+            {:else if q.status === 'active'}
+              <button class="small" disabled={game.busy} onclick={() => abandonQuest(q.id)}>Abandon</button>
+            {:else}
+              <button class="primary" disabled={game.busy || activeCount >= cs.quest_max_active} onclick={() => acceptQuest(q.id)}>Accept</button>
+            {/if}
+          </div>
+        </div>
+      {/if}
+    </div>
+    {#if mine || (!c.class && (town?.stats_spent ?? 0) > 0)}
+      <div class="panel stack">
+        <h3>Training</h3>
+        <p class="muted small">
+          {mine ? 'Only your own class trainer can reset you.' : 'Without a class any trainer can reset your stats.'} Each reset costs
+          25 gold per level.
+        </p>
+        <div class="item">
+          <div class="grow">
+            <strong>Reset stats</strong>
+            <div class="small muted">Back to the {className(c.class)} base. {town?.stats_spent ?? 0} spent point{town?.stats_spent === 1 ? '' : 's'} come back to spend on the Hero tab.</div>
+          </div>
+          <button disabled={game.busy || !town?.stats_spent || gold < (town?.reset_stats_cost ?? 0)}
+            onclick={() => { if (confirm(`Reset your stats for ${town?.reset_stats_cost} gold?`)) void resetStats(); }}>Reset {town?.reset_stats_cost}g</button>
+        </div>
+        {#if mine}
+          <div class="item">
+            <div class="grow">
+              <strong>Reset skill tree and path</strong>
+              <div class="small muted">All {town?.tree_spent ?? 0} passive point{town?.tree_spent === 1 ? '' : 's'} back, and you can pick a new path.</div>
+            </div>
+            <button disabled={game.busy || (!town?.tree_spent && !c.subclass) || gold < (town?.reset_tree_cost ?? 0)}
+              onclick={() => { if (confirm(`Reset your skill tree and path for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
+          </div>
+        {/if}
+      </div>
+    {/if}
+  {:else if shown === 'quests'}
     <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active}. Wins count from the moment you accept, in manual and auto fights alike.</p>
-    {#each ['captain', 'mag', 'wren', 'board'] as const as npc (npc)}
+    {#each questNpcs as npc (npc)}
       {@const list = byNpc(npc)}
       <div class="panel">
         <div class="spread"><h3>{NPCS[npc].name}</h3><span class="muted small">{NPCS[npc].role}</span></div>
@@ -213,7 +403,7 @@
         {/each}
       </div>
     {/each}
-  {:else if view === 'apothecary'}
+  {:else if shown === 'apothecary'}
     <div class="panel">
       <h3>Your belt</h3>
       <p class="small">
@@ -260,7 +450,7 @@
         </div>
       {/each}
     </div>
-  {:else if view === 'smith'}
+  {:else if shown === 'smith'}
     <div class="panel">
       <div class="spread">
         <h3>Smith</h3>
@@ -290,7 +480,7 @@
         </div>
       {/each}
     </div>
-  {:else if view === 'auction'}
+  {:else if shown === 'auction'}
     {#if !auctionOpen}
       <div class="panel">
         <h3>Auction house</h3>
@@ -372,6 +562,7 @@
       </div>
     {/if}
   {/if}
+  {/if}
 </div>
 
 <style>
@@ -391,5 +582,11 @@
   .quest p { margin: 0.25rem 0; }
   .quest .row { margin-top: 0.4rem; }
   .quest.ready strong { color: var(--good); }
+  .area { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
+  .spots { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.4rem; }
+  .spot { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0.1rem; padding: 0.45rem 0.6rem; position: relative; }
+  .spot.at { border-color: var(--good); opacity: 1; }
+  .spot.going { border-color: var(--accent); }
+  .sname { font-weight: 600; }
   .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
 </style>

@@ -1,4 +1,5 @@
-// The Starting City (Hearthmoor): belt and apothecary, smith upgrades, quests, auction house.
+// Cities (Hearthmoor first): belt and apothecary, smith upgrades, quests, auction house, class trainers.
+// Since v0.3.5 a city is a place on the travel map and you walk between its spots before using them.
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
@@ -15,6 +16,48 @@ export interface Consumable {
 }
 
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger';
+
+export interface CitySpot {
+  id: string;
+  city: string;
+  name: string;
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer';
+  npc: QuestNpc | TrainerNpc | null;
+  area: 'town' | 'class_hall';
+  x: number;
+  y: number;
+  blurb: string | null;
+  sort: number;
+}
+
+export interface Initiation {
+  id: string;
+  npc: TrainerNpc;
+  title: string;
+  intro: string;
+  kind: 'kill' | 'zone';
+  target: string;
+  need: number;
+  reward_gold: number;
+  reward_xp: number;
+  reward_class: TrainerNpc;
+  status: 'active' | 'ready' | null;
+  progress: number;
+}
+
+export interface TownState {
+  spot: string | null;
+  walk_to: string | null;
+  reset_stats_cost: number;
+  reset_tree_cost: number;
+  class_switch_cost: number;
+  /** Stat points spent above the class base (what a stat reset gives back). */
+  stats_spent: number;
+  /** Passive points in the skill tree. */
+  tree_spent: number;
+  initiations: Initiation[];
+}
 
 export interface Quest {
   id: string;
@@ -75,8 +118,23 @@ export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string 
   board: { name: 'Bounty board', role: 'Repeatable', blurb: 'Fresh bounties every 20 hours. Only ones near your level are posted.' },
 };
 
+export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
+  warden: { name: 'Marshal Hedda Strand', blurb: 'Broad as a door and about as easy to move. She teaches you to stand where others run.' },
+  arcanist: { name: 'Ember-reader Osk', blurb: 'Keeps a coal in his palm that never goes out. He says it is the same one he started with.' },
+  ranger: { name: 'Fenna Longstride', blurb: 'Speaks little, sees everything, and never seems to have walked in through the door.' },
+};
+
+/** Seconds to walk between two spots; same formula as the server's walk_seconds(). */
+export function walkSeconds(a: CitySpot | undefined, b: CitySpot): number {
+  if (!a) return 3;
+  return Math.max(3, Math.round(Math.hypot(a.x - b.x, a.y - b.y)));
+}
+
 export const city = $state({
   state: null as CityState | null,
+  /** null on databases older than v0.3.5 (then the City tab works from anywhere, like before). */
+  town: null as TownState | null,
+  spots: [] as CitySpot[],
   listings: [] as Listing[],
   browsing: false,
 });
@@ -87,13 +145,26 @@ function errText(e: unknown): string {
 }
 
 export async function loadCity() {
-  const { data, error } = await supabase.rpc('get_city_state');
+  const [{ data, error }] = await Promise.all([supabase.rpc('get_city_state'), loadTown()]);
   if (error) {
     // Database not updated yet: the City tab explains instead of breaking.
     city.state = null;
     return;
   }
   city.state = data as CityState;
+}
+
+let spotsLoaded = false;
+export async function loadTown() {
+  if (!spotsLoaded) {
+    const { data, error } = await supabase.from('city_spots').select('*').order('sort');
+    if (!error) {
+      city.spots = (data ?? []) as CitySpot[];
+      spotsLoaded = true;
+    }
+  }
+  const { data, error } = await supabase.rpc('get_town');
+  city.town = error ? null : (data as TownState);
 }
 
 async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): Promise<T | null> {
@@ -116,6 +187,18 @@ export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
 export const equipBelt = (id: string | null) => call('equip_belt', { p_id: id });
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
+export async function walkTo(spot: CitySpot) {
+  game.busy = true;
+  try {
+    const { error } = await supabase.rpc('city_walk', { p_spot: spot.id });
+    if (error) toast(errText(error), 'error');
+    await Promise.all([refresh(), loadTown()]);
+  } finally {
+    game.busy = false;
+  }
+}
+export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
+export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and path reset.');
 export const acceptQuest = (id: string) => call('accept_quest', { p_id: id }, 'Quest accepted.');
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');

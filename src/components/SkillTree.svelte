@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { chooseSubclass, game, learnPerk, resetPerks } from '../lib/game.svelte';
-  import { CLASSES, describeEffect, type Perk, type PerkEffect } from '../lib/types';
+  import { chooseSubclass, game, learnPerk } from '../lib/game.svelte';
+  import { className, describeEffect, type Perk, type PerkEffect } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -119,7 +119,7 @@
   });
 
   function branchName(p: Perk) {
-    if (p.kind === 'root') return `${CLASSES[c.class].name} root`;
+    if (p.kind === 'root') return `${className(c.class)} root`;
     if (p.subclass_id) return `${game.subclasses.find((s) => s.id === p.subclass_id)?.name} path`;
     return `${p.branch} branch`;
   }
@@ -138,22 +138,30 @@
     {#if mine}
       <div class="spread">
         <span class="small">Path: <strong>{mine.name}</strong> · {spent} point{spent === 1 ? '' : 's'} spent</span>
-        <button class="small" disabled={game.busy} onclick={resetPerks}>Reset tree and path ({c.level * 25}g)</button>
+        <span class="small muted">Reset at your {className(c.class)} trainer ({c.level * 25}g)</span>
       </div>
     {:else if spent > 0}
       <div class="spread">
         <span class="small">{spent} point{spent === 1 ? '' : 's'} spent</span>
-        <button class="small" disabled={game.busy} onclick={resetPerks}>Reset tree ({c.level * 25}g)</button>
+        <span class="small muted">Reset at your {className(c.class)} trainer ({c.level * 25}g)</span>
       </div>
     {/if}
   </div>
 
-  {#if !mine}
+  {#if !c.class}
+    <div class="panel stack">
+      <h3>No class yet</h3>
+      <p class="small muted">
+        Every class has its own tree. Travel to Hearthmoor, walk to the class hall and finish a trainer's initiation quest
+        to become a Warden, Arcanist or Ranger. Your passive points wait for you until then.
+      </p>
+    </div>
+  {:else if !mine}
     <div class="panel stack">
       <h3>{c.level >= 5 ? 'Choose your path' : 'Paths unlock at level 5'}</h3>
       <p class="small muted">
         Your path picks which capstone you can take and which path skills you can learn.
-        {c.level >= 5 ? `Changing it later means resetting the tree (${c.level * 25} gold).` : `You are level ${c.level}.`}
+        {c.level >= 5 ? `Changing it later means a reset at your class trainer in the city (${c.level * 25} gold).` : `You are level ${c.level}.`}
       </p>
       <div class="paths">
         {#each paths as s, i (s.id)}
@@ -170,7 +178,9 @@
   {/if}
 
   <div class="panel tree-panel">
-    {#if tree.length === 0}
+    {#if !c.class}
+      <p class="muted">Your tree appears once you join a class.</p>
+    {:else if tree.length === 0}
       <p class="muted">The skill tree arrives with the next update.</p>
     {:else}
       <div class="scroller" bind:this={scroller}>

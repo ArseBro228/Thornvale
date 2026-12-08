@@ -30,6 +30,7 @@
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
+        <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. Finish an initiation quest from a trainer in the city's class hall to become a Warden, Arcanist or Ranger (see Classes).</li>
       </ul>
     </section>
 
@@ -45,7 +46,7 @@
 
     <section>
       <h2>Stats</h2>
-      <p class="muted small">Spend points on the Hero tab with the + buttons. Points cannot be taken back yet, so plan your build.</p>
+      <p class="muted small">Spend points on the Hero tab with the + buttons. Only your class trainer in a city can take them back (25 gold per level), so plan your build. Without a class, attack follows Agility.</p>
       <table>
         <tbody>
           <tr>
@@ -100,7 +101,7 @@
         <li>Three branches belong to your class's <strong>paths</strong> and three are general branches (for example more attack, more armor, or more gold and XP). You can reach into any branch.</li>
         <li>At <strong>level 5</strong> you choose one of three paths (subclasses). Your path unlocks its path skills and its <strong>capstone</strong>, the big diamond at the end of its branch (level 20).</li>
         <li>The tree has 82 ranks, so you can fill about half of it by level 40. Choose what matters most first.</li>
-        <li>Resetting the tree and your path costs 25 gold per level.</li>
+        <li>Only your class trainer in a city can reset the tree and your path, for 25 gold per level. Classless heroes have no tree until they join a class.</li>
         <li><strong>Skill points:</strong> you also get 1 skill point every 2 levels (20 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
       </ul>
       <table>
@@ -208,7 +209,7 @@
         <li>Bonus stats on gear count the same as stat points, so a Strength trinket helps a Warden's attack.</li>
         <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
         <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
-        <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (Hero tab or the Smith in the City) for gold.</li>
+        <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (at the Smith in a city) for gold.</li>
         <li>The Smith in the City <strong>upgrades</strong> gear with no upper limit (shown after its name, like "Rusty Sword +2"). Each level adds 8% to the item's base stats, on top of its quality and rarity. Each level costs about 1.5 times more than the last and more again as the item gets better: an item worth 100 gold costs 60 for +1, about 2,000 for +5, 40,000 for +10 and millions past +20.</li>
         <li>Upgrades, rarity and bonus attributes stay with an item when you sell it on the auction house.</li>
       </ul>
@@ -217,11 +218,24 @@
     <section>
       <h2>Hearthmoor, the Starting City</h2>
       <ul>
-        <li>Open the <strong>City</strong> tab any time you are not mid-fight.</li>
+        <li>Hearthmoor is a <strong>place on the map</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate. To use anything in it you have to travel there first.</li>
+        <li>Inside, you stand at one spot. On the City tab, tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the smithy, trade at the auction house.</li>
+        <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town on the Adventure tab.</li>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics. They sit in your pouch (no bag space). Choose one to put on your <strong>belt</strong>: that is what you use in fights. Your belt item sets how many you can use per fight and how many of each you can carry (see Gear). Every hero starts with 20 Bandages.</li>
-        <li><strong>Smith:</strong> repair gear and upgrade it, with no limit but rising prices.</li>
-        <li><strong>Auction house</strong> (from level 5): sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings.</li>
+        <li><strong>Smith:</strong> repair gear and upgrade it, with no limit but rising prices. Repairs are only done here.</li>
+        <li><strong>Auction house</strong> (from level 5): you can look at listings from anywhere, but listing, buying and taking back happen at the auction house. Sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Classes and the class hall</h2>
+      <ul>
+        <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. Classless heroes can handle level 1 monsters but not much more.</li>
+        <li>The class hall in Hearthmoor has one trainer per class: <strong>Marshal Hedda Strand</strong> (Warden), <strong>Ember-reader Osk</strong> (Arcanist) and <strong>Fenna Longstride</strong> (Ranger). Each gives an <strong>initiation quest</strong> you can do at level 1 in Mossy Hollow.</li>
+        <li>Hand it in to join the class. Your stats go to that class's base and every point you spent comes back, and you get the class weapon and its first skill. Rangers get their wolf from then on.</li>
+        <li><strong>Switching class</strong> later is possible but very expensive: do the other trainer's initiation quest and pay <strong>1,000 gold per level</strong> when you hand it in. Your stats, skill tree and path are reset (points refunded), and your old class and path skills are forgotten (skill points back, gold not).</li>
+        <li><strong>Resets</strong> only happen at your own class trainer: stats for 25 gold per level, the skill tree and path for 25 gold per level. A classless hero can have stats reset by any trainer.</li>
       </ul>
     </section>
 

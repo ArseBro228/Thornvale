@@ -6,7 +6,6 @@ import type {
   BossDamage,
   FightAction,
   ChatMessage,
-  ClassId,
   Monster,
   MyState,
   Skill,
@@ -49,6 +48,8 @@ export const game = $state({
   isAdmin: false,
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
   party: null as PartyState | null,
+  /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
+  wantTab: null as string | null,
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -278,8 +279,9 @@ async function act<T>(fn: string, args?: Record<string, unknown>, reload = true)
   }
 }
 
-export async function createHero(name: string, cls: ClassId) {
-  const id = await act<string>('create_character', { p_name: name, p_class: cls });
+/** Every hero starts classless (v0.3.5); trainers in the class hall hand out classes. */
+export async function createHero(name: string) {
+  const id = await act<string>('create_character', { p_name: name, p_class: null });
   if (id) {
     await trackPresence();
     toast(`Welcome to Thornvale, ${name}.`);
@@ -497,10 +499,7 @@ export async function partyFight(monster: string) {
 
 export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclass: id });
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
-export async function resetPerks() {
-  const cost = await act<number>('reset_perks');
-  if (cost) toast(`Skill tree reset for ${cost} gold.`);
-}
+// Resetting the tree (and stats) is done by your class trainer in a city: see city.svelte.ts.
 
 // ---------------------------------------------------------------------------
 // Admin tools. The server refuses all of these unless the caller is an admin.

@@ -7,7 +7,8 @@ export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 export interface Character {
   id: string;
   name: string;
-  class: ClassId;
+  /** null until a trainer in the class hall initiates the hero. */
+  class: ClassId | null;
   level: number;
   xp: number;
   gold: number;
@@ -16,7 +17,7 @@ export interface Character {
   intellect: number;
   vit: number;
   stat_points: number;
-  action: 'hunt' | 'fight' | 'travel' | null;
+  action: 'hunt' | 'fight' | 'travel' | 'walk' | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -26,6 +27,10 @@ export interface Character {
   kills: number;
   subclass: string | null;
   auto_monster: string | null;
+  /** Where the hero stands inside a city (null outside cities, or before v0.3.5). */
+  city_spot?: string | null;
+  /** Where the hero is walking to inside the city. */
+  walk_to?: string | null;
 }
 
 export interface Stats {
@@ -149,6 +154,8 @@ export interface Zone {
   min_level: number;
   hunt_seconds: number;
   sort: number;
+  /** Cities have no monsters; you walk between their services. */
+  city?: boolean;
 }
 
 export interface Monster {
@@ -315,6 +322,9 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   },
 };
 
+/** "Warden", or "Classless" before initiation. */
+export const className = (c: ClassId | null | undefined) => (c && CLASSES[c] ? CLASSES[c].name : 'Classless');
+
 export const STAT_NAMES: Record<StatId, string> = {
   str: 'Strength',
   agi: 'Agility',
@@ -437,7 +447,7 @@ export const PARTY_TURN_SECONDS = 45;
 export interface PartyMember {
   id: string;
   name: string;
-  class: ClassId;
+  class: ClassId | null;
   subclass: string | null;
   level: number;
   hp: number;
@@ -465,7 +475,7 @@ export interface Pet {
 export interface PartyHero {
   character_id: string;
   name: string;
-  class: ClassId;
+  class: ClassId | null;
   subclass: string | null;
   level: number;
   hp: number;

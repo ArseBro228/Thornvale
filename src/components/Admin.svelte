@@ -3,7 +3,7 @@
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
   import {
-    CLASSES,
+    className,
     describeBonus,
     type BonusKey,
     type Character,
@@ -19,7 +19,7 @@
   interface Found {
     id: string;
     name: string;
-    class: ClassId;
+    class: ClassId | null;
     level: number;
     gold: number;
     kills: number;
@@ -187,7 +187,7 @@
             <button class="hero-row" class:active={f.id === selectedId} onclick={() => open(f.id)}>
               <strong>{f.name}</strong>
               {#if f.is_admin}<span class="tag">admin</span>{/if}
-              <span class="muted small">Lv {f.level} {CLASSES[f.class]?.name ?? f.class} · {f.gold} gold · {f.kills} kills</span>
+              <span class="muted small">Lv {f.level} {className(f.class)} · {f.gold} gold · {f.kills} kills</span>
             </button>
           </li>
         {/each}
@@ -200,7 +200,7 @@
     <div class="panel stack">
       <div class="spread">
         <h2>{c.name}{#if hero.is_admin}<span class="tag">admin</span>{/if}</h2>
-        <span class="muted">Level {c.level} {CLASSES[c.class]?.name ?? c.class}{hero.is_guest ? ' · guest' : ''}</span>
+        <span class="muted">Level {c.level} {className(c.class)}{hero.is_guest ? ' · guest' : ''}</span>
       </div>
       <p class="small muted">
         {hero.hp}/{hero.stats.max_hp} HP · {c.xp}/{hero.xp_to_next} XP · {c.gold} gold · {c.stat_points} unspent points ·

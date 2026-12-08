@@ -1,9 +1,8 @@
 <script lang="ts">
   import { createHero, game, signOut } from '../lib/game.svelte';
-  import { CLASSES, type ClassId } from '../lib/types';
+  import { CLASSES } from '../lib/types';
 
   let name = $state('');
-  let cls = $state<ClassId>('warden');
   const valid = $derived(/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name));
 </script>
 
@@ -12,7 +11,7 @@
     class="panel stack"
     onsubmit={(e) => {
       e.preventDefault();
-      if (valid) void createHero(name, cls);
+      if (valid) void createHero(name);
     }}
   >
     <h1>Create your hero</h1>
@@ -20,12 +19,16 @@
       <span class="muted small">Name (3-16 letters, numbers or _)</span>
       <input bind:value={name} maxlength="16" autocomplete="off" />
     </label>
+    <p class="small">
+      Every hero starts <strong>classless</strong> at the gate of Hearthmoor. In the city's class hall three trainers wait
+      for recruits. Finish one's initiation quest to join their class:
+    </p>
     <div class="classes">
-      {#each Object.entries(CLASSES) as [id, c] (id)}
-        <button type="button" class="cls" class:chosen={cls === id} onclick={() => (cls = id as ClassId)}>
+      {#each Object.values(CLASSES) as c (c.name)}
+        <div class="cls">
           <strong>{c.name}</strong>
           <span class="muted small">{c.blurb}</span>
-        </button>
+        </div>
       {/each}
     </div>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
@@ -41,6 +44,5 @@
   label { display: block; }
   input { width: 100%; }
   .classes { display: grid; gap: 0.5rem; }
-  .cls { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0.2rem; padding: 0.75rem; }
-  .cls.chosen { border-color: var(--accent); background: #2f2817; }
+  .cls { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; }
 </style>

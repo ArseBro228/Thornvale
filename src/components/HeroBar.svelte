@@ -1,6 +1,6 @@
 <script lang="ts">
   import { game, liveHp } from '../lib/game.svelte';
-  import { CLASSES } from '../lib/types';
+  import { className } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
 
@@ -20,7 +20,7 @@
 <div class="bar-wrap">
   <div class="spread">
     <strong>{me.character.name}</strong>
-    <span class="muted small">Lv {me.character.level} {CLASSES[me.character.class].name}</span>
+    <span class="muted small">Lv {me.character.level} {className(me.character.class)}</span>
     <span class="right">
       <span class="gold">{me.character.gold} gold</span>
       <button class="guide" onclick={() => (game.guideOpen = true)}>? Guide</button>

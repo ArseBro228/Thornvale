@@ -1,6 +1,6 @@
 <script lang="ts">
   import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { CLASSES, DMG_INFO, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
+  import { DMG_INFO, className, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
   import DualMeter from './DualMeter.svelte';
@@ -107,7 +107,7 @@
         {@const mine = h.character_id === me.character.id}
         <div class="hero-card" class:mine class:out={h.status !== 'active'}>
           <div class="spread small">
-            <span class="hname"><strong>{h.name}</strong> <span class="muted">{CLASSES[h.class]?.name ?? h.class} {h.level}</span></span>
+            <span class="hname"><strong>{h.name}</strong> <span class="muted">{className(h.class)} {h.level}</span></span>
             <span class="state {h.status}" class:done={h.done}>
               {h.status === 'lost' ? 'fallen' : h.status === 'fled' ? 'left' : h.guarding ? 'defending' : h.done ? 'ready ✓' : mine ? 'your move' : 'choosing…'}
             </span>
