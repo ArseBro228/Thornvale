@@ -4,7 +4,8 @@
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { game, journey } from '../lib/game.svelte';
   import { questZones } from '../lib/city.svelte';
-  import type { Region } from '../lib/types';
+  import type { Region, Terrain } from '../lib/types';
+  import { cells, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
 
   let { onclose }: { onclose?: () => void } = $props();
 
@@ -69,6 +70,35 @@
     const x0 = (Math.min(...xs) - 1.0) * STEP, y0 = (Math.min(...ys) - 0.55) * STEP;
     return { x0, y0, w: (Math.max(...xs) + 1.0) * STEP - x0, h: (Math.max(...ys) + 0.85) * STEP - y0 };
   });
+  // --- Territories (v0.4.2): each land's area, its border and its terrain ---------------------
+  const territories = $derived.by(() => {
+    if (!game.regions.length) return [];
+    const m = 6;
+    const outline = valleyOutline(box.x0 + m, box.y0 + m, box.x0 + box.w - m, box.y0 + box.h - m, 38);
+    const sites: Pt[] = game.regions.map((r) => [r.x * STEP, r.y * STEP]);
+    const cs = cells(sites, outline);
+    return game.regions.map((r, i) => ({ r, d: wobblyPath(cs[i], 7) }));
+  });
+  const valleyPath = $derived(
+    game.regions.length ? wobblyPath(valleyOutline(box.x0 + 6, box.y0 + 6, box.x0 + box.w - 6, box.y0 + box.h - 6, 38), 7) : '',
+  );
+  const TERRAIN_FILL: Record<Terrain, string> = {
+    meadow: '#27331f', fen: '#1d2f2e', highland: '#2a3021', ash: '#33241f', wither: '#2a2230', mountain: '#2b2927', fog: '#26262b',
+  };
+  const terrainOf = (r: Region): Terrain => r.terrain ?? 'meadow';
+  const TERRAIN_NAME: Record<Terrain, string> = {
+    meadow: 'meadows and hedges', fen: 'reed and black water', highland: 'briar-choked uplands', ash: 'burned steppe',
+    wither: 'dead ground', mountain: 'thorn-sealed mountains', fog: 'fog',
+  };
+  const ownerColor = (r: Region) => r.owner_color ?? '#c9a14a';
+  const ownerLine = (r: Region) =>
+    !r.owner_kind || r.owner_kind === 'none' || !r.owner_name ? 'No known ruler' : r.owner_name;
+  const ownerKind = (r: Region) =>
+    ({ faction: 'Held by a faction', monster: 'Ruled by a boss', guild: 'Held by a guild', hero: 'Held by a hero', none: 'Unclaimed' })[
+      r.owner_kind ?? 'none'
+    ];
+  const ownerBoss = (r: Region) => (r.owner_kind === 'monster' ? game.monsters.find((m) => m.id === r.owner_ref) : undefined);
+
   const edges = $derived(
     game.roads.map((x) => ({ road: x, a: byId[x.a], b: byId[x.b] })).filter((e) => e.a && e.b),
   );
@@ -123,6 +153,40 @@
               <stop offset="100%" stop-color="#c9a14a" stop-opacity="0" />
             </radialGradient>
           </defs>
+          <defs>
+            <pattern id="tv-t-meadow" width="28" height="24" patternUnits="userSpaceOnUse">
+              <path d="M4 15 l2 -6 l2 6 M17 22 l2 -6 l2 6" class="tp" stroke="#8fbf6f" />
+            </pattern>
+            <pattern id="tv-t-fen" width="40" height="20" patternUnits="userSpaceOnUse">
+              <path d="M0 10 q5 -4 10 0 t10 0 t10 0 t10 0 M33 2 v6 M36 1 v7" class="tp" stroke="#6fb3a8" />
+            </pattern>
+            <pattern id="tv-t-highland" width="36" height="30" patternUnits="userSpaceOnUse">
+              <path d="M3 25 l8 -11 l8 11 M23 11 l3 6 l3 -6" class="tp" stroke="#a6bb73" />
+            </pattern>
+            <pattern id="tv-t-ash" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="5" cy="6" r="1.4" fill="#d27a5e" opacity="0.35" />
+              <circle cx="16" cy="17" r="1" fill="#d27a5e" opacity="0.3" />
+              <path d="M15 5 l3 3 M18 5 l-3 3" class="tp" stroke="#b9917f" />
+            </pattern>
+            <pattern id="tv-t-wither" width="44" height="38" patternUnits="userSpaceOnUse">
+              <path d="M2 10 l8 4 l6 -3 l9 6 M31 36 v-11 M31 29 l-4 -4 M31 27 l4 -3" class="tp" stroke="#ad93c7" />
+            </pattern>
+            <pattern id="tv-t-mountain" width="48" height="36" patternUnits="userSpaceOnUse">
+              <path d="M2 32 l12 -19 l6 8 l8 -12 l15 23 M11 17.5 l3 -4.5 l3 4.5" class="tp" stroke="#bdb3a6" />
+            </pattern>
+            <pattern id="tv-t-fog" width="64" height="26" patternUnits="userSpaceOnUse">
+              <path d="M4 8 h22 M32 19 h26" class="tp fogline" stroke="#c4bfd0" />
+            </pattern>
+          </defs>
+          <path d={valleyPath} class="valley" />
+          {#each territories as t (t.r.id)}
+            {@const st = landState(t.r)}
+            <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => (selected = t.r.id)} role="presentation">
+              <path d={t.d} fill={TERRAIN_FILL[terrainOf(t.r)]} />
+              <path d={t.d} fill="url(#tv-t-{terrainOf(t.r)})" />
+              <path d={t.d} class="border" />
+            </g>
+          {/each}
           {#if hereRegion && byId[hereRegion]}
             <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
           {/if}
@@ -159,6 +223,12 @@
               {:else}
                 <circle class="shape" r={R} />
               {/if}
+              {#if r.owner_kind && r.owner_kind !== 'none'}
+                <g class="banner" transform="translate({-R * 0.95} {-R * 0.95})" style="--o:{ownerColor(r)}">
+                  <path d="M-9 -10 h18 v9 q0 8 -9 12 q-9 -4 -9 -12 Z" />
+                  <text dy="0.3em" y="-1">{r.owner_kind === 'monster' ? '☠' : r.owner_kind === 'faction' ? '⚑' : r.owner_kind === 'guild' ? '⚔' : '★'}</text>
+                </g>
+              {/if}
               <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : st === 'locked' ? '🔒' : visited(r) ? '◉' : '?'}</text>
               {#if hasQuest(r) && st !== 'sealed'}<text class="quest" x={R * 0.75} y={-R * 0.7}>📜</text>{/if}
               <text class="name" y={R + 18}>{r.name}</text>
@@ -189,6 +259,20 @@
         <span class="small">{levels(sel)}</span>
       </div>
       <p class="small muted"><em>{sel.description}</em></p>
+      <div class="owner" style="--o:{ownerColor(sel)}">
+        <div class="spread">
+          <span><span class="small muted">{ownerKind(sel)}:</span> <strong class="oname">{ownerLine(sel)}</strong></span>
+          <span class="small muted">{TERRAIN_NAME[terrainOf(sel)]}</span>
+        </div>
+        {#if sel.owner_note}<p class="small muted">{sel.owner_note}</p>{/if}
+        {#if ownerBoss(sel)}
+          {@const b = ownerBoss(sel)!}
+          <p class="small">Their seat: {game.zones.find((z) => z.id === b.zone_id)?.name}, where you can challenge them (boss, lv {b.level}).</p>
+        {/if}
+        {#if sel.open}
+          <p class="small muted">{sel.contestable ? 'This land can be contested.' : 'Guilds will be able to fight for lands in a later update.'}</p>
+        {/if}
+      </div>
       {#if sel.open}
         <p class="small">
           {#if known.length}Places you know: {known.map((z) => z.name).join(', ')}.{:else}You have never been here.{/if}
@@ -215,6 +299,20 @@
   .map-panel { padding: 0.5rem; }
   .scroller { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   svg { display: block; width: 100%; min-width: 480px; max-width: 640px; margin: 0 auto; height: auto; touch-action: manipulation; user-select: none; }
+  .valley { fill: #15120e; stroke: #3a332a; stroke-width: 3; }
+  .land { cursor: pointer; }
+  .land .border { fill: none; stroke: var(--o); stroke-opacity: 0.55; stroke-width: 2; stroke-dasharray: 7 5; stroke-linejoin: round; }
+  .land.sealed > path:first-child { opacity: 0.6; }
+  .land.here .border { stroke-opacity: 0.95; stroke-width: 3; stroke-dasharray: none; }
+  .land.selected .border { stroke: var(--text); stroke-opacity: 0.8; stroke-width: 2.5; }
+  .land.here.selected .border { stroke: var(--o); }
+  :global(.tp) { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.22; }
+  :global(.fogline) { stroke-width: 5; opacity: 0.09; }
+  .banner { pointer-events: none; }
+  .banner path { fill: var(--o); stroke: #17130d; stroke-width: 1.5; }
+  .banner text { text-anchor: middle; font-size: 11px; fill: #17130d; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
+  .owner { border-left: 3px solid var(--o); padding-left: 0.6rem; margin: 0.5rem 0; }
+  .owner .oname { color: var(--o); }
   .road { stroke: var(--line); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 9; }
   .road.mine { stroke: var(--accent); stroke-opacity: 0.6; stroke-dasharray: 10 8; }
   .road.going { stroke-opacity: 1; stroke-width: 5; animation: march 1s linear infinite; }

@@ -177,7 +177,21 @@ export interface Region {
   /** Sealed lands are shown on the map but nobody can go there yet. */
   open: boolean;
   sort: number;
+  /** v0.4.2: background painted inside the land's borders. */
+  terrain?: Terrain;
+  /** v0.4.2: who holds the land. Guilds and heroes can hold lands in a later update. */
+  owner_kind?: 'none' | 'faction' | 'monster' | 'guild' | 'hero';
+  owner_name?: string | null;
+  /** Monster id for a monster ruler (later a guild or character id). */
+  owner_ref?: string | null;
+  owner_note?: string | null;
+  owner_color?: string;
+  owner_since?: string | null;
+  /** True once the land can be fought over. */
+  contestable?: boolean;
 }
+
+export type Terrain = 'meadow' | 'fen' | 'highland' | 'ash' | 'wither' | 'mountain' | 'fog';
 
 export interface RegionRoad {
   a: string;
