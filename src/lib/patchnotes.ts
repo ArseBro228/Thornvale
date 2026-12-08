@@ -10,7 +10,7 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: '0.2.5',
+    version: '0.2.7',
     date: '2026-12-08',
     title: 'Hearthmoor, the Starting City',
     changes: [
@@ -19,6 +19,19 @@ export const PATCH_NOTES: PatchNote[] = [
       'New belt slot for consumables. Bandages are no longer free in every fight: they come from your belt, up to 3 per fight, and every hero gets 20 to start. Buy more, and stronger potions (some restore mana), at the Apothecary.',
       'The Smith repairs gear and upgrades it from +1 to +5. Each level adds 8% to the item\'s base stats.',
       'Auction house from level 5: sell your finds to other players at your own price and buy theirs. 2% listing fee, 5% cut on sale, listings last 48 hours.',
+    ],
+  },
+  {
+    version: '0.2.5',
+    date: '2026-12-08',
+    title: 'Trash to Mythical',
+    changes: [
+      'Seven rarity tiers: Trash, Common, Uncommon, Rare, Epic, and the new Legendary (orange) and Mythical (red).',
+      'Some common and uncommon drops now come out as Trash: 25% weaker, no bonus attributes, made for selling.',
+      "Each rarity tier above an item's usual one adds 10% to its stats. Items you already own that rolled above their usual rarity get this boost too.",
+      'Epic drops turn Legendary 2% of the time, and one in ten of those becomes Mythical. Legendary items get 3 bonus attributes (25% stronger) and Mythical 4 (50% stronger). Both are announced to the whole valley.',
+      'Thornblessed stays a blessing on top of rarity and now also lifts the item one tier.',
+      'Bulk sell has new quick picks: All trash, Trash + common, Up to uncommon.',
     ],
   },
   {
