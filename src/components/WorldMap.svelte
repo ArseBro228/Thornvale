@@ -5,6 +5,8 @@
   import { game, journey } from '../lib/game.svelte';
   import { questZones } from '../lib/city.svelte';
   import type { Region, Terrain } from '../lib/types';
+  import SiegePanel from './SiegePanel.svelte';
+  import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
 
@@ -176,7 +178,16 @@
             </g>
           {/each}
           <!-- Small markers drawn inside lands (settlements, strategic points: a later update). Map pixels = land x,y × STEP. -->
-          <g class="markers"></g>
+          <g class="markers">
+            {#each game.regions.filter((r) => activeSiege(r.id)) as r (r.id)}
+              {@const sg = activeSiege(r.id)!}
+              <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
+                <title>{sg.attacker_name} besieges {r.name}</title>
+                <circle r="11" />
+                <text dy="0.35em">⚔</text>
+              </g>
+            {/each}
+          </g>
           {#if hereRegion && byId[hereRegion]}
             <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
           {/if}
@@ -270,9 +281,10 @@
           <p class="small">Their seat: {game.zones.find((z) => z.id === b.zone_id)?.name}, where you can challenge them (boss, lv {b.level}).</p>
         {/if}
         {#if sel.open}
-          <p class="small muted">{sel.contestable ? 'This land can be contested.' : 'Guilds will be able to fight for lands in a later update.'}</p>
+          {#if !siege.data}<p class="small muted">{sel.contestable ? 'This land can be besieged by guilds.' : 'This land cannot be besieged.'}</p>{/if}
         {/if}
       </div>
+      <SiegePanel land={sel} />
       {#if sel.open}
         <p class="small">
           {#if known.length}Places you know: {known.map((z) => z.name).join(', ')}.{:else}You have never been here.{/if}
@@ -295,6 +307,10 @@
 </div>
 
 <style>
+  .siege-mark circle { fill: #f3e6c4; stroke: var(--a); stroke-width: 2.5; }
+  .siege-mark text { font-size: 13px; text-anchor: middle; fill: #3a2a12; }
+  .siege-mark { animation: siege-pulse 1.6s ease-in-out infinite; }
+  @keyframes siege-pulse { 50% { opacity: 0.55; } }
   @media (max-width: 600px) { .intro { display: none; } }
   .map-panel { padding: 0.5rem; }
   .scroller { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }

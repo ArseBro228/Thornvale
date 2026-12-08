@@ -29,6 +29,8 @@
   import Party from './Party.svelte';
   import City from './City.svelte';
   import WorldMap from './WorldMap.svelte';
+  import SiegePanel from './SiegePanel.svelte';
+  import { activeSiege } from '../lib/siege.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
   function xpTag(monsterLevel: number): string {
@@ -201,6 +203,10 @@
       </span>
       <button class:active={game.mapOpen} onclick={() => (game.mapOpen = !game.mapOpen)}>🗺 {game.mapOpen ? 'Close map' : 'World map'}</button>
     </div>
+  {/if}
+
+  {#if !me.battle && land && !game.mapOpen && activeSiege(land.id)}
+    <SiegePanel {land} compact />
   {/if}
 
   {#if !me.battle && here && game.mapOpen}
