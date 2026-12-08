@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.3.3',
+    date: '2026-12-08',
+    title: 'No ceiling at the forge',
+    changes: [
+      'Smith upgrades have no limit any more: keep upgrading any gear past +5, belts included.',
+      'Each level costs about 1.5 times more than the last, on top of the item\'s rising value. For an item worth 100 gold: 60 for +1, about 2,000 for +5, 40,000 for +10, and millions past +20. Upgrades you already paid for are kept; the next level costs the new price.',
+      'Belts keep growing too: every second upgrade level (+2, +4, +6 and so on) adds one more use per fight, and every level adds 4 to what they carry.',
+      'Guide updated for uncapped upgrades.',
+    ],
+  },
+  {
     version: '0.3.1',
     date: '2026-12-08',
     title: 'Buckle up',

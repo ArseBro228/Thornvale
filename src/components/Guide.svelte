@@ -183,7 +183,7 @@
       <h2>Gear</h2>
       <ul>
         <li>Your slots: <strong>weapon</strong> (attack), <strong>armor</strong> (armor and HP), <strong>trinket</strong> (stats), <strong>backpack</strong> (bag space) and <strong>belt</strong> (consumables).</li>
-        <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at +2 and +4. Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
+        <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at every second level (+2, +4, +6...). Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
         <li>Taking off a belt never throws potions away: if you carry more than your belt holds, you keep them, but you can't buy or earn more of that kind until you are under the limit.</li>
         <li>Rarity goes <span class="trash">trash</span>, <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>, <span class="legendary">legendary</span>, <span class="mythical">mythical</span>.</li>
         <li>Every item has a usual rarity, but each drop rolls its own. About 6% of drops come out one tier higher (+10% to its stats per tier above usual, and it sells for more). A tier higher than epic is much harder: an epic drop turns <span class="legendary">legendary</span> 2% of the time, and one in ten of those becomes <span class="mythical">mythical</span>.</li>
@@ -194,7 +194,7 @@
         <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
         <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
         <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (Hero tab or the Smith in the City) for gold.</li>
-        <li>The Smith in the City <strong>upgrades</strong> gear from +1 to +5 (shown after its name, like "Rusty Sword +2"). Each level adds 8% to the item's base stats, on top of its quality and rarity. Each level costs more than the last.</li>
+        <li>The Smith in the City <strong>upgrades</strong> gear with no upper limit (shown after its name, like "Rusty Sword +2"). Each level adds 8% to the item's base stats, on top of its quality and rarity. Each level costs about 1.5 times more than the last and more again as the item gets better: an item worth 100 gold costs 60 for +1, about 2,000 for +5, 40,000 for +10 and millions past +20.</li>
         <li>Upgrades, rarity and bonus attributes stay with an item when you sell it on the auction house.</li>
       </ul>
     </section>
@@ -205,7 +205,7 @@
         <li>Open the <strong>City</strong> tab any time you are not mid-fight.</li>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics. They sit in your pouch (no bag space). Choose one to put on your <strong>belt</strong>: that is what you use in fights. Your belt item sets how many you can use per fight and how many of each you can carry (see Gear). Every hero starts with 20 Bandages.</li>
-        <li><strong>Smith:</strong> repair gear and upgrade it up to +5.</li>
+        <li><strong>Smith:</strong> repair gear and upgrade it, with no limit but rising prices.</li>
         <li><strong>Auction house</strong> (from level 5): sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings.</li>
       </ul>
     </section>
