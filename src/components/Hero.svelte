@@ -137,14 +137,14 @@
       <div class="res" aria-label="Resistances">
         {#each DMG_TYPES as t (t)}
           {@const v = me.stats.res[t] ?? 0}
-          <div class="r" style="--c:{DMG_INFO[t].color}" title="{DMG_INFO[t].name} resistance">
+          <div class="r" style="--c:{DMG_INFO[t].color}" title={t === 'physical' ? `Physical resistance from ${me.stats.def} armor at level ${c.level}` : `${DMG_INFO[t].name} resistance`}>
             <span class="ic">{DMG_INFO[t].icon}</span>
             <span class="small">{DMG_INFO[t].name}</span>
             <strong>{Math.round(v * 100)}%</strong>
           </div>
         {/each}
       </div>
-      <p class="muted small">Resistances: Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison; armor softens physical blows. Max 75%.</p>
+      <p class="muted small">Resistances: <strong>Physical</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × level), up to 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear can add more, max 75%.</p>
     {/if}
   </div>
 

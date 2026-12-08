@@ -316,7 +316,7 @@
           {#if switching}
             <p class="small bad">
               You are {c.class ? aClass(c.class) : 'classless'}. Switching costs <strong>{town?.class_switch_cost.toLocaleString()} gold</strong>, paid when you hand this in.
-              Your stats go back to the {CLASSES[trainer].name} base (every spent point refunded), your skill tree and path are cleared, and your
+              Your stats go back to the {CLASSES[trainer].name} base (every spent point refunded), your skill tree and specialization are cleared, and your
               {className(c.class)} skills are forgotten (their skill points come back, the gold does not).
             </p>
           {:else}
@@ -355,11 +355,11 @@
         {#if mine}
           <div class="item">
             <div class="grow">
-              <strong>Reset skill tree and path</strong>
-              <div class="small muted">All {town?.tree_spent ?? 0} passive point{town?.tree_spent === 1 ? '' : 's'} back, and you can pick a new path.</div>
+              <strong>Reset skill tree and specialization</strong>
+              <div class="small muted">All {town?.tree_spent ?? 0} passive point{town?.tree_spent === 1 ? '' : 's'} back, and you can pick a new specialization.</div>
             </div>
             <button disabled={game.busy || (!town?.tree_spent && !c.subclass) || gold < (town?.reset_tree_cost ?? 0)}
-              onclick={() => { if (confirm(`Reset your skill tree and path for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
+              onclick={() => { if (confirm(`Reset your skill tree and specialization for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
           </div>
         {/if}
       </div>

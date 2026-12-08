@@ -198,7 +198,7 @@ export async function walkTo(spot: CitySpot) {
   }
 }
 export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
-export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and path reset.');
+export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
 export const acceptQuest = (id: string) => call('accept_quest', { p_id: id }, 'Quest accepted.');
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');

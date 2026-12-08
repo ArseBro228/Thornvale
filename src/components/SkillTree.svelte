@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { chooseSubclass, game, learnPerk } from '../lib/game.svelte';
+  import { game, learnPerk } from '../lib/game.svelte';
+  import SpecChooser from './SpecChooser.svelte';
   import { className, describeEffect, type Perk, type PerkEffect } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -49,7 +50,7 @@
     if (rank(p) >= p.max_rank) return 'Maxed';
     if (c.level < p.req_level) return `Needs level ${p.req_level}`;
     if (p.req_subclass && c.subclass !== p.req_subclass)
-      return `Only the ${game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? ''} path can take this`;
+      return `Needs the ${game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? ''} specialization`;
     if (!connected(p)) return 'Connect it to a node you own first';
     if (points <= 0) return 'No passive points left';
     return null;
@@ -120,7 +121,7 @@
 
   function branchName(p: Perk) {
     if (p.kind === 'root') return `${className(c.class)} root`;
-    if (p.subclass_id) return `${game.subclasses.find((s) => s.id === p.subclass_id)?.name} path`;
+    if (p.subclass_id) return `${game.subclasses.find((s) => s.id === p.subclass_id)?.name} branch`;
     return `${p.branch} branch`;
   }
 </script>
@@ -133,11 +134,11 @@
     </div>
     <p class="small muted">
       You get <strong>1 passive point every level</strong>. Start at the centre and grow outward: you can take any node
-      that touches one you already own, even in another path's branch. Only a path's capstone needs that path and level 20.
+      that touches one you already own, in any branch. Most capstones need level 20 and the matching skill specialization.
     </p>
     {#if mine}
       <div class="spread">
-        <span class="small">Path: <strong>{mine.name}</strong> · {spent} point{spent === 1 ? '' : 's'} spent</span>
+        <span class="small">Specialized in <strong>{mine.name}</strong> skills · {spent} point{spent === 1 ? '' : 's'} spent</span>
         <span class="small muted">Reset at your {className(c.class)} trainer ({c.level * 25}g)</span>
       </div>
     {:else if spent > 0}
@@ -157,24 +158,7 @@
       </p>
     </div>
   {:else if !mine}
-    <div class="panel stack">
-      <h3>{c.level >= 5 ? 'Choose your path' : 'Paths unlock at level 5'}</h3>
-      <p class="small muted">
-        Your path picks which capstone you can take and which path skills you can learn.
-        {c.level >= 5 ? `Changing it later means a reset at your class trainer in the city (${c.level * 25} gold).` : `You are level ${c.level}.`}
-      </p>
-      <div class="paths">
-        {#each paths as s, i (s.id)}
-          <div class="path" style="--c:{PATH_COLORS[i]}">
-            <strong>{s.name}</strong>
-            <p class="small muted">{s.description}</p>
-            {#if c.level >= 5}
-              <button class="primary small" disabled={game.busy} onclick={() => chooseSubclass(s.id)}>Follow {s.name}</button>
-            {/if}
-          </div>
-        {/each}
-      </div>
-    </div>
+    <SpecChooser />
   {/if}
 
   <div class="panel tree-panel">
@@ -259,6 +243,7 @@
       </div>
       <p class="small">{describeEffect(sel.effect, sel.per_rank)}{sel.max_rank > 1 ? ' per rank' : ''}.</p>
       {#if r > 0 && sel.max_rank > 1}<p class="small good">Now: {describeEffect(sel.effect, sel.per_rank * r)}.</p>{/if}
+      {#if sel.rule}<p class="small rule">{sel.rule}</p>{/if}
       {#if sel.flavor}<p class="small muted"><em>{sel.flavor}</em></p>{/if}
       {#if why && why !== 'Maxed'}<p class="small warn">{why}.</p>{/if}
       <button class="primary" disabled={!!why || game.busy} onclick={() => learnPerk(sel.id)}>
@@ -281,10 +266,6 @@
 
 <style>
   .pts { font-weight: 600; }
-  .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.6rem; }
-  .path { border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 10px; padding: 0.6rem; background: var(--panel-2); display: flex; flex-direction: column; gap: 0.3rem; }
-  .path p { margin: 0; }
-  .path button { margin-top: auto; align-self: flex-start; }
 
   .tree-panel { padding: 0.5rem; }
   .scroller { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
@@ -319,6 +300,7 @@
 
   .detail { border-left: 4px solid var(--c); }
   .detail p { margin: 0.35rem 0; }
+  .detail .rule { border-left: 2px solid var(--c); padding-left: 0.5rem; }
   .detail .name { font-size: 1.1rem; color: var(--c); }
   .warn { color: var(--muted); }
   .totals { list-style: none; padding: 0; margin: 0; columns: 2 14rem; }
