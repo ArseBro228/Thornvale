@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.2.4 — A clearer guide (2026-12-08)
+
+- The How to play guide now explains Intellect fully: +2.4 attack per point for Arcanists, and for every class +4 max mana and 1.5% stronger magic skills per point.
+- The guide now explains mana (how much you have and how it recovers) and how skill damage is worked out.
+- The guide's Stats table now lists every effect: Strength adds bag slots, Agility adds double strike chance, and every level adds 1 attack.
+- Fixed the guide saying there are eight places. There are fourteen.
+
 ## v0.2.3 — Fixes (2026-12-08)
 
 - Fixed heroes with very strong gear failing to load with "integer out of range".

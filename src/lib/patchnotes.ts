@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.4',
+    date: '2026-12-08',
+    title: 'A clearer guide',
+    changes: [
+      'The How to play guide now explains Intellect fully: +2.4 attack per point for Arcanists, and for every class +4 max mana and 1.5% stronger magic skills per point.',
+      'The guide now explains mana (how much you have and how it recovers) and how skill damage is worked out.',
+      'The guide\'s Stats table now lists every effect: Strength adds bag slots, Agility adds double strike chance, and every level adds 1 attack.',
+      'Fixed the guide saying there are eight places. There are fourteen.',
+    ],
+  },
+  {
     version: '0.2.3',
     date: '2026-12-08',
     title: 'Fixes',
