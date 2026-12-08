@@ -43,6 +43,8 @@ export interface Stats {
   /** Chance that a basic attack hits twice. */
   double: number;
   gear_lifesteal: number;
+  /** Resistance per damage type as a fraction (0.25 = 25%). Missing before v0.2.5. */
+  res?: Resists;
 }
 
 export interface ItemTemplate {
@@ -154,6 +156,9 @@ export interface Monster {
   kind: 'normal' | 'aggressive' | 'boss';
   heavy_every: number | null;
   flavor: string | null;
+  /** Missing before v0.2.5. */
+  dmg_type?: DmgType;
+  resist?: Resists;
 }
 
 export interface ZonePath {
@@ -166,6 +171,8 @@ export interface BattleLine {
   t: number;
   w: 'hero' | 'monster' | 'pet' | 'info';
   x: string;
+  /** In party fights: the hero (character id) the line is about. */
+  n?: string;
 }
 
 export interface Battle {
@@ -194,9 +201,14 @@ export interface Battle {
   shield?: number;
   dot_dmg?: number;
   dot_turns?: number;
+  dot_type?: DmgType;
+  m_dmg_type?: DmgType;
+  m_res?: Resists;
+  /** Party fight this battle belongs to (v0.2.5). */
+  group_id?: number | null;
   bandages: number;
   stunned: boolean;
-  hero: Record<string, number | string>;
+  hero: Record<string, number | string | Resists | null>;
   log: BattleLine[];
   hits: number;
   crits: number;
@@ -239,6 +251,8 @@ export interface Skill {
   class: ClassId | null;
   subclass: string | null;
   kind: 'physical' | 'magic' | 'support';
+  /** Missing before v0.2.5. */
+  dmg_type?: DmgType;
   name: string;
   description: string;
   min_level: number;
@@ -368,4 +382,100 @@ export function xpGap(heroLevel: number, monsterLevel: number): number {
   if (d > 2) return Math.max(0.1, 1 - 0.15 * (d - 2));
   if (monsterLevel > heroLevel) return Math.min(1.4, 1 + 0.08 * (monsterLevel - heroLevel));
   return 1;
+}
+
+// ---------------------------------------------------------------------------
+// Damage types and resistances (v0.2.5)
+// ---------------------------------------------------------------------------
+
+export type DmgType = 'physical' | 'fire' | 'frost' | 'lightning' | 'poison' | 'shadow' | 'arcane';
+export type Resists = Partial<Record<DmgType, number>>;
+export const DMG_TYPES: DmgType[] = ['physical', 'fire', 'frost', 'lightning', 'poison', 'shadow', 'arcane'];
+export const DMG_INFO: Record<DmgType, { name: string; icon: string; color: string }> = {
+  physical: { name: 'Physical', icon: '⚔', color: '#d8d2c4' },
+  fire: { name: 'Fire', icon: '🔥', color: '#e8814a' },
+  frost: { name: 'Frost', icon: '❄', color: '#8fd0ef' },
+  lightning: { name: 'Lightning', icon: '⚡', color: '#f0d461' },
+  poison: { name: 'Poison', icon: '☣', color: '#8cc06a' },
+  shadow: { name: 'Shadow', icon: '☾', color: '#a88bd6' },
+  arcane: { name: 'Arcane', icon: '✦', color: '#d98ad8' },
+};
+
+/** "+25% fire, -30% frost" style list of a monster's notable resistances. */
+export function resistList(r: Resists | undefined): { type: DmgType; v: number }[] {
+  if (!r) return [];
+  return DMG_TYPES.filter((t) => (r[t] ?? 0) !== 0)
+    .map((t) => ({ type: t, v: r[t] ?? 0 }))
+    .sort((a, b) => a.v - b.v);
+}
+
+// ---------------------------------------------------------------------------
+// Parties (v0.2.5)
+// ---------------------------------------------------------------------------
+
+export const PARTY_MAX = 4;
+export const PARTY_TURN_SECONDS = 45;
+
+export interface PartyMember {
+  id: string;
+  name: string;
+  class: ClassId;
+  subclass: string | null;
+  level: number;
+  hp: number;
+  max_hp: number;
+  location: string;
+  action: Character['action'];
+  auto: boolean;
+}
+
+export interface PartyHero {
+  character_id: string;
+  name: string;
+  class: ClassId;
+  subclass: string | null;
+  level: number;
+  hp: number;
+  max_hp: number;
+  mana: number;
+  max_mana: number;
+  shield: number;
+  status: Battle['status'];
+  guarding: boolean;
+  swings_left: number;
+  swings_total: number;
+  done: boolean;
+}
+
+export interface PartyFight {
+  id: number;
+  monster_id: string;
+  monster_name: string;
+  monster_level: number;
+  kind: Monster['kind'];
+  monster_hp: number;
+  monster_max_hp: number;
+  monster_heavy: number | null;
+  m_dmg_type: DmgType;
+  m_res: Resists;
+  strikes: number;
+  stunned: boolean;
+  m_weak_turns: number;
+  dot_dmg: number;
+  dot_turns: number;
+  dot_type: DmgType;
+  turn: number;
+  status: Battle['status'];
+  turn_ends_at: string;
+  ended_at: string | null;
+  log: BattleLine[];
+  heroes: PartyHero[];
+  mine: Battle | null;
+}
+
+export interface PartyState {
+  party: { id: number; leader_id: string; members: PartyMember[]; invited: string[] } | null;
+  invites: { party_id: number; from: string; size: number; created_at: string }[];
+  fight: PartyFight | null;
+  server_time: string;
 }

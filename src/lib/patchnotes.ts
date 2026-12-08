@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.5',
+    date: '2026-12-08',
+    title: 'Fire, frost and friends',
+    changes: [
+      'Parties: invite up to 3 other heroes from the new Party panel on the Adventure tab. The leader picks a monster with Fight together, and everyone in the party who is there and free joins the fight.',
+      'Party fights: everyone acts each turn, then the monster strikes. It has +75% HP per extra hero, strikes twice a turn against 3 or more, and goes for Wardens and defenders more often. Every hero gets full XP, 75% of the gold and their own loot roll.',
+      'Damage types: every hit is now physical, fire, frost, lightning, poison, shadow or arcane. Spells and poisons carry their element.',
+      'Monsters now deal their own type of damage and have resistances and weak spots, shown under their names (fire creatures fear frost, briars burn, the dead ignore poison, spirits shrug off steel). Hitting a weak spot deals more damage.',
+      'Hero resistances: Intellect now gives resistance to fire, frost, lightning, shadow and arcane, and Vitality gives poison resistance. See them on the Hero tab.',
+      'Intellect is stronger: magic skills now get +2.5% damage per point (was 1.5%), and every other damaging skill gets +0.5% per point.',
+      'New health and mana bars: smoother, easier to read, with a trail that shows how much a hit took, floating numbers, shields shown on the bar, and a warning glow when HP is low.',
+      'Auto-combat and the Skills shortcut now prefer skills that hit a monster\'s weak spot.',
+      'Fixed: in fights you play by hand, mana, shields and lingering damage were not kept between turns (mana was always full).',
+    ],
+  },
+  {
     version: '0.2.4',
     date: '2026-12-08',
     title: 'A clearer guide',

@@ -53,13 +53,15 @@
             <th>Intellect</th>
             <td>
               <strong>Arcanist's main stat:</strong> +2.4 attack per point, the most attack of any stat. For <em>every</em> class:
-              +4 max mana per point, and <strong>magic skills</strong> deal 1.5% more damage per point (100 Intellect = +150%).
+              +4 max mana per point, <strong>magic skills</strong> deal 2.5% more damage per point (100 Intellect = +250%),
+              every other damaging skill deals 0.5% more per point, and Intellect gives <strong>magic resistance</strong>
+              (fire, frost, lightning, shadow and arcane: 30 Intellect = 17%, 75 = 33%, 150 = 50%, max 60% from Intellect).
               Magic skills are the Arcanist's class and path skills, plus the universal skill Doom.
             </td>
           </tr>
           <tr>
             <th>Vitality</th>
-            <td>For every class: +8 max HP and +1 armor for every 2 points. Armor lowers the damage you take.</td>
+            <td>For every class: +8 max HP, +1 armor for every 2 points, and <strong>poison resistance</strong> (same curve as Intellect's magic resistance). Armor lowers the damage you take.</td>
           </tr>
         </tbody>
       </table>
@@ -106,10 +108,33 @@
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
         <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, skills for your path, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
         <li><strong>Mana</strong> pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. It is full at the start of every fight and recovers 5% of the max each turn. Some skills restore mana.</li>
-        <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by your Intellect bonus.</li>
+        <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Bandage</strong> heals 30% HP and ends your turn (2 per fight). <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Thornguards reflect damage from the full blow, before armor softens it.</li>
         <li>On a keyboard: A attack, S skills (then 1-8), D defend, B bandage, W skip.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Damage types and resistances</h2>
+      <ul>
+        <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
+        <li>Each monster deals one type of damage and has its own <strong>resistances</strong> and <strong>weak spots</strong>, listed under its name. Fire creatures fear frost, plants and briars burn, the dead shrug off poison but come apart under arcane light, stone and steel turn blades but conduct lightning, and spirits are hard to hit with steel.</li>
+        <li>A weak spot adds the shown share to your damage (weak 30% = +30%); a resistance takes it away. The log marks hits as <em>weak spot!</em> or <em>resisted</em>. Auto-combat and the Skills shortcut take this into account.</li>
+        <li><strong>Your resistances</strong> are on the Hero tab. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
+        <li><strong>Physical</strong> blows are softened by half your armor. <strong>Elemental</strong> blows are softened by the matching resistance and a quarter of your armor.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Parties</h2>
+      <ul>
+        <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
+        <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
+        <li>Each turn every hero acts with their own attacks, skills and bandages. When everyone is done, the monster strikes. After 45 seconds, anyone who has not acted fights on instinct.</li>
+        <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes. It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
+        <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
+        <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>
       </ul>
     </section>
 

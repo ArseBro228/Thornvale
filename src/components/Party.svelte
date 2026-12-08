@@ -1,0 +1,103 @@
+<script lang="ts">
+  import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
+  import { CLASSES, PARTY_MAX } from '../lib/types';
+  import Meter from './Meter.svelte';
+
+  const me = $derived(game.me!);
+  const st = $derived(game.party);
+  const party = $derived(st?.party ?? null);
+  const leader = $derived(!!party && party.leader_id === me.character.id);
+  const full = $derived(!!party && party.members.length >= PARTY_MAX);
+  const zoneName = (id: string) => game.zones.find((z) => z.id === id)?.name ?? '???';
+  let name = $state('');
+  let open = $state(false);
+
+  async function invite(e: SubmitEvent) {
+    e.preventDefault();
+    const n = name.trim();
+    if (!n) return;
+    if (await partyInvite(n)) name = '';
+  }
+
+  function where(m: { location: string; action: string | null; auto: boolean }): string {
+    if (m.location !== me.character.location) return zoneName(m.location);
+    if (m.action === 'fight') return 'fighting';
+    if (m.action === 'travel') return 'travelling';
+    if (m.auto || m.action === 'hunt') return 'on auto-combat';
+    return 'here';
+  }
+</script>
+
+{#if st}
+  <div class="panel stack party">
+    <div class="spread">
+      <h3>Party{party ? ` (${party.members.length}/${PARTY_MAX})` : ''}</h3>
+      {#if !party}<button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Form a party'}</button>{/if}
+    </div>
+
+    {#each st.invites as inv (inv.party_id)}
+      <div class="invite">
+        <span class="grow"><strong>{inv.from}</strong> invites you to their party ({inv.size}/{PARTY_MAX}).</span>
+        <button class="primary" disabled={game.busy} onclick={() => partyAccept(inv.party_id)}>Join</button>
+        <button disabled={game.busy} onclick={() => partyDecline(inv.party_id)}>No thanks</button>
+      </div>
+    {/each}
+
+    {#if party}
+      <div class="members">
+        {#each party.members as m (m.id)}
+          {@const isMe = m.id === me.character.id}
+          {@const w = where(m)}
+          <div class="member" class:me={isMe}>
+            <div class="spread small">
+              <span class="nm">
+                {#if m.id === party.leader_id}<span class="crown" title="Party leader">♛</span>{/if}
+                <strong>{m.name}</strong>
+                <span class="muted">{CLASSES[m.class]?.name ?? m.class} {m.level}</span>
+                {#if game.online.includes(m.name)}<span class="dot" title="Online"></span>{/if}
+              </span>
+              <span class="where" class:here={w === 'here'}>{w}</span>
+            </div>
+            <Meter value={m.hp} max={m.max_hp} kind={isMe ? 'hp' : 'ally'} size="md" floaters={false} />
+            {#if leader && !isMe}
+              <button class="link small kick" disabled={game.busy} onclick={() => partyKick(m.id)}>remove</button>
+            {/if}
+          </div>
+        {/each}
+      </div>
+      {#if party.invited.length}<p class="muted small">Invited: {party.invited.join(', ')}</p>{/if}
+      <p class="muted small">
+        {#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if}
+        The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold.
+      </p>
+    {/if}
+
+    {#if (party && leader && !full) || (!party && open)}
+      <form class="row" onsubmit={invite}>
+        <input placeholder="Hero name" bind:value={name} maxlength="24" aria-label="Hero name to invite" />
+        <button disabled={game.busy || !name.trim()}>Invite</button>
+      </form>
+      {#if !party}<p class="muted small">Invite up to {PARTY_MAX - 1} other heroes by name to fight monsters together.</p>{/if}
+    {/if}
+
+    {#if party}
+      <div class="row"><button class="small" disabled={game.busy} onclick={partyLeave}>Leave party</button></div>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .invite { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(201, 161, 74, 0.1); border: 1px solid rgba(201, 161, 74, 0.35); }
+  .grow { flex: 1; min-width: 12rem; }
+  .members { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0.5rem; }
+  .member { min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+  .member.me { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .nm { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crown { color: var(--accent); margin-right: 0.15rem; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 0.25rem; vertical-align: middle; }
+  .where { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .where.here { color: var(--good); }
+  .kick { justify-self: end; font-size: 0.75rem; }
+  form input { flex: 1; min-width: 10rem; }
+  button.small { min-height: 32px; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+</style>
