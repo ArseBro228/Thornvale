@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.4.7 — A drop of starwater (2026-12-08)
+
+- Mana potions. Your belt now has two slots: one for medicine (bandages, salves, tonics) and a new one for mana potions. In a fight the new mana potion button drinks one and ends your turn (key M). Each slot gets your belt's uses per fight, so the Worn Belt gives 3 bandages and 3 potions.
+- The Apothecary in Hearthmoor sells six mana potions: Dewdrop Vial (lv 1, 25% mana, 5g), Moonwort Tincture (lv 6, 35%, 16g), Blue Thistle Draught (lv 12, 45%, 42g), Starwater Flask (lv 20, 55%, 85g), Ember of Lore (lv 28, 65%, 160g) and Wellspring Essence (lv 35, 80%, 320g). The first one you buy goes on your mana slot.
+- Every hero gets 10 Dewdrop Vials on the mana slot to start with.
+- Auto-combat drinks a mana potion when skills are on and your mana is under 30%.
+- Guide: belts, the Apothecary and fight controls mention the mana slot.
+
 ## v0.4.6 — Stone and stockade (2026-12-08)
 
 - Settlements and strategic points. A guild that holds a land can now build in it: ⛺ Camps, ⛏ Mines and 🏠 Villages fill a stash with gold over time, and 🏹 Watchtowers and 🏰 Castles are strategic points that make the land's garrison 15% or 35% tougher when it is besieged. Up to 5 buildings per land. Each shows on the World map as a small marker in the guild's colour.

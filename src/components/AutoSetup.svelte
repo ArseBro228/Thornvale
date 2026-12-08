@@ -68,7 +68,7 @@
       Keep going after a defeat (you lose 10% of your gold each time)
     </label>
     <p class="muted small">
-      Order each turn: flee, then use your belt item (as many per fight as your belt allows), then the best ready skill, otherwise attack. Auto-combat keeps running while
+      Order each turn: flee, then use your belt medicine (as many per fight as your belt allows), then a mana potion if skills are on and mana is under 30%, then the best ready skill, otherwise attack. Auto-combat keeps running while
       you are away, for up to {OFFLINE_HOURS} hours, and rare monsters may ambush you on the way.
     </p>
 

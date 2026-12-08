@@ -262,6 +262,8 @@ export interface Battle {
   /** Companions and summons fighting beside this hero (v0.3.4). */
   pets?: Pet[];
   bandages: number;
+  /** Mana potions left on the belt for this fight (v0.4.7). */
+  potions?: number;
   stunned: boolean;
   hero: Record<string, number | string | Resists | null>;
   log: BattleLine[];
@@ -298,7 +300,7 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'skill' | 'guard' | 'skip' | 'bandage' | 'flee' | `skill:${string}`;
+export type FightAction = 'attack' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | `skill:${string}`;
 
 export interface Skill {
   id: string;

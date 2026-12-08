@@ -13,6 +13,8 @@ export interface Consumable {
   price: number;
   min_level: number;
   flavor: string | null;
+  /** Which belt slot it goes on (v0.4.7): medicine or mana. */
+  slot?: 'heal' | 'mana';
 }
 
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board';
@@ -95,6 +97,8 @@ export interface Listing {
 
 export interface CityState {
   belt: string | null;
+  /** Mana potion on the belt's mana slot (v0.4.7). */
+  belt_mana?: string | null;
   belt_per_fight: number;
   /** Name of the belt you wear, or null. */
   belt_item: string | null;
@@ -185,7 +189,7 @@ async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): 
 
 export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
-export const equipBelt = (id: string | null) => call('equip_belt', { p_id: id });
+export const equipBelt = (id: string | null, slot: 'heal' | 'mana' = 'heal') => call('equip_belt', { p_id: id, p_slot: slot });
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
 export async function walkTo(spot: CitySpot) {
   game.busy = true;

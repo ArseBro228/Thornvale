@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.7',
+    date: '2026-12-08',
+    title: 'A drop of starwater',
+    changes: [
+      "Mana potions. Your belt now has two slots: one for medicine (bandages, salves, tonics) and a new one for mana potions. In a fight the new mana potion button drinks one and ends your turn (key M). Each slot gets your belt's uses per fight, so the Worn Belt gives 3 bandages and 3 potions.",
+      "The Apothecary in Hearthmoor sells six mana potions: Dewdrop Vial (lv 1, 25% mana, 5g), Moonwort Tincture (lv 6, 35%, 16g), Blue Thistle Draught (lv 12, 45%, 42g), Starwater Flask (lv 20, 55%, 85g), Ember of Lore (lv 28, 65%, 160g) and Wellspring Essence (lv 35, 80%, 320g). The first one you buy goes on your mana slot.",
+      "Every hero gets 10 Dewdrop Vials on the mana slot to start with.",
+      "Auto-combat drinks a mana potion when skills are on and your mana is under 30%.",
+      "Guide: belts, the Apothecary and fight controls mention the mana slot.",
+    ],
+  },
+  {
     version: '0.4.6',
     date: '2026-12-08',
     title: 'Stone and stockade',
