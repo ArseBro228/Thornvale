@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.2.3',
+    date: '2026-12-08',
+    title: 'Fixes',
+    changes: [
+      'Fixed heroes with very strong gear failing to load with "integer out of range".',
+      'Hero stats are now worked out safely for any gear size, so admin test items can be as strong as needed without breaking a hero.',
+    ],
+  },
+  {
     version: '0.2.2',
     date: '2026-12-07',
     title: 'The road to forty',
