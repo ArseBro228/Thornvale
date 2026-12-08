@@ -11,6 +11,7 @@
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
+  import { tick } from 'svelte';
 
   let { onclose }: { onclose?: () => void } = $props();
 
@@ -178,8 +179,67 @@
     const r = hereRegion ? byId[hereRegion] : null;
     if (!scroller || !r || centred) return;
     centred = true;
-    scroller.scrollLeft = r.x * STEP - box.x0 - scroller.clientWidth / 2;
-    scroller.scrollTop = r.y * STEP - box.y0 - scroller.clientHeight / 2;
+    scroller.scrollLeft = (r.x * STEP - box.x0) * zoom - scroller.clientWidth / 2;
+    scroller.scrollTop = (r.y * STEP - box.y0) * zoom - scroller.clientHeight / 2;
+  });
+
+  // v0.5.0: zoom. Buttons, the mouse wheel, or two fingers on a phone. The point under the cursor
+  // (or between the fingers) stays where it is.
+  const ZMIN = 0.25, ZMAX = 1.8;
+  let zoom = $state(1);
+  async function zoomTo(z: number, cx?: number, cy?: number) {
+    if (!scroller) return;
+    const nz = Math.min(ZMAX, Math.max(ZMIN, z));
+    if (nz === zoom) return;
+    cx ??= scroller.clientWidth / 2;
+    cy ??= scroller.clientHeight / 2;
+    const mx = (scroller.scrollLeft + cx) / zoom, my = (scroller.scrollTop + cy) / zoom;
+    zoom = nz;
+    await tick();
+    scroller.scrollLeft = mx * nz - cx;
+    scroller.scrollTop = my * nz - cy;
+  }
+  /** Zoom out until the whole map fits the box. */
+  function fitAll() {
+    if (!scroller) return;
+    zoomTo(Math.min(scroller.clientWidth / box.w, scroller.clientHeight / box.h));
+  }
+  $effect(() => {
+    const el = scroller;
+    if (!el) return;
+    const at = (x: number, y: number) => {
+      const b = el.getBoundingClientRect();
+      return [x - b.left, y - b.top] as const;
+    };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const [x, y] = at(e.clientX, e.clientY);
+      zoomTo(zoom * Math.exp(-e.deltaY * 0.0015), x, y);
+    };
+    let pinch: { d: number; z: number } | null = null;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const tstart = (e: TouchEvent) => {
+      if (e.touches.length === 2) pinch = { d: dist(e.touches), z: zoom };
+    };
+    const tmove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const [x, y] = at((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+      zoomTo(pinch.z * (dist(e.touches) / pinch.d), x, y);
+    };
+    const tend = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null;
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('touchstart', tstart, { passive: true });
+    el.addEventListener('touchmove', tmove, { passive: false });
+    el.addEventListener('touchend', tend);
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      el.removeEventListener('touchstart', tstart);
+      el.removeEventListener('touchmove', tmove);
+      el.removeEventListener('touchend', tend);
+    };
   });
   let drag: { x: number; y: number; l: number; t: number; moved: boolean } | null = null;
   let dragging = $state(false);
@@ -210,7 +270,11 @@
   function centreOn(id: string | null) {
     const r = id ? byId[id] : null;
     if (!scroller || !r) return;
-    scroller.scrollTo({ left: r.x * STEP - box.x0 - scroller.clientWidth / 2, top: r.y * STEP - box.y0 - scroller.clientHeight / 2, behavior: 'smooth' });
+    scroller.scrollTo({
+      left: (r.x * STEP - box.x0) * zoom - scroller.clientWidth / 2,
+      top: (r.y * STEP - box.y0) * zoom - scroller.clientHeight / 2,
+      behavior: 'smooth',
+    });
   }
 
   let selected = $state<string | null>(null);
@@ -248,12 +312,18 @@
       <p class="muted">The cartographers are still drawing. (The server has not been updated for this version yet.)</p>
     {:else}
       <div class="map-tools small">
+        <span class="zoom">
+          <button class="small" onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in">＋</button>
+          <button class="small" onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out">－</button>
+          <button class="small" onclick={fitAll} title="Show the whole map">Whole map</button>
+          <span class="muted">{Math.round(zoom * 100)}%</span>
+        </span>
         <button class="link small" onclick={() => centreOn(hereRegion)}>⌂ Where am I</button>
-        <span class="muted">Drag or scroll to explore · {game.regions.filter((r) => r.open).length} lands · {realms.length} realms</span>
+        <span class="muted">Drag to explore, wheel or pinch to zoom · {game.regions.filter((r) => r.open).length} lands · {realms.length} realms</span>
       </div>
       <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
         onpointerleave={up} onclickcapture={swallow} role="presentation">
-        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} role="group" aria-label="World map">
+        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map">
           <defs>
             <radialGradient id="tv-map-glow">
               <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
@@ -446,6 +516,8 @@
   .scroller { overflow: auto; max-height: 72vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; border-radius: 8px; background: #15120e; }
   .scroller.dragging { cursor: grabbing; }
   svg { display: block; max-width: none; user-select: none; }
+  .zoom { display: inline-flex; gap: 0.3rem; align-items: center; }
+  .zoom button { min-width: 2rem; padding: 0.15rem 0.5rem; }
   .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0 0.3rem 0.4rem; flex-wrap: wrap; }
   @media (max-width: 600px) { .scroller { max-height: 62vh; } }
   .land { cursor: pointer; }
