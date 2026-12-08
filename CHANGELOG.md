@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.5.4 — Saddle up (2026-12-08)
+
+- Horses are gear now. There is a new Mount slot on the Hero tab, next to the belt. Equip a horse there and only that horse counts: faster travel and its saddlebag slots.
+- A horse from the Stables is saddled straight away if your Mount slot is empty. Otherwise it goes into your bag (you need a free slot), and you can swap horses on the Hero tab whenever you are not busy.
+- No more trade-in at the Stables: sell a spare horse for half its price like any item, or trade it with other players at the auction house.
+- Anyone who bought a horse in v0.5.3 finds it already equipped in their Mount slot.
+
 ## v0.5.3 — Horses (2026-12-08)
 
 - Hearthmoor has Stables, just inside the gate. Hobb Tanner sells four horses, and they are very expensive: the Hill Pony (level 5, 6,000 gold), the Vale Cob (level 12, 30,000), the Fen Courser (level 20, 120,000) and the Thornbred Charger (level 30, 500,000).

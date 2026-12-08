@@ -80,7 +80,7 @@
   let bonus = $state<Partial<Record<BonusKey, number>>>({});
 
   const itemsBySlot = $derived(
-    (['weapon', 'armor', 'trinket', 'backpack', 'belt', 'tome'] as const).map((slot) => ({
+    (['weapon', 'armor', 'trinket', 'backpack', 'belt', 'mount', 'tome'] as const).map((slot) => ({
       slot,
       list: items.filter((i) => i.slot === slot),
     })),

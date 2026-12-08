@@ -96,6 +96,7 @@
     for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
     if (t.speed) parts.push(`+${t.speed} attack speed`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
+    if (t.mount_speed) parts.push(`travel ${Math.round(Number(t.mount_speed) * 100)}% faster`);
     if (t.slot === 'belt') {
       const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
       const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
@@ -213,7 +214,7 @@
     </div>
     {#if bagInfo.capacity}
       <p class="muted small">
-        {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ''}. Equipped gear does not count.
+        {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.
       </p>
     {/if}
     {#if selecting}

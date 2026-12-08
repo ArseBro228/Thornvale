@@ -703,9 +703,10 @@ export const TOWNSFOLK: Townsperson[] = [
       {
         id: 'trade',
         after: 'price',
-        ask: 'Will you take my old horse back?',
+        ask: 'What do I do with my old horse?',
         say: [
-          'For half. Not a copper more, and only if you are buying something better from me. A horse that has been down the long roads is worth less than it was, and so is anyone who rode it.',
+          'Sell it, or keep it in your bag for a rainy day. Any trader in town pays half what it cost. The market hall might do better, if somebody up the ladder wants one.',
+          'Only the horse you have under you does you any good, mind. A horse in a bag carries nothing and goes nowhere.',
         ],
       },
       {

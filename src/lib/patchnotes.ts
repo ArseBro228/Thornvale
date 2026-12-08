@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.5.4',
+    date: '2026-12-08',
+    title: 'Saddle up',
+    changes: [
+      "Horses are gear now. There is a new Mount slot on the Hero tab, next to the belt. Equip a horse there and only that horse counts: faster travel and its saddlebag slots.",
+      "A horse from the Stables is saddled straight away if your Mount slot is empty. Otherwise it goes into your bag (you need a free slot), and you can swap horses on the Hero tab whenever you are not busy.",
+      "No more trade-in at the Stables: sell a spare horse for half its price like any item, or trade it with other players at the auction house.",
+      "Anyone who bought a horse in v0.5.3 finds it already equipped in their Mount slot.",
+    ],
+  },
+  {
     version: '0.5.3',
     date: '2026-12-08',
     title: 'Horses',

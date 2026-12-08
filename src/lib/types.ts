@@ -1,6 +1,6 @@
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
-export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack' | 'belt' | 'tome';
-export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack', 'belt'];
+export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack' | 'belt' | 'mount' | 'tome';
+export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack', 'belt', 'mount'];
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 
@@ -31,8 +31,6 @@ export interface Character {
   city_spot?: string | null;
   /** Where the hero is walking to inside the city. */
   walk_to?: string | null;
-  /** mounts.id of the horse the hero rides (v0.5.3+). */
-  mount?: string | null;
 }
 
 export interface Stats {
@@ -68,8 +66,10 @@ export interface ItemTemplate {
   vit: number;
   value: number;
   speed: number;
-  /** Extra bag slots (backpacks only). */
+  /** Extra bag slots (backpacks and horses). */
   capacity?: number;
+  /** Horses only (v0.5.4): share of travel time saved. */
+  mount_speed?: number;
   /** Belts only: consumables usable per fight, and how many of each the pouch holds. */
   belt_uses?: number;
   belt_carry?: number;
@@ -140,8 +140,8 @@ export interface MyState {
   inventory: InventoryEntry[];
   /** Bag space; missing on databases older than v0.2.0. */
   bag?: { used: number; capacity: number; from_str: number };
-  /** The horse the hero rides (v0.5.3+), or null on foot. */
-  mount?: Mount | null;
+  /** The horse in the Mount slot (v0.5.4+), or null on foot. */
+  mount?: { id: string; name: string; speed: number; bag: number; inventory_id: number } | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
   /** Current mana with out-of-fight regen (v0.4.0+; older databases: missing = full). */
@@ -596,4 +596,4 @@ export interface Mount {
 }
 
 /** Multiplier on travel times from the hero's horse (1 on foot). */
-export const mountMul = (m: Mount | null | undefined) => 1 - Number(m?.speed ?? 0);
+export const mountMul = (m: { speed: number } | null | undefined) => 1 - Number(m?.speed ?? 0);

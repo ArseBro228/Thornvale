@@ -9,35 +9,31 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const gold = $derived(c.gold);
-  const riding = $derived<Mount | null>(me.mount ?? city.mounts.find((m) => m.id === c.mount) ?? null);
+  const riding = $derived(me.mount ?? null);
   const inFight = $derived(Boolean(me.battle));
-
-  /** Mirrors mount_cost() on the server: price minus half of what your horse cost. */
-  const tradeIn = $derived(riding ? Math.floor(riding.price / 2) : 0);
-  const cost = (m: Mount) => Math.max(0, m.price - tradeIn);
+  const bagFull = $derived(!!me.bag && me.bag.capacity > 0 && me.bag.used >= me.bag.capacity);
+  const owned = (m: Mount) => me.inventory.filter((e) => e.item.id === m.id).length;
   const pct = (v: number) => `${Math.round(Number(v) * 100)}%`;
 
   function buy(m: Mount) {
-    const price = cost(m);
-    const msg = riding
-      ? `Trade your ${riding.name} for the ${m.name} and pay ${price.toLocaleString()} gold?`
-      : `Buy the ${m.name} for ${price.toLocaleString()} gold?`;
-    if (confirm(msg)) void buyMount(m.id, m.name);
+    const where = riding ? 'It goes into your bag; equip it in your Mount slot on the Hero tab.' : 'You saddle it straight away.';
+    if (confirm(`Buy the ${m.name} for ${m.price.toLocaleString()} gold? ${where}`)) void buyMount(m.id, m.name);
   }
 </script>
 
 <div class="panel stack">
   <h3>Stables</h3>
   <p class="muted small">
-    Hobb Tanner sells horses, and he does not haggle. A horse makes every journey shorter: walks in the city, paths between places and the
-    long roads between lands. Its saddlebags carry loot too, so you get more bag slots. You ride one horse at a time. Buy a better one and Hobb
-    takes your old horse back for half of what it cost.
+    Hobb Tanner sells horses, and he does not haggle. A horse is gear: it goes in your <strong>Mount</strong> slot on the Hero tab, and only
+    the horse you have equipped counts. It makes every journey shorter (walks in the city, paths between places and the long roads between
+    lands), and its saddlebags give you more bag slots. Spare horses wait in your bag. Sell one for half its price, or trade it at the auction
+    house.
   </p>
   <p class="small">
     {#if riding}
       You ride a <strong>{riding.name}</strong>: travel {pct(riding.speed)} faster, +{riding.bag} bag slots.
     {:else}
-      You go <strong>on foot</strong>.
+      Your Mount slot is empty: you go <strong>on foot</strong>.
     {/if}
     You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
   </p>
@@ -45,31 +41,26 @@
     <p class="muted small">The stalls are still empty. (The server has not been updated for this version yet.)</p>
   {/if}
   {#each city.mounts as m (m.id)}
-    {@const mine = riding?.id === m.id}
-    {@const worse = !!riding && riding.tier > m.tier}
     {@const locked = m.min_level > c.level}
-    {@const price = cost(m)}
-    <div class="item" class:mine>
+    {@const have = owned(m)}
+    {@const noRoom = !!riding && bagFull}
+    <div class="item" class:mine={riding?.id === m.id}>
       <span class="icon" aria-hidden="true">🐎</span>
       <div class="grow">
         <strong>{m.name}</strong>
-        <span class="muted small">{m.price.toLocaleString()}g{locked ? ` · needs lv ${m.min_level}` : ` · lv ${m.min_level}+`}</span>
+        <span class="muted small">{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>
         <div class="small">Travel {pct(m.speed)} faster · +{m.bag} bag slots</div>
         {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
+        {#if riding?.id === m.id}<div class="good small">You ride this one.</div>
+        {:else if have}<div class="muted small">You have {have === 1 ? 'one' : have} in your bag.</div>{/if}
       </div>
-      {#if mine}
-        <span class="good small">your horse</span>
-      {:else if worse}
-        <span class="muted small">yours is better</span>
-      {:else}
-        <div class="stack-r">
-          <button disabled={game.busy || inFight || locked || gold < price} onclick={() => buy(m)}>
-            {riding ? 'Trade up' : 'Buy'} {price.toLocaleString()}g
-          </button>
-          {#if riding}<span class="muted small">after {tradeIn.toLocaleString()}g for your {riding.name}</span>{/if}
-          {#if !locked && gold < price}<span class="muted small">{(price - gold).toLocaleString()}g short</span>{/if}
-        </div>
-      {/if}
+      <div class="stack-r">
+        <button disabled={game.busy || inFight || locked || noRoom || gold < m.price} onclick={() => buy(m)}>
+          Buy {m.price.toLocaleString()}g
+        </button>
+        {#if noRoom}<span class="muted small">bag full</span>
+        {:else if !locked && gold < m.price}<span class="muted small">{(m.price - gold).toLocaleString()}g short</span>{/if}
+      </div>
     </div>
   {/each}
   <p class="muted small">Speed stacks with travel perks from the skill tree. Long roads still take at least a minute, paths at least 10 seconds.</p>
