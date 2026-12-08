@@ -92,6 +92,12 @@
     for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
     if (t.speed) parts.push(`+${t.speed} attack speed`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
+    if (t.slot === 'belt') {
+      const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
+      const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
+      parts.push(`${(t.belt_uses ?? 0) + Math.floor(up / 2) + legend} uses per fight`);
+      parts.push(`carries ${Math.round((t.belt_carry ?? 0) * q) + 4 * up} of each consumable`);
+    }
     return parts.join(', ');
   }
   const bonusList = (e: InventoryEntry) =>
