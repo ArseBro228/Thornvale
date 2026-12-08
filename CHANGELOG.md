@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.3.3 — No ceiling at the forge (2026-12-08)
+
+- Smith upgrades have no limit any more: keep upgrading any gear past +5, belts included.
+- Each level costs about 1.5 times more than the last, on top of the item's rising value. For an item worth 100 gold: 60 for +1, about 2,000 for +5, 40,000 for +10, and millions past +20. Upgrades you already paid for are kept; the next level costs the new price.
+- Belts keep growing too: every second upgrade level (+2, +4, +6 and so on) adds one more use per fight, and every level adds 4 to what they carry.
+- Guide updated for uncapped upgrades.
+
 ## v0.3.1 — Buckle up (2026-12-08)
 
 - The belt is now real gear: a new belt slot on the Hero tab. Belts drop as loot with their own quality, rarity and bonus attributes, can be sold or put on the auction house, and the Smith upgrades them +1 to +5.
