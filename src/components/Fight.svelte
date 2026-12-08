@@ -2,6 +2,7 @@
   import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
   import { CLASSES, DMG_INFO, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
   import BattleLog from './BattleLog.svelte';
+  import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
 
   let { battle }: { battle: Battle } = $props();
@@ -110,15 +111,13 @@
               {h.status === 'lost' ? 'fallen' : h.status === 'fled' ? 'left' : h.guarding ? 'defending' : h.done ? 'ready ✓' : mine ? 'your move' : 'choosing…'}
             </span>
           </div>
-          <Meter value={h.hp} max={h.max_hp} kind={mine ? 'hp' : 'ally'} shield={h.shield} />
-          {#if h.max_mana > 0}<Meter value={h.mana} max={h.max_mana} kind="mana" size="sm" />{/if}
+          <DualMeter hp={h.hp} maxHp={h.max_hp} mana={h.mana} maxMana={h.max_mana} shield={h.shield} ally={!mine} labels={false} />
         </div>
       {/each}
     </div>
   {:else}
     <div class="you">
-      <Meter value={battle.hero_hp} max={battle.hero_max_hp} kind="hp" size="lg" label={me.character.name} shield={battle.shield ?? 0} />
-      {#if hasMana}<Meter value={mana} max={battle.max_mana ?? 0} kind="mana" label="Mana" />{/if}
+      <DualMeter hp={battle.hero_hp} maxHp={battle.hero_max_hp} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />
     </div>
   {/if}
 
