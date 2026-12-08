@@ -1,7 +1,12 @@
 <script lang="ts">
   import type { BattleLine } from '../lib/types';
 
-  let { lines, live = false }: { lines: BattleLine[]; live?: boolean } = $props();
+  let {
+    lines,
+    live = false,
+    names = {},
+    me = '',
+  }: { lines: BattleLine[]; live?: boolean; names?: Record<string, string>; me?: string } = $props();
   let box: HTMLOListElement | undefined = $state();
 
   // Keep the newest line in view while fighting.
@@ -9,12 +14,20 @@
     void lines.length;
     if (live && box) box.scrollTop = box.scrollHeight;
   });
+
+  /** In party fights, lines like "Firebolt hits for 40" get a tag saying whose it was. */
+  function tag(l: BattleLine): string {
+    if (!l.n || l.w === 'monster') return '';
+    const n = names[l.n];
+    return n && !l.x.includes(n) ? n : '';
+  }
 </script>
 
 <ol class="blog" bind:this={box}>
   {#each lines as l, i (i)}
     {#if i === 0 || lines[i - 1].t !== l.t}<li class="turn">{l.t === 0 ? 'Ambush' : `Turn ${l.t}`}</li>{/if}
-    <li class={l.w}>{l.x}</li>
+    {@const who = tag(l)}
+    <li class={l.w} class:ally={!!l.n && l.n !== me && l.w === 'hero'}>{#if who}<span class="who">{who}</span>{/if}{l.x}</li>
   {/each}
 </ol>
 
@@ -23,7 +36,9 @@
   .blog li { padding: 0.12rem 0; }
   .turn { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
   .hero { color: var(--text); }
+  .hero.ally { color: #c9d6e8; }
   .monster { color: #e0a090; }
   .pet { color: var(--good); }
   .info { color: var(--accent); }
+  .who { display: inline-block; font-size: 0.72rem; padding: 0 0.4em; margin-right: 0.4em; border-radius: 4px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); }
 </style>

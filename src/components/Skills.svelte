@@ -1,6 +1,6 @@
 <script lang="ts">
   import { equipSkill, game, learnSkill, skillOpen } from '../lib/game.svelte';
-  import { CLASSES, type Skill } from '../lib/types';
+  import { CLASSES, DMG_INFO, type Skill } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -48,7 +48,9 @@
         Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
         You get 2 slots, plus 1 every 5 levels (up to 8){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
         Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: it is full when a fight starts and recovers 5% each turn.
-        Magic skills deal <strong>{Math.round(((me.magic_power ?? 1) - 1) * 100)}%</strong> more damage from your Intellect.
+        Magic skills deal <strong>{Math.round(((me.magic_power ?? 1) - 1) * 100)}%</strong> more damage from your Intellect,
+        other damaging skills <strong>{Math.round(me.stats.intellect * 0.5)}%</strong> more. Each skill has a damage type
+        (⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow, ✦ arcane): aim for a monster's weak spot.
         {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}
       </p>
     </div>
@@ -64,7 +66,7 @@
               <div>
                 <strong>{s.name}</strong>
                 <span class="muted small">
-                  {kindLabel[s.kind]} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}
+                  {kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support'}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}
                 </span>
               </div>
               <div class="small">{s.description}</div>

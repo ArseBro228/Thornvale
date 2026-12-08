@@ -1,6 +1,6 @@
 <script lang="ts">
   import { allocate, equip, game, linkEmail, lockItem, repair, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
-  import { CLASSES, SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, DMG_TYPES, SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -122,8 +122,21 @@
     {/if}
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
-      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Kills {c.kills}
+      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Other skills +{Math.round(me.stats.intellect * 0.5)}% · Kills {c.kills}
     </p>
+    {#if me.stats.res}
+      <div class="res" aria-label="Resistances">
+        {#each DMG_TYPES as t (t)}
+          {@const v = me.stats.res[t] ?? 0}
+          <div class="r" style="--c:{DMG_INFO[t].color}" title="{DMG_INFO[t].name} resistance">
+            <span class="ic">{DMG_INFO[t].icon}</span>
+            <span class="small">{DMG_INFO[t].name}</span>
+            <strong>{Math.round(v * 100)}%</strong>
+          </div>
+        {/each}
+      </div>
+      <p class="muted small">Resistances: Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison; armor softens physical blows. Max 75%.</p>
+    {/if}
   </div>
 
   <div class="panel">
@@ -265,4 +278,8 @@
   .icon { min-width: 40px; padding: 0.3rem; }
   .bad { color: var(--bad); }
   .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
+  .res { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.35rem; margin-top: 0.5rem; }
+  .res .r { display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--panel-2); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); }
+  .res .ic { color: var(--c); }
+  .res strong { margin-left: auto; font-variant-numeric: tabular-nums; }
 </style>

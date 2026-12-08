@@ -5,6 +5,7 @@
     game,
     liveHp,
     loadBattles,
+    partyFight,
     serverNow,
     startFight,
     stopAuto,
@@ -14,7 +15,9 @@
     AUTO_COMBAT_KILLS,
     BOSS_COOLDOWN_MIN,
     DEFAULT_AUTO_STYLE,
+    DMG_INFO,
     OFFLINE_HOURS,
+    resistList,
     xpGap,
     type Battle,
     type Monster,
@@ -22,6 +25,7 @@
   import Fight from './Fight.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
+  import Party from './Party.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
   function xpTag(monsterLevel: number): string {
@@ -79,6 +83,13 @@
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   let setup = $state<Monster | null>(null);
 
+  // --- Party ----------------------------------------------------------------
+  const pty = $derived(game.party?.party ?? null);
+  const leadsParty = $derived(!!pty && pty.leader_id === c.id);
+  const alliesHere = $derived(
+    (pty?.members ?? []).filter((m) => m.id !== c.id && m.location === c.location && !m.action && !m.auto && m.hp > 0).length,
+  );
+
   function bossWait(m: Monster): number {
     const last = me.records[m.id]?.last_win_at;
     if (!last) return 0;
@@ -116,6 +127,8 @@
   {:else if game.lastBattle && game.lastBattle.mode === 'manual'}
     <Fight battle={game.lastBattle} />
   {/if}
+
+  {#if !me.battle}<Party />{/if}
 
   {#if c.action === 'travel'}
     <div class="panel stack">
@@ -172,12 +185,17 @@
         <div class="monster">
           <div class="grow">
             <strong>{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
+            {@render dmgLine(m)}
             <div class="muted small">
               {#if r && r.fights}Won {r.kills} · Lost {r.deaths}{r.fled ? ` · Fled ${r.fled}` : ''} · Best hit {r.best_hit}{:else}Never fought{/if}
             </div>
           </div>
           <div class="row">
             <button class="primary" disabled={tooLow || busy || liveHp() < 1} onclick={() => startFight(m.id)}>Fight</button>
+            {#if leadsParty}
+              <button class="together" disabled={tooLow || busy || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)}
+                title={alliesHere === 0 ? 'Nobody in your party is here and free' : `You and ${alliesHere} more`}>Fight together</button>
+            {/if}
             <button disabled={tooLow || busy} onclick={() => (setup = m)} title="Auto-combat settings for this monster">
               {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `Auto ${kills}/${AUTO_COMBAT_KILLS}`}
             </button>
@@ -192,14 +210,21 @@
           <div class="grow">
             <strong class="epic">☠ {m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
             {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
+            {@render dmgLine(m)}
             <div class="muted small">
               Every {m.heavy_every}rd turn a crushing blow (Guard!). Always drops an item. Manual only.
               {#if r?.kills}Defeated {r.kills}×.{/if}
             </div>
           </div>
-          <button class="primary" disabled={tooLow || busy || wait > 0 || liveHp() < 1} onclick={() => startFight(m.id)}>
-            {wait > 0 ? `Back in ${wait} min` : 'Challenge'}
-          </button>
+          <div class="row">
+            <button class="primary" disabled={tooLow || busy || wait > 0 || liveHp() < 1} onclick={() => startFight(m.id)}>
+              {wait > 0 ? `Back in ${wait} min` : 'Challenge'}
+            </button>
+            {#if leadsParty}
+              <button class="together" disabled={tooLow || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)}
+                title={alliesHere === 0 ? 'Nobody in your party is here and free' : `You and ${alliesHere} more`}>Challenge together</button>
+            {/if}
+          </div>
         </div>
       {/each}
 
@@ -208,6 +233,7 @@
           <div class="grow">
             <strong class="bad">⚠ {m.name}</strong> <span class="muted small">rare · lv {m.level} · {m.hp} HP · {m.atk} attack</span>
             {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
+            {@render dmgLine(m)}
             <div class="muted small">You can't hunt it. It ambushes heroes, most often the weak and the wounded.</div>
           </div>
         </div>
@@ -276,6 +302,20 @@
   </div>
 </div>
 
+{#snippet dmgLine(m: Monster)}
+  {#if m.dmg_type}
+    {@const t = DMG_INFO[m.dmg_type]}
+    <div class="dmg small">
+      <span style="color:{t.color}">{t.icon} {t.name}</span>
+      {#each resistList(m.resist) as r (r.type)}
+        <span class={r.v < 0 ? 'wk' : 'rs'} title={r.v < 0 ? 'Weak to' : 'Resists'}>
+          {r.v < 0 ? 'weak' : 'resists'} {DMG_INFO[r.type].icon}{Math.round(Math.abs(r.v) * 100)}%
+        </span>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
 {#if setup}
   <AutoSetup monster={setup} onclose={() => (setup = null)} />
 {/if}
@@ -285,6 +325,10 @@
   .monster.boss { background: rgba(176, 124, 216, 0.06); }
   .monster.lurker { background: rgba(208, 100, 79, 0.06); }
   .grow { flex: 1; min-width: 12rem; }
+  .together { border-color: rgba(91, 155, 213, 0.6); color: #a9cdf0; }
+  .dmg { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; color: var(--muted); }
+  .dmg .wk { color: var(--good); }
+  .dmg .rs { color: var(--muted); }
   .hist { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
   .hist .link { color: var(--text); text-align: left; }
   .log { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }

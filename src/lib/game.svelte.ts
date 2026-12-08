@@ -11,6 +11,7 @@ import type {
   MyState,
   Skill,
   ZonePath,
+  PartyState,
   Perk,
   SkillPoints,
   Subclass,
@@ -46,6 +47,8 @@ export const game = $state({
   lastBattle: null as Battle | null,
   lootNames: {} as Record<string, string>,
   isAdmin: false,
+  /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
+  party: null as PartyState | null,
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -92,12 +95,15 @@ async function afterLogin() {
   if (!game.session) {
     game.me = null;
     game.isAdmin = false;
+    game.party = null;
     stopRealtime();
+    stopPartyPoll();
     return;
   }
   await Promise.all([loadContent(), refresh(), checkAdmin()]);
   await Promise.all([loadChat(), loadBoss()]);
   startRealtime();
+  startPartyPoll();
 }
 
 export async function playAsGuest() {
@@ -132,7 +138,7 @@ export async function signOut() {
 async function loadContent() {
   const [z, m, s, p, items, paths, sk] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
-    supabase.from('monsters').select('id, zone_id, name, level, hp, atk, kind, heavy_every, flavor').order('level'),
+    supabase.from('monsters').select('*').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('sort'),
     supabase.from('item_templates').select('id, name'),
@@ -300,6 +306,7 @@ export async function fightAction(action: FightAction) {
       return;
     }
     const b = data as Battle;
+    if (b.group_id) void refreshParty();
     if (b.status === 'active') {
       game.me.battle = b;
     } else {
@@ -405,6 +412,87 @@ export async function sendChat(body: string) {
     return false;
   }
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// Parties. The server owns everything; the client polls party_state (faster during a party fight).
+// ---------------------------------------------------------------------------
+
+let partyTimer: ReturnType<typeof setTimeout> | undefined;
+let partyMissing = false;
+
+/** Fetches party, invites and the party fight, and keeps `me.battle` in step with it. */
+export async function refreshParty() {
+  if (partyMissing || !game.me) return;
+  const { data, error } = await supabase.rpc('party_state');
+  if (error) {
+    // Databases older than v0.2.5 have no parties.
+    if (/party_state|function/i.test(error.message)) partyMissing = true;
+    return;
+  }
+  const p = data as PartyState | null;
+  game.party = p;
+  const f = p?.fight;
+  const mine = game.me?.battle;
+  if (!f || !game.me) return;
+  if (f.status === 'active') {
+    if (!mine || mine.id !== f.mine?.id) {
+      // The leader just pulled us into a fight.
+      game.lastBattle = null;
+      if (!game.busy) await refresh();
+    } else if (f.mine && !game.busy) {
+      game.me.battle = f.mine;
+    }
+  } else if (mine && mine.group_id === f.id) {
+    // The fight ended on someone else's action.
+    game.lastBattle = f.mine;
+    await refresh();
+    const loot = f.mine ? lootName(f.mine) : null;
+    if (loot) toast(`Loot: ${loot}`);
+  }
+}
+
+function startPartyPoll() {
+  stopPartyPoll();
+  const tick = async () => {
+    await refreshParty();
+    const fighting = game.party?.fight?.status === 'active' || !!game.me?.battle?.group_id;
+    const grouped = !!game.party?.party || (game.party?.invites.length ?? 0) > 0;
+    partyTimer = setTimeout(tick, fighting ? 2000 : grouped ? 3000 : 15000);
+  };
+  partyTimer = setTimeout(tick, 500);
+}
+
+function stopPartyPoll() {
+  clearTimeout(partyTimer);
+  partyTimer = undefined;
+}
+
+async function partyAct(fn: string, args?: Record<string, unknown>, okText?: string): Promise<boolean> {
+  game.busy = true;
+  try {
+    const { error } = await supabase.rpc(fn, args);
+    if (error) {
+      toast(errText(error), 'error');
+      return false;
+    }
+    await refresh();
+    if (okText) toast(okText);
+    return true;
+  } finally {
+    game.busy = false;
+    await refreshParty();
+  }
+}
+
+export const partyInvite = (name: string) => partyAct('party_invite', { p_name: name }, `Invite sent to ${name}.`);
+export const partyAccept = (id: number) => partyAct('party_accept', { p_party: id }, 'You joined the party.');
+export const partyDecline = (id: number) => partyAct('party_decline', { p_party: id });
+export const partyLeave = () => partyAct('party_leave', {}, 'You left the party.');
+export const partyKick = (id: string) => partyAct('party_kick', { p_char: id });
+export async function partyFight(monster: string) {
+  game.lastBattle = null;
+  await partyAct('party_start_fight', { p_monster: monster });
 }
 
 export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclass: id });

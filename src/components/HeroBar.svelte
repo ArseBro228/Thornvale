@@ -1,6 +1,7 @@
 <script lang="ts">
   import { game, liveHp } from '../lib/game.svelte';
   import { CLASSES } from '../lib/types';
+  import Meter from './Meter.svelte';
 
   let now = $state(Date.now());
   $effect(() => {
@@ -21,21 +22,14 @@
     </span>
   </div>
   <div class="meters">
-    <div class="meter">
-      <span class="small">HP {hp}/{me.stats.max_hp}</span>
-      <div class="bar"><div style="width:{(hp / me.stats.max_hp) * 100}%; background: var(--bad)"></div></div>
-    </div>
-    <div class="meter">
-      <span class="small">XP {me.character.xp}/{me.xp_to_next}</span>
-      <div class="bar"><div style="width:{(me.character.xp / me.xp_to_next) * 100}%; background: var(--accent)"></div></div>
-    </div>
+    <Meter value={hp} max={me.stats.max_hp} kind="hp" label="HP" floaters={false} />
+    <Meter value={me.character.xp} max={me.xp_to_next} kind="xp" label="XP" />
   </div>
 </div>
 
 <style>
   .bar-wrap { padding: 0.6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line); }
   .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.35rem; }
-  .meter { display: flex; flex-direction: column; gap: 0.15rem; }
   .gold { color: var(--accent); }
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }

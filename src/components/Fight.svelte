@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { equippedSkills, fightAction, game, startFight } from '../lib/game.svelte';
-  import type { Battle, FightAction } from '../lib/types';
+  import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
+  import { CLASSES, DMG_INFO, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
   import BattleLog from './BattleLog.svelte';
+  import Meter from './Meter.svelte';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -19,14 +20,33 @@
     skillsOpen = false;
     void fightAction(a);
   }
-  const heroPct = $derived((battle.hero_hp / battle.hero_max_hp) * 100);
-  const monPct = $derived((battle.monster_hp / battle.monster_max_hp) * 100);
+  // --- Party fight -----------------------------------------------------------
+  const pf = $derived(game.party?.fight && battle.group_id && game.party.fight.id === battle.group_id ? game.party.fight : null);
+  const party = $derived(!!battle.group_id);
+  const names = $derived(Object.fromEntries((pf?.heroes ?? []).map((h) => [h.character_id, h.name])));
+  const myTurnDone = $derived(party && active && battle.swings_left <= 0);
+  const waitingFor = $derived((pf?.heroes ?? []).filter((h) => h.status === 'active' && !h.done).map((h) => h.name));
+  const isLeader = $derived(!!game.party?.party && game.party.party.leader_id === me.character.id);
+  let now = $state(serverNow());
+  $effect(() => {
+    if (!party) return;
+    const t = setInterval(() => (now = serverNow()), 500);
+    return () => clearInterval(t);
+  });
+  const turnLeft = $derived(pf ? Math.max(0, Math.ceil((new Date(pf.turn_ends_at).getTime() - now) / 1000)) : 0);
+  const monHp = $derived(pf && active ? pf.monster_hp : battle.monster_hp);
+  const monMax = $derived(pf && active ? pf.monster_max_hp : battle.monster_max_hp);
+  const lines = $derived(pf && active ? pf.log : battle.log);
+
+  // --- Damage types ------------------------------------------------------------
+  const mType = $derived((battle.m_dmg_type ?? 'physical') as DmgType);
+  const mRes = $derived(resistList(battle.m_res));
   const loot = $derived(battle.loot_item ? game.lootNames[battle.loot_item] : null);
   const used = $derived(battle.swings_total - battle.swings_left);
   const heavyNext = $derived(!!battle.monster_heavy && battle.turn % battle.monster_heavy === 0);
 
   function onKey(e: KeyboardEvent) {
-    if (!active || game.busy || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (!active || game.busy || myTurnDone || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
     if (skillsOpen && /^[1-9]$/.test(k)) {
       const sk = skills[Number(k) - 1];
@@ -45,13 +65,15 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="panel stack fight">
+<div class="panel stack fight" class:party>
   <div class="spread">
     <h2>
       {#if battle.kind === 'boss'}<span class="epic">☠</span>{/if}
       {battle.monster_name} <span class="muted small">lv {battle.monster_level}{battle.kind === 'boss' ? ' · boss' : ''}</span>
     </h2>
-    <span class="muted small">{battle.mode === 'auto' ? 'Auto fight · ' : ''}Turn {battle.turn}</span>
+    <span class="muted small">
+      {battle.mode === 'auto' ? 'Auto fight · ' : ''}{party ? 'Party fight · ' : ''}Turn {pf && active ? pf.turn : battle.turn}
+    </span>
   </div>
 
   {#if battle.ambush && active}
@@ -61,48 +83,81 @@
     <p class="small banner warn">A crushing blow is coming this turn. Defend to halve it.</p>
   {/if}
 
-  <div>
-    <div class="spread small"><span>{battle.monster_name}{battle.stunned ? ' (stunned)' : ''}{battle.m_weak_turns > 0 ? ` (weakened ${battle.m_weak_turns})` : ''}{battle.dot_turns ? ` (suffering ${battle.dot_dmg}/turn, ${battle.dot_turns})` : ''}</span><span>{battle.monster_hp} / {battle.monster_max_hp}</span></div>
-    <div class="bar"><div style="width:{monPct}%; background: var(--bad)"></div></div>
+  <div class="foe">
+    <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} />
+    <div class="chips small">
+      <span class="chip" style="--c:{DMG_INFO[mType].color}" title="The damage it deals">{DMG_INFO[mType].icon} deals {DMG_INFO[mType].name.toLowerCase()}</span>
+      {#each mRes as r (r.type)}
+        <span class="chip" class:weak={r.v < 0} style="--c:{DMG_INFO[r.type].color}" title={r.v < 0 ? 'Weak to this' : 'Resists this'}>
+          {DMG_INFO[r.type].icon} {r.v < 0 ? 'weak' : 'resists'} {Math.round(Math.abs(r.v) * 100)}%
+        </span>
+      {/each}
+      {#if (pf && active ? pf.stunned : battle.stunned)}<span class="chip state">stunned</span>{/if}
+      {#if (pf && active ? pf.m_weak_turns : battle.m_weak_turns) > 0}<span class="chip state">weakened {pf && active ? pf.m_weak_turns : battle.m_weak_turns}</span>{/if}
+      {#if (pf && active ? pf.dot_turns : battle.dot_turns)}<span class="chip state">burning {pf && active ? pf.dot_dmg : battle.dot_dmg}/turn · {pf && active ? pf.dot_turns : battle.dot_turns}</span>{/if}
+      {#if pf && pf.strikes > 1}<span class="chip state" title="With 3 or more heroes it strikes twice a turn">2 strikes a turn</span>{/if}
+    </div>
   </div>
-  <div>
-    <div class="spread small"><span>{me.character.name}{battle.shield ? ` (shield ${battle.shield})` : ''}</span><span>{battle.hero_hp} / {battle.hero_max_hp}</span></div>
-    <div class="bar"><div style="width:{heroPct}%; background: var(--good)"></div></div>
-  </div>
-  {#if hasMana}
-    <div>
-      <div class="spread small"><span class="muted">Mana</span><span>{mana} / {battle.max_mana}</span></div>
-      <div class="bar thin"><div style="width:{(mana / (battle.max_mana || 1)) * 100}%; background: var(--rare)"></div></div>
+
+  {#if pf && active}
+    <div class="heroes">
+      {#each pf.heroes as h (h.character_id)}
+        {@const mine = h.character_id === me.character.id}
+        <div class="hero-card" class:mine class:out={h.status !== 'active'}>
+          <div class="spread small">
+            <span class="hname"><strong>{h.name}</strong> <span class="muted">{CLASSES[h.class]?.name ?? h.class} {h.level}</span></span>
+            <span class="state {h.status}" class:done={h.done}>
+              {h.status === 'lost' ? 'fallen' : h.status === 'fled' ? 'left' : h.guarding ? 'defending' : h.done ? 'ready ✓' : mine ? 'your move' : 'choosing…'}
+            </span>
+          </div>
+          <Meter value={h.hp} max={h.max_hp} kind={mine ? 'hp' : 'ally'} shield={h.shield} />
+          {#if h.max_mana > 0}<Meter value={h.mana} max={h.max_mana} kind="mana" size="sm" />{/if}
+        </div>
+      {/each}
+    </div>
+  {:else}
+    <div class="you">
+      <Meter value={battle.hero_hp} max={battle.hero_max_hp} kind="hp" size="lg" label={me.character.name} shield={battle.shield ?? 0} />
+      {#if hasMana}<Meter value={mana} max={battle.max_mana ?? 0} kind="mana" label="Mana" />{/if}
     </div>
   {/if}
 
   {#if active}
-    <div class="spread small">
-      <span>
-        Attacks this turn:
-        {#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
-      </span>
-      <span class="muted">Attack speed {Number(battle.hero.speed).toFixed(2)}</span>
-    </div>
+    {#if myTurnDone}
+      <p class="small banner wait">
+        {waitingFor.length ? `Waiting for ${waitingFor.join(', ')}.` : 'The monster is about to act.'}
+        {#if turnLeft > 0}<span class="muted">Turn ends in {turnLeft}s.</span>{/if}
+      </p>
+    {:else}
+      <div class="spread small">
+        <span>
+          Attacks this turn:
+          {#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
+        </span>
+        <span class="muted">{party && turnLeft > 0 ? `${turnLeft}s left · ` : ''}Attack speed {Number(battle.hero.speed).toFixed(2)}</span>
+      </div>
+    {/if}
     <div class="actions">
-      <button class="primary big" disabled={game.busy} onclick={() => act('attack')}>Attack</button>
-      <button class:open={skillsOpen} disabled={game.busy || skills.length === 0} onclick={() => (skillsOpen = !skillsOpen)}>
+      <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')}>Attack</button>
+      <button class:open={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0} onclick={() => (skillsOpen = !skillsOpen)}>
         Skills{skills.length === 0 ? ' (none equipped)' : anyReady ? '' : ' (recovering)'}
       </button>
-      <button disabled={game.busy} onclick={() => act('guard')} title="End your turn and take half damage">Defend</button>
-      <button disabled={game.busy || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
+      <button disabled={game.busy || myTurnDone} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
+      <button disabled={game.busy || myTurnDone || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
         {battle.hero.belt_name ?? 'Bandage'} ({battle.bandages})
       </button>
-      <button disabled={game.busy} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
-      <button disabled={game.busy} onclick={() => act('flee')} title="Try to escape. No reward, no penalty.">Flee</button>
+      <button disabled={game.busy || myTurnDone} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
+      <button disabled={game.busy || myTurnDone} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
     </div>
-    {#if skillsOpen}
+    {#if skillsOpen && !myTurnDone}
       <div class="skills">
         {#each skills as sk, i (sk.id)}
           {@const wait = cd(sk.id)}
           {@const short = hasMana && (sk.mana ?? 0) > mana}
+          {@const dt = (sk.dmg_type ?? 'physical') as DmgType}
+          {@const r = battle.m_res?.[dt] ?? 0}
           <button class="skill" disabled={game.busy || wait > 0 || short} onclick={() => act(`skill:${sk.id}`)}>
-            <span class="spread"><strong>{i + 1}. {sk.name}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            <span class="spread"><strong>{i + 1}. {sk.name}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{sk.description}</span>
           </button>
         {/each}
@@ -110,6 +165,7 @@
       </div>
     {/if}
     <p class="muted small hint">
+      {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). If you take longer than {PARTY_TURN_SECONDS} seconds, you fight on instinct.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
       attack and most cost mana. Defend, Bandage, Skip and Flee end your turn. Keys: A attack, S skills, D defend, B bandage, W skip.
     </p>
@@ -124,22 +180,42 @@
       {/if}
       <div class="muted small">
         Dealt {battle.dmg_dealt} · Taken {battle.dmg_taken} · Best hit {battle.best_hit} · Crits {battle.crits}
+        {#if party} · Party fight: full XP, 75% gold{/if}
       </div>
     </div>
     {#if battle.mode === 'manual'}
       <div class="row">
-        <button class="primary" disabled={game.busy || !!me.character.action} onclick={() => startFight(battle.monster_id)}>
-          Fight another {battle.monster_name}
+        {#if party && isLeader}
+          <button class="primary" disabled={game.busy || !!me.character.action} onclick={() => partyFight(battle.monster_id)}>
+            Fight another together
+          </button>
+        {/if}
+        <button class:primary={!(party && isLeader)} disabled={game.busy || !!me.character.action} onclick={() => startFight(battle.monster_id)}>
+          Fight another {battle.monster_name}{party ? ' alone' : ''}
         </button>
         <button onclick={() => (game.lastBattle = null)}>Back to the map</button>
       </div>
     {/if}
   {/if}
 
-  <BattleLog lines={battle.log} live={active} />
+  <BattleLog {lines} live={active} {names} me={me.character.id} />
 </div>
 
 <style>
+  .foe, .you { display: grid; gap: 0.45rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.75rem; background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .chip.weak { border-style: dashed; }
+  .chip.state { --c: var(--accent); }
+  .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.5rem; }
+  .hero-card { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+  .hero-card.mine { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 1px rgba(201, 161, 74, 0.15); }
+  .hero-card.out { opacity: 0.55; }
+  .hname { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .state.done { color: var(--good); }
+  .state.lost { color: var(--bad); }
+  .dt { font-size: 0.85em; }
   .actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
   .actions .open { border-color: var(--accent); color: var(--accent); }
   .skills { display: grid; gap: 0.4rem; }
@@ -151,11 +227,13 @@
   .hint { margin: 0; }
   .banner { margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(208, 100, 79, 0.12); }
   .banner.warn { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
+  .banner.wait { color: var(--text); background: rgba(91, 155, 213, 0.12); display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
   .result { background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem; }
   .result.won strong { color: var(--good); }
   .result.lost strong { color: var(--bad); }
   @media (max-width: 480px) {
     .actions { grid-template-columns: 1fr 1fr 1fr; }
     .actions button { padding: 0.5rem 0.3rem; }
+    .heroes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   }
 </style>
