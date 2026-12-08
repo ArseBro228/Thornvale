@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.5.2',
+    date: '2026-12-08',
+    title: 'To the open sea',
+    changes: [
+      "The sea by Hearthmoor now opens to the ocean: past the Gull Isles and Smugglers' Cove, the Open Sea runs out to the south-eastern edge of the map. Nobody rules it and no road goes there, yet.",
+    ],
+  },
+  {
     version: '0.5.1',
     date: '2026-12-08',
     title: 'Smaller lands, closer looks',

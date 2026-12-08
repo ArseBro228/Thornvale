@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.5.2 — To the open sea (2026-12-08)
+
+- The sea by Hearthmoor now opens to the ocean: past the Gull Isles and Smugglers' Cove, the Open Sea runs out to the south-eastern edge of the map. Nobody rules it and no road goes there, yet.
+
 ## v0.5.1 — Smaller lands, closer looks (2026-12-08)
 
 - Many more, smaller lands: every big land is split into more provinces, 83 lands in all (up from 38). 41 new provinces, each with one place, three monsters that fit its landscape and a warlord boss, from Hollin Farm (lv 2) next to Hearthmoor to the Molten Falls (lv 39). Every one of them can be besieged. 196 new monsters in all, counting the four edge lands.
