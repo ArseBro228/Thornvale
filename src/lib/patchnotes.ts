@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.0',
+    date: '2026-12-08',
+    title: 'What the well holds',
+    changes: [
+      "Mana now carries over between fights. When a fight ends you keep the mana you have left, so the next fight starts with that instead of a full bar. Spend it wisely on long hunts.",
+      "Between fights mana refills slowly by itself, from empty to full in 5 minutes (HP still takes 2). The bar at the top shows it refilling.",
+      "In a fight nothing changes: mana still recovers 5% of the max each turn, and Focus, Meditation and belt tonics (Briarblood Tonic, King's Elixir) still restore it. Leveling up refills your mana, like your HP.",
+      "Auto-combat, offline auto-combat and party fights all keep mana between fights too. Auto-combat uses skills only when there is mana for them, and attacks otherwise.",
+      "Guide and Skills tab: the mana sections explain the new rules.",
+    ],
+  },
+  {
     version: '0.3.9',
     date: '2026-12-08',
     title: 'Keys to the gate',

@@ -40,7 +40,7 @@
         <li>The bar at the top of the screen holds both: <strong class="hp">HP</strong> is the green left half and <strong class="mana">mana</strong> is the blue right half.</li>
         <li>Both fill from the middle. Lost <strong>HP empties from the left edge</strong> toward the middle, and spent <strong>mana empties from the right edge</strong> toward the middle, so a glance tells you how much of each is left.</li>
         <li>A pale trail shows how much the last hit or spell took, and small numbers float up for each change. Stripes beside the HP are a <strong>shield</strong>. The HP half turns red and glows below 25%.</li>
-        <li>Outside fights your mana is always full. In fights the same bar shows your HP and mana for that fight, and in party fights every hero's card has one, so you can see who needs help.</li>
+        <li>Outside fights the bar shows the mana your last fight left you, refilling slowly. In fights the same bar shows your HP and mana for that fight, and in party fights every hero's card has one, so you can see who needs help.</li>
       </ul>
     </section>
 
@@ -120,7 +120,7 @@
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
         <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
-        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. It is full at the start of every fight and recovers 5% of the max each turn. Some skills restore mana.</li>
+        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn; between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Belt</strong> (shows the name of your belt item, Bandage at first) uses one consumable from your belt and ends your turn: a Bandage heals 30% HP, stronger ones heal more or restore mana. How many you can use per fight depends on your belt (3 with the starting belt). <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game, liveHp } from '../lib/game.svelte';
+  import { game, liveHp, liveMana } from '../lib/game.svelte';
   import { className } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
@@ -11,10 +11,10 @@
   });
   const me = $derived(game.me!);
   const hp = $derived(liveHp(now));
-  // Mana only drains in fights; outside one it is full.
+  // In a fight: that fight's mana. Outside: what the last fight left, slowly refilling.
   const fight = $derived(me.battle && me.battle.status === 'active' ? me.battle : null);
   const maxMana = $derived(fight ? (fight.max_mana ?? 0) : (me.max_mana ?? 0));
-  const mana = $derived(fight ? (fight.mana ?? 0) : maxMana);
+  const mana = $derived(fight ? (fight.mana ?? 0) : liveMana(now));
 </script>
 
 <div class="bar-wrap">
