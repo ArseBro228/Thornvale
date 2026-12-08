@@ -5,7 +5,7 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const equipped = $derived(me.inventory.filter((i) => i.equipped));
-  const RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3 } as const;
+  const RARITY_RANK = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 } as const;
   const QUALITY_RANK = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 } as const;
   type SortId = 'newest' | 'oldest' | 'rarity' | 'value' | 'slot' | 'level' | 'name';
   const SORTS: { id: SortId; label: string }[] = [
@@ -19,7 +19,7 @@
   ];
   let sortBy = $state<SortId>((localStorage.getItem('tv-bag-sort') as SortId) || 'newest');
   $effect(() => localStorage.setItem('tv-bag-sort', sortBy));
-  const rarityOf = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 0;
+  const rarityOf = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
   const bag = $derived(
     me.inventory
@@ -195,10 +195,11 @@
       <div class="quick stack">
         <div class="row small">
           <span class="muted">Select:</span>
-          <button class="small" onclick={() => pickWhere((e) => (e.rarity ?? e.item.rarity) === 'common')}>All common</button>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Common + uncommon</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) === 0 && !e.enchanted)}>All trash</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Trash + common</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
           <button class="small" onclick={() => pickWhere((e) => e.quality === 'crude')}>All crude</button>
-          <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rarityOf(e) <= 1)}>Low level</button>
+          <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rarityOf(e) <= 2 && !e.enchanted)}>Low level</button>
           <button class="small" onclick={() => pickWhere(() => true)}>Everything</button>
           <button class="small" onclick={() => (picked = new Set())}>None</button>
         </div>
