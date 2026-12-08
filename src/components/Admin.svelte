@@ -47,7 +47,7 @@
   }
 
   const QUALITIES: Quality[] = ['crude', 'normal', 'fine', 'superior', 'masterwork'];
-  const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic'];
+  const RARITIES: Rarity[] = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
   const BONUS_KEYS: BonusKey[] = ['atk', 'def', 'str', 'agi', 'intellect', 'vit', 'hp_pct', 'crit', 'dodge', 'speed', 'double', 'lifesteal'];
   const BONUS_LABELS: Record<BonusKey, string> = {
     atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
