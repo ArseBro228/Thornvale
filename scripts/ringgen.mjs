@@ -50,7 +50,6 @@ const LAYOUT = {
   beyond_throne: [90, 8.0], southern_pass: [282, 7.0],
   // new (below)
   witchwood: [242, 4.0], southwatch_keep: [268, 4.4], smugglers_cove: [298, 4.6],
-  abyssal_trench: [312, 6.4], leviathans_rest: [327, 7.0],
   blightmarsh: [225, 6.6], sporefall: [240, 7.3],
   glass_sea: [355, 6.9], mirror_dunes: [14, 7.3],
   frozen_crown: [185, 7.0], rimeheart: [198, 7.6],
@@ -62,29 +61,6 @@ const LAYOUT = {
 // mons: [id, name, damage, archetype, flavor]; boss: [id, name, damage, flavor, item?]
 // item: [id, name, template to copy and scale, flavor]
 const NEW = [
-  { id: 'abyssal_trench', name: 'The Abyssal Trench', terrain: 'coast', L: 31, color: '#2f6f8f',
-    desc: 'Where the coast drops away into a trench no line has found the bottom of. Things come up from it at night.',
-    note: 'The Drowned God sleeps at the bottom of the trench. The tides are its breathing.',
-    places: [
-      { id: 'kelp_abyss', name: 'The Kelp Abyss', L: 31, desc: 'A forest of black kelp over a drop into nothing.',
-        mons: [['abyss_angler', 'Abyss Angler', 'shadow', 'glass', 'Its lure looks like a lantern on a friendly shore.'],
-               ['trench_crab', 'Trench Crab', 'physical', 'tank', 'A crab the size of a cart, white and blind.'],
-               ['kelp_strangler', 'Kelp Strangler', 'frost', 'avg', 'The weed wraps your legs and pulls.']],
-        boss: ['the_deep_herald', 'The Deep Herald', 'frost', 'It rises first, to announce what follows.'] },
-      { id: 'sunken_throne', name: 'The Sunken Throne', L: 33, desc: 'A drowned palace on the trench lip, its throne still occupied.',
-        mons: [['throne_drowned', 'Throne Guard Drowned', 'frost', 'tank', 'They stand to attention under forty fathoms.'],
-               ['pressure_wraith', 'Pressure Wraith', 'shadow', 'glass', 'It squeezes. That is all it does.'],
-               ['abyssal_eel', 'Abyssal Eel', 'lightning', 'avg', 'Long as a road and full of lightning.']],
-        boss: ['the_drowned_god', 'The Drowned God', 'frost', 'Barnacled, vast and patient. It has waited for the sea to rise.',
-          ['tidecaller_trident', 'Tidecaller Trident', 'sword_28', 'The sea goes quiet when you raise it.']] },
-    ] },
-  { id: 'leviathans_rest', parent: 'abyssal_trench', name: "Leviathan's Rest", L: 33,
-    desc: 'The bones of something enormous form an island here. The birds will not land on it.',
-    places: [{ id: 'leviathans_rest_place', name: 'The Bone Island', L: 33, desc: 'Ribs like a cathedral, and the sea booming inside them.',
-      mons: [['bone_gull', 'Bone Gull', 'physical', 'glass', 'It nests in the ribs and hunts in the marrow.'],
-             ['marrow_worm', 'Marrow Worm', 'poison', 'tank', 'It has been eating the leviathan for a hundred years.'],
-             ['tide_shade', 'Tide Shade', 'shadow', 'avg', 'The drowned who came to pick the bones.']],
-      boss: ['leviathan_heart', "The Leviathan's Heart", 'frost', 'It still beats. Something still lives in it.'] }] },
   { id: 'blightmarsh', name: 'The Blightmarsh', terrain: 'fungal', L: 33, color: '#7a8a3a',
     desc: 'A swamp where the fungus has won. The air is thick with spores and everything is soft.',
     note: 'The Plague Mother breeds her rot here and sends it out on the wind.',
@@ -201,11 +177,141 @@ const NEW = [
 ];
 
 // ---------------------------------------------------------------------------
-const pos = (id) => {
-  const [a, r] = LAYOUT[id];
-  const t = (a * Math.PI) / 180;
-  return [Math.round(r * Math.cos(t) * 100) / 100, Math.round(-r * Math.sin(t) * 100) / 100];
+// Smaller provinces: every main land is split up further. Their monsters come from a pool per
+// landscape (so they fit the land), the warlord is their own. Positions are found automatically:
+// next to their land, at about the distance from Hearthmoor that their level calls for, and as far
+// from every other land as possible.
+// [id, name, parent, level, place name, description, warlord id, warlord name, damage, warlord flavor]
+const SUB = [
+  ['hollin_farm', 'Hollin Farm', 'hearthmoor_vale', 2, 'The Hollin Fields', 'A farm the briars took a field at a time. The family left; the scarecrows stayed.', 'old_hob_hollin', 'Old Hob Hollin', 'physical', 'He would not leave his farm. The thorns would not leave him either.'],
+  ['quarry_road', 'The Old Quarry Road', 'hearthmoor_vale', 4, 'The Quarry Cut', 'The road the Vale was built from, cut through grey stone and now through thorn.', 'quarry_boss_gresh', 'Quarry Boss Gresh', 'physical', 'He ran the quarry gangs. Now the gangs run with him.'],
+  ['mossdeep', 'Mossdeep', 'gloomwood', 6, 'The Moss Halls', 'Moss a foot deep on every trunk and stone. It swallows sound, and sometimes people.', 'the_moss_mother', 'The Moss Mother', 'poison', 'A green mound that breathes. The moss is her hair.'],
+  ['lanternglade', 'Lantern Glade', 'gloomwood', 8, 'The Glowing Glade', 'A clearing lit by glowing fungus, beautiful and full of things that like visitors.', 'the_lanternkeeper', 'The Lanternkeeper', 'arcane', 'He tends the glowing caps and the lost who follow them.'],
+  ['blackwater', 'Blackwater', 'lisle_fens', 9, 'The Black Pools', 'Pools so dark you cannot see your hand in them. Something big swims below.', 'old_blackjaw', 'Old Blackjaw', 'physical', 'A pike as long as a boat. It has eaten a few.'],
+  ['frogmire', 'Frogmire', 'lisle_fens', 11, 'The Croaking Reeds', 'The croaking never stops here, day or night. Some of the frogs are bigger than you.', 'the_toad_king', 'The Toad King', 'poison', 'He wears a crown he swallowed from a passing lord.'],
+  ['seal_rocks', 'Seal Rocks', 'saltreach_coast', 11, 'The Seal Skerries', 'Skerries where the seals sing at night, and the songs sound like names.', 'the_selkie_lord', 'The Selkie Lord', 'frost', 'He takes off his seal skin to walk on land. He does not like it to be touched.'],
+  ['lantern_point', 'Lantern Point', 'saltreach_coast', 12, "The Wreckers' Light", 'A headland with a lighthouse that shows the wrong way.', 'mad_keeper_ulla', 'Mad Keeper Ulla', 'lightning', 'She keeps the false light burning, and calls the storms to help.'],
+  ['briar_downs', 'The Briar Downs', 'thornspire_heights', 14, 'The Thorn Barrows', 'Rolling downs dotted with old barrows, all of them split open from inside.', 'the_barrow_thane', 'The Barrow Thane', 'shadow', 'An old king who did not like his rest disturbed by thorns.'],
+  ['stag_ridge', 'Stag Ridge', 'thornspire_heights', 16, 'The High Heath', 'A long heath ridge where the briar stags rut and fight.', 'the_briar_stag', 'The Briar Stag', 'physical', 'Its antlers are thorn branches, and they keep growing.'],
+  ['sulphur_springs', 'Sulphur Springs', 'emberfall_caldera', 16, 'The Yellow Pools', 'Boiling yellow pools and a stink that makes your eyes water.', 'the_sulphur_witch', 'The Sulphur Witch', 'poison', 'She bathes in the boiling pools. Her potions are worse.'],
+  ['obsidian_flats', 'The Obsidian Flats', 'emberfall_caldera', 18, 'The Glass Fields', 'Black glass to the horizon, sharp enough to cut through a boot.', 'the_obsidian_knight', 'The Obsidian Knight', 'physical', 'A knight in armour of black glass. He has never been cut.'],
+  ['bone_wadi', 'Bone Wadi', 'sunscour_barrens', 19, 'The Dry River', 'A dry riverbed full of the bones of whatever tried to drink there last.', 'the_wadi_ghul', 'The Wadi Ghul', 'shadow', 'It waits for the river to come back, and eats what comes looking.'],
+  ['caravan_rest', "Caravan's Rest", 'sunscour_barrens', 20, 'The Dead Caravanserai', 'An inn for caravans, empty, with tables still laid.', 'caravan_master_zeyd', 'Caravan Master Zeyd', 'physical', 'He still waits for his last caravan. He will take yours instead.'],
+  ['cinder_fields', 'The Cinder Fields', 'ashen_marches', 21, 'The Burnt Farms', 'Farms the Khan burned, still smouldering under the soot.', 'the_ash_reaper', 'The Ash Reaper', 'fire', 'He brings in the Khan\'s harvest. The harvest is ash.'],
+  ['warbanner_hill', 'Warbanner Hill', 'ashen_marches', 23, "The Khan's Camp", 'A hill crowned with burned banners, where the Khan musters his riders.', 'the_banner_champion', 'The Banner Champion', 'physical', 'The Khan\'s chosen fighter. He has never lost a duel.'],
+  ['snowveil', 'Snowveil', 'rimefang_reach', 23, 'The White Woods', 'A forest buried in snow, so quiet you can hear the cold.', 'the_snow_maiden', 'The Snow Maiden', 'frost', 'She is lovely and cold, and the cold is catching.'],
+  ['iceworm_holes', 'The Iceworm Holes', 'rimefang_reach', 25, 'The Bored Ice', 'A plain of ice pocked with round holes. Each hole is a mouth.', 'the_great_iceworm', 'The Great Iceworm', 'frost', 'It bored every hole on the plain. It is always hungry.'],
+  ['glowworm_grotto', 'Glowworm Grotto', 'hollow_deep', 27, 'The Starlit Cave', 'A cave roof covered in glowworms like a night sky. The threads hang down to catch you.', 'the_grotto_mother', 'The Grotto Mother', 'poison', 'The biggest glowworm, and the hungriest.'],
+  ['dwarfgate', 'Dwarfgate', 'hollow_deep', 28, 'The Broken Gate', 'The great gate of the dwarf halls, broken open from the inside.', 'the_gatewarden', 'The Gatewarden', 'physical', 'A stone guardian still guarding a gate that no longer closes.'],
+  ['ghostfen', 'Ghostfen', 'withered_reach', 30, 'The Pale Mire', 'A dead marsh where pale lights walk at night and lead you in.', 'the_pale_bride', 'The Pale Bride', 'shadow', 'She drowned on her wedding day and is still waiting at the altar.'],
+  ['ruined_abbey', 'The Ruined Abbey', 'withered_reach', 31, 'The Thorned Cloister', 'An abbey overgrown with black thorn, its bells still ringing for prayers.', 'the_hollow_abbot', 'The Hollow Abbot', 'shadow', 'He prayed to the Thornfather in the end. The Thornfather answered.'],
+  ['gale_pass', 'Gale Pass', 'stormcrag_peaks', 31, 'The Howling Notch', 'A notch in the mountains where the wind never stops and throws men off the cliff.', 'the_gale_lord', 'The Gale Lord', 'lightning', 'A spirit of the wind that thinks the pass is his.'],
+  ['raven_eyrie', 'Raven Eyrie', 'stormcrag_peaks', 33, 'The Storm Nests', 'Cliff nests of the storm ravens, high in the cloud.', 'the_storm_roc', 'The Storm Roc', 'lightning', 'A bird big enough to carry off a horse, wreathed in lightning.'],
+  ['geode_hollow', 'Geode Hollow', 'crystal_wastes', 35, 'The Open Geode', 'A geode the size of a valley, split open, glittering inside.', 'the_geode_heart', 'The Geode Heart', 'arcane', 'The crystal at the centre of the geode. It is alive, and it does not want to be mined.'],
+  ['resonant_vale', 'The Resonant Vale', 'crystal_wastes', 36, 'The Humming Meadow', 'A meadow of crystal grass that hums when the wind blows. The hum gets in your bones.', 'the_cantor', 'The Cantor', 'arcane', 'He leads the Choir\'s song. His voice breaks glass and men.'],
+  ['rotting_lake', 'The Rotting Lake', 'blightmarsh', 34, 'The Green Water', 'A lake thick and green with rot. Bubbles rise and burst into spores.', 'the_lake_bloater', 'The Lake Bloater', 'poison', 'A drowned giant, bloated with rot, rising out of the lake.'],
+  ['maggot_mounds', 'The Maggot Mounds', 'blightmarsh', 35, 'The Writhing Hills', 'Low hills that move. The hills are maggots.', 'the_grub_prince', 'The Grub Prince', 'poison', 'The Plague Mother\'s favourite son, fat and spoiled.'],
+  ['sunken_oasis', 'The Sunken Oasis', 'glass_sea', 36, 'The Glass Spring', 'An oasis turned to glass, water and palms and all.', 'the_oasis_djinn', 'The Oasis Djinn', 'arcane', 'Bound to the spring when it turned to glass. It wants out.'],
+  ['sandglass_city', 'Sandglass City', 'glass_sea', 37, 'The Hourglass Streets', 'A city where time runs like sand. You can lose years in an afternoon.', 'the_timekeeper', 'The Timekeeper', 'arcane', 'He keeps the great hourglass. Every grain is a life.'],
+  ['frostfang_peaks', 'Frostfang Peaks', 'frozen_crown', 37, 'The Fang Spires', 'Ice spires as sharp as teeth, and the wind howls between them.', 'the_frostfang_yeti', 'The Frostfang Yeti', 'frost', 'The king of the yetis, white and huge.'],
+  ['glacier_maw', 'Glacier Maw', 'frozen_crown', 38, 'The Ice Throat', 'A crack in the glacier like an open mouth, breathing cold.', 'the_maw', 'The Maw', 'frost', 'The glacier itself, hungry.'],
+  ['ashen_cauldron', 'The Ashen Cauldron', 'ember_deeps', 38, 'The Boiling Pit', 'A crater of boiling stone that bubbles and spits.', 'the_cauldron_fiend', 'The Cauldron Fiend', 'fire', 'Something that lives in the boiling stone and likes to be fed.'],
+  ['molten_falls', 'The Molten Falls', 'ember_deeps', 39, 'The Falls of Fire', 'A waterfall of molten rock pouring into the deep.', 'the_falls_titan', 'The Falls Titan', 'fire', 'A giant who stands in the falls and lets the fire run over him.'],
+];
+// [id, name, damage, archetype] per landscape
+const POOL = {
+  meadow: [['thorn_rabbit', 'Thorn Rabbit', 'physical', 'glass'], ['field_bogle', 'Field Bogle', 'shadow', 'avg'], ['quarry_mole', 'Quarry Mole', 'physical', 'tank'],
+    ['hedge_boar', 'Hedge Boar', 'physical', 'tank'], ['stray_footpad', 'Stray Footpad', 'physical', 'glass'], ['nettle_sprite', 'Nettle Sprite', 'poison', 'avg']],
+  fungal: [['puffcap_creeper', 'Puffcap Creeper', 'poison', 'avg'], ['moss_hound', 'Moss Hound', 'poison', 'glass'], ['shelfback_tortoise', 'Shelfback Tortoise', 'physical', 'tank'],
+    ['glimmer_moth', 'Glimmer Moth', 'arcane', 'glass'], ['rot_ogre', 'Rot Ogre', 'poison', 'tank'], ['spore_bat', 'Spore Bat', 'poison', 'glass'],
+    ['mycelid_scout', 'Mycelid Scout', 'poison', 'avg'], ['inkcap_ghoul', 'Inkcap Ghoul', 'shadow', 'avg'], ['gnarl_treant', 'Gnarl Treant', 'physical', 'tank'],
+    ['weaver_spider', 'Weaver Spider', 'poison', 'glass'], ['bloat_slug', 'Bloat Slug', 'poison', 'tank'], ['lumen_wisp', 'Lumen Wisp', 'arcane', 'avg']],
+  fen: [['black_pike', 'Black Pike', 'physical', 'glass'], ['leech_swarm', 'Leech Swarm', 'poison', 'avg'], ['bog_turtle', 'Bog Turtle', 'physical', 'tank'],
+    ['marsh_wisp', 'Marsh Wisp', 'arcane', 'glass'], ['giant_croaker', 'Giant Croaker', 'poison', 'tank'], ['reed_hag', 'Reed Hag', 'shadow', 'avg']],
+  coast: [['selkie', 'Selkie', 'frost', 'avg'], ['bull_seal', 'Bull Seal', 'physical', 'tank'], ['lamp_moth', 'Lamp Moth', 'fire', 'glass'],
+    ['wrecker', 'Wrecker', 'physical', 'glass'], ['brine_crab', 'Brine Crab', 'physical', 'tank'], ['storm_petrel', 'Storm Petrel', 'lightning', 'avg']],
+  highland: [['barrow_wight', 'Barrow Wight', 'shadow', 'avg'], ['heath_wolf', 'Heath Wolf', 'physical', 'glass'], ['briar_ram', 'Briar Ram', 'physical', 'tank'],
+    ['gorse_sprite', 'Gorse Sprite', 'poison', 'glass'], ['walking_stone', 'Walking Stone', 'physical', 'tank'], ['hill_bandit', 'Hill Bandit', 'physical', 'avg']],
+  volcano: [['sulphur_toad', 'Sulphur Toad', 'poison', 'tank'], ['fume_imp', 'Fume Imp', 'fire', 'glass'], ['obsidian_beetle', 'Obsidian Beetle', 'physical', 'tank'],
+    ['ember_bat', 'Ember Bat', 'fire', 'glass'], ['slag_crawler', 'Slag Crawler', 'fire', 'avg'], ['pyre_cultist', 'Pyre Cultist', 'fire', 'avg'],
+    ['basalt_brute', 'Basalt Brute', 'physical', 'tank'], ['flame_serpent', 'Flame Serpent', 'fire', 'glass'], ['cauldron_imp', 'Cauldron Imp', 'fire', 'avg'],
+    ['char_hound', 'Char Hound', 'fire', 'glass'], ['magma_slime', 'Magma Slime', 'fire', 'tank'], ['ash_drake', 'Ash Drake', 'fire', 'avg']],
+  desert: [['wadi_jackal', 'Wadi Jackal', 'physical', 'glass'], ['dune_ghul', 'Dune Ghul', 'shadow', 'avg'], ['caravan_ghost', 'Caravan Ghost', 'shadow', 'avg'],
+    ['sand_wurm', 'Sand Wurm', 'physical', 'tank'], ['sun_beetle', 'Sun Beetle', 'fire', 'tank'], ['mirage_cat', 'Mirage Cat', 'arcane', 'glass'],
+    ['hourglass_golem', 'Hourglass Golem', 'arcane', 'tank'], ['dust_wraith', 'Dust Wraith', 'shadow', 'glass'], ['sand_raider', 'Sand Raider', 'physical', 'avg'],
+    ['glass_viper', 'Glass Viper', 'poison', 'glass'], ['sun_hawk', 'Sun Hawk', 'fire', 'avg'], ['dune_crawler', 'Dune Crawler', 'poison', 'tank']],
+  ash: [['ash_thrall', 'Ash Thrall', 'fire', 'avg'], ['cinder_jackal', 'Cinder Jackal', 'fire', 'glass'], ['banner_guard', 'Banner Guard', 'physical', 'tank'],
+    ['burnt_scarecrow', 'Burnt Scarecrow', 'fire', 'avg'], ['khan_war_hound', 'Khan War Hound', 'physical', 'glass'], ['smoke_wight', 'Smoke Wight', 'shadow', 'avg']],
+  ice: [['rime_wolf', 'Rime Wolf', 'frost', 'glass'], ['iceworm', 'Iceworm', 'frost', 'tank'], ['snow_wraith', 'Snow Wraith', 'frost', 'avg'],
+    ['yeti', 'Yeti', 'physical', 'tank'], ['ice_bear', 'Ice Bear', 'physical', 'tank'], ['frost_sprite', 'Frost Sprite', 'arcane', 'glass'],
+    ['tundra_elk', 'Tundra Elk', 'physical', 'avg'], ['glacier_crawler', 'Glacier Crawler', 'frost', 'tank'], ['sleet_harpy', 'Sleet Harpy', 'frost', 'glass'],
+    ['frozen_dead', 'Frozen Dead', 'frost', 'avg'], ['hoar_spider', 'Hoar Spider', 'frost', 'glass'], ['icicle_golem', 'Icicle Golem', 'frost', 'tank']],
+  cavern: [['glowworm_swarm', 'Glowworm Swarm', 'poison', 'glass'], ['cave_lurker', 'Cave Lurker', 'shadow', 'avg'], ['rock_golem', 'Rock Golem', 'physical', 'tank'],
+    ['dwarf_ghost', 'Dwarf Ghost', 'shadow', 'avg'], ['deep_bat', 'Deep Bat', 'physical', 'glass'], ['gate_construct', 'Gate Construct', 'physical', 'tank']],
+  wither: [['pale_mourner', 'Pale Mourner', 'shadow', 'avg'], ['ghost_light', 'Ghost Light', 'arcane', 'glass'], ['mire_corpse', 'Mire Corpse', 'shadow', 'tank'],
+    ['hollow_monk', 'Hollow Monk', 'shadow', 'avg'], ['thorn_nun', 'Thorn Nun', 'poison', 'glass'], ['bell_gargoyle', 'Bell Gargoyle', 'physical', 'tank']],
+  storm: [['gale_spirit', 'Gale Spirit', 'lightning', 'glass'], ['roc_fledgling', 'Roc Fledgling', 'physical', 'avg'], ['thunder_goat', 'Thunder Goat', 'lightning', 'tank'],
+    ['storm_raven', 'Storm Raven', 'lightning', 'glass'], ['cloud_giant', 'Cloud Giant', 'lightning', 'tank'], ['static_wisp', 'Static Wisp', 'lightning', 'avg']],
+  crystal: [['geode_crab', 'Geode Crab', 'physical', 'tank'], ['humming_moth', 'Humming Moth', 'arcane', 'glass'], ['crystal_wolf', 'Crystal Wolf', 'arcane', 'avg'],
+    ['resonant_golem', 'Resonant Golem', 'arcane', 'tank'], ['shard_sprite', 'Shard Sprite', 'arcane', 'glass'], ['prism_snake', 'Prism Snake', 'arcane', 'avg']],
 };
+const TERRAIN = { hearthmoor_vale: 'meadow', gloomwood: 'fungal', lisle_fens: 'fen', saltreach_coast: 'coast', thornspire_heights: 'highland',
+  emberfall_caldera: 'volcano', sunscour_barrens: 'desert', ashen_marches: 'ash', rimefang_reach: 'ice', hollow_deep: 'cavern',
+  withered_reach: 'wither', stormcrag_peaks: 'storm', crystal_wastes: 'crystal', blightmarsh: 'fungal', glass_sea: 'desert',
+  frozen_crown: 'ice', ember_deeps: 'volcano' };
+{
+  const used = {};
+  for (const [id, name, parent, L, place, desc, bid, bname, bdmg, bflavor] of SUB) {
+    const t = TERRAIN[parent];
+    const k = (used[t] = (used[t] ?? -1) + 1);
+    const mons = [0, 1, 2].map((j) => {
+      const [mid, mname, dmg, arch] = POOL[t][(k * 3 + j) % POOL[t].length];
+      return [`${mid}_${id}`.slice(0, 60), mname, dmg, arch, null];
+    });
+    NEW.push({ id, parent, name, L, desc, places: [{ id: id + '_place', name: place, L, desc, mons, boss: [bid, bname, bdmg, bflavor] }] });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The whole layout is spread a little (×SCALE) to make room for the smaller provinces.
+const SCALE = 1.25;
+const PLACED = {};
+for (const [id, [a, r]] of Object.entries(LAYOUT)) {
+  const t = (a * Math.PI) / 180;
+  PLACED[id] = [Math.round(r * SCALE * Math.cos(t) * 100) / 100, Math.round(-r * SCALE * Math.sin(t) * 100) / 100];
+}
+// Which realm each existing land starts in (its own id for a main land).
+const REALM = { millbrook: 'hearthmoor_vale', eastmarch: 'hearthmoor_vale', southwatch_keep: 'hearthmoor_vale', webhollow: 'gloomwood',
+  rotmire: 'gloomwood', deepshade: 'gloomwood', witchwood: 'gloomwood', sedgemoor: 'lisle_fens', gull_isles: 'saltreach_coast',
+  drowned_bay: 'saltreach_coast', smugglers_cove: 'saltreach_coast', hedgekeep: 'thornspire_heights', ashfall_ridge: 'emberfall_caldera',
+  cinder_plain: 'emberfall_caldera', mirage_oasis: 'sunscour_barrens', scorpion_flats: 'sunscour_barrens', salt_pans: 'sunscour_barrens',
+  khans_road: 'ashen_marches', burned_steppe: 'ashen_marches', frostwolf_pass: 'rimefang_reach', hoarfrost_fjord: 'rimefang_reach',
+  deepdelve: 'hollow_deep', gallows_moor: 'withered_reach', black_orchard: 'withered_reach', prism_fields: 'crystal_wastes',
+  shardmere: 'crystal_wastes', skyreach: 'stormcrag_peaks', thunder_crag: 'stormcrag_peaks', sporefall: 'blightmarsh',
+  mirror_dunes: 'glass_sea', rimeheart: 'frozen_crown', wyrmscar: 'ember_deeps' };
+const realmOf = (id) => REALM[id] ?? id;
+// Place each smaller province: next to its land, at the distance its level calls for, away from the rest.
+for (const [id, , parent, L] of SUB) {
+  const [px, py] = PLACED[parent];
+  const want = SCALE * (1 + L / 6);
+  let best = null, bestScore = -Infinity;
+  for (let d = 1.3; d <= 2.3; d += 0.1)
+    for (let a = 0; a < 360; a += 6) {
+      const x = px + d * Math.cos((a * Math.PI) / 180), y = py - d * Math.sin((a * Math.PI) / 180);
+      let near = Infinity, nearId = null;
+      for (const [o, [ox, oy]] of Object.entries(PLACED)) {
+        const dd = Math.hypot(x - ox, y - oy);
+        if (dd < near) [near, nearId] = [dd, o];
+      }
+      if (near < 1.2) continue;
+      const score = Math.min(near, 1.8) - 0.6 * Math.abs(Math.hypot(x, y) - want) - (realmOf(nearId) === parent ? 0 : 0.4);
+      if (score > bestScore) [best, bestScore] = [[Math.round(x * 100) / 100, Math.round(y * 100) / 100], score];
+    }
+  if (!best) throw new Error('no room for ' + id);
+  PLACED[id] = best;
+  REALM[id] = parent;
+}
+const pos = (id) => PLACED[id];
 const q = (s) => (s == null ? 'null' : `'${String(s).replace(/'/g, "''")}'`);
 const SEALED = new Set(['southern_pass', 'beyond_throne']);
 // Levels of the existing lands, for road times (min level as of v0.4.9).
@@ -218,8 +324,8 @@ const LVL = { hearthmoor_vale: 1, millbrook: 3, eastmarch: 6, gloomwood: 5, webh
 for (const n of NEW) LVL[n.id] = n.L;
 
 // --- Roads: between lands whose territories share a real border (Voronoi neighbours) ----------
-const ids = Object.keys(LAYOUT).filter((id) => !SEALED.has(id));
-const P = Object.fromEntries(Object.keys(LAYOUT).map((id) => [id, pos(id)]));
+const ids = Object.keys(PLACED).filter((id) => !SEALED.has(id));
+const P = PLACED;
 function clip(poly, m, n) {
   const side = (p) => (p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1];
   const out = [];
@@ -231,7 +337,7 @@ function clip(poly, m, n) {
   }
   return out;
 }
-const all = Object.keys(LAYOUT); // sealed lands take part in the borders too
+const all = Object.keys(PLACED); // sealed lands take part in the borders too
 const xs = all.map((i) => P[i][0]), ys = all.map((i) => P[i][1]);
 const frame = [[Math.min(...xs) - 1, Math.min(...ys) - 0.6], [Math.max(...xs) + 1, Math.min(...ys) - 0.6], [Math.max(...xs) + 1, Math.max(...ys) + 0.9], [Math.min(...xs) - 1, Math.max(...ys) + 0.9]];
 const cell = {};
@@ -380,7 +486,7 @@ select 'guard_' || r.id, r.entry, 'Settlement guards', s.lvl, round(s.hp * 2)::i
 -- ---------------------------------------------------------------------------
 create temp table tv_move (id text primary key, x numeric, y numeric) on commit drop;
 insert into tv_move values
-${Object.keys(LAYOUT).map((id) => { const [x, y] = pos(id); return `(${q(id)}, ${x}, ${y})`; }).join(',\n')};
+${Object.keys(PLACED).map((id) => { const [x, y] = pos(id); return `(${q(id)}, ${x}, ${y})`; }).join(',\n')};
 update public.settlements s set x = s.x + (m.x - r.x), y = s.y + (m.y - r.y)
   from public.regions r join tv_move m on m.id = r.id where s.region = r.id;
 update public.regions r set x = m.x, y = m.y from tv_move m where m.id = r.id;
