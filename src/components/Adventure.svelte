@@ -284,7 +284,7 @@
     {/if}
 
     <div class="panel stack">
-      <h3>Paths from here{#if land} <span class="muted small">· inside {land.name}</span>{/if}</h3>
+      <h3>Paths from here{#if land}{' '}<span class="muted small">&nbsp;· inside {land.name}</span>{/if}</h3>
       {#each exits as e (e.zone.id)}
         {@const new_ = !c.discovered.includes(e.zone.id)}
         {@const locked = c.level < e.zone.min_level}
@@ -301,7 +301,7 @@
         </div>
       {/each}
       <p class="muted small">
-        Known places{#if land} in {land.name}{/if}: {known.map((z) => z.name).join(', ')}.
+        Known places{#if land}{' '}in {land.name}{/if}: {known.map((z) => z.name).join(', ')}.
         {#if unexplored > 0}{unexplored} more {unexplored === 1 ? 'place lies' : 'places lie'} somewhere beyond.{/if}
       </p>
       {#if longRoads.length}
