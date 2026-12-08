@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { allocate, equip, game, linkEmail, lockItem, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
+  import { allocate, changePassword, equip, game, lockItem, saveGuest, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
   import { CLASSES, DMG_INFO, className, DMG_TYPES, SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -64,6 +64,10 @@
   }
   const isGuest = $derived(Boolean(game.session?.user.is_anonymous));
   let email = $state('');
+  let password = $state('');
+  let password2 = $state('');
+  let changingPw = $state(false);
+  const pwMismatch = $derived(password2 !== '' && password !== password2);
 
   const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
 
@@ -252,25 +256,62 @@
   <div class="panel stack">
     <h3>Account</h3>
     {#if isGuest}
-      <p class="small">You are playing as a guest. Add an email so you can keep this hero on any device.</p>
+      <p class="small">
+        You are playing as a guest. <strong>If you log out or clear your browser, this hero is lost.</strong> Save it with
+        an email and password to log back in any time, on any device. Your hero, items and progress stay the same.
+      </p>
       <form
-        class="row"
-        onsubmit={(e) => {
+        class="stack"
+        onsubmit={async (e) => {
           e.preventDefault();
-          if (email) void linkEmail(email);
+          if (email && password && !pwMismatch && (await saveGuest(email, password))) password = password2 = '';
         }}
       >
-        <input type="email" bind:value={email} placeholder="you@example.com" required style="flex:1" />
-        <button type="submit">Save my hero</button>
+        <input type="email" autocomplete="email" bind:value={email} placeholder="you@example.com" required />
+        <input type="password" autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} placeholder="Password (8+ characters)" required />
+        <input type="password" autocomplete="new-password" bind:value={password2} placeholder="Password again" required />
+        {#if pwMismatch}<p class="small bad">The passwords don't match.</p>{/if}
+        <button class="primary" type="submit" disabled={game.busy || pwMismatch}>Save my hero</button>
       </form>
     {:else}
-      <p class="small muted">Signed in as {game.session?.user.email}</p>
+      <p class="small">
+        Log in with your hero name <strong>{c.name}</strong> or your email <span class="muted">{game.session?.user.email}</span>,
+        plus your password.
+      </p>
+      {#if changingPw}
+        <form
+          class="stack"
+          onsubmit={async (e) => {
+            e.preventDefault();
+            if (password && !pwMismatch && (await changePassword(password))) {
+              password = password2 = '';
+              changingPw = false;
+            }
+          }}
+        >
+          <input type="password" autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} placeholder="New password (8+ characters)" required />
+          <input type="password" autocomplete="new-password" bind:value={password2} placeholder="New password again" required />
+          {#if pwMismatch}<p class="small bad">The passwords don't match.</p>{/if}
+          <div class="row">
+            <button class="primary" type="submit" disabled={game.busy || pwMismatch}>Save password</button>
+            <button type="button" onclick={() => (changingPw = false)}>Cancel</button>
+          </div>
+        </form>
+      {:else}
+        <button onclick={() => (changingPw = true)}>Change password</button>
+      {/if}
     {/if}
-    <button class="link small" onclick={signOut}>Sign out</button>
+    <button
+      class="link small"
+      onclick={() => {
+        if (!isGuest || confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.')) void signOut();
+      }}>Log out</button>
   </div>
 </div>
 
 <style>
+  .bad { color: var(--bad); margin: 0; }
+  form.stack input { width: 100%; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .stat { display: flex; align-items: center; gap: 0.5rem; background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
   .stat span { flex: 1; }

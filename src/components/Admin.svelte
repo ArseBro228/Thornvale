@@ -150,6 +150,14 @@
     void run('admin_set_admin', { p_admin: makeAdmin }, makeAdmin ? 'Made admin.' : 'Removed as admin.');
   }
 
+  let newPassword = $state('');
+  function setPassword() {
+    if (!hero) return;
+    if (newPassword.length < 8) return void alert('Use at least 8 characters.');
+    if (!confirm(`Set a new password for ${hero.character.name}? Tell them the new password privately.`)) return;
+    void run('admin_set_password', { p_password: newPassword }, 'Password set.').then(() => (newPassword = ''));
+  }
+
   function takeItem(e: InventoryEntry) {
     if (!confirm(`Take ${e.name} away from ${hero?.character.name}? It is deleted.`)) return;
     void run('admin_take_item', { p_inventory_id: e.id }, `Took ${e.name}.`);
@@ -239,6 +247,18 @@
               {hero.is_admin ? 'Remove admin' : 'Make admin'}
             </button>
           </div>
+        </div>
+        <div class="tool">
+          <h3>Password</h3>
+          {#if hero.is_guest}
+            <p class="small muted">Guest: no login yet. They can save their hero from the Hero tab.</p>
+          {:else}
+            <div class="row">
+              <input type="text" autocomplete="off" placeholder="New password (8+)" bind:value={newPassword} />
+              <button disabled={game.busy || newPassword.length < 8} onclick={setPassword}>Set</button>
+            </div>
+            <p class="small muted">For players who forgot theirs. They log in with their hero name and this password.</p>
+          {/if}
         </div>
       </div>
 
