@@ -2,6 +2,7 @@
   import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
   import { CLASSES, DMG_INFO, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
   import BattleLog from './BattleLog.svelte';
+  import Companions from './Companions.svelte';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
 
@@ -112,12 +113,14 @@
             </span>
           </div>
           <DualMeter hp={h.hp} maxHp={h.max_hp} mana={h.mana} maxMana={h.max_mana} shield={h.shield} ally={!mine} labels={false} />
+          <Companions pets={h.pets ?? []} compact />
         </div>
       {/each}
     </div>
   {:else}
     <div class="you">
       <DualMeter hp={battle.hero_hp} maxHp={battle.hero_max_hp} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />
+      <Companions pets={battle.pets ?? []} />
     </div>
   {/if}
 
@@ -165,6 +168,7 @@
     {/if}
     <p class="muted small hint">
       {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). If you take longer than {PARTY_TURN_SECONDS} seconds, you fight on instinct.{/if}
+      {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
       attack and most cost mana. Defend, Bandage, Skip and Flee end your turn. Keys: A attack, S skills, D defend, B bandage, W skip.
     </p>
@@ -207,7 +211,7 @@
   .chip.weak { border-style: dashed; }
   .chip.state { --c: var(--accent); }
   .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.5rem; }
-  .hero-card { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+  .hero-card { min-width: 0; display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
   .hero-card.mine { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 1px rgba(201, 161, 74, 0.15); }
   .hero-card.out { opacity: 0.55; }
   .hname { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
