@@ -27,6 +27,8 @@
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
   import Party from './Party.svelte';
+  import City from './City.svelte';
+  import WorldMap from './WorldMap.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
   function xpTag(monsterLevel: number): string {
@@ -68,12 +70,28 @@
     game.paths
       .filter((p) => p.a === c.location || p.b === c.location)
       .map((p) => ({ zone: game.zones.find((z) => z.id === (p.a === c.location ? p.b : p.a))!, seconds: p.seconds }))
-      .filter((e) => e.zone)
+      .filter((e) => e.zone && sameLand(e.zone.id))
       .sort((x, y) => x.zone.sort - y.zone.sort),
   );
   const travelMul = $derived(1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0));
-  const known = $derived(game.zones.filter((z) => c.discovered.includes(z.id)));
-  const unexplored = $derived(game.zones.length - known.length);
+  // --- Two scales (v0.4.1): the land you are in, and the world map above it ---
+  const land = $derived(game.regions.find((r) => r.id === here?.region));
+  const sameLand = (zoneId: string) => !land || game.zones.find((z) => z.id === zoneId)?.region === land.id;
+  const landZones = $derived(game.zones.filter((z) => sameLand(z.id)));
+  const known = $derived(landZones.filter((z) => c.discovered.includes(z.id)));
+  const unexplored = $derived(landZones.length - known.length);
+  const longRoads = $derived(
+    land
+      ? game.roads
+          .filter((x) => x.a === land.id || x.b === land.id)
+          .map((x) => ({ r: game.regions.find((r) => r.id === (x.a === land.id ? x.b : x.a))!, seconds: x.seconds }))
+          .filter((x) => x.r)
+          .sort((x, y) => x.r.sort - y.r.sort)
+      : [],
+  );
+  const journeyTo = $derived(
+    c.action === 'travel' && land ? game.regions.find((r) => r.id === game.zones.find((z) => z.id === c.action_zone)?.region && r.id !== land.id) : undefined,
+  );
 
   // --- Monsters here --------------------------------------------------------
   const here_monsters = $derived(game.monsters.filter((m) => m.zone_id === c.location));
@@ -135,11 +153,14 @@
   {#if c.action === 'travel'}
     <div class="panel stack">
       <div class="spread">
-        <h2>On the road to {zoneName(c.action_zone)}</h2>
+        <h2>{#if journeyTo}On the long road to {journeyTo.name}{:else}On the road to {zoneName(c.action_zone)}{/if}</h2>
         <span>{fmtSecs(left)}</span>
       </div>
       <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
-      <p class="muted small">You can close the game; you will be there when you come back. Something may be waiting.</p>
+      <p class="muted small">
+        {#if journeyTo}You will arrive at {zoneName(c.action_zone)}.{/if}
+        You can close the game; you will be there when you come back. Something may be waiting.
+      </p>
       <div class="row"><button disabled={game.busy} onclick={cancelTravel}>Turn back</button></div>
     </div>
   {/if}
@@ -174,19 +195,26 @@
   {/if}
 
   {#if !me.battle && here}
+    <div class="panel where">
+      <span class="crumbs">
+        {#if land}<button class="link" onclick={() => (game.mapOpen = true)} title="Open the world map">{land.name}</button><span class="muted">&nbsp;›&nbsp;</span>{/if}<strong>{here.name}</strong>
+      </span>
+      <button class:active={game.mapOpen} onclick={() => (game.mapOpen = !game.mapOpen)}>🗺 {game.mapOpen ? 'Close map' : 'World map'}</button>
+    </div>
+  {/if}
+
+  {#if !me.battle && here && game.mapOpen}
+    <WorldMap onclose={() => (game.mapOpen = false)} />
+  {:else if !me.battle && here}
+    {#if here.city}
+      <City />
+    {:else}
     <div class="panel stack">
       <div class="spread">
         <h2>{here.name}</h2>
-        <span class="muted small">{here.city ? 'City' : `Lv ${here.min_level}+`}</span>
+        <span class="muted small">Lv {here.min_level}+</span>
       </div>
       <p class="muted small">{here.description}</p>
-      {#if here.city}
-        <p class="small">
-          A city: no monsters here. Walk to the smith, the apothecary, the quest givers, the auction house and the class trainers
-          on the City tab. {#if c.action === 'walk'}You are walking through the streets.{/if}
-        </p>
-        <div class="row"><button class="primary" onclick={() => (game.wantTab = 'city')}>Go into {here.name}</button></div>
-      {/if}
 
       {#each normals as m (m.id)}
         {@const r = me.records[m.id]}
@@ -253,9 +281,10 @@
       {/each}
       {#if liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
     </div>
+    {/if}
 
     <div class="panel stack">
-      <h3>Paths from here</h3>
+      <h3>Paths from here{#if land}{' '}<span class="muted small">&nbsp;· inside {land.name}</span>{/if}</h3>
       {#each exits as e (e.zone.id)}
         {@const new_ = !c.discovered.includes(e.zone.id)}
         {@const locked = c.level < e.zone.min_level}
@@ -272,9 +301,18 @@
         </div>
       {/each}
       <p class="muted small">
-        Known places: {known.map((z) => z.name).join(', ')}.
+        Known places{#if land}{' '}in {land.name}{/if}: {known.map((z) => z.name).join(', ')}.
         {#if unexplored > 0}{unexplored} more {unexplored === 1 ? 'place lies' : 'places lie'} somewhere beyond.{/if}
       </p>
+      {#if longRoads.length}
+        <div class="long">
+          <span class="small">
+            <strong>Long roads</strong> lead from {land?.name} to
+            {#each longRoads as x, i (x.r.id)}{i > 0 ? (i === longRoads.length - 1 ? ' and ' : ', ') : ''}<span class:muted={!x.r.open}>{x.r.name}{x.r.open ? '' : ' (sealed)'}</span>{/each}.
+          </span>
+          <button onclick={() => (game.mapOpen = true)}>🗺 World map</button>
+        </div>
+      {/if}
     </div>
   {/if}
 
@@ -341,6 +379,10 @@
 {/if}
 
 <style>
+  .where { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.9rem; flex-wrap: wrap; }
+  .where .crumbs .link { color: var(--accent); font-weight: 600; padding: 0; }
+  .where button.active { border-color: var(--accent); color: var(--accent); }
+  .long { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 0.5rem; }
   .monster { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .monster.boss { background: rgba(176, 124, 216, 0.06); }
   .monster.quest { box-shadow: inset 3px 0 0 var(--accent); padding-left: 0.6rem; }

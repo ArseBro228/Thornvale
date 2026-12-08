@@ -10,6 +10,8 @@ import type {
   MyState,
   Skill,
   ZonePath,
+  Region,
+  RegionRoad,
   PartyState,
   Perk,
   SkillPoints,
@@ -27,6 +29,8 @@ export const game = $state({
   zones: [] as Zone[],
   monsters: [] as Monster[],
   paths: [] as ZonePath[],
+  regions: [] as Region[],
+  roads: [] as RegionRoad[],
   skills: [] as Skill[],
   subclasses: [] as Subclass[],
   perks: [] as Perk[],
@@ -52,6 +56,8 @@ export const game = $state({
   party: null as PartyState | null,
   /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
   wantTab: null as string | null,
+  /** The Adventure tab shows the world map instead of the place you are in (v0.4.1). */
+  mapOpen: false,
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -272,6 +278,13 @@ async function loadContent() {
     supabase.from('zone_paths').select('*'),
     supabase.from('skills').select('*').order('sort'),
   ]);
+  // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.
+  const [rg, rd] = await Promise.all([
+    supabase.from('regions').select('*').order('sort'),
+    supabase.from('region_roads').select('*'),
+  ]);
+  game.regions = ((rg.data ?? []) as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
+  game.roads = (rd.data ?? []) as RegionRoad[];
   game.skills = (sk.data ?? []) as Skill[];
   game.paths = (paths.data ?? []) as ZonePath[];
   game.lootNames = Object.fromEntries(((items.data ?? []) as { id: string; name: string }[]).map((i) => [i.id, i.name]));
@@ -460,6 +473,7 @@ export async function catchUp() {
 }
 
 export const travel = (zone: string) => act('travel', { p_zone: zone });
+export const journey = (region: string) => act('journey', { p_region: region });
 export const cancelTravel = () => act('cancel_travel');
 
 export const setAutoStyle = (monster: string, style: AutoStyle) =>

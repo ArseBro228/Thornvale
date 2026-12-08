@@ -170,9 +170,11 @@
     <section>
       <h2>Travel</h2>
       <ul>
-        <li>The valley is hidden at first. You only know the places you have been and the paths out of where you stand.</li>
-        <li>Walking to the next place takes 1 to 3 minutes. You can close the game meanwhile; you arrive anyway.</li>
-        <li>Each place needs a minimum level. Fourteen places so far, some of them off the main road.</li>
+        <li>Travel has two scales. The valley is split into five <strong>lands</strong>: Hearthmoor Vale (level 1), the Lisle Fens (8), Thornspire Heights (13), the Ashen Marches (20) and the Withered Reach (29). Each land holds several <strong>places</strong>.</li>
+        <li><strong>Inside a land</strong> you travel place to place along the paths on the Adventure tab, as before. A walk takes 1 to 3 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
+        <li><strong>Between lands</strong> you take a long road on the <strong>World map</strong> (🗺 on the Adventure tab, or tap the land's name above the place you are in). A journey takes 5 to 12 minutes and arrives at the land's first place, where something may be waiting. You can only take a road from the land you are in to a land next to it, and you need that land's level. Turn back any time.</li>
+        <li>Further lands are more dangerous. Two more are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.</li>
+        <li>Each place needs a minimum level. You can close the game while you travel; you arrive anyway. Skill tree bonuses to travel speed shorten long roads too, down to at least 1 minute.</li>
       </ul>
     </section>
 
@@ -218,9 +220,9 @@
     <section>
       <h2>Hearthmoor, the Starting City</h2>
       <ul>
-        <li>Hearthmoor is a <strong>place on the map</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate. To use anything in it you have to travel there first.</li>
-        <li>Inside, you stand at one spot. On the City tab, tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the smithy, trade at the auction house.</li>
-        <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town on the Adventure tab.</li>
+        <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
+        <li>When you are in the city, the city is your Adventure tab: there is no separate City button. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the smithy, trade at the auction house.</li>
+        <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town: the paths and the World map are under the city.</li>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Quest log:</strong> the Quests tab lists every quest you carry, from anywhere: what to beat, where, your progress and who to hand it in to. You can carry 6 at once, class initiations included, and a finished quest keeps its slot until you hand it in. Monsters that count toward a quest are marked with 📜 on the Adventure tab (for "win fights in a place" quests, every monster there).</li>
         <li><strong>Townsfolk:</strong> most places in the city have someone to talk to. Walk there and choose <strong>Talk</strong> to ask about their lives and the valley's past. Some questions only open after others, or once you are a higher level. A 💬 on a place means someone there has something new to say. Talking is free and changes nothing but what you know.</li>
