@@ -40,18 +40,22 @@
         <tbody>
           <tr>
             <th>Strength</th>
-            <td><strong>Warden's main stat:</strong> +2 attack per point. Wardens also get +1 armor for every 3 Strength.</td>
+            <td><strong>Warden's main stat:</strong> +2 attack per point. Wardens also get +1 armor for every 3 Strength. For every class: +1 bag slot for every 5 Strength.</td>
           </tr>
           <tr>
             <th>Agility</th>
             <td>
               <strong>Ranger's main stat:</strong> +2 attack per point. For <em>every</em> class: +0.5% critical hit chance
-              (crits deal double damage, max 50%) and +0.3% dodge chance (max 35%), plus +0.02 attack speed.
+              (crits deal double damage, max 50%), +0.3% dodge chance (max 35%), +0.02 attack speed (max 3) and +0.25% double strike chance (max 35%).
             </td>
           </tr>
           <tr>
             <th>Intellect</th>
-            <td><strong>Arcanist's main stat:</strong> +2.4 attack per point, the most attack of any stat.</td>
+            <td>
+              <strong>Arcanist's main stat:</strong> +2.4 attack per point, the most attack of any stat. For <em>every</em> class:
+              +4 max mana per point, and <strong>magic skills</strong> deal 1.5% more damage per point (100 Intellect = +150%).
+              Magic skills are the Arcanist's class and path skills, plus the universal skill Doom.
+            </td>
           </tr>
           <tr>
             <th>Vitality</th>
@@ -60,7 +64,8 @@
         </tbody>
       </table>
       <p class="small">
-        Only your class's main stat (marked ★) raises attack. Other stats still help through crits, dodge, HP and armor.
+        Only your class's main stat (marked ★) raises attack, plus +1 attack per level. Other stats still help through crits, dodge, speed, HP, armor and mana.
+        Your exact numbers, including mana and magic power, are on the Hero tab.
       </p>
     </section>
 
@@ -70,6 +75,7 @@
         <li><strong>Warden:</strong> mostly Strength, with Vitality every few levels. You hit hard and are the hardest to kill.</li>
         <li><strong>Arcanist:</strong> mostly Intellect for big hits, plus some Vitality, because you start with the least HP.</li>
         <li><strong>Ranger:</strong> mostly Agility. It gives attack, crits and dodge all at once. Add Vitality if you die often.</li>
+        <li><strong>Warden or Ranger with Doom:</strong> a little Intellect adds mana and makes Doom stronger, but your ★ stat matters far more.</li>
         <li><strong>Safe rule:</strong> about 3 or 4 points in your ★ stat and 1 or 2 in Vitality each level.</li>
       </ul>
     </section>
@@ -98,7 +104,9 @@
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
-        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Mana is full at the start of every fight and recovers 5% each turn. Learn and equip skills on the Skills tab: class skills, skills for your path, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop. Intellect gives more mana and makes magic skills hit harder.</li>
+        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, skills for your path, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
+        <li><strong>Mana</strong> pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. It is full at the start of every fight and recovers 5% of the max each turn. Some skills restore mana.</li>
+        <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by your Intellect bonus.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Bandage</strong> heals 30% HP and ends your turn (2 per fight). <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Thornguards reflect damage from the full blow, before armor softens it.</li>
         <li>On a keyboard: A attack, S skills (then 1-8), D defend, B bandage, W skip.</li>
@@ -110,7 +118,7 @@
       <ul>
         <li>The valley is hidden at first. You only know the places you have been and the paths out of where you stand.</li>
         <li>Walking to the next place takes 1 to 3 minutes. You can close the game meanwhile; you arrive anyway.</li>
-        <li>Each place needs a minimum level. Eight places so far, some of them off the main road.</li>
+        <li>Each place needs a minimum level. Fourteen places so far, some of them off the main road.</li>
       </ul>
     </section>
 
