@@ -18,7 +18,7 @@ export const PATCH_NOTES: PatchNote[] = [
       "Inside the city you walk from place to place: the gate, the bounty board, the Watch house, the apothecary, Old Mag's garden, the smithy, the chapel steps, the auction house and the new class hall. Each walk takes a few seconds, and each service only works where it stands.",
       "New: the class hall, with a trainer for every class. Marshal Hedda Strand trains Wardens, Ember-reader Osk trains Arcanists and Fenna Longstride trains Rangers. Each gives an initiation quest you can finish at level 1; hand it in to join the class.",
       "New heroes start classless at the gate of Hearthmoor, with even stats, an Oak Cudgel and Heavy Blow. Joining a class sets your stats to its base, refunds every point you spent, and gives you the class weapon and first class skill.",
-      "Heroes who already have a class keep it, with their stats, tree and path.",
+      "Every existing hero is classless again too. Levels, XP, gold, gear and quests stay. All your stat points, passive points and the skill points paid for class and path skills are refunded, and you get an Oak Cudgel in your bag. Visit the class hall to be initiated again (free the first time).",
       "You can switch class later, but it is very expensive: do another trainer's initiation and pay 1,000 gold per level. Stats, tree and path are reset with points refunded, and your old class skills are forgotten (skill points back).",
       "Stat resets are new, and only your own class trainer can do them (25 gold per level). Skill tree and path resets moved there too (same price). You can no longer reset from the Skills tab.",
       "Repairs are now done only at the smithy. The Hero tab shows what your repairs will cost.",

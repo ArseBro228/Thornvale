@@ -511,6 +511,33 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Existing heroes become classless too (Arsen: "reset all")
+-- Levels, XP, gold, gear and quests stay. Every stat point above the class
+-- base, every passive point and the skill points paid for class and path
+-- skills come back. Gold paid for those skills does not.
+-- ---------------------------------------------------------------------------
+
+update public.characters c set
+  stat_points = c.stat_points + greatest(0, (c.str + c.agi + c.intellect + c.vit)
+                - (select b[1] + b[2] + b[3] + b[4] from (select public.class_base(c.class) b) x)),
+  str = 4, agi = 4, intellect = 4, vit = 5, class = null, subclass = null
+ where c.class is not null;
+delete from public.character_perks;
+delete from public.character_skills cs using public.skills s
+ where s.id = cs.skill_id and s.scope <> 'universal';
+insert into public.character_skills (character_id, skill_id, equipped, points_paid)
+select c.id, 'heavy_blow', (select count(*) from public.character_skills x where x.character_id = c.id and x.equipped) < public.skill_slots(c.level), 0
+  from public.characters c
+ where exists (select 1 from public.skills where id = 'heavy_blow')
+on conflict do nothing;
+insert into public.inventory (character_id, item_id, equipped)
+select c.id, 'oak_cudgel', false from public.characters c;
+update public.characters c set hp = least(c.hp, (select max_hp from public.char_stats(c.id)));
+insert into public.adventure_log (character_id, kind, body)
+select id, 'level', 'The old orders have closed their doors. You are classless again: your stat, passive and class skill points were refunded and an Oak Cudgel is in your bag. Visit the class hall in Hearthmoor to be initiated again.'
+  from public.characters;
+
+-- ---------------------------------------------------------------------------
 -- Tell everyone
 -- ---------------------------------------------------------------------------
 
