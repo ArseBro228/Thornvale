@@ -61,9 +61,9 @@
     }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; return; }
     if (k === 'escape') { skillsOpen = false; return; }
-    const map: Record<string, FightAction> = { a: 'attack', d: 'guard', b: 'bandage', w: 'skip' };
+    const map: Record<string, FightAction> = { a: 'attack', d: 'guard', b: 'bandage', m: 'potion', w: 'skip' };
     const a = map[k];
-    if (!a || (a === 'bandage' && battle.bandages < 1)) return;
+    if (!a || (a === 'bandage' && battle.bandages < 1) || (a === 'potion' && (battle.potions ?? 0) < 1)) return;
     e.preventDefault();
     act(a);
   }
@@ -155,6 +155,9 @@
       <button disabled={game.busy || myTurnDone || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
         {battle.hero.belt_name ?? 'Bandage'} ({battle.bandages})
       </button>
+      <button disabled={game.busy || myTurnDone || (battle.potions ?? 0) < 1} onclick={() => act('potion')} title="Drink the mana potion on your belt (set it at the Apothecary), ends your turn. {Math.round(Number(battle.hero.potion_mana ?? 0) * 100)}% mana">
+        {battle.hero.potion_name ?? 'Mana potion'} ({battle.potions ?? 0})
+      </button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
     </div>
@@ -177,7 +180,7 @@
       {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). If you take longer than {PARTY_TURN_SECONDS} seconds, you fight on instinct.{/if}
       {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
-      attack and most cost mana. Defend, Bandage, Skip and Flee end your turn. Keys: A attack, S skills, D defend, B bandage, W skip.
+      attack and most cost mana. Defend, Bandage, mana potions, Skip and Flee end your turn. Keys: A attack, S skills, D defend, B bandage, M mana potion, W skip.
     </p>
   {:else}
     <div class="result {battle.status}">

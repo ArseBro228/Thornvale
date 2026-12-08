@@ -137,6 +137,13 @@
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const beltItem = $derived(cs?.shop.find((k) => k.id === cs?.belt) ?? null);
   const beltQty = $derived(cs && cs.belt ? (cs.pouch[cs.belt] ?? 0) : 0);
+  const manaItem = $derived(cs?.shop.find((k) => k.id === cs?.belt_mana) ?? null);
+  const manaQty = $derived(cs && cs.belt_mana ? (cs.pouch[cs.belt_mana] ?? 0) : 0);
+  const isMana = (k: { slot?: string }) => k.slot === 'mana';
+  const effectText = (k: { heal_pct: number; mana_pct: number }) =>
+    k.heal_pct > 0
+      ? `Heals ${pct(k.heal_pct)} HP${k.mana_pct ? `, restores ${pct(k.mana_pct)} mana` : ''}`
+      : `Restores ${pct(k.mana_pct)} mana`;
 
   // ---- quests ----
   const targetName = (q: Pick<Quest, 'kind' | 'target'>) =>
@@ -416,26 +423,37 @@
     <div class="panel">
       <h3>Your belt</h3>
       <p class="small">
+        <span class="muted">Medicine:</span>
         {#if beltItem}
           <strong>{beltItem.name}</strong> × {beltQty} · heals {pct(beltItem.heal_pct)} HP{beltItem.mana_pct ? ` and ${pct(beltItem.mana_pct)} mana` : ''}.
         {:else}
-          Nothing on your belt.
+          nothing.
+        {/if}
+        <br />
+        <span class="muted">Mana:</span>
+        {#if manaItem}
+          <strong>{manaItem.name}</strong> × {manaQty} · restores {pct(manaItem.mana_pct)} mana.
+        {:else}
+          nothing.
         {/if}
       </p>
       <p class="small">
         {#if cs.belt_item}You wear a <strong>{cs.belt_item}</strong>{:else}You wear no belt{/if}: <strong>{cs.belt_per_fight}</strong>
-        use{cs.belt_per_fight === 1 ? '' : 's'} per fight, carries <strong>{cs.pouch_max}</strong> of each consumable.
+        use{cs.belt_per_fight === 1 ? '' : 's'} per fight from each slot, carries <strong>{cs.pouch_max}</strong> of each consumable.
       </p>
       <p class="muted small">
-        Pick which consumable sits on your belt. In a fight the belt button uses it, and auto-combat uses it at your heal threshold.
+        Your belt has two slots. The medicine slot holds bandages, salves and tonics; the mana slot holds mana potions. In a fight each slot has its own
+        button. Auto-combat uses medicine at your heal threshold, and drinks a mana potion when skills are on and your mana is under 30%.
         Consumables sit in your pouch and take no bag space. Better belts (loot, the auction house, Smith upgrades) give more uses per fight and
         carry more. Change belts on the Hero tab.
       </p>
       {#each cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) as k (k.id)}
+        {@const on = isMana(k) ? cs.belt_mana === k.id : cs.belt === k.id}
         <div class="item">
-          <span class="grow">{k.name} × {cs.pouch[k.id]}</span>
-          {#if cs.belt === k.id}<span class="good small">on belt</span>
-          {:else}<button class="small" disabled={game.busy} onclick={() => equipBelt(k.id)}>Put on belt</button>{/if}
+          <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{isMana(k) ? 'mana' : 'medicine'}</span></span>
+          {#if on}<span class="good small">on belt</span>
+            <button class="small" disabled={game.busy} onclick={() => equipBelt(null, isMana(k) ? 'mana' : 'heal')}>Take off</button>
+          {:else}<button class="small" disabled={game.busy} onclick={() => equipBelt(k.id, isMana(k) ? 'mana' : 'heal')}>Put on belt</button>{/if}
         </div>
       {/each}
     </div>
@@ -447,7 +465,7 @@
         <div class="item">
           <div class="grow">
             <strong>{k.name}</strong> <span class="muted small">{k.price}g each{locked ? ` · needs lv ${k.min_level}` : ''}</span>
-            <div class="small">Heals {pct(k.heal_pct)} HP{k.mana_pct ? `, restores ${pct(k.mana_pct)} mana` : ''}</div>
+            <div class="small">{effectText(k)}{isMana(k) ? ' · mana slot' : ''}</div>
             {#if k.flavor}<div class="muted small"><em>{k.flavor}</em></div>{/if}
           </div>
           <div class="row">
