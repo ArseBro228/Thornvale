@@ -22,8 +22,8 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer';
-  npc: QuestNpc | TrainerNpc | null;
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild';
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | null;
   area: 'town' | 'class_hall';
   x: number;
   y: number;

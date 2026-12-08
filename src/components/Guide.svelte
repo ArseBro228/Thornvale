@@ -235,6 +235,18 @@
     </section>
 
     <section>
+      <h2>Guilds</h2>
+      <ul>
+        <li>A <strong>guild</strong> is a company of adventurers. Hearthmoor's <strong>Guild hall</strong> is where you found one or ask to join one: walk there first.</li>
+        <li><strong>Founding</strong> costs 500 gold and needs level 10. Choose a name (3-24 letters) and a tag of 2-4 letters or numbers. You become the leader.</li>
+        <li><strong>Joining:</strong> pick a guild at the Guild hall and ask. An officer or the leader accepts or refuses, from anywhere. You can have 3 requests out at once. Open guilds let anyone at a guild hall join without asking. A guild holds up to 20 members, and you can be in one guild at a time.</li>
+        <li><strong>Ranks:</strong> the <strong>leader</strong> promotes members to officer and back, hands leadership to someone else, and can disband the guild. <strong>Officers</strong> answer requests, remove members, and change the motto, banner colour and whether joining is open. A leader must hand over leadership before leaving, unless they are the last member (then leaving disbands the guild).</li>
+        <li>The <strong>Guild tab</strong> shows your guild and members from anywhere. The chat panel gets a <strong>Guild</strong> tab that only your guild can read.</li>
+        <li>Coming next: guilds will besiege the lands of the valley and hold them.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Classes and the class hall</h2>
       <ul>
         <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. Classless heroes can handle level 1 monsters but not much more.</li>

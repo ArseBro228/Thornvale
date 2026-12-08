@@ -1,0 +1,285 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { game } from '../lib/game.svelte';
+  import { city, loadCity, walkTo } from '../lib/city.svelte';
+  import {
+    RANK_NAMES,
+    answerRequest,
+    askToJoin,
+    disbandGuild,
+    foundGuild,
+    guild,
+    guildSettings,
+    kickMember,
+    leaveGuild,
+    loadGuild,
+    loadGuildList,
+    setRank,
+    withdrawRequest,
+    type GuildMember,
+  } from '../lib/guild.svelte';
+  import { className, type ClassId } from '../lib/types';
+
+  let { embedded = false }: { embedded?: boolean } = $props();
+
+  onMount(() => {
+    void loadGuild();
+    void loadGuildList();
+    if (!city.spots.length) void loadCity();
+  });
+
+  const c = $derived(game.me!.character);
+  const mine = $derived(guild.mine);
+  const g = $derived(mine?.guild ?? null);
+  const rank = $derived(mine?.rank ?? 'member');
+  const officer = $derived(rank === 'leader' || rank === 'officer');
+  const hall = $derived(city.spots.find((s) => s.kind === 'guild'));
+  const hallHere = $derived(city.spots.find((s) => s.kind === 'guild' && s.city === c.location));
+  const atHall = $derived(!!hallHere && c.city_spot === hallHere.id && !c.action);
+  const hallCity = $derived(game.zones.find((z) => z.id === hall?.city)?.name ?? 'Hearthmoor');
+  const online = $derived(new Set(game.online));
+
+  // founding
+  let fname = $state('');
+  let ftag = $state('');
+  let fmotto = $state('');
+  let showFound = $state(false);
+  const canFound = $derived(!!mine && c.level >= mine.found_level && c.gold >= mine.found_cost);
+  async function doFound(e: SubmitEvent) {
+    e.preventDefault();
+    if (!mine) return;
+    if (!confirm(`Found ${fname.trim()} [${ftag.trim().toUpperCase()}] for ${mine.found_cost} gold?`)) return;
+    if (await foundGuild(fname.trim(), ftag.trim(), fmotto.trim())) {
+      fname = ftag = fmotto = '';
+      showFound = false;
+      void loadGuildList();
+    }
+  }
+
+  // browsing
+  let search = $state('');
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  function onSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => void loadGuildList(search.trim()), 300);
+  }
+  const asked = (id: string) => mine?.my_requests.some((r) => r.guild_id === id) ?? false;
+
+  // settings
+  let editing = $state(false);
+  let motto = $state('');
+  let color = $state('#c9a14a');
+  let open = $state(false);
+  function startEdit() {
+    if (!g) return;
+    motto = g.motto;
+    color = g.color;
+    open = g.open;
+    editing = true;
+  }
+  async function saveEdit() {
+    if (await guildSettings(motto, open, color)) editing = false;
+  }
+
+  const canKick = (m: GuildMember) =>
+    m.id !== c.id && m.rank !== 'leader' && (rank === 'leader' || (rank === 'officer' && m.rank === 'member'));
+  const since = (iso: string) => new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
+</script>
+
+<div class="stack">
+  {#if guild.missing}
+    <div class="panel"><p class="muted">Guilds are still being chartered. (The server has not been updated for this version yet.)</p></div>
+  {:else if !mine}
+    <div class="panel"><p class="muted">Reading the guild rolls…</p></div>
+  {:else if g}
+    <!-- ======================= My guild ======================= -->
+    <div class="panel stack banner" style="--gc:{g.color}">
+      <div class="spread">
+        <h2><span class="tag">{g.tag}</span> {g.name}</h2>
+        <span class="muted small">{RANK_NAMES[rank]}</span>
+      </div>
+      {#if g.motto}<p class="small"><em>“{g.motto}”</em></p>{/if}
+      <p class="muted small">
+        {mine.members?.length ?? 0}/{mine.max_members} members · founded {since(g.created_at)} ·
+        {g.open ? 'open: anyone at a guild hall can join' : 'joining needs an officer’s yes'}
+      </p>
+      <p class="small">
+        {#if mine.lands?.length}
+          Lands held: {mine.lands.map((l) => l.name).join(', ')}.
+        {:else}
+          Your guild holds no land yet. Sieges are coming in a later update.
+        {/if}
+      </p>
+      {#if !embedded}
+        <p class="muted small">Talk to your guild in the <strong>Guild</strong> chat.</p>
+      {/if}
+    </div>
+
+    {#if officer && (mine.requests?.length ?? 0) > 0}
+      <div class="panel stack">
+        <h3>Asking to join</h3>
+        {#each mine.requests ?? [] as r (r.id)}
+          <div class="item">
+            <div class="grow">
+              <strong>{r.name}</strong>
+              <span class="muted small">level {r.level} {className(r.class as ClassId | null)}</span>
+            </div>
+            <button class="primary" disabled={game.busy} onclick={() => answerRequest(r.id, true)}>Accept</button>
+            <button disabled={game.busy} onclick={() => answerRequest(r.id, false)}>Refuse</button>
+          </div>
+        {/each}
+      </div>
+    {/if}
+
+    <div class="panel stack">
+      <h3>Members</h3>
+      {#each mine.members ?? [] as m (m.id)}
+        <div class="item">
+          <span class="on" class:yes={online.has(m.name)} title={online.has(m.name) ? 'Online' : 'Offline'}></span>
+          <div class="grow">
+            <strong>{m.name}</strong>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
+            <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]}</div>
+          </div>
+          {#if rank === 'leader' && m.id !== c.id}
+            {#if m.rank === 'member'}
+              <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'officer')}>Make officer</button>
+            {:else}
+              <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'member')}>Make member</button>
+            {/if}
+            <button class="small" disabled={game.busy}
+              onclick={() => { if (confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
+          {/if}
+          {#if canKick(m)}
+            <button class="small" disabled={game.busy}
+              onclick={() => { if (confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
+          {/if}
+        </div>
+      {/each}
+    </div>
+
+    <div class="panel stack">
+      <h3>Guild</h3>
+      {#if officer}
+        {#if editing}
+          <label class="small">Motto <input bind:value={motto} maxlength="140" style="width:100%" /></label>
+          <div class="row small">
+            <label>Banner colour <input type="color" bind:value={color} /></label>
+            <label><input type="checkbox" bind:checked={open} style="min-height:0" /> Open: anyone at a guild hall can join without asking</label>
+          </div>
+          <div class="row">
+            <button class="primary" disabled={game.busy} onclick={saveEdit}>Save</button>
+            <button onclick={() => (editing = false)}>Cancel</button>
+          </div>
+        {:else}
+          <div class="row"><button onclick={startEdit}>Edit motto, colour and joining</button></div>
+        {/if}
+      {/if}
+      <div class="row">
+        {#if rank === 'leader' && (mine.members?.length ?? 0) > 1}
+          <span class="muted small">To leave, make someone else leader first, or disband the guild.</span>
+        {:else}
+          <button disabled={game.busy}
+            onclick={() => { if (confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
+        {/if}
+        {#if rank === 'leader'}
+          <button class="danger" disabled={game.busy}
+            onclick={() => { if (confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
+        {/if}
+      </div>
+    </div>
+  {:else}
+    <!-- ======================= No guild ======================= -->
+    <div class="panel stack">
+      <h2>Guilds</h2>
+      <p class="small">
+        Guilds are companies of adventurers. Members share a guild chat, and in coming updates guilds will besiege the
+        lands of the valley, hold them and build in them.
+      </p>
+      {#if atHall}
+        <p class="small good">You are at the {hallHere?.name ?? 'Guild hall'}. Odile Varn has the rolls open.</p>
+      {:else}
+        <p class="small muted">
+          To found a guild or ask to join one, go to the <strong>Guild hall in {hallCity}</strong>.
+          {#if hallHere && !c.action}<button class="link small" onclick={() => walkTo(hallHere)}>Walk there</button>{/if}
+        </p>
+      {/if}
+      {#if mine.my_requests.length}
+        <div class="stack">
+          <h3>Your requests</h3>
+          {#each mine.my_requests as r (r.guild_id)}
+            <div class="item">
+              <div class="grow"><span class="tag">{r.tag}</span> {r.name} <span class="muted small">· waiting for an officer</span></div>
+              <button class="small" disabled={game.busy} onclick={() => withdrawRequest(r.guild_id)}>Withdraw</button>
+            </div>
+          {/each}
+        </div>
+      {/if}
+      {#if atHall}
+        {#if showFound}
+          <form class="stack" onsubmit={doFound}>
+            <h3>Found a guild</h3>
+            <input bind:value={fname} maxlength="24" placeholder="Guild name (3-24 letters)" required />
+            <input bind:value={ftag} maxlength="4" placeholder="Tag (2-4 letters or numbers)" required style="text-transform:uppercase" />
+            <input bind:value={fmotto} maxlength="140" placeholder="Motto (optional)" />
+            <p class="muted small">Costs {mine.found_cost} gold and needs level {mine.found_level}. You become its leader.</p>
+            <div class="row">
+              <button class="primary" type="submit" disabled={game.busy || !canFound}>Found for {mine.found_cost}g</button>
+              <button type="button" onclick={() => (showFound = false)}>Cancel</button>
+            </div>
+            {#if c.level < mine.found_level}<p class="bad small">You need level {mine.found_level}.</p>
+            {:else if c.gold < mine.found_cost}<p class="bad small">You need {mine.found_cost} gold.</p>{/if}
+          </form>
+        {:else}
+          <div class="row"><button class="primary" onclick={() => (showFound = true)}>Found a guild ({mine.found_cost}g)</button></div>
+        {/if}
+      {/if}
+    </div>
+
+    <div class="panel stack">
+      <div class="spread">
+        <h3>Guilds of the valley</h3>
+        <input bind:value={search} oninput={onSearch} placeholder="Search" style="max-width:10rem" />
+      </div>
+      {#if guild.list.length === 0}
+        <p class="muted small">{search ? 'No guild by that name.' : 'No guilds yet. Be the first to found one.'}</p>
+      {/if}
+      {#each guild.list as l (l.id)}
+        <div class="item" style="--gc:{l.color}">
+          <div class="grow">
+            <div><span class="tag">{l.tag}</span> <strong>{l.name}</strong></div>
+            {#if l.motto}<div class="small"><em>“{l.motto}”</em></div>{/if}
+            <div class="muted small">
+              {l.members}/{l.max_members} members · led by {l.leader ?? '—'} · average level {l.avg_level ?? '—'}
+              {#if l.lands.length} · holds {l.lands.join(', ')}{/if}
+              · {l.open ? 'open' : 'asks first'}
+            </div>
+          </div>
+          {#if atHall}
+            {#if asked(l.id)}
+              <span class="muted small">asked</span>
+            {:else}
+              <button disabled={game.busy || l.members >= l.max_members} onclick={() => askToJoin(l)}>{l.open ? 'Join' : 'Ask to join'}</button>
+            {/if}
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .item:first-of-type { border-top: none; }
+  .grow { flex: 1; min-width: 10rem; }
+  .tag {
+    display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; padding: 0.05rem 0.35rem;
+    border-radius: 4px; background: var(--gc, var(--accent)); color: #14110a; vertical-align: middle;
+  }
+  .banner { border-left: 4px solid var(--gc, var(--accent)); }
+  .banner .tag { background: var(--gc); }
+  .on { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+  .on.yes { background: var(--good); }
+  button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  button.danger { border-color: var(--bad); color: var(--bad); }
+  label { display: flex; gap: 0.4rem; align-items: center; }
+</style>

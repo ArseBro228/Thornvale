@@ -18,9 +18,11 @@
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
   import QuestLog from './components/QuestLog.svelte';
+  import Guild from './components/Guild.svelte';
+  import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { city, loadCity, myQuests, refreshQuests } from './lib/city.svelte';
 
-  type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
+  type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
   let perksView = $state<'skills' | 'perks'>('skills');
@@ -55,6 +57,17 @@
       void loadCity();
     } else refreshQuests();
   });
+  // Guild roster and guild chat follow the signed-in hero (v0.4.4).
+  let guildFor: string | null = null;
+  $effect(() => {
+    const id = game.me?.character.id ?? null;
+    if (id === guildFor) return;
+    guildFor = id;
+    if (id) void loadGuild();
+    else stopGuild();
+  });
+  const guildAsks = $derived(guild.mine?.rank && guild.mine.rank !== 'member' ? (guild.mine.requests?.length ?? 0) > 0 : false);
+
   const questsReady = $derived(city.state ? myQuests().some((q) => q.status === 'ready') : false);
 
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
@@ -62,6 +75,7 @@
     { id: 'quests', label: 'Quests' },
     { id: 'hero', label: 'Hero' },
     { id: 'perks', label: 'Skills' },
+    { id: 'guild', label: 'Guild' },
     { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
     ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin' }] : []),
@@ -87,7 +101,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'quests' && questsReady) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass)))}<span class="dot"></span>{/if}
+          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass)))}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -109,6 +123,7 @@
         </div>
         {#if perksView === 'skills'}<Skills />{:else}<SkillTree />{/if}
       {/if}
+      {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
     </main>

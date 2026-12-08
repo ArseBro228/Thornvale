@@ -1,0 +1,179 @@
+// Guilds (v0.4.4): found or join at a city's Guild hall, then roster, requests and guild chat from anywhere.
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import { game, refresh, toast } from './game.svelte';
+import type { ChatMessage } from './types';
+
+export type GuildRank = 'leader' | 'officer' | 'member';
+
+export interface Guild {
+  id: string;
+  name: string;
+  tag: string;
+  motto: string;
+  color: string;
+  open: boolean;
+  founded_in: string | null;
+  created_at: string;
+}
+
+export interface GuildListing {
+  id: string;
+  name: string;
+  tag: string;
+  motto: string;
+  color: string;
+  open: boolean;
+  members: number;
+  max_members: number;
+  leader: string | null;
+  avg_level: number | null;
+  lands: string[];
+  created_at: string;
+}
+
+export interface GuildMember {
+  id: string;
+  name: string;
+  level: number;
+  class: string | null;
+  rank: GuildRank;
+  joined_at: string;
+}
+
+export interface GuildRequest {
+  id: string;
+  name: string;
+  level: number;
+  class: string | null;
+  created_at: string;
+}
+
+export interface MyGuild {
+  guild: Guild | null;
+  rank?: GuildRank;
+  found_cost: number;
+  found_level: number;
+  max_members: number;
+  members?: GuildMember[];
+  requests?: GuildRequest[];
+  lands?: { id: string; name: string; since: string | null }[];
+  my_requests: { guild_id: string; name: string; tag: string; created_at: string }[];
+}
+
+export const guild = $state({
+  /** null until loaded; `missing` when the server has no guilds yet (older database). */
+  mine: null as MyGuild | null,
+  missing: false,
+  list: [] as GuildListing[],
+  chat: [] as ChatMessage[],
+  /** Which chat the side panel shows. */
+  chatView: 'world' as 'world' | 'guild',
+  unread: 0,
+});
+
+function errText(e: unknown): string {
+  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
+  return String(e);
+}
+
+let chatFor: string | null = null;
+let channel: RealtimeChannel | null = null;
+
+export async function loadGuild() {
+  const { data, error } = await supabase.rpc('my_guild');
+  if (error) {
+    guild.missing = true;
+    return;
+  }
+  guild.missing = false;
+  guild.mine = (data ?? null) as MyGuild | null;
+  const gid = guild.mine?.guild?.id ?? null;
+  if (gid !== chatFor) await watchChat(gid);
+}
+
+export async function loadGuildList(search = '') {
+  const { data, error } = await supabase.rpc('guild_list', { p_search: search });
+  if (!error) guild.list = (data ?? []) as GuildListing[];
+}
+
+async function watchChat(gid: string | null) {
+  chatFor = gid;
+  guild.chat = [];
+  guild.unread = 0;
+  if (channel) void supabase.removeChannel(channel);
+  channel = null;
+  if (!gid) {
+    guild.chatView = 'world';
+    return;
+  }
+  const { data } = await supabase
+    .from('guild_chat')
+    .select('id, author, kind, body, created_at')
+    .eq('guild_id', gid)
+    .order('id', { ascending: false })
+    .limit(80);
+  guild.chat = ((data ?? []) as ChatMessage[]).reverse();
+  channel = supabase
+    .channel(`guild-${gid}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guild_chat', filter: `guild_id=eq.${gid}` }, (p) => {
+      const m = p.new as ChatMessage;
+      guild.chat = [...guild.chat.slice(-149), m];
+      if (guild.chatView !== 'guild') guild.unread++;
+      // Someone joined, left or changed rank: the roster may have changed.
+      if (m.kind === 'system') void loadGuild();
+    })
+    .subscribe();
+}
+
+export function stopGuild() {
+  if (channel) void supabase.removeChannel(channel);
+  channel = null;
+  chatFor = null;
+  guild.mine = null;
+  guild.chat = [];
+}
+
+async function call<T>(fn: string, args: Record<string, unknown> = {}, ok?: string): Promise<T | null> {
+  game.busy = true;
+  try {
+    const { data, error } = await supabase.rpc(fn, args);
+    if (error) {
+      toast(errText(error), 'error');
+      return null;
+    }
+    if (ok) toast(ok);
+    await Promise.all([loadGuild(), refresh()]);
+    return (data ?? true) as T;
+  } finally {
+    game.busy = false;
+  }
+}
+
+export const foundGuild = (name: string, tag: string, motto: string) =>
+  call<string>('guild_found', { p_name: name, p_tag: tag, p_motto: motto }, `You founded ${name}.`);
+export async function askToJoin(g: GuildListing) {
+  const r = await call<string>('guild_request', { p_guild: g.id });
+  if (r === 'joined') toast(`You joined ${g.name}.`);
+  else if (r) toast(`You asked to join ${g.name}. An officer will answer.`);
+  void loadGuildList();
+}
+export const withdrawRequest = (id: string) => call('guild_withdraw', { p_guild: id }, 'Request withdrawn.');
+export const answerRequest = (id: string, accept: boolean) => call('guild_answer', { p_char: id, p_accept: accept });
+export const leaveGuild = () => call('guild_leave', {}, 'You left the guild.');
+export const kickMember = (id: string) => call('guild_kick', { p_char: id });
+export const setRank = (id: string, rank: GuildRank) => call('guild_set_rank', { p_char: id, p_rank: rank });
+export const disbandGuild = () => call('guild_disband', {}, 'The guild is disbanded.');
+export const guildSettings = (motto: string | null, open: boolean | null, color: string | null) =>
+  call('guild_settings', { p_motto: motto, p_open: open, p_color: color }, 'Saved.');
+
+export async function guildSay(body: string): Promise<boolean> {
+  const { error } = await supabase.rpc('guild_say', { p_body: body });
+  if (error) {
+    toast(errText(error), 'error');
+    return false;
+  }
+  return true;
+}
+
+export const RANK_NAMES: Record<GuildRank, string> = { leader: 'Leader', officer: 'Officer', member: 'Member' };

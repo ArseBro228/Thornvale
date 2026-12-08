@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.4',
+    date: '2026-12-08',
+    title: 'Banners in the hall',
+    changes: [
+      "Guilds have come to Hearthmoor. There is a new Guild hall in town, where Odile Varn keeps the rolls. Walk there to found a guild or ask to join one.",
+      "Founding a guild costs 500 gold and needs level 10. Pick a name and a 2-4 letter tag (like [EMB]), and add a motto if you like. You become its leader.",
+      "To join, pick a guild from the list at the Guild hall and ask. An officer or the leader accepts or refuses. You can have up to 3 requests out at once. Guilds can also be set to open, so anyone at a guild hall joins straight away. A guild holds up to 20 members.",
+      "New Guild tab. It shows your guild's banner, motto and members (with who is online), and from anywhere lets officers answer requests and the leader promote, demote, hand over leadership or disband. Officers can remove members, change the motto and banner colour, and open or close joining.",
+      "Guild chat. If you are in a guild, the chat panel has World and Guild tabs. Guild chat is only seen by your guild and also shows who joined, left or changed rank.",
+      "This is the first part of guilds and land conquest. Next, guilds will be able to besiege the lands of the valley and take them from their rulers or from other guilds.",
+      "Guide: new Guilds section.",
+    ],
+  },
+  {
     version: '0.4.3',
     date: '2026-12-08',
     title: 'The cartographer\'s valley',
