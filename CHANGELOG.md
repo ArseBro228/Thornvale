@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.3.7 — Thorn and steel (2026-12-08)
+
+- Physical Resistance works now. It comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks) and grows with diminishing returns: armor ÷ (armor + 40 + 8 × your level), up to 60%. The Hero tab shows the real number, and hovering it shows the armor behind it.
+- Physical blows from monsters and the Briar King are now reduced by that resistance instead of losing a flat half of your armor, so what you see is exactly what combat uses. Damage taken stays about the same at most levels; well-armored high-level heroes take a little less.
+- Reflected damage reworked: thorns perks reflect the damage that gets through to you. The Crown of Thorns perk now makes reflect count the full blow, before your armor and Physical Resistance soften it. This is no longer a Thornguard bonus, and the Crown is open to every Warden who reaches it at level 20. Its tree card says so.
+- Paths are now specializations: at level 5 you choose which family of skills you want to master. Each choice lists its three specialist skills with their levels and effects, plus its capstone, and you can pick it from the Skill tree or the Skills tab.
+- Guide: updated sections on resistances, reflected damage and specializations.
+
 ## v0.3.5 — Through the gate (2026-12-08)
 
 - Hearthmoor is now a place on the map, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). To shop, take quests or upgrade gear you have to travel there first. Every hero already knows the way.

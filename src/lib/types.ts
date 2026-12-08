@@ -367,6 +367,8 @@ export interface Perk {
   links: string[];
   req_subclass: string | null;
   req_level: number;
+  /** Plain rule text shown under the bonus (v0.3.7+, e.g. Crown of Thorns). */
+  rule?: string | null;
 }
 
 export interface SkillPoints {

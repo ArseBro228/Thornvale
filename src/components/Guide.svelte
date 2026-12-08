@@ -67,12 +67,12 @@
               +4 max mana per point, <strong>magic skills</strong> deal 2.5% more damage per point (100 Intellect = +250%),
               every other damaging skill deals 0.5% more per point, and Intellect gives <strong>magic resistance</strong>
               (fire, frost, lightning, shadow and arcane: 30 Intellect = 17%, 75 = 33%, 150 = 50%, max 60% from Intellect).
-              Magic skills are the Arcanist's class and path skills, plus the universal skill Doom.
+              Magic skills are the Arcanist's class and specialist skills, plus the universal skill Doom.
             </td>
           </tr>
           <tr>
             <th>Vitality</th>
-            <td>For every class: +8 max HP, +1 armor for every 2 points, and <strong>poison resistance</strong> (same curve as Intellect's magic resistance). Armor lowers the damage you take.</td>
+            <td>For every class: +8 max HP, +1 armor for every 2 points (armor gives physical resistance), and <strong>poison resistance</strong> (same curve as Intellect's magic resistance). Armor lowers the damage you take.</td>
           </tr>
         </tbody>
       </table>
@@ -94,19 +94,19 @@
     </section>
 
     <section>
-      <h2>Skill tree and paths</h2>
+      <h2>Skill tree and specializations</h2>
       <ul>
         <li>Every class has one <strong>passive skill tree</strong> on the Skills tab. You get <strong>1 passive point every level</strong> (40 by level 40).</li>
         <li>Start with the root in the middle. After that you can take any node that touches one you already own, so the tree grows outward in the directions you choose.</li>
-        <li>Three branches belong to your class's <strong>paths</strong> and three are general branches (for example more attack, more armor, or more gold and XP). You can reach into any branch.</li>
-        <li>At <strong>level 5</strong> you choose one of three paths (subclasses). Your path unlocks its path skills and its <strong>capstone</strong>, the big diamond at the end of its branch (level 20).</li>
+        <li>Three branches lean toward your class's three <strong>skill specializations</strong> and three are general branches (for example more attack, more armor, or more gold and XP). You can reach into any branch.</li>
+        <li>At <strong>level 5</strong> you choose which family of skills you want to <strong>specialize</strong> in and learn. Each specialization shows its three specialist skills (levels 8, 18 and 32) before you pick. It opens those skills on the Skills tab and most of the <strong>capstones</strong>, the big diamonds at the end of each branch (level 20). Crown of Thorns is open to every Warden.</li>
         <li>The tree has 82 ranks, so you can fill about half of it by level 40. Choose what matters most first.</li>
-        <li>Only your class trainer in a city can reset the tree and your path, for 25 gold per level. Classless heroes have no tree until they join a class.</li>
+        <li>Only your class trainer in a city can reset the tree and your specialization, for 25 gold per level. Classless heroes have no tree until they join a class.</li>
         <li><strong>Skill points:</strong> you also get 1 skill point every 2 levels (20 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
       </ul>
       <table>
         <tbody>
-          <tr><th>Warden</th><td><strong>Bulwark</strong> (armor, HP, weakens foes) · <strong>Thornguard</strong> (reflects damage back) · <strong>Warbringer</strong> (big hits, cleaves, boss damage)</td></tr>
+          <tr><th>Warden</th><td><strong>Bulwark</strong> (armor, HP, weakens foes) · <strong>Thornguard</strong> (life-draining lashes, thorns and shields) · <strong>Warbringer</strong> (big hits, cleaves, boss damage)</td></tr>
           <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge first hits and crits) · <strong>Hexweaver</strong> (curses, life drain, gold) · <strong>Rootcaller</strong> (a Thornling companion, living vines, loot, faster auto searches)</td></tr>
           <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (crit chance and crit damage) · <strong>Shadowstalker</strong> (dodge, attack speed, gold) · <strong>Beastmaster</strong> (a stronger wolf, wolf skills, faster auto searches, XP)</td></tr>
         </tbody>
@@ -119,11 +119,11 @@
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
-        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, skills for your path, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
+        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
         <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. It is full at the start of every fight and recovers 5% of the max each turn. Some skills restore mana.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Belt</strong> (shows the name of your belt item, Bandage at first) uses one consumable from your belt and ends your turn: a Bandage heals 30% HP, stronger ones heal more or restore mana. How many you can use per fight depends on your belt (3 with the starting belt). <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
-        <li>Thornguards reflect damage from the full blow, before armor softens it.</li>
+        <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
         <li>On a keyboard: A attack, S skills (then 1-8), D defend, B bandage, W skip.</li>
       </ul>
     </section>
@@ -149,8 +149,8 @@
         <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
         <li>Each monster deals one type of damage and has its own <strong>resistances</strong> and <strong>weak spots</strong>, listed under its name. Fire creatures fear frost, plants and briars burn, the dead shrug off poison but come apart under arcane light, stone and steel turn blades but conduct lightning, and spirits are hard to hit with steel.</li>
         <li>A weak spot adds the shown share to your damage (weak 30% = +30%); a resistance takes it away. The log marks hits as <em>weak spot!</em> or <em>resisted</em>. Auto-combat and the Skills shortcut take this into account.</li>
-        <li><strong>Your resistances</strong> are on the Hero tab. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
-        <li><strong>Physical</strong> blows are softened by half your armor. <strong>Elemental</strong> blows are softened by the matching resistance and a quarter of your armor.</li>
+        <li><strong>Your resistances</strong> are on the Hero tab. <strong>Physical resistance</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × your level), up to 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
+        <li><strong>Physical</strong> blows (and the Briar King's) are reduced by your Physical Resistance. <strong>Elemental</strong> blows are softened by the matching resistance and a quarter of your armor.</li>
       </ul>
     </section>
 
