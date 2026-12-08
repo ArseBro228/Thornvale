@@ -30,6 +30,8 @@
   import City from './City.svelte';
   import WorldMap from './WorldMap.svelte';
   import SiegePanel from './SiegePanel.svelte';
+  import SettlementsPanel from './SettlementsPanel.svelte';
+  import { settlementsIn } from '../lib/settlement.svelte';
   import { activeSiege } from '../lib/siege.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
@@ -207,6 +209,9 @@
 
   {#if !me.battle && land && !game.mapOpen && activeSiege(land.id)}
     <SiegePanel {land} compact />
+  {/if}
+  {#if !me.battle && land && !game.mapOpen && settlementsIn(land.id).length}
+    <SettlementsPanel {land} compact />
   {/if}
 
   {#if !me.battle && here && game.mapOpen}

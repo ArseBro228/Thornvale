@@ -15,6 +15,8 @@ export interface Guild {
   open: boolean;
   founded_in: string | null;
   created_at: string;
+  /** Gold for buildings and garrisons (v0.4.6). */
+  treasury?: number;
 }
 
 export interface GuildListing {

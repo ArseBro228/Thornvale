@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.6',
+    date: '2026-12-08',
+    title: 'Stone and stockade',
+    changes: [
+      "Settlements and strategic points. A guild that holds a land can now build in it: ⛺ Camps, ⛏ Mines and 🏠 Villages fill a stash with gold over time, and 🏹 Watchtowers and 🏰 Castles are strategic points that make the land's garrison 15% or 35% tougher when it is besieged. Up to 5 buildings per land. Each shows on the World map as a small marker in the guild's colour.",
+      "Guild treasury. Members give gold on the Guild tab. Officers spend it to build (from 1,500 gold for a camp to 15,000 for a castle) while standing in the land. Any member standing in the land can bring a settlement's stash home to the treasury.",
+      "Garrisons. Guilds hire soldiers for each building (2 for a camp up to 10 for a castle). Each soldier makes its guards tougher and costs 60 gold a day from the treasury. If the treasury runs dry, soldiers leave. Without soldiers only a few settlers defend it.",
+      "Raids. Any player outside the owning guild, in a guild or not, can raid a settlement at any time, with no war needed. Stand in the land and press Raid to fight its garrison. Win and you carry off half its stash (a watchtower or castle is burned instead and gives no siege bonus). Either way the owners hear about it in guild chat. A raided building recovers for 6 hours before it can be raided again.",
+      "If another guild takes the land in a siege, the buildings become theirs. If the land goes back to its old ruler, they burn.",
+      "Guide: Settlements, garrisons and raids in the Guilds section.",
+    ],
+  },
+  {
     version: '0.4.5',
     date: '2026-12-08',
     title: 'Banners at the walls',
