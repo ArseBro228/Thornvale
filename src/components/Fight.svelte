@@ -143,8 +143,8 @@
         Skills{skills.length === 0 ? ' (none equipped)' : anyReady ? '' : ' (recovering)'}
       </button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
-      <button disabled={game.busy || myTurnDone || battle.bandages < 1} onclick={() => act('bandage')} title="Heal 30% HP, ends your turn">
-        Bandage ({battle.bandages})
+      <button disabled={game.busy || myTurnDone || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
+        {battle.hero.belt_name ?? 'Bandage'} ({battle.bandages})
       </button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>

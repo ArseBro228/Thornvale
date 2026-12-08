@@ -111,7 +111,7 @@
         <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, skills for your path, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
         <li><strong>Mana</strong> pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. It is full at the start of every fight and recovers 5% of the max each turn. Some skills restore mana.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
-        <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Bandage</strong> heals 30% HP and ends your turn (2 per fight). <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
+        <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Belt</strong> (shows the name of your belt item, Bandage at first) uses one consumable from your belt and ends your turn: a Bandage heals 30% HP, stronger ones heal more or restore mana. Up to 3 per fight. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Thornguards reflect damage from the full blow, before armor softens it.</li>
         <li>On a keyboard: A attack, S skills (then 1-8), D defend, B bandage, W skip.</li>
       </ul>
@@ -180,7 +180,19 @@
         <li>Bonus stats on gear count the same as stat points, so a Strength trinket helps a Warden's attack.</li>
         <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
         <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
-        <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it on the Hero tab for gold.</li>
+        <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (Hero tab or the Smith in the City) for gold.</li>
+        <li>The Smith in the City <strong>upgrades</strong> gear from +1 to +5. Each level adds 8% to the item's base stats.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Hearthmoor, the Starting City</h2>
+      <ul>
+        <li>Open the <strong>City</strong> tab any time you are not mid-fight.</li>
+        <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
+        <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics. They sit in your pouch (no bag space, up to 99 of each). Choose one to wear on your <strong>belt</strong>: that is what you use in fights, up to 3 per fight. Every hero starts with 20 Bandages.</li>
+        <li><strong>Smith:</strong> repair gear and upgrade it up to +5.</li>
+        <li><strong>Auction house</strong> (from level 5): sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. Listings last 48 hours; take unsold items back from Your listings.</li>
       </ul>
     </section>
 

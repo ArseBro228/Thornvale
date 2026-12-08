@@ -10,7 +10,7 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: '0.2.7',
+    version: '0.2.9',
     date: '2026-12-08',
     title: 'Fire, frost and friends',
     changes: [
@@ -23,6 +23,18 @@ export const PATCH_NOTES: PatchNote[] = [
       'New health and mana bars: smoother, easier to read, with a trail that shows how much a hit took, floating numbers, shields shown on the bar, and a warning glow when HP is low.',
       'Auto-combat and the Skills shortcut now prefer skills that hit a monster\'s weak spot.',
       'Fixed: in fights you play by hand, mana, shields and lingering damage were not kept between turns (mana was always full).',
+    ],
+  },
+  {
+    version: '0.2.8',
+    date: '2026-12-08',
+    title: 'Hearthmoor, the Starting City',
+    changes: [
+      'New City tab: Hearthmoor, the last walls before the thorns.',
+      'Quests: Captain Brannoc, Old Mag and Sister Wren each give a chain of quests with gold, XP, gear and potions as rewards. A bounty board posts repeatable bounties near your level every 20 hours.',
+      'New belt slot for consumables. Bandages are no longer free in every fight: they come from your belt, up to 3 per fight, and every hero gets 20 to start. Buy more, and stronger potions (some restore mana), at the Apothecary.',
+      'The Smith repairs gear and upgrades it from +1 to +5. Each level adds 8% to the item\'s base stats.',
+      'Auction house from level 5: sell your finds to other players at your own price and buy theirs. 2% listing fee, 5% cut on sale, listings last 48 hours.',
     ],
   },
   {

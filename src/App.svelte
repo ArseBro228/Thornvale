@@ -16,8 +16,9 @@
   import SkillTree from './components/SkillTree.svelte';
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
+  import City from './components/City.svelte';
 
-  type Tab = 'adventure' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
+  type Tab = 'adventure' | 'city' | 'hero' | 'perks' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
   let perksView = $state<'skills' | 'perks'>('skills');
@@ -31,6 +32,7 @@
 
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
+    { id: 'city', label: 'City' },
     { id: 'hero', label: 'Hero' },
     { id: 'perks', label: 'Skills' },
     { id: 'boss', label: 'Boss' },
@@ -69,6 +71,7 @@
     </nav>
     <main class:hide-on-mobile={tab === 'chat'}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
+      {#if tab === 'city'}<City />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
         <div class="subnav">
