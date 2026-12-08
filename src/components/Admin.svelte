@@ -298,7 +298,7 @@
           {#each hero.inventory as e (e.id)}
             <li class="spread">
               <span>
-                <span style="color:var(--{e.rarity})">{e.name}</span>
+                <span style="color:var(--{e.rarity ?? e.item.rarity})">{e.name}</span>
                 <span class="muted small">
                   {e.item.slot}{e.equipped ? ', equipped' : ''}{e.max_durability ? `, ${e.durability}/${e.max_durability}` : ''}{bonusText(e) ? ` · ${bonusText(e)}` : ''}
                 </span>

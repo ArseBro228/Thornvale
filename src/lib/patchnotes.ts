@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.3.0',
+    date: '2026-12-08',
+    title: 'Heart and mind',
+    changes: [
+      'One bar for health and mana: the bar at the top of the screen now shows HP on the left half and mana on the right half. Lost HP empties from the left edge toward the middle, and spent mana empties from the right edge toward the middle.',
+      'The same bar is used in fights and on every hero\'s card in party fights, with the damage trail, floating numbers, shields and low-HP glow from the last update. Heroes with no mana get a plain HP bar.',
+      'On phones the health and mana bar now gets the full width at the top.',
+      'Guide updated for today\'s features: a section on the new bar, plus notes on smith upgrades, auction listings (up to 10 at once) and party fight cards.',
+      'Behind the scenes: checked that today\'s five updates (rarity tiers, skill tree, Hearthmoor, damage types and parties, the HP fix) all work together, on the live server too.',
+      'Fixed: in the admin panel, older items in a hero\'s bag showed no rarity colour.',
+    ],
+  },
+  {
     version: '0.2.9',
     date: '2026-12-08',
     title: 'Fire, frost and friends',

@@ -34,6 +34,16 @@
     </section>
 
     <section>
+      <h2>Your health and mana bar</h2>
+      <ul>
+        <li>The bar at the top of the screen holds both: <strong class="hp">HP</strong> is the green left half and <strong class="mana">mana</strong> is the blue right half.</li>
+        <li>Both fill from the middle. Lost <strong>HP empties from the left edge</strong> toward the middle, and spent <strong>mana empties from the right edge</strong> toward the middle, so a glance tells you how much of each is left.</li>
+        <li>A pale trail shows how much the last hit or spell took, and small numbers float up for each change. Stripes beside the HP are a <strong>shield</strong>. The HP half turns red and glows below 25%.</li>
+        <li>Outside fights your mana is always full. In fights the same bar shows your HP and mana for that fight, and in party fights every hero's card has one, so you can see who needs help.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Stats</h2>
       <p class="muted small">Spend points on the Hero tab with the + buttons. Points cannot be taken back yet, so plan your build.</p>
       <table>
@@ -109,7 +119,7 @@
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
         <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, skills for your path, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
-        <li><strong>Mana</strong> pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. It is full at the start of every fight and recovers 5% of the max each turn. Some skills restore mana.</li>
+        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. It is full at the start of every fight and recovers 5% of the max each turn. Some skills restore mana.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Belt</strong> (shows the name of your belt item, Bandage at first) uses one consumable from your belt and ends your turn: a Bandage heals 30% HP, stronger ones heal more or restore mana. Up to 3 per fight. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Thornguards reflect damage from the full blow, before armor softens it.</li>
@@ -133,7 +143,8 @@
       <ul>
         <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
         <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
-        <li>Each turn every hero acts with their own attacks, skills and bandages. When everyone is done, the monster strikes. After 45 seconds, anyone who has not acted fights on instinct.</li>
+        <li>In a party fight each hero has a card with their own HP and mana bar, and a tag that shows who has finished their turn.</li>
+        <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. After 45 seconds, anyone who has not acted fights on instinct.</li>
         <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes. It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
         <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
         <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>
@@ -181,7 +192,8 @@
         <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
         <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
         <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (Hero tab or the Smith in the City) for gold.</li>
-        <li>The Smith in the City <strong>upgrades</strong> gear from +1 to +5. Each level adds 8% to the item's base stats.</li>
+        <li>The Smith in the City <strong>upgrades</strong> gear from +1 to +5 (shown after its name, like "Rusty Sword +2"). Each level adds 8% to the item's base stats, on top of its quality and rarity. Each level costs more than the last.</li>
+        <li>Upgrades, rarity and bonus attributes stay with an item when you sell it on the auction house.</li>
       </ul>
     </section>
 
@@ -192,7 +204,7 @@
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics. They sit in your pouch (no bag space, up to 99 of each). Choose one to wear on your <strong>belt</strong>: that is what you use in fights, up to 3 per fight. Every hero starts with 20 Bandages.</li>
         <li><strong>Smith:</strong> repair gear and upgrade it up to +5.</li>
-        <li><strong>Auction house</strong> (from level 5): sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. Listings last 48 hours; take unsold items back from Your listings.</li>
+        <li><strong>Auction house</strong> (from level 5): sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings.</li>
       </ul>
     </section>
 
@@ -230,4 +242,6 @@
   th { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0; color: var(--accent); white-space: nowrap; }
   td { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
   tr:first-child td { border-top: 1px solid var(--line); }
+  .hp { color: #98cf7c; }
+  .mana { color: #6aaeee; }
 </style>
