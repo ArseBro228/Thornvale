@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.5.0 — The world in rings (2026-12-08)
+
+- The world map is redrawn in rings around Hearthmoor. The further you travel from Hearthmoor, in any direction, the more dangerous the lands get: easy lands close by, middle lands in the next ring, and the hardest lands all around the edge of the map instead of crowded into the north.
+- Five new lands on the outer edge, each with two places and a ruler: the Abyssal Trench (lv 31, the Drowned God), the Blightmarsh (lv 33, the Plague Mother), the Glass Sea (lv 35, the Glass Pharaoh), the Frozen Crown (lv 36, Vorhal the Frost Wyrm) and the Ember Deeps (lv 37, Ignaroth the Cinder Wyrm). Each ruler drops its own epic item.
+- Eight new provinces: Leviathan's Rest, Sporefall, the Mirror Dunes, Rimeheart and Wyrmscar on the edge, plus Witchwood (lv 15), Smugglers' Cove (16) and Southwatch Keep (18), a Watch fort in the south. 72 new monsters in all. Every new land and province can be besieged.
+- Roads are rebuilt: every two lands that share a border are now linked, so there are many more ways across the world. Heroes already on the road arrive as planned, and settlements moved with their land.
+- To keep the bigger map readable, road times show only on roads from where you are and from the land you have picked.
+- Guide: the Travel section explains the rings.
+
 ## v0.4.9 — Banners on every hill (2026-12-08)
 
 - 25 new provinces on the World map: smaller lands around the big ones, from Millbrook (lv 3) and the Eastmarch Farms near Hearthmoor to the Gallows Moor (30) and Shardmere (37). Each has one place with three monsters that fit its land and a warlord boss who drops what the bosses of that land drop. 100 new monsters in all.
