@@ -19,6 +19,7 @@
     type GuildMember,
   } from '../lib/guild.svelte';
   import { className, type ClassId } from '../lib/types';
+  import { countdown, phase, siege } from '../lib/siege.svelte';
 
   let { embedded = false }: { embedded?: boolean } = $props();
 
@@ -38,6 +39,8 @@
   const atHall = $derived(!!hallHere && c.city_spot === hallHere.id && !c.action);
   const hallCity = $derived(game.zones.find((z) => z.id === hall?.city)?.name ?? 'Hearthmoor');
   const online = $derived(new Set(game.online));
+  const landName = (id: string) => game.regions.find((r) => r.id === id)?.name ?? id;
+  const ourSieges = $derived(siege.data?.sieges.filter((x) => x.status === 'pending' && g && (x.attacker === g.id || x.defender_ref === g.id)) ?? []);
 
   // founding
   let fname = $state('');
@@ -107,9 +110,16 @@
         {#if mine.lands?.length}
           Lands held: {mine.lands.map((l) => l.name).join(', ')}.
         {:else}
-          Your guild holds no land yet. Sieges are coming in a later update.
+          Your guild holds no land yet. Officers can declare a siege on a land from the World map.
         {/if}
       </p>
+      {#each ourSieges as x (x.id)}
+        <p class="small warn">
+          ⚔ {x.attacker === g.id ? `We besiege ${landName(x.region)}` : `${x.attacker_name} besieges our land ${landName(x.region)}`}:
+          {phase(x) === 'warning' ? `assault opens in ${countdown(x.starts_at)}` : `assault under way, ${countdown(x.ends_at)} left`}.
+          <button class="link small" onclick={() => (game.mapOpen = true, game.wantTab = 'adventure')}>World map</button>
+        </p>
+      {/each}
       {#if !embedded}
         <p class="muted small">Talk to your guild in the <strong>Guild</strong> chat.</p>
       {/if}
@@ -280,6 +290,7 @@
   .on { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
   .on.yes { background: var(--good); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  .warn { color: var(--accent); }
   button.danger { border-color: var(--bad); color: var(--bad); }
   label { display: flex; gap: 0.4rem; align-items: center; }
 </style>

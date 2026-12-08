@@ -20,6 +20,7 @@
   import QuestLog from './components/QuestLog.svelte';
   import Guild from './components/Guild.svelte';
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
+  import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { city, loadCity, myQuests, refreshQuests } from './lib/city.svelte';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'boss' | 'chat' | 'admin';
@@ -63,8 +64,14 @@
     const id = game.me?.character.id ?? null;
     if (id === guildFor) return;
     guildFor = id;
-    if (id) void loadGuild();
-    else stopGuild();
+    if (id) {
+      void loadGuild();
+      void loadSieges();
+      watchSieges();
+    } else {
+      stopGuild();
+      stopSieges();
+    }
   });
   const guildAsks = $derived(guild.mine?.rank && guild.mine.rank !== 'member' ? (guild.mine.requests?.length ?? 0) > 0 : false);
 

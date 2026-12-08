@@ -1,0 +1,165 @@
+<script lang="ts">
+  // The siege of one land (v0.4.5): shown on the World map for the selected land, and on the
+  // Adventure tab (compact) while a siege is under way in the land you stand in.
+  import { game, liveHp } from '../lib/game.svelte';
+  import {
+    activeSiege,
+    cancelSiege,
+    countdown,
+    declareSiege,
+    loadSieges,
+    phase,
+    recentSiege,
+    serverMs,
+    siege,
+    strike,
+  } from '../lib/siege.svelte';
+  import type { Region } from '../lib/types';
+
+  let { land, compact = false }: { land: Region; compact?: boolean } = $props();
+
+  let now = $state(serverMs());
+  $effect(() => {
+    const t = setInterval(() => (now = serverMs()), 1000);
+    return () => clearInterval(t);
+  });
+
+  // Reload when the assault opens or the window closes, so the server moves the siege on.
+  let seen = '';
+  $effect(() => {
+    if (!s) return;
+    const key = `${s.id}:${ph}`;
+    if (seen && seen !== key) void loadSieges();
+    seen = key;
+  });
+
+  const c = $derived(game.me!.character);
+  const d = $derived(siege.data);
+  const s = $derived(activeSiege(land.id));
+  const past = $derived(s ? undefined : recentSiege(land.id));
+  const ph = $derived(s ? phase(s, now) : 'over');
+  const hereLand = $derived(game.zones.find((z) => z.id === c.location)?.region ?? null);
+  const inLand = $derived(hereLand === land.id);
+  const officer = $derived(d?.my_rank === 'leader' || d?.my_rank === 'officer');
+  const mySide = $derived.by(() => {
+    if (!s || !d?.my_guild) return null;
+    if (s.attacker === d.my_guild) return 'attack';
+    if (s.defender_kind === 'guild' && s.defender_ref === d.my_guild) return 'defend';
+    return null;
+  });
+  const holdsIt = $derived(land.owner_kind === 'guild' && !!d?.my_guild && land.owner_ref === d.my_guild);
+  const truce = $derived(d?.truces[land.id]);
+  const ourSiegeElsewhere = $derived(d?.sieges.find((x) => x.status === 'pending' && x.attacker === d.my_guild && x.region !== land.id));
+  const cooldownLeft = $derived(
+    d?.my_last ? Math.max(0, Math.ceil((new Date(d.my_last).getTime() + d.cooldown_secs * 1000 - now) / 1000)) : 0,
+  );
+  const busy = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
+  const pct = $derived(s ? Math.max(0, Math.min(100, (s.garrison_hp / s.garrison_max) * 100)) : 0);
+
+  /** Why this hero can't declare a siege here, or null. Mirrors siege_declare() on the server. */
+  const declareBlock = $derived.by(() => {
+    if (!d) return 'Loading…';
+    if (!d.my_guild) return 'Join a guild to lay sieges';
+    if (!officer) return 'Only guild officers and the leader can declare a siege';
+    if (ourSiegeElsewhere) return 'Your guild is already besieging another land';
+    if (truce) return `Under truce until ${new Date(truce).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
+    if (!inLand) return `Stand in ${land.name} to declare a siege on it`;
+    if (c.level < land.min_level) return `Needs level ${land.min_level}`;
+    if (c.gold < d.cost) return `Costs ${d.cost.toLocaleString()} gold`;
+    return null;
+  });
+
+  function ago(iso: string) {
+    const m = Math.max(1, Math.round((now - new Date(iso).getTime()) / 60000));
+    return m >= 60 ? `${Math.round(m / 60)}h` : `${m}m`;
+  }
+
+  function doDeclare() {
+    if (!d) return;
+    const who = land.owner_name ?? 'its holders';
+    if (confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The assault opens in 12 hours and lasts 2. Your guild needs ${d.min_members}+ members.`))
+      void declareSiege(land);
+  }
+</script>
+
+{#if d && !siege.missing && land.open}
+  <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
+    {#if s}
+      <div class="spread">
+        <strong>⚔ Siege of {land.name}</strong>
+        <span class="small {ph === 'assault' ? 'bad' : 'muted'}">
+          {ph === 'warning' ? `assault opens in ${countdown(s.starts_at, now)}` : ph === 'assault' ? `${countdown(s.ends_at, now)} left` : 'ending…'}
+        </span>
+      </div>
+      <p class="small">
+        <span class="tag">{s.attacker_tag}</span> <strong>{s.attacker_name}</strong> besieges {land.name}, held by
+        <strong>{s.defender_name ?? 'no one'}</strong>.
+        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })} and lasts 2 hours.{/if}
+      </p>
+      <div class="spread small"><span>Garrison</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
+      <div class="gbar"><div style="width:{pct}%"></div></div>
+
+      {#if mySide}
+        {#if ph === 'assault'}
+          {#if inLand}
+            <div class="row">
+              <button class="primary" disabled={busy || cooldownLeft > 0 || liveHp() < 1 || (mySide === 'defend' && s.garrison_hp >= s.garrison_max)} onclick={strike}>
+                {mySide === 'attack' ? 'Assault the walls' : 'Repair the walls'}{cooldownLeft > 0 ? ` (${cooldownLeft}s)` : ''}
+              </button>
+              <span class="muted small">Once a minute. {mySide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>
+            </div>
+          {:else}
+            <p class="small warn">Your guild {mySide === 'attack' ? 'is attacking' : 'is defending'} {land.name}. Travel there to take part.</p>
+          {/if}
+        {:else if ph === 'warning'}
+          <p class="small muted">
+            {mySide === 'attack' ? 'Gather your guild in' : 'Your land is under threat. Be in'} {land.name} when the assault opens.
+            {mySide === 'attack' ? 'Members assault the garrison; if it falls inside the 2 hours, the land is yours.' : 'Members repair the garrison; if it stands for 2 hours, the siege fails.'}
+          </p>
+          {#if mySide === 'attack' && officer && !compact}
+            <div class="row"><button class="small" disabled={game.busy} onclick={() => { if (confirm('Call off the siege? The gold is not refunded.')) void cancelSiege(); }}>Call it off</button></div>
+          {/if}
+        {/if}
+      {:else if !compact}
+        <p class="small muted">Only {s.attacker_name}{s.defender_kind === 'guild' ? ` and ${s.defender_name}` : ''} can take part.</p>
+      {/if}
+
+      {#if !compact && (s.attackers.length || s.defenders.length)}
+        <div class="hands small">
+          {#if s.attackers.length}<div><span class="muted">Attackers:</span> {s.attackers.map((h) => `${h.name} ${h.amount.toLocaleString()}`).join(' · ')}</div>{/if}
+          {#if s.defenders.length}<div><span class="muted">Defenders:</span> {s.defenders.map((h) => `${h.name} ${h.amount.toLocaleString()}`).join(' · ')}</div>{/if}
+        </div>
+      {/if}
+    {:else if !compact}
+      {#if past}
+        <p class="small {past.status === 'won' ? 'good' : 'muted'}">
+          {past.status === 'won' ? `${past.attacker_name} took ${land.name} in a siege` : `${past.attacker_name}'s siege of ${land.name} failed`}
+          {past.resolved_at ? ` ${ago(past.resolved_at)} ago` : ''}.
+        </p>
+      {/if}
+      {#if !land.contestable}
+        <p class="small muted">{land.id === 'hearthmoor_vale' ? 'The Watch will not give up the Vale. It cannot be besieged.' : 'This land cannot be besieged.'}</p>
+      {:else if holdsIt}
+        <p class="small good">Your guild holds {land.name}. Other guilds can besiege it; you will get 12 hours of warning.</p>
+      {:else}
+        <p class="small muted">A guild can besiege this land: declare, wait 12 hours, then break its garrison within 2 hours.</p>
+        <div class="row">
+          <button disabled={!!declareBlock || busy} onclick={doDeclare}>⚔ Declare a siege ({d.cost.toLocaleString()}g)</button>
+          {#if declareBlock}<span class="small muted">{declareBlock}.</span>{/if}
+        </div>
+      {/if}
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .siege { border-left: 3px solid var(--a); padding: 0.5rem 0 0.5rem 0.6rem; margin: 0.5rem 0; }
+  .siege > * + * { margin-top: 0.4rem; }
+  .siege.compact { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--a); border-radius: 12px; padding: 0.75rem 1rem; margin: 0; }
+  .tag { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.05rem 0.35rem; border-radius: 4px; background: var(--a); color: #14110a; }
+  .gbar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .gbar > div { height: 100%; background: linear-gradient(90deg, #8a6d3b, #c9a14a); transition: width 0.4s ease; }
+  .hands > div { margin-top: 0.2rem; }
+  .warn { color: var(--accent); }
+  button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+</style>

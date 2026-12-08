@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.4.5',
+    date: '2026-12-08',
+    title: 'Banners at the walls',
+    changes: [
+      "Sieges. Guilds can now fight for the lands of the valley. An officer or the leader declares a siege on a land from the World map, while standing in that land. It costs the declarer 1,000 gold, and the guild needs at least 3 members.",
+      "The land's holders get 12 hours of warning, announced in world chat and in their guild chat. Then the assault opens for 2 hours.",
+      "During the assault, members of the besieging guild who stand in the land press Assault the walls once a minute to wear down the land's garrison. The walls hit back. When a guild holds the land, its members press Repair the walls to shore it up again.",
+      "If the garrison falls inside the 2 hours, the land and every place in it belong to the besieging guild: its name and banner colour show on the World map. If the garrison stands, the siege fails. Either way the land then has a 24 hour truce.",
+      "The Lisle Fens, Thornspire Heights, the Ashen Marches and the Withered Reach can be besieged. Hearthmoor Vale stays with the Watch.",
+      "A siege under way shows a pulsing ⚔ mark on the World map, a siege panel on the Adventure tab while you are in that land, and a line on the Guild tab. If a guild that holds land disbands, the land goes back to its old ruler.",
+      "Guide: new Sieges part in the Guilds section.",
+    ],
+  },
+  {
     version: '0.4.4',
     date: '2026-12-08',
     title: 'Banners in the hall',
