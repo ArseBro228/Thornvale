@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.4.2 — Who holds the land (2026-12-08)
+
+- Every land on the World map now has a ruler. The Hearthmoor Watch holds the Vale. Morwen the Fen Hag rules the Lisle Fens, the Thornwarden holds Thornspire Heights, the Charred Khan rides the Ashen Marches and the Thornfather rules the Withered Reach. Tap a land to see who holds it, a line about how they hold it, and where you can challenge a boss ruler.
+- A banner on each land shows its ruler: ⚑ for a faction, ☠ for a boss. Guilds will be able to fight for lands in a later update.
+- Lands are now real regions on the map. Each one has its own hand-drawn border and a background that matches it: meadows in the Vale, reeds and black water in the Fens, briar uplands in the Heights, burned steppe in the Marches, dead ground in the Withered Reach, and mountains and fog over the sealed lands. The land you are in has a solid border. Tap anywhere inside a land to select it.
+- Guide: the Travel section explains land rulers.
+
 ## v0.4.1 — The long roads (2026-12-08)
 
 - New World map. Travel now has two scales: the valley is split into five lands (Hearthmoor Vale, the Lisle Fens, Thornspire Heights, the Ashen Marches and the Withered Reach), each holding several places. Open it with 🗺 World map on the Adventure tab.
