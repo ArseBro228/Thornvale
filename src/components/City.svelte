@@ -65,9 +65,29 @@
   const townSpots = $derived(spots.filter((s) => s.area === 'town'));
   const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
   const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
+  // v0.6.4 city redesign: four districts with icons, one open at a time, so the services stay easy to find.
+  type District = 'square' | 'market' | 'crafts' | 'hall';
+  const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
+    { id: 'square', name: 'Square', icon: '⛲', blurb: 'The gate, quests, the guild hall and the townsfolk.' },
+    { id: 'market', name: 'Market', icon: '🏪', blurb: 'Shops, arrows, medicine and the auction house.' },
+    { id: 'crafts', name: 'Crafts', icon: '⚒', blurb: 'Repairs and upgrades, the Workshop, horses and herbs.' },
+    { id: 'hall', name: 'Class hall', icon: '🏛', blurb: 'Trainers: classes, specializations and resets.' },
+  ];
+  const districtOf = (s: CitySpot): District =>
+    s.area === 'class_hall' ? 'hall'
+    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' ? 'market'
+    : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'stable' || s.id === 'hm_herbs' ? 'crafts'
+    : 'square';
+  const SPOT_ICON: Record<string, string> = {
+    gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒',
+  };
+  const iconOf = (s: CitySpot) =>
+    s.npc === 'fletcher' ? '🏹' : s.npc === 'armorer' ? '🛡' : s.npc === 'weaponsmith' ? '⚔' : s.npc === 'curios' ? '🔮' : s.id === 'hm_herbs' ? '🌿' : SPOT_ICON[s.kind] ?? '•';
+  let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
   const target = $derived(walking ? spots.find((s) => s.id === (town?.walk_to ?? c.walk_to)) : undefined);
+  const openDistrict = $derived<District>(district ?? (spot ? districtOf(target ?? spot) : 'square'));
   const cities = $derived(game.zones.filter((z) => z.city));
   const headingTo = $derived(c.action === 'travel' ? game.zones.find((z) => z.id === c.action_zone) : undefined);
 
@@ -239,7 +259,7 @@
   {@const who = spotNpc(s) ?? (TOWNSFOLK.find((p) => p.spot === s.id && p.name !== s.name)?.name ?? null)}
   {@const ready = cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
-    <span class="sname">{s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
+    <span class="sname"><span class="sicon">{iconOf(s)}</span> {s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : `${walkSeconds(spot, s, mountMul(me.mount))}s ${me.mount ? 'ride' : 'walk'}`}</span>
   </button>
@@ -268,7 +288,7 @@
   {:else}
   <div class="panel hero-panel">
     <h2>{town ? (here?.name ?? 'Hearthmoor') : 'Hearthmoor'} <span class="muted small">· the Starting City</span></h2>
-    <p class="muted small">
+    <p class="muted small intro">
       The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other
       adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
     </p>
@@ -279,14 +299,18 @@
       {:else}
         <p class="small">You stand at <strong>{spot?.name ?? 'the gate'}</strong>. Walk to a place to use it.</p>
       {/if}
-      <h3 class="area">Town</h3>
-      <div class="spots">{#each townSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
-      {#if marketSpots.length}
-        <h3 class="area">Market</h3>
-        <div class="spots">{#each marketSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
-      {/if}
-      <h3 class="area">Class hall</h3>
-      <div class="spots">{#each hallSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
+      <div class="districts" role="tablist">
+        {#each DISTRICTS as d (d.id)}
+          {@const here_ = spot && !walking && districtOf(spot) === d.id}
+          {@const ready = spots.some((s) => districtOf(s) === d.id && (cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')))}
+          <button role="tab" class="district" class:open={openDistrict === d.id} aria-selected={openDistrict === d.id} onclick={() => (district = d.id)}>
+            <span class="dicon">{d.icon}</span><span class="dname">{d.name}</span>{#if ready}<span class="dot"></span>{/if}
+            {#if here_}<span class="small good you">you</span>{/if}
+          </button>
+        {/each}
+      </div>
+      <p class="small muted dblurb">{DISTRICTS.find((d) => d.id === openDistrict)?.blurb}</p>
+      <div class="spots">{#each spots.filter((s) => districtOf(s) === openDistrict) as s (s.id)}{@render spotButton(s)}{/each}</div>
     {:else}
       <div class="subnav">
         {#each VIEWS as v (v.id)}
@@ -630,6 +654,16 @@
   .quest .row { margin-top: 0.4rem; }
   .quest.ready strong { color: var(--good); }
   .area { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
+  @media (max-width: 600px) { .intro { display: none; } }
+  .districts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; margin-top: 0.6rem; }
+  .district { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding: 0.4rem 0.2rem; position: relative; min-width: 0; }
+  .district.open { border-color: var(--accent); color: var(--accent); background: var(--panel-2); }
+  .dicon { font-size: 1.25rem; line-height: 1; }
+  .dname { font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .district .you { position: absolute; top: 0.15rem; right: 0.3rem; font-size: 0.65rem; }
+  .district .dot { position: absolute; top: 0.3rem; left: 0.35rem; }
+  .dblurb { margin: 0.4rem 0 0.4rem; }
+  .sicon { display: inline-block; width: 1.3em; text-align: center; }
   .spots { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.4rem; }
   .spot { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0.1rem; padding: 0.45rem 0.6rem; position: relative; }
   .spot.at { border-color: var(--good); opacity: 1; }

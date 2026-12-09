@@ -36,11 +36,9 @@
 </script>
 
 <div class="panel stack">
-  <div class="spread">
-    <h2>Workshop <span class="muted small">· Tilda Brandt</span></h2>
-    <span class="small muted">Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span>
-  </div>
-  <p class="small muted"><em>"Bring me the stuff, pay for the coal, and use my benches. I won't do it for you, mind."</em></p>
+  <h2>Workshop <span class="muted small">· Tilda Brandt</span></h2>
+  <p class="small muted"><em>"Bring me the stuff, pay for the coal, and use my benches. I won't do it for you, mind."</em>
+    Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}.</p>
   <div class="subnav">
     {#each TABS as t (t.id)}
       <button class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
