@@ -165,7 +165,14 @@ export async function loadCity() {
 }
 
 let spotsLoaded = false;
+/** Fetch the city places again (a guild built a city or added a building since they were loaded). */
+export function reloadSpots() {
+  spotsLoaded = false;
+}
 export async function loadTown() {
+  // A city that has no places in our copy was built after we loaded them: fetch again.
+  const loc = game.me?.character.location;
+  if (spotsLoaded && loc && loc.startsWith('stl_') && !city.spots.some((s) => s.city === loc)) spotsLoaded = false;
   if (!spotsLoaded) {
     const { data, error } = await supabase.from('city_spots').select('*').order('sort');
     if (!error) {

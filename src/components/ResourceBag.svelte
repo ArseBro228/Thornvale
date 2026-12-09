@@ -16,7 +16,7 @@
   );
   const used = $derived(held.reduce((a, x) => a + x.n, 0));
   const kinds = $derived([...new Set(held.map((x) => x.r.kind))] as ResourceKind[]);
-  const atCurios = $derived(c.city_spot === 'hm_curios' && !!game.zones.find((z) => z.id === c.location)?.city && !c.action);
+  const atCurios = $derived(!!c.city_spot?.endsWith('_curios') && !!game.zones.find((z) => z.id === c.location)?.city && !c.action);
   let open = $state(true);
 </script>
 

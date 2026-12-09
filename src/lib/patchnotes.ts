@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.7.8',
+    date: '2026-12-09',
+    title: "Cities that grow",
+    changes: [
+      "Guild cities can grow into full towns: officers open 🏗 City works at the gate to build a bounty board, stables and a guild hall, paid from the treasury and the storehouse.",
+      "Faction leaders: hire the Warden, Arcanist and Ranger trainers for a guild city (12,000 gold each), or invite them for free when the land has 120 people and stability 60.",
+      "Selling materials now works at the curio shop of any city, not only Hearthmoor's.",
+    ],
+  },
+  {
     version: '0.7.7',
     date: '2026-12-09',
     title: "Polish and fixes",

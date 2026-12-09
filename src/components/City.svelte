@@ -41,6 +41,7 @@
   import Stable from './Stable.svelte';
   import Shop from './Shop.svelte';
   import Workshop from './Workshop.svelte';
+  import CityWorks from './CityWorks.svelte';
   import { CLASSES, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
@@ -363,6 +364,7 @@
         {/each}
       {/if}
     </div>
+    {#if gcity && mineCity && !walking}<CityWorks city={gcity} />{/if}
   {:else if shown === 'trainer' && trainer}
     {@const t = TRAINERS[trainer]}
     {@const mine = c.class === trainer}

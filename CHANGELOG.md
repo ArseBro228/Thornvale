@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.8 — Cities that grow (2026-12-09)
+
+- Guild cities can grow into full towns: officers open 🏗 City works at the gate to build a bounty board, stables and a guild hall, paid from the treasury and the storehouse.
+- Faction leaders: hire the Warden, Arcanist and Ranger trainers for a guild city (12,000 gold each), or invite them for free when the land has 120 people and stability 60.
+- Selling materials now works at the curio shop of any city, not only Hearthmoor's.
+
 ## v0.7.7 — Polish and fixes (2026-12-09)
 
 - Fix: farms now feed a land at full rate whatever its stability, so a land that once went hungry can recover. With an empty granary, people only move in while the farms can feed them.

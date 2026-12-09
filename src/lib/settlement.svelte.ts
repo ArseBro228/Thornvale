@@ -185,6 +185,20 @@ export const storeGive = (res: string, qty: number, member?: string | null) =>
   call<number>('guild_res_give_member', { p_res: res, p_qty: qty, ...(member ? { p_member: member } : {}) }, 'Handed out from the storehouse.');
 export const storeDonate = (res: string, qty: number) =>
   call<number>('guild_res_donate', { p_res: res, p_qty: qty }, 'Given to the guild storehouse.');
+export interface CityFacility {
+  id: string; name: string; kind: string; npc: string | null; blurb: string; leader: boolean;
+  cost: number; res: Record<string, number>; have: Record<string, number>;
+  inv_pop: number | null; inv_stab: number | null; built: boolean; invite_ok: boolean;
+}
+export interface CityWorks { population: number; stability: number; treasury: number; facilities: CityFacility[] }
+/** v0.7.8: what a guild city has and could add. */
+export async function cityWorks(id: number): Promise<CityWorks | null> {
+  const { data, error } = await supabase.rpc('city_works', { p_id: id });
+  if (error) return null;
+  return data as CityWorks;
+}
+export const addFacility = (id: number, fac: string, invite: boolean) =>
+  call<string>('city_add_facility', { p_id: id, p_fac: fac, p_invite: invite }, invite ? 'They accepted and are on their way.' : 'Done. It stands in the city now.');
 /** The city of a land, if one stands there. */
 export const cityIn = (region: string | null | undefined) => settlementsIn(region).find((s) => s.type === 'city') ?? null;
 /** The city whose place this zone is. */
