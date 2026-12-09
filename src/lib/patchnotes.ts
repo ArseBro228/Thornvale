@@ -10,6 +10,27 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.5',
+    date: '2026-12-09',
+    title: "Guide for update 5",
+    changes: [
+      "The guide now covers chat channels, the stats split, the Junk Dealer, the new auction house, classless skills, and the Priest and Monk with their specializations and party skills.",
+    ],
+  },
+  {
+    version: '0.9.4',
+    date: '2026-12-09',
+    title: "Priest and Monk",
+    changes: [
+      "Two new classes with trainers in the Hearthmoor class hall: the Priest (Intellect, holy and shadow spells, heals and blessings) and the Monk (Agility, martial arts, the most dodge).",
+      "Priest specializations: Lightbringer (party healer), Inquisitor, Shadowpriest, Oracle, Zealot.",
+      "Monk specializations: Lotus Sage (party support), Iron Fist (unarmed, fists hit like a weapon of your level), Staffmaster (quarterstaff), Shadow Palm, Ember Ascetic.",
+      "Each class has 7 class skills, 8 skills per specialization, an 81-node skill tree and 14 masteries.",
+      "Some skills now heal, shield, restore mana or buff your whole party, marked 'whole party'.",
+      "Guild cities can hire Priest and Monk trainers too.",
+    ],
+  },
+  {
     version: '0.9.3',
     date: '2026-12-09',
     title: "The Wanderer's Path",

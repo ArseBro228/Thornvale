@@ -178,7 +178,7 @@
       <h3>No class yet</h3>
       <p class="small muted">
         Every class has its own tree. Travel to Hearthmoor, walk to the class hall and finish a trainer's initiation quest
-        to become a Warden, Arcanist or Ranger. Your passive points wait for you until then.
+        to become a Warden, Arcanist, Ranger, Priest or Monk. Your passive points wait for you until then.
       </p>
     </div>
   {:else if !mine}

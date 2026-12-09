@@ -1,5 +1,5 @@
 import { __t, trObj } from './i18n/index.svelte';
-export type ClassId = 'warden' | 'arcanist' | 'ranger';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -489,6 +489,12 @@ export interface Skill {
   /** Needs an Ancient Tome to learn. */
   tome: boolean;
   sort: number;
+  /** v0.9.4: heals, shields, mana and buffs also reach the rest of your party. */
+  party?: boolean;
+  /** v0.9.4: a buff for a few turns: atk = +x attack, crit = +x crit chance, ward = +x every resistance. */
+  buff_k?: 'atk' | 'crit' | 'ward' | null;
+  buff_add?: number;
+  buff_turns?: number;
 }
 
 export interface ChatMessage {
@@ -531,6 +537,16 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Hunter of the thorn-woods. Agility lands critical hits and dodges blows.',
     primary: 'agi',
   },
+  priest: {
+    name: 'Priest',
+    blurb: 'Keeper of the chapel light. Intellect fuels holy and shadow spells, heals and blessings for the whole party.',
+    primary: 'intellect',
+  },
+  monk: {
+    name: 'Monk',
+    blurb: 'Martial artist of the empty hand. Agility for fists and staves, the most dodge, and chi that strengthens the party.',
+    primary: 'agi',
+  },
 });
 
 /** "Warden", or "Classless" before initiation. */
@@ -554,7 +570,9 @@ export interface Subclass {
 export type PerkEffect =
   | 'atk_pct' | 'def_pct' | 'hp_pct' | 'crit' | 'dodge' | 'crit_dmg' | 'lifesteal' | 'first_strike'
   | 'double_strike' | 'thorns' | 'weaken' | 'pet' | 'xp_pct' | 'gold_pct' | 'loot_pct' | 'boss_pct'
-  | 'hunt_speed' | 'skill_pct' | 'spell_pct' | 'res_all';
+  | 'hunt_speed' | 'skill_pct' | 'spell_pct' | 'res_all'
+  // v0.9.4 (Priest and Monk)
+  | 'heal_power' | 'unarmed' | 'staff';
 
 /** v0.8.8: one colour per specialization, in the class's order (tree branches, choosers, masteries). */
 export const SPEC_COLORS = ['#d0644f', '#7fb069', '#5b9bd5', '#b07fd8', '#4fc1b0'];
@@ -563,6 +581,7 @@ export const EFFECT_GLYPH: Record<PerkEffect, string> = {
   atk_pct: '⚔', def_pct: '⛨', hp_pct: '♥', crit: '✦', dodge: '≈', crit_dmg: '✸', lifesteal: '❦',
   first_strike: '➶', double_strike: '»', thorns: '✶', weaken: '↓', pet: '✿', xp_pct: '★', gold_pct: '◎',
   loot_pct: '◆', boss_pct: '♛', hunt_speed: '➤', skill_pct: '✧', spell_pct: '✺', res_all: '◈',
+  heal_power: '✚', unarmed: '✊', staff: '⚚',
 };
 
 /** v0.8.8: a Mastery, a very strong perk. A hero wears up to 3 (slots at levels 10, 25 and 40). */
@@ -640,6 +659,9 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'loot_pct': return __t('+{0} chance to find gear', [pct(v)]);
     case 'boss_pct': return __t('+{0} damage to the world boss', [pct(v)]);
     case 'hunt_speed': return __t('auto-combat searches and travel are {0} faster', [pct(v)]);
+    case 'heal_power': return __t('+{0} healing and shields from your skills', [pct(v)]);
+    case 'unarmed': return __t('+{0} attack while you fight with no weapon', [pct(v)]);
+    case 'staff': return __t('+{0} attack while you wield a quarterstaff', [pct(v)]);
   }
 }
 
