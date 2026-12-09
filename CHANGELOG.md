@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.3 — The Wanderer's Path (2026-12-09)
+
+- Classless heroes no longer see a green dot on Skills: there is nothing to pick until you have a class.
+- 15 new classless skills from level 2 to 39 (Dirty Kick, Road-Worn Resolve and more), usable only while you have no class.
+- A secret awaits heroes who reach level 25 without ever joining a class.
+- Masteries and the skill tree now work for that secret too; any class trainer can reset it.
+
+
 ## v0.9.2 — The Junk Dealer (2026-12-09)
 
 - Selling now happens in cities only, to the Junk Dealer: Magpie Venn in Hearthmoor's market, and a cousin of his at every guild city's market. He buys items and materials at the same prices as before. Your bag's Sell and Quick sell buttons work while you stand at his stall.

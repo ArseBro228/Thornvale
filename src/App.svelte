@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { configured } from './lib/supabase';
-  import { game, initAuth } from './lib/game.svelte';
+  import { game, initAuth, wandererOpen } from './lib/game.svelte';
   import { PATCH_NOTES } from './lib/patchnotes';
   import SetupNeeded from './components/SetupNeeded.svelte';
   import Login from './components/Login.svelte';
@@ -100,6 +100,16 @@
   });
   const guildAsks = $derived(guild.mine?.rank && guild.mine.rank !== 'member' ? (guild.mine.requests?.length ?? 0) > 0 : false);
 
+  // v0.9.3: classless heroes have no tree or specialization to pick, so no dot until the Wanderer's Path opens.
+  const skillsDot = $derived.by(() => {
+    const me = game.me;
+    if (!me) return false;
+    const c = me.character;
+    if (!c.class) return wandererOpen() && (me.perk_points > 0 || (me.masteries?.length ?? 0) < (me.mastery_slots ?? 0));
+    return me.perk_points > 0 || (c.level >= 5 && !c.subclass) ||
+      (me.masteries?.length ?? 0) < (me.mastery_slots ?? 0) ||
+      (!!c.subclass && !c.subclass2 && c.level >= (me.second_spec_level ?? 25));
+  });
   const questsReady = $derived(city.state ? myQuests().some((q) => q.status === 'ready') : false);
 
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
@@ -152,7 +162,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} class:desktop-only={t.desktopOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass) || (!!game.me.character.class && (game.me.masteries?.length ?? 0) < (game.me.mastery_slots ?? 0)) || (!!game.me.character.subclass && !game.me.character.subclass2 && game.me.character.level >= (game.me.second_spec_level ?? 25))))}<span class="dot"></span>{/if}
+          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && skillsDot)}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button

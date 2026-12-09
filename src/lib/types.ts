@@ -472,7 +472,7 @@ export function consumableText(k: Partial<KitItem>): string {
 
 export interface Skill {
   id: string;
-  scope: 'universal' | 'class' | 'subclass';
+  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer';
   class: ClassId | null;
   subclass: string | null;
   kind: 'physical' | 'magic' | 'support';
@@ -568,7 +568,7 @@ export const EFFECT_GLYPH: Record<PerkEffect, string> = {
 /** v0.8.8: a Mastery, a very strong perk. A hero wears up to 3 (slots at levels 10, 25 and 40). */
 export interface Mastery {
   id: string;
-  class: ClassId;
+  class: ClassId | 'wanderer';
   /** Needs this specialization (first or second); null = any hero of the class. */
   subclass: string | null;
   name: string;
@@ -579,7 +579,7 @@ export interface Mastery {
 
 export interface Perk {
   id: string;
-  class: ClassId;
+  class: ClassId | 'wanderer';
   /** Path branch this node belongs to (null for the root and general branches). */
   subclass_id: string | null;
   /** General branch name (null on path branches). */

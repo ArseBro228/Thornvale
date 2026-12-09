@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game, learnPerk } from '../lib/game.svelte';
+  import { game, learnPerk, treeClass } from '../lib/game.svelte';
   import SpecChooser from './SpecChooser.svelte';
   import { EFFECT_GLYPH, SPEC_COLORS, className, describeEffect, type Perk, type PerkEffect } from '../lib/types';
 
@@ -9,7 +9,11 @@
   const mine = $derived(game.subclasses.find((s) => s.id === c.subclass));
   const mine2 = $derived(game.subclasses.find((s) => s.id === c.subclass2));
   const secondAt = $derived(me.second_spec_level ?? 25);
-  const tree = $derived(game.perks.filter((p) => p.class === c.class));
+  // v0.9.3: classless heroes of level 25+ grow the hidden Wanderer's Path instead.
+  const tc = $derived(treeClass());
+  const wanderer = $derived(tc === 'wanderer');
+  const tree = $derived(game.perks.filter((p) => p.class === tc));
+  const BRANCH_ORDER = $derived([...new Set(tree.filter((p) => p.branch && !p.subclass_id).map((p) => p.branch as string))]);
   const byId = $derived(Object.fromEntries(tree.map((p) => [p.id, p])));
   const spent = $derived(Object.values(me.perks).reduce((a, b) => a + b, 0));
   const points = $derived(me.perk_points);
@@ -32,9 +36,13 @@
   function color(p: Perk) {
     if (p.kind === 'root') return 'var(--accent)';
     const i = paths.findIndex((s) => s.id === p.subclass_id);
-    return i >= 0 ? SPEC_COLORS[i % SPEC_COLORS.length] : '#c9a14a';
+    if (i >= 0) return SPEC_COLORS[i % SPEC_COLORS.length];
+    // The Wanderer's branches each get a colour of their own.
+    if (wanderer && p.branch) return WANDER_COLORS[BRANCH_ORDER.indexOf(p.branch) % WANDER_COLORS.length];
+    return '#c9a14a';
   }
 
+  const WANDER_COLORS = ['#d9784a', '#7fb069', '#a88bd6', '#5fa8c9'];
   const GLYPH = EFFECT_GLYPH;
   const R = { root: 27, keystone: 23, notable: 20, minor: 17 } as const;
   const STEP = 60;
@@ -129,7 +137,7 @@
   const nodesOwned = $derived(tree.filter((p) => rank(p) > 0).length);
 
   function branchName(p: Perk) {
-    if (p.kind === 'root') return `${className(c.class)} root`;
+    if (p.kind === 'root') return wanderer ? "The Wanderer's root" : `${className(c.class)} root`;
     if (p.subclass_id) return `${game.subclasses.find((s) => s.id === p.subclass_id)?.name} branch`;
     return `${p.branch} branch`;
   }
@@ -143,20 +151,29 @@
     </div>
     <p class="small muted">
       You get <strong>1 passive point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40). Start at the
-      centre and grow outward: you can take any node that touches one you already own, in any branch. Each specialization
-      branch ends in a <strong>capstone</strong> (level 20) and an <strong>apex</strong> (level 35) that need that specialization.
+      centre and grow outward: you can take any node that touches one you already own, in any branch.
+      {#if !wanderer}Each specialization branch ends in a <strong>capstone</strong> (level 20) and an <strong>apex</strong> (level 35) that need that specialization.{/if}
     </p>
     {#if mine || spent > 0}
       <div class="spread">
         <span class="small">
           {#if mine}Specialized in <strong>{mine.name}</strong>{#if mine2} and <strong>{mine2.name}</strong>{/if} · {/if}{spent} point{spent === 1 ? '' : 's'} spent · {nodesOwned} of {tree.length} nodes
         </span>
-        <span class="small muted">Reset at your {className(c.class)} trainer ({c.level * 25}g)</span>
+        <span class="small muted">Reset at {wanderer ? 'any class trainer' : `your ${className(c.class)} trainer`} ({c.level * 25}g)</span>
       </div>
     {/if}
   </div>
 
-  {#if !c.class}
+  {#if wanderer}
+    <div class="panel stack wander">
+      <h3>🜁 The Wanderer's Path</h3>
+      <p class="small muted">
+        You never swore to a trainer, and the road noticed. This hidden tree belongs only to heroes without a class:
+        four branches (Scrapper, Survivor, Trickster, Road) joined in a ring, with keystones at level 30 and apexes at level 38.
+        Every passive point you earned while classless is waiting here. Joining a class closes the path and refunds it.
+      </p>
+    </div>
+  {:else if !c.class}
     <div class="panel stack">
       <h3>No class yet</h3>
       <p class="small muted">
@@ -171,7 +188,7 @@
   {/if}
 
   <div class="panel tree-panel">
-    {#if !c.class}
+    {#if !tc}
       <p class="muted">Your tree appears once you join a class.</p>
     {:else if tree.length === 0}
       <p class="muted">The skill tree arrives with the next update.</p>
@@ -242,9 +259,14 @@
         <span><i class="dot owned"></i> owned</span>
         <span><i class="dot open"></i> can learn</span>
         <span><i class="dot locked"></i> not connected yet</span>
-        <span>◇ capstone (lv 20)</span>
-        <span>◈ apex (lv 35)</span>
-        <span>★ your specialization</span>
+        {#if wanderer}
+          <span>◇ keystone (lv 30)</span>
+          <span>◈ apex (lv 38)</span>
+        {:else}
+          <span>◇ capstone (lv 20)</span>
+          <span>◈ apex (lv 35)</span>
+          <span>★ your specialization</span>
+        {/if}
         <span class="mobile-hint">swipe sideways to see the whole tree</span>
       </div>
     {/if}
@@ -287,6 +309,8 @@
 
 <style>
   .pts { font-weight: 600; }
+  .wander { border-color: #a88bd6; background: linear-gradient(135deg, color-mix(in srgb, #a88bd6 12%, var(--panel)), var(--panel)); }
+  .wander h3 { color: #c9b3f0; margin: 0; }
 
   .tree-panel { padding: 0.5rem; }
   .scroller { overflow: auto; max-height: 82vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
