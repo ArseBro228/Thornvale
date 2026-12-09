@@ -1,6 +1,7 @@
 <script lang="ts">
   import { allocate, changePassword, equip, game, lockItem, saveGuest, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, SLOTS, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import Paperdoll from './Paperdoll.svelte';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, SLOTS, SLOT_LABEL, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -184,20 +185,7 @@
         <span class="small muted" title="Walk to the smithy in Hearthmoor to repair">Repairs at the Smith: {totalRepair}g</span>
       {/if}
     </div>
-    {#each SLOTS as slot (slot)}
-      {@const e = equipped.find((i) => i.item.slot === slot)}
-      <div class="item">
-        <span class="slot muted small">{slot}</span>
-        {#if e}
-          {@render itemInfo(e)}
-          <div class="row">
-            <button disabled={game.busy} onclick={() => unequip(e.id)}>Remove</button>
-          </div>
-        {:else}
-          <span class="grow muted">empty</span>
-        {/if}
-      </div>
-    {/each}
+    <Paperdoll info={itemInfo} />
   </div>
 
   <div class="panel">
@@ -243,7 +231,7 @@
         {#if selecting}
           <input type="checkbox" aria-label="Select {e.name ?? e.item.name}" disabled={e.locked} checked={picked.has(e.id)} onchange={() => toggle(e.id)} />
         {/if}
-        <span class="slot muted small">{e.item.slot}</span>
+        <span class="slot muted small">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span>
         {@render itemInfo(e)}
         <div class="row">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
