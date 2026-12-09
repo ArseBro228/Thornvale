@@ -172,6 +172,15 @@
         <li><strong>Summons</strong> are brought by skills and last a few turns. Wild Growth raises <strong>Thorny Vines</strong> that lash the monster every turn for 4 turns. Summons cannot be attacked; the dots under them show the turns left.</li>
         <li>In party fights each hero's card shows their companions, and the log names whose wolf bit.</li>
       </ul>
+      <h3>Hired companions (taverns)</h3>
+      <ul>
+        <li>Anyone can <strong>hire companions</strong> at a 🍺 <strong>tavern</strong>: <strong>The Thorn &amp; Tankard</strong> in Hearthmoor (Square district), or a tavern a guild has built in its city. Marda Fenn keeps both.</li>
+        <li>Ten trades from level 1 to 35: <strong>fighters</strong> (Sellsword, Shadowblade), <strong>archers</strong> (Hedge Archer), <strong>mages</strong> with their own damage type (Ember Adept fire, Frost Seer frost, Storm Caller lightning), <strong>healers</strong> who mend you a little every turn (Hedge Witch) and <strong>guardians</strong> the monster goes for first when it turns on your companions (Shieldmaiden, Veteran Knight, Thornwarden Exile).</li>
+        <li>A hired companion fights exactly like a wolf: its own HP bar under yours, a strike every turn after you, about 30% of the monster's ordinary blows, and back on its feet for the next fight if it falls. They join manual, auto, offline and party fights, not PvP.</li>
+        <li>A companion's strength is a share of <strong>your</strong> stats (HP, attack and armor, shown at the tavern), so better gear makes them better too. They join at your level; each level you gain past theirs weakens them a little, so <strong>train</strong> them at any tavern to bring them back to your level.</li>
+        <li>You can keep <strong>3</strong> companions. <strong>1</strong> fights beside you, <strong>2</strong> from level 25. Call one to your side or send one back from anywhere on the Hero tab (Companions), but not mid-fight. They fight alongside your wolf or Thornling, if you have one.</li>
+        <li>Hiring costs a base price plus a little per level of yours; training costs per level gained. There is no upkeep. Dismissing is free, but hiring again costs the full price.</li>
+      </ul>
     </section>
 
     <section class:off={tab !== 'combat'}>
@@ -217,7 +226,7 @@
         <li>Most lands have two places; the smaller ones, <strong>provinces</strong>, have one place with three monsters and a warlord boss. Every province starts in the <strong>realm</strong> of the land next to it.</li>
         <li>A <strong>realm</strong> is all the lands one ruler holds. The World map draws a realm inside one coloured border with its name, and lists every realm and how many lands it has under the map. When a guild takes lands, they form that guild's realm.</li>
         <li><strong>Inside a land</strong> you travel place to place along the paths on the Adventure tab, as before. A walk takes about 1 to 6 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
-        <li><strong>Between lands</strong> you take a long road on the <strong>World map</strong> (🗺 on the Adventure tab, or tap the land's name above the place you are in). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses) and arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
+        <li><strong>Between lands</strong> you take a long road on the <strong>World map</strong> (🗺 on the Adventure tab, or tap the land's name above the place you are in). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
         <li>The map <strong>reveals itself</strong>: lands you have visited are drawn in full, their neighbours show as unexplored outlines (?), the rest is fog.</li>
         <li><strong>Road ambushes:</strong> each long road has a 30% chance that a monster from one of its two lands jumps you on the way (horse Barding lowers it by 10% per level). Win or flee and you ride on; lose and you limp back to where you set out from.</li>
         <li>Lands are sealed from each other: no path leads from one land into another, so the World map is the only way across. On the map, the small marks next to a land are its places (filled once found, hollow while unexplored, a house for a city).</li>
@@ -225,7 +234,7 @@
         <li>The World map is big: drag or scroll it to explore, and press ⌂ Where am I to find your land again. Further lands are more dangerous. Two more are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.</li>
         <li>Each place shows a level: below it, monsters there will be much stronger than you, but nothing stops you going. You can close the game while you travel; you arrive anyway. Skill tree bonuses to travel speed shorten long roads too, down to at least 1 minute.</li>
         <li><strong>Horses</strong> (Stables in Hearthmoor, worn in the Mount slot) make all travel faster: city walks, paths and long roads. A horse's bonus is real speed: <strong>+400%</strong> means five times as fast, so a journey takes a fifth of the time. Hill Pony (level 5) +75%, Vale Cob (12) +150%, Fen Courser (20) +250%, Thornbred Charger (30) +400%. On the <strong>long roads between lands</strong> a horse counts <strong>five times</strong> its bonus: a road takes about 6 to 13 minutes on a Hill Pony, 3.5 to 7 on a Vale Cob, 2 to 4.5 on a Fen Courser and 1.5 to 3 on a Thornbred. This stacks with skill tree travel bonuses; long roads still take at least 1 minute and paths at least 10 seconds.</li>
-        <li><strong>Horse training</strong>: Hobb at the Stables trains the horse in your Mount slot. <strong>Gait</strong> (+10% travel speed per level, 10 levels), <strong>Saddlebags</strong> (+2 bag slots, 5 levels) and <strong>Barding</strong> (10% fewer road ambushes per level, 5 levels). Each level costs more; training stays with that horse when you sell or trade it.</li>
+        <li><strong>Horse training</strong>: Hobb at the Stables trains the horse in your Mount slot. <strong>Gait</strong> (+10% travel speed per level, 10 levels), <strong>Saddlebags</strong> (+2 bag slots, 5 levels) and <strong>Barding</strong> (10% fewer road ambushes per level, 5 levels). Each level costs more; training stays with that horse when you sell or trade it. On long roads Gait counts five times too (+50% per level).</li>
       </ul>
     </section>
 
@@ -335,6 +344,7 @@
         <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics, and mana potions from Dewdrop Vials (level 1) up to Wellspring Essence (level 35), and combat items (oils, charms, flasks). The strongest brews are made only by alchemists. They sit in your pouch (no bag space). Put one medicine and one mana potion on your <strong>belt</strong>: that is what you use in fights. Your belt item sets how many you can use per fight and how many of each you can carry (see Gear). Every hero starts with 20 Bandages and 10 Dewdrop Vials.</li>
         <li><strong>Smith:</strong> repair gear and upgrade it, with no limit but rising prices. Repairs are only done here.</li>
         <li><strong>Stables</strong> (just inside the gate): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
+        <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Hired companions).</li>
         <li><strong>Auction house</strong> (from level 5): you can look at listings from anywhere, but listing, buying and taking back happen at the auction house. Sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings.</li>
       </ul>
     </section>
@@ -367,7 +377,7 @@
         <li><strong>Garrisons:</strong> officers hire soldiers for each building. Each soldier makes its guards 60% tougher and costs 60 gold a day from the treasury; if it can't pay, soldiers leave. Castles and Archer Towers in the land make every garrison there stronger.</li>
         <li><strong>Raids:</strong> anyone outside the owning guild can raid a building at any time. Travel to it and press Raid to fight its garrison (or its settlers, if it has none). Win and you take half its gold and half its goods into your Resource Bag; an Archer Tower or Castle is burned instead. A raided building recovers for 6 hours: no raids, no output and no bonus until then.</li>
         <li><strong>Cities:</strong> a city is a second town in the land with its own apothecary, smithy, weapon and armour shops, fletcher, curio shop, auction house and workshop. Its officers (or the <strong>governor</strong> they name) set its <strong>laws</strong>: a road toll for travellers entering the land (up to 1,000 gold; high tolls lower stability), and taxes on shop purchases, auction buys and crafting there (up to 25% each), and whether outsiders may use the city at all. Guild members pay no toll or tax. Taxes fill the city's treasury, which is collected like any stash; the governor can be given a share.</li>
-        <li><strong>City works:</strong> a new city can grow into a full town like Hearthmoor. At its gate, officers open <strong>🏗 City works</strong> to build a <strong>bounty board</strong> (3,000 gold, 20 planks), <strong>stables</strong> (8,000 gold, 60 planks, 20 ingots) and a <strong>guild hall</strong> (6,000 gold, 80 planks, 30 ingots) from the treasury and storehouse, and to bring in the three <strong>class trainers</strong> as faction leaders: hire each for 12,000 gold, or invite them for free once the land has 120 people and stability 60. Everything they offer works just as in Hearthmoor.</li>
+        <li><strong>City works:</strong> a new city can grow into a full town like Hearthmoor. At its gate, officers open <strong>🏗 City works</strong> to build a <strong>bounty board</strong> (3,000 gold, 20 planks), <strong>stables</strong> (8,000 gold, 60 planks, 20 ingots) a <strong>guild hall</strong> (6,000 gold, 80 planks, 30 ingots) and a <strong>tavern</strong> (4,000 gold, 40 planks) from the treasury and storehouse, and to bring in the three <strong>class trainers</strong> as faction leaders: hire each for 12,000 gold, or invite them for free once the land has 120 people and stability 60. Everything they offer works just as in Hearthmoor.</li>
         <li>If another guild takes the land, the buildings become theirs. If the land goes back to its old ruler, they burn.</li>
       </ul>
     </section>
@@ -392,6 +402,26 @@
         <li>The top damage dealer always gets an <span class="epic">epic</span> item, and everyone else has a 25% chance of one.</li>
         <li>It then regrows with 15% more HP, so it takes the whole valley working together.</li>
       </ul>
+    </section>
+
+    <section class:off={tab !== 'basics'}>
+      <h2>Where to find what</h2>
+      <table class="small where">
+        <tbody>
+          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Workshop (Alchemy)</td></tr>
+          <tr><th>Weapons, armor, arrows</th><td>Market shops, monster drops, the auction house, or craft them at the Workshop</td></tr>
+          <tr><th>Repairs and upgrades</th><td>Smithy</td></tr>
+          <tr><th>Classes, specializations, resets</th><td>Class hall trainers</td></tr>
+          <tr><th>Horses and horse training</th><td>Stables</td></tr>
+          <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>
+          <tr><th>Crafting, enchanting, alchemy, runes</th><td>Workshop (Tilda Brandt)</td></tr>
+          <tr><th>Quests</th><td>Townsfolk with 📜, the bounty board; your Quests tab lists them all</td></tr>
+          <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
+          <tr><th>Other heroes, parties, PvP</th><td>Heroes here and Party panels on the Adventure tab</td></tr>
+          <tr><th>Travel between lands</th><td>🗺 World map on the Adventure tab</td></tr>
+          <tr><th>Account, password, display options</th><td>⚙ Settings, top right</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section class:off={tab !== 'basics'}>
@@ -424,6 +454,7 @@
   li { margin: 0.25rem 0; }
   table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
   th { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0; color: var(--accent); white-space: nowrap; }
+  .where th { white-space: normal; width: 42%; }
   td { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
   tr:first-child td { border-top: 1px solid var(--line); }
   .hp { color: #98cf7c; }
