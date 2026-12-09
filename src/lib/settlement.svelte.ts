@@ -20,6 +20,26 @@ export interface SettlementType {
   garrison_pct: number;
   max_per_land: number;
   sort: number;
+  /** v0.7.1 economy. */
+  housing?: number;
+  workers?: number;
+  food_hour?: number;
+  res_kind?: string | null;
+  res_hour?: number;
+  stability?: number;
+  tower_dmg?: number;
+  tracks?: Record<string, { name: string; eff: string; per: number; blurb: string }>;
+}
+
+/** v0.7.1: what one building gives (stl_numbers() in 0048). */
+export interface StlNumbers {
+  housing: number; workers: number; food: number; res: number; res_cap: number; granary: number;
+  stability: number; tax: number; castle: number; tower: number;
+}
+export interface CityPolicy { toll: number; shop_tax: number; auction_tax: number; craft_tax: number; governor_share: number; open: boolean }
+export interface LandEconomy {
+  region: string; population: number; food: number; stability: number; housing: number; jobs: number;
+  food_hour: number; eats: number; castle: number; tower: number;
 }
 
 export interface Settlement {
@@ -49,6 +69,13 @@ export interface Settlement {
   stash_cap?: number;
   garrison_pct?: number;
   upgrade_cost?: number | null;
+  numbers?: StlNumbers;
+  upgrades?: Record<string, number>;
+  res_stash?: Record<string, number>;
+  improve_costs?: Record<string, number>;
+  policy?: CityPolicy | null;
+  governor?: string | null;
+  governor_name?: string | null;
 }
 
 export interface SettlementState {
@@ -61,6 +88,8 @@ export interface SettlementState {
   treasury: number | null;
   types: SettlementType[];
   settlements: Settlement[];
+  lands?: Record<string, LandEconomy>;
+  storehouse?: Record<string, number>;
 }
 
 export const settle = $state({
@@ -146,8 +175,20 @@ export const setGarrison = (id: number, soldiers: number) =>
   call<number>('settlement_garrison', { p_id: id, p_soldiers: soldiers }, `Garrison set to ${soldiers}.`);
 export async function collect(id: number) {
   const n = await call<number>('settlement_collect', { p_id: id });
-  if (n) toast(`${n.toLocaleString()} gold brought home to the treasury.`);
+  if (n !== null) toast(n ? `${Number(n).toLocaleString()} gold (and any goods) brought home.` : 'Goods brought home to the guild storehouse.');
 }
+export const improve = (id: number, track: string, name: string) =>
+  call<number>('settlement_improve', { p_id: id, p_track: track }, `${name} improved.`);
+export const setPolicy = (id: number, policy: Partial<CityPolicy>, governor?: string | null) =>
+  call('city_set_policy', { p_id: id, p_policy: policy, ...(governor ? { p_governor: governor } : {}) }, 'The new laws are posted at the gate.');
+export const storeGive = (res: string, qty: number, member?: string | null) =>
+  call<number>('guild_res_give_member', { p_res: res, p_qty: qty, ...(member ? { p_member: member } : {}) }, 'Handed out from the storehouse.');
+export const storeDonate = (res: string, qty: number) =>
+  call<number>('guild_res_donate', { p_res: res, p_qty: qty }, 'Given to the guild storehouse.');
+/** The city of a land, if one stands there. */
+export const cityIn = (region: string | null | undefined) => settlementsIn(region).find((s) => s.type === 'city') ?? null;
+/** The city whose place this zone is. */
+export const cityAt = (zone: string | null | undefined) => settle.data?.settlements.find((s) => s.type === 'city' && s.zone === zone) ?? null;
 export async function raid(id: number) {
   game.busy = true;
   try {

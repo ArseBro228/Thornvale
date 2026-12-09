@@ -234,7 +234,7 @@
   {#if !me.battle && land && !game.mapOpen && activeSiege(land.id)}
     <SiegePanel {land} compact />
   {/if}
-  {#if !me.battle && land && !game.mapOpen && settlementsIn(land.id).length}
+  {#if !me.battle && land && !game.mapOpen && !here?.city && settlementsIn(land.id).length}
     <SettlementsPanel {land} compact />
   {/if}
 
@@ -243,6 +243,7 @@
   {:else if !me.battle && here}
     {#if here.city}
       <City />
+      {#if land && settlementsIn(land.id).length}<SettlementsPanel {land} compact />{/if}
     {:else}
     <div class="panel stack">
       <div class="spread">

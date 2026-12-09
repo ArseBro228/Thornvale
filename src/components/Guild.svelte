@@ -20,7 +20,9 @@
   } from '../lib/guild.svelte';
   import { className, type ClassId } from '../lib/types';
   import { countdown, phase, siege } from '../lib/siege.svelte';
-  import { donate, settle, typeOf } from '../lib/settlement.svelte';
+  import { donate, settle, storeDonate, storeGive, typeOf } from '../lib/settlement.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
 
   let { embedded = false }: { embedded?: boolean } = $props();
 
@@ -86,6 +88,9 @@
   }
 
   let gift = $state(100);
+  let giveTo = $state('');
+  let donRes = $state('');
+  let donQty = $state(10);
   const ours = $derived(settle.data?.settlements.filter((x) => g && x.guild_id === g.id) ?? []);
   const upkeepDay = $derived(ours.reduce((a, x) => a + x.soldiers, 0) * (settle.data?.upkeep ?? 0));
   const canKick = (m: GuildMember) =>
@@ -146,6 +151,47 @@
             {#each ours as x (x.id)}
               <div>{typeOf(x.type)?.icon} <strong>{x.name}</strong> <span class="muted">· {landName(x.region)} · garrison {x.soldiers}{typeOf(x.type)?.kind === 'settlement' ? ` · stash ${x.stash.toLocaleString()}` : ''}</span></div>
             {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    {#if g.treasury !== undefined && settle.data?.storehouse}
+      {@const store = Object.entries(settle.data.storehouse).filter(([, n]) => n > 0).sort((a, b) => (game.resources[a[0]]?.sort ?? 0) - (game.resources[b[0]]?.sort ?? 0))}
+      {@const myRes = Object.entries(game.me?.resources ?? {}).filter(([, n]) => n > 0)}
+      <div class="panel stack">
+        <div class="spread"><h3>Storehouse</h3><span class="small muted">{store.reduce((a, [, n]) => a + n, 0).toLocaleString()} goods</span></div>
+        <p class="small muted">Ore, gems, logs and herbs from your mines, sawmills and gardens land here when someone collects them. Officers hand them out to members' Resource Bags; anyone can give.</p>
+        {#if !store.length}<p class="small muted">Empty for now.</p>{/if}
+        <div class="store">
+          {#each store as [id, n] (id)}
+            {@const r = game.resources[id]}
+            <div class="sres small">
+              <ItemIcon kind={RESOURCE_GLYPH[r?.kind ?? 'ore'] ?? 'ore'} tint={RESOURCE_TINT[r?.kind ?? 'ore']} size={22} />
+              <span class="grow">{r?.name ?? id} <strong>{n.toLocaleString()}</strong></span>
+              {#if officer}
+                <button class="tiny" disabled={game.busy} onclick={() => storeGive(id, Math.min(n, 10), giveTo || null)}>Give 10</button>
+                <button class="tiny" disabled={game.busy} onclick={() => { const q = Number(prompt(`How many ${r?.name ?? id}? (up to ${n})`, String(n))); if (q > 0) void storeGive(id, Math.min(n, Math.floor(q)), giveTo || null); }}>…</button>
+              {/if}
+            </div>
+          {/each}
+        </div>
+        {#if officer && store.length}
+          <label class="small row">Hand out to
+            <select bind:value={giveTo}>
+              <option value="">myself</option>
+              {#each mine.members ?? [] as mm (mm.id)}<option value={mm.id}>{mm.name}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if myRes.length}
+          <div class="row small">
+            <span class="muted">Give from your bag:</span>
+            <select bind:value={donRes}>
+              {#each myRes as [id, n] (id)}<option value={id}>{game.resources[id]?.name ?? id} ({n})</option>{/each}
+            </select>
+            <input type="number" min="1" bind:value={donQty} style="width:5rem" />
+            <button class="tiny" disabled={game.busy || !donRes || donQty < 1} onclick={() => storeDonate(donRes, Math.floor(donQty))}>Give</button>
           </div>
         {/if}
       </div>
@@ -320,4 +366,7 @@
   .gold { color: var(--accent); }
   button.danger { border-color: var(--bad); color: var(--bad); }
   label { display: flex; gap: 0.4rem; align-items: center; }
+  .store { display: grid; gap: 0.25rem; }
+  .sres { display: flex; gap: 0.4rem; align-items: center; }
+  .tiny { min-height: 28px; padding: 0.1rem 0.5rem; font-size: 0.8rem; }
 </style>

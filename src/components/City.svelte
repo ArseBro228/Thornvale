@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { cityAt } from '../lib/settlement.svelte';
+  import { guild } from '../lib/guild.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
@@ -62,6 +64,9 @@
   // ---- where you are (v0.3.5: cities are places, and you walk to each service) ----
   const town = $derived(city.town);
   const here = $derived(game.zones.find((z) => z.id === c.location));
+  // v0.7.1: a guild's city (a settlement that is a town).
+  const gcity = $derived(cityAt(c.location));
+  const mineCity = $derived(!!gcity && gcity.guild_id === guild.mine?.guild?.id);
   const inCity = $derived(!town || !!here?.city);
   const spots = $derived(city.spots.filter((s) => s.city === c.location));
   const townSpots = $derived(spots.filter((s) => s.area === 'town'));
@@ -292,11 +297,21 @@
     </div>
   {:else}
   <div class="panel hero-panel">
+    {#if gcity}
+      <h2>{gcity.name} <span class="muted small">· city of {gcity.guild_name} [{gcity.guild_tag}]</span></h2>
+      <p class="muted small intro">
+        A guild city: its shops, smithy, auction house and workshop serve anyone{gcity.policy && !gcity.policy.open ? ' in its guild' : ''}. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
+      </p>
+      {#if gcity.policy}
+        <p class="small law">⚖ {mineCity ? 'Your guild pays no taxes here.' : `Taxes on what you spend here: shops ${Math.round(gcity.policy.shop_tax * 1000) / 10}%, auctions ${Math.round(gcity.policy.auction_tax * 1000) / 10}%, crafting ${Math.round(gcity.policy.craft_tax * 1000) / 10}%. Road toll into the land: ${gcity.policy.toll} gold.`}</p>
+      {/if}
+    {:else}
     <h2>{town ? (here?.name ?? 'Hearthmoor') : 'Hearthmoor'} <span class="muted small">· the Starting City</span></h2>
     <p class="muted small intro">
       The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other
       adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
     </p>
+    {/if}
     {#if town}
       {#if walking}
         <div class="spread small"><span>Walking to <strong>{target?.name ?? '…'}</strong></span><span>{walkLeft}s</span></div>
@@ -305,7 +320,7 @@
         <p class="small">You stand at <strong>{spot?.name ?? 'the gate'}</strong>. Walk to a place to use it.</p>
       {/if}
       <div class="districts" role="tablist">
-        {#each DISTRICTS as d (d.id)}
+        {#each DISTRICTS.filter((d) => spots.some((s) => districtOf(s) === d.id)) as d (d.id)}
           {@const here_ = spot && !walking && districtOf(spot) === d.id}
           {@const ready = spots.some((s) => districtOf(s) === d.id && (cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')))}
           <button role="tab" class="district" class:open={openDistrict === d.id} aria-selected={openDistrict === d.id} onclick={() => (district = d.id)}>
@@ -500,7 +515,7 @@
         <div class="item">
           <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={28} />
           <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{isOther(k) ? 'from the Items panel' : isMana(k) ? 'mana' : 'medicine'}</span></span>
-          {#if isOther(k)}
+          {#if isOther(k)}<span class="muted small">in fights</span>
           {:else if on}<span class="good small">on belt</span>
             <button class="small" disabled={game.busy} onclick={() => equipBelt(null, isMana(k) ? 'mana' : 'heal')}>Take off</button>
           {:else}<button class="small" disabled={game.busy} onclick={() => equipBelt(k.id, isMana(k) ? 'mana' : 'heal')}>Put on belt</button>{/if}
@@ -681,4 +696,5 @@
   .sname { font-weight: 600; }
   .talk { font-size: 0.8em; font-weight: normal; }
   .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+  .law { color: var(--accent); }
 </style>
