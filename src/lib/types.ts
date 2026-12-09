@@ -220,6 +220,8 @@ export interface Zone {
   city?: boolean;
   /** The land (world map region) this place lies in. Missing before v0.4.1. */
   region?: string;
+  /** v0.6.1: the settlement or strategic point this place is (guild-built), else null. */
+  settlement?: number | null;
 }
 
 /** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */

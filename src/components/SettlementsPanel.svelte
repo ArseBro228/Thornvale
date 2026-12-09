@@ -1,13 +1,15 @@
 <script lang="ts">
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
   // and on the Adventure tab for the land you stand in.
-  import { game, liveHp } from '../lib/game.svelte';
+  import { game, liveHp, travel } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
   import {
     build,
     collect,
     demolish,
     guardMult,
+    maxSoldiers,
+    upgrade,
     raid,
     resting,
     setGarrison,
@@ -38,15 +40,29 @@
     if (!t || !d) return false;
     return list.length < d.max_per_land && list.filter((s) => s.type === id).length < t.max_per_land;
   };
+  const spot = $derived(settle.picking === land.id ? settle.spot : null);
   async function doBuild() {
     if (!pick) return;
     const t = typeOf(pick)!;
     if (!confirm(`Build a ${t.name.toLowerCase()} in ${land.name} for ${t.cost.toLocaleString()} gold from the treasury?`)) return;
-    if (await build(pick, bname.trim() || null)) {
+    if (await build(pick, bname.trim() || null, spot)) {
       building = false;
       pick = null;
       bname = '';
+      settle.picking = null;
+      settle.spot = null;
     }
+  }
+  function choose() {
+    settle.picking = settle.picking === land.id ? null : land.id;
+    settle.spot = null;
+  }
+  // v0.6.1: each building is a place. You act on it standing there.
+  const atPlace = (s: Settlement) => !!s.zone && c.location === s.zone;
+  const pathTo = (s: Settlement) => game.paths.find((p) => (p.a === c.location && p.b === s.zone) || (p.b === c.location && p.a === s.zone));
+  function doUpgrade(s: Settlement) {
+    if (s.upgrade_cost == null) return;
+    if (confirm(`Raise ${s.name} to level ${(s.level ?? 1) + 1} for ${s.upgrade_cost.toLocaleString()} gold from the treasury?`)) void upgrade(s.id);
   }
 
   const left = (iso: string | null) => {
@@ -57,7 +73,7 @@
   };
   function soldiers(s: Settlement, n: number) {
     const t = typeOf(s.type)!;
-    const k = Math.max(0, Math.min(t.max_soldiers, n));
+    const k = Math.max(0, Math.min(maxSoldiers(s), n));
     if (k === s.soldiers) return;
     const extra = k - s.soldiers;
     if (extra > 0 && !confirm(`Hire ${extra} soldier${extra === 1 ? '' : 's'} for ${s.name}? ${(extra * (d?.upkeep ?? 60)).toLocaleString()} gold now, then ${(k * (d?.upkeep ?? 60)).toLocaleString()} gold a day from the treasury for the whole garrison.`)) return;
@@ -82,14 +98,14 @@
       {@const t = typeOf(s.type)}
       {@const ours = s.guild_id === myGuild}
       {@const rest = resting(s)}
-      <div class="item" style="--g:{s.color}">
+      <div class="item" class:here={atPlace(s)} style="--g:{s.color}">
         <span class="icon" title={t?.name}>{t?.icon}</span>
         <div class="grow">
-          <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span></div>
+          <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name} · level {s.level ?? 1}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span>{#if atPlace(s)}<span class="small good">&nbsp;· you are here</span>{/if}</div>
           <div class="small muted">
-            {#if t?.kind === 'settlement'}Stash {s.stash.toLocaleString()}/{t.stash_cap.toLocaleString()} gold ({t.gold_hour}/h) · {/if}
-            {#if t?.garrison_pct}+{Math.round(t.garrison_pct * 100)}% siege garrison · {/if}
-            garrison {s.soldiers}/{t?.max_soldiers ?? 0}
+            {#if t?.kind === 'settlement'}Stash {s.stash.toLocaleString()}/{(s.stash_cap ?? t.stash_cap).toLocaleString()} gold ({s.gold_hour ?? t.gold_hour}/h) · {/if}
+            {#if t?.garrison_pct}+{Math.round(Number(s.garrison_pct ?? t.garrison_pct) * 100)}% siege garrison · {/if}
+            garrison {s.soldiers}/{maxSoldiers(s)}
             {#if s.raids} · raided {s.raids}×{/if}
           </div>
           {#if s.raided_now}<div class="small bad">Under attack right now.</div>
@@ -99,28 +115,37 @@
               <span class="muted">Soldiers</span>
               <button class="tiny" disabled={game.busy || s.soldiers <= 0} onclick={() => soldiers(s, s.soldiers - 1)}>−</button>
               <strong>{s.soldiers}</strong>
-              <button class="tiny" disabled={game.busy || s.soldiers >= (t?.max_soldiers ?? 0)} onclick={() => soldiers(s, s.soldiers + 1)}>+</button>
+              <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 1)}>+</button>
               <span class="muted">{(d.upkeep).toLocaleString()} gold/day each · guards ×{guardMult(s).toFixed(2)}</span>
             </div>
           {/if}
         </div>
         <div class="acts">
+          {#if !atPlace(s) && inLand && pathTo(s)}
+            <button class="tiny" disabled={busy} onclick={() => travel(s.zone!)} title="Travel to it">Go there ({Math.max(1, Math.round(pathTo(s)!.seconds / 60))}m)</button>
+          {/if}
+          {#if !atPlace(s) && inLand && !pathTo(s) && land.entry}
+            <span class="small muted">Path from {game.zones.find((z) => z.id === land.entry)?.name}</span>
+          {/if}
           {#if ours}
             {#if t?.kind === 'settlement'}
-              <button class="tiny" disabled={busy || !inLand || s.stash < 1} title={inLand ? '' : `Go to ${land.name} to collect`} onclick={() => collect(s.id)}>Collect</button>
+              <button class="tiny" disabled={busy || !atPlace(s) || s.stash < 1} title={atPlace(s) ? '' : `Go to ${s.name} to collect`} onclick={() => collect(s.id)}>Collect</button>
+            {/if}
+            {#if officer && atPlace(s) && s.upgrade_cost != null}
+              <button class="tiny" disabled={busy || treasury < s.upgrade_cost} onclick={() => doUpgrade(s)}>⬆ Level {(s.level ?? 1) + 1} ({s.upgrade_cost.toLocaleString()}g)</button>
             {/if}
             {#if officer && !compact}
               <button class="tiny ghost" disabled={game.busy} onclick={() => { if (confirm(`Tear down ${s.name}? Its stash goes to the treasury; the building cost is lost.`)) void demolish(s.id); }}>Tear down</button>
             {/if}
           {:else}
-            <button class="tiny raid" disabled={busy || !inLand || rest || s.raided_now || c.level < land.min_level || liveHp() < 1}
-              title={!inLand ? `Go to ${land.name} to raid it` : ''} onclick={() => doRaid(s)}>⚔ Raid</button>
+            <button class="tiny raid" disabled={busy || !atPlace(s) || rest || s.raided_now || liveHp() < 1}
+              title={!atPlace(s) ? `Go to ${s.name} to raid it` : ''} onclick={() => doRaid(s)}>⚔ Raid</button>
           {/if}
         </div>
       </div>
     {/each}
     {#if !compact && list.some((s) => s.guild_id !== myGuild) && !inLand}
-      <p class="small muted">Stand in {land.name} to raid. Anyone outside the owning guild can raid at any time; settlements recover for 6 hours after a raid.</p>
+      <p class="small muted">Every building is a place in {land.name}: travel there to raid it. Anyone outside the owning guild can raid at any time; settlements recover for 6 hours after a raid.</p>
     {/if}
 
     {#if holds && officer && !compact}
@@ -144,10 +169,18 @@
               Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it.
             </p>
             <input bind:value={bname} maxlength="32" placeholder="Name (optional)" />
+            <div class="row small">
+              <button class="tiny" class:picked={settle.picking === land.id} onclick={choose}>
+                {settle.picking === land.id ? '✕ Stop choosing' : '📍 Choose the spot on the map'}
+              </button>
+              {#if spot}<span class="good">Spot chosen. Tap the map again to move it.</span>
+              {:else if settle.picking === land.id}<span class="muted">Tap a spot inside {land.name} on the map above.</span>
+              {:else}<span class="muted">Or leave it to the builders.</span>{/if}
+            </div>
           {/if}
           <div class="row">
             <button class="primary" disabled={!pick || game.busy || !inLand || (pick ? treasury < (typeOf(pick)?.cost ?? 0) : true)} onclick={doBuild}>Build</button>
-            <button onclick={() => (building = false)}>Cancel</button>
+            <button onclick={() => { building = false; settle.picking = null; settle.spot = null; }}>Cancel</button>
             {#if !inLand}<span class="small muted">Stand in {land.name} to build.</span>
             {:else if pick && treasury < (typeOf(pick)?.cost ?? 0)}<span class="small bad">The treasury is short. Members give gold on the Guild tab.</span>{/if}
           </div>
@@ -164,6 +197,8 @@
   .settle > * + * { margin-top: 0.4rem; }
   .settle.compact { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem 1rem; margin: 0; }
   .item { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.4rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .item.here { background: rgba(201, 161, 74, 0.08); }
+  .tiny.picked { border-color: var(--accent); color: var(--accent); }
   .icon { font-size: 1.4rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%;
           background: #f3e6c4; border: 2px solid var(--g); flex: none; }
   .grow { flex: 1; min-width: 12rem; }

@@ -2,7 +2,7 @@
 // them, and anyone else can raid them for their stash.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { game, refresh, toast } from './game.svelte';
+import { game, refresh, reloadPlaces, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import type { Battle } from './types';
 
@@ -40,6 +40,15 @@ export interface Settlement {
   built_at: string;
   upkeep_at: string;
   raided_now: boolean;
+  /** v0.6.1: level 1-5, the place it is, and its numbers at that level. */
+  level?: number;
+  zone?: string | null;
+  max_soldiers?: number;
+  guard?: number;
+  gold_hour?: number;
+  stash_cap?: number;
+  garrison_pct?: number;
+  upgrade_cost?: number | null;
 }
 
 export interface SettlementState {
@@ -48,6 +57,7 @@ export interface SettlementState {
   upkeep: number;
   soldier_power: number;
   rest_secs: number;
+  level_max?: number;
   treasury: number | null;
   types: SettlementType[];
   settlements: Settlement[];
@@ -56,6 +66,9 @@ export interface SettlementState {
 export const settle = $state({
   data: null as SettlementState | null,
   missing: false,
+  /** v0.6.1: choosing a build spot on the world map: the land, and the spot (map steps) once tapped. */
+  picking: null as string | null,
+  spot: null as { x: number; y: number } | null,
 });
 
 function errText(e: unknown): string {
@@ -72,7 +85,10 @@ export async function loadSettlements() {
   settle.missing = false;
   const s = data as SettlementState;
   s.settlements = s.settlements.map((x) => ({ ...x, x: Number(x.x), y: Number(x.y) }));
+  const placesBefore = new Set((settle.data?.settlements ?? []).map((x) => x.zone));
   settle.data = s;
+  // A building went up or came down: its place appears or disappears.
+  if (s.settlements.length !== placesBefore.size || s.settlements.some((x) => !placesBefore.has(x.zone))) void reloadPlaces();
 }
 
 let channel: RealtimeChannel | null = null;
@@ -101,7 +117,8 @@ export const settlementsIn = (region: string | null | undefined) =>
   settle.data?.settlements.filter((s) => s.region === region) ?? [];
 export const resting = (s: Settlement) => !!s.rest_until && new Date(s.rest_until).getTime() > Date.now();
 /** Guards' strength, as a multiple of the land's guard. */
-export const guardMult = (s: Settlement) => (typeOf(s.type)?.guard_mult ?? 1) + s.soldiers * (settle.data?.soldier_power ?? 0.25);
+export const guardMult = (s: Settlement) => Number(s.guard ?? (typeOf(s.type)?.guard_mult ?? 1) + s.soldiers * (settle.data?.soldier_power ?? 0.25));
+export const maxSoldiers = (s: Settlement) => s.max_soldiers ?? typeOf(s.type)?.max_soldiers ?? 0;
 
 async function call<T>(fn: string, args: Record<string, unknown> = {}, ok?: string): Promise<T | null> {
   game.busy = true;
@@ -120,8 +137,10 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}, ok?: stri
 }
 
 export const donate = (amount: number) => call<number>('guild_donate', { p_amount: amount }, `You gave ${amount.toLocaleString()} gold to the treasury.`);
-export const build = (type: string, name: string | null) =>
-  call<number>('settlement_build', { p_type: type, p_name: name || null }, 'Built. It shows on the World map.');
+export const build = (type: string, name: string | null, spot?: { x: number; y: number } | null) =>
+  call<number>('settlement_build', { p_type: type, p_name: name || null, ...(spot ? { p_x: spot.x, p_y: spot.y } : {}) },
+    'Built. It is a place in the land now, and shows on the World map.');
+export const upgrade = (id: number) => call<number>('settlement_upgrade', { p_id: id }, 'The work is done: one level up.');
 export const demolish = (id: number) => call('settlement_demolish', { p_id: id }, 'Torn down.');
 export const setGarrison = (id: number, soldiers: number) =>
   call<number>('settlement_garrison', { p_id: id, p_soldiers: soldiers }, `Garrison set to ${soldiers}.`);

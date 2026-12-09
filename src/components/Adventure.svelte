@@ -84,7 +84,7 @@
   // --- Two scales (v0.4.1): the land you are in, and the world map above it ---
   const land = $derived(game.regions.find((r) => r.id === here?.region));
   const sameLand = (zoneId: string) => !land || game.zones.find((z) => z.id === zoneId)?.region === land.id;
-  const landZones = $derived(game.zones.filter((z) => sameLand(z.id)));
+  const landZones = $derived(game.zones.filter((z) => sameLand(z.id) && !z.settlement));
   const known = $derived(landZones.filter((z) => c.discovered.includes(z.id)));
   const unexplored = $derived(landZones.length - known.length);
   const longRoads = $derived(
