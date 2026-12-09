@@ -21,6 +21,9 @@
     DEFAULT_AUTO_STYLE,
     DMG_INFO,
     GATHER_INFO,
+    GATHER_PROF,
+    PROF_LABEL,
+    profLevel,
     TIER_LEVELS,
     mountMul,
     OFFLINE_HOURS,
@@ -264,6 +267,7 @@
             <p class="small">
               With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
               <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each.
+              <span class="muted">{PROF_LABEL[GATHER_PROF[here.gather]]} {profLevel(me.profs?.[GATHER_PROF[here.gather]])}.</span>
             </p>
           {/if}
           {#if c.action === 'gather'}

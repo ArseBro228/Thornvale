@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.6.3 — Practice makes the hand (2026-12-09)
+
+- Proficiencies: 22 passive skills from 0 to 100 that grow with use. Weapons and armor grow when you win fights with them, gathering skills when you gather or skin, crafting skills at the Workshop. See them on the Hero tab.
+- Better gear now needs them: weapons, armor and tools of tier 2 need 5, tier 3 needs 10, then 20, 30, 40 and 50. Workshop patterns need the crafting skill too. Accessories, shields and arrows need none.
+- Nobody is stripped: every hero starts with the proficiency their worn gear needs.
+- Gathering skill adds to every try and, well above a place's tier, to every haul. Skinning makes monsters leave hides more often.
+
 ## v0.6.2 — Pick, axe and anvil (2026-12-09)
 
 - Gathering: every land now has mines, timberwoods or herb glades (Hearthmoor Vale has all three), marked on the World map. Gather ore, gems, logs and herbs, once or up to 50 times in a row, offline too.

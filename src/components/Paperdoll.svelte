@@ -43,7 +43,7 @@
   const fits = $derived(
     active ? me.inventory.filter((i) => !i.equipped && fitsHere(i, active!)).sort((a, b) => b.item.min_level - a.item.min_level || b.id - a.id) : [],
   );
-  const missing = (e: InventoryEntry) => missingReqs(e.item, me.stats);
+  const missing = (e: InventoryEntry) => missingReqs(e.item, me.stats, me.profs);
   /** What equipping e here will push back into the bag. */
   function displaced(e: InventoryEntry, s: EquipSlot): string | null {
     if (s !== 'hand1' && s !== 'hand2') return null;
