@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dateLocale, __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { city, loadCity, walkTo } from '../lib/city.svelte';
@@ -95,7 +96,7 @@
   const upkeepDay = $derived(ours.reduce((a, x) => a + x.soldiers, 0) * (settle.data?.upkeep ?? 0));
   const canKick = (m: GuildMember) =>
     m.id !== c.id && m.rank !== 'leader' && (rank === 'leader' || (rank === 'officer' && m.rank === 'member'));
-  const since = (iso: string) => new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const since = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 </script>
 
 <div class="stack">
@@ -334,7 +335,7 @@
             <div class="muted small">
               {l.members}/{l.max_members} members · led by {l.leader ?? '—'} · average level {l.avg_level ?? '—'}
               {#if l.lands.length} · holds {l.lands.join(', ')}{/if}
-              · {l.open ? 'open' : 'asks first'}
+              · {__t(l.open ? 'open' : 'asks first')}
             </div>
           </div>
           {#if atHall}

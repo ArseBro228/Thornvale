@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { U, __t, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
   // and on the Adventure tab for the land you stand in.
   import { game, liveHp, travel } from '../lib/game.svelte';
@@ -94,7 +95,7 @@
     if (!iso) return '';
     const ms = new Date(iso).getTime() - Date.now();
     const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
   };
   function soldiers(s: Settlement, n: number) {
     const t = typeOf(s.type)!;
@@ -122,7 +123,7 @@
     {#if eco && list.length}
       <div class="eco small">
         <span title="People living here / housing">👥 {eco.population}/{eco.housing}</span>
-        <span title="Food in the granary, made and eaten per hour" class:bad={eco.food < 1 && eco.food_hour < eco.eats}>🌾 {eco.food} (+{eco.food_hour}/h, −{eco.eats}/h)</span>
+        <span title="Food in the granary, made and eaten per hour" class:bad={eco.food < 1 && eco.food_hour < eco.eats}>🌾 {eco.food} (+{eco.food_hour}{__t('/h')}, −{eco.eats}{__t('/h')})</span>
         <span title="Stability: output and taxes ×{(0.5 + eco.stability / 100).toFixed(2)}">⚖ {eco.stability}</span>
         {#if eco.jobs}<span title="Jobs filled: people / jobs" class:bad={eff < 1}>⚒ {Math.round(eff * 100)}% staffed</span>{/if}
         {#if eco.castle > 1}<span title="Castles: garrison HP">🏰 +{Math.round((eco.castle - 1) * 100)}% HP</span>{/if}
@@ -139,10 +140,10 @@
           <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name} · level {s.level ?? 1}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span>{#if atPlace(s)}<span class="small good">&nbsp;· you are here</span>{/if}</div>
           <div class="small muted">
             {#if s.type === 'city'}Treasury {s.stash.toLocaleString()} gold ·
-            {:else if t?.kind === 'settlement' && (s.stash > 0 || (s.stash_cap ?? t.stash_cap) > 0)}Stash {s.stash.toLocaleString()}{s.stash_cap ? `/${s.stash_cap.toLocaleString()}` : ''} gold{s.gold_hour ? ` (${s.gold_hour}/h)` : ''} · {/if}
+            {:else if t?.kind === 'settlement' && (s.stash > 0 || (s.stash_cap ?? t.stash_cap) > 0)}Stash {s.stash.toLocaleString()}{s.stash_cap ? `/${s.stash_cap.toLocaleString()}` : ''} gold{s.gold_hour ? ` (${s.gold_hour}${__t('/h')})` : ''} · {/if}
             {#if s.numbers?.housing}houses {s.numbers.housing} · {/if}
             {#if s.numbers?.food}{s.numbers.food} food/h · {/if}
-            {#if s.numbers?.res && t?.res_kind}{s.numbers.res} {t.res_kind}/h · {/if}
+            {#if s.numbers?.res && t?.res_kind}{s.numbers.res} {trData(t.res_kind, 'Resource')}{__t('/h')} · {/if}
             {#if s.numbers?.workers}{s.numbers.workers} jobs · {/if}
             {#if s.numbers?.castle}+{Math.round(s.numbers.castle * 100)}% garrison HP · {/if}
             {#if s.numbers?.tower}+{Math.round(s.numbers.tower * 100)}% garrison damage · {/if}
@@ -209,7 +210,7 @@
         </div>
         <div class="acts">
           {#if !atPlace(s) && inLand && pathTo(s)}
-            <button class="tiny" disabled={busy} onclick={() => travel(s.zone!)} title="Travel to it">Go there ({Math.max(1, Math.round(pathTo(s)!.seconds / 60))}m)</button>
+            <button class="tiny" disabled={busy} onclick={() => travel(s.zone!)} title="Travel to it">Go there ({U(Math.max(1, Math.round(pathTo(s)!.seconds / 60)), 'm')})</button>
           {/if}
           {#if !atPlace(s) && inLand && !pathTo(s) && land.entry}
             <span class="small muted">Path from {game.zones.find((z) => z.id === land.entry)?.name}</span>

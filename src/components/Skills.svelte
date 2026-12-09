@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import { equipSkill, game, learnSkill, skillOpen } from '../lib/game.svelte';
   import { DMG_INFO, className, type Skill } from '../lib/types';
@@ -20,7 +21,7 @@
       ? { title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
       : { title: 'Class skills', chooser: false, note: 'You have no class yet. Finish an initiation quest from a trainer in the Hearthmoor class hall to learn class skills.', list: [] },
     {
-      title: sub ? `${sub.name} skills (your specialization)` : 'Specialist skills',
+      title: sub ? `${__t(sub.name)} skills (your specialization)` : 'Specialist skills',
       note: sub ? null : 'Specializations open once you have a class.',
       chooser: !sub && !!c.class,
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
@@ -73,12 +74,12 @@
             <SkillIcon skill={s} size={40} dim={st === 'locked'} />
             <div class="grow">
               <div>
-                <strong>{s.name}</strong>
+                <strong>{__t(s.name)}</strong>
                 <span class="muted small">
-                  {kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support'}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}
+                  {kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}
                 </span>
               </div>
-              <div class="small">{s.description}</div>
+              <div class="small">{__t(s.description)}</div>
             </div>
             <div class="row">
               {#if st === 'equipped'}

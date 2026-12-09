@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
@@ -122,7 +123,7 @@
       <span class="chip" style="--c:{DMG_INFO[mType].color}" title="The damage it deals">{DMG_INFO[mType].icon} deals {DMG_INFO[mType].name.toLowerCase()}</span>
       {#each mRes as r (r.type)}
         <span class="chip" class:weak={r.v < 0} style="--c:{DMG_INFO[r.type].color}" title={r.v < 0 ? 'Weak to this' : 'Resists this'}>
-          {DMG_INFO[r.type].icon} {r.v < 0 ? 'weak' : 'resists'} {Math.round(Math.abs(r.v) * 100)}%
+          {DMG_INFO[r.type].icon} {__t(r.v < 0 ? 'weak' : 'resists')} {Math.round(Math.abs(r.v) * 100)}%
         </span>
       {/each}
       {#if (pf && active ? pf.stunned : battle.stunned)}<span class="chip state">stunned</span>{/if}
@@ -165,7 +166,7 @@
       </div>
       <span class="who">{battle.monster_name}{mReach > 1 ? ` · reach ${mReach}` : ''}</span>
       <span class="small muted gap">
-        {dist === 0 ? 'Face to face.' : `${dist} ${dist === 1 ? 'step' : 'steps'} apart.`}
+        {dist === 0 ? 'Face to face.' : __t('{0} apart.', [plural(dist, 'step', 'steps')])}
         {inReach ? 'You can strike.' : `Out of your reach: Attack advances ${battle.h_move ?? 1}.`}
         {dist > mReach ? `It must close in (${battle.m_move ?? 1} per turn) before it can hit you.` : 'It can hit you.'}
       </span>
@@ -235,7 +236,7 @@
               <button class="skill" disabled={game.busy || poolLeft(cat.pool) < 1 || noMana} onclick={() => act(`use:${k.id}`)}>
                 <ItemIcon kind={ic.kind} tint={ic.tint} size={34} />
                 <span class="skt">
-                  <span class="spread"><strong>{k.name} <span class="muted">×{k.qty}</span>{#if quick}{' '}<span class="tag">{quick}</span>{/if}</strong>
+                  <span class="spread"><strong>{trData(k.name, 'Consumable')} <span class="muted">×{k.qty}</span>{#if quick}{' '}<span class="tag">{quick}</span>{/if}</strong>
                     <span class="small muted">{poolLeft(cat.pool) < 1 ? 'used up this fight' : noMana ? 'you have no mana' : ''}</span></span>
                   <span class="small muted">{consumableText(k)}</span>
                 </span>
@@ -256,8 +257,8 @@
           <button class="skill" disabled={game.busy || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}`)}>
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
-            <span class="spread"><strong>{i + 1}. {sk.name}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
-            <span class="small muted">{sk.description}</span>
+            <span class="spread"><strong>{i + 1}. {__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            <span class="small muted">{__t(sk.description)}</span>
             </span>
           </button>
         {/each}

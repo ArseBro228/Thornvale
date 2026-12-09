@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { U, dateLocale } from '../lib/i18n/index.svelte';
   // The siege of one land (v0.4.5): shown on the World map for the selected land, and on the
   // Adventure tab (compact) while a siege is under way in the land you stand in.
   import { game, liveHp } from '../lib/game.svelte';
@@ -62,7 +63,7 @@
     if (!d.my_guild) return 'Join a guild to lay sieges';
     if (!officer) return 'Only guild officers and the leader can declare a siege';
     if (ourSiegeElsewhere) return 'Your guild is already besieging another land';
-    if (truce) return `Under truce until ${new Date(truce).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
+    if (truce) return `Under truce until ${new Date(truce).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
     if (!inLand) return `Stand in ${land.name} to declare a siege on it`;
     if (c.level < land.min_level) return `Needs level ${land.min_level}`;
     if (c.gold < d.cost) return `Costs ${d.cost.toLocaleString()} gold`;
@@ -71,7 +72,7 @@
 
   function ago(iso: string) {
     const m = Math.max(1, Math.round((now - new Date(iso).getTime()) / 60000));
-    return m >= 60 ? `${Math.round(m / 60)}h` : `${m}m`;
+    return m >= 60 ? U(Math.round(m / 60), 'h') : U(m, 'm');
   }
 
   function doDeclare() {
@@ -94,7 +95,7 @@
       <p class="small">
         <span class="tag">{s.attacker_tag}</span> <strong>{s.attacker_name}</strong> besieges {land.name}, held by
         <strong>{s.defender_name ?? 'no one'}</strong>.
-        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })} and lasts 2 hours.{/if}
+        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })} and lasts 2 hours.{/if}
       </p>
       <div class="spread small"><span>Garrison</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
       <div class="gbar"><div style="width:{pct}%"></div></div>

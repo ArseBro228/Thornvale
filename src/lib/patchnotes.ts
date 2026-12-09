@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.6',
+    date: '2026-12-09',
+    title: "Review and polish",
+    changes: [
+      "Russian: city places and their descriptions, skills and specializations, every consumable, guild buildings and all townsfolk dialogue are now translated.",
+      "Russian: times use Russian units (30 мин 52 с), dates and chat times use the 24-hour clock, and words like \"steps\" agree with their numbers.",
+      "Escape now closes Settings, the Guide and the pouch even when nothing inside them is selected.",
+      "Small fixes: lost spaces in the top bar buttons, physical skills no longer list their damage type twice, and the world map says how long a long road takes.",
+      "Guide: the mannequin and the consumables pouch are covered under Gear and in Basics, with the P key in the keyboard list.",
+    ],
+  },
+  {
     version: '0.8.5',
     date: '2026-12-09',
     title: "A better mannequin",

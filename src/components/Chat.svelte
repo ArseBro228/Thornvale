@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dateLocale } from '../lib/i18n/index.svelte';
   import { tick } from 'svelte';
   import { game, sendChat } from '../lib/game.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
@@ -28,7 +29,7 @@
     if (!(await (view === 'guild' ? guildSay(text) : sendChat(text)))) body = text;
   }
 
-  const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 </script>
 
 <div class="chat panel">

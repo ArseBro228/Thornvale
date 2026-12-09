@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, U } from '../lib/i18n/index.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -202,7 +202,7 @@
     const ms = new Date(iso).getTime() - Date.now();
     if (ms <= 0) return null;
     const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
   };
 
   // ---- auction ----
@@ -265,7 +265,7 @@
   {@const who = spotNpc(s) ?? (TOWNSFOLK.find((p) => p.spot === s.id && p.name !== s.name)?.name ?? null)}
   {@const ready = cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
-    <span class="sname"><span class="sicon">{iconOf(s)}</span> {s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
+    <span class="sname"><span class="sicon">{iconOf(s)}</span> {__t(s.name)}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}</span>
   </button>
@@ -310,10 +310,10 @@
     {/if}
     {#if town}
       {#if walking}
-        <div class="spread small"><span>Walking to <strong>{target?.name ?? '…'}</strong></span><span>{walkLeft}s</span></div>
+        <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
         <div class="bar"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
       {:else}
-        <p class="small">You stand at <strong>{spot?.name ?? 'the gate'}</strong>. Walk to a place to use it.</p>
+        <p class="small">You stand at <strong>{spot ? __t(spot.name) : 'the gate'}</strong>. Walk to a place to use it.</p>
       {/if}
       <div class="districts" role="tablist">
         {#each DISTRICTS.filter((d) => spots.some((s) => districtOf(s) === d.id)) as d (d.id)}
@@ -345,7 +345,7 @@
       {#if walking}
         <p class="muted small">On your way. You can do nothing else until you get there, but it only takes a moment.</p>
       {:else}
-        <h3>{spot?.name ?? 'City gate'}</h3>
+        <h3>{spot ? __t(spot.name) : 'City gate'}</h3>
         <p class="muted small">{spot?.blurb ?? ''} To leave, pick a path below, or open the world map for the long roads.</p>
         <div class="row"><button onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
       {/if}
@@ -437,11 +437,11 @@
   {:else if shown === 'stable'}
     <Stable />
   {:else if shown === 'tavern'}
-    <Tavern title={spot?.name ?? 'Tavern'} />
+    <Tavern title={spot ? __t(spot.name) : 'Tavern'} />
   {:else if shown === 'craft'}
     <Workshop />
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
-    <Shop npc={spot.npc as ShopNpc} title={spot.name} />
+    <Shop npc={spot.npc as ShopNpc} title={__t(spot.name)} />
   {:else if shown === 'quests'}
     <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active} (see the <button class="link small" onclick={() => (game.wantTab = 'quests')}>Quests tab</button>). Wins count from the moment you accept, in manual and auto fights alike.</p>
     {#each questNpcs as npc (npc)}
@@ -513,7 +513,7 @@
         {@const on = isMana(k) ? cs.belt_mana === k.id : cs.belt === k.id}
         <div class="item">
           <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={28} />
-          <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{isOther(k) ? 'from the Items panel' : isMana(k) ? 'mana' : 'medicine'}</span></span>
+          <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{__t(isOther(k) ? 'from the Items panel' : isMana(k) ? 'mana' : 'medicine')}</span></span>
           {#if isOther(k)}<span class="muted small">in fights</span>
           {:else if on}<span class="good small">on belt</span>
             <button class="small" disabled={game.busy} onclick={() => equipBelt(null, isMana(k) ? 'mana' : 'heal')}>Take off</button>
@@ -560,7 +560,7 @@
       {#each gear as e (e.id)}
         {@const u = up(e)}
         <div class="item">
-          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={32} title={e.equipped ? 'worn' : 'in your bag'} />
+          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
           {@render itemInfo(e)}
           <div class="row">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { trObj } from '../lib/i18n/index.svelte';
+  import { trObj, dateLocale } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
@@ -174,7 +174,7 @@
   }
 
   const online = (f: Found) => Boolean(f.seen_at && Date.now() - new Date(f.seen_at).getTime() < 5 * 60_000);
-  const when = (t: string) => new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+  const when = (t: string) => new Date(t).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' });
   const bonusText = (e: InventoryEntry) =>
     Object.entries(e.bonus ?? {})
       .map(([k, v]) => describeBonus(k as BonusKey, Number(v)))

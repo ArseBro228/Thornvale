@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { trObj } from '../lib/i18n/index.svelte';
+  import { trObj, fmtDur, __t } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
@@ -38,7 +38,7 @@
     return game.roads.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b));
   }
   const secs = (s: number) => Math.max(60, Math.round(s * travelMul));
-  const fmt = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ''}` : `${s}s`);
+  const fmt = (s: number) => fmtDur(s);
 
   /** Why the hero can't set out for this land now, or null. Mirrors journey() on the server. */
   function blocker(r: Region): string | null {
@@ -431,7 +431,7 @@
     </div>
     <p class="small muted intro">
       The world is made of lands. Inside a land you travel between its places as before. To reach another land, set out on a
-      <strong>long road</strong>: it takes minutes, and you arrive at that land's first place. Further lands are more dangerous.
+      <strong>long road</strong>: 30 to 60 minutes on foot, a few minutes on horseback, and you arrive at that land's first place. Further lands are more dangerous.
       Lands with the same ruler form a <strong>realm</strong>, drawn inside one coloured border. Every land but the Vale can be besieged.
     </p>
     {#if headingTo}
@@ -461,7 +461,7 @@
         <p class="small bad">No known road reaches {nameOf(plan.broken)} from the stop before it.</p>
       {:else}
         <p class="small muted">
-          {plan.lands.length} long {plan.lands.length === 1 ? 'road' : 'roads'} through {plan.lands.map(nameOf).join(' → ')},
+          {plan.lands.length} long {__t(plan.lands.length === 1 ? 'road' : 'roads')} through {plan.lands.map(nameOf).join(' → ')},
           about {fmt(legSecs(plan.lands))} on the road. Each road has a {ambushPct}% chance that something attacks you on the way.
           You stop in every land you pass and go on by yourself, offline too.
         </p>
