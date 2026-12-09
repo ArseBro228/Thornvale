@@ -252,7 +252,7 @@
         <div class="tool">
           <h3>Password</h3>
           {#if hero.is_guest}
-            <p class="small muted">Guest: no login yet. They can save their hero from the Hero tab.</p>
+            <p class="small muted">Guest: no login yet. They can save their hero in Settings (⚙).</p>
           {:else}
             <div class="row">
               <input type="text" autocomplete="off" placeholder="New password (8+)" bind:value={newPassword} />

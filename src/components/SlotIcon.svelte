@@ -48,6 +48,10 @@
     <path d="M9 10c0-4 3-6 7-6s7 2 7 6v16H9z" /><path d="M9 16h14v5H9zM13 4v3M19 4v3" />
   {:else if kind === 'mount'}
     <path d="M7 27v-9c0-4 3-7 7-7h5l2-5 2 1 1 4 4 4-2 3-3-1-2 2v8M12 27v-6M20 27v-6" />
+  {:else if kind === 'tool'}
+    <path d="M9 28l11-15" /><path d="M6 10c5-5 13-6 20-2-4-1-8 0-10 2l4 4c2-2 3-5 4-8" />
+  {:else if kind === 'tome'}
+    <path d="M8 4h16v24H10a2 2 0 01-2-2z" /><path d="M8 24a2 2 0 012-2h14M13 9h7M13 13h7" />
   {:else}
     <circle cx="16" cy="16" r="9" />
   {/if}

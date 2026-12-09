@@ -98,7 +98,7 @@
     <button disabled={game.busy} onclick={playAsGuest}>Play now as a guest</button>
     <p class="muted small">
       Guests can't log back in after logging out or on another device. You can save a guest hero with an email and
-      password at any time, from the Hero tab.
+      password at any time, in Settings (⚙ at the top right).
     </p>
   </div>
 </div>

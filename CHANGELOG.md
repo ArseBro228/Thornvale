@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.6.8 — Settings and a tidier bag (2026-12-09)
+
+- New Settings menu: the ⚙ button at the top right. Your account (save a guest hero, change password, log out) moved there from the Hero tab, along with display options.
+- The Hero tab has three views: Gear & bag, Stats and Materials, so your inventory is no longer buried under stats.
+- The bag is compact: one line per item with its main numbers. Tap a line for the details.
+- Filter the bag by category (Weapons, Armor, Jewelry, Bags & mounts, Tools & tomes), search it by name or rarity, or show only what you can equip now.
+- The Admin button on phones now shows a shield, so it is not confused with Settings.
+
 ## v0.6.7 — Faster horses (2026-12-09)
 
 - Horses really are fast now. A horse's bonus is true speed: the Thornbred Charger gives +400%, so a long road takes a fifth of the time it takes on foot. Hill Pony +75%, Vale Cob +150%, Fen Courser +250%.

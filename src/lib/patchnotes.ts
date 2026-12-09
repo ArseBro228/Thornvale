@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.8',
+    date: '2026-12-09',
+    title: "Settings and a tidier bag",
+    changes: [
+      "New Settings menu: the ⚙ button at the top right. Your account (save a guest hero, change password, log out) moved there from the Hero tab, along with display options.",
+      "The Hero tab has three views: Gear & bag, Stats and Materials, so your inventory is no longer buried under stats.",
+      "The bag is compact: one line per item with its main numbers. Tap a line for the details.",
+      "Filter the bag by category (Weapons, Armor, Jewelry, Bags & mounts, Tools & tomes), search it by name or rarity, or show only what you can equip now.",
+      "The Admin button on phones now shows a shield, so it is not confused with Settings.",
+    ],
+  },
+  {
     version: '0.6.7',
     date: '2026-12-09',
     title: 'Faster horses',

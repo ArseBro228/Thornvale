@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { allocate, changePassword, equip, game, lockItem, saveGuest, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
+  import { allocate, equip, game, lockItem, sell, sellMany } from '../lib/game.svelte';
+  import { prefs } from '../lib/prefs.svelte';
+  import SlotIcon from './SlotIcon.svelte';
   import Paperdoll from './Paperdoll.svelte';
   import ResourceBag from './ResourceBag.svelte';
   import Proficiencies from './Proficiencies.svelte';
@@ -65,12 +67,53 @@
       selecting = false;
     }
   }
-  const isGuest = $derived(Boolean(game.session?.user.is_anonymous));
-  let email = $state('');
-  let password = $state('');
-  let password2 = $state('');
-  let changingPw = $state(false);
-  const pwMismatch = $derived(password2 !== '' && password !== password2);
+
+  // v0.6.8: the Hero tab in three views, and a bag you can filter instead of scroll.
+  type View = 'gear' | 'stats' | 'materials';
+  let view = $state<View>((localStorage.getItem('tv-hero-view') as View) || 'gear');
+  $effect(() => localStorage.setItem('tv-hero-view', view));
+  type Cat = 'all' | 'weapons' | 'armor' | 'jewelry' | 'travel' | 'other';
+  const CATS: { id: Cat; label: string; icon: string; slots: string[] }[] = [
+    { id: 'all', label: 'All', icon: 'chest', slots: [] },
+    { id: 'weapons', label: 'Weapons', icon: 'weapon', slots: ['weapon', 'shield', 'arrows'] },
+    { id: 'armor', label: 'Armor', icon: 'chest', slots: ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'] },
+    { id: 'jewelry', label: 'Jewelry', icon: 'ring', slots: ['ring', 'necklace', 'artifact'] },
+    { id: 'travel', label: 'Bags & mounts', icon: 'backpack', slots: ['belt', 'backpack', 'mount'] },
+    { id: 'other', label: 'Tools & tomes', icon: 'tool', slots: ['tool', 'tome'] },
+  ];
+  let cat = $state<Cat>('all');
+  let query = $state('');
+  let usableOnly = $state(false);
+  let openId = $state<number | null>(null);
+  const inCat = (e: InventoryEntry, k: Cat) => k === 'all' || (CATS.find((x) => x.id === k)?.slots.includes(e.item.slot) ?? false);
+  const usable = (e: InventoryEntry) => e.item.min_level <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome' && e.item.slot !== 'tool';
+  const shown = $derived(
+    bag.filter(
+      (e) =>
+        inCat(e, cat) &&
+        (!usableOnly || usable(e)) &&
+        (!query.trim() || `${e.name ?? e.item.name} ${e.rarity ?? e.item.rarity} ${SLOT_LABEL[e.item.slot] ?? e.item.slot}`.toLowerCase().includes(query.trim().toLowerCase())),
+    ),
+  );
+  const count = (k: Cat) => bag.filter((e) => inCat(e, k)).length;
+  function sellOne(e: InventoryEntry) {
+    if (prefs.confirmSell && !confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
+    void sell(e.id);
+  }
+  /** The one-line summary in the compact bag: the item's main numbers. */
+  function brief(e: InventoryEntry): string {
+    const t = e.item, q = e.quality_mult ?? 1;
+    const parts: string[] = [];
+    if (t.atk) parts.push(`${Math.round(t.atk * q)} atk`);
+    if (t.def) parts.push(`${Math.round(t.def * q)} armor`);
+    if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell`);
+    if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} slots`);
+    if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% speed`);
+    const nb = Object.keys(e.bonus ?? {}).length;
+    if (nb) parts.push(`${nb} bonus${nb > 1 ? 'es' : ''}`);
+    if (t.min_level > c.level) parts.push(`lv ${t.min_level}`);
+    return parts.join(' · ');
+  }
 
   const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
 
@@ -117,6 +160,13 @@
 </script>
 
 <div class="stack">
+  <div class="views" role="tablist">
+    <button role="tab" class:active={view === 'gear'} onclick={() => (view = 'gear')}>Gear &amp; bag <span class="muted small">{bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}</span></button>
+    <button role="tab" class:active={view === 'stats'} onclick={() => (view = 'stats')}>Stats{#if c.stat_points > 0}<span class="dot"></span>{/if}</button>
+    <button role="tab" class:active={view === 'materials'} onclick={() => (view = 'materials')}>Materials</button>
+  </div>
+
+  {#if view === 'stats'}
   <div class="panel stack">
     <div class="spread">
       <h2>{c.name}</h2>
@@ -172,6 +222,9 @@
     <p class="muted small">Per-monster records are on the Adventure tab. Counted from v0.1.3.</p>
   </div>
 
+  <Proficiencies />
+  {/if}
+
   {#snippet itemInfo(e: InventoryEntry)}
     <div class="grow">
       <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
@@ -185,10 +238,11 @@
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
         </div>
       {/if}
-      {#if e.item.flavor}<div class="muted small"><em>{e.item.flavor}</em></div>{/if}
+      {#if e.item.flavor && prefs.flavor}<div class="muted small"><em>{e.item.flavor}</em></div>{/if}
     </div>
   {/snippet}
 
+  {#if view === 'gear'}
   <div class="panel">
     <div class="spread">
       <h3>Equipped</h3>
@@ -199,9 +253,6 @@
     <Paperdoll info={itemInfo} />
   </div>
 
-  <Proficiencies />
-
-  <ResourceBag />
 
   <div class="panel">
     <div class="spread wrap">
@@ -240,88 +291,89 @@
         </div>
       </div>
     {/if}
-    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>{/if}
-    {#each bag as e (e.id)}
-      <div class="item" class:picked={selecting && picked.has(e.id)}>
+    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
+    {:else}
+      <div class="filters">
+        {#each CATS as k (k.id)}
+          {@const n = count(k.id)}
+          {#if k.id === 'all' || n > 0}
+            <button class="chip small" class:active={cat === k.id} onclick={() => (cat = k.id)} title={k.label}>
+              {#if k.id !== 'all'}<SlotIcon kind={k.icon} size={16} />{/if}<span>{k.label}</span><span class="n">{n}</span>
+            </button>
+          {/if}
+        {/each}
+      </div>
+      <div class="row search">
+        <input type="search" placeholder="Search the bag" bind:value={query} aria-label="Search the bag" />
+        <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
+      </div>
+      {#if shown.length === 0}<p class="muted small">Nothing here matches.</p>{/if}
+    {/if}
+    {#each shown as e (e.id)}
+      {@const open = !prefs.compactBag || openId === e.id || selecting}
+      <div class="item" class:compact={!open} class:picked={selecting && picked.has(e.id)}>
         {#if selecting}
           <input type="checkbox" aria-label="Select {e.name ?? e.item.name}" disabled={e.locked} checked={picked.has(e.id)} onchange={() => toggle(e.id)} />
         {/if}
-        <span class="slot muted small">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span>
-        {@render itemInfo(e)}
-        <div class="row">
+        <span class="slot muted small" title={SLOT_LABEL[e.item.slot] ?? e.item.slot}><SlotIcon kind={e.item.slot} size={20} /></span>
+        {#if open}
+          {#if prefs.compactBag && !selecting}
+            <button class="fold" onclick={() => (openId = null)} aria-label="Fold">▴</button>
+          {/if}
+          {@render itemInfo(e)}
+        {:else}
+          <button class="line grow" onclick={() => (openId = e.id)} aria-expanded="false">
+            <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
+            <span class="muted small">{brief(e)}</span>
+            {#if !usable(e) && e.item.slot !== 'tome' && e.item.slot !== 'tool'}<span class="small bad">✕</span>{/if}
+          </button>
+        {/if}
+        <div class="row acts">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          <button disabled={game.busy || e.item.min_level > c.level || e.item.slot === 'tome' || e.item.slot === 'tool' || missingReqs(e.item, me.stats, me.profs).length > 0} onclick={() => equip(e.id)}>Equip</button>
-          <button disabled={game.busy || e.locked} onclick={() => sell(e.id)}>Sell {valueOf(e)}g</button>
+          <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
+          <button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>
         </div>
       </div>
     {/each}
   </div>
+  {/if}
 
-  <div class="panel stack">
-    <h3>Account</h3>
-    {#if isGuest}
-      <p class="small">
-        You are playing as a guest. <strong>If you log out or clear your browser, this hero is lost.</strong> Save it with
-        an email and password to log back in any time, on any device. Your hero, items and progress stay the same.
-      </p>
-      <form
-        class="stack"
-        onsubmit={async (e) => {
-          e.preventDefault();
-          if (email && password && !pwMismatch && (await saveGuest(email, password))) password = password2 = '';
-        }}
-      >
-        <input type="email" autocomplete="email" bind:value={email} placeholder="you@example.com" required />
-        <input type="password" autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} placeholder="Password (8+ characters)" required />
-        <input type="password" autocomplete="new-password" bind:value={password2} placeholder="Password again" required />
-        {#if pwMismatch}<p class="small bad">The passwords don't match.</p>{/if}
-        <button class="primary" type="submit" disabled={game.busy || pwMismatch}>Save my hero</button>
-      </form>
-    {:else}
-      <p class="small">
-        Log in with your hero name <strong>{c.name}</strong> or your email <span class="muted">{game.session?.user.email}</span>,
-        plus your password.
-      </p>
-      {#if changingPw}
-        <form
-          class="stack"
-          onsubmit={async (e) => {
-            e.preventDefault();
-            if (password && !pwMismatch && (await changePassword(password))) {
-              password = password2 = '';
-              changingPw = false;
-            }
-          }}
-        >
-          <input type="password" autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} placeholder="New password (8+ characters)" required />
-          <input type="password" autocomplete="new-password" bind:value={password2} placeholder="New password again" required />
-          {#if pwMismatch}<p class="small bad">The passwords don't match.</p>{/if}
-          <div class="row">
-            <button class="primary" type="submit" disabled={game.busy || pwMismatch}>Save password</button>
-            <button type="button" onclick={() => (changingPw = false)}>Cancel</button>
-          </div>
-        </form>
-      {:else}
-        <button onclick={() => (changingPw = true)}>Change password</button>
-      {/if}
-    {/if}
-    <button
-      class="link small"
-      onclick={() => {
-        if (!isGuest || confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.')) void signOut();
-      }}>Log out</button>
-  </div>
+  {#if view === 'materials'}<ResourceBag />{/if}
 </div>
 
 <style>
   .bad { color: var(--bad); margin: 0; }
-  form.stack input { width: 100%; }
+  .views { display: flex; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
+  .views button { position: relative; flex: 1 1 0; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
+  .views button.active { border-color: var(--accent); color: var(--accent); }
+  .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .filters { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.4rem 0 0.2rem; scrollbar-width: thin; }
+  .chip { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.6rem; white-space: nowrap; border-radius: 999px; flex: none; }
+  .chip.active { border-color: var(--accent); color: var(--accent); }
+  .chip .n { opacity: 0.65; font-variant-numeric: tabular-nums; }
+  .search { margin: 0.4rem 0; flex-wrap: nowrap; }
+  .search input[type='search'] { flex: 1; min-width: 0; }
+  .usable { white-space: nowrap; display: flex; gap: 0.3rem; align-items: center; }
+  .item.compact { padding: 0.25rem 0; flex-wrap: nowrap; }
+  .line.grow { min-width: 0; }
+  .line { display: flex; align-items: baseline; gap: 0.5rem; text-align: left; background: none; border: none; padding: 0.3rem 0; min-width: 0; min-height: 36px; overflow: hidden; }
+  .line > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  .line > span.muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 0; min-width: 0; }
+  .fold { min-width: 32px; min-height: 28px; padding: 0; order: 9; }
+  .acts { flex-wrap: nowrap; }
+  .acts button { white-space: nowrap; }
+  @media (max-width: 520px) {
+    .item.compact .acts button:not(.icon) { padding: 0 0.45rem; font-size: 0.8rem; }
+    .item.compact .acts { gap: 0.25rem; }
+    .item.compact .acts .icon { min-width: 34px; }
+    .item.compact .line > span.muted { display: none; }
+  }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .stat { display: flex; align-items: center; gap: 0.5rem; background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
   .stat span { flex: 1; }
   .stat button { min-height: 30px; padding: 0 0.6rem; }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .slot { width: 4.5rem; text-transform: capitalize; }
+  .slot { width: 1.6rem; display: grid; place-items: center; flex: none; }
   .grow { flex: 1; min-width: 10rem; }
   .bonus { color: var(--uncommon); }
   .cat { color: #cdbf9c; }
