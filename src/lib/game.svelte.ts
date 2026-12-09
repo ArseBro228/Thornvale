@@ -497,7 +497,7 @@ export async function loadBattles(limit = 15): Promise<Battle[]> {
 
 export const allocate = (stat: StatId, amount = 1) =>
   act('allocate_stat', { p_stat: stat, p_amount: amount });
-export const equip = (id: number) => act('equip_item', { p_inventory_id: id });
+export const equip = (id: number, slot?: string) => act('equip_item', slot ? { p_inventory_id: id, p_slot: slot } : { p_inventory_id: id });
 /** Can this hero use the skill at all (class, subclass)? */
 export function skillOpen(sk: Skill): boolean {
   const c = game.me?.character;

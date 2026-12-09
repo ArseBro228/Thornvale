@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.5.6 — Dressed for the road (2026-12-09)
+
+- Your gear is now a paper doll on the Hero tab: a silhouette with apparel slots around it, then accessories, weapons and travel gear. Tap any slot to see what you wear there and what in your bag fits it, then equip or swap in one tap. On phones the slot opens from the bottom of the screen.
+- Armor is split by body part: head, shoulders, chest, hands, belt, legs and feet. Body armor you already have is now a chest piece, helmets and masks go on the head, and shields have their own place.
+- New accessory slots: two rings, a necklace and an artifact. Old trinkets became one of these (or gloves or a crown) depending on what they are. Everything you were wearing stays on.
+- Two hand slots: your weapon goes in the main hand and a shield in the off hand. Dual wielding, two-handed weapons, bows with arrows and mage gear come in the next update.
+- 36 new pieces drop in lands of their level: caps, pauldrons, gloves, greaves and boots in seven tiers from Patched (level 1) to Throne-root (level 36), plus a Copper Band ring at level 2. Numbers are first guesses.
+
 ## v0.5.5 — Fits in your pocket (2026-12-09)
 
 - On phones the Admin panel no longer pushes the screen sideways. Admins now open it from a small ⚙ Admin button in the hero bar, so the tab row always fits, even on narrow phones.

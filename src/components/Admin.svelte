@@ -3,6 +3,7 @@
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
   import {
+    SLOTS,
     className,
     describeBonus,
     type BonusKey,
@@ -80,7 +81,7 @@
   let bonus = $state<Partial<Record<BonusKey, number>>>({});
 
   const itemsBySlot = $derived(
-    (['weapon', 'armor', 'trinket', 'backpack', 'belt', 'mount', 'tome'] as const).map((slot) => ({
+    ([...SLOTS, 'tome'] as const).map((slot) => ({
       slot,
       list: items.filter((i) => i.slot === slot),
     })),

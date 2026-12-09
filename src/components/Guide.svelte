@@ -205,7 +205,11 @@
     <section>
       <h2>Gear</h2>
       <ul>
-        <li>Your slots: <strong>weapon</strong> (attack), <strong>armor</strong> (armor and HP), <strong>trinket</strong> (stats), <strong>backpack</strong> (bag space; a horse adds more) and <strong>belt</strong> (consumables) and <strong>mount</strong> (a horse from the Stables: faster travel and saddlebag slots).</li>
+        <li>Your gear is shown on a paper doll on the Hero tab. Tap a slot to see what is worn there and what in your bag fits it.</li>
+        <li><strong>Apparel</strong>: head, shoulders, chest, hands, belt (consumables), legs and feet. Armor pieces give armor, and many give a little Vitality, Strength or Agility.</li>
+        <li><strong>Accessories</strong>: two rings, a necklace and an artifact. They give stats.</li>
+        <li><strong>Weapons</strong>: main hand (your weapon, attack) and off hand (a shield for now).</li>
+        <li><strong>Travel</strong>: backpack (bag space) and mount (a horse from the Stables: faster travel and saddlebag slots).</li>
         <li>A belt has <strong>two slots</strong>: medicine (bandages, salves, tonics) and mana (mana potions). Each slot gets the belt's uses per fight.</li>
         <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at every second level (+2, +4, +6...). Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
         <li>Taking off a belt never throws potions away: if you carry more than your belt holds, you keep them, but you can't buy or earn more of that kind until you are under the limit.</li>
@@ -214,7 +218,7 @@
         <li>Some common and uncommon drops come out as <span class="trash">trash</span>: 25% weaker, no bonus attributes, worth little. Sell it.</li>
         <li>Bonus attributes by rarity: trash none, common sometimes 1, uncommon 1, rare 1–2, epic 2, legendary 3 (25% stronger), mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold.</li>
-        <li>Bonus stats on gear count the same as stat points, so a Strength trinket helps a Warden's attack.</li>
+        <li>Bonus stats on gear count the same as stat points, so a Strength ring helps a Warden's attack.</li>
         <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
         <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
         <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (at the Smith in a city) for gold.</li>

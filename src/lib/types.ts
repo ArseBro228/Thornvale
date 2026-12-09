@@ -1,6 +1,31 @@
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
-export type Slot = 'weapon' | 'armor' | 'trinket' | 'backpack' | 'belt' | 'mount' | 'tome';
-export const SLOTS: Slot[] = ['weapon', 'armor', 'trinket', 'backpack', 'belt', 'mount'];
+export type Slot =
+  | 'weapon' | 'shield'
+  | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
+  | 'ring' | 'necklace' | 'artifact'
+  | 'backpack' | 'belt' | 'mount' | 'tome';
+/** Template slots in display order (v0.5.6: armor split by body part, trinkets became accessories). */
+export const SLOTS: Slot[] = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'mount'];
+/** Where an item is worn on the paper doll (inventory.equip_slot, v0.5.6). */
+export type EquipSlot =
+  | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
+  | 'ring1' | 'ring2' | 'necklace' | 'artifact'
+  | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount';
+/** Which places a template slot may go in. Mirrors equip_slots_for() in 0038. */
+export function equipPlaces(s: Slot): EquipSlot[] {
+  switch (s) {
+    case 'weapon': return ['hand1'];
+    case 'shield': return ['hand2'];
+    case 'ring': return ['ring1', 'ring2'];
+    case 'tome': return [];
+    default: return [s as EquipSlot];
+  }
+}
+export const SLOT_LABEL: Record<Slot, string> = {
+  weapon: 'Weapon', shield: 'Shield', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
+  legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
+  belt: 'Belt', mount: 'Mount', tome: 'Tome',
+};
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 
@@ -84,6 +109,8 @@ export type BonusKey =
 export interface InventoryEntry {
   id: number;
   equipped: boolean;
+  /** Where it is worn (v0.5.6+); null in the bag. Older servers leave it out. */
+  equip_slot?: EquipSlot | null;
   item: ItemTemplate;
   name: string;
   quality: Quality;
