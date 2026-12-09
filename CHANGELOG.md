@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.2 — Guide update (2026-12-09)
+
+- Guide: new Where to find what table in Basics, a Hired companions section in Combat, the tavern in Hearthmoor and City works, and the new road and horse times in World & travel.
+
 ## v0.8.1 — Companions for hire (2026-12-09)
 
 - Taverns: hire companions at The Thorn & Tankard in Hearthmoor. Guilds can build a tavern in their own city from City works (4,000 gold and 40 birch planks).

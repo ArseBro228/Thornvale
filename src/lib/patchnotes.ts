@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.2',
+    date: '2026-12-09',
+    title: "Guide update",
+    changes: [
+      "Guide: new Where to find what table in Basics, a Hired companions section in Combat, the tavern in Hearthmoor and City works, and the new road and horse times in World & travel.",
+    ],
+  },
+  {
     version: '0.8.1',
     date: '2026-12-09',
     title: "Companions for hire",
