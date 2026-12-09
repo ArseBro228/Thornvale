@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-09',
+    title: 'Fog, routes and roadside danger',
+    changes: [
+      "The world map now reveals itself as you explore. Lands you have been to are drawn in full, the lands next to them show as unexplored outlines (?), and everything else lies under fog.",
+      "No more level locks: you may travel to any land or place and fight any monster, however far above your level, at your own risk. Dangerous lands and paths are marked ⚠ instead.",
+      "Plan routes on the world map: pick any known land and set out, and the shortest known way is taken, one long road after another. Or tap + Plan a route with stops to choose your own stops in order. You stop in every land on the way and go on by yourself, offline too.",
+      "On the road you can stop at the next land, or turn back. A route that was interrupted can be continued from the Adventure tab.",
+      "Road ambushes: each long road has a 30% chance that a monster from one of the two lands attacks you on the way (10% less per level of horse Barding). You fight where you are. Win or flee and the journey goes on; lose and you limp back to where you set out from, and the route ends.",
+    ],
+  },
+  {
     version: '0.5.9',
     date: '2026-12-09',
     title: 'Long roads, good horses',

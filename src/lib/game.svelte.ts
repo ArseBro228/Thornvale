@@ -480,6 +480,10 @@ export async function catchUp() {
 export const travel = (zone: string) => act('travel', { p_zone: zone });
 export const journey = (region: string) => act('journey', { p_region: region });
 export const cancelTravel = () => act('cancel_travel');
+/** v0.6.0: travel a chain of neighbouring lands, one long road after another. */
+export const planRoute = (regions: string[]) => act('plan_route', { p_regions: regions });
+export const stopRoute = () => act('stop_route');
+export const continueRoute = () => act('continue_route');
 
 export const setAutoStyle = (monster: string, style: AutoStyle) =>
   act('set_auto_style', { p_monster: monster, p_style: style });

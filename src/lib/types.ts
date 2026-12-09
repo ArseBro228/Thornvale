@@ -49,6 +49,8 @@ export interface Character {
   action_started_at: string | null;
   location: string;
   discovered: string[];
+  /** v0.6.0: lands still to go on a planned route. */
+  route?: string[];
   last_boss_hit: string | null;
   kills: number;
   subclass: string | null;
