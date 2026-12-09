@@ -283,6 +283,11 @@ export interface BattleLine {
 
 export interface Battle {
   id: number;
+  /** v0.5.8 range combat: steps between you and the monster, reaches and moves. */
+  distance?: number;
+  m_reach?: number;
+  m_move?: number;
+  h_move?: number;
   monster_id: string;
   monster_name: string;
   monster_level: number;
@@ -353,7 +358,7 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | `skill:${string}`;
+export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | `skill:${string}`;
 
 export interface Skill {
   id: string;
