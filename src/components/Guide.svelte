@@ -199,6 +199,15 @@
     </section>
 
     <section>
+      <h2>Proficiencies</h2>
+      <ul>
+        <li>22 passive skills from 0 to 100 that grow with use (Hero tab). <strong>Weapons</strong> (blades, blunt, polearms, bows, quarterstaves, magic staves, wands, grimoires) grow when you win holding them; <strong>armor</strong> (robes, light, medium, heavy) when you win wearing it; <strong>gathering</strong> (mining, woodcutting, herbalism, skinning) when you gather or skin; <strong>crafting</strong> (smithing, woodworking, leatherworking, tailoring, alchemy, gemcutting) at the Workshop. Stronger monsters and higher tiers teach more.</li>
+        <li>They are <strong>requirements</strong>: weapons, armor and tools of tier 2 need 5, tier 3 needs 10, then 20, 30, 40 and 50. Workshop patterns need the same (materials a bit less). Accessories, shields and arrows need none. Gear you wore when this came in set your starting proficiency.</li>
+        <li>Gathering proficiency adds 0.4% to every try per level, and 25 levels above a tier's need adds one more to each haul. Skinning makes monsters leave hides more often.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Bosses and ambushers</h2>
       <ul>
         <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, and every 3rd turn they wind up a crushing blow for double damage: <strong>Defend</strong> that turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>

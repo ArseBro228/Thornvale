@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Workshop in Hearthmoor (v0.6.2): Tilda Brandt works materials and makes tools, medicine and gear.
   import { craft, game } from '../lib/game.svelte';
-  import { TIER_LEVELS, type Recipe } from '../lib/types';
+  import { PROF_LABEL, profLevel, TIER_LEVELS, type Recipe } from '../lib/types';
 
   const me = $derived(game.me!);
   const have = (id: string) => me.resources?.[id] ?? 0;
@@ -21,7 +21,9 @@
   let onlyCan = $state(false);
 
   /** How many times the recipe can be made from the Resource Bag and purse. */
+  const lacks = (r: Recipe) => !!r.prof && profLevel(me.profs?.[r.prof]) < (r.prof_level ?? 0);
   function canMake(r: Recipe) {
+    if (lacks(r)) return 0;
     let n = Infinity;
     for (const [k, v] of Object.entries(r.inputs)) n = Math.min(n, Math.floor(have(k) / v));
     if (r.gold > 0) n = Math.min(n, Math.floor(me.character.gold / r.gold));
@@ -66,6 +68,7 @@
             <span class:bad={have(k) < v} class:good={have(k) >= v}>{v} × {resName(k)} <span class="muted">({have(k)})</span></span>
           {/each}
           {#if r.gold}<span class:bad={me.character.gold < r.gold}>{r.gold.toLocaleString()} gold</span>{/if}
+          {#if r.prof}<span class:bad={lacks(r)} class:muted={!lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${profLevel(me.profs?.[r.prof])})` : ''}</span>{/if}
         </div>
       </div>
       <div class="acts">

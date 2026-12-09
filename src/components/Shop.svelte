@@ -65,7 +65,7 @@
     {#if shown.length === 0}<p class="muted small">Nothing here near your level. Untick "Near my level" to see everything.</p>{/if}
     {#each shown as s (s.item_id)}
       {@const t = s.item}
-      {@const miss = missingReqs(t, me.stats)}
+      {@const miss = missingReqs(t, me.stats, me.profs)}
       {@const low = t.min_level > c.level}
       <div class="item">
         <div class="grow">

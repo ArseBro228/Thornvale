@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.3',
+    date: '2026-12-09',
+    title: 'Practice makes the hand',
+    changes: [
+      "Proficiencies: 22 passive skills from 0 to 100 that grow with use. Weapons and armor grow when you win fights with them, gathering skills when you gather or skin, crafting skills at the Workshop. See them on the Hero tab.",
+      "Better gear now needs them: weapons, armor and tools of tier 2 need 5, tier 3 needs 10, then 20, 30, 40 and 50. Workshop patterns need the crafting skill too. Accessories, shields and arrows need none.",
+      "Nobody is stripped: every hero starts with the proficiency their worn gear needs.",
+      "Gathering skill adds to every try and, well above a place's tier, to every haul. Skinning makes monsters leave hides more often.",
+    ],
+  },
+  {
     version: '0.6.2',
     date: '2026-12-09',
     title: 'Pick, axe and anvil',

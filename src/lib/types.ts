@@ -86,6 +86,9 @@ export interface Stats {
 export interface ItemTemplate {
   id: string;
   name: string;
+  /** v0.6.3: the proficiency it needs, and how much. */
+  prof?: string | null;
+  prof_level?: number;
   slot: Slot;
   rarity: Rarity;
   min_level: number;
@@ -200,6 +203,8 @@ export interface MyState {
   /** v0.6.2: the Resource Bag (resource id -> count), its size, and gathering where you stand. */
   resources?: Record<string, number>;
   res_cap?: number;
+  /** v0.6.3: proficiency XP by id. */
+  profs?: Record<string, number>;
   gather?: { kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean } } | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
@@ -249,7 +254,23 @@ export interface Recipe {
   gold: number;
   tier: number;
   sort: number;
+  prof?: string | null;
+  prof_level?: number;
 }
+
+// --- Proficiencies (v0.6.3) ------------------------------------------------------------------
+export type ProfKind = 'gathering' | 'crafting' | 'weapon' | 'armor';
+export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }
+export const PROF_LABEL: Record<string, string> = {
+  mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
+  smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting',
+  blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires',
+  robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
+};
+/** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
+export const profLevel = (xp: number | undefined) => Math.min(100, Math.floor(Math.sqrt(Math.max(0, xp ?? 0) / 5)));
+export const profXpFor = (level: number) => 5 * level * level;
+export const GATHER_PROF: Record<GatherKind, string> = { mine: 'mining', forest: 'woodcutting', herbs: 'herbalism' };
 export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool: string; gives: string }> = {
   mine: { name: 'Mine', icon: '⛏', tool: 'pickaxe', gives: 'ore, sometimes gems' },
   forest: { name: 'Timberwood', icon: '🌲', tool: 'woodaxe', gives: 'logs' },
@@ -770,8 +791,9 @@ export function handGrip(t: ItemTemplate, types: Record<string, WeaponType>, tit
   return 'one';
 }
 /** Attribute requirements the hero does not meet, e.g. ['20 Strength']. */
-export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number }): string[] {
+export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number }, profs?: Record<string, number>): string[] {
   const out: string[] = [];
+  if (t.prof && (t.prof_level ?? 0) > 0 && profLevel(profs?.[t.prof]) < (t.prof_level ?? 0)) out.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
   if ((t.req_str ?? 0) > s.str) out.push(`${t.req_str} Strength`);
   if ((t.req_agi ?? 0) > s.agi) out.push(`${t.req_agi} Agility`);
   if ((t.req_int ?? 0) > s.intellect) out.push(`${t.req_int} Intellect`);
@@ -785,6 +807,7 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>)
   else if (t.slot === 'shield') parts.push('Shield');
   else if (t.slot === 'arrows') parts.push('Arrows');
   const req = [t.req_str ? `Str ${t.req_str}` : '', t.req_agi ? `Agi ${t.req_agi}` : '', t.req_int ? `Int ${t.req_int}` : ''].filter(Boolean);
+  if (t.prof && t.prof_level) req.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
   if (req.length) parts.push('needs ' + req.join(', '));
   return parts.join(' · ');
 }

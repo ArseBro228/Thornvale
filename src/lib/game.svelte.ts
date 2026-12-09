@@ -2,6 +2,7 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type {
   AutoStyle,
+  Proficiency,
   Recipe,
   Resource,
   Battle,
@@ -57,6 +58,7 @@ export const game = $state({
   /** v0.6.2: materials and Workshop patterns. */
   resources: {} as Record<string, Resource>,
   recipes: [] as Recipe[],
+  proficiencies: [] as Proficiency[],
   isAdmin: false,
   /** True after opening a password reset link: the app asks for a new password. */
   passwordRecovery: false,
@@ -303,6 +305,8 @@ async function loadContent() {
   const [res, rc] = await Promise.all([supabase.from('resources').select('*').order('sort'), supabase.from('recipes').select('*').order('sort')]);
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
+  const pf = await supabase.from('proficiencies').select('*').order('sort');
+  game.proficiencies = (pf.data ?? []) as Proficiency[];
   game.regions = ((rg.data ?? []) as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
   game.roads = (rd.data ?? []) as RegionRoad[];
   game.skills = (sk.data ?? []) as Skill[];
