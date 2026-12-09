@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.3',
+    date: '2026-12-09',
+    title: "The Wanderer's Path",
+    changes: [
+      "Classless heroes no longer see a green dot on Skills: there is nothing to pick until you have a class.",
+      "15 new classless skills from level 2 to 39 (Dirty Kick, Road-Worn Resolve and more), usable only while you have no class.",
+      "A secret awaits heroes who reach level 25 without ever joining a class.",
+      "Masteries and the skill tree now work for that secret too; any class trainer can reset it.",
+    ],
+  },
+  {
     version: '0.9.2',
     date: '2026-12-09',
     title: "The Junk Dealer",

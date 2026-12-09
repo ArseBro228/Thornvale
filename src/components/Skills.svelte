@@ -1,7 +1,7 @@
 <script lang="ts">
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
-  import { equipSkill, game, learnSkill, skillOpen } from '../lib/game.svelte';
+  import { equipSkill, game, learnSkill, skillOpen, wandererOpen } from '../lib/game.svelte';
   import { DMG_INFO, className, type Skill } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
 
@@ -24,13 +24,20 @@
   const groups = $derived([
     c.class
       ? { title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
-      : { title: 'Class skills', chooser: false, note: 'You have no class yet. Finish an initiation quest from a trainer in the Hearthmoor class hall to learn class skills.', list: [] },
-    {
+      : { title: 'Classless skills', chooser: false,
+          note: 'Tricks of the open road that only heroes without a class can use. Taking a class later clears them and gives their skill points back. A trainer in the Hearthmoor class hall can start you on a class.',
+          list: game.skills.filter((s) => s.scope === 'classless') },
+    ...(!c.class && wandererOpen()
+      ? [{ title: "Wanderer's Path skills", chooser: false,
+           note: 'You walked far enough without a master to find your own way. These open only to classless heroes of level 25 and up.',
+           list: game.skills.filter((s) => s.scope === 'wanderer') }]
+      : []),
+    ...(c.class ? [{
       title: sub ? `${__t(sub.name)} skills (your specialization)` : 'Specialist skills',
       note: sub ? null : 'Specializations open once you have a class.',
       chooser: !sub && !!c.class,
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
-    },
+    }] : []),
     ...(sub2
       ? [{ title: `${__t(sub2.name)} skills (your second specialization)`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass2) }]
       : sub
@@ -104,7 +111,7 @@
                 {#if skillOpen(s)}
                   <button disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
                 {:else}
-                  <span class="muted small">needs {specName(s.subclass)}</span>
+                  <span class="muted small">{s.scope === 'classless' || s.scope === 'wanderer' ? 'classless only' : `needs ${specName(s.subclass)}`}</span>
                 {/if}
               {:else if st === 'can'}
                 <button class="primary" disabled={game.busy || c.gold < s.unlock_gold || (s.tome && tomes < 1) || (!!sp && sp.left < cost(s))} onclick={() => learnSkill(s.id)}>

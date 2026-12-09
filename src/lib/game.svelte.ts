@@ -341,6 +341,19 @@ async function loadContent() {
   game.masteries = (ms.data ?? []) as Mastery[];
 }
 
+/** v0.9.3: refetch skills, passives and masteries (the Wanderer's Path appears at level 25). */
+export async function reloadSkillContent() {
+  const [p, sk, ms] = await Promise.all([
+    supabase.from('perks').select('*').order('sort'),
+    supabase.from('skills').select('*').order('sort'),
+    supabase.from('masteries').select('*').order('sort'),
+  ]);
+  if (p.data) game.perks = p.data as Perk[];
+  if (sk.data) game.skills = sk.data as Skill[];
+  if (ms.data) game.masteries = ms.data as Mastery[];
+  if ((p.data ?? []).some((x: Perk) => x.class === 'wanderer')) toast("A hidden path opens before you: the Wanderer's Path. Look in Skills.");
+}
+
 /** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
 export async function refresh() {
   const [{ data, error }, sp] = await Promise.all([supabase.rpc('sync'), supabase.rpc('get_skill_points')]);
@@ -352,7 +365,10 @@ export async function refresh() {
   }
   const s = data as MyState | null;
   const prevBattle = game.me?.battle?.id;
+  const wasOpen = wandererOpen();
   game.me = s;
+  // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
+  if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer')) void reloadSkillContent();
   if (s?.battle?.ambush && s.battle.id !== prevBattle) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   game.fetchedAt = Date.now();
   if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
@@ -554,7 +570,22 @@ export function skillOpen(sk: Skill): boolean {
   const c = game.me?.character;
   if (!c) return false;
   return sk.scope === 'universal' || (sk.scope === 'class' && sk.class === c.class) ||
-    (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2));
+    (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2)) ||
+    (sk.scope === 'classless' && !c.class) ||
+    (sk.scope === 'wanderer' && wandererOpen());
+}
+
+/** v0.9.3: the hidden Wanderer's Path opens for classless heroes at level 25. */
+export const WANDERER_LEVEL = 25;
+export function wandererOpen(): boolean {
+  const c = game.me?.character;
+  return !!c && !c.class && c.level >= WANDERER_LEVEL;
+}
+/** The tree a hero learns passives in: their class, or 'wanderer' for classless heroes. */
+export function treeClass(): string | null {
+  const c = game.me?.character;
+  if (!c) return null;
+  return c.class ?? (wandererOpen() ? 'wanderer' : null);
 }
 
 /** Skills the hero has equipped and can use, in the order the server uses. */
