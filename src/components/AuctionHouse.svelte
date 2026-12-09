@@ -1,0 +1,349 @@
+<script lang="ts">
+  // v0.8.9: the auction house, redrawn as a market board: tabs for buying, selling and your own
+  // listings, item cards tinted by rarity, slot chips with icons, quick prices and a clear payout.
+  import ItemIcon from './ItemIcon.svelte';
+  import SlotIcon from './SlotIcon.svelte';
+  import { itemGlyph } from '../lib/icons';
+  import { game, serverNow } from '../lib/game.svelte';
+  import { auctionCut, auctionFee, browse, buyListing, cancelListing, city, listItem, type Listing } from '../lib/city.svelte';
+  import { baseStatList, bonusList } from '../lib/itemtext';
+  import { SLOTS, SLOT_LABEL, type InventoryEntry, type Slot } from '../lib/types';
+
+  const me = $derived(game.me!);
+  const c = $derived(me.character);
+  const cs = $derived(city.state!);
+  const gold = $derived(c.gold);
+
+  type Tab = 'buy' | 'sell' | 'mine';
+  let tab = $state<Tab>((localStorage.getItem('tv-ah-tab') as Tab) || 'buy');
+  $effect(() => localStorage.setItem('tv-ah-tab', tab));
+
+  let search = $state('');
+  let slot = $state('');
+  let sort = $state('new');
+  let page = $state(0);
+  let sellId = $state<number | null>(null);
+  let sellPrice = $state(0);
+  let bagFilter = $state('');
+
+  const open = $derived(c.level >= cs.auction_level);
+  const sellable = $derived(
+    me.inventory
+      .filter((e) => !e.equipped && !e.locked)
+      .filter((e) => !bagFilter || (e.name ?? e.item.name).toLowerCase().includes(bagFilter.toLowerCase()))
+      .sort((a, b) => b.value - a.value),
+  );
+  const picked = $derived(me.inventory.find((e) => e.id === sellId) ?? null);
+  const openListings = $derived(cs.my_listings.filter((l) => l.status === 'open').length);
+  const soldListings = $derived(cs.my_listings.filter((l) => l.status === 'sold').length);
+  const waiting = $derived(cs.my_listings.filter((l) => l.status === 'open' && l.expired).length);
+
+  function doBrowse(p = 0) {
+    page = p;
+    void browse({ search, slot, sort, page: p });
+  }
+  let browsed = false;
+  $effect(() => {
+    if (open && !browsed) {
+      browsed = true;
+      doBrowse(0);
+    }
+  });
+  function pickSlot(s: string) {
+    slot = s;
+    doBrowse(0);
+  }
+  function pick(e: InventoryEntry) {
+    sellId = e.id;
+    sellPrice = Math.max(1, e.value * 2);
+  }
+  async function confirmSell() {
+    if (sellId === null || sellPrice < 1) return;
+    if (await listItem(sellId, Math.floor(sellPrice))) {
+      sellId = null;
+      sellPrice = 0;
+      doBrowse(page);
+    }
+  }
+
+  let now = $state(serverNow());
+  $effect(() => {
+    const t = setInterval(() => (now = serverNow()), 15000);
+    return () => clearInterval(t);
+  });
+  function left(iso: string): string | null {
+    const ms = new Date(iso).getTime() - now;
+    if (ms <= 0) return null;
+    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  }
+  /** Share of the 48 h listing time still left, 0..1. */
+  const leftShare = (l: Listing) =>
+    Math.max(0, Math.min(1, (new Date(l.expires_at).getTime() - now) / Math.max(1, new Date(l.expires_at).getTime() - new Date(l.created_at).getTime())));
+
+  const rarityOf = (e: InventoryEntry) => e.rarity ?? e.item.rarity;
+  const worn = (s: Slot) => me.inventory.filter((e) => e.equipped && e.item.slot === s);
+  /** Attack/armor next to what you wear in that slot (best worn piece). */
+  function versus(e: InventoryEntry): { text: string; up: boolean }[] {
+    const w = worn(e.item.slot);
+    if (!w.length) return [];
+    const out: { text: string; up: boolean }[] = [];
+    for (const [k, label] of [['atk', 'attack'], ['def', 'armor']] as const) {
+      if (!e.item[k]) continue;
+      const mine = Math.max(...w.map((x) => Math.round((x.item[k] ?? 0) * (x.quality_mult ?? 1))));
+      const d = Math.round(e.item[k] * (e.quality_mult ?? 1)) - mine;
+      if (d !== 0) out.push({ text: `${d > 0 ? '▲' : '▼'} ${Math.abs(d)} ${label} vs worn`, up: d > 0 });
+    }
+    return out;
+  }
+  const CHIPS = $derived<string[]>(['', ...SLOTS, 'tome']);
+  const chipLabel = (s: string) => (s ? (SLOT_LABEL[s as Slot] ?? s) : 'All');
+</script>
+
+{#snippet card(e: InventoryEntry)}
+  {@const r = rarityOf(e)}
+  <div class="top">
+    <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={r} size={46} />
+    <div class="ttl">
+      <span class="nm {r}" class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
+      <span class="meta">
+        <span class="rtag {r}">{r}</span>
+        {SLOT_LABEL[e.item.slot] ?? e.item.slot}
+        {#if e.item.min_level > 1}<span class:bad={e.item.min_level > c.level}> · lv {e.item.min_level}</span>{/if}
+      </span>
+    </div>
+  </div>
+  <div class="chips">
+    {#each baseStatList(e) as s (s)}<span class="st">{s}</span>{/each}
+    {#each bonusList(e) as b (b)}<span class="st bonus">{b}</span>{/each}
+  </div>
+  {#each versus(e) as v (v.text)}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
+  {#if e.max_durability}
+    <div class="small muted" class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>
+  {/if}
+{/snippet}
+
+<div class="ah stack">
+  <div class="panel head">
+    <div class="banner">
+      <span class="seal" aria-hidden="true">⚖</span>
+      <div>
+        <h2>Auction house</h2>
+        <p class="muted small">Adventurers trade their finds here. Listings last 48 hours.</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill gold">◉ {gold.toLocaleString()}g</span>
+      {#if open}
+        <span class="pill">{openListings}/{cs.auction_max_listings} listed</span>
+        {#if soldListings}<span class="pill good">{soldListings} sold</span>{/if}
+      {/if}
+    </div>
+    {#if open}
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'buy'} class:on={tab === 'buy'} onclick={() => (tab = 'buy')}>🛒 Buy</button>
+        <button role="tab" aria-selected={tab === 'sell'} class:on={tab === 'sell'} onclick={() => (tab = 'sell')}>🏷 Sell</button>
+        <button role="tab" aria-selected={tab === 'mine'} class:on={tab === 'mine'} onclick={() => (tab = 'mine')}>
+          📦 My listings{#if waiting}<span class="badge">{waiting}</span>{/if}
+        </button>
+      </div>
+    {/if}
+  </div>
+
+  {#if !open}
+    <div class="panel locked">
+      <span class="lock" aria-hidden="true">🔒</span>
+      <p>The auction house opens to you at <strong>level {cs.auction_level}</strong>. You are level {c.level}.</p>
+    </div>
+  {:else if tab === 'buy'}
+    <div class="panel stack">
+      <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
+        <input type="search" bind:value={search} placeholder="Search by name" style="flex:1;min-width:10rem" />
+        <select bind:value={sort} aria-label="Sort" onchange={() => doBrowse(0)}>
+          <option value="new">Newest</option>
+          <option value="cheap">Cheapest</option>
+          <option value="dear">Most expensive</option>
+          <option value="level">Highest level</option>
+        </select>
+        <button type="submit">Search</button>
+        <button type="button" class="icon" title="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
+      </form>
+      <div class="slotchips" role="radiogroup" aria-label="Slot">
+        {#each CHIPS as s (s)}
+          <button class="chip" class:on={slot === s} role="radio" aria-checked={slot === s} onclick={() => pickSlot(s)}>
+            {#if s}<SlotIcon kind={s} size={16} />{/if}{chipLabel(s)}
+          </button>
+        {/each}
+      </div>
+      {#if city.listings.length === 0}
+        <p class="empty muted">{city.browsing ? 'Looking…' : 'Nothing for sale here yet.'}</p>
+      {/if}
+      <div class="grid" class:dim={city.browsing}>
+        {#each city.listings as l (l.id)}
+          {@const mine = l.seller === c.name}
+          {@const r = rarityOf(l.entry)}
+          <article class="card {r}">
+            {@render card(l.entry)}
+            <footer>
+              <div class="price">
+                <strong class="gold">◉ {l.price.toLocaleString()}</strong>
+                <span class="small muted">{mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
+              </div>
+              <button class="primary" disabled={game.busy || mine || gold < l.price}
+                title={gold < l.price ? `You need ${(l.price - gold).toLocaleString()} more gold` : undefined}
+                onclick={() => { if (confirm(`Buy ${l.entry.name} for ${l.price} gold?`)) void buyListing(l.id); }}>
+                {mine ? 'Yours' : gold < l.price ? 'Too dear' : 'Buy'}
+              </button>
+            </footer>
+          </article>
+        {/each}
+      </div>
+      {#if city.listings.length === 30 || page > 0}
+        <div class="row pager">
+          <button class="small" disabled={page === 0} onclick={() => doBrowse(page - 1)}>‹ Previous</button>
+          <span class="small muted">Page {page + 1}</span>
+          <button class="small" disabled={city.listings.length < 30} onclick={() => doBrowse(page + 1)}>Next ›</button>
+        </div>
+      {/if}
+    </div>
+  {:else if tab === 'sell'}
+    <div class="panel stack">
+      {#if picked}
+        <article class="card big {rarityOf(picked)}">
+          {@render card(picked)}
+          <div class="sellform">
+            <label class="small muted" for="ah-price">Your price</label>
+            <div class="row">
+              <input id="ah-price" type="number" min="1" max="100000000" bind:value={sellPrice} style="width:9rem" />
+              <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value))}>Shop value</button>
+              <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value * 2))}>×2</button>
+              <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value * 5))}>×5</button>
+            </div>
+            {#if sellPrice >= 1}
+              <div class="sum small">
+                <span>Listing fee now</span><span class="bad">−{auctionFee(sellPrice)}g</span>
+                <span>House cut when sold</span><span class="bad">−{auctionCut(sellPrice)}g</span>
+                <span><strong>You get when sold</strong></span><span class="good"><strong>{(sellPrice - auctionCut(sellPrice)).toLocaleString()}g</strong></span>
+              </div>
+            {/if}
+            <div class="row">
+              <button class="primary" disabled={game.busy || sellPrice < 1 || gold < auctionFee(sellPrice || 1) || openListings >= cs.auction_max_listings} onclick={confirmSell}>
+                List for {Math.floor(sellPrice || 0).toLocaleString()}g
+              </button>
+              <button onclick={() => (sellId = null)}>Cancel</button>
+            </div>
+            {#if openListings >= cs.auction_max_listings}<p class="small bad">You already have {cs.auction_max_listings} listings up.</p>{/if}
+          </div>
+        </article>
+      {:else}
+        <p class="muted small">Pick an item from your bag. The fee (2%, at least 1g) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</p>
+      {/if}
+      <input type="search" bind:value={bagFilter} placeholder="Filter your bag" />
+      {#if sellable.length === 0}<p class="empty muted">Nothing in your bag can be listed.</p>{/if}
+      <div class="bag">
+        {#each sellable as e (e.id)}
+          <button class="bagitem {rarityOf(e)}" class:on={e.id === sellId} onclick={() => pick(e)} title={e.name}>
+            <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={rarityOf(e)} size={36} />
+            <span class="bn {rarityOf(e)}">{e.name ?? e.item.name}</span>
+            <span class="small muted">{e.value}g</span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  {:else}
+    <div class="panel stack">
+      {#if cs.my_listings.length === 0}<p class="empty muted">You have nothing listed. Use the Sell tab.</p>{/if}
+      <div class="grid">
+        {#each cs.my_listings as l (l.id)}
+          {@const st = l.status === 'sold' ? 'sold' : l.status === 'returned' ? 'back' : l.expired ? 'expired' : 'live'}
+          <article class="card {rarityOf(l.entry)} st-{st}">
+            <span class="ribbon">{st === 'sold' ? 'Sold' : st === 'back' ? 'Taken back' : st === 'expired' ? 'Expired' : 'On sale'}</span>
+            {@render card(l.entry)}
+            {#if st === 'live'}<div class="timebar"><i style="width:{leftShare(l) * 100}%"></i></div>{/if}
+            <footer>
+              <div class="price">
+                <strong class="gold">◉ {l.price.toLocaleString()}</strong>
+                <span class="small muted">
+                  {st === 'sold' ? `${l.buyer} paid; you got ${(l.price - auctionCut(l.price)).toLocaleString()}g`
+                  : st === 'live' ? `ends in ${left(l.expires_at) ?? 'a moment'}`
+                  : st === 'expired' ? 'Not sold. Collect it.' : 'Back in your bag'}
+                </span>
+              </div>
+              {#if l.status === 'open'}
+                <button class:primary={l.expired} disabled={game.busy} onclick={() => cancelListing(l.id)}>{l.expired ? 'Collect' : 'Take back'}</button>
+              {/if}
+            </footer>
+          </article>
+        {/each}
+      </div>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .head { display: flex; flex-direction: column; gap: 0.6rem; background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--panel)) 0%, var(--panel) 55%); }
+  .banner { display: flex; gap: 0.8rem; align-items: center; }
+  .banner h2 { margin: 0; color: var(--accent); }
+  .banner p { margin: 0; }
+  .seal { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; font-size: 1.6rem; border-radius: 50%;
+    border: 2px solid var(--accent); background: radial-gradient(circle, color-mix(in srgb, var(--accent) 25%, transparent), transparent 70%); }
+  .pills { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .pill { font-size: 0.8rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); }
+  .pill.gold { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+  .pill.good { color: var(--good); }
+  .tabs { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--line); margin: 0 -1rem -1rem; padding: 0 0.6rem; }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; position: relative; padding: 0.5rem 0.8rem; }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .badge { margin-left: 0.35rem; font-size: 0.7rem; background: var(--accent); color: #1a1408; border-radius: 999px; padding: 0 0.4rem; }
+  .locked { display: flex; gap: 0.7rem; align-items: center; }
+  .locked p { margin: 0; }
+  .lock { font-size: 1.6rem; }
+  .icon { padding: 0.5rem 0.7rem; }
+  .slotchips { display: flex; gap: 0.3rem; overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: thin; }
+  .chip { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; min-height: 32px; padding: 0.2rem 0.65rem; font-size: 0.82rem; border-radius: 999px; }
+  .chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
+  .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.6rem; transition: opacity 0.2s; }
+  .grid.dim { opacity: 0.5; }
+  .card { --rc: var(--common); color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem;
+    border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rc) 35%, var(--line)); border-left: 4px solid var(--rc);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 8%, var(--panel-2)), var(--panel) 60%); }
+  .card.big { max-width: 34rem; }
+  .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
+  .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }
+  .top { display: flex; gap: 0.6rem; align-items: center; }
+  .ttl { display: flex; flex-direction: column; min-width: 0; }
+  .nm { font-weight: 600; color: var(--rc); overflow: hidden; text-overflow: ellipsis; }
+  .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
+  .meta { font-size: 0.78rem; color: var(--muted); }
+  .rtag { color: var(--rc); text-transform: capitalize; margin-right: 0.25rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .st { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+  .st.bonus { color: var(--uncommon); border-color: color-mix(in srgb, var(--uncommon) 35%, var(--line)); }
+  footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); }
+  .price { display: flex; flex-direction: column; min-width: 0; }
+  .gold { color: var(--accent); font-size: 1.05rem; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+  .st-live .ribbon { color: var(--accent); border-color: var(--accent); }
+  .st-sold .ribbon { color: var(--good); border-color: var(--good); }
+  .st-expired .ribbon { color: var(--bad); border-color: var(--bad); }
+  .st-back, .st-sold { opacity: 0.8; }
+  article[class*='st-'] .top { padding-right: 4.6rem; }
+  .timebar { height: 4px; border-radius: 2px; background: var(--bg); overflow: hidden; }
+  .timebar i { display: block; height: 100%; background: var(--accent); }
+  .sellform { display: flex; flex-direction: column; gap: 0.45rem; border-top: 1px dashed var(--line); padding-top: 0.55rem; }
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; max-width: 20rem; }
+  .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: 0.4rem; }
+  .bagitem { color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.5rem 0.3rem; min-width: 0;
+    border-color: color-mix(in srgb, var(--rc) 30%, var(--line)); }
+  .bagitem.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .bn { font-size: 0.78rem; color: var(--rc); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pager { justify-content: center; }
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+    .seal { width: 2.4rem; height: 2.4rem; font-size: 1.25rem; }
+  }
+</style>

@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.9 — A better-looking auction house (2026-12-09)
+
+- The auction house is redrawn as a market board with three tabs: Buy, Sell and My listings.
+- Items show as cards tinted by rarity, with a bigger icon, their stats as small tags, the level they need (red if you are too low), time left, and how much attack or armor they add over what you wear.
+- Filter by slot with icon chips instead of a dropdown.
+- Selling: pick an item from a grid of your bag, set a price with quick buttons (shop value, ×2, ×5) and see the fee, the house cut and what you will get before you list.
+- My listings: each listing has a status tag (On sale, Sold, Expired, Taken back) and a bar showing the time left; the tab shows how many expired items are waiting to be collected.
+
+
 ## v0.8.8 — Bigger skill trees, masteries and 15 specializations (2026-12-09)
 
 - Skill trees are rebuilt and much larger: 81 nodes and 191 ranks per class (was 34 and 82), with 5 specialization branches and 5 general branches woven together. Each specialization branch ends in a capstone (level 20) and a new apex (level 35). New node effects: all skill damage, magic skill damage and every resistance. Zoom the tree with − and +.
