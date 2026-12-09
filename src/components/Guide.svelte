@@ -259,7 +259,9 @@
     <section class:off={tab !== 'gear'}>
       <h2>Gear</h2>
       <ul>
-        <li>Your gear is shown on a paper doll on the Hero tab. Tap a slot to see what is worn there and what in your bag fits it.</li>
+        <li>The Hero tab has three views: <strong>Gear &amp; bag</strong> (paper doll and bag), <strong>Stats</strong> (stats, resistances, combat record, proficiencies) and <strong>Materials</strong> (the Resource Bag).</li>
+        <li>Your gear is shown on a paper doll. Tap a slot to see what is worn there and what in your bag fits it.</li>
+        <li><strong>The bag</strong> shows one line per item: tap it for the details. Filter by category (Weapons, Armor, Jewelry, Bags &amp; mounts, Tools &amp; tomes), search by name or rarity, or tick <strong>Usable now</strong> to hide what you can't equip yet. A red ✕ marks gear you can't use yet.</li>
         <li><strong>Apparel</strong>: head, shoulders, chest, hands, belt (consumables), legs and feet. Armor pieces give armor, and many give a little Vitality, Strength or Agility.</li>
         <li><strong>Accessories</strong>: two rings, a necklace and an artifact. They give stats.</li>
         <li><strong>Hands</strong>: two of them. One one-hander; a one-hander and a shield; two one-handers; two shields; a wand and a grimoire; two grimoires; a two-hander (it takes both hands); or a bow in one hand with a quiver of arrows in the other.</li>
@@ -352,8 +354,8 @@
       <ul class="small">
         <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
         <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
-        <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero on the Hero tab with an email and password. It stays the same hero, with all its items, gold and progress.</li>
-        <li><strong>Change your password</strong> on the Hero tab, under Account.</li>
+        <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings</strong> (the ⚙ button at the top right) with an email and password. It stays the same hero, with all its items, gold and progress.</li>
+        <li><strong>Settings</strong> (⚙ at the top right) holds your account: save a guest hero, change your password, log out. It also has display options: a compact bag, item flavor text, and asking before you sell.</li>
         <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on Discord: they can set a new password for your hero.</li>
         <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
       </ul>

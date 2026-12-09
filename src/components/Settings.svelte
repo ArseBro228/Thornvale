@@ -1,0 +1,112 @@
+<script lang="ts">
+  // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
+  import { changePassword, game, saveGuest, signOut } from '../lib/game.svelte';
+  import { prefs, savePrefs } from '../lib/prefs.svelte';
+
+  let { onclose, onnews }: { onclose: () => void; onnews: () => void } = $props();
+
+  const c = $derived(game.me!.character);
+  const isGuest = $derived(Boolean(game.session?.user.is_anonymous));
+  let email = $state('');
+  let password = $state('');
+  let password2 = $state('');
+  let changingPw = $state(false);
+  const pwMismatch = $derived(password2 !== '' && password !== password2);
+
+  $effect(() => {
+    void prefs.compactBag;
+    void prefs.flavor;
+    void prefs.confirmSell;
+    savePrefs();
+  });
+</script>
+
+<div class="backdrop" role="presentation" onclick={onclose}>
+  <div class="panel stack modal" role="dialog" aria-label="Settings" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+    <div class="spread">
+      <h2>Settings</h2>
+      <button class="x" onclick={onclose} aria-label="Close">✕</button>
+    </div>
+
+    <section class="stack">
+      <h3>Account</h3>
+      {#if isGuest}
+        <p class="small">
+          You are playing as a guest. <strong>If you log out or clear your browser, this hero is lost.</strong> Save it with
+          an email and password to log back in any time, on any device. Your hero, items and progress stay the same.
+        </p>
+        <form
+          class="stack"
+          onsubmit={async (e) => {
+            e.preventDefault();
+            if (email && password && !pwMismatch && (await saveGuest(email, password))) password = password2 = '';
+          }}
+        >
+          <input type="email" autocomplete="email" bind:value={email} placeholder="you@example.com" required />
+          <input type="password" autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} placeholder="Password (8+ characters)" required />
+          <input type="password" autocomplete="new-password" bind:value={password2} placeholder="Password again" required />
+          {#if pwMismatch}<p class="small bad">The passwords don't match.</p>{/if}
+          <button class="primary" type="submit" disabled={game.busy || pwMismatch}>Save my hero</button>
+        </form>
+      {:else}
+        <p class="small">
+          Log in with your hero name <strong>{c.name}</strong> or your email <span class="muted">{game.session?.user.email}</span>,
+          plus your password.
+        </p>
+        {#if changingPw}
+          <form
+            class="stack"
+            onsubmit={async (e) => {
+              e.preventDefault();
+              if (password && !pwMismatch && (await changePassword(password))) {
+                password = password2 = '';
+                changingPw = false;
+              }
+            }}
+          >
+            <input type="password" autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} placeholder="New password (8+ characters)" required />
+            <input type="password" autocomplete="new-password" bind:value={password2} placeholder="New password again" required />
+            {#if pwMismatch}<p class="small bad">The passwords don't match.</p>{/if}
+            <div class="row">
+              <button class="primary" type="submit" disabled={game.busy || pwMismatch}>Save password</button>
+              <button type="button" onclick={() => (changingPw = false)}>Cancel</button>
+            </div>
+          </form>
+        {:else}
+          <button onclick={() => (changingPw = true)}>Change password</button>
+        {/if}
+      {/if}
+    </section>
+
+    <section class="stack">
+      <h3>Display</h3>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.compactBag} /> <span>Compact bag: one line per item, tap an item for details</span></label>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.confirmSell} /> <span>Ask before selling a single item</span></label>
+    </section>
+
+    <section class="row">
+      <button onclick={() => { onclose(); game.guideOpen = true; }}>? Guide</button>
+      <button onclick={() => { onclose(); onnews(); }}>What's new (v{__APP_VERSION__})</button>
+    </section>
+
+    <button
+      class="danger"
+      onclick={() => {
+        if (!isGuest || confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.')) void signOut();
+      }}>Log out</button>
+  </div>
+</div>
+
+<style>
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
+  .modal { max-width: 460px; width: 100%; max-height: 88vh; overflow: auto; }
+  h3 { margin: 0; }
+  form.stack input { width: 100%; }
+  .bad { color: var(--bad); margin: 0; }
+  .opt { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
+  .opt input { margin-top: 0.2rem; width: 18px; height: 18px; flex: none; }
+  .x { min-width: 38px; }
+  .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
+  section + section, section + button { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+</style>

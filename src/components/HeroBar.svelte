@@ -4,7 +4,7 @@
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
 
-  let { adminActive = false }: { adminActive?: boolean } = $props();
+  let { adminActive = false, onsettings }: { adminActive?: boolean; onsettings?: () => void } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -47,8 +47,9 @@
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
-      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel" aria-label="Admin panel">⚙<span class="lbl"> Admin</span></button>{/if}
-      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl"> Guide</span></button>
+      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel" aria-label="Admin panel">🛡<span class="lbl">&nbsp;Admin</span></button>{/if}
+      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">&nbsp;Guide</span></button>
+      <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>
   </div>
   <div class="meters">
@@ -73,4 +74,5 @@
   @media (max-width: 860px) { .admin-btn { display: inline-block; } }
   @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } .lbl { display: none; } .guide { min-width: 34px; } }
   .right { flex: none; }
+  .gear { min-width: 34px; font-size: 1rem; }
 </style>

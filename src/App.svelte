@@ -19,6 +19,7 @@
   import Skills from './components/Skills.svelte';
   import QuestLog from './components/QuestLog.svelte';
   import Guild from './components/Guild.svelte';
+  import Settings from './components/Settings.svelte';
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
@@ -29,6 +30,7 @@
   let notesOpen = $state(false);
   let perksView = $state<'skills' | 'perks'>('skills');
   let allNotes = $state(false);
+  let settingsOpen = $state(false);
 
   onMount(() => {
     if (!configured) return;
@@ -107,7 +109,7 @@
 {:else}
   <div class="layout">
     <header>
-      <HeroBar adminActive={tab === 'admin'} />
+      <HeroBar adminActive={tab === 'admin'} onsettings={() => (settingsOpen = true)} />
     </header>
     <nav>
       {#each tabs as t (t.id)}
@@ -147,6 +149,10 @@
 
 {#if notesOpen}
   <WhatsNew all={allNotes} onclose={() => (notesOpen = false)} />
+{/if}
+
+{#if settingsOpen && game.me}
+  <Settings onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} />
 {/if}
 
 {#if game.guideOpen}
