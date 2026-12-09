@@ -745,6 +745,10 @@ export interface Mount {
 /** Multiplier on travel times from the hero's horse (1 on foot). */
 /** Travel time multiplier from a horse. Since v0.6.7 speed is a speed bonus: +4 (400%) = 1/5 of the time. */
 export const mountMul = (m: { speed: number } | null | undefined) => 1 / (1 + Math.max(0, Number(m?.speed ?? 0)));
+/** v0.8.0: on long roads between lands a horse counts 5x its speed bonus (server: mount_road_mult). */
+export const MOUNT_ROAD_MULT = 5;
+export const mountRoadMul = (m: { speed: number } | null | undefined) =>
+  1 / (1 + MOUNT_ROAD_MULT * Math.max(0, Number(m?.speed ?? 0)));
 
 // ---------------------------------------------------------------------------
 // v0.5.7: weapon and armor categories

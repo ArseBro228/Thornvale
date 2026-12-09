@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.0 — Long roads, fast horses (2026-12-09)
+
+- Long roads between lands now take 30 to 60 minutes on foot, so walking across the world is a real journey.
+- On long roads a horse now counts five times its speed bonus: a road takes about 6-13 minutes on a Hill Pony, 3.5-7 on a Vale Cob, 2-4.5 on a Fen Courser and 1.5-3 on a Thornbred. Gait training counts five times there too. City walks and paths inside a land are unchanged.
+- Journeys already under way keep their old times.
+
 ## v0.7.9 — A bigger admin panel (2026-12-09)
 
 - Admin panel: new Heroes / World / History sections.
