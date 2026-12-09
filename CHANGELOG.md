@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.0 — Stats: base and equipment shown apart (2026-12-09)
+
+- Hero → Stats now shows each attribute as your own points plus what your gear adds, for example "Strength: 20 (+5 from equipment)", with the total next to it.
+- Attack and armor get the same split: the base part and the part your worn gear adds (before skill tree percentages). Broken gear adds nothing, so it does not count.
+
+
 ## v0.8.9 — A better-looking auction house (2026-12-09)
 
 - The auction house is redrawn as a market board with three tabs: Buy, Sell and My listings.

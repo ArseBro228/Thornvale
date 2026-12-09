@@ -119,6 +119,13 @@
   }
 
   const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
+  // v0.8.9: attack and armor straight from worn, unbroken gear (before perk percentages).
+  const gearSum = (k: 'atk' | 'def') =>
+    equipped
+      .filter((e) => e.durability === null || e.durability > 0)
+      .reduce((a, e) => a + Math.round((e.item[k] ?? 0) * (e.quality_mult ?? 1)) + Number(e.bonus?.[k] ?? 0), 0);
+  const gearAtk = $derived(Math.min(me.stats.atk, gearSum('atk')));
+  const gearDef = $derived(Math.min(me.stats.def, gearSum('def')));
 
   // Lifetime combat numbers, summed over every monster.
   const totals = $derived(
@@ -178,9 +185,14 @@
     </div>
     <div class="grid">
       {#each statIds as s (s)}
+        {@const gb = me.stats[s] - c[s]}
         <div class="stat">
-          <span>{STAT_NAMES[s]}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}</span>
-          <strong>{me.stats[s]}</strong>
+          <span class="sl">{STAT_NAMES[s]}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}:</span>
+          <span class="sv">
+            <strong class="base" title="Your own points">{c[s]}</strong>
+            {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items">({gb > 0 ? '+' : '−'}{Math.abs(gb)} from equipment)</span>{/if}
+            {#if gb !== 0}<span class="tot" title="Total">= {me.stats[s]}</span>{/if}
+          </span>
           {#if c.stat_points > 0}
             <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
           {/if}
@@ -193,6 +205,11 @@
     {#if !c.class}
       <p class="small muted">You have no class yet, so your attacks follow Agility. Visit the class hall in Hearthmoor to join one.</p>
     {/if}
+    <p class="small muted legend"><strong>Base</strong> is what you put in with level-up points. <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
+    <div class="grid two">
+      <div class="stat"><span class="sl">Attack:</span><span class="sv"><strong class="base">{me.stats.atk - gearAtk}</strong>{#if gearAtk}<span class="gb">(+{gearAtk} from equipment)</span>{/if}</span></div>
+      <div class="stat"><span class="sl">Armor:</span><span class="sv"><strong class="base">{me.stats.def - gearDef}</strong>{#if gearDef}<span class="gb">(+{gearDef} from equipment)</span>{/if}</span></div>
+    </div>
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
       Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Other skills +{Math.round(me.stats.intellect * 0.5)}% · Kills {c.kills}
@@ -383,7 +400,14 @@
   }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .stat { display: flex; align-items: center; gap: 0.5rem; background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
-  .stat span { flex: 1; }
+  .stat .sl { flex: none; }
+  .stat .sv { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; font-variant-numeric: tabular-nums; }
+  .base { font-size: 1.1rem; }
+  .gb { color: var(--good); font-size: 0.85rem; }
+  .gb.neg { color: var(--bad); }
+  .tot { color: var(--muted); font-size: 0.8rem; margin-left: auto; }
+  .legend { margin: 0.2rem 0 0; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
   .stat button { min-height: 30px; padding: 0 0.6rem; }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .slot { display: grid; place-items: center; flex: none; }

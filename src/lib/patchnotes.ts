@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-09',
+    title: "Stats: base and equipment shown apart",
+    changes: [
+      "Hero \u2192 Stats now shows each attribute as your own points plus what your gear adds, for example \"Strength: 20 (+5 from equipment)\", with the total next to it.",
+      "Attack and armor get the same split: the base part and the part your worn gear adds (before skill tree percentages). Broken gear adds nothing, so it does not count.",
+    ],
+  },
+  {
     version: '0.8.9',
     date: '2026-12-09',
     title: "A better-looking auction house",
