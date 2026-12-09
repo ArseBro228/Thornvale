@@ -20,7 +20,7 @@
       <input bind:value={name} maxlength="16" autocomplete="off" />
     </label>
     <p class="small">
-      Every hero starts <strong>classless</strong> at the gate of Hearthmoor. In the city's class hall three trainers wait
+      Every hero starts <strong>classless</strong> at the gate of Hearthmoor. In the city's class hall five trainers wait
       for recruits. Finish one's initiation quest to join their class:
     </p>
     <div class="classes">

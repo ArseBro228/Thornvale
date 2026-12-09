@@ -24,7 +24,7 @@ export interface Consumable {
 }
 
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board';
-export type TrainerNpc = 'warden' | 'arcanist' | 'ranger';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk';
 
 export interface CitySpot {
   id: string;
@@ -132,6 +132,8 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   warden: { name: 'Marshal Hedda Strand', blurb: 'Broad as a door and about as easy to move. She teaches you to stand where others run.' },
   arcanist: { name: 'Ember-reader Osk', blurb: 'Keeps a coal in his palm that never goes out. He says it is the same one he started with.' },
   ranger: { name: 'Fenna Longstride', blurb: 'Speaks little, sees everything, and never seems to have walked in through the door.' },
+  priest: { name: 'Mother Aldis', blurb: 'Sister Wren\'s teacher, once. Her candles never gutter, even when the door blows open.' },
+  monk: { name: 'Brother Tamsin', blurb: 'Sweeps the class hall yard barefoot every morning. Nobody has ever seen him hurry, or lose.' },
 };
 
 /** Seconds to walk between two spots; same formula as the server's walk_seconds(). */

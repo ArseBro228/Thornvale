@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.4 — Priest and Monk (2026-12-09)
+
+- Two new classes with trainers in the Hearthmoor class hall: the Priest (Intellect, holy and shadow spells, heals and blessings) and the Monk (Agility, martial arts, the most dodge).
+- Priest specializations: Lightbringer (party healer), Inquisitor, Shadowpriest, Oracle, Zealot.
+- Monk specializations: Lotus Sage (party support), Iron Fist (unarmed, fists hit like a weapon of your level), Staffmaster (quarterstaff), Shadow Palm, Ember Ascetic.
+- Each class has 7 class skills, 8 skills per specialization, an 81-node skill tree and 14 masteries.
+- Some skills now heal, shield, restore mana or buff your whole party, marked 'whole party'.
+- Guild cities can hire Priest and Monk trainers too.
+
+
 ## v0.9.3 — The Wanderer's Path (2026-12-09)
 
 - Classless heroes no longer see a green dot on Skills: there is nothing to pick until you have a class.
