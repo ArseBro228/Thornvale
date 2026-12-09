@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
+  import AdminHeroMore from './AdminHeroMore.svelte';
+  import AdminWorld from './AdminWorld.svelte';
   import {
     SLOTS,
     className,
@@ -26,6 +28,10 @@
     kills: number;
     created_at: string;
     is_admin: boolean;
+    is_guest?: boolean;
+    seen_at?: string | null;
+    location_name?: string | null;
+    guild_tag?: string | null;
   }
   interface HeroView {
     character: Character;
@@ -59,6 +65,8 @@
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
+  let section = $state<'heroes' | 'world' | 'history'>('heroes');
+  let filter = $state('');
   let query = $state('');
   let found = $state<Found[]>([]);
   let selectedId = $state<string | null>(null);
@@ -95,7 +103,7 @@
   });
 
   async function search() {
-    found = (await adminCall<Found[]>('admin_find', { p_query: query.trim() })) ?? [];
+    found = (await adminCall<Found[]>('admin_find2', { p_query: query.trim(), p_filter: filter })) ?? [];
   }
 
   async function open(id: string) {
@@ -164,6 +172,7 @@
     void run('admin_take_item', { p_inventory_id: e.id }, `Took ${e.name}.`);
   }
 
+  const online = (f: Found) => Boolean(f.seen_at && Date.now() - new Date(f.seen_at).getTime() < 5 * 60_000);
   const when = (t: string) => new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
   const bonusText = (e: InventoryEntry) =>
     Object.entries(e.bonus ?? {})
@@ -177,6 +186,17 @@
       <h2>Admin panel</h2>
       <span class="muted small">Only admins see this. Every action is logged.</span>
     </div>
+    <div class="row tabs">
+      <button class:active={section === 'heroes'} onclick={() => (section = 'heroes')}>Heroes</button>
+      <button class:active={section === 'world'} onclick={() => (section = 'world')}>World</button>
+      <button class:active={section === 'history'} onclick={() => { section = 'history'; void loadHistory(); }}>History</button>
+    </div>
+  </div>
+
+  {#if section === 'world'}<AdminWorld />{/if}
+
+  {#if section === 'heroes'}
+  <div class="panel stack">
     <form
       class="row"
       onsubmit={(e) => {
@@ -185,6 +205,12 @@
       }}
     >
       <input placeholder="Hero name" bind:value={query} style="flex:1;min-width:10rem" />
+      <select bind:value={filter} onchange={() => void search()}>
+        <option value="">All heroes</option>
+        <option value="online">Online now</option>
+        <option value="admins">Admins</option>
+        <option value="guests">Guests</option>
+      </select>
       <button type="submit" disabled={game.busy}>Search</button>
     </form>
     {#if found.length === 0}
@@ -194,9 +220,12 @@
         {#each found as f (f.id)}
           <li>
             <button class="hero-row" class:active={f.id === selectedId} onclick={() => open(f.id)}>
+              {#if online(f)}<span class="dot" title="Online"></span>{/if}
               <strong>{f.name}</strong>
+              {#if f.guild_tag}<span class="muted small">[{f.guild_tag}]</span>{/if}
               {#if f.is_admin}<span class="tag">admin</span>{/if}
-              <span class="muted small">Lv {f.level} {className(f.class)} · {f.gold} gold · {f.kills} kills</span>
+              {#if f.is_guest}<span class="tag guest">guest</span>{/if}
+              <span class="muted small">Lv {f.level} {className(f.class)} · {f.gold} gold · {f.kills} kills{f.location_name ? ` · ${f.location_name}` : ''}</span>
             </button>
           </li>
         {/each}
@@ -262,6 +291,8 @@
           {/if}
         </div>
       </div>
+
+      <AdminHeroMore charId={c.id} onchange={() => void loadHistory()} />
 
       <div class="tool stack">
         <h3>Give item</h3>
@@ -338,7 +369,9 @@
       </details>
     </div>
   {/if}
+  {/if}
 
+  {#if section === 'history'}
   <div class="panel stack">
     <div class="spread">
       <h3>Admin history</h3>
@@ -351,6 +384,7 @@
       {/each}
     </ul>
   </div>
+  {/if}
 </div>
 
 <style>
@@ -358,6 +392,9 @@
   .list > li + li { margin-top: 0.35rem; }
   .hero-row { width: 100%; text-align: left; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
   .hero-row.active { border-color: var(--accent); }
+  .tabs button.active { border-color: var(--accent); color: var(--accent); }
+  .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #5fbf6a; display: inline-block; }
+  .tag.guest { border-color: var(--line); color: var(--muted); }
   .tag { font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; margin-left: 0.4rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
   .tool { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; }

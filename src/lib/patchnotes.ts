@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.7.9',
+    date: '2026-12-09',
+    title: "A bigger admin panel",
+    changes: [
+      "Admin panel: new Heroes / World / History sections.",
+      "Heroes: filter by online now, admins or guests; see each hero's guild, place and when they were last seen.",
+      "Heroes: give or take resources and essences, medicine and potions (not limited by the belt), runes of any rank, set any proficiency level, set horse training, fill mana, and teleport a hero anywhere.",
+      "World: game overview (heroes online, gold in the economy, guilds, settlements, sieges), announcements in world chat, guild treasuries and storehouses, settlement level and soldiers, delete settlements, add or remove city buildings and trainers for free.",
+      "Lands: hand any land to a guild or back to its lore ruler, set population, food and stability, and call off sieges.",
+    ],
+  },
+  {
     version: '0.7.8',
     date: '2026-12-09',
     title: "Cities that grow",
