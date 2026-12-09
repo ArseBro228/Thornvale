@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.7.5',
+    date: '2026-12-09',
+    title: "Alchemy",
+    changes: [
+      "Alchemy is a full profession: the Workshop's Medicine tab is now ⚗ Alchemy, with every potion and combat item in the game, including the Apothecary's oils, charms and flasks.",
+      "8 new brews only alchemists can make: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might.",
+      "Tied to Herbalism: each brew has a chance of an extra one (+0.5% per Herbalism level, +0.25% per Alchemy level, max 60%), and gathering herbs teaches some Alchemy.",
+      "Transmute 3 herbs into 1 of the next tier. Magical brews use essence.",
+    ],
+  },
+  {
     version: '0.7.4',
     date: '2026-12-09',
     title: "Enchanting",

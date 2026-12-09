@@ -14,7 +14,7 @@
   const TABS: { id: Tab; label: string; blurb: string }[] = [
     { id: 'material', label: 'Materials', blurb: 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems, fuse or split magical essence.' },
     { id: 'tool', label: 'Tools', blurb: 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.' },
-    { id: 'medicine', label: 'Medicine', blurb: 'Bandages, draughts and mana potions from herbs and gems.' },
+    { id: 'medicine', label: '⚗ Alchemy', blurb: 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.' },
     { id: 'weapon', label: 'Weapons', blurb: 'Every Market weapon. Crafted pieces roll quality and rarity, so they can beat the shop.' },
     { id: 'armor', label: 'Armor', blurb: 'Every Market armor piece and shield, with a rolled quality and rarity.' },
     { id: 'ammo', label: 'Arrows', blurb: 'Quivers, from planks and a little metal for the heads.' },
@@ -23,6 +23,7 @@
   let tab = $state<Tab>((localStorage.getItem('tv-workshop-tab') as Tab) || 'material');
   $effect(() => localStorage.setItem('tv-workshop-tab', tab));
   let tier = $state<number | 0>(0);
+  const extraPct = $derived(Math.min(60, 0.5 * profLevel(me.profs?.herbalism) + 0.25 * profLevel(me.profs?.alchemy)).toFixed(1).replace(/\.0$/, ''));
   let onlyCan = $state(false);
 
   /** How many times the recipe can be made from the Resource Bag and purse. */
@@ -58,6 +59,9 @@
     {/each}
   </div>
   <p class="small muted">{TABS.find((t) => t.id === tab)?.blurb}</p>
+  {#if tab === 'medicine'}
+    <p class="small">Extra brew chance: <strong>{extraPct}%</strong> <span class="muted">(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {profLevel(me.profs?.alchemy)} × 0.25%, max 60%)</span></p>
+  {/if}
   {#if tab === 'enchant'}
     <Enchanting />
   {:else}
