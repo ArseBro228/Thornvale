@@ -38,6 +38,7 @@
   import Tavern from './Tavern.svelte';
   import Shop from './Shop.svelte';
   import AuctionHouse from './AuctionHouse.svelte';
+  import JunkDealer from './JunkDealer.svelte';
   import { baseStats, bonusList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import CityWorks from './CityWorks.svelte';
@@ -76,17 +77,17 @@
   type District = 'square' | 'market' | 'crafts' | 'hall';
   const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
     { id: 'square', name: 'Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
-    { id: 'market', name: 'Market', icon: '🏪', blurb: 'Shops, arrows, medicine and the auction house.' },
+    { id: 'market', name: 'Market', icon: '🏪', blurb: 'Shops, arrows, medicine, the auction house and the Junk Dealer (the only one who buys your loot).' },
     { id: 'crafts', name: 'Crafts', icon: '⚒', blurb: 'Repairs and upgrades, the Workshop, horses and herbs.' },
     { id: 'hall', name: 'Class hall', icon: '🏛', blurb: 'Trainers: classes, specializations and resets.' },
   ];
   const districtOf = (s: CitySpot): District =>
     s.area === 'class_hall' ? 'hall'
-    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' ? 'market'
+    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' ? 'market'
     : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'stable' || s.id === 'hm_herbs' ? 'crafts'
     : 'square';
   const SPOT_ICON: Record<string, string> = {
-    gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒', tavern: '🍺',
+    gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒', tavern: '🍺', junk: '🦝',
   };
   const iconOf = (s: CitySpot) =>
     s.npc === 'fletcher' ? '🏹' : s.npc === 'armorer' ? '🛡' : s.npc === 'weaponsmith' ? '⚔' : s.npc === 'curios' ? '🔮' : s.id === 'hm_herbs' ? '🌿' : SPOT_ICON[s.kind] ?? '•';
@@ -115,10 +116,11 @@
     }
   });
 
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? __t('Tilda Brandt')
+    : s.kind === 'junk' ? 'Magpie Venn'
     : s.kind === 'tavern' ? __t('Marda Fenn')
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
@@ -400,6 +402,8 @@
     <Tavern title={spot ? __t(spot.name) : 'Tavern'} />
   {:else if shown === 'craft'}
     <Workshop />
+  {:else if shown === 'junk'}
+    <JunkDealer />
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
     <Shop npc={spot.npc as ShopNpc} title={__t(spot.name)} />
   {:else if shown === 'quests'}

@@ -1,0 +1,223 @@
+<script lang="ts">
+  // v0.9.2: the Junk Dealer: the only buyer for items and materials, and an odd hourly stock.
+  import ItemIcon from './ItemIcon.svelte';
+  import { onMount } from 'svelte';
+  import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
+  import { game, sell, sellMany, sellResource, serverNow } from '../lib/game.svelte';
+  import { JUNK_DEALER, buyJunk, junk, loadJunk, type JunkOffer } from '../lib/city.svelte';
+  import { baseStatList } from '../lib/itemtext';
+  import { prefs } from '../lib/prefs.svelte';
+  import { SLOT_LABEL, type InventoryEntry, type ItemTemplate } from '../lib/types';
+  const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
+
+  const me = $derived(game.me!);
+  const c = $derived(me.character);
+  const gold = $derived(c.gold);
+  onMount(() => void loadJunk());
+
+  let now = $state(serverNow());
+  $effect(() => {
+    const t = setInterval(() => (now = serverNow()), 1000);
+    return () => clearInterval(t);
+  });
+  const left = $derived(junk.next_at ? Math.max(0, Math.floor((new Date(junk.next_at).getTime() - now) / 1000)) : 0);
+  let reloaded = '';
+  $effect(() => {
+    if (junk.next_at && left === 0 && reloaded !== junk.next_at) {
+      reloaded = junk.next_at;
+      setTimeout(() => void loadJunk(), 1500);
+    }
+  });
+  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  const KIND_LABEL: Record<JunkOffer['kind'], string> = {
+    oddity: 'Oddity', find: 'Pawned find', consumable: 'Bundle', resource: 'Materials',
+  };
+  function glyph(o: JunkOffer): { kind: string; tint?: string } {
+    if (o.item) return { kind: itemGlyph(o.item as ItemTemplate, game.weaponTypes) };
+    if (o.kind === 'resource') {
+      const r = game.resources[o.ref];
+      return { kind: (r && RESOURCE_GLYPH[r.kind]) ?? 'ore', tint: r ? RESOURCE_TINT[r.kind] : undefined };
+    }
+    return { kind: 'potion', tint: '#7fb0d8' };
+  }
+  const stats = (t: ItemTemplate) =>
+    baseStatList({ item: t, quality_mult: 1, rarity: t.rarity, name: t.name } as InventoryEntry);
+
+  // ---- selling ----
+  const bag = $derived(me.inventory.filter((e) => !e.equipped));
+  const rank = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
+  const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
+  let picked = $state<Set<number>>(new Set());
+  const pickedList = $derived(bag.filter((e) => picked.has(e.id) && !e.locked));
+  const pickedGold = $derived(pickedList.reduce((a, e) => a + valueOf(e), 0));
+  function toggle(id: number) {
+    const n = new Set(picked);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    picked = n;
+  }
+  const pickWhere = (fn: (e: InventoryEntry) => boolean) => (picked = new Set(bag.filter((e) => !e.locked && fn(e)).map((e) => e.id)));
+  async function sellPicked() {
+    if (!pickedList.length) return;
+    if (!confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`)) return;
+    if (await sellMany(pickedList.map((e) => e.id))) picked = new Set();
+  }
+  function sellOne(e: InventoryEntry) {
+    if (prefs.confirmSell && !confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
+    void sell(e.id);
+  }
+  const mats = $derived(
+    Object.entries(me.resources ?? {})
+      .filter(([, n]) => n > 0)
+      .map(([id, n]) => ({ r: game.resources[id], id, n }))
+      .filter((x) => x.r)
+      .sort((a, b) => a.r.sort - b.r.sort),
+  );
+  const matsGold = $derived(mats.reduce((a, x) => a + x.n * x.r.value, 0));
+  let showMats = $state(false);
+</script>
+
+<div class="stack">
+  <div class="panel head">
+    <div class="who">
+      <span class="face" aria-hidden="true">🦝</span>
+      <div>
+        <h2>Junk Dealer <span class="muted small">· {JUNK_DEALER.name}</span></h2>
+        <p class="small muted quote">“{JUNK_DEALER.hello}”</p>
+      </div>
+    </div>
+    <p class="small">He is the only one who buys your items and materials. His cart changes every hour, and everyone shops from the same cart: when something sells out, it is gone until the next load. Items are rolled when you buy them, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
+  </div>
+
+  <div class="panel stack">
+    <div class="spread">
+      <h3>On the cart</h3>
+      <span class="clock small" title="New junk at the top of every hour">🕰 new junk in <strong>{mmss(left)}</strong></span>
+    </div>
+    {#if junk.stock.length === 0}<p class="muted small">{junk.loading ? 'He is digging through the cart…' : 'The cart is empty.'}</p>{/if}
+    <div class="cart">
+      {#each junk.stock as o (o.slot)}
+        {@const g = glyph(o)}
+        {@const r = o.item?.rarity ?? 'common'}
+        {@const out = o.stock <= 0}
+        <article class="offer {r}" class:out>
+          <span class="kind k-{o.kind}">{KIND_LABEL[o.kind]}</span>
+          <div class="top">
+            <ItemIcon kind={g.kind} rarity={r} tint={g.tint} size={44} />
+            <div class="ttl">
+              <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
+              {#if o.item}
+                <span class="meta">{r} · {SLOT_LABEL[o.item.slot] ?? o.item.slot}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
+              {/if}
+            </div>
+          </div>
+          {#if o.item}
+            <div class="chips">{#each stats(o.item) as s (s)}<span class="st" class:neg={s.startsWith('-') || s.startsWith('−')}>{s}</span>{/each}</div>
+          {/if}
+          {#if o.flavor}<p class="flavor small">{o.flavor}</p>{/if}
+          <footer>
+            <div class="price">
+              <strong class="gold">◉ {o.price.toLocaleString()}</strong>
+              <span class="small muted">{out ? 'sold out' : o.stock === 1 ? 'last one' : `${o.stock} left`}</span>
+            </div>
+            <button class="primary" disabled={game.busy || out || gold < o.price} onclick={() => buyJunk(o.slot)}>
+              {out ? 'Gone' : gold < o.price ? 'Too dear' : 'Buy'}
+            </button>
+          </footer>
+        </article>
+      {/each}
+    </div>
+  </div>
+
+  <div class="panel stack">
+    <div class="spread">
+      <h3>Sell to him</h3>
+      <span class="small muted">{bag.length} in your bag</span>
+    </div>
+    {#if bag.length}
+      <div class="row small">
+        <span class="muted">Select:</span>
+        <button class="small" onclick={() => pickWhere((e) => rank(e) === 0 && !e.enchanted)}>All trash</button>
+        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 1 && !e.enchanted)}>Trash + common</button>
+        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
+        <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted)}>Low level</button>
+        <button class="small" onclick={() => (picked = new Set())}>None</button>
+      </div>
+      <div class="row">
+        <button class="primary" disabled={game.busy || !pickedList.length} onclick={sellPicked}>Sell {pickedList.length} for {pickedGold.toLocaleString()}g</button>
+        <span class="muted small">Locked 🔒 items are never sold. Lock items on the Hero tab.</span>
+      </div>
+      <div class="sell">
+        {#each bag as e (e.id)}
+          <div class="line" class:on={picked.has(e.id)}>
+            <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
+            <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
+            <span class="ln {e.rarity ?? e.item.rarity}">{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name}</span>
+            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span>
+            <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <p class="muted small">Your bag is empty. Worn gear can't be sold; take it off first.</p>
+    {/if}
+    {#if mats.length}
+      <div class="spread">
+        <span class="small">Materials: {mats.length} {mats.length === 1 ? "kind" : "kinds"}, worth {matsGold.toLocaleString()}g</span>
+        <button class="link small" onclick={() => (showMats = !showMats)}>{showMats ? 'Hide' : 'Sell materials'}</button>
+      </div>
+      {#if showMats}
+        <div class="mats">
+          {#each mats as x (x.id)}
+            <span class="mat">
+              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
+              {x.r.name} <strong>{x.n}</strong>
+              <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1 ({x.r.value}g)</button>
+              {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={() => { if (confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
+            </span>
+          {/each}
+        </div>
+      {/if}
+    {/if}
+  </div>
+</div>
+
+<style>
+  .head { background: linear-gradient(135deg, color-mix(in srgb, #8a6d3b 18%, var(--panel)), var(--panel) 60%); }
+  .who { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.4rem; }
+  .who h2 { margin: 0; }
+  .face { font-size: 2rem; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; border: 2px dashed #8a6d3b; flex: none; }
+  .quote { margin: 0; font-style: italic; }
+  .clock { padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-variant-numeric: tabular-nums; }
+  .cart { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
+  .offer { --rc: var(--common); color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.7rem;
+    border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--rc) 45%, var(--line));
+    background: linear-gradient(170deg, color-mix(in srgb, var(--rc) 9%, var(--panel-2)), var(--panel) 65%); }
+  .offer.out { opacity: 0.45; }
+  .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
+  .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }
+  .kind { position: absolute; top: 0.45rem; right: 0.5rem; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 0.05rem 0.4rem; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); background: var(--bg); }
+  .k-oddity { color: #d9a5e8; border-color: #8a5a9c; }
+  .k-find { color: var(--accent); border-color: var(--accent); }
+  .top { display: flex; gap: 0.6rem; align-items: center; padding-right: 4.8rem; }
+  .ttl { display: flex; flex-direction: column; min-width: 0; }
+  .nm { font-weight: 600; color: var(--rc); }
+  .meta { font-size: 0.78rem; color: var(--muted); text-transform: capitalize; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .st { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+  .st.neg { color: var(--bad); }
+  .flavor { margin: 0; font-style: italic; color: #cdbf9c; }
+  footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 0.4rem; border-top: 1px dashed var(--line); }
+  .price { display: flex; flex-direction: column; }
+  .gold { color: var(--accent); font-size: 1.05rem; }
+  .sell { max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .line:last-child { border-bottom: none; }
+  .line.on { background: rgba(201, 161, 74, 0.08); }
+  .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rc); }
+  .line button { min-height: 30px; padding: 0 0.6rem; }
+  .mats { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
+  .mat { display: inline-flex; align-items: center; gap: 0.3rem; }
+</style>

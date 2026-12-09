@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { allocate, equip, game, lockItem, sell, sellMany } from '../lib/game.svelte';
+  import { allocate, atJunk, equip, game, lockItem, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -48,6 +48,8 @@
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
 
   // Quick sell: tick items (or use a shortcut), then sell them all at once.
+  // v0.9.2: only while standing at a Junk Dealer.
+  const canSell = $derived(atJunk());
   let selecting = $state(false);
   let picked = $state<Set<number>>(new Set());
   const sellable = (e: InventoryEntry) => !e.locked;
@@ -119,6 +121,13 @@
   }
 
   const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
+  // v0.8.9: attack and armor straight from worn, unbroken gear (before perk percentages).
+  const gearSum = (k: 'atk' | 'def') =>
+    equipped
+      .filter((e) => e.durability === null || e.durability > 0)
+      .reduce((a, e) => a + Math.round((e.item[k] ?? 0) * (e.quality_mult ?? 1)) + Number(e.bonus?.[k] ?? 0), 0);
+  const gearAtk = $derived(Math.min(me.stats.atk, gearSum('atk')));
+  const gearDef = $derived(Math.min(me.stats.def, gearSum('def')));
 
   // Lifetime combat numbers, summed over every monster.
   const totals = $derived(
@@ -136,14 +145,15 @@
     ),
   );
 
+  const sg = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
   /** Base stats after quality, then the rolled bonus attributes. */
   function baseStats(e: InventoryEntry): string {
     const t = e.item, q = e.quality_mult ?? 1;
     const parts: string[] = [];
-    if (t.atk) parts.push(`+${Math.round(t.atk * q)} attack`);
-    if (t.def) parts.push(`+${Math.round(t.def * q)} armor`);
-    for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
-    if (t.speed) parts.push(`+${t.speed} attack speed`);
+    if (t.atk) parts.push(`${sg(Math.round(t.atk * q))} attack`);
+    if (t.def) parts.push(`${sg(Math.round(t.def * q))} armor`);
+    for (const s of statIds) if (t[s]) parts.push(`${sg(Math.round(t[s] * q))} ${STAT_NAMES[s]}`);
+    if (t.speed) parts.push(`${sg(Number(t.speed))} attack speed`);
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell damage`);
     if (t.slot === 'arrows') parts.push(`${e.durability ?? t.ammo ?? 0} arrows left${t.atk_type ? `, ${t.atk_type} damage` : ''}`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
@@ -178,9 +188,14 @@
     </div>
     <div class="grid">
       {#each statIds as s (s)}
+        {@const gb = me.stats[s] - c[s]}
         <div class="stat">
-          <span>{STAT_NAMES[s]}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}</span>
-          <strong>{me.stats[s]}</strong>
+          <span class="sl">{STAT_NAMES[s]}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}:</span>
+          <span class="sv">
+            <strong class="base" title="Your own points">{c[s]}</strong>
+            {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items">({gb > 0 ? '+' : '−'}{Math.abs(gb)} from equipment)</span>{/if}
+            {#if gb !== 0}<span class="tot" title="Total">= {me.stats[s]}</span>{/if}
+          </span>
           {#if c.stat_points > 0}
             <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
           {/if}
@@ -193,6 +208,11 @@
     {#if !c.class}
       <p class="small muted">You have no class yet, so your attacks follow Agility. Visit the class hall in Hearthmoor to join one.</p>
     {/if}
+    <p class="small muted legend"><strong>Base</strong> is what you put in with level-up points. <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
+    <div class="grid two">
+      <div class="stat"><span class="sl">Attack:</span><span class="sv"><strong class="base">{me.stats.atk - gearAtk}</strong>{#if gearAtk}<span class="gb">(+{gearAtk} from equipment)</span>{/if}</span></div>
+      <div class="stat"><span class="sl">Armor:</span><span class="sv"><strong class="base">{me.stats.def - gearDef}</strong>{#if gearDef}<span class="gb">(+{gearDef} from equipment)</span>{/if}</span></div>
+    </div>
     <p class="small muted">
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
       Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Other skills +{Math.round(me.stats.intellect * 0.5)}% · Kills {c.kills}
@@ -266,7 +286,7 @@
           {#each SORTS as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
         </select>
         <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)">🧪 Consumables</button>
-        {#if bag.length}
+        {#if bag.length && canSell}
           <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }}>{selecting ? 'Cancel' : 'Quick sell'}</button>
         {/if}
       </div>
@@ -276,7 +296,10 @@
         {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.
       </p>
     {/if}
-    {#if selecting}
+    {#if !canSell && bag.length}
+      <p class="muted small">🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p>
+    {/if}
+    {#if selecting && canSell}
       <div class="quick stack">
         <div class="row small">
           <span class="muted">Select:</span>
@@ -336,7 +359,7 @@
         <div class="row acts">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
           <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
-          <button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>
+          {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
         </div>
       </div>
     {/each}
@@ -383,7 +406,14 @@
   }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .stat { display: flex; align-items: center; gap: 0.5rem; background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
-  .stat span { flex: 1; }
+  .stat .sl { flex: none; }
+  .stat .sv { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; font-variant-numeric: tabular-nums; }
+  .base { font-size: 1.1rem; }
+  .gb { color: var(--good); font-size: 0.85rem; }
+  .gb.neg { color: var(--bad); }
+  .tot { color: var(--muted); font-size: 0.8rem; margin-left: auto; }
+  .legend { margin: 0.2rem 0 0; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
   .stat button { min-height: 30px; padding: 0 0.6rem; }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .slot { display: grid; place-items: center; flex: none; }

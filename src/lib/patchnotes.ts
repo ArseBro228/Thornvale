@@ -10,6 +10,39 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.2',
+    date: '2026-12-09',
+    title: "The Junk Dealer",
+    changes: [
+      "Selling now happens in cities only, to the Junk Dealer: Magpie Venn in Hearthmoor's market, and a cousin of his at every guild city's market. He buys items and materials at the same prices as before. Your bag's Sell and Quick sell buttons work while you stand at his stall.",
+      "His cart holds a small, odd stock that changes at the top of every hour: 3 oddities, 1 pawned find (a rare or better drop), 1 bundle of potions or medicine (often brews no shop sells) and 1 bundle of materials.",
+      "Everyone shops from the same cart. When something sells out it's gone for everyone until the next load, so check back often.",
+      "24 oddities sold only by him, from Grandmother's Iron Spoon and the Left Boot of a Giant to Seven-League Stilts and the Snow Globe of Old Thornvale. Some have a drawback (minus Agility or attack speed). They are rolled when you buy them, like a drop.",
+      "The curio shops no longer buy materials.",
+    ],
+  },
+  {
+    version: '0.9.1',
+    date: '2026-12-09',
+    title: "Chat channels and a chat you can hide",
+    changes: [
+      "The chat has six channels: Global, Guild, Party, System, Admin and Admin System. Each has its own colour and icon, and channels with new lines show how many you haven't read.",
+      "Global is for players only now; level-ups, rare finds and other news from the world move to the System channel.",
+      "Party chat: talk only to your party; it also says when someone joins or leaves.",
+      "Admins get two more channels: Admin, to talk to each other, and Admin System, a live log of every admin action.",
+      "On a computer, the \u27e9 button hides the chat and the game spreads over the whole width. The \ud83d\udcac Chat button in the corner brings it back and shows how many new lines are waiting. Settings has the same switch.",
+    ],
+  },
+  {
+    version: '0.9.0',
+    date: '2026-12-09',
+    title: "Stats: base and equipment shown apart",
+    changes: [
+      "Hero \u2192 Stats now shows each attribute as your own points plus what your gear adds, for example \"Strength: 20 (+5 from equipment)\", with the total next to it.",
+      "Attack and armor get the same split: the base part and the part your worn gear adds (before skill tree percentages). Broken gear adds nothing, so it does not count.",
+    ],
+  },
+  {
     version: '0.8.9',
     date: '2026-12-09',
     title: "A better-looking auction house",

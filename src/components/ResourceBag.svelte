@@ -1,8 +1,8 @@
 <script lang="ts">
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold at the Arcane curios.
-  import { game, sellResource } from '../lib/game.svelte';
+  // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold to the Junk Dealer (v0.9.2).
+  import { atJunk, game, sellResource } from '../lib/game.svelte';
   import { RESOURCE_KIND, type ResourceKind } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -16,7 +16,7 @@
   );
   const used = $derived(held.reduce((a, x) => a + x.n, 0));
   const kinds = $derived([...new Set(held.map((x) => x.r.kind))] as ResourceKind[]);
-  const atCurios = $derived(!!c.city_spot?.endsWith('_curios') && !!game.zones.find((z) => z.id === c.location)?.city && !c.action);
+  const atCurios = $derived(atJunk());
   let open = $state(true);
 </script>
 
@@ -46,7 +46,7 @@
         </div>
       </div>
     {/each}
-    {#if held.length && !atCurios}<p class="small muted">Old Ysolde at the Arcane curios in Hearthmoor buys materials. Tilda's Workshop turns them into tools, medicine and gear.</p>{/if}
+    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials. Tilda's Workshop turns them into tools, medicine and gear.</p>{/if}
   {/if}
 </div>
 
