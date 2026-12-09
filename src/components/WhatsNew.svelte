@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   import { PATCH_NOTES } from '../lib/patchnotes';
 
   let { onclose, all = false }: { onclose: () => void; all?: boolean } = $props();
@@ -26,7 +27,7 @@
         <h2>v{n.version}: {n.title}</h2>
         <p class="muted small">{n.date}</p>
         <ul>
-          {#each n.changes as ch, i (i)}<li>{ch}</li>{/each}
+          {#each n.changes as ch, i (i)}<li>{__t(ch)}</li>{/each}
         </ul>
       </section>
     {/each}

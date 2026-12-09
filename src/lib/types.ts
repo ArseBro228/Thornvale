@@ -1,3 +1,4 @@
+import { __t, trObj } from './i18n/index.svelte';
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
@@ -23,11 +24,11 @@ export function equipPlaces(s: Slot): EquipSlot[] {
     default: return [s as EquipSlot];
   }
 }
-export const SLOT_LABEL: Record<Slot, string> = {
+export const SLOT_LABEL: Record<Slot, string> = trObj({
   weapon: 'Weapon', shield: 'Shield', arrows: 'Arrows', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
   legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
   belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool',
-};
+});
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 
@@ -154,18 +155,18 @@ export interface InventoryEntry {
 export function describeBonus(k: BonusKey, v: number): string {
   const p = (x: number) => `${Math.round(x * 1000) / 10}%`;
   switch (k) {
-    case 'str': return `+${v} Strength`;
-    case 'agi': return `+${v} Agility`;
-    case 'intellect': return `+${v} Intellect`;
-    case 'vit': return `+${v} Vitality`;
-    case 'atk': return `+${v} attack`;
-    case 'def': return `+${v} armor`;
-    case 'hp_pct': return `+${p(v)} max HP`;
-    case 'crit': return `+${p(v)} critical hit chance`;
-    case 'dodge': return `+${p(v)} dodge`;
-    case 'speed': return `+${v} attack speed`;
-    case 'double': return `+${p(v)} double strike chance`;
-    case 'lifesteal': return `heal ${p(v)} of damage dealt`;
+    case 'str': return __t('+{0} Strength', [v]);
+    case 'agi': return __t('+{0} Agility', [v]);
+    case 'intellect': return __t('+{0} Intellect', [v]);
+    case 'vit': return __t('+{0} Vitality', [v]);
+    case 'atk': return __t('+{0} attack', [v]);
+    case 'def': return __t('+{0} armor', [v]);
+    case 'hp_pct': return __t('+{0} max HP', [p(v)]);
+    case 'crit': return __t('+{0} critical hit chance', [p(v)]);
+    case 'dodge': return __t('+{0} dodge', [p(v)]);
+    case 'speed': return __t('+{0} attack speed', [v]);
+    case 'double': return __t('+{0} double strike chance', [p(v)]);
+    case 'lifesteal': return __t('heal {0} of damage dealt', [p(v)]);
   }
 }
 
@@ -263,24 +264,24 @@ export interface Recipe {
 // --- Proficiencies (v0.6.3) ------------------------------------------------------------------
 export type ProfKind = 'gathering' | 'crafting' | 'weapon' | 'armor';
 export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }
-export const PROF_LABEL: Record<string, string> = {
+export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
-};
+});
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
 export const profLevel = (xp: number | undefined) => Math.min(100, Math.floor(Math.sqrt(Math.max(0, xp ?? 0) / 5)));
 export const profXpFor = (level: number) => 5 * level * level;
 export const GATHER_PROF: Record<GatherKind, string> = { mine: 'mining', forest: 'woodcutting', herbs: 'herbalism' };
-export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool: string; gives: string }> = {
+export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool: string; gives: string }> = trObj({
   mine: { name: 'Mine', icon: '⛏', tool: 'pickaxe', gives: 'ore, sometimes gems' },
   forest: { name: 'Timberwood', icon: '🌲', tool: 'woodaxe', gives: 'logs' },
   herbs: { name: 'Herb glade', icon: '🌿', tool: 'sickle', gives: 'herbs' },
-};
-export const RESOURCE_KIND: Record<ResourceKind, string> = {
+});
+export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
   ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence',
-};
+});
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
 
 /** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */
@@ -450,14 +451,14 @@ export const CONSUMABLE_CATS: { id: ConsumableCategory; name: string; pool: 'hea
 export function consumableText(k: Partial<KitItem>): string {
   const p: string[] = [];
   const pc = (v?: number) => Math.round(Number(v ?? 0) * 100);
-  if (Number(k.heal_pct)) p.push(`+${pc(k.heal_pct)}% HP`);
-  if (Number(k.mana_pct)) p.push(`+${pc(k.mana_pct)}% mana`);
-  if (Number(k.atk_pct)) p.push(`+${pc(k.atk_pct)}% attack`);
-  if (Number(k.ward_pct)) p.push(`+${pc(k.ward_pct)}% all resistances`);
-  if (Number(k.crit_pct)) p.push(`+${pc(k.crit_pct)}% crit`);
-  if (Number(k.buff_turns) && (Number(k.atk_pct) || Number(k.ward_pct) || Number(k.crit_pct))) p.push(`for ${k.buff_turns} turns`);
-  if (Number(k.bomb_mult)) p.push(`thrown: ${pc(k.bomb_mult)}% of your attack as ${k.bomb_type ?? 'fire'} damage`);
-  return p.join(', ').replace(', for', ' for');
+  if (Number(k.heal_pct)) p.push(__t('+{0}% HP', [pc(k.heal_pct)]));
+  if (Number(k.mana_pct)) p.push(__t('+{0}% mana', [pc(k.mana_pct)]));
+  if (Number(k.atk_pct)) p.push(__t('+{0}% attack', [pc(k.atk_pct)]));
+  if (Number(k.ward_pct)) p.push(__t('+{0}% all resistances', [pc(k.ward_pct)]));
+  if (Number(k.crit_pct)) p.push(__t('+{0}% crit', [pc(k.crit_pct)]));
+  if (Number(k.buff_turns) && (Number(k.atk_pct) || Number(k.ward_pct) || Number(k.crit_pct))) p.push(__t('for {0} turns', [k.buff_turns]));
+  if (Number(k.bomb_mult)) p.push(__t('thrown: {0}% of your attack as {1} damage', [pc(k.bomb_mult), k.bomb_type ?? 'fire']));
+  return p.join(', ');
 }
 
 export interface Skill {
@@ -505,7 +506,7 @@ export interface BossDamage {
   hits: number;
 }
 
-export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: StatId }> = {
+export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: StatId }> = trObj({
   warden: {
     name: 'Warden',
     blurb: 'Shield of the village. Strength hits harder and hardens armor. Most health.',
@@ -521,17 +522,17 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Hunter of the thorn-woods. Agility lands critical hits and dodges blows.',
     primary: 'agi',
   },
-};
+});
 
 /** "Warden", or "Classless" before initiation. */
-export const className = (c: ClassId | null | undefined) => (c && CLASSES[c] ? CLASSES[c].name : 'Classless');
+export const className = (c: ClassId | null | undefined) => (c && CLASSES[c] ? CLASSES[c].name : __t('Classless'));
 
-export const STAT_NAMES: Record<StatId, string> = {
+export const STAT_NAMES: Record<StatId, string> = trObj({
   str: 'Strength',
   agi: 'Agility',
   intellect: 'Intellect',
   vit: 'Vitality',
-};
+});
 
 export interface Subclass {
   id: string;
@@ -587,23 +588,23 @@ export const BANDAGES_PER_FIGHT = 2;
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 export function describeEffect(effect: PerkEffect, v: number): string {
   switch (effect) {
-    case 'atk_pct': return `+${pct(v)} attack`;
-    case 'def_pct': return `+${pct(v)} armor`;
-    case 'hp_pct': return `+${pct(v)} max HP`;
-    case 'crit': return `+${pct(v)} critical hit chance`;
-    case 'dodge': return `+${pct(v)} dodge chance`;
-    case 'crit_dmg': return `critical hits deal +${pct(v)} more damage`;
-    case 'lifesteal': return `heal ${pct(v)} of the damage you deal`;
-    case 'first_strike': return `your first hit in each fight deals +${pct(v)} damage`;
-    case 'double_strike': return `+${Math.round(v * 100) / 100} attack speed`;
-    case 'thorns': return `reflect ${pct(v)} of the damage you take`;
-    case 'weaken': return `enemies deal ${pct(v)} less damage`;
-    case 'pet': return `your companion hits for +${pct(v)} of your attack every turn`;
-    case 'xp_pct': return `+${pct(v)} XP from fights`;
-    case 'gold_pct': return `+${pct(v)} gold from fights`;
-    case 'loot_pct': return `+${pct(v)} chance to find gear`;
-    case 'boss_pct': return `+${pct(v)} damage to the world boss`;
-    case 'hunt_speed': return `auto-combat searches and travel are ${pct(v)} faster`;
+    case 'atk_pct': return __t('+{0} attack', [pct(v)]);
+    case 'def_pct': return __t('+{0} armor', [pct(v)]);
+    case 'hp_pct': return __t('+{0} max HP', [pct(v)]);
+    case 'crit': return __t('+{0} critical hit chance', [pct(v)]);
+    case 'dodge': return __t('+{0} dodge chance', [pct(v)]);
+    case 'crit_dmg': return __t('critical hits deal +{0} more damage', [pct(v)]);
+    case 'lifesteal': return __t('heal {0} of the damage you deal', [pct(v)]);
+    case 'first_strike': return __t('your first hit in each fight deals +{0} damage', [pct(v)]);
+    case 'double_strike': return __t('+{0} attack speed', [Math.round(v * 100) / 100]);
+    case 'thorns': return __t('reflect {0} of the damage you take', [pct(v)]);
+    case 'weaken': return __t('enemies deal {0} less damage', [pct(v)]);
+    case 'pet': return __t('your companion hits for +{0} of your attack every turn', [pct(v)]);
+    case 'xp_pct': return __t('+{0} XP from fights', [pct(v)]);
+    case 'gold_pct': return __t('+{0} gold from fights', [pct(v)]);
+    case 'loot_pct': return __t('+{0} chance to find gear', [pct(v)]);
+    case 'boss_pct': return __t('+{0} damage to the world boss', [pct(v)]);
+    case 'hunt_speed': return __t('auto-combat searches and travel are {0} faster', [pct(v)]);
   }
 }
 
@@ -622,7 +623,7 @@ export function xpGap(heroLevel: number, monsterLevel: number): number {
 export type DmgType = 'physical' | 'fire' | 'frost' | 'lightning' | 'poison' | 'shadow' | 'arcane';
 export type Resists = Partial<Record<DmgType, number>>;
 export const DMG_TYPES: DmgType[] = ['physical', 'fire', 'frost', 'lightning', 'poison', 'shadow', 'arcane'];
-export const DMG_INFO: Record<DmgType, { name: string; icon: string; color: string }> = {
+export const DMG_INFO: Record<DmgType, { name: string; icon: string; color: string }> = trObj({
   physical: { name: 'Physical', icon: '⚔', color: '#d8d2c4' },
   fire: { name: 'Fire', icon: '🔥', color: '#e8814a' },
   frost: { name: 'Frost', icon: '❄', color: '#8fd0ef' },
@@ -630,7 +631,7 @@ export const DMG_INFO: Record<DmgType, { name: string; icon: string; color: stri
   poison: { name: 'Poison', icon: '☣', color: '#8cc06a' },
   shadow: { name: 'Shadow', icon: '☾', color: '#a88bd6' },
   arcane: { name: 'Arcane', icon: '✦', color: '#d98ad8' },
-};
+});
 
 /** "+25% fire, -30% frost" style list of a monster's notable resistances. */
 export function resistList(r: Resists | undefined): { type: DmgType; v: number }[] {
@@ -754,12 +755,12 @@ export const mountRoadMul = (m: { speed: number } | null | undefined) =>
 // v0.5.7: weapon and armor categories
 // ---------------------------------------------------------------------------
 export type ArmorType = 'robe' | 'light' | 'medium' | 'heavy';
-export const ARMOR_INFO: Record<ArmorType, { name: string; perk: string }> = {
+export const ARMOR_INFO: Record<ArmorType, { name: string; perk: string }> = trObj({
   robe: { name: 'Robe', perk: '+2% spell damage per piece, 50% armor' },
   light: { name: 'Light armor', perk: '+0.6% dodge per piece, 75% armor' },
   medium: { name: 'Medium armor', perk: '+1% max HP per piece, full armor' },
   heavy: { name: 'Heavy armor', perk: '135% armor, but -0.02 attack speed and -0.5% dodge per piece' },
-};
+});
 export interface WeaponType {
   id: string;
   name: string;
@@ -797,7 +798,7 @@ export interface GearInfo {
   arrows: number | null;
   armor: Record<ArmorType, number>;
 }
-export const GRIP_TEXT: Record<Grip, string> = {
+export const GRIP_TEXT: Record<Grip, string> = trObj({
   none: 'Bare hands',
   one: 'One weapon',
   two: 'Two-handed weapon',
@@ -808,7 +809,7 @@ export const GRIP_TEXT: Record<Grip, string> = {
   grimoires: 'Two grimoires: no basic attack (Channel instead), spell bonuses combined x1.3',
   one_grimoire: 'Weapon and grimoire',
   none_grimoire: 'Grimoire: no weapon',
-};
+});
 export interface ShopItem {
   npc: string;
   item_id: string;
@@ -828,9 +829,9 @@ export function handGrip(t: ItemTemplate, types: Record<string, WeaponType>, tit
 export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number }, profs?: Record<string, number>): string[] {
   const out: string[] = [];
   if (t.prof && (t.prof_level ?? 0) > 0 && profLevel(profs?.[t.prof]) < (t.prof_level ?? 0)) out.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
-  if ((t.req_str ?? 0) > s.str) out.push(`${t.req_str} Strength`);
-  if ((t.req_agi ?? 0) > s.agi) out.push(`${t.req_agi} Agility`);
-  if ((t.req_int ?? 0) > s.intellect) out.push(`${t.req_int} Intellect`);
+  if ((t.req_str ?? 0) > s.str) out.push(__t('{0} Strength', [t.req_str]));
+  if ((t.req_agi ?? 0) > s.agi) out.push(__t('{0} Agility', [t.req_agi]));
+  if ((t.req_int ?? 0) > s.intellect) out.push(__t('{0} Intellect', [t.req_int]));
   return out;
 }
 /** Short category line, e.g. 'Two-handed slashing · Str 28' or 'Heavy armor · Str 20'. */
@@ -838,18 +839,18 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>)
   const parts: string[] = [];
   if (t.wtype && types[t.wtype]) parts.push(types[t.wtype].name);
   else if (t.armor_type) parts.push(ARMOR_INFO[t.armor_type].name);
-  else if (t.slot === 'shield') parts.push('Shield');
-  else if (t.slot === 'arrows') parts.push('Arrows');
-  const req = [t.req_str ? `Str ${t.req_str}` : '', t.req_agi ? `Agi ${t.req_agi}` : '', t.req_int ? `Int ${t.req_int}` : ''].filter(Boolean);
+  else if (t.slot === 'shield') parts.push(__t('Shield'));
+  else if (t.slot === 'arrows') parts.push(__t('Arrows'));
+  const req = [t.req_str ? __t('Str {0}', [t.req_str]) : '', t.req_agi ? __t('Agi {0}', [t.req_agi]) : '', t.req_int ? __t('Int {0}', [t.req_int]) : ''].filter(Boolean);
   if (t.prof && t.prof_level) req.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
-  if (req.length) parts.push('needs ' + req.join(', '));
+  if (req.length) parts.push(__t('needs {0}', [req.join(', ')]));
   return parts.join(' · ');
 }
 
 /** v0.5.9 horse training tracks at the Stables. Mirrors mount_tracks() in 0046. */
 export type MountTrack = 'gait' | 'bags' | 'barding';
-export const MOUNT_TRACKS: Record<MountTrack, { name: string; max: number; per: string; blurb: string }> = {
+export const MOUNT_TRACKS: Record<MountTrack, { name: string; max: number; per: string; blurb: string }> = trObj({
   gait: { name: 'Gait', max: 10, per: '+10% travel speed', blurb: 'Longer strides on every road.' },
   bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots', blurb: 'Bigger bags, better stitched.' },
   barding: { name: 'Barding', max: 5, per: '-10% road ambushes', blurb: 'Leather and steel on the horse, so beasts on the road think twice.' },
-};
+});

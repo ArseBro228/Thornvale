@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trObj } from '../lib/i18n/index.svelte';
   // v0.5.6: the hero's equipment as a paper doll (Arsen's reference: silhouette with apparel slots
   // around it, then accessories, then the two hands). Tap a slot to see what is worn there and
   // what in your bag fits it.
@@ -16,11 +17,11 @@
     Object.fromEntries(me.inventory.filter((i) => i.equipped).map((i) => [placeOf(i), i])) as Partial<Record<EquipSlot, InventoryEntry>>,
   );
 
-  const LABEL: Record<EquipSlot, string> = {
+  const LABEL: Record<EquipSlot, string> = trObj({
     head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', belt: 'Belt', legs: 'Legs', feet: 'Feet',
     ring1: 'Ring', ring2: 'Ring', necklace: 'Necklace', artifact: 'Artifact', hand1: 'Main hand', hand2: 'Off hand',
     backpack: 'Backpack', mount: 'Mount',
-  };
+  });
   const LEFT: EquipSlot[] = ['shoulders', 'hands', 'legs'];
   const RIGHT: EquipSlot[] = ['chest', 'belt', 'feet'];
   const ACCESSORIES: EquipSlot[] = ['necklace', 'ring1', 'ring2', 'artifact'];
@@ -129,7 +130,7 @@
         {#if me.gear}<p class="grip small muted">{GRIP_TEXT[me.gear.grip] ?? ''}</p>{/if}
       </div>
       <div>
-        <h4>Travel</h4>
+        <h4>Travel gear</h4>
         <div class="line">{#each TRAVEL as s (s)}{@render cell(s)}{/each}</div>
       </div>
     </div>

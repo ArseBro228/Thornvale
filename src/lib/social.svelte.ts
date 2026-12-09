@@ -1,3 +1,4 @@
+import { trObj } from './i18n/index.svelte';
 // Heroes here, guild invites and PvP (v0.7.2).
 import { supabase } from './supabase';
 import { game, refresh, refreshParty, toast } from './game.svelte';
@@ -64,11 +65,11 @@ export const social = $state({
   viewing: null as PvpFight | null,
 });
 
-export const KIND_TEXT: Record<PvpKind, string> = {
+export const KIND_TEXT: Record<PvpKind, string> = trObj({
   '1v1': 'Duel',
   party_v_one: 'Party vs one',
   party_v_party: 'Party vs party',
-};
+});
 
 function errText(e: unknown): string {
   if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);

@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.3 — Russian language (2026-12-09)
+
+- Russian language: switch between English and Русский in Settings (⚙). The whole interface, the admin panel and the guide are translated.
+- The guide has a full Russian edition with the same chapters.
+- Monster, item and place names, battle logs and some server messages stay in English for now.
+- The Hero tab's view buttons wrap onto a second line on narrow screens.
+
 ## v0.8.2 — Guide update (2026-12-09)
 
 - Guide: new Where to find what table in Basics, a Hired companions section in Combat, the tavern in Hearthmoor and City works, and the new road and horse times in World & travel.

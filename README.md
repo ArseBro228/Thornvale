@@ -56,3 +56,15 @@ Optional fully-local backend (needs Docker): `npx supabase start`, then use the 
 3. If the database changed, add a new numbered file in `supabase/migrations/` and run it in the SQL Editor
    before merging.
 4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
+
+## Translations (English and Russian)
+
+English is the source text. At build time `scripts/i18n-preprocess.js` wraps the text in every component
+(and labels, toasts and confirms in scripts and `src/lib/*.ts`) in `__t()`, which looks it up in
+`src/lib/i18n/ru.json` (keyed by the English text, `{0}` `{1}` for values). Untranslated text falls back to English.
+
+- After changing interface text, run `npm run i18n:missing` and add the listed keys to `ru.json`.
+- Constant tables of labels are wrapped in `trObj(...)`; their values are not found by the script, so add them by hand.
+- A component with `<!-- i18n:skip -->` on its first line is left alone; elements with `data-noi18n` too.
+- The guide has a hand-written Russian copy, `src/components/GuideRu.svelte`: keep it in step with `Guide.svelte`.
+- Server text (monster, item and place names, logs, errors) is still English only.

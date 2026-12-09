@@ -1,3 +1,4 @@
+<!-- i18n:skip -->
 <script lang="ts">
   // "How to play" guide. Numbers here mirror the server rules in
   // supabase/migrations (char_stats, battle_act, attack_boss):
@@ -419,7 +420,7 @@
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
           <tr><th>Other heroes, parties, PvP</th><td>Heroes here and Party panels on the Adventure tab</td></tr>
           <tr><th>Travel between lands</th><td>🗺 World map on the Adventure tab</td></tr>
-          <tr><th>Account, password, display options</th><td>⚙ Settings, top right</td></tr>
+          <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>
         </tbody>
       </table>
     </section>
@@ -430,7 +431,7 @@
         <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
         <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
         <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings</strong> (the ⚙ button at the top right) with an email and password. It stays the same hero, with all its items, gold and progress.</li>
-        <li><strong>Settings</strong> (⚙ at the top right) holds your account: save a guest hero, change your password, log out. It also has display options: a compact bag, item flavor text, and asking before you sell.</li>
+        <li><strong>Settings</strong> (⚙ at the top right) holds your account: save a guest hero, change your password, log out. It also has the <strong>language</strong> (English or Русский) and display options: a compact bag, item flavor text, and asking before you sell.</li>
         <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on Discord: they can set a new password for your hero.</li>
         <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
       </ul>

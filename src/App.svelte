@@ -14,6 +14,8 @@
   import Chat from './components/Chat.svelte';
   import WhatsNew from './components/WhatsNew.svelte';
   import Guide from './components/Guide.svelte';
+  import GuideRu from './components/GuideRu.svelte';
+  import { i18n } from './lib/i18n/index.svelte';
   import SkillTree from './components/SkillTree.svelte';
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
@@ -156,7 +158,11 @@
 {/if}
 
 {#if game.guideOpen}
-  <Guide onclose={() => (game.guideOpen = false)} />
+  {#if i18n.lang === 'ru'}
+    <GuideRu onclose={() => (game.guideOpen = false)} />
+  {:else}
+    <Guide onclose={() => (game.guideOpen = false)} />
+  {/if}
 {/if}
 
 {#if game.toast}

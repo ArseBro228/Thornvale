@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -120,8 +121,8 @@
   type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
-    s.kind === 'craft' ? 'Tilda Brandt'
-    : s.kind === 'tavern' ? 'Marda Fenn'
+    s.kind === 'craft' ? __t('Tilda Brandt')
+    : s.kind === 'tavern' ? __t('Marda Fenn')
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
@@ -274,7 +275,7 @@
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
     <span class="sname"><span class="sicon">{iconOf(s)}</span> {s.name}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
-    <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : `${walkSeconds(spot, s, mountMul(me.mount))}s ${me.mount ? 'ride' : 'walk'}`}</span>
+    <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}</span>
   </button>
 {/snippet}
 
