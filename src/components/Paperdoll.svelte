@@ -4,7 +4,7 @@
   // what in your bag fits it.
   import type { Snippet } from 'svelte';
   import { equip, game, unequip } from '../lib/game.svelte';
-  import { equipPlaces, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import { GRIP_TEXT, equipPlaces, handGrip, missingReqs, type EquipSlot, type InventoryEntry } from '../lib/types';
   import SlotIcon from './SlotIcon.svelte';
 
   let { info }: { info: Snippet<[InventoryEntry]> } = $props();
@@ -29,16 +29,55 @@
 
   let active = $state<EquipSlot | null>(null);
   const activeItem = $derived(active ? worn[active] : undefined);
+  const titan = $derived(Boolean(me.gear?.titan));
+  const grip = (e?: InventoryEntry) => (e ? handGrip(e.item, game.weaponTypes, titan) : null);
+  const otherHand = (s: EquipSlot): EquipSlot => (s === 'hand1' ? 'hand2' : 'hand1');
+  /** A two-hander in one hand also fills the other (shown faded). */
+  const heldBy = (s: EquipSlot) => (s === 'hand1' || s === 'hand2') && !worn[s] && grip(worn[otherHand(s)]) === 'two' ? worn[otherHand(s)] : undefined;
+  function fitsHere(e: InventoryEntry, s: EquipSlot): boolean {
+    if (!equipPlaces(e.item.slot).includes(s)) return false;
+    // Arrows only next to a bow.
+    if (e.item.slot === 'arrows') return grip(worn[otherHand(s)]) === 'bow';
+    return true;
+  }
   const fits = $derived(
-    active ? me.inventory.filter((i) => !i.equipped && equipPlaces(i.item.slot).includes(active!)).sort((a, b) => b.item.min_level - a.item.min_level || b.id - a.id) : [],
+    active ? me.inventory.filter((i) => !i.equipped && fitsHere(i, active!)).sort((a, b) => b.item.min_level - a.item.min_level || b.id - a.id) : [],
   );
+  const missing = (e: InventoryEntry) => missingReqs(e.item, me.stats);
+  /** What equipping e here will push back into the bag. */
+  function displaced(e: InventoryEntry, s: EquipSlot): string | null {
+    if (s !== 'hand1' && s !== 'hand2') return null;
+    const g = grip(e), o = worn[otherHand(s)], og = grip(o);
+    if (!o) return null;
+    if (g === 'two' || og === 'two' || (g === 'bow' && og !== 'arrows') || (og === 'bow' && g !== 'arrows')) return o.name ?? o.item.name;
+    return null;
+  }
   const broken = (e: InventoryEntry) => e.durability !== null && e.durability !== undefined && e.durability <= 0;
+  /** Icon for what is worn: the weapon kind in the hands, the slot elsewhere. */
+  function iconOf(s: EquipSlot, e?: InventoryEntry): string {
+    if (!e || (s !== 'hand1' && s !== 'hand2')) return s;
+    const t = e.item;
+    if (t.slot === 'arrows') return 'arrows';
+    if (t.slot === 'shield') return 'shield';
+    switch (game.weaponTypes[t.wtype ?? '']?.family ?? t.wtype) {
+      case 'bow': return 'bow';
+      case 'wand': return 'wand';
+      case 'grimoire': return 'grimoire';
+      case 'staff': return 'staff';
+      case 'blunt': return 'mace';
+      case 'pierce': return 'dagger';
+      case 'polearm': return 'spear';
+      default: return 'weapon';
+    }
+  }
   const short = (e: InventoryEntry) => (e.name ?? e.item.name).replace(/^(Crude|Fine|Superior|Masterwork) /, '');
 </script>
 
 {#snippet cell(s: EquipSlot)}
-  {@const e = worn[s]}
+  {@const held = heldBy(s)}
+  {@const e = worn[s] ?? held}
   <button
+    class:held={!!held}
     class="cell {e ? (e.rarity ?? e.item.rarity) : 'empty'}"
     class:active={active === s}
     class:broken={e && broken(e)}
@@ -47,8 +86,9 @@
     aria-label={e ? `${LABEL[s]}: ${e.name ?? e.item.name}` : `${LABEL[s]}: empty`}
     onclick={() => (active = active === s ? null : s)}
   >
-    <span class="ic"><SlotIcon kind={s} size={26} /></span>
-    <span class="nm">{e ? short(e) : LABEL[s]}</span>
+    <span class="ic"><SlotIcon kind={iconOf(s, e)} size={26} /></span>
+    <span class="nm">{held ? 'Both hands' : e ? short(e) : LABEL[s]}</span>
+    {#if e?.item.slot === 'arrows'}<span class="ammo">{e.durability ?? 0}</span>{/if}
   </button>
 {/snippet}
 
@@ -86,6 +126,7 @@
       <div>
         <h4>Weapons</h4>
         <div class="line">{#each HANDS as s (s)}{@render cell(s)}{/each}</div>
+        {#if me.gear}<p class="grip small muted">{GRIP_TEXT[me.gear.grip] ?? ''}</p>{/if}
       </div>
       <div>
         <h4>Travel</h4>
@@ -107,19 +148,25 @@
           {@render info(activeItem)}
           <button disabled={game.busy} onclick={() => unequip(activeItem.id)}>Remove</button>
         </div>
+      {:else if heldBy(active)}
+        <p class="muted small">Your two-handed {heldBy(active)?.name ?? 'weapon'} needs both hands.</p>
       {:else}
         <p class="muted small">Nothing here.</p>
       {/if}
       <h4 class="sub">From your bag</h4>
       {#if fits.length === 0}
         <p class="muted small">
-          Nothing in your bag fits here.{active === 'hand2' ? ' Shields go in the off hand. Dual wielding comes in a later update.' : ''}
+          Nothing in your bag fits here.{active === 'hand1' || active === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. Arrows go next to a bow.' : ''} The market stalls in Hearthmoor sell plain gear of every kind.
         </p>
       {/if}
       {#each fits as e (e.id)}
+        {@const off = displaced(e, active)}
         <div class="it">
           {@render info(e)}
-          <button disabled={game.busy || e.item.min_level > level} onclick={() => equip(e.id, active!)}>{activeItem ? 'Swap in' : 'Equip'}</button>
+          <div class="act">
+            <button disabled={game.busy || e.item.min_level > level || missing(e).length > 0} onclick={() => equip(e.id, active!)}>{activeItem ? 'Swap in' : 'Equip'}</button>
+            {#if off}<span class="small muted">takes off {off}</span>{/if}
+          </div>
         </div>
       {/each}
     {/if}
@@ -142,7 +189,12 @@
     width: 76px; min-height: 76px; padding: 0.35rem 0.2rem 0.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
     border: 2px solid currentColor; border-radius: 8px; background: linear-gradient(180deg, #2a241c, #1b1712); color: var(--common);
   }
+  .cell { position: relative; }
   .cell .ic { color: #efe3c4; }
+  .cell.held { opacity: 0.45; border-style: dashed; }
+  .ammo { position: absolute; top: 2px; right: 4px; font-size: 0.62rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .grip { margin: 0.2rem 0 0; max-width: 170px; }
+  .act { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; }
   .cell .nm { font-size: 0.66rem; line-height: 1.15; text-align: center; color: var(--text); overflow: hidden; display: -webkit-box;
     -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
   .cell.empty { color: var(--line); border-style: dashed; border-width: 1px; }

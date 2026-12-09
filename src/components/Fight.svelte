@@ -147,7 +147,11 @@
       </div>
     {/if}
     <div class="actions">
-      <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')}>Attack</button>
+      {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
+        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="Two grimoires: no basic attack. Channel to gather 12% mana; ends your turn.">Channel</button>
+      {:else}
+        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')}>Attack</button>
+      {/if}
       <button class:open={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0} onclick={() => (skillsOpen = !skillsOpen)}>
         Skills{skills.length === 0 ? ' (none equipped)' : anyReady ? '' : ' (recovering)'}
       </button>

@@ -17,6 +17,7 @@ import type {
   SkillPoints,
   Subclass,
   StatId,
+  WeaponType,
   WorldBoss,
   Zone,
 } from './types';
@@ -49,6 +50,8 @@ export const game = $state({
   // the fight that just ended, shown until the player moves on
   lastBattle: null as Battle | null,
   lootNames: {} as Record<string, string>,
+  /** v0.5.7 weapon categories by id (empty on older servers). */
+  weaponTypes: {} as Record<string, WeaponType>,
   isAdmin: false,
   /** True after opening a password reset link: the app asks for a new password. */
   passwordRecovery: false,
@@ -283,6 +286,8 @@ async function loadContent() {
     supabase.from('regions').select('*').order('sort'),
     supabase.from('region_roads').select('*'),
   ]);
+  const wt = await supabase.from('weapon_types').select('*').order('sort');
+  game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.regions = ((rg.data ?? []) as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
   game.roads = (rd.data ?? []) as RegionRoad[];
   game.skills = (sk.data ?? []) as Skill[];
@@ -527,6 +532,8 @@ export async function sellMany(ids: number[]) {
   return r;
 }
 export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
+/** v0.5.7: buy from a market stall (walk there first). */
+export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, p_count: count });
 export async function repair(id: number | null = null) {
   const cost = await act<number>('repair_items', id === null ? {} : { p_inventory_id: id });
   if (cost) toast(`Repaired for ${cost} gold.`);
