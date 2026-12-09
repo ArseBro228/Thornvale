@@ -194,6 +194,7 @@ async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): 
 export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
 export const equipBelt = (id: string | null, slot: 'heal' | 'mana' = 'heal') => call('equip_belt', { p_id: id, p_slot: slot });
+export const trainMount = (track: string, label: string) => call<number>('train_mount', { p_track: track }, `${label} trained.`);
 export const buyMount = (id: string, name: string) => call<number>('buy_mount', { p_id: id }, `The ${name} is yours.`);
 
 /** Horses for sale (v0.5.3); empty on older databases. */
