@@ -48,6 +48,34 @@
     <path d="M9 10c0-4 3-6 7-6s7 2 7 6v16H9z" /><path d="M9 16h14v5H9zM13 4v3M19 4v3" />
   {:else if kind === 'mount'}
     <path d="M7 27v-9c0-4 3-7 7-7h5l2-5 2 1 1 4 4 4-2 3-3-1-2 2v8M12 27v-6M20 27v-6" />
+  {:else if kind === 'axe'}
+    <path d="M9 28L22 9" /><path d="M18 6c4-3 9-2 11 1-1 5-5 8-9 8z" />
+  {:else if kind === 'sickle'}
+    <path d="M7 28l5-5" /><path d="M12 23c-3-9 3-17 13-18-6 3-9 9-7 15z" />
+  {:else if kind === 'ore'}
+    <path d="M5 23l4-11 8-4 9 6 2 9-7 5H11z" /><path d="M11 15l3 2M19 13l2 4M15 22l3-1" />
+  {:else if kind === 'ingot'}
+    <path d="M4 22l5-8h14l5 8z" /><path d="M9 14l2-4h10l2 4M4 22v3h24v-3" />
+  {:else if kind === 'gem'}
+    <path d="M9 6h14l5 7-12 15L4 13z" /><path d="M4 13h24M12 6l-2 7 6 15 6-15-2-7" />
+  {:else if kind === 'wood'}
+    <ellipse cx="8" cy="16" rx="4" ry="7" /><path d="M8 9h17c2 0 3 3 3 7s-1 7-3 7H8" /><ellipse cx="8" cy="16" rx="1.5" ry="3" />
+  {:else if kind === 'plank'}
+    <path d="M3 10l20-4 6 4-20 4zM3 10v5l6 4v-5M9 19l20-4v-5" /><path d="M7 16l3 2M13 13l6-1" />
+  {:else if kind === 'herb'}
+    <path d="M16 29V12" /><path d="M16 18c-6 0-9-4-9-9 5 0 9 3 9 9zM16 14c0-6 4-10 9-10 0 5-3 10-9 10zM16 23c4 0 7-2 8-6-4 0-7 2-8 6z" />
+  {:else if kind === 'hide'}
+    <path d="M9 5l3 4h8l3-4 3 6-3 4 2 9-5 3-4-2-4 2-5-3 2-9-3-4z" />
+  {:else if kind === 'essence'}
+    <path d="M16 3c3 6 9 9 9 16a9 9 0 01-18 0c0-7 6-10 9-16z" /><path d="M16 13l2 4 4 1-4 2-2 4-2-4-4-2 4-1z" />
+  {:else if kind === 'rune'}
+    <path d="M10 4h12l5 6v12l-5 6H10l-5-6V10z" /><path d="M13 10l3 4 3-4M16 14v9M12 19h8" />
+  {:else if kind === 'potion' || kind === 'mana'}
+    <path d="M13 4h6M14 4v7l-6 9c-2 4 0 8 4 8h8c4 0 6-4 4-8l-6-9V4" /><path d="M10 19h12" />
+  {:else if kind === 'bandage'}
+    <rect x="4" y="11" width="24" height="10" rx="5" transform="rotate(-35 16 16)" /><path d="M13 13l6 6M16 12v2M12 16h2M20 16h-2M16 20v-2" />
+  {:else if kind === 'scroll'}
+    <path d="M8 6h16v18a3 3 0 01-3 3H8a3 3 0 01-3-3v-2h16" /><path d="M8 6a3 3 0 00-3 3v1h3M12 11h8M12 15h8" />
   {:else if kind === 'tool'}
     <path d="M9 28l11-15" /><path d="M6 10c5-5 13-6 20-2-4-1-8 0-10 2l4 4c2-2 3-5 4-8" />
   {:else if kind === 'tome'}

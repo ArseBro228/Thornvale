@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SkillIcon from './SkillIcon.svelte';
   import { equipSkill, game, learnSkill, skillOpen } from '../lib/game.svelte';
   import { DMG_INFO, className, type Skill } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
@@ -69,6 +70,7 @@
         {#each g.list as s (s.id)}
           {@const st = state(s)}
           <div class="skill" class:on={st === 'equipped'} class:dim={st === 'locked'}>
+            <SkillIcon skill={s} size={40} dim={st === 'locked'} />
             <div class="grow">
               <div>
                 <strong>{s.name}</strong>

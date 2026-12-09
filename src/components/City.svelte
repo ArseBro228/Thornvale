@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ItemIcon from './ItemIcon.svelte';
+  import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
   import { catchUp, game, repair, serverNow } from '../lib/game.svelte';
   import {
@@ -493,6 +495,7 @@
       {#each cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) as k (k.id)}
         {@const on = isMana(k) ? cs.belt_mana === k.id : cs.belt === k.id}
         <div class="item">
+          <ItemIcon kind={isMana(k) ? 'potion' : 'bandage'} tint={isMana(k) ? '#6aa8e8' : '#e07a6a'} size={28} />
           <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{isMana(k) ? 'mana' : 'medicine'}</span></span>
           {#if on}<span class="good small">on belt</span>
             <button class="small" disabled={game.busy} onclick={() => equipBelt(null, isMana(k) ? 'mana' : 'heal')}>Take off</button>
@@ -506,6 +509,7 @@
         {@const n = qty[k.id] ?? 5}
         {@const locked = k.min_level > c.level}
         <div class="item">
+          <ItemIcon kind={isMana(k) ? 'potion' : 'bandage'} tint={isMana(k) ? '#6aa8e8' : '#e07a6a'} size={32} />
           <div class="grow">
             <strong>{k.name}</strong> <span class="muted small">{k.price}g each{locked ? ` · needs lv ${k.min_level}` : ''}</span>
             <div class="small">{effectText(k)}{isMana(k) ? ' · mana slot' : ''}</div>
@@ -537,7 +541,7 @@
       {#each gear as e (e.id)}
         {@const u = up(e)}
         <div class="item">
-          <span class="slot muted small">{e.equipped ? 'worn' : 'bag'}</span>
+          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={32} title={e.equipped ? 'worn' : 'in your bag'} />
           {@render itemInfo(e)}
           <div class="row">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
@@ -577,6 +581,7 @@
           <h3>Your listings</h3>
           {#each cs.my_listings as l (l.id)}
             <div class="item">
+              <ItemIcon kind={itemGlyph(l.entry.item, game.weaponTypes)} rarity={l.entry.rarity ?? l.entry.item.rarity} size={32} />
               {@render itemInfo(l.entry)}
               <div class="stack-r">
                 <strong class="gold">{l.price.toLocaleString()}g</strong>
@@ -612,6 +617,7 @@
         {#each city.listings as l (l.id)}
           {@const mine = l.seller === c.name}
           <div class="item">
+            <ItemIcon kind={itemGlyph(l.entry.item, game.weaponTypes)} rarity={l.entry.rarity ?? l.entry.item.rarity} size={32} />
             {@render itemInfo(l.entry)}
             <div class="stack-r">
               <strong class="gold">{l.price.toLocaleString()}g</strong>

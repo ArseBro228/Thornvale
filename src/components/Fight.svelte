@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SkillIcon from './SkillIcon.svelte';
   import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
   import { DMG_INFO, className, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
@@ -203,8 +204,11 @@
           {@const r = battle.m_res?.[dt] ?? 0}
           {@const far = !skillReach(sk.kind)}
           <button class="skill" disabled={game.busy || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}`)}>
+            <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
+            <span class="skt">
             <span class="spread"><strong>{i + 1}. {sk.name}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{sk.description}</span>
+            </span>
           </button>
         {/each}
         <div class="skill locked small muted">Learn and equip skills on the Skills tab.</div>
@@ -267,7 +271,8 @@
   .actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
   .actions .open { border-color: var(--accent); color: var(--accent); }
   .skills { display: grid; gap: 0.4rem; }
-  .skill { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 0.15rem; }
+  .skill { display: flex; align-items: center; text-align: left; gap: 0.6rem; }
+  .skt { display: flex; flex-direction: column; align-items: stretch; gap: 0.15rem; flex: 1; min-width: 0; }
   .skill.locked { padding: 0.2rem 0.9rem; }
   .actions .big { grid-column: 1 / -1; min-height: 52px; font-size: 1.1rem; }
   .pip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-left: 4px; }

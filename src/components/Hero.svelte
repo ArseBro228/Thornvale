@@ -2,6 +2,8 @@
   import { allocate, equip, game, lockItem, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
   import SlotIcon from './SlotIcon.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import { itemGlyph } from '../lib/icons';
   import Paperdoll from './Paperdoll.svelte';
   import ResourceBag from './ResourceBag.svelte';
   import Proficiencies from './Proficiencies.svelte';
@@ -315,7 +317,7 @@
         {#if selecting}
           <input type="checkbox" aria-label="Select {e.name ?? e.item.name}" disabled={e.locked} checked={picked.has(e.id)} onchange={() => toggle(e.id)} />
         {/if}
-        <span class="slot muted small" title={SLOT_LABEL[e.item.slot] ?? e.item.slot}><SlotIcon kind={e.item.slot} size={20} /></span>
+        <span class="slot" title={SLOT_LABEL[e.item.slot] ?? e.item.slot}><ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={30} /></span>
         {#if open}
           {#if prefs.compactBag && !selecting}
             <button class="fold" onclick={() => (openId = null)} aria-label="Fold">▴</button>
@@ -344,6 +346,7 @@
 <style>
   .bad { color: var(--bad); margin: 0; }
   .views { display: flex; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
+  @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; } }
   .views button { position: relative; flex: 1 1 0; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
   .views button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
@@ -373,7 +376,7 @@
   .stat span { flex: 1; }
   .stat button { min-height: 30px; padding: 0 0.6rem; }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .slot { width: 1.6rem; display: grid; place-items: center; flex: none; }
+  .slot { display: grid; place-items: center; flex: none; }
   .grow { flex: 1; min-width: 10rem; }
   .bonus { color: var(--uncommon); }
   .cat { color: #cdbf9c; }
