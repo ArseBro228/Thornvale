@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ItemIcon from './ItemIcon.svelte';
+  import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold at the Arcane curios.
   import { game, sellResource } from '../lib/game.svelte';
   import { RESOURCE_KIND, type ResourceKind } from '../lib/types';
@@ -33,6 +35,7 @@
         <div class="items">
           {#each held.filter((x) => x.r.kind === k) as x (x.id)}
             <span class="res" title="Tier {x.r.tier} · {x.r.value} gold each">
+              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
               {x.r.name} <strong>{x.n}</strong>
               {#if atCurios}
                 <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1</button>
@@ -51,5 +54,5 @@
   .kind { display: flex; gap: 0.6rem; align-items: baseline; border-top: 1px solid var(--line); padding-top: 0.3rem; flex-wrap: wrap; }
   .label { min-width: 5rem; }
   .items { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; flex: 1; }
-  .res { font-size: 0.92rem; }
+  .res { font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.35rem; }
 </style>

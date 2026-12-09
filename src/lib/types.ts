@@ -114,8 +114,10 @@ export interface ItemTemplate {
   atk_type?: string | null;
   /** Arrows in a new quiver. */
   ammo?: number;
-  /** Horses only (v0.5.4): share of travel time saved. */
+  /** Horses only: travel speed bonus (since v0.6.7; 4 = +400%). */
   mount_speed?: number;
+  /** Tools only (v0.6.2): pick, axe or sickle. */
+  tool_kind?: string | null;
   /** Belts only: consumables usable per fight, and how many of each the pouch holds. */
   belt_uses?: number;
   belt_carry?: number;

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ItemIcon from './ItemIcon.svelte';
+  import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Workshop in Hearthmoor (v0.6.2): Tilda Brandt works materials and makes tools, medicine and gear.
   import { craft, game } from '../lib/game.svelte';
   import { PROF_LABEL, profLevel, TIER_LEVELS, type Recipe } from '../lib/types';
@@ -33,6 +35,14 @@
     game.recipes.filter((r) => r.kind === tab && (!tier || r.tier === tier) && (!onlyCan || canMake(r) > 0)),
   );
   const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${r.name}` : r.name);
+  function outIcon(r: { kind: string; out_kind: string; out_id: string }): { kind: string; tint?: string } {
+    if (r.out_kind === 'resource') {
+      const k = game.resources[r.out_id]?.kind ?? 'ore';
+      return { kind: RESOURCE_GLYPH[k] ?? 'ore', tint: RESOURCE_TINT[k] };
+    }
+    const m: Record<string, string> = { tool: 'tool', medicine: 'bandage', weapon: 'weapon', armor: 'chest', ammo: 'arrows' };
+    return { kind: m[r.kind] ?? 'scroll' };
+  }
 </script>
 
 <div class="panel stack">
@@ -58,7 +68,9 @@
   {#if !list.length}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
   {#each list as r (r.id)}
     {@const n = canMake(r)}
+    {@const oi = outIcon(r)}
     <div class="recipe">
+      <ItemIcon kind={oi.kind} tint={oi.tint} size={32} />
       <div class="grow">
         <strong>{outName(r)}</strong> <span class="small muted">tier {r.tier}</span>
         <div class="small inputs">

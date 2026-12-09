@@ -259,6 +259,7 @@
     <section class:off={tab !== 'gear'}>
       <h2>Gear</h2>
       <ul>
+        <li><strong>Icons</strong>: every item shows an icon for its kind on a tile coloured by its rarity, so a green tile is uncommon, blue rare, purple epic and orange legendary. Skills have painted icons coloured by damage type; a gold rim marks specialization and tome skills.</li>
         <li>The Hero tab has three views: <strong>Gear &amp; bag</strong> (paper doll and bag), <strong>Stats</strong> (stats, resistances, combat record, proficiencies) and <strong>Materials</strong> (the Resource Bag).</li>
         <li>Your gear is shown on a paper doll. Tap a slot to see what is worn there and what in your bag fits it.</li>
         <li><strong>The bag</strong> shows one line per item: tap it for the details. Filter by category (Weapons, Armor, Jewelry, Bags &amp; mounts, Tools &amp; tomes), search by name or rarity, or tick <strong>Usable now</strong> to hide what you can't equip yet. A red ✕ marks gear you can't use yet.</li>

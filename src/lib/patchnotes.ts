@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.9',
+    date: '2026-12-09',
+    title: "Icons",
+    changes: [
+      "Icons everywhere: every item in your bag, the shops, the Smith, the auction house and the Apothecary has an icon for its kind (swords, axes, bows, staves, armor pieces, rings, belts, horses, tools...), on a tile coloured by its rarity.",
+      "Materials in the Resource Bag and the Workshop have their own icons too: ore, ingots, gems, wood, planks, herbs and hides.",
+      "Every skill has a small painted icon, coloured by its damage type (fire, frost, lightning, poison, shadow, arcane, physical) or green-gold for support skills. Specialization and tome skills get a gold rim. You'll see them on the Skills tab and in fights.",
+    ],
+  },
+  {
     version: '0.6.8',
     date: '2026-12-09',
     title: "Settings and a tidier bag",

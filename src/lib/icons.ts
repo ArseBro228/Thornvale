@@ -1,0 +1,119 @@
+// v0.6.9: one small icon system for items, materials and skills.
+// Item icons: line glyphs (SlotIcon) on a tile tinted by rarity. Skill icons: a filled glyph on a
+// colourful gradient by damage type, so skills read as a little more vivid than items.
+import type { DmgType, ItemTemplate, Skill, WeaponType } from './types';
+
+/** Filled glyphs for skills, 32x32 viewBox. */
+export const SKILL_GLYPHS: Record<string, string> = {
+  sword: 'M24 3h5v5L14 23l-5-5zM7 18l7 7-2 2-2-2-4 4-2-2 4-4-2-2z',
+  axe: 'M9 29L23 9l2 1L11 30zM19 6c4-3 9-3 11 0-1 5-4 8-8 9z',
+  hammer: 'M7 28l12-12 2 2L9 30zM14 9l7-7 9 9-7 7z',
+  arrow: 'M4 28l2 0 17-17 0 4 3-3 0-6-6 0-3 3 4 0L4 26zM4 24l-1 6 6-1z',
+  arrows: 'M3 23L19 7l-3 0 3-3h6v6l-3 3 0-3L6 26zM10 29L24 15l-3 0 3-3h5v5l-3 3 0-3L13 31z',
+  flame: 'M16 30c-6 0-10-4-10-10 0-5 4-8 5-13 2 3 2 6 4 7 1-4 3-8 7-11-1 5 4 9 4 15 0 7-4 12-10 12zm0-3c3 0 4-2 4-5 0-2-2-4-3-6-1 2-2 3-3 3 0-1 0-2-1-3-1 2-2 4-2 6 0 3 2 5 5 5z',
+  frost: 'M15 2h2v28h-2zM2 15h28v2H2zM5.3 6.7l1.4-1.4 20 20-1.4 1.4zM5.3 25.3l20-20 1.4 1.4-20 20zM12 4l4 4 4-4 1 1-5 5-5-5zM12 28l4-4 4 4 1-1-5-5-5 5zM4 12l4 4-4 4 1 1 5-5-5-5zM28 12l-4 4 4 4-1 1-5-5 5-5z',
+  bolt: 'M19 2L6 18h8l-3 12 15-17h-9z',
+  drop: 'M16 3c5 8 10 12 10 18a10 10 0 01-20 0c0-6 5-10 10-18zm-4 17c0 3 2 5 4 5v-2c-1 0-2-1-2-3z',
+  skull: 'M16 3C9 3 5 8 5 14c0 4 2 6 4 7v5h3v-3h2v3h4v-3h2v3h3v-5c2-1 4-3 4-7 0-6-4-11-11-11zm-5 9a3 3 0 110 6 3 3 0 010-6zm10 0a3 3 0 110 6 3 3 0 010-6zm-5 6l2 3h-4z',
+  fang: 'M4 6h24c0 6-3 10-6 12l-2 11-3-10h-2l-3 10-2-11C7 16 4 12 4 6z',
+  shield: 'M16 2l12 4v9c0 8-6 13-12 15C10 28 4 23 4 15V6zm0 4v20c4-2 8-6 8-11V9z',
+  heart: 'M16 28C5 20 3 15 3 11a6.5 6.5 0 0113-2 6.5 6.5 0 0113 2c0 4-2 9-13 17z',
+  cross: 'M12 3h8v9h9v8h-9v9h-8v-9H3v-8h9z',
+  horn: 'M3 13h5l12-8v22L8 19H3zM23 10c3 2 3 10 0 12l-1-2c2-2 2-6 0-8zM26 6c6 5 6 15 0 20l-1-2c4-4 4-12 0-16z',
+  paw: 'M16 16c4 0 8 5 8 9 0 3-3 3-5 2s-4-1-6 0-5 1-5-2c0-4 4-9 8-9zM8 8a3 4 0 110 8 3 4 0 010-8zM24 8a3 4 0 110 8 3 4 0 010-8zM12 3a3 4 0 110 8 3 4 0 010-8zM20 3a3 4 0 110 8 3 4 0 010-8z',
+  leaf: 'M5 27C5 13 13 4 28 4c0 15-9 23-23 23zm3-3l13-13-1-1L7 23z',
+  eye: 'M16 7C9 7 4 12 2 16c2 4 7 9 14 9s12-5 14-9c-2-4-7-9-14-9zm0 4a5 5 0 110 10 5 5 0 010-10zm0 3a2 2 0 100 4 2 2 0 000-4z',
+  swirl: 'M16 4a12 12 0 11-12 12h3a9 9 0 109-9c-4 0-7 3-7 7s3 6 6 6 4-2 4-4-1-3-3-3v-3c4 0 6 3 6 6s-3 7-7 7-9-4-9-9 4-10 10-10z',
+  star: 'M16 2l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z',
+  fist: 'M8 12h16v4c0 7-4 12-9 12h-2c-3 0-5-2-5-5zM8 7h4v5H8zM13 5h4v7h-4zM18 6h4v6h-4zM23 8h3v5h-3z',
+  wind: 'M3 11h17a4 4 0 10-4-4h-3a7 7 0 117 7H3zM3 17h22a4 4 0 11-4 4h3a1 1 0 101-1H3zM3 23h10v3H3z',
+  moon: 'M20 3A13 13 0 1029 21 11 11 0 0120 3z',
+  stone: 'M6 22l4-12 8-4 8 6 2 10-8 6H12z',
+  dagger: 'M27 2l3 3-13 15-3-3zM12 18l2 2-2 2 3 3-2 2-3-3-4 4-2-2 4-4-3-3 2-2 3 3z',
+};
+
+/** Background gradient per damage type (dark, bright). Support skills get their own green-gold. */
+export const SKILL_COLORS: Record<DmgType | 'support', [string, string]> = {
+  physical: ['#4a3a24', '#c9a14a'],
+  fire: ['#5a1a0c', '#f07a2e'],
+  frost: ['#123a52', '#7fd0f3'],
+  lightning: ['#3a2a5c', '#f0d461'],
+  poison: ['#1e3a14', '#8cc06a'],
+  shadow: ['#1e1430', '#9a73d6'],
+  arcane: ['#3a1440', '#e08ae0'],
+  support: ['#1d3a2a', '#d8c870'],
+};
+
+const RULES: [RegExp, string][] = [
+  [/bandage|mend|heal|renew|regrow|second wind|salve/i, 'cross'],
+  [/vampir|drain|leech|bite|fang/i, 'fang'],
+  [/soul|death|doom|reap|curse|wither|hex/i, 'skull'],
+  [/titan|grip|heavy blow/i, 'fist'],
+  [/starfall|star|throw sand/i, 'star'],
+  [/shield|wall|ward|guard|bulwark|bastion|fortress|unbreakable|stoneskin|iron skin|bark|aegis|fortif|parry/i, 'shield'],
+  [/meditat|focus|clarity|insight|deadeye|mark|hunter'?s eye|aim/i, 'eye'],
+  [/rally|cry|shout|roar|call|howl|war ?cry|taunt|challenge/i, 'horn'],
+  [/wolf|pack|beast|alpha|companion|pet|maul/i, 'paw'],
+  [/vine|briar|thorn|root|bramble|growth|nature|entangle/i, 'leaf'],
+  [/volley|rain|storm of arrows|barrage|multi/i, 'arrows'],
+  [/arrow|shot|snipe|bow|pierce/i, 'arrow'],
+  [/meteor|fire|flame|burn|immolat|inferno|ember|cataclysm|ash|scorch/i, 'flame'],
+  [/frost|ice|freez|blizzard|chill|glacial|winter/i, 'frost'],
+  [/lightning|thunder|storm|spark|shock|static/i, 'bolt'],
+  [/poison|venom|toxic|blight|plague/i, 'drop'],
+  [/shadow|step|vanish|night|dark|eclipse/i, 'moon'],
+  [/arcane|missile|nova|surge|rift|blink|mana|orb|lotus/i, 'swirl'],
+  [/gust|wind|whirl|tempest/i, 'wind'],
+  [/smash|slam|crush|hammer|bash|stun|quake|earth/i, 'hammer'],
+  [/cleave|axe|chop|execute|reav|decapitat|sunder/i, 'axe'],
+  [/blade|stab|backstab|dagger|knife|eviscer/i, 'dagger'],
+  [/blow|punch|fist|brawl/i, 'fist'],
+  [/strike|slash|cut|sword|edge|riposte|lunge|thrust/i, 'sword'],
+];
+
+/** Pick a glyph for a skill from its name, then its flags, then its damage type. */
+export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill, 'dmg_type' | 'id'>> & Record<string, unknown>): string {
+  const text = `${s.name} ${s.id ?? ''}`;
+  for (const [re, g] of RULES) if (re.test(text)) return g;
+  if (Number(s.heal_pct ?? 0) > 0) return 'cross';
+  if (Number(s.shield_pct ?? 0) > 0 || s.guard) return 'shield';
+  if (s.summon) return 'paw';
+  switch (s.dmg_type) {
+    case 'fire': return 'flame';
+    case 'frost': return 'frost';
+    case 'lightning': return 'bolt';
+    case 'poison': return 'drop';
+    case 'shadow': return 'moon';
+    case 'arcane': return 'swirl';
+  }
+  return s.kind === 'support' ? 'star' : 'sword';
+}
+
+/** Which line icon (SlotIcon kind) fits an item: weapon family in the hands, the slot elsewhere. */
+export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: string | null; tool_kind?: string | null }, wtypes: Record<string, WeaponType> = {}): string {
+  if (t.slot === 'weapon') {
+    switch (wtypes[t.wtype ?? '']?.family ?? t.wtype) {
+      case 'bow': return 'bow';
+      case 'wand': return 'wand';
+      case 'grimoire': return 'grimoire';
+      case 'staff': return 'staff';
+      case 'blunt': return 'mace';
+      case 'pierce': return 'dagger';
+      case 'polearm': return 'spear';
+      default: return /axe/i.test(t.name) ? 'axe' : 'weapon';
+    }
+  }
+  if (t.slot === 'tool') return t.tool_kind === 'axe' ? 'axe' : t.tool_kind === 'sickle' ? 'sickle' : 'tool';
+  return t.slot;
+}
+
+/** Line icon for a material by kind. */
+export const RESOURCE_GLYPH: Record<string, string> = {
+  ore: 'ore', ingot: 'ingot', gem: 'gem', cutgem: 'gem', wood: 'wood', plank: 'plank', herb: 'herb', hide: 'hide', leather: 'hide',
+  essence: 'essence', rune: 'rune',
+};
+/** Tint for a material tile by kind. */
+export const RESOURCE_TINT: Record<string, string> = {
+  ore: '#9aa3ad', ingot: '#c9cfd6', gem: '#7fd0f3', cutgem: '#a8e4ff', wood: '#a7834f', plank: '#c9a46a', herb: '#8cc06a',
+  hide: '#b98a5e', leather: '#c99a6a', essence: '#c88ef0', rune: '#e0c26a',
+};
