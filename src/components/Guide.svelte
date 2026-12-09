@@ -61,7 +61,8 @@
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
         <li>The <strong>top bar</strong> shows what you are doing from every tab (walking, on the road, gathering, fighting, auto-combat) and the time left. Tap it to jump back to Adventure. Big purses are shortened (123k, 1.2M): tap and hold for the exact sum.</li>
         <li>This guide is split into categories: pick one with the buttons at the top. <strong>Hero &amp; build</strong> covers stats, skills, classes and proficiencies; <strong>Gear</strong> the mannequin, the consumables pouch, weapons and armor; <strong>World &amp; travel</strong> the map, roads, horses and ambushes.</li>
-        <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. Finish an initiation quest from a trainer in the city's class hall to become a Warden, Arcanist or Ranger (see Classes).</li>
+        <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. Finish an initiation quest from a trainer in the city's class hall to become a Warden, Arcanist, Ranger, Priest or Monk (see Classes).</li>
+        <li><strong>Chat</strong> sits beside the game on a wide screen (hide it with ⟩ and the game takes the whole width; the 💬 button brings it back, with a count of unread messages). It has channels: <strong>Global</strong> for everyone, <strong>Guild</strong>, <strong>Party</strong> (joins and leaves are posted there too) and <strong>System</strong> (announcements, read-only). Each has its own colour and an unread count on its pill.</li>
       </ul>
     </section>
 
@@ -77,7 +78,7 @@
 
     <section class:off={tab !== 'hero'}>
       <h2>Stats</h2>
-      <p class="muted small">Spend points on the Hero tab with the + buttons. Only your class trainer in a city can take them back (25 gold per level), so plan your build. Without a class, attack follows Agility.</p>
+      <p class="muted small">The Hero tab's Stats view shows each stat as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". Spend points on the Hero tab with the + buttons. Only your class trainer in a city can take them back (25 gold per level), so plan your build. Without a class, attack follows Agility.</p>
       <table>
         <tbody>
           <tr>
@@ -87,18 +88,18 @@
           <tr>
             <th>Agility</th>
             <td>
-              <strong>Ranger's main stat:</strong> +2 attack per point. For <em>every</em> class: +0.5% critical hit chance
+              <strong>Ranger's and Monk's main stat:</strong> +2 attack per point. Monks also get +1 armor for every 4 Agility and 3% more dodge. For <em>every</em> class: +0.5% critical hit chance
               (crits deal double damage, max 50%), +0.3% dodge chance (max 35%), +0.02 attack speed (max 3) and +0.25% double strike chance (max 35%).
             </td>
           </tr>
           <tr>
             <th>Intellect</th>
             <td>
-              <strong>Arcanist's main stat:</strong> +2.4 attack per point, the most attack of any stat. For <em>every</em> class:
+              <strong>Arcanist's and Priest's main stat:</strong> +2.4 attack per point, the most attack of any stat. For <em>every</em> class:
               +4 max mana per point, <strong>magic skills</strong> deal 2.5% more damage per point (100 Intellect = +250%),
               every other damaging skill deals 0.5% more per point, and Intellect gives <strong>magic resistance</strong>
               (fire, frost, lightning, shadow and arcane: 30 Intellect = 17%, 75 = 33%, 150 = 50%, max 60% from Intellect).
-              Magic skills are the Arcanist's class and specialist skills, plus the universal skill Doom.
+              Magic skills are most Arcanist and Priest skills (shown as Magic on the Skills tab), plus the universal skill Doom.
             </td>
           </tr>
           <tr>
@@ -120,6 +121,8 @@
         <li><strong>Arcanist:</strong> mostly Intellect for big hits, plus some Vitality, because you start with the least HP.</li>
         <li><strong>Ranger:</strong> mostly Agility. It gives attack, crits and dodge all at once. Add Vitality if you die often.</li>
         <li><strong>Warden or Ranger with Doom:</strong> a little Intellect adds mana and makes Doom stronger, but your ★ stat matters far more.</li>
+        <li><strong>Priest:</strong> mostly Intellect for spells and mana, with some Vitality. A Lightbringer heals the party, so staying alive matters more than hitting hard.</li>
+        <li><strong>Monk:</strong> mostly Agility for attack, crits and dodge, with some Vitality. An Iron Fist fights with no weapon at all: bare fists hit like a weapon of your level (3 + 1.5 per level).</li>
         <li><strong>Safe rule:</strong> about 3 or 4 points in your ★ stat and 1 or 2 in Vitality each level.</li>
       </ul>
     </section>
@@ -133,6 +136,8 @@
         <li>Each specialization branch ends in a <strong>capstone</strong> (diamond, level 20) and an <strong>apex</strong> (big diamond with a halo, level 35). Both need that specialization. Crown of Thorns is open to every Warden. Notable nodes (larger circles) give more per rank, and the last node of each general branch needs level 25.</li>
         <li>At <strong>level 5</strong> you choose a <strong>specialization</strong>: the family of skills you want to master. Each has <strong>8 specialist skills</strong> (levels 5, 8, 12, 18, 24, 28, 32 and 38), its capstone and apex, and 2 masteries. At <strong>level 25</strong> you add a <strong>second specialization</strong>: its skills, capstone, apex and masteries open too.</li>
         <li>Your class trainer can <strong>switch</strong> your first or second specialization for 10 gold per level. Your tree stays; only nodes and masteries that needed the old specialization come off (their points come back). Skills you learned stay yours and wait on the Skills tab until you switch back.</li>
+        <li><strong>Party skills</strong> (marked 👥 whole party on the Skills tab) also heal, shield, restore mana or buff every other member of your party who is still fighting, each by their own max HP and mana. Most Lightbringer and Lotus Sage skills work this way. <strong>Buffs</strong> from skills (more attack, crit chance or resistances for a few turns) show under your HP in the fight; a buff of the same kind replaces the old one.</li>
+        <li>New passive bonuses for the new classes: <strong>healing power</strong> (more healing and bigger shields from your skills), <strong>unarmed</strong> (more attack with no weapon in hand) and <strong>staff</strong> (more attack with a quarterstaff).</li>
         <li>The trainer can also reset the whole tree, your masteries and both specializations for 25 gold per level. Classless heroes have no tree until they join a class.</li>
         <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
       </ul>
@@ -140,6 +145,8 @@
         <tbody>
           <tr><th>Warden</th><td><strong>Bulwark</strong> (shields, stuns, heals) · <strong>Thornguard</strong> (thorns, life-draining lashes) · <strong>Warbringer</strong> (big hits, bleeding, executions) · <strong>Stormhammer</strong> (lightning, stuns, chained blows) · <strong>Bloodsworn</strong> (life steal, frenzies, executions)</td></tr>
           <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge fire hits, burning) · <strong>Hexweaver</strong> (curses, life drain, agonies) · <strong>Rootcaller</strong> (poison, healing, vines and treants) · <strong>Frostbinder</strong> (frost, freezing stuns, ice shields) · <strong>Stormcaller</strong> (cheap fast lightning, many hits)</td></tr>
+          <tr><th>Priest</th><td><strong>Lightbringer</strong> (heals, shields and blessings for the whole party) · <strong>Inquisitor</strong> (holy fire, stuns, executions) · <strong>Shadowpriest</strong> (shadow over time, life drain) · <strong>Oracle</strong> (crit buffs for the party, curses, lightning) · <strong>Zealot</strong> (a melee priest whose holy blows heal the party)</td></tr>
+          <tr><th>Monk</th><td><strong>Lotus Sage</strong> (party heals and big party buffs) · <strong>Iron Fist</strong> (unarmed martial arts, stronger with no weapon) · <strong>Staffmaster</strong> (quarterstaff fighting, stronger with a quarterstaff) · <strong>Shadow Palm</strong> (pressure points: paralysis, poison, executions) · <strong>Ember Ascetic</strong> (fire, life drain, self-healing)</td></tr>
           <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (guaranteed crits, executions) · <strong>Shadowstalker</strong> (flurries, smoke, dodge) · <strong>Beastmaster</strong> (a stronger wolf, pack skills) · <strong>Venomfang</strong> (poison over time, paralysis) · <strong>Windrunner</strong> (dozens of arrows, wind shields, storm arrows)</td></tr>
         </tbody>
       </table>
@@ -161,8 +168,8 @@
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
-        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 10). The strongest skills also need an Ancient Tome, which bosses drop.</li>
-        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn; between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
+        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, universal skills anyone can learn, and <strong>classless skills</strong> only heroes without a class can use (15 of them, levels 2 to 39; joining a class clears them and refunds their skill points). You have 2 skill slots, plus 1 every 5 levels (up to 10). The strongest skills also need an Ancient Tome, which bosses drop.</li>
+        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists, 25 for Priests and 10 for Monks. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn; between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
         <li><strong>Distance</strong>: solo fights start 3 steps apart (bosses 4, ambushes face to face). You can only hit within your weapon's <strong>reach</strong>: 1 for most melee weapons, 2 for spears and quarterstaves, 3 for halberds, 4 for wands and staves, 6 for bows. Out of reach, <strong>Attack becomes Advance</strong>: you close in by 1 step (2 with 40 Agility, 3 with 120; heavy armor on 4 or more pieces costs a step). <strong>Fall back</strong> opens one step. Monsters have a reach too (casters and archers 4, breathing beasts 3) and close in 1 step a turn (quick beasts 2) before they can hit you, so bows and wands get free shots. Physical skills need your weapon's reach, magic skills reach 5, support skills work at any range. Party fights start face to face.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
@@ -333,9 +340,9 @@
         <li>Taking off a belt never throws potions away: if you carry more than your belt holds, you keep them, but you can't buy or earn more of that kind until you are under the limit.</li>
         <li>Rarity goes <span class="trash">trash</span>, <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>, <span class="legendary">legendary</span>, <span class="mythical">mythical</span>.</li>
         <li>Every item has a usual rarity, but each drop rolls its own. About 6% of drops come out one tier higher (+10% to its stats per tier above usual, and it sells for more). A tier higher than epic is much harder: an epic drop turns <span class="legendary">legendary</span> 2% of the time, and one in ten of those becomes <span class="mythical">mythical</span>.</li>
-        <li>Some common and uncommon drops come out as <span class="trash">trash</span>: 25% weaker, no bonus attributes, worth little. Sell it.</li>
+        <li>Some common and uncommon drops come out as <span class="trash">trash</span>: 25% weaker, no bonus attributes, worth little. Sell it to the Junk Dealer.</li>
         <li>Bonus attributes by rarity: trash none, common sometimes 1, uncommon 1, rare 1–2, epic 2, legendary 3 (25% stronger), mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>
-        <li>Some items need a minimum level. Sell gear you don't use for gold.</li>
+        <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li>Bonus stats on gear count the same as stat points, so a Strength ring helps a Warden's attack.</li>
         <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
         <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
@@ -358,7 +365,8 @@
         <li><strong>Smith:</strong> repair gear and upgrade it, with no limit but rising prices. Repairs are only done here.</li>
         <li><strong>Stables</strong> (just inside the gate): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
         <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Hired companions).</li>
-        <li><strong>Auction house</strong> (from level 5): you can look at listings from anywhere, but listing, buying and taking back happen at the auction house. Sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings.</li>
+        <li><strong>Junk Dealer</strong> (Magpie Venn, Market): the <strong>only place to sell</strong> items and materials for gold, in Hearthmoor or at a guild city's junk stall. Tick several items to sell them at once, or sell all trash. His cart of odd things (strange curios, a rare find, bundles of consumables and materials) changes every hour, the same cart for everyone: first come, first served.</li>
+        <li><strong>Auction house</strong> (from level 5): you can look at listings from anywhere, but listing, buying and taking back happen at the auction house. Sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings. Cards are tinted by rarity, filter by slot, and compare a weapon or armor to what you wear (green = better).</li>
       </ul>
     </section>
 
@@ -399,8 +407,8 @@
       <h2>Classes and the class hall</h2>
       <ul>
         <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. Classless heroes can handle level 1 monsters but not much more.</li>
-        <li>The class hall in Hearthmoor has one trainer per class: <strong>Marshal Hedda Strand</strong> (Warden), <strong>Ember-reader Osk</strong> (Arcanist) and <strong>Fenna Longstride</strong> (Ranger). Each gives an <strong>initiation quest</strong> you can do at level 1 in Mossy Hollow.</li>
-        <li>Hand it in to join the class. Your stats go to that class's base and every point you spent comes back, and you get the class weapon and its first skill. Rangers get their wolf from then on.</li>
+        <li>The class hall in Hearthmoor has one trainer per class: <strong>Marshal Hedda Strand</strong> (Warden), <strong>Ember-reader Osk</strong> (Arcanist), <strong>Fenna Longstride</strong> (Ranger), <strong>Mother Aldis</strong> (Priest) and <strong>Brother Tamsin</strong> (Monk). Each gives an <strong>initiation quest</strong> you can do at level 1 in Mossy Hollow.</li>
+        <li>Hand it in to join the class. Your stats go to that class's base and every point you spent comes back, and you get the class weapon and its first skill. Rangers get their wolf from then on. Priests start with a Chapel Mace and Smite, Monks with a Training Staff and Palm Strike.</li>
         <li><strong>Switching class</strong> later is possible but very expensive: do the other trainer's initiation quest and pay <strong>1,000 gold per level</strong> when you hand it in. Your stats, skill tree and path are reset (points refunded), and your old class and path skills are forgotten (skill points back, gold not).</li>
         <li><strong>Resets</strong> only happen at your own class trainer: stats for 25 gold per level, the skill tree and path for 25 gold per level. A classless hero can have stats reset by any trainer.</li>
       </ul>
@@ -425,6 +433,7 @@
           <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the top bar, or key P</td></tr>
           <tr><th>Weapons, armor, arrows</th><td>Market shops, monster drops, the auction house, or craft them at the Workshop</td></tr>
           <tr><th>Repairs and upgrades</th><td>Smithy</td></tr>
+          <tr><th>Selling items and materials</th><td>Junk Dealer (Market in Hearthmoor, or a guild city's junk stall)</td></tr>
           <tr><th>Classes, specializations, resets</th><td>Class hall trainers</td></tr>
           <tr><th>Horses and horse training</th><td>Stables</td></tr>
           <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>

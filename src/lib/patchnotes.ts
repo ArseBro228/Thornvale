@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.5',
+    date: '2026-12-09',
+    title: "Guide for update 5",
+    changes: [
+      "The guide now covers chat channels, the stats split, the Junk Dealer, the new auction house, classless skills, and the Priest and Monk with their specializations and party skills.",
+    ],
+  },
+  {
     version: '0.9.4',
     date: '2026-12-09',
     title: "Priest and Monk",
