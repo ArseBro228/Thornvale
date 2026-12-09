@@ -198,6 +198,18 @@
       </ul>
     </section>
 
+    <section class:off={tab !== 'combat'}>
+      <h2>Heroes here and PvP</h2>
+      <ul>
+        <li>The <strong>Heroes here</strong> panel on the Adventure tab lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag and PvP record. Tap a hero for what you can do.</li>
+        <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild; the invite shows in their Heroes here panel for a day and they can join from anywhere.</li>
+        <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse.</li>
+        <li>You can put up a <strong>stake</strong>: everyone in the fight pays it, and the winners share the whole pot. A draw gives it back.</li>
+        <li>The fight is played out at once, round by round, with each hero's real attack, speed, double strikes, crits, dodge, lifesteal and resistances (spellcasters hit with arcane damage boosted by Intellect). After 40 rounds the side with more of its health left wins. You see the whole log when it ends.</li>
+        <li>Nobody dies in PvP and nothing is lost but the stake: the losers drop to 1 HP, and everyone keeps the HP they had left (it regrows as usual).</li>
+      </ul>
+    </section>
+
     <section class:off={tab !== 'world'}>
       <h2>Travel</h2>
       <ul>

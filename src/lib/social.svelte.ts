@@ -1,0 +1,155 @@
+// Heroes here, guild invites and PvP (v0.7.2).
+import { supabase } from './supabase';
+import { game, refresh, refreshParty, toast } from './game.svelte';
+import { loadGuild } from './guild.svelte';
+
+export interface HeroHere {
+  id: string;
+  name: string;
+  level: number;
+  class: string | null;
+  subclass: string | null;
+  action: string | null;
+  spot: string | null;
+  guild: string | null;
+  guild_name: string | null;
+  guild_id: string | null;
+  guild_color: string | null;
+  party: boolean;
+  same_party: boolean;
+  pvp_wins: number;
+  pvp_losses: number;
+}
+
+export type PvpKind = '1v1' | 'party_v_one' | 'party_v_party';
+
+export interface PvpFight {
+  id: number;
+  kind: PvpKind;
+  stake: number;
+  status: 'pending' | 'done' | 'declined' | 'cancelled' | 'expired';
+  winner: 'a' | 'b' | 'draw' | null;
+  rounds: number | null;
+  challenger: string;
+  target: string;
+  side_a: string;
+  side_b: string;
+  log: string[];
+  result: { name: string; side: 'a' | 'b'; hp: number; max: number }[] | null;
+  created_at: string;
+  ended_at: string | null;
+  expires_at: string;
+  mine?: boolean;
+}
+
+export interface GuildInvite {
+  guild_id: string;
+  name: string;
+  tag: string;
+  by: string;
+  at: string;
+}
+
+export interface Nearby {
+  here: HeroHere[];
+  guild_invites: GuildInvite[];
+  can_invite_guild: boolean;
+  challenges: PvpFight[];
+  recent: PvpFight[];
+}
+
+export const social = $state({
+  data: null as Nearby | null,
+  /** A finished fight to show in the log window. */
+  viewing: null as PvpFight | null,
+});
+
+export const KIND_TEXT: Record<PvpKind, string> = {
+  '1v1': 'Duel',
+  party_v_one: 'Party vs one',
+  party_v_party: 'Party vs party',
+};
+
+function errText(e: unknown): string {
+  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
+  return String(e);
+}
+
+let seenDone = new Set<number>();
+export async function loadNearby() {
+  if (!game.me) return;
+  const { data, error } = await supabase.rpc('nearby');
+  if (error) return;
+  const d = data as Nearby;
+  // A challenge we sent was answered: show its log once.
+  if (social.data) {
+    for (const f of d.recent) {
+      if (seenDone.has(f.id)) continue;
+      seenDone.add(f.id);
+      const wasMine = social.data.challenges.some((c) => c.id === f.id && c.mine);
+      if (wasMine) {
+        social.viewing = f;
+        void refresh();
+      }
+    }
+  } else {
+    seenDone = new Set(d.recent.map((f) => f.id));
+  }
+  social.data = d;
+}
+
+let timer: ReturnType<typeof setInterval> | null = null;
+let users = 0;
+/** Polls who is here while a "Heroes here" panel is on screen. */
+export function watchNearby(): () => void {
+  users++;
+  void loadNearby();
+  if (!timer) timer = setInterval(() => {
+    if (document.visibilityState === 'visible') void loadNearby();
+  }, 15000);
+  return () => {
+    users--;
+    if (users <= 0 && timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+}
+
+async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): Promise<T | null> {
+  game.busy = true;
+  try {
+    const { data, error } = await supabase.rpc(fn, args);
+    if (error) {
+      toast(errText(error), 'error');
+      return null;
+    }
+    if (ok) toast(ok);
+    await loadNearby();
+    return (data ?? true) as T;
+  } finally {
+    game.busy = false;
+  }
+}
+
+export async function inviteParty(h: HeroHere) {
+  if (await call('party_invite_id', { p_char: h.id }, `Party invite sent to ${h.name}.`)) await refreshParty();
+}
+export const inviteGuild = (h: HeroHere) => call('guild_invite', { p_char: h.id }, `Guild invite sent to ${h.name}.`);
+export async function answerGuild(g: GuildInvite, accept: boolean) {
+  if (await call('guild_invite_answer', { p_guild: g.guild_id, p_accept: accept }, accept ? `Welcome to ${g.name}!` : undefined)) {
+    await Promise.all([loadGuild(), refresh()]);
+  }
+}
+export const challenge = (h: HeroHere, stake: number) =>
+  call<number>('pvp_challenge', { p_target: h.id, p_stake: stake }, `Challenge sent to ${h.name}. They have 3 minutes to answer.`);
+export const cancelChallenge = (id: number) => call('pvp_cancel', { p_id: id });
+export const declineChallenge = (id: number) => call('pvp_decline', { p_id: id });
+export async function acceptChallenge(id: number) {
+  const f = await call<PvpFight>('pvp_accept', { p_id: id });
+  if (f) {
+    seenDone.add(f.id);
+    social.viewing = f;
+    await refresh();
+  }
+}
