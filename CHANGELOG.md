@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.5.8 — Keep your distance (2026-12-09)
+
+- Fights now have distance. Solo fights start 3 steps apart (bosses 4, ambushes face to face), shown as a strip between you and the monster.
+- You can only strike within your weapon's reach: 1 for swords, maces and daggers, 2 for spears and quarterstaves, 3 for halberds, 4 for wands and staves, 6 for bows. Out of reach, Attack becomes Advance. Agility lets you close in faster; heavy armor slows you.
+- Monsters must close in too, 1 step a turn (2 for quick beasts like wolves, bats and wasps), so archers and mages get free shots at melee monsters. Casters and archers among the monsters reach 4, breathing beasts 3, so melee heroes have to walk up to them.
+- New Fall back button (key R) opens one step. Physical skills need your weapon's reach, magic skills reach 5, and support skills work at any distance. Auto-combat advances on its own. Party fights are unchanged (face to face).
+
 ## v0.5.7 — Steel, string and spellbook (2026-12-09)
 
 - Weapons now come in kinds: one- and two-handed slashing, piercing, blunt and polearms, quarterstaves, bows, wands, magic staves and grimoires. Slashing crits more, piercing ignores part of a monster's physical resistance, blunt can stun, polearms reach further. Two-handers hit much harder but swing slower.

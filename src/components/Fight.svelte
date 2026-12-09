@@ -18,6 +18,13 @@
   const hasMana = $derived((battle.max_mana ?? 0) > 0);
   const usable = (s: { id: string; mana?: number }) => cd(s.id) === 0 && (!hasMana || (s.mana ?? 0) <= mana);
   const anyReady = $derived(skills.some(usable));
+  // v0.5.8 range: steps apart, your reach (weapon) and the monster's.
+  const ranged = $derived(!battle.group_id && battle.distance !== undefined);
+  const dist = $derived(battle.distance ?? 0);
+  const myReach = $derived(Math.max(1, Number((battle.hero.gear as { reach?: number } | undefined)?.reach ?? 1)));
+  const inReach = $derived(!ranged || dist <= myReach);
+  const mReach = $derived(battle.m_reach ?? 1);
+  const skillReach = (kind: string) => !ranged || kind === 'support' || (kind === 'magic' ? dist <= 5 : dist <= myReach);
   let skillsOpen = $state(false);
   function act(a: FightAction) {
     skillsOpen = false;
@@ -61,7 +68,7 @@
     }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; return; }
     if (k === 'escape') { skillsOpen = false; return; }
-    const map: Record<string, FightAction> = { a: 'attack', d: 'guard', b: 'bandage', m: 'potion', w: 'skip' };
+    const map: Record<string, FightAction> = { a: 'attack', r: 'retreat', d: 'guard', b: 'bandage', m: 'potion', w: 'skip' };
     const a = map[k];
     if (!a || (a === 'bandage' && battle.bandages < 1) || (a === 'potion' && (battle.potions ?? 0) < 1)) return;
     e.preventDefault();
@@ -131,6 +138,23 @@
     </div>
   {/if}
 
+  {#if active && ranged}
+    <div class="range" aria-label="Distance">
+      <span class="who">You{myReach > 1 ? ` · reach ${myReach}` : ''}</span>
+      <div class="track">
+        {#each { length: 9 } as _, i}
+          <span class="cell" class:me={i === 0} class:mon={i === dist} class:mine={i > 0 && i <= myReach} class:theirs={i < dist && i >= dist - mReach}></span>
+        {/each}
+      </div>
+      <span class="who">{battle.monster_name}{mReach > 1 ? ` · reach ${mReach}` : ''}</span>
+      <span class="small muted gap">
+        {dist === 0 ? 'Face to face.' : `${dist} ${dist === 1 ? 'step' : 'steps'} apart.`}
+        {inReach ? 'You can strike.' : `Out of your reach: Attack advances ${battle.h_move ?? 1}.`}
+        {dist > mReach ? `It must close in (${battle.m_move ?? 1} per turn) before it can hit you.` : 'It can hit you.'}
+      </span>
+    </div>
+  {/if}
+
   {#if active}
     {#if myTurnDone}
       <p class="small banner wait">
@@ -149,6 +173,8 @@
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
         <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="Two grimoires: no basic attack. Channel to gather 12% mana; ends your turn.">Channel</button>
+      {:else if !inReach}
+        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {battle.h_move ?? 1} step(s); ends your turn.">Advance</button>
       {:else}
         <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')}>Attack</button>
       {/if}
@@ -162,6 +188,9 @@
       <button disabled={game.busy || myTurnDone || (battle.potions ?? 0) < 1} onclick={() => act('potion')} title="Drink the mana potion on your belt (set it at the Apothecary), ends your turn. {Math.round(Number(battle.hero.potion_mana ?? 0) * 100)}% mana">
         {battle.hero.potion_name ?? 'Mana potion'} ({battle.potions ?? 0})
       </button>
+      {#if ranged}
+        <button disabled={game.busy || myTurnDone || dist >= 8} onclick={() => act('retreat')} title="Step back one step; ends your turn">Fall back</button>
+      {/if}
       <button disabled={game.busy || myTurnDone} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
     </div>
@@ -172,8 +201,9 @@
           {@const short = hasMana && (sk.mana ?? 0) > mana}
           {@const dt = (sk.dmg_type ?? 'physical') as DmgType}
           {@const r = battle.m_res?.[dt] ?? 0}
-          <button class="skill" disabled={game.busy || wait > 0 || short} onclick={() => act(`skill:${sk.id}`)}>
-            <span class="spread"><strong>{i + 1}. {sk.name}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+          {@const far = !skillReach(sk.kind)}
+          <button class="skill" disabled={game.busy || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}`)}>
+            <span class="spread"><strong>{i + 1}. {sk.name}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{sk.description}</span>
           </button>
         {/each}
@@ -184,7 +214,7 @@
       {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). If you take longer than {PARTY_TURN_SECONDS} seconds, you fight on instinct.{/if}
       {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
-      attack and most cost mana. Defend, Bandage, mana potions, Skip and Flee end your turn. Keys: A attack, S skills, D defend, B bandage, M mana potion, W skip.
+      attack and most cost mana. Defend, Bandage, mana potions, Skip and Flee end your turn. Out of reach, Attack becomes Advance; Fall back opens a step. Keys: A attack, R fall back, S skills, D defend, B bandage, M mana potion, W skip.
     </p>
   {:else}
     <div class="result {battle.status}">
@@ -254,4 +284,13 @@
     .actions button { padding: 0.5rem 0.3rem; }
     .heroes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   }
+  .range { display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 0.6rem; align-items: center; margin: 0.5rem 0; }
+  .range .who { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+  .range .gap { grid-column: 1 / -1; }
+  .track { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+  .track .cell { height: 10px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); }
+  .track .cell.mine { background: rgba(201, 161, 74, 0.25); }
+  .track .cell.theirs { background: rgba(199, 84, 64, 0.3); }
+  .track .cell.me { background: var(--good); }
+  .track .cell.mon { background: var(--bad); }
 </style>
