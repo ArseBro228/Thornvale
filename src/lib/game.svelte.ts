@@ -2,6 +2,8 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type {
   AutoStyle,
+  Recipe,
+  Resource,
   Battle,
   BossDamage,
   FightAction,
@@ -52,6 +54,9 @@ export const game = $state({
   lootNames: {} as Record<string, string>,
   /** v0.5.7 weapon categories by id (empty on older servers). */
   weaponTypes: {} as Record<string, WeaponType>,
+  /** v0.6.2: materials and Workshop patterns. */
+  resources: {} as Record<string, Resource>,
+  recipes: [] as Recipe[],
   isAdmin: false,
   /** True after opening a password reset link: the app asks for a new password. */
   passwordRecovery: false,
@@ -295,6 +300,9 @@ async function loadContent() {
   ]);
   const wt = await supabase.from('weapon_types').select('*').order('sort');
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
+  const [res, rc] = await Promise.all([supabase.from('resources').select('*').order('sort'), supabase.from('recipes').select('*').order('sort')]);
+  game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
+  game.recipes = (rc.data ?? []) as Recipe[];
   game.regions = ((rg.data ?? []) as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
   game.roads = (rd.data ?? []) as RegionRoad[];
   game.skills = (sk.data ?? []) as Skill[];
@@ -545,6 +553,11 @@ export async function sellMany(ids: number[]) {
 export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
 /** v0.5.7: buy from a market stall (walk there first). */
 export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, p_count: count });
+// v0.6.2: gathering and crafting
+export const gather = (times = 1) => act('gather', { p_times: times });
+export const gatherStop = () => act('gather_stop');
+export const craft = (recipe: string, times = 1) => act('craft', { p_recipe: recipe, p_times: times });
+export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
 export async function repair(id: number | null = null) {
   const cost = await act<number>('repair_items', id === null ? {} : { p_inventory_id: id });
   if (cost) toast(`Repaired for ${cost} gold.`);

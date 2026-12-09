@@ -3,7 +3,7 @@ export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
   | 'ring' | 'necklace' | 'artifact'
-  | 'backpack' | 'belt' | 'mount' | 'tome';
+  | 'backpack' | 'belt' | 'mount' | 'tome' | 'tool';
 /** Template slots in display order (v0.5.6: armor split by body part, trinkets became accessories). */
 export const SLOTS: Slot[] = ['weapon', 'shield', 'arrows', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'mount'];
 /** Where an item is worn on the paper doll (inventory.equip_slot, v0.5.6). */
@@ -19,13 +19,14 @@ export function equipPlaces(s: Slot): EquipSlot[] {
     case 'arrows': return ['hand2', 'hand1'];
     case 'ring': return ['ring1', 'ring2'];
     case 'tome': return [];
+    case 'tool': return [];
     default: return [s as EquipSlot];
   }
 }
 export const SLOT_LABEL: Record<Slot, string> = {
   weapon: 'Weapon', shield: 'Shield', arrows: 'Arrows', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
   legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
-  belt: 'Belt', mount: 'Mount', tome: 'Tome',
+  belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool',
 };
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
@@ -43,7 +44,9 @@ export interface Character {
   intellect: number;
   vit: number;
   stat_points: number;
-  action: 'hunt' | 'fight' | 'travel' | 'walk' | null;
+  action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | null;
+  /** v0.6.2: gathering attempts still to go after this one. */
+  gather_left?: number | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -194,6 +197,10 @@ export interface MyState {
     barding?: number;
     costs?: Record<MountTrack, number>;
   } | null;
+  /** v0.6.2: the Resource Bag (resource id -> count), its size, and gathering where you stand. */
+  resources?: Record<string, number>;
+  res_cap?: number;
+  gather?: { kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean } } | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
   /** Current mana with out-of-fight regen (v0.4.0+; older databases: missing = full). */
@@ -222,7 +229,36 @@ export interface Zone {
   region?: string;
   /** v0.6.1: the settlement or strategic point this place is (guild-built), else null. */
   settlement?: number | null;
+  /** v0.6.2: a gathering place (mine, timberwood, herb glade) and its resource tier. */
+  gather?: GatherKind | null;
+  gather_tier?: number | null;
 }
+
+// --- Resources and crafting (v0.6.2) ---------------------------------------------------------
+export type GatherKind = 'mine' | 'forest' | 'herbs';
+export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather';
+export interface Resource { id: string; name: string; kind: ResourceKind; tier: number; value: number; sort: number }
+export interface Recipe {
+  id: string;
+  name: string;
+  kind: 'material' | 'tool' | 'medicine' | 'weapon' | 'armor' | 'ammo';
+  out_kind: 'resource' | 'item' | 'consumable';
+  out_id: string;
+  out_qty: number;
+  inputs: Record<string, number>;
+  gold: number;
+  tier: number;
+  sort: number;
+}
+export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool: string; gives: string }> = {
+  mine: { name: 'Mine', icon: '⛏', tool: 'pickaxe', gives: 'ore, sometimes gems' },
+  forest: { name: 'Timberwood', icon: '🌲', tool: 'woodaxe', gives: 'logs' },
+  herbs: { name: 'Herb glade', icon: '🌿', tool: 'sickle', gives: 'herbs' },
+};
+export const RESOURCE_KIND: Record<ResourceKind, string> = {
+  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather',
+};
+export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
 
 /** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */
 export interface Region {

@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
     cancelTravel,
+    gather,
+    gatherStop,
     continueRoute,
     stopRoute,
     catchUp,
@@ -18,6 +20,8 @@
     BOSS_COOLDOWN_MIN,
     DEFAULT_AUTO_STYLE,
     DMG_INFO,
+    GATHER_INFO,
+    TIER_LEVELS,
     mountMul,
     OFFLINE_HOURS,
     resistList,
@@ -58,7 +62,7 @@
   // --- Timers (travel and auto search) --------------------------------------
   const startedAt = $derived(c.action_started_at ? new Date(c.action_started_at).getTime() : 0);
   const endsAt = $derived(
-    (c.action === 'hunt' || c.action === 'travel') && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0,
+    (c.action === 'hunt' || c.action === 'travel' || c.action === 'gather') && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0,
   );
   const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
   const progress = $derived(endsAt && startedAt ? Math.min(1, (now - startedAt) / Math.max(1, endsAt - startedAt)) : 0);
@@ -244,6 +248,37 @@
       </div>
       <p class="muted small">{here.description}</p>
       {#if danger}<p class="small bad">⚠ This place is meant for level {here.min_level}+, and you are level {c.level}. You may stay and fight, at your own risk.</p>{/if}
+      {#if here.gather}
+        {@const gi = GATHER_INFO[here.gather]}
+        {@const g = me.gather}
+        {@const tier = here.gather_tier ?? 1}
+        <div class="gather">
+          <div class="spread">
+            <strong>{gi.icon} {gi.name} · tier {tier}</strong>
+            <span class="small muted">Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span>
+          </div>
+          <p class="small muted">
+            Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.
+          </p>
+          {#if g}
+            <p class="small">
+              With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
+              <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each.
+            </p>
+          {/if}
+          {#if c.action === 'gather'}
+            <div class="spread"><span class="small">Gathering{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtSecs(left)}</span></div>
+            <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
+            <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
+          {:else}
+            <div class="row">
+              <button class="primary" disabled={busy} onclick={() => gather(1)}>Gather</button>
+              <button disabled={busy} onclick={() => gather(10)}>×10</button>
+              <button disabled={busy} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
+            </div>
+          {/if}
+        </div>
+      {/if}
 
       {#each normals as m (m.id)}
         {@const r = me.records[m.id]}
@@ -412,6 +447,8 @@
   .where .crumbs .link { color: var(--accent); font-weight: 600; padding: 0; }
   .where button.active { border-color: var(--accent); color: var(--accent); }
   .long { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 0.5rem; }
+  .gather { border-top: 1px solid var(--line); padding-top: 0.5rem; }
+  .gather > * + * { margin-top: 0.35rem; }
   .risky { border-color: var(--bad, #c55); }
   .monster { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .monster.boss { background: rgba(176, 124, 216, 0.06); }
