@@ -14,7 +14,10 @@ export interface Consumable {
   min_level: number;
   flavor: string | null;
   /** Which belt slot it goes on (v0.4.7): medicine or mana. */
-  slot?: 'heal' | 'mana';
+  slot?: 'heal' | 'mana' | 'other';
+  /** v0.7.0: pouch group. */
+  category?: import('./types').ConsumableCategory;
+  bomb_mult?: number;
   /** v0.7.5: only alchemists make it; the Apothecary doesn't sell it. */
   brewed_only?: boolean;
 }

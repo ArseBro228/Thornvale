@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.4 — Consumables pouch (2026-12-09)
+
+- Consumables pouch: open it on its own with 🧪 Pouch in the top bar, the Consumables button by your bag, or the P key, from anywhere. It lists everything you carry by group (medical, healing potions, mana, other) with how full each stack is.
+- Put medicine and mana potions on your belt or take them off right from the pouch, wherever you are. The belt's two quick slots are shown at the top.
+
 ## v0.8.3 — Russian language (2026-12-09)
 
 - Russian language: switch between English and Русский in Settings (⚙). The whole interface, the admin panel and the guide are translated.
