@@ -431,7 +431,34 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | `skill:${string}`;
+export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | `skill:${string}` | `use:${string}`;
+
+/** v0.7.0: a consumable you carry into a fight (battles.hero.kit). Mirrors battle_kit() in 0047. */
+export type ConsumableCategory = 'medical' | 'potion' | 'mana' | 'other';
+export interface KitItem {
+  id: string; name: string; category: ConsumableCategory; qty: number;
+  heal_pct: number; mana_pct: number; atk_pct: number; ward_pct: number; crit_pct: number; buff_turns: number;
+  bomb_mult: number; bomb_type: string | null;
+}
+export const CONSUMABLE_CATS: { id: ConsumableCategory; name: string; pool: 'heal' | 'mana' | 'other' }[] = [
+  { id: 'medical', name: 'Medical supplies', pool: 'heal' },
+  { id: 'potion', name: 'Healing potions', pool: 'heal' },
+  { id: 'mana', name: 'Mana', pool: 'mana' },
+  { id: 'other', name: 'Other', pool: 'other' },
+];
+/** "+30% HP, +20% attack for 3 turns" for a consumable. */
+export function consumableText(k: Partial<KitItem>): string {
+  const p: string[] = [];
+  const pc = (v?: number) => Math.round(Number(v ?? 0) * 100);
+  if (Number(k.heal_pct)) p.push(`+${pc(k.heal_pct)}% HP`);
+  if (Number(k.mana_pct)) p.push(`+${pc(k.mana_pct)}% mana`);
+  if (Number(k.atk_pct)) p.push(`+${pc(k.atk_pct)}% attack`);
+  if (Number(k.ward_pct)) p.push(`+${pc(k.ward_pct)}% all resistances`);
+  if (Number(k.crit_pct)) p.push(`+${pc(k.crit_pct)}% crit`);
+  if (Number(k.buff_turns) && (Number(k.atk_pct) || Number(k.ward_pct) || Number(k.crit_pct))) p.push(`for ${k.buff_turns} turns`);
+  if (Number(k.bomb_mult)) p.push(`thrown: ${pc(k.bomb_mult)}% of your attack as ${k.bomb_type ?? 'fire'} damage`);
+  return p.join(', ').replace(', for', ' for');
+}
 
 export interface Skill {
   id: string;
