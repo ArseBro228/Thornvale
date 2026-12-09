@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.0 — Items in combat (2026-12-09)
+
+- A new Items button in fights (key I) opens all your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Use any of them, not only what is on your belt. Using one ends your turn.
+- Your belt now sets uses per fight for three pools: healing (medical and potions), mana, and other. The starting belt gives 3 of each.
+- New "other" consumables at the Apothecary: Whetstone Oil (+20% attack for 3 turns), Warding Charm (+15% all resistances), Hawkeye Drops (+12% crit), Berserker Brew (+40% attack), and throwing flasks: Firepot (fire), Frost Flask (frost) and Stormglass (lightning).
+- Active buffs show under the fight buttons with the turns they have left.
+- The belt's medicine and mana slots stay as quick slots: keys B and M, and what auto-combat uses.
+- Items now leave your pouch the moment you use them.
+
 ## v0.6.9 — Icons (2026-12-09)
 
 - Icons everywhere: every item in your bag, the shops, the Smith, the auction house and the Apothecary has an icon for its kind (swords, axes, bows, staves, armor pieces, rings, belts, horses, tools...), on a tile coloured by its rarity.

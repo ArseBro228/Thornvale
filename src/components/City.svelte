@@ -39,7 +39,7 @@
   import Stable from './Stable.svelte';
   import Shop from './Shop.svelte';
   import Workshop from './Workshop.svelte';
-  import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
   let view = $state<View>((localStorage.getItem('tv-city-view') as View) || 'quests');
@@ -174,7 +174,10 @@
   const effectText = (k: { heal_pct: number; mana_pct: number }) =>
     k.heal_pct > 0
       ? `Heals ${pct(k.heal_pct)} HP${k.mana_pct ? `, restores ${pct(k.mana_pct)} mana` : ''}`
-      : `Restores ${pct(k.mana_pct)} mana`;
+      : k.mana_pct > 0 ? `Restores ${pct(k.mana_pct)} mana` : consumableText(k);
+  const isOther = (k: { slot?: string }) => k.slot === 'other';
+  const CAT_ICON: Record<string, [string, string]> = { medical: ['bandage', '#e07a6a'], potion: ['potion', '#e05a5a'], mana: ['potion', '#6aa8e8'], other: ['scroll', '#d8c870'] };
+  const conIcon = (k: { category?: string; slot?: string; bomb_mult?: number }) => (k.bomb_mult ? ['essence', '#e8814a'] : CAT_ICON[k.category ?? (k.slot === 'mana' ? 'mana' : 'medical')] ?? CAT_ICON.medical);
 
   // ---- quests ----
   const targetName = (q: Pick<Quest, 'kind' | 'target'>) =>
@@ -495,9 +498,10 @@
       {#each cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) as k (k.id)}
         {@const on = isMana(k) ? cs.belt_mana === k.id : cs.belt === k.id}
         <div class="item">
-          <ItemIcon kind={isMana(k) ? 'potion' : 'bandage'} tint={isMana(k) ? '#6aa8e8' : '#e07a6a'} size={28} />
-          <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{isMana(k) ? 'mana' : 'medicine'}</span></span>
-          {#if on}<span class="good small">on belt</span>
+          <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={28} />
+          <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{isOther(k) ? 'from the Items panel' : isMana(k) ? 'mana' : 'medicine'}</span></span>
+          {#if isOther(k)}
+          {:else if on}<span class="good small">on belt</span>
             <button class="small" disabled={game.busy} onclick={() => equipBelt(null, isMana(k) ? 'mana' : 'heal')}>Take off</button>
           {:else}<button class="small" disabled={game.busy} onclick={() => equipBelt(k.id, isMana(k) ? 'mana' : 'heal')}>Put on belt</button>{/if}
         </div>
@@ -509,10 +513,10 @@
         {@const n = qty[k.id] ?? 5}
         {@const locked = k.min_level > c.level}
         <div class="item">
-          <ItemIcon kind={isMana(k) ? 'potion' : 'bandage'} tint={isMana(k) ? '#6aa8e8' : '#e07a6a'} size={32} />
+          <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={32} />
           <div class="grow">
             <strong>{k.name}</strong> <span class="muted small">{k.price}g each{locked ? ` · needs lv ${k.min_level}` : ''}</span>
-            <div class="small">{effectText(k)}{isMana(k) ? ' · mana slot' : ''}</div>
+            <div class="small">{effectText(k)}{isMana(k) ? ' · mana slot' : isOther(k) ? ' · use from the Items panel in a fight' : ''}</div>
             {#if k.flavor}<div class="muted small"><em>{k.flavor}</em></div>{/if}
           </div>
           <div class="row">

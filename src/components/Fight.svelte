@@ -1,7 +1,8 @@
 <script lang="ts">
   import SkillIcon from './SkillIcon.svelte';
+  import ItemIcon from './ItemIcon.svelte';
   import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { DMG_INFO, className, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction } from '../lib/types';
+  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction, type KitItem } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -27,8 +28,22 @@
   const mReach = $derived(battle.m_reach ?? 1);
   const skillReach = (kind: string) => !ranged || kind === 'support' || (kind === 'magic' ? dist <= 5 : dist <= myReach);
   let skillsOpen = $state(false);
+  // v0.7.0: the Items panel (everything you carry, by category).
+  let itemsOpen = $state(false);
+  const kit = $derived((battle.hero.kit as unknown as KitItem[] | undefined) ?? null);
+  const usedPools = $derived((battle.hero.used as unknown as Record<string, number> | undefined) ?? {});
+  const beltUses = $derived(Number(battle.hero.belt_uses ?? 1));
+  const poolLeft = (pool: string) => Math.max(0, beltUses - (usedPools[pool] ?? 0));
+  const kitCount = $derived((kit ?? []).reduce((a, k) => a + k.qty, 0));
+  const buffs = $derived((battle.hero.buffs as unknown as { k: string; name: string; until: number }[] | undefined) ?? []);
+  const KIT_ICON: Record<string, { kind: string; tint: string }> = {
+    medical: { kind: 'bandage', tint: '#e07a6a' }, potion: { kind: 'potion', tint: '#e05a5a' },
+    mana: { kind: 'potion', tint: '#6aa8e8' }, other: { kind: 'scroll', tint: '#d8c870' },
+  };
+  const kitIcon = (k: KitItem) => (k.category === 'other' && k.bomb_mult ? { kind: 'essence', tint: DMG_INFO[(k.bomb_type ?? 'fire') as DmgType]?.color ?? '#e8814a' } : KIT_ICON[k.category]);
   function act(a: FightAction) {
     skillsOpen = false;
+    itemsOpen = false;
     void fightAction(a);
   }
   // Quests this fight counts toward (only while it is still going).
@@ -67,8 +82,9 @@
       if (sk && usable(sk)) { e.preventDefault(); act(`skill:${sk.id}`); }
       return;
     }
-    if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; return; }
-    if (k === 'escape') { skillsOpen = false; return; }
+    if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
+    if (k === 'i' && kit) { e.preventDefault(); itemsOpen = !itemsOpen; skillsOpen = false; return; }
+    if (k === 'escape') { skillsOpen = false; itemsOpen = false; return; }
     const map: Record<string, FightAction> = { a: 'attack', r: 'retreat', d: 'guard', b: 'bandage', m: 'potion', w: 'skip' };
     const a = map[k];
     if (!a || (a === 'bandage' && battle.bandages < 1) || (a === 'potion' && (battle.potions ?? 0) < 1)) return;
@@ -179,22 +195,56 @@
       {:else}
         <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')}>Attack</button>
       {/if}
-      <button class:open={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0} onclick={() => (skillsOpen = !skillsOpen)}>
+      <button class:open={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }}>
         Skills{skills.length === 0 ? ' (none equipped)' : anyReady ? '' : ' (recovering)'}
       </button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
+      {#if kit}
+      <button class:open={itemsOpen} disabled={game.busy || myTurnDone} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="Medicine, potions, mana and other consumables you carry (key I)">
+        Items ({kitCount})
+      </button>
+      {:else}
       <button disabled={game.busy || myTurnDone || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
         {battle.hero.belt_name ?? 'Bandage'} ({battle.bandages})
       </button>
       <button disabled={game.busy || myTurnDone || (battle.potions ?? 0) < 1} onclick={() => act('potion')} title="Drink the mana potion on your belt (set it at the Apothecary), ends your turn. {Math.round(Number(battle.hero.potion_mana ?? 0) * 100)}% mana">
         {battle.hero.potion_name ?? 'Mana potion'} ({battle.potions ?? 0})
       </button>
+      {/if}
       {#if ranged}
         <button disabled={game.busy || myTurnDone || dist >= 8} onclick={() => act('retreat')} title="Step back one step; ends your turn">Fall back</button>
       {/if}
       <button disabled={game.busy || myTurnDone} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
     </div>
+    {#if buffs.length}
+      <div class="buffs small">{#each buffs as bf (bf.k)}<span class="buff">{bf.name}: {Math.max(0, bf.until - battle.turn)} turn{bf.until - battle.turn === 1 ? '' : 's'}</span>{/each}</div>
+    {/if}
+    {#if itemsOpen && kit && !myTurnDone}
+      <div class="kit">
+        <div class="small muted">Your belt allows {beltUses} per fight from each pool: healing {poolLeft('heal')} left, mana {poolLeft('mana')} left, other {poolLeft('other')} left. Using an item ends your turn.</div>
+        {#if kit.length === 0}<p class="small muted">You carry no consumables. The Apothecary in Hearthmoor sells them.</p>{/if}
+        {#each CONSUMABLE_CATS as cat (cat.id)}
+          {@const list = kit.filter((k) => k.category === cat.id)}
+          {#if list.length}
+            <div class="kitcat small muted">{cat.name}</div>
+            {#each list as k (k.id)}
+              {@const ic = kitIcon(k)}
+              {@const noMana = k.category === 'mana' && !hasMana}
+              {@const quick = k.id === battle.hero.belt_id ? 'B' : k.id === battle.hero.potion_id ? 'M' : ''}
+              <button class="skill" disabled={game.busy || poolLeft(cat.pool) < 1 || noMana} onclick={() => act(`use:${k.id}`)}>
+                <ItemIcon kind={ic.kind} tint={ic.tint} size={34} />
+                <span class="skt">
+                  <span class="spread"><strong>{k.name} <span class="muted">×{k.qty}</span>{#if quick}{' '}<span class="tag">{quick}</span>{/if}</strong>
+                    <span class="small muted">{poolLeft(cat.pool) < 1 ? 'used up this fight' : noMana ? 'you have no mana' : ''}</span></span>
+                  <span class="small muted">{consumableText(k)}</span>
+                </span>
+              </button>
+            {/each}
+          {/if}
+        {/each}
+      </div>
+    {/if}
     {#if skillsOpen && !myTurnDone}
       <div class="skills">
         {#each skills as sk, i (sk.id)}
@@ -218,7 +268,7 @@
       {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). If you take longer than {PARTY_TURN_SECONDS} seconds, you fight on instinct.{/if}
       {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
-      attack and most cost mana. Defend, Bandage, mana potions, Skip and Flee end your turn. Out of reach, Attack becomes Advance; Fall back opens a step. Keys: A attack, R fall back, S skills, D defend, B bandage, M mana potion, W skip.
+      attack and most cost mana. Defend, Items, Skip and Flee end your turn. Out of reach, Attack becomes Advance; Fall back opens a step. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.
     </p>
   {:else}
     <div class="result {battle.status}">
@@ -270,7 +320,11 @@
   .dt { font-size: 0.85em; }
   .actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
   .actions .open { border-color: var(--accent); color: var(--accent); }
-  .skills { display: grid; gap: 0.4rem; }
+  .skills, .kit { display: grid; gap: 0.4rem; }
+  .kitcat { text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.3rem; }
+  .tag { font-size: 0.7rem; padding: 0 0.35rem; border: 1px solid var(--line); border-radius: 4px; color: var(--accent); }
+  .buffs { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+  .buff { padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--good) 50%, var(--line)); color: var(--good); }
   .skill { display: flex; align-items: center; text-align: left; gap: 0.6rem; }
   .skt { display: flex; flex-direction: column; align-items: stretch; gap: 0.15rem; flex: 1; min-width: 0; }
   .skill.locked { padding: 0.2rem 0.9rem; }
