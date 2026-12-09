@@ -10,7 +10,7 @@
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
   const TABS: { id: Recipe['kind']; label: string; blurb: string }[] = [
-    { id: 'material', label: 'Materials', blurb: 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.' },
+    { id: 'material', label: 'Materials', blurb: 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems, fuse or split magical essence.' },
     { id: 'tool', label: 'Tools', blurb: 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.' },
     { id: 'medicine', label: 'Medicine', blurb: 'Bandages, draughts and mana potions from herbs and gems.' },
     { id: 'weapon', label: 'Weapons', blurb: 'Every Market weapon. Crafted pieces roll quality and rarity, so they can beat the shop.' },

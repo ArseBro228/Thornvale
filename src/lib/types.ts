@@ -243,7 +243,7 @@ export interface Zone {
 
 // --- Resources and crafting (v0.6.2) ---------------------------------------------------------
 export type GatherKind = 'mine' | 'forest' | 'herbs';
-export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather';
+export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence';
 export interface Resource { id: string; name: string; kind: ResourceKind; tier: number; value: number; sort: number }
 export interface Recipe {
   id: string;
@@ -265,7 +265,7 @@ export type ProfKind = 'gathering' | 'crafting' | 'weapon' | 'armor';
 export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }
 export const PROF_LABEL: Record<string, string> = {
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
-  smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting',
+  smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 };
@@ -279,7 +279,7 @@ export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool:
   herbs: { name: 'Herb glade', icon: '🌿', tool: 'sickle', gives: 'herbs' },
 };
 export const RESOURCE_KIND: Record<ResourceKind, string> = {
-  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather',
+  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence',
 };
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
 

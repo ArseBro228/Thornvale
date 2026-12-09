@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.7.3',
+    date: '2026-12-09',
+    title: "Magical Essence",
+    changes: [
+      "Magical Essence, a new material in 7 tiers. Magical creatures (arcane, fire, frost, lightning and shadow) always drop it: 1 from normal ones, 2 from aggressive ones, 5 from bosses. Other creatures drop it now and then.",
+      "New proficiency: Enchanting. It grows as you gather essence and fuse it.",
+      "Workshop: fuse 3 essence into 1 of the next tier, or split 1 into 2 of the tier below.",
+      "Wands, staves and grimoires made at the Workshop now take 1 essence of their tier.",
+    ],
+  },
+  {
     version: '0.7.2',
     date: '2026-12-09',
     title: "Heroes nearby, invites and PvP",
