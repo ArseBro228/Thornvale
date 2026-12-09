@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.9 — A bigger admin panel (2026-12-09)
+
+- Admin panel: new Heroes / World / History sections.
+- Heroes: filter by online now, admins or guests; see each hero's guild, place and when they were last seen.
+- Heroes: give or take resources and essences, medicine and potions (not limited by the belt), runes of any rank, set any proficiency level, set horse training, fill mana, and teleport a hero anywhere.
+- World: game overview (heroes online, gold in the economy, guilds, settlements, sieges), announcements in world chat, guild treasuries and storehouses, settlement level and soldiers, delete settlements, add or remove city buildings and trainers for free.
+- Lands: hand any land to a guild or back to its lore ruler, set population, food and stability, and call off sieges.
+
 ## v0.7.8 — Cities that grow (2026-12-09)
 
 - Guild cities can grow into full towns: officers open 🏗 City works at the gate to build a bounty board, stables and a guild hall, paid from the treasury and the storehouse.
