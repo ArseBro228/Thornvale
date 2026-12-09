@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.6.4 — A tidier Hearthmoor (2026-12-09)
+
+- Hearthmoor is laid out in four districts: Square, Market, Crafts and Class hall. One is open at a time, the one you stand in by default, and a dot marks a district with a quest ready to hand in.
+- Every place in town has its own icon, so the Workshop, the shops, the Stables and the trainers are quick to find on a phone.
+
 ## v0.6.3 — Practice makes the hand (2026-12-09)
 
 - Proficiencies: 22 passive skills from 0 to 100 that grow with use. Weapons and armor grow when you win fights with them, gathering skills when you gather or skin, crafting skills at the Workshop. See them on the Hero tab.

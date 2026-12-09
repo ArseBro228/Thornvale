@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.4',
+    date: '2026-12-09',
+    title: 'A tidier Hearthmoor',
+    changes: [
+      "Hearthmoor is laid out in four districts: Square, Market, Crafts and Class hall. One is open at a time, the one you stand in by default, and a dot marks a district with a quest ready to hand in.",
+      "Every place in town has its own icon, so the Workshop, the shops, the Stables and the trainers are quick to find on a phone.",
+    ],
+  },
+  {
     version: '0.6.3',
     date: '2026-12-09',
     title: 'Practice makes the hand',
