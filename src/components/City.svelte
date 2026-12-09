@@ -6,7 +6,8 @@
   import { conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
-  import { catchUp, game, repair, serverNow } from '../lib/game.svelte';
+  import { catchUp, game, repair, serverNow, switchSpec } from '../lib/game.svelte';
+  import { SPEC_COLORS } from '../lib/types';
   import {
     SHOPKEEPERS,
     type ShopNpc,
@@ -135,6 +136,7 @@
 
   // ---- class trainers ----
   const trainer = $derived(shown === 'trainer' && spot?.npc ? (spot.npc as TrainerNpc) : null);
+  const spendCost = $derived(game.me?.switch_spec_cost ?? (game.me?.character.level ?? 1) * 10);
   const initiation = $derived<Initiation | undefined>(town?.initiations.find((q) => q.npc === trainer));
   const myInitiations = $derived(town ? town.initiations.filter((q) => q.status) : []);
 
@@ -423,12 +425,30 @@
         {#if mine}
           <div class="item">
             <div class="grow">
-              <strong>Reset skill tree and specialization</strong>
+              <strong>Reset skill tree, masteries and specializations</strong>
               <div class="small muted">All {town?.tree_spent ?? 0} passive point{town?.tree_spent === 1 ? '' : 's'} back, and you can pick a new specialization.</div>
             </div>
             <button disabled={game.busy || (!town?.tree_spent && !c.subclass) || gold < (town?.reset_tree_cost ?? 0)}
               onclick={() => { if (confirm(`Reset your skill tree and specialization for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
           </div>
+          {#each [[1, c.subclass], [2, c.subclass2 ?? null]] as const as [which, cur] (which)}
+            {#if cur}
+              {@const specs = game.subclasses.filter((x) => x.class === c.class)}
+              {@const curName = specs.find((x) => x.id === cur)?.name ?? cur}
+              <div class="item">
+                <div class="grow">
+                  <strong>Switch your {which === 1 ? 'first' : 'second'} specialization</strong>
+                  <div class="small muted">Now: <strong>{__t(curName)}</strong>. Your tree and the rest stay; nodes and masteries that need {__t(curName)} come off (their points come back) and its skills wait until you return. {spendCost}g.</div>
+                  <div class="switch-row">
+                    {#each specs.filter((x) => x.id !== c.subclass && x.id !== c.subclass2) as x (x.id)}
+                      <button class="small" style="border-color:{SPEC_COLORS[specs.findIndex((y) => y.id === x.id) % SPEC_COLORS.length]}" disabled={game.busy || gold < spendCost}
+                        onclick={() => { if (confirm(`Switch from ${curName} to ${x.name} for ${spendCost} gold?`)) void switchSpec(which, x.id); }}>{__t(x.name)}</button>
+                    {/each}
+                  </div>
+                </div>
+              </div>
+            {/if}
+          {/each}
         {/if}
       </div>
     {/if}
@@ -697,4 +717,5 @@
   .talk { font-size: 0.8em; font-weight: normal; }
   .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
   .law { color: var(--accent); }
+  .switch-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
 </style>

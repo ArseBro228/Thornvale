@@ -17,6 +17,7 @@
   import GuideRu from './components/GuideRu.svelte';
   import { i18n } from './lib/i18n/index.svelte';
   import SkillTree from './components/SkillTree.svelte';
+  import Masteries from './components/Masteries.svelte';
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
   import QuestLog from './components/QuestLog.svelte';
@@ -31,7 +32,7 @@
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
-  let perksView = $state<'skills' | 'perks'>('skills');
+  let perksView = $state<'skills' | 'perks' | 'masteries'>('skills');
   let allNotes = $state(false);
   let settingsOpen = $state(false);
 
@@ -136,7 +137,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} class:desktop-only={t.desktopOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass)))}<span class="dot"></span>{/if}
+          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass) || (!!game.me.character.class && (game.me.masteries?.length ?? 0) < (game.me.mastery_slots ?? 0)) || (!!game.me.character.subclass && !game.me.character.subclass2 && game.me.character.level >= (game.me.second_spec_level ?? 25))))}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -155,8 +156,9 @@
         <div class="subnav">
           <button class:active={perksView === 'skills'} onclick={() => (perksView = 'skills')}>Skills</button>
           <button class:active={perksView === 'perks'} onclick={() => (perksView = 'perks')}>Skill tree</button>
+          <button class:active={perksView === 'masteries'} onclick={() => (perksView = 'masteries')}>Masteries</button>
         </div>
-        {#if perksView === 'skills'}<Skills />{:else}<SkillTree />{/if}
+        {#if perksView === 'skills'}<Skills />{:else if perksView === 'masteries'}<Masteries />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'boss'}<Boss />{/if}

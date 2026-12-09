@@ -1,16 +1,19 @@
 <script lang="ts">
   import { game, learnPerk } from '../lib/game.svelte';
   import SpecChooser from './SpecChooser.svelte';
-  import { className, describeEffect, type Perk, type PerkEffect } from '../lib/types';
+  import { EFFECT_GLYPH, SPEC_COLORS, className, describeEffect, type Perk, type PerkEffect } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const paths = $derived(game.subclasses.filter((s) => s.class === c.class));
   const mine = $derived(game.subclasses.find((s) => s.id === c.subclass));
+  const mine2 = $derived(game.subclasses.find((s) => s.id === c.subclass2));
+  const secondAt = $derived(me.second_spec_level ?? 25);
   const tree = $derived(game.perks.filter((p) => p.class === c.class));
   const byId = $derived(Object.fromEntries(tree.map((p) => [p.id, p])));
   const spent = $derived(Object.values(me.perks).reduce((a, b) => a + b, 0));
   const points = $derived(me.perk_points);
+  const hasSpec = (id: string | null) => !!id && (c.subclass === id || c.subclass2 === id);
 
   // Undirected neighbours: a node's own links plus every node that links to it.
   const neighbours = $derived.by(() => {
@@ -25,21 +28,19 @@
   });
   const edges = $derived(tree.flatMap((p) => p.links.filter((l) => byId[l]).map((l) => [byId[l], p] as const)));
 
-  // Branch colours: the three paths get their own, general branches share a muted one.
-  const PATH_COLORS = ['#d0644f', '#7fb069', '#5b9bd5'];
+  // Branch colours: each specialization has its own, general branches share gold.
   function color(p: Perk) {
     if (p.kind === 'root') return 'var(--accent)';
     const i = paths.findIndex((s) => s.id === p.subclass_id);
-    return i >= 0 ? PATH_COLORS[i] : '#c9a14a';
+    return i >= 0 ? SPEC_COLORS[i % SPEC_COLORS.length] : '#c9a14a';
   }
 
-  const GLYPH: Record<PerkEffect, string> = {
-    atk_pct: '⚔', def_pct: '⛨', hp_pct: '♥', crit: '✦', dodge: '≈', crit_dmg: '✸', lifesteal: '❦',
-    first_strike: '➶', double_strike: '»', thorns: '✶', weaken: '↓', pet: '✿', xp_pct: '★', gold_pct: '◎',
-    loot_pct: '◆', boss_pct: '♛', hunt_speed: '➤',
-  };
+  const GLYPH = EFFECT_GLYPH;
   const R = { root: 27, keystone: 23, notable: 20, minor: 17 } as const;
   const STEP = 60;
+  /** The level-35 apex at the tip of a specialization branch. */
+  const apex = (p: Perk) => p.kind === 'keystone' && p.req_level >= 35;
+  const rad = (p: Perk) => (apex(p) ? 27 : R[p.kind]);
 
   const rank = (p: Perk) => me.perks[p.id] ?? 0;
   function connected(p: Perk) {
@@ -49,7 +50,7 @@
   function blocker(p: Perk): string | null {
     if (rank(p) >= p.max_rank) return 'Maxed';
     if (c.level < p.req_level) return `Needs level ${p.req_level}`;
-    if (p.req_subclass && c.subclass !== p.req_subclass)
+    if (p.req_subclass && !hasSpec(p.req_subclass))
       return `Needs the ${game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? ''} specialization`;
     if (!connected(p)) return 'Connect it to a node you own first';
     if (points <= 0) return 'No passive points left';
@@ -70,9 +71,9 @@
     if (!selected && tree.length) selected = tree.find((p) => p.kind === 'root')?.id ?? null;
   });
 
-  // Labels at the outer end of each branch.
+  // One label per branch, just beyond its farthest node along the branch's direction.
   const labels = $derived.by(() => {
-    const out: { x: number; y: number; text: string; color: string }[] = [];
+    const out: { x: number; y: number; text: string; color: string; mine: boolean }[] = [];
     const groups = new Map<string, Perk[]>();
     for (const p of tree) {
       if (p.kind === 'root') continue;
@@ -80,44 +81,52 @@
       groups.set(key, [...(groups.get(key) ?? []), p]);
     }
     for (const [key, nodes] of groups) {
-      const far = nodes.reduce((a, b) => (Math.hypot(b.x, b.y) > Math.hypot(a.x, a.y) ? b : a));
-      // Centre of the branch's end, pushed outward a little.
-      const ends = nodes.filter((n) => Math.abs(Math.hypot(n.x, n.y) - Math.hypot(far.x, far.y)) < 0.2);
-      const mx = ends.reduce((a, n) => a + n.x, 0) / ends.length;
-      const my = ends.reduce((a, n) => a + n.y, 0) / ends.length;
-      const d = Math.hypot(mx, my) || 1;
+      const sx = nodes.reduce((a, n) => a + n.x, 0), sy = nodes.reduce((a, n) => a + n.y, 0);
+      const d = Math.hypot(sx, sy) || 1;
+      const far = Math.max(...nodes.map((n) => Math.hypot(n.x, n.y)));
       const name = game.subclasses.find((s) => s.id === key)?.name ?? key;
-      // Path labels sit straight above or below their capstone; general ones further out.
-      if (far.kind === 'keystone') {
-        out.push({ x: far.x, y: far.y + (far.y > 0 ? 1.25 : -0.85), text: name, color: color(nodes[0]) });
-        continue;
-      }
-      const push = 0.8;
-      out.push({ x: (mx / d) * (d + push), y: (my / d) * (d + push), text: name, color: color(nodes[0]) });
+      // Sideways labels need room for their width.
+      const out_ = far + 0.75 + Math.abs(sx / d) * name.length * 0.085;
+      out.push({ x: (sx / d) * out_, y: (sy / d) * out_, text: name, color: color(nodes[0]), mine: hasSpec(key) });
     }
     return out;
   });
   // Tight box around the nodes and labels, in pixels of the SVG.
   const box = $derived.by(() => {
     // Labels are about 0.15 steps wide per letter.
-    const xs = [...tree.map((p) => p.x), ...labels.flatMap((l) => [l.x - l.text.length * 0.08, l.x + l.text.length * 0.08])];
+    const xs = [...tree.map((p) => p.x), ...labels.flatMap((l) => [l.x - l.text.length * 0.09, l.x + l.text.length * 0.09])];
     const ys = [...tree.map((p) => p.y), ...labels.map((l) => l.y)];
-    const pad = 0.75;
+    const pad = 0.6;
     const x0 = (Math.min(0, ...xs) - pad) * STEP, y0 = (Math.min(0, ...ys) - pad) * STEP;
     return { x0, y0, w: (Math.max(0, ...xs) + pad) * STEP - x0, h: (Math.max(0, ...ys) + pad) * STEP - y0 };
   });
-  // On narrow screens the tree is wider than the screen; start the scroll centred on the root.
+  // The tree is wider than a phone; start the scroll centred on the root.
   let scroller = $state<HTMLDivElement>();
+  let zoom = $state(1);
+  let fitted = false;
+  // First time: fit the tree to the panel (never smaller than 60%).
   $effect(() => {
-    if (scroller && tree.length) scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+    if (fitted || !scroller || !tree.length) return;
+    fitted = true;
+    zoom = Math.max(0.6, Math.min(1, Math.floor((scroller.clientWidth / box.w) * 10) / 10));
+  });
+  $effect(() => {
+    void zoom;
+    if (scroller && tree.length) {
+      scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+      scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) / 2;
+    }
   });
 
-  // Total bonus per effect from what the hero owns.
+  // Total bonus per effect from the tree and the masteries you wear.
+  const worn = $derived(game.masteries.filter((m) => (me.masteries ?? []).includes(m.id)));
   const totals = $derived.by(() => {
     const t = new Map<PerkEffect, number>();
     for (const p of tree) if (rank(p)) t.set(p.effect, (t.get(p.effect) ?? 0) + p.per_rank * rank(p));
-    return [...t.entries()];
+    for (const m of worn) for (const [k, v] of Object.entries(m.effects)) t.set(k as PerkEffect, (t.get(k as PerkEffect) ?? 0) + (v ?? 0));
+    return [...t.entries()].filter(([, v]) => Math.abs(v) > 1e-9);
   });
+  const nodesOwned = $derived(tree.filter((p) => rank(p) > 0).length);
 
   function branchName(p: Perk) {
     if (p.kind === 'root') return `${className(c.class)} root`;
@@ -133,17 +142,15 @@
       <span class="pts" class:good={points > 0}>{points} passive point{points === 1 ? '' : 's'}</span>
     </div>
     <p class="small muted">
-      You get <strong>1 passive point every level</strong>. Start at the centre and grow outward: you can take any node
-      that touches one you already own, in any branch. Most capstones need level 20 and the matching skill specialization.
+      You get <strong>1 passive point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40). Start at the
+      centre and grow outward: you can take any node that touches one you already own, in any branch. Each specialization
+      branch ends in a <strong>capstone</strong> (level 20) and an <strong>apex</strong> (level 35) that need that specialization.
     </p>
-    {#if mine}
+    {#if mine || spent > 0}
       <div class="spread">
-        <span class="small">Specialized in <strong>{mine.name}</strong> skills · {spent} point{spent === 1 ? '' : 's'} spent</span>
-        <span class="small muted">Reset at your {className(c.class)} trainer ({c.level * 25}g)</span>
-      </div>
-    {:else if spent > 0}
-      <div class="spread">
-        <span class="small">{spent} point{spent === 1 ? '' : 's'} spent</span>
+        <span class="small">
+          {#if mine}Specialized in <strong>{mine.name}</strong>{#if mine2} and <strong>{mine2.name}</strong>{/if} · {/if}{spent} point{spent === 1 ? '' : 's'} spent · {nodesOwned} of {tree.length} nodes
+        </span>
         <span class="small muted">Reset at your {className(c.class)} trainer ({c.level * 25}g)</span>
       </div>
     {/if}
@@ -159,6 +166,8 @@
     </div>
   {:else if !mine}
     <SpecChooser />
+  {:else if !mine2 && c.level >= secondAt}
+    <SpecChooser second />
   {/if}
 
   <div class="panel tree-panel">
@@ -167,8 +176,14 @@
     {:else if tree.length === 0}
       <p class="muted">The skill tree arrives with the next update.</p>
     {:else}
+      <div class="zoom small">
+        <button class="tiny" onclick={() => (zoom = Math.max(0.6, +(zoom - 0.2).toFixed(1)))} aria-label="Zoom out">−</button>
+        <span class="muted">{Math.round(zoom * 100)}%</span>
+        <button class="tiny" onclick={() => (zoom = Math.min(1.8, +(zoom + 0.2).toFixed(1)))} aria-label="Zoom in">+</button>
+      </div>
       <div class="scroller" bind:this={scroller}>
       <svg
+        style="width:{box.w * zoom}px"
         viewBox="{box.x0} {box.y0} {box.w} {box.h}"
         role="group"
         aria-label="Passive skill tree"
@@ -190,7 +205,7 @@
           />
         {/each}
         {#each labels as l (l.text)}
-          <text x={l.x * STEP} y={l.y * STEP} class="branch-label" fill={l.color}>{l.text}</text>
+          <text x={l.x * STEP} y={l.y * STEP} class="branch-label" class:mine={l.mine} fill={l.color}>{l.mine ? '★ ' : ''}{l.text}</text>
         {/each}
         {#each tree as p (p.id)}
           {@const st = nodeState(p)}
@@ -206,15 +221,18 @@
             onclick={() => (selected = p.id)}
             onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selected = p.id)}
           >
-            <circle class="hit" r={R[p.kind] + 10} />
-            {#if p.kind === 'keystone'}
-              <rect class="shape" x={-R.keystone} y={-R.keystone} width={R.keystone * 2} height={R.keystone * 2} rx="6" transform="rotate(45)" />
-            {:else}
-              <circle class="shape" r={R[p.kind]} />
+            <circle class="hit" r={rad(p) + 10} />
+            {#if apex(p)}
+              <rect class="halo" x={-rad(p) - 5} y={-rad(p) - 5} width={(rad(p) + 5) * 2} height={(rad(p) + 5) * 2} rx="7" transform="rotate(45)" />
             {/if}
-            <text class="glyph" dy="0.35em" font-size={R[p.kind] * 0.95}>{GLYPH[p.effect]}</text>
+            {#if p.kind === 'keystone'}
+              <rect class="shape" x={-rad(p)} y={-rad(p)} width={rad(p) * 2} height={rad(p) * 2} rx="6" transform="rotate(45)" />
+            {:else}
+              <circle class="shape" r={rad(p)} />
+            {/if}
+            <text class="glyph" dy="0.35em" font-size={rad(p) * 0.95}>{GLYPH[p.effect]}</text>
             {#if p.max_rank > 1}
-              <text class="ranks" y={R[p.kind] + 14}>{r}/{p.max_rank}</text>
+              <text class="ranks" y={rad(p) + 14}>{r}/{p.max_rank}</text>
             {/if}
           </g>
         {/each}
@@ -224,7 +242,9 @@
         <span><i class="dot owned"></i> owned</span>
         <span><i class="dot open"></i> can learn</span>
         <span><i class="dot locked"></i> not connected yet</span>
-        <span>◇ capstone</span>
+        <span>◇ capstone (lv 20)</span>
+        <span>◈ apex (lv 35)</span>
+        <span>★ your specialization</span>
         <span class="mobile-hint">swipe sideways to see the whole tree</span>
       </div>
     {/if}
@@ -237,7 +257,7 @@
       <div class="spread">
         <div>
           <strong class="name">{sel.name}</strong>
-          <div class="small muted">{branchName(sel)}{sel.kind === 'keystone' ? ' · capstone' : ''}</div>
+          <div class="small muted">{branchName(sel)}{apex(sel) ? ' · apex' : sel.kind === 'keystone' ? ' · capstone' : sel.kind === 'notable' ? ' · notable' : ''}{sel.req_level > 1 ? ` · level ${sel.req_level}` : ''}</div>
         </div>
         <span class="small">{r}/{sel.max_rank}</span>
       </div>
@@ -255,6 +275,7 @@
   {#if totals.length}
     <div class="panel">
       <h3>Your passive bonuses</h3>
+      {#if worn.length}<p class="small muted">From the tree and your masteries ({worn.map((m) => m.name).join(', ')}).</p>{/if}
       <ul class="totals small">
         {#each totals as [eff, v] (eff)}
           <li><span class="g">{GLYPH[eff]}</span> {describeEffect(eff, v)}</li>
@@ -268,8 +289,13 @@
   .pts { font-weight: 600; }
 
   .tree-panel { padding: 0.5rem; }
-  .scroller { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
-  svg { display: block; width: 100%; min-width: 560px; max-width: 760px; margin: 0 auto; height: auto; touch-action: manipulation; user-select: none; }
+  .scroller { overflow: auto; max-height: 82vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  svg { display: block; max-width: none; margin: 0 auto; height: auto; touch-action: manipulation; user-select: none; }
+  .zoom { display: flex; gap: 0.4rem; align-items: center; justify-content: flex-end; margin-bottom: 0.3rem; }
+  .zoom .tiny { min-width: 30px; min-height: 28px; padding: 0 0.4rem; }
+  .node .halo { fill: none; stroke: var(--c); stroke-width: 2; stroke-dasharray: 4 4; opacity: 0.55; }
+  .node.owned .halo { opacity: 1; stroke-dasharray: none; }
+  .branch-label.mine { font-size: 18px; opacity: 1; }
   .edge { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
   .edge.half { stroke: var(--c); stroke-opacity: 0.45; stroke-dasharray: 6 6; }
   .edge.lit { stroke: var(--c); stroke-width: 5; }

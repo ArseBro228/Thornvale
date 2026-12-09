@@ -127,21 +127,32 @@
     <section class:off={tab !== 'hero'}>
       <h2>Skill tree and specializations</h2>
       <ul>
-        <li>Every class has one <strong>passive skill tree</strong> on the Skills tab. You get <strong>1 passive point every level</strong> (40 by level 40).</li>
-        <li>Start with the root in the middle. After that you can take any node that touches one you already own, so the tree grows outward in the directions you choose.</li>
-        <li>Three branches lean toward your class's three <strong>skill specializations</strong> and three are general branches (for example more attack, more armor, or more gold and XP). You can reach into any branch.</li>
-        <li>At <strong>level 5</strong> you choose which family of skills you want to <strong>specialize</strong> in and learn. Each specialization shows its three specialist skills (levels 8, 18 and 32) before you pick. It opens those skills on the Skills tab and most of the <strong>capstones</strong>, the big diamonds at the end of each branch (level 20). Crown of Thorns is open to every Warden.</li>
-        <li>The tree has 82 ranks, so you can fill about half of it by level 40. Choose what matters most first.</li>
-        <li>Only your class trainer in a city can reset the tree and your specialization, for 25 gold per level. Classless heroes have no tree until they join a class.</li>
-        <li><strong>Skill points:</strong> you also get 1 skill point every 2 levels (20 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
+        <li>Every class has one large <strong>passive skill tree</strong> on the Skills tab: 81 nodes and 191 ranks. You get <strong>1 passive point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40), so you fill about a quarter of it. Choose what matters most first.</li>
+        <li>Start with the root in the middle. After that you can take any node that touches one you already own, so the tree grows outward in the directions you choose. Use − and + to zoom.</li>
+        <li>Five branches belong to your class's five <strong>specializations</strong> and five are general branches between them (for example more attack, more armor, resistances, or more gold and XP). General branches link to the specialization branches on either side, so you can cross over. Nodes give attack, armor, HP, crits, dodge, life steal, thorns and more; new ones raise <strong>all skill damage</strong>, <strong>magic skill damage</strong> or <strong>every resistance</strong>.</li>
+        <li>Each specialization branch ends in a <strong>capstone</strong> (diamond, level 20) and an <strong>apex</strong> (big diamond with a halo, level 35). Both need that specialization. Crown of Thorns is open to every Warden. Notable nodes (larger circles) give more per rank, and the last node of each general branch needs level 25.</li>
+        <li>At <strong>level 5</strong> you choose a <strong>specialization</strong>: the family of skills you want to master. Each has <strong>8 specialist skills</strong> (levels 5, 8, 12, 18, 24, 28, 32 and 38), its capstone and apex, and 2 masteries. At <strong>level 25</strong> you add a <strong>second specialization</strong>: its skills, capstone, apex and masteries open too.</li>
+        <li>Your class trainer can <strong>switch</strong> your first or second specialization for 10 gold per level. Your tree stays; only nodes and masteries that needed the old specialization come off (their points come back). Skills you learned stay yours and wait on the Skills tab until you switch back.</li>
+        <li>The trainer can also reset the whole tree, your masteries and both specializations for 25 gold per level. Classless heroes have no tree until they join a class.</li>
+        <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
       </ul>
       <table>
         <tbody>
-          <tr><th>Warden</th><td><strong>Bulwark</strong> (armor, HP, weakens foes) · <strong>Thornguard</strong> (life-draining lashes, thorns and shields) · <strong>Warbringer</strong> (big hits, cleaves, boss damage)</td></tr>
-          <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge first hits and crits) · <strong>Hexweaver</strong> (curses, life drain, gold) · <strong>Rootcaller</strong> (a Thornling companion, living vines, loot, faster auto searches)</td></tr>
-          <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (crit chance and crit damage) · <strong>Shadowstalker</strong> (dodge, attack speed, gold) · <strong>Beastmaster</strong> (a stronger wolf, wolf skills, faster auto searches, XP)</td></tr>
+          <tr><th>Warden</th><td><strong>Bulwark</strong> (shields, stuns, heals) · <strong>Thornguard</strong> (thorns, life-draining lashes) · <strong>Warbringer</strong> (big hits, bleeding, executions) · <strong>Stormhammer</strong> (lightning, stuns, chained blows) · <strong>Bloodsworn</strong> (life steal, frenzies, executions)</td></tr>
+          <tr><th>Arcanist</th><td><strong>Emberwright</strong> (huge fire hits, burning) · <strong>Hexweaver</strong> (curses, life drain, agonies) · <strong>Rootcaller</strong> (poison, healing, vines and treants) · <strong>Frostbinder</strong> (frost, freezing stuns, ice shields) · <strong>Stormcaller</strong> (cheap fast lightning, many hits)</td></tr>
+          <tr><th>Ranger</th><td><strong>Sharpshooter</strong> (guaranteed crits, executions) · <strong>Shadowstalker</strong> (flurries, smoke, dodge) · <strong>Beastmaster</strong> (a stronger wolf, pack skills) · <strong>Venomfang</strong> (poison over time, paralysis) · <strong>Windrunner</strong> (dozens of arrows, wind shields, storm arrows)</td></tr>
         </tbody>
       </table>
+    </section>
+
+    <section class:off={tab !== 'hero'}>
+      <h2>Masteries</h2>
+      <ul>
+        <li><strong>Masteries</strong> are the strongest perks in the game. Each gives two or three big bonuses at once (for example +20% attack and +10% max HP), and a few ask for something in return (Glass Cannon: +45% magic damage, but less armor and HP).</li>
+        <li>You can wear <strong>up to 3 at once</strong>. Slots open at levels <strong>10</strong>, <strong>25</strong> and <strong>40</strong>.</li>
+        <li>Each class has 14: 4 open to the whole class and 2 for each specialization (they need it as your first or second specialization).</li>
+        <li>Put them on and take them off for free on the Skills tab under Masteries, whenever you are not fighting. Their bonuses add to your tree's and show in "Your passive bonuses".</li>
+      </ul>
     </section>
 
     <section class:off={tab !== 'combat'}>
@@ -150,13 +161,13 @@
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
-        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 8). The strongest skills also need an Ancient Tome, which bosses drop.</li>
+        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, and universal skills anyone can learn. You have 2 skill slots, plus 1 every 5 levels (up to 10). The strongest skills also need an Ancient Tome, which bosses drop.</li>
         <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn; between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
         <li><strong>Distance</strong>: solo fights start 3 steps apart (bosses 4, ambushes face to face). You can only hit within your weapon's <strong>reach</strong>: 1 for most melee weapons, 2 for spears and quarterstaves, 3 for halberds, 4 for wands and staves, 6 for bows. Out of reach, <strong>Attack becomes Advance</strong>: you close in by 1 step (2 with 40 Agility, 3 with 120; heavy armor on 4 or more pieces costs a step). <strong>Fall back</strong> opens one step. Monsters have a reach too (casters and archers 4, breathing beasts 3) and close in 1 step a turn (quick beasts 2) before they can hit you, so bows and wands get free shots. Physical skills need your weapon's reach, magic skills reach 5, support skills work at any range. Party fights start face to face.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
-        <li>On a keyboard: A attack, R fall back, S skills (then 1-8), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
+        <li>On a keyboard: A attack, R fall back, S skills (then 1-9, 0), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
       </ul>
     </section>
 

@@ -86,8 +86,8 @@
   function onKey(e: KeyboardEvent) {
     if (!active || game.busy || myTurnDone || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
-    if (skillsOpen && /^[1-9]$/.test(k)) {
-      const sk = skills[Number(k) - 1];
+    if (skillsOpen && /^[0-9]$/.test(k)) {
+      const sk = skills[k === '0' ? 9 : Number(k) - 1];
       if (sk && usable(sk)) { e.preventDefault(); act(`skill:${sk.id}`); }
       return;
     }
@@ -265,7 +265,7 @@
           <button class="skill" disabled={game.busy || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}`)}>
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
-            <span class="spread"><strong>{i + 1}. {__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{__t(sk.description)}</span>
             </span>
           </button>

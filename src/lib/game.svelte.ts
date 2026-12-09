@@ -1,6 +1,7 @@
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type {
+  Mastery,
   AutoStyle,
   Proficiency,
   Recipe,
@@ -38,6 +39,7 @@ export const game = $state({
   skills: [] as Skill[],
   subclasses: [] as Subclass[],
   perks: [] as Perk[],
+  masteries: [] as Mastery[],
   skillPoints: null as SkillPoints | null,
   chat: [] as ChatMessage[],
   boss: null as WorldBoss | null,
@@ -334,6 +336,9 @@ async function loadContent() {
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
   game.perks = (p.data ?? []) as Perk[];
+  // v0.8.8: masteries (older servers have none).
+  const ms = await supabase.from('masteries').select('*').order('sort');
+  game.masteries = (ms.data ?? []) as Mastery[];
 }
 
 /** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
@@ -549,7 +554,7 @@ export function skillOpen(sk: Skill): boolean {
   const c = game.me?.character;
   if (!c) return false;
   return sk.scope === 'universal' || (sk.scope === 'class' && sk.class === c.class) ||
-    (sk.scope === 'subclass' && !!c.subclass && sk.subclass === c.subclass);
+    (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2));
 }
 
 /** Skills the hero has equipped and can use, in the order the server uses. */
@@ -692,6 +697,12 @@ export async function partyFight(monster: string) {
 
 export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclass: id });
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
+// v0.8.8: masteries, second specialization, switching at the trainer.
+export const setMastery = (id: string, on: boolean) => act('set_mastery', { p_mastery: id, p_on: on });
+export const chooseSecondSpec = (id: string) => act('choose_second_spec', { p_subclass: id });
+export async function switchSpec(which: 1 | 2, id: string) {
+  if ((await act<number>('trainer_switch_spec', { p_which: which, p_subclass: id })) !== null) toast('Specialization switched. Skills you learned stay yours.');
+}
 // Resetting the tree (and stats) is done by your class trainer in a city: see city.svelte.ts.
 
 // ---------------------------------------------------------------------------
