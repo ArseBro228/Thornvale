@@ -3,7 +3,7 @@
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
-import type { InventoryEntry, Mount } from './types';
+import type { InventoryEntry, Mount, ShopItem } from './types';
 
 export interface Consumable {
   id: string;
@@ -24,9 +24,9 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable';
-  npc: QuestNpc | TrainerNpc | 'guildmaster' | null;
-  area: 'town' | 'class_hall';
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop';
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | null;
+  area: 'town' | 'class_hall' | 'market';
   x: number;
   y: number;
   blurb: string | null;
@@ -141,6 +141,8 @@ export const city = $state({
   town: null as TownState | null,
   spots: [] as CitySpot[],
   mounts: [] as Mount[],
+  /** v0.5.7 market stock (all stalls). */
+  shop: [] as ShopItem[],
   listings: [] as Listing[],
   browsing: false,
 });
@@ -195,6 +197,24 @@ export const equipBelt = (id: string | null, slot: 'heal' | 'mana' = 'heal') => 
 export const buyMount = (id: string, name: string) => call<number>('buy_mount', { p_id: id }, `The ${name} is yours.`);
 
 /** Horses for sale (v0.5.3); empty on older databases. */
+// ---- v0.5.7 market stalls ----
+export type ShopNpc = 'weaponsmith' | 'armorer' | 'fletcher' | 'curios';
+export const SHOPKEEPERS: Record<ShopNpc, { name: string; hello: string }> = {
+  weaponsmith: { name: 'Dunstan Hale', hello: 'Blades, maces, spears and worse. Mind your fingers on the racks.' },
+  armorer: { name: 'Mirela Coss', hello: 'Robes for the bookish, leather for the quick, mail and plate for the stubborn. Shields at the back.' },
+  fletcher: { name: 'Tamsin Reed', hello: 'Bows, and arrows by the quiver. A bow without arrows is a stick with opinions.' },
+  curios: { name: 'Old Ysolde', hello: 'Wands, staves and grimoires. Touch nothing that hums.' },
+};
+let shopLoad: Promise<void> | null = null;
+export function loadShops() {
+  shopLoad ??= (async () => {
+    const { data, error } = await supabase.from('shop_stock').select('*, item:item_templates(*)').order('sort');
+    if (!error) city.shop = (data ?? []) as ShopItem[];
+    else shopLoad = null;
+  })();
+  return shopLoad;
+}
+
 export async function loadMounts() {
   if (city.mounts.length) return;
   const { data, error } = await supabase.from('mounts').select('*').order('sort');

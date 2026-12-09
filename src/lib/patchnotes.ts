@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.5.7',
+    date: '2026-12-09',
+    title: 'Steel, string and spellbook',
+    changes: [
+      "Weapons now come in kinds: one- and two-handed slashing, piercing, blunt and polearms, quarterstaves, bows, wands, magic staves and grimoires. Slashing crits more, piercing ignores part of a monster's physical resistance, blunt can stun, polearms reach further. Two-handers hit much harder but swing slower.",
+      "Both hands are yours to fill: a one-hander and a shield, two one-handers, two shields, a wand and a grimoire, two grimoires, a two-hander, or a bow with arrows. Two attacking weapons strike together for (first + second) / 2 x 1.05.",
+      "Mages: wands and staves strike with arcane bolts and add spell damage. Two grimoires take away your basic attack (it becomes Channel, +12% mana), but combine their spell bonuses x1.3. Robes add 2% spell damage per piece.",
+      "Armor comes as robes, light, medium and heavy, each with its own perk and drawback. Weapons, shields and armor now need Strength, Agility or Intellect to equip. Gear you already wear stays on.",
+      "Bows need arrows: a quiver goes in your other hand and loses one arrow per hit. Every hero holding a bow gets a free Quiver of Rough Arrows. Fire, frost and lightning arrows change your damage type.",
+      "Wardens with the Warlord keystone (level 20) gain Titan's Grip: two two-handed weapons at once, (first + second) / 2 x 1.35, at 10% slower attacks.",
+      "Hearthmoor has a Market: the Weaponsmith, the Armorer, the Fletcher and Arcane curios sell plain gear of every kind for levels 1 to 30. Existing two-handers hit 25% harder, and the Ashen Tome is now a grimoire.",
+    ],
+  },
+  {
     version: '0.5.6',
     date: '2026-12-09',
     title: 'Dressed for the road',

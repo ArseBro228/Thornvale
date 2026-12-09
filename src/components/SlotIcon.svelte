@@ -24,6 +24,22 @@
     <path d="M6 5c0 9 4 14 10 15 6-1 10-6 10-15" /><path d="M16 20l-3 4 3 4 3-4z" />
   {:else if kind === 'artifact'}
     <path d="M16 3l8 9-8 17-8-17z" /><path d="M8 12h16M12 12l4 17 4-17M12 12l4-9 4 9" />
+  {:else if kind === 'bow'}
+    <path d="M9 4c10 3 14 9 14 12s-4 9-14 12" /><path d="M9 4v24" /><path d="M5 16h20l-3-2M25 16l-3 2" />
+  {:else if kind === 'arrows'}
+    <path d="M7 27L24 6M11 28L27 10M5 22L20 4" /><path d="M24 6l-4 0M24 6l0 4M27 10l-4 0M27 10l0 4M20 4l-4 0M20 4l0 4" />
+  {:else if kind === 'wand'}
+    <path d="M6 27L21 12" /><path d="M23 4l1.5 3.5L28 9l-3.5 1.5L23 14l-1.5-3.5L18 9l3.5-1.5z" />
+  {:else if kind === 'staff'}
+    <path d="M11 29L21 9" /><circle cx="22.5" cy="6.5" r="3.5" /><path d="M17 9c0-3 2-6 6-6M28 8c0 3-2 5-5 5" />
+  {:else if kind === 'grimoire'}
+    <path d="M6 6h8c2 0 2 1 2 2v19c0-1-1-2-2-2H6zM26 6h-8c-2 0-2 1-2 2v19c0-1 1-2 2-2h8z" /><path d="M9 11h4M19 11h4M9 15h4M19 15h4" />
+  {:else if kind === 'mace'}
+    <path d="M8 28l10-10" /><circle cx="21" cy="11" r="6" /><path d="M21 3v2M29 11h-2M21 19v-2M13 11h2" />
+  {:else if kind === 'dagger'}
+    <path d="M24 5l3 0 0 3-9 9-3-3z" /><path d="M12 15l5 5M12 20l-6 6" />
+  {:else if kind === 'spear'}
+    <path d="M5 27L22 10" /><path d="M22 10l2-7 5 0-1 5z" />
   {:else if kind === 'hand1' || kind === 'weapon'}
     <path d="M25 4l3 0 0 3-14 14-3-3z" /><path d="M9 17l6 6M7 21l4 4M8 24l-4 4" />
   {:else if kind === 'hand2' || kind === 'shield'}

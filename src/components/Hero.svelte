@@ -1,7 +1,7 @@
 <script lang="ts">
   import { allocate, changePassword, equip, game, lockItem, saveGuest, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
   import Paperdoll from './Paperdoll.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, SLOTS, SLOT_LABEL, STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -96,6 +96,8 @@
     if (t.def) parts.push(`+${Math.round(t.def * q)} armor`);
     for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
     if (t.speed) parts.push(`+${t.speed} attack speed`);
+    if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell damage`);
+    if (t.slot === 'arrows') parts.push(`${e.durability ?? t.ammo ?? 0} arrows left${t.atk_type ? `, ${t.atk_type} damage` : ''}`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
     if (t.mount_speed) parts.push(`travel ${Math.round(Number(t.mount_speed) * 100)}% faster`);
     if (t.slot === 'belt') {
@@ -139,6 +141,11 @@
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
       Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Other skills +{Math.round(me.stats.intellect * 0.5)}% · Kills {c.kills}
     </p>
+    {#if me.gear}
+      <p class="small grip">
+        <strong>{GRIP_TEXT[me.gear.grip] ?? me.gear.grip}</strong>{me.gear.atk_type !== 'physical' ? ` · ${me.gear.atk_type} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${me.gear.arrows} arrows` : ''}
+      </p>
+    {/if}
     {#if me.stats.res}
       <div class="res" aria-label="Resistances">
         {#each DMG_TYPES as t (t)}
@@ -167,9 +174,11 @@
     <div class="grow">
       <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
       <span class="muted small">{e.rarity ?? e.item.rarity}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
+      {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
+      {#if !e.equipped && missingReqs(e.item, me.stats).length}<div class="small bad">Needs {missingReqs(e.item, me.stats).join(' and ')}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
-      {#if e.max_durability}
+      {#if e.max_durability && e.item.slot !== 'arrows'}
         <div class="small" class:bad={broken(e)} class:muted={!broken(e)}>
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
         </div>
@@ -235,7 +244,7 @@
         {@render itemInfo(e)}
         <div class="row">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          <button disabled={game.busy || e.item.min_level > c.level || e.item.slot === 'tome'} onclick={() => equip(e.id)}>Equip</button>
+          <button disabled={game.busy || e.item.min_level > c.level || e.item.slot === 'tome' || missingReqs(e.item, me.stats).length > 0} onclick={() => equip(e.id)}>Equip</button>
           <button disabled={game.busy || e.locked} onclick={() => sell(e.id)}>Sell {valueOf(e)}g</button>
         </div>
       </div>
@@ -309,6 +318,7 @@
   .slot { width: 4.5rem; text-transform: capitalize; }
   .grow { flex: 1; min-width: 10rem; }
   .bonus { color: var(--uncommon); }
+  .cat { color: #cdbf9c; }
   .wrap { flex-wrap: wrap; }
   .quick { background: var(--panel-2); border-radius: 8px; padding: 0.6rem; margin: 0.5rem 0; }
   .item.picked { background: rgba(201, 161, 74, 0.08); }

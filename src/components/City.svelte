@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { catchUp, game, repair, serverNow } from '../lib/game.svelte';
   import {
+    SHOPKEEPERS,
+    type ShopNpc,
     NPCS,
     TRAINERS,
     abandonQuest,
@@ -33,6 +35,7 @@
   import Talk from './Talk.svelte';
   import Guild from './Guild.svelte';
   import Stable from './Stable.svelte';
+  import Shop from './Shop.svelte';
   import { CLASSES, SLOTS, STAT_NAMES, className, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
@@ -60,6 +63,7 @@
   const spots = $derived(city.spots.filter((s) => s.city === c.location));
   const townSpots = $derived(spots.filter((s) => s.area === 'town'));
   const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
+  const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
   const target = $derived(walking ? spots.find((s) => s.id === (town?.walk_to ?? c.walk_to)) : undefined);
@@ -83,10 +87,11 @@
     }
   });
 
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
-    s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
+    s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
+    : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
   const aClass = (id: TrainerNpc) => `${id === 'arcanist' ? 'an' : 'a'} ${CLASSES[id].name}`;
   const questNpcs = $derived<QuestNpc[]>(
@@ -274,6 +279,10 @@
       {/if}
       <h3 class="area">Town</h3>
       <div class="spots">{#each townSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
+      {#if marketSpots.length}
+        <h3 class="area">Market</h3>
+        <div class="spots">{#each marketSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
+      {/if}
       <h3 class="area">Class hall</h3>
       <div class="spots">{#each hallSpots as s (s.id)}{@render spotButton(s)}{/each}</div>
     {:else}
@@ -384,6 +393,8 @@
     <Guild embedded />
   {:else if shown === 'stable'}
     <Stable />
+  {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
+    <Shop npc={spot.npc as ShopNpc} title={spot.name} />
   {:else if shown === 'quests'}
     <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active} (see the <button class="link small" onclick={() => (game.wantTab = 'quests')}>Quests tab</button>). Wins count from the moment you accept, in manual and auto fights alike.</p>
     {#each questNpcs as npc (npc)}

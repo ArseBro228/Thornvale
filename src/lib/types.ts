@@ -1,28 +1,29 @@
 export type ClassId = 'warden' | 'arcanist' | 'ranger';
 export type Slot =
-  | 'weapon' | 'shield'
+  | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
   | 'ring' | 'necklace' | 'artifact'
   | 'backpack' | 'belt' | 'mount' | 'tome';
 /** Template slots in display order (v0.5.6: armor split by body part, trinkets became accessories). */
-export const SLOTS: Slot[] = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'mount'];
+export const SLOTS: Slot[] = ['weapon', 'shield', 'arrows', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'mount'];
 /** Where an item is worn on the paper doll (inventory.equip_slot, v0.5.6). */
 export type EquipSlot =
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
   | 'ring1' | 'ring2' | 'necklace' | 'artifact'
   | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount';
-/** Which places a template slot may go in. Mirrors equip_slots_for() in 0038. */
+/** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
 export function equipPlaces(s: Slot): EquipSlot[] {
   switch (s) {
-    case 'weapon': return ['hand1'];
-    case 'shield': return ['hand2'];
+    case 'weapon': return ['hand1', 'hand2'];
+    case 'shield': return ['hand2', 'hand1'];
+    case 'arrows': return ['hand2', 'hand1'];
     case 'ring': return ['ring1', 'ring2'];
     case 'tome': return [];
     default: return [s as EquipSlot];
   }
 }
 export const SLOT_LABEL: Record<Slot, string> = {
-  weapon: 'Weapon', shield: 'Shield', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
+  weapon: 'Weapon', shield: 'Shield', arrows: 'Arrows', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
   legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
   belt: 'Belt', mount: 'Mount', tome: 'Tome',
 };
@@ -93,6 +94,18 @@ export interface ItemTemplate {
   speed: number;
   /** Extra bag slots (backpacks and horses). */
   capacity?: number;
+  /** v0.5.7: weapon category (weapon_types.id), armor category, attribute requirements. */
+  wtype?: string | null;
+  armor_type?: ArmorType | null;
+  req_str?: number;
+  req_agi?: number;
+  req_int?: number;
+  /** Spell damage bonus as a fraction (wands, staves, grimoires). */
+  spell_power?: number;
+  /** Damage type of arrows (null = physical). */
+  atk_type?: string | null;
+  /** Arrows in a new quiver. */
+  ammo?: number;
   /** Horses only (v0.5.4): share of travel time saved. */
   mount_speed?: number;
   /** Belts only: consumables usable per fight, and how many of each the pouch holds. */
@@ -176,6 +189,8 @@ export interface MyState {
   /** Seconds for mana to refill from empty outside fights. */
   mana_regen_secs?: number;
   magic_power?: number;
+  /** v0.5.7: what the hands and armor add up to. */
+  gear?: GearInfo;
   skill_slots?: number;
   /** Learned skills: id -> equipped. */
   my_skills?: Record<string, boolean>;
@@ -303,7 +318,7 @@ export interface Battle {
   /** Mana potions left on the belt for this fight (v0.4.7). */
   potions?: number;
   stunned: boolean;
-  hero: Record<string, number | string | Resists | null>;
+  hero: Record<string, number | string | Resists | GearInfo | null>;
   log: BattleLine[];
   hits: number;
   crits: number;
@@ -624,3 +639,97 @@ export interface Mount {
 
 /** Multiplier on travel times from the hero's horse (1 on foot). */
 export const mountMul = (m: { speed: number } | null | undefined) => 1 - Number(m?.speed ?? 0);
+
+// ---------------------------------------------------------------------------
+// v0.5.7: weapon and armor categories
+// ---------------------------------------------------------------------------
+export type ArmorType = 'robe' | 'light' | 'medium' | 'heavy';
+export const ARMOR_INFO: Record<ArmorType, { name: string; perk: string }> = {
+  robe: { name: 'Robe', perk: '+2% spell damage per piece, 50% armor' },
+  light: { name: 'Light armor', perk: '+0.6% dodge per piece, 75% armor' },
+  medium: { name: 'Medium armor', perk: '+1% max HP per piece, full armor' },
+  heavy: { name: 'Heavy armor', perk: '135% armor, but -0.02 attack speed and -0.5% dodge per piece' },
+};
+export interface WeaponType {
+  id: string;
+  name: string;
+  family: string;
+  hands: 1 | 2;
+  offensive: boolean;
+  magic: boolean;
+  crit: number;
+  dbl: number;
+  dodge: number;
+  pierce: number;
+  stun: number;
+  speed_mult: number;
+  reach: number;
+  blurb: string | null;
+  sort: number;
+}
+export type Grip = 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
+export interface GearInfo {
+  grip: Grip;
+  titan: boolean;
+  no_attack: boolean;
+  atk: number;
+  atk_type: string;
+  spell_bonus: number;
+  crit: number;
+  double: number;
+  dodge: number;
+  pierce: number;
+  stun: number;
+  reach: number;
+  speed_mult: number;
+  speed_add: number;
+  hp_pct: number;
+  arrows: number | null;
+  armor: Record<ArmorType, number>;
+}
+export const GRIP_TEXT: Record<Grip, string> = {
+  none: 'Bare hands',
+  one: 'One weapon',
+  two: 'Two-handed weapon',
+  dual: 'Dual wield: one attack with both, (first + second) / 2 x 1.05',
+  titan: "Titan's Grip: two two-handers, (first + second) / 2 x 1.35, 10% slower",
+  bow: 'Bow and arrows',
+  bow_empty: 'Bow without arrows: 60% damage',
+  grimoires: 'Two grimoires: no basic attack (Channel instead), spell bonuses combined x1.3',
+  one_grimoire: 'Weapon and grimoire',
+  none_grimoire: 'Grimoire: no weapon',
+};
+export interface ShopItem {
+  npc: string;
+  item_id: string;
+  price: number;
+  sort: number;
+  item: ItemTemplate;
+}
+
+/** How an item sits in the hands. Mirrors grip_of() in 0039. */
+export function handGrip(t: ItemTemplate, types: Record<string, WeaponType>, titan: boolean): 'two' | 'bow' | 'arrows' | 'one' {
+  if (t.slot === 'arrows') return 'arrows';
+  if (t.wtype === 'bow') return 'bow';
+  if (t.wtype && types[t.wtype]?.hands === 2 && !titan) return 'two';
+  return 'one';
+}
+/** Attribute requirements the hero does not meet, e.g. ['20 Strength']. */
+export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number }): string[] {
+  const out: string[] = [];
+  if ((t.req_str ?? 0) > s.str) out.push(`${t.req_str} Strength`);
+  if ((t.req_agi ?? 0) > s.agi) out.push(`${t.req_agi} Agility`);
+  if ((t.req_int ?? 0) > s.intellect) out.push(`${t.req_int} Intellect`);
+  return out;
+}
+/** Short category line, e.g. 'Two-handed slashing · Str 28' or 'Heavy armor · Str 20'. */
+export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>): string {
+  const parts: string[] = [];
+  if (t.wtype && types[t.wtype]) parts.push(types[t.wtype].name);
+  else if (t.armor_type) parts.push(ARMOR_INFO[t.armor_type].name);
+  else if (t.slot === 'shield') parts.push('Shield');
+  else if (t.slot === 'arrows') parts.push('Arrows');
+  const req = [t.req_str ? `Str ${t.req_str}` : '', t.req_agi ? `Agi ${t.req_agi}` : '', t.req_int ? `Int ${t.req_int}` : ''].filter(Boolean);
+  if (req.length) parts.push('needs ' + req.join(', '));
+  return parts.join(' · ');
+}
