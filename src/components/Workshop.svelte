@@ -106,6 +106,10 @@
 
 <style>
   .subnav { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  @media (max-width: 600px) {
+    .subnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -0.25rem; padding: 0 0.25rem 0.2rem; }
+    .subnav button { flex: 0 0 auto; }
+  }
   .subnav button.active { border-color: var(--accent); color: var(--accent); }
   .filters { gap: 1rem; align-items: center; }
   .recipe { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }

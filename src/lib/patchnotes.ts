@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.7.7',
+    date: '2026-12-09',
+    title: "Polish and fixes",
+    changes: [
+      "Fix: farms now feed a land at full rate whatever its stability, so a land that once went hungry can recover. With an empty granary, people only move in while the farms can feed them.",
+      "Workshop tabs scroll sideways on phones instead of taking three rows.",
+      "Guild tab: updated intro (storehouse, cities, invites from Heroes here).",
+      "Apothecary notes that the strongest brews come only from alchemists.",
+      "Checked every new screen on phone and desktop: no sideways scrolling, no console errors.",
+    ],
+  },
+  {
     version: '0.7.6',
     date: '2026-12-09',
     title: "Rune crafting",
