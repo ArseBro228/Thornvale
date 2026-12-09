@@ -354,9 +354,9 @@
 
 <style>
   .bad { color: var(--bad); margin: 0; }
-  .views { display: flex; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
+  .views { display: flex; flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
   @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; } }
-  .views button { position: relative; flex: 1 1 0; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
+  .views button { position: relative; flex: 1 1 auto; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
   .views button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .filters { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.4rem 0 0.2rem; scrollbar-width: thin; }

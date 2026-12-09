@@ -2,6 +2,7 @@
   // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
   import { changePassword, game, saveGuest, signOut } from '../lib/game.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
+  import { LANGS, i18n, setLang } from '../lib/i18n/index.svelte';
 
   let { onclose, onnews }: { onclose: () => void; onnews: () => void } = $props();
 
@@ -27,6 +28,16 @@
       <h2>Settings</h2>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>
     </div>
+
+    <section class="stack">
+      <h3>Language · Язык</h3>
+      <div class="row langs" data-noi18n>
+        {#each LANGS as l (l.id)}
+          <button class:primary={i18n.lang === l.id} aria-pressed={i18n.lang === l.id} onclick={() => i18n.lang !== l.id && setLang(l.id)}>{l.name}</button>
+        {/each}
+      </div>
+      <p class="small muted">Monster, item and place names, battle logs and some server messages stay in English for now.</p>
+    </section>
 
     <section class="stack">
       <h3>Account</h3>

@@ -1,3 +1,4 @@
+import { trObj } from './i18n/index.svelte';
 // v0.8.1: companions hired at taverns. They fight beside the hero as separate units (battles.pets).
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
@@ -44,13 +45,13 @@ export interface TavernState {
   mine: Companion[];
 }
 
-export const ROLE_NAMES: Record<MercRole, string> = {
+export const ROLE_NAMES: Record<MercRole, string> = trObj({
   fighter: 'Fighter',
   archer: 'Archer',
   mage: 'Mage',
   healer: 'Healer',
   guardian: 'Guardian',
-};
+});
 
 export const tavern = $state<{ state: TavernState | null }>({ state: null });
 

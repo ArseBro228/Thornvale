@@ -1,3 +1,4 @@
+import { trObj } from './i18n/index.svelte';
 // Guilds (v0.4.4): found or join at a city's Guild hall, then roster, requests and guild chat from anywhere.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -178,4 +179,4 @@ export async function guildSay(body: string): Promise<boolean> {
   return true;
 }
 
-export const RANK_NAMES: Record<GuildRank, string> = { leader: 'Leader', officer: 'Officer', member: 'Member' };
+export const RANK_NAMES: Record<GuildRank, string> = trObj({ leader: 'Leader', officer: 'Officer', member: 'Member' });

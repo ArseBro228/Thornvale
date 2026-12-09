@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trObj } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
@@ -231,12 +232,12 @@
     }),
   );
   const terrainOf = (r: Region): Terrain => r.terrain ?? 'meadow';
-  const TERRAIN_NAME: Record<Terrain, string> = {
+  const TERRAIN_NAME: Record<Terrain, string> = trObj({
     meadow: 'meadows and hedges', fen: 'reed and black water', highland: 'briar-choked uplands', ash: 'burned steppe',
     wither: 'dead ground', mountain: 'thorn-sealed mountains', fog: 'fog',
     fungal: 'glowing fungus and webs', coast: 'strand and grey sea', volcano: 'fire and black glass', desert: 'dunes and ruins',
     ice: 'ice and snow', cavern: 'caves and deep halls', storm: 'peaks in the storm', crystal: 'singing crystal',
-  };
+  });
   const ownerColor = (r: Region) => r.owner_color ?? '#c9a14a';
   const ownerLine = (r: Region) =>
     !r.owner_kind || r.owner_kind === 'none' || !r.owner_name ? 'No known ruler' : r.owner_name;

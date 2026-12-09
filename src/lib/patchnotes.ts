@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.3',
+    date: '2026-12-09',
+    title: "Russian language",
+    changes: [
+      "Russian language: switch between English and Русский in Settings (⚙). The whole interface, the admin panel and the guide are translated.",
+      "The guide has a full Russian edition with the same chapters.",
+      "Monster, item and place names, battle logs and some server messages stay in English for now.",
+      "The Hero tab's view buttons wrap onto a second line on narrow screens.",
+    ],
+  },
+  {
     version: '0.8.2',
     date: '2026-12-09',
     title: "Guide update",

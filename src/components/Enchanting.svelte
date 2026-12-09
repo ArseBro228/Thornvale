@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trObj } from '../lib/i18n/index.svelte';
   // Enchanting table at the Workshop (v0.7.4).
   import ItemIcon from './ItemIcon.svelte';
   import { game, refresh, toast } from '../lib/game.svelte';
@@ -13,11 +14,11 @@
   }
   interface Info { level: number; lines: number; target_level: number; next_line: number | null; items: EnchItem[] }
 
-  const STAT: Record<string, string> = {
+  const STAT: Record<string, string> = trObj({
     atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
     hp_pct: 'Max HP', crit: 'Crit chance', dodge: 'Dodge', speed: 'Attack speed', double: 'Double strike', lifesteal: 'Lifesteal',
     res_fire: 'Fire res', res_frost: 'Frost res', res_lightning: 'Lightning res', res_poison: 'Poison res', res_shadow: 'Shadow res', res_arcane: 'Arcane res',
-  };
+  });
   const pct = (k: string) => !['atk', 'def', 'str', 'agi', 'intellect', 'vit'].includes(k);
   const fmt = (k: string, v: number) => (pct(k) ? `+${(v * 100).toFixed(1).replace(/\.0$/, '')}%` : `+${Math.round(v)}`);
 
