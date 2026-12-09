@@ -30,7 +30,7 @@
 </script>
 
 {#if st}
-  <div class="panel stack party">
+  <div class="panel stack party" class:slim={!party && !open && !st.invites.length}>
     <div class="spread">
       <h3>Party{party ? ` (${party.members.length}/${PARTY_MAX})` : ''}</h3>
       {#if !party}<button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Form a party'}</button>{/if}
@@ -88,6 +88,8 @@
 {/if}
 
 <style>
+  .party.slim { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .party.slim h3 { margin: 0; }
   .invite { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(201, 161, 74, 0.1); border: 1px solid rgba(201, 161, 74, 0.35); }
   .grow { flex: 1; min-width: 12rem; }
   .members { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0.5rem; }
