@@ -249,6 +249,13 @@
         <li>The <strong>Workshop</strong> in Hearthmoor (Tilda Brandt) smelts ore into ingots, saws planks, tans leather and cuts gems, then makes tools, medicine and every Market weapon, armor piece and quiver. Crafted gear rolls quality and rarity like a drop. Copper and iron tools are also sold by the Weaponsmith; the Arcane curios buys materials.</li>
         <li><strong>Alchemy</strong> (Workshop, ⚗ Alchemy tab): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
         <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (max 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
+        <li><strong>Runes</strong> (Workshop, ᚱ Runes tab): ten runes, each for one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance).
+          <ul>
+            <li><strong>Inscribe</strong> a rank I rune of your choice for 4 Faint Motes, 1 Cut Quartz and 40 gold. Bosses sometimes leave one too.</li>
+            <li><strong>Combine</strong> 3 identical loose runes (same rune, same rank) into 1 of the next rank, about 2.2× stronger, up to rank X. Rank N needs Runecrafting (N − 1) × 8 and some essence.</li>
+            <li><strong>Refine</strong> any rune, set or loose, like a Smith upgrade: +10% of its value per level, no cap, each level about 1.5× dearer. Runecrafting makes refining up to 40% cheaper.</li>
+            <li><strong>Sockets:</strong> common and uncommon gear has 1, rare and epic 2, legendary and mythical 3 (weapons, armour, shields, jewellery, artifacts, belts). Setting a rune is free; taking it out costs 10 gold per rank. If the item is sold or broken, its runes come back to your pouch.</li>
+          </ul></li>
       </ul>
     </section>
 

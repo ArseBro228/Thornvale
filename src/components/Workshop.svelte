@@ -1,6 +1,7 @@
 <script lang="ts">
   import ItemIcon from './ItemIcon.svelte';
   import Enchanting from './Enchanting.svelte';
+  import Runes from './Runes.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Workshop in Hearthmoor (v0.6.2): Tilda Brandt works materials and makes tools, medicine and gear.
   import { craft, game } from '../lib/game.svelte';
@@ -10,7 +11,7 @@
   const have = (id: string) => me.resources?.[id] ?? 0;
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
-  type Tab = Recipe['kind'] | 'enchant';
+  type Tab = Recipe['kind'] | 'enchant' | 'runes';
   const TABS: { id: Tab; label: string; blurb: string }[] = [
     { id: 'material', label: 'Materials', blurb: 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems, fuse or split magical essence.' },
     { id: 'tool', label: 'Tools', blurb: 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.' },
@@ -18,6 +19,7 @@
     { id: 'weapon', label: 'Weapons', blurb: 'Every Market weapon. Crafted pieces roll quality and rarity, so they can beat the shop.' },
     { id: 'armor', label: 'Armor', blurb: 'Every Market armor piece and shield, with a rolled quality and rarity.' },
     { id: 'ammo', label: 'Arrows', blurb: 'Quivers, from planks and a little metal for the heads.' },
+    { id: 'runes', label: 'ᚱ Runes', blurb: 'Inscribe runes, combine three into a stronger one, refine them and set them into your gear.' },
     { id: 'enchant', label: '✧ Enchanting', blurb: 'Put magic into gear with essence: cheap random enchants, or pick the stats yourself. Break unwanted gear into essence.' },
   ];
   let tab = $state<Tab>((localStorage.getItem('tv-workshop-tab') as Tab) || 'material');
@@ -64,6 +66,8 @@
   {/if}
   {#if tab === 'enchant'}
     <Enchanting />
+  {:else if tab === 'runes'}
+    <Runes />
   {:else}
   <div class="row small filters">
     <label>Tier

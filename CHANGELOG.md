@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.6 — Rune crafting (2026-12-09)
+
+- Rune crafting at the Workshop (new ᚱ Runes tab): ten runes, each adding one stat.
+- Inscribe rank I runes from essence and cut gems; bosses sometimes leave one.
+- Combine 3 identical runes into 1 of the next rank (about 2.2× stronger, up to rank X), and refine any rune without limit like a Smith upgrade.
+- Gear gets rune sockets by rarity: 1 on common and uncommon, 2 on rare and epic, 3 on legendary and mythical. Runes come back to you if the item is sold.
+- New proficiency: Runecrafting. It unlocks higher ranks and makes refining cheaper.
+
 ## v0.7.5 — Alchemy (2026-12-09)
 
 - Alchemy is a full profession: the Workshop's Medicine tab is now ⚗ Alchemy, with every potion and combat item in the game, including the Apothecary's oils, charms and flasks.
