@@ -1,6 +1,6 @@
 <script lang="ts">
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
-  import { game, liveHp, liveMana } from '../lib/game.svelte';
+  import { game, heroHp, liveMana } from '../lib/game.svelte';
   import { className } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
@@ -13,7 +13,7 @@
     return () => clearInterval(t);
   });
   const me = $derived(game.me!);
-  const hp = $derived(liveHp(now));
+  const hpNow = $derived(heroHp(now));
   // In a fight: that fight's mana. Outside: what the last fight left, slowly refilling.
   const fight = $derived(me.battle && me.battle.status === 'active' ? me.battle : null);
   const maxMana = $derived(fight ? (fight.max_mana ?? 0) : (me.max_mana ?? 0));
@@ -55,7 +55,7 @@
     </span>
   </div>
   <div class="meters">
-    <DualMeter hp={hp} maxHp={me.stats.max_hp} {mana} {maxMana} label="HP" floaters={false} />
+    <DualMeter hp={hpNow.hp} maxHp={hpNow.max} {mana} {maxMana} label="HP" floaters={false} />
     <Meter value={me.character.xp} max={me.xp_to_next} kind="xp" label="XP" />
   </div>
 </div>

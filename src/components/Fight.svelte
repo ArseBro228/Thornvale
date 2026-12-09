@@ -2,7 +2,7 @@
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { equippedSkills, fightAction, game, partyFight, serverNow, startFight } from '../lib/game.svelte';
+  import { equippedSkills, fightAction, game, heroHp, partyFight, serverNow, startFight } from '../lib/game.svelte';
   import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction, type KitItem } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -67,6 +67,14 @@
   const monHp = $derived(pf && active ? pf.monster_hp : battle.monster_hp);
   const monMax = $derived(pf && active ? pf.monster_max_hp : battle.monster_max_hp);
   const lines = $derived(pf && active ? pf.log : battle.log);
+  // v0.8.7: after the fight your bar shows the same live HP as the top bar (wounds keep closing).
+  let tick = $state(Date.now());
+  $effect(() => {
+    if (active) return;
+    const t = setInterval(() => (tick = Date.now()), 1000);
+    return () => clearInterval(t);
+  });
+  const youHp = $derived(!active && game.me?.battle?.id === battle.id ? heroHp(tick) : { hp: battle.hero_hp, max: battle.hero_max_hp });
 
   // --- Damage types ------------------------------------------------------------
   const mType = $derived((battle.m_dmg_type ?? 'physical') as DmgType);
@@ -151,7 +159,7 @@
     </div>
   {:else}
     <div class="you">
-      <DualMeter hp={battle.hero_hp} maxHp={battle.hero_max_hp} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />
+      <DualMeter hp={youHp.hp} maxHp={youHp.max} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />
       <Companions pets={battle.pets ?? []} />
     </div>
   {/if}

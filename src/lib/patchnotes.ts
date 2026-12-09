@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.7',
+    date: '2026-12-09',
+    title: "HP bar and mannequin fixes",
+    changes: [
+      "The HP bar at the top now always shows the same HP as your fight: during a fight it follows your fight HP (it used to keep regenerating as if you were resting), and after the fight both bars show your live HP.",
+      "Mannequin: worn items now show their own icon on a rarity-coloured tile in each slot, and tapping a slot shows the icon next to what you wear there and next to every bag item that fits it.",
+    ],
+  },
+  {
     version: '0.8.6',
     date: '2026-12-09',
     title: "Review and polish",
