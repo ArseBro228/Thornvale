@@ -35,6 +35,46 @@ export function __t(key: string, args?: unknown[]): string {
 }
 export const t = __t;
 
+/** Locale for dates and times: Russian UI shows 24-hour times and Russian month names. */
+export const dateLocale = (): string | undefined => (i18n.lang === 'ru' ? 'ru-RU' : undefined);
+
+/**
+ * "3 steps" in the player's language. Russian forms live in ru.json under "one|other" as "a|b|c"
+ * (1 шаг, 2 шага, 5 шагов).
+ */
+export function plural(n: number, one: string, other: string): string {
+  const forms = DICTS[i18n.lang]?.[`${one}|${other}`];
+  if (!forms) return `${n} ${n === 1 ? one : other}`;
+  const [a, b, c] = forms.split('|');
+  const m10 = n % 10, m100 = n % 100;
+  return `${n} ${m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c}`;
+}
+
+const RU_UNIT = { d: 'д', h: 'ч', m: 'мин', s: 'с' } as const;
+/** A number with a short time unit in the player's language: 5m / 5 мин. */
+export function U(n: number, unit: 'd' | 'h' | 'm' | 's'): string {
+  return i18n.lang === 'ru' ? `${n} ${RU_UNIT[unit]}` : `${n}${unit}`;
+}
+/** Seconds as "1h 5m", "4m 10s" or "40s" (Russian: "1 ч 5 мин"). */
+export function fmtDur(sec: number): string {
+  const t = Math.max(0, Math.round(sec));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  if (h > 0) return m ? `${U(h, 'h')} ${U(m, 'm')}` : U(h, 'h');
+  if (m > 0) return s ? `${U(m, 'm')} ${U(s, 's')}` : U(m, 'm');
+  return U(s, 's');
+}
+
+/**
+ * Text that comes from the server (item names, flavor). A key "ctx: text" wins over the plain one, so a
+ * word can read differently as an item ("Consumable: Bandage" = Бинт) than as a button (Bandage).
+ */
+export function trData<T extends string | null | undefined>(s: T, ctx?: string): T {
+  if (!s) return s;
+  const dict = DICTS[i18n.lang];
+  if (!dict) return s;
+  return ((ctx && dict[`${ctx}: ${s}`]) || dict[s] || s) as T;
+}
+
 const proxies = new WeakMap<object, object>();
 /**
  * Wraps a constant table of display text (labels, names, blurbs) so every string read from it is

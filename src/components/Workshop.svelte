@@ -5,6 +5,7 @@
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Workshop in Hearthmoor (v0.6.2): Tilda Brandt works materials and makes tools, medicine and gear.
   import { craft, game } from '../lib/game.svelte';
+  import { trData } from '../lib/i18n/index.svelte';
   import { PROF_LABEL, profLevel, TIER_LEVELS, type Recipe } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -40,7 +41,8 @@
   const list = $derived(
     game.recipes.filter((r) => r.kind === tab && (!tier || r.tier === tier) && (!onlyCan || canMake(r) > 0)),
   );
-  const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${r.name}` : r.name);
+  const rName = (r: Recipe) => (r.out_kind === 'consumable' ? trData(r.name, 'Consumable') : r.name);
+  const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${rName(r)}` : rName(r));
   function outIcon(r: { kind: string; out_kind: string; out_id: string }): { kind: string; tint?: string } {
     if (r.out_kind === 'resource') {
       const k = game.resources[r.out_id]?.kind ?? 'ore';

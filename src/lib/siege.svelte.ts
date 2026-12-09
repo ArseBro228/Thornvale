@@ -1,3 +1,4 @@
+import { U } from './i18n/index.svelte';
 // Sieges (v0.4.5): guilds declare a siege on a land, the holders get 12 hours of warning, then a
 // 2 hour assault where attackers wear down the garrison and defenders repair it.
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -125,9 +126,9 @@ export function phase(s: Siege, now = serverMs()): 'warning' | 'assault' | 'over
 export function countdown(iso: string, now = serverMs()): string {
   const ms = Math.max(0, new Date(iso).getTime() - now);
   const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), s = Math.floor((ms % 60000) / 1000);
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
+  if (h > 0) return `${U(h, 'h')} ${U(m, 'm')}`;
+  if (m > 0) return `${U(m, 'm')} ${U(s, 's')}`;
+  return U(s, 's');
 }
 
 async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> {

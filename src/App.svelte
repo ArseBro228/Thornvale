@@ -99,12 +99,19 @@
   ]);
 
   // v0.8.4: P opens or closes the consumables pouch from anywhere (not while typing).
+  // v0.8.6: Escape closes the open window even when nothing inside it has focus.
   function onKey(e: KeyboardEvent) {
     const t = e.target as HTMLElement | null;
     if (e.ctrlKey || e.metaKey || e.altKey || !game.me) return;
+    if (e.key === 'Escape') {
+      if (t?.closest?.('[role="dialog"]')) return; // the window handles its own Escape
+      if (settingsOpen) settingsOpen = false;
+      else if (game.guideOpen) game.guideOpen = false;
+      else if (game.pouchOpen) game.pouchOpen = false;
+      return;
+    }
     if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
     if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
-    else if (e.key === 'Escape' && game.pouchOpen) game.pouchOpen = false;
   }
 </script>
 

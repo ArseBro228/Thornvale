@@ -58,7 +58,8 @@ function exprEdits(expr, src, out, keys) {
         tmpl += q.value.cooked;
         if (i < expr.expressions.length) {
           tmpl += `{${i}}`;
-          args.push(src.slice(expr.expressions[i].start, expr.expressions[i].end));
+          // v0.8.6: words chosen inside the template (`${n === 1 ? 'step' : 'steps'}`) are translated too.
+          args.push(exprSource(expr.expressions[i], src, keys));
         }
       });
       if (!LETTERS.test(tmpl.replace(/\{\d+\}/g, ''))) return;
@@ -146,9 +147,12 @@ function processNodes(nodes, src, out, keys) {
         args.push(exprSource(n.expression, src, keys));
       }
     }
+    // A leading or trailing &nbsp; sits inside the replaced range: keep it outside the key.
+    const lead = /^\s*/.exec(tmpl)[0].includes('\u00a0') ? '"\\u00a0" + ' : '';
+    const trail = /\s*$/.exec(tmpl)[0].includes('\u00a0') ? ' + "\\u00a0"' : '';
     tmpl = collapse(tmpl).trim();
     keys.add(tmpl);
-    out.push([start, end, `{__t(${JSON.stringify(tmpl)}${args.length ? `, [${args.join(', ')}]` : ''})}`]);
+    out.push([start, end, `{${lead}__t(${JSON.stringify(tmpl)}${args.length ? `, [${args.join(', ')}]` : ''})${trail}}`]);
     run = [];
   };
   for (const n of nodes) {
@@ -177,7 +181,13 @@ function walk(node, src, out, keys) {
 
 // ---- strings in scripts ----------------------------------------------------------------------
 const CALLS = new Set(['toast', 'confirm', 'alert', 'prompt', 'call', 'adminCall', 'act', 'run']);
-const PROPS = new Set(['label', 'name', 'blurb', 'title', 'hint', 'desc', 'description', 'text', 'ok', 'okText', 'what', 'verb', 'per']);
+const PROPS = new Set(['label', 'name', 'blurb', 'title', 'hint', 'desc', 'description', 'text', 'ok', 'okText', 'what', 'verb', 'per',
+  'note', 'intro', 'help', 'tip', 'msg', 'message', 'reason', 'warn', 'empty', 'caption', 'subtitle']);
+/** Prose: starts with a capital letter and has a space ("Join a guild to lay sieges"), never an id or a CSS class. */
+const isProse = (n) => (n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Z]/.test(n.value) && /\s/.test(n.value)) ||
+  (n?.type === 'TemplateLiteral' && /^[A-Z]/.test(n.quasis[0].value.cooked) && n.quasis.some((q) => /\s/.test(q.value.cooked))) ||
+  (n?.type === 'ConditionalExpression' && (isProse(n.consequent) || isProse(n.alternate)));
+const capWord = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Z][a-z]/.test(n.value);
 const looksLikeText = (v) => LETTERS.test(v) && (/\s/.test(v) || /^[A-Z]/.test(v));
 
 function scriptLiteral(node, src, out, keys) {
@@ -231,6 +241,13 @@ export function scriptEdits(program, src, out, keys) {
       scriptLiteral(node.value, src, out, keys);
     } else if (node.type === 'CallExpression' && calleeName(node.callee) === '__t') {
       return; // already wrapped by hand
+    } else if ((node.type === 'ReturnStatement' || node.type === 'ArrowFunctionExpression') && isProse(node.type === 'ReturnStatement' ? node.argument : node.body)) {
+      // return 'Join a guild to lay sieges'; () => 'Some sentence'
+      scriptLiteral(node.type === 'ReturnStatement' ? node.argument : node.body, src, out, keys);
+    } else if (node.type === 'ObjectExpression' && node.properties.length >= 2 &&
+               node.properties.every((pr) => pr.type === 'Property' && capWord(pr.value))) {
+      // A label map: { physical: 'Physical', magic: 'Magic' }
+      for (const pr of node.properties) scriptLiteral(pr.value, src, out, keys);
     }
     for (const [k, v] of Object.entries(node)) {
       if (k === 'parent' || k === 'loc' || k === 'metadata' || k === 'leadingComments' || k === 'trailingComments') continue;

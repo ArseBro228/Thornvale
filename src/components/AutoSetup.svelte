@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   import { game, setAutoStyle, startAuto, equippedSkills } from '../lib/game.svelte';
   import { AUTO_COMBAT_KILLS, DEFAULT_AUTO_STYLE, OFFLINE_HOURS, type AutoStyle, type Monster } from '../lib/types';
 
@@ -8,7 +9,7 @@
   const rec = $derived(me.records[monster.id]);
   const kills = $derived(rec?.kills ?? 0);
   const unlocked = $derived(kills >= AUTO_COMBAT_KILLS);
-  const skillNames = $derived(equippedSkills().map((s) => s.name).join(', '));
+  const skillNames = $derived(equippedSkills().map((s) => __t(s.name)).join(', '));
 
   // Local copy of the style; saved on the server only when the player presses a button.
   let style = $state<AutoStyle>({ ...DEFAULT_AUTO_STYLE });

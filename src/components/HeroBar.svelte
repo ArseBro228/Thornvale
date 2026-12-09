@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { game, liveHp, liveMana } from '../lib/game.svelte';
   import { className } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
@@ -20,13 +21,13 @@
   // v0.6.5: what you are doing, visible from every tab.
   const c = $derived(me.character);
   const left = $derived(c.action_ends_at ? Math.max(0, Math.ceil((new Date(c.action_ends_at).getTime() - now) / 1000)) : 0);
-  const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
+  const fmt = (s: number) => fmtDur(s);
   const zoneName = (id: string | null) => game.zones.find((z) => z.id === id)?.name ?? '';
   const status = $derived(
     me.battle?.status === 'active' ? { icon: '⚔', text: `Fighting ${me.battle.monster_name}` }
     : c.action === 'travel' ? { icon: '🧭', text: `To ${zoneName(c.action_zone)} · ${fmt(left)}` }
     : c.action === 'gather' ? { icon: '⛏', text: `Gathering · ${fmt(left)}${c.gather_left ? ` (+${c.gather_left})` : ''}` }
-    : c.action === 'walk' ? { icon: '🚶', text: `Walking · ${left}s` }
+    : c.action === 'walk' ? { icon: '🚶', text: __t('Walking · {0}', [U(left, 's')]) }
     : c.auto_monster ? { icon: '⚔', text: 'Auto-combat' }
     : null,
   );
@@ -47,9 +48,9 @@
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
-      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel" aria-label="Admin panel">🛡<span class="lbl">&nbsp;Admin</span></button>{/if}
-      <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">&nbsp;Pouch</span></button>
-      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">&nbsp;Guide</span></button>
+      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel" aria-label="Admin panel">🛡<span class="lbl">Admin</span></button>{/if}
+      <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">Pouch</span></button>
+      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
       <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>
   </div>
@@ -70,6 +71,7 @@
   @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } .status { max-width: 100%; } }
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }
+  .lbl { margin-left: 0.3em; }
   .admin-btn { display: none; }
   .admin-btn.active { border-color: var(--accent); color: var(--accent); }
   @media (max-width: 860px) { .admin-btn { display: inline-block; } }

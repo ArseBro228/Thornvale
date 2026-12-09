@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 import { game, refresh, reloadPlaces, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import type { Battle } from './types';
+import { trData } from './i18n/index.svelte';
 
 export interface SettlementType {
   id: string;
@@ -114,6 +115,8 @@ export async function loadSettlements() {
   settle.missing = false;
   const s = data as SettlementState;
   s.settlements = s.settlements.map((x) => ({ ...x, x: Number(x.x), y: Number(x.y) }));
+  // Building names and blurbs come from the server in English.
+  s.types = s.types.map((t) => ({ ...t, name: trData(t.name, 'Settlement'), blurb: trData(t.blurb) }));
   const placesBefore = new Set((settle.data?.settlements ?? []).map((x) => x.zone));
   settle.data = s;
   // A building went up or came down: its place appears or disappears.

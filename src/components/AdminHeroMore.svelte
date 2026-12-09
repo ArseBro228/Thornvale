@@ -2,6 +2,7 @@
   // v0.7.9: admin tools for the newer hero systems: resources and essences, consumables, runes,
   // proficiencies, teleport, mana and horse training. Grants are not capped (admins test with them).
   import { onMount } from 'svelte';
+  import { dateLocale } from '../lib/i18n/index.svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
 
@@ -90,7 +91,7 @@
   <p class="small muted">
     At <strong>{more.location_name ?? more.location ?? '?'}</strong> · {more.mana} mana
     {#if more.guild}· guild [{more.guild.tag}] {more.guild.name} ({more.guild.rank}){/if}
-    {#if more.seen_at}· last seen {new Date(more.seen_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}{/if}
+    {#if more.seen_at}· last seen {new Date(more.seen_at).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })}{/if}
   </p>
 
   <div class="grid">

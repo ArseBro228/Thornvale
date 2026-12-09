@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.6 — Review and polish (2026-12-09)
+
+- Russian: city places and their descriptions, skills and specializations, every consumable, guild buildings and all townsfolk dialogue are now translated.
+- Russian: times use Russian units (30 мин 52 с), dates and chat times use the 24-hour clock, and words like "steps" agree with their numbers.
+- Escape now closes Settings, the Guide and the pouch even when nothing inside them is selected.
+- Small fixes: lost spaces in the top bar buttons, physical skills no longer list their damage type twice, and the world map says how long a long road takes.
+- Guide: the mannequin and the consumables pouch are covered under Gear and in Basics, with the P key in the keyboard list.
+
 ## v0.8.5 — A better mannequin (2026-12-09)
 
 - The hero mannequin on the Hero tab is redrawn: a shaded figure with proper shoulders, arms, hands, knees and feet, standing on a lit stage.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import {
     cancelTravel,
     gather,
@@ -49,7 +50,7 @@
   function xpTag(monsterLevel: number): string {
     const g = xpGap(game.me?.character.level ?? 1, monsterLevel);
     if (g === 1) return '';
-    return g < 1 ? ` · only ${Math.round(g * 100)}% XP` : ` · +${Math.round((g - 1) * 100)}% XP`;
+    return g < 1 ? __t(' · only {0}% XP', [Math.round(g * 100)]) : __t(' · +{0}% XP', [Math.round((g - 1) * 100)]);
   }
 
   let now = $state(serverNow());
@@ -153,9 +154,9 @@
   }
   const ago = (iso: string) => {
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-    return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`;
+    return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
   };
-  const fmtSecs = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60 ? `${s % 60}s` : ''}`.trim() : `${s}s`);
+  const fmtSecs = (s: number) => fmtDur(s);
 </script>
 
 <div class="stack">
@@ -213,11 +214,11 @@
       {#if lastAuto}
         <div class="small">
           Last fight: <span class={lastAuto.status === 'won' ? 'good' : lastAuto.status === 'lost' ? 'bad' : 'muted'}>
-            {lastAuto.status === 'won' ? 'won' : lastAuto.status === 'lost' ? 'lost' : 'ended'}
+            {__t(lastAuto.status === 'won' ? 'won' : lastAuto.status === 'lost' ? 'lost' : 'ended')}
           </span>
           vs {lastAuto.monster_name}{lastAuto.ambush ? ' (ambush!)' : ''} in {lastAuto.turn} turns
           {#if lastAuto.status === 'won'}· +{lastAuto.xp} XP, +{lastAuto.gold} gold{/if}
-          · <button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{showAutoLog ? 'hide log' : 'log'}</button>
+          · <button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>
         </div>
         {#if showAutoLog}<BattleLog lines={lastAuto.log} />{/if}
       {/if}
@@ -330,7 +331,7 @@
           </div>
           <div class="row">
             <button class="primary" disabled={tooLow || busy || wait > 0 || liveHp() < 1} onclick={() => startFight(m.id)}>
-              {wait > 0 ? `Back in ${wait} min` : 'Challenge'}
+              {wait > 0 ? __t('Back in {0}', [U(wait, 'm')]) : 'Challenge'}
             </button>
             {#if leadsParty}
               <button class="together" disabled={tooLow || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)}
@@ -438,7 +439,7 @@
       <span style="color:{t.color}">{t.icon} {t.name}</span>
       {#each resistList(m.resist) as r (r.type)}
         <span class={r.v < 0 ? 'wk' : 'rs'} title={r.v < 0 ? 'Weak to' : 'Resists'}>
-          {r.v < 0 ? 'weak' : 'resists'} {DMG_INFO[r.type].icon}{Math.round(Math.abs(r.v) * 100)}%
+          {__t(r.v < 0 ? 'weak' : 'resists')} {DMG_INFO[r.type].icon}{Math.round(Math.abs(r.v) * 100)}%
         </span>
       {/each}
     </div>

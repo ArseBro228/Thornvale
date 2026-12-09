@@ -60,7 +60,7 @@
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
         <li>The <strong>top bar</strong> shows what you are doing from every tab (walking, on the road, gathering, fighting, auto-combat) and the time left. Tap it to jump back to Adventure. Big purses are shortened (123k, 1.2M): tap and hold for the exact sum.</li>
-        <li>This guide is split into categories: pick one with the buttons at the top. <strong>Hero &amp; build</strong> covers stats, skills, classes and proficiencies; <strong>Gear</strong> the paper doll, weapons and armor; <strong>World &amp; travel</strong> the map, roads, horses and ambushes.</li>
+        <li>This guide is split into categories: pick one with the buttons at the top. <strong>Hero &amp; build</strong> covers stats, skills, classes and proficiencies; <strong>Gear</strong> the mannequin, the consumables pouch, weapons and armor; <strong>World &amp; travel</strong> the map, roads, horses and ambushes.</li>
         <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. Finish an initiation quest from a trainer in the city's class hall to become a Warden, Arcanist or Ranger (see Classes).</li>
       </ul>
     </section>
@@ -156,7 +156,7 @@
         <li><strong>Distance</strong>: solo fights start 3 steps apart (bosses 4, ambushes face to face). You can only hit within your weapon's <strong>reach</strong>: 1 for most melee weapons, 2 for spears and quarterstaves, 3 for halberds, 4 for wands and staves, 6 for bows. Out of reach, <strong>Attack becomes Advance</strong>: you close in by 1 step (2 with 40 Agility, 3 with 120; heavy armor on 4 or more pieces costs a step). <strong>Fall back</strong> opens one step. Monsters have a reach too (casters and archers 4, breathing beasts 3) and close in 1 step a turn (quick beasts 2) before they can hit you, so bows and wands get free shots. Physical skills need your weapon's reach, magic skills reach 5, support skills work at any range. Party fights start face to face.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
-        <li>On a keyboard: A attack, S skills (then 1-8), D defend, B bandage, M mana potion, W skip.</li>
+        <li>On a keyboard: A attack, R fall back, S skills (then 1-8), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
       </ul>
     </section>
 
@@ -301,8 +301,9 @@
       <h2>Gear</h2>
       <ul>
         <li><strong>Icons</strong>: every item shows an icon for its kind on a tile coloured by its rarity, so a green tile is uncommon, blue rare, purple epic and orange legendary. Skills have painted icons coloured by damage type; a gold rim marks specialization and tome skills.</li>
-        <li>The Hero tab has three views: <strong>Gear &amp; bag</strong> (paper doll and bag), <strong>Stats</strong> (stats, resistances, combat record, proficiencies) and <strong>Materials</strong> (the Resource Bag).</li>
-        <li>Your gear is shown on a paper doll. Tap a slot to see what is worn there and what in your bag fits it.</li>
+        <li>The Hero tab has three views: <strong>Gear &amp; bag</strong> (mannequin and bag), <strong>Stats</strong> (stats, resistances, combat record, proficiencies) and <strong>Materials</strong> (the Resource Bag).</li>
+        <li>Your gear is shown on a <strong>mannequin</strong>: everything you wear is drawn on the figure in its rarity colour (helmet, pauldrons, chest, gloves, belt, trousers, boots, necklace), with your weapon, shield, bow or grimoire in hand. Tap a slot around it to see what is worn there and what in your bag fits it; that part of the body lights up.</li>
+        <li><strong>Consumables pouch</strong> (🧪 Pouch in the top bar, the Consumables button by your bag, or key <strong>P</strong>, from anywhere): everything you carry, grouped as Medical supplies, Healing potions, Mana and Other, with how full each stack is against your belt's limit (red when over). Put medicine and mana potions on your belt or take them off right there. Consumables never take bag space.</li>
         <li><strong>The bag</strong> shows one line per item: tap it for the details. Filter by category (Weapons, Armor, Jewelry, Bags &amp; mounts, Tools &amp; tomes), search by name or rarity, or tick <strong>Usable now</strong> to hide what you can't equip yet. A red ✕ marks gear you can't use yet.</li>
         <li><strong>Apparel</strong>: head, shoulders, chest, hands, belt (consumables), legs and feet. Armor pieces give armor, and many give a little Vitality, Strength or Agility.</li>
         <li><strong>Accessories</strong>: two rings, a necklace and an artifact. They give stats.</li>
@@ -410,6 +411,7 @@
       <table class="small where">
         <tbody>
           <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Workshop (Alchemy)</td></tr>
+          <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the top bar, or key P</td></tr>
           <tr><th>Weapons, armor, arrows</th><td>Market shops, monster drops, the auction house, or craft them at the Workshop</td></tr>
           <tr><th>Repairs and upgrades</th><td>Smithy</td></tr>
           <tr><th>Classes, specializations, resets</th><td>Class hall trainers</td></tr>

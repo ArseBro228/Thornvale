@@ -3,6 +3,7 @@
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
+import { trData } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem } from './types';
 
 export interface Consumable {
@@ -164,7 +165,10 @@ export async function loadCity() {
     city.state = null;
     return;
   }
-  city.state = data as CityState;
+  const st = data as CityState;
+  // Consumable names and flavor come from the server in English: show them in the player's language.
+  if (st?.shop) st.shop = st.shop.map((k) => ({ ...k, name: trData(k.name, 'Consumable'), flavor: trData(k.flavor) }));
+  city.state = st;
 }
 
 let spotsLoaded = false;
@@ -179,7 +183,8 @@ export async function loadTown() {
   if (!spotsLoaded) {
     const { data, error } = await supabase.from('city_spots').select('*').order('sort');
     if (!error) {
-      city.spots = (data ?? []) as CitySpot[];
+      // Place names and blurbs come from the server in English.
+      city.spots = ((data ?? []) as CitySpot[]).map((x) => ({ ...x, name: trData(x.name), blurb: trData(x.blurb) }));
       spotsLoaded = true;
     }
   }

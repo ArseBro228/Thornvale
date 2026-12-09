@@ -36,7 +36,7 @@
           <button class:primary={i18n.lang === l.id} aria-pressed={i18n.lang === l.id} onclick={() => i18n.lang !== l.id && setLang(l.id)}>{l.name}</button>
         {/each}
       </div>
-      <p class="small muted">Monster, item and place names, battle logs and some server messages stay in English for now.</p>
+      <p class="small muted">Monster, gear and land names, battle logs and some server messages stay in English for now.</p>
     </section>
 
     <section class="stack">

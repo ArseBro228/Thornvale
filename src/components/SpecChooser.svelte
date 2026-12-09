@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   // Pick a specialization: the set of specialist skills a hero wants to master.
   // Shown on the Skill tree and Skills tabs until the hero has chosen one.
   import { chooseSubclass, game } from '../lib/game.svelte';
@@ -29,20 +30,20 @@
     {#each specs as s, i (s.id)}
       {@const cap = capstoneOf(s.id)}
       <div class="spec" style="--c:{COLORS[i]}">
-        <strong>{s.name} skills</strong>
-        <p class="small muted">{s.description}</p>
+        <strong>{__t(s.name)} skills</strong>
+        <p class="small muted">{__t(s.description)}</p>
         <ul class="small">
           {#each skillsOf(s.id) as sk (sk.id)}
-            <li title={sk.description}>
+            <li title={__t(sk.description)}>
               <span class="lv">lv {sk.min_level}</span>
               <span class="ic" style="color:{DMG_INFO[sk.dmg_type ?? 'physical'].color}">{DMG_INFO[sk.dmg_type ?? 'physical'].icon}</span>
-              <span><strong>{sk.name}</strong>: {sk.description}</span>
+              <span><strong>{__t(sk.name)}</strong>: {__t(sk.description)}</span>
             </li>
           {/each}
         </ul>
         {#if cap}<p class="small muted">Capstone: <strong>{cap.name}</strong> (level {cap.req_level}{cap.req_subclass ? '' : `, open to every ${className(c.class)}`}).</p>{/if}
         {#if ready}
-          <button class="primary small" disabled={game.busy} onclick={() => chooseSubclass(s.id)}>Specialize in {s.name}</button>
+          <button class="primary small" disabled={game.busy} onclick={() => chooseSubclass(s.id)}>Specialize in {__t(s.name)}</button>
         {/if}
       </div>
     {/each}

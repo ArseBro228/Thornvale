@@ -14,6 +14,7 @@
 //   Thornwarden. The Burning on the Ashen Steppe was 30 years ago. The pass south closed 12 years ago.
 // - Mag's notion, never confirmed: thorns grow where something was left unfinished.
 import { game } from './game.svelte';
+import { trObj } from './i18n/index.svelte';
 import type { ClassId } from './types';
 
 export interface Topic {
@@ -41,7 +42,7 @@ export interface Townsperson {
   topics: Topic[];
 }
 
-export const TOWNSFOLK: Townsperson[] = [
+export const TOWNSFOLK: Townsperson[] = trObj([
   {
     id: 'tobin',
     spot: 'hm_gate',
@@ -721,7 +722,7 @@ export const TOWNSFOLK: Townsperson[] = [
       },
     ],
   },
-];
+]);
 
 // ---------------------------------------------------------------------------
 // What this hero has heard (per hero, in this browser).
