@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.0',
+    date: '2026-12-09',
+    title: "Long roads, fast horses",
+    changes: [
+      "Long roads between lands now take 30 to 60 minutes on foot, so walking across the world is a real journey.",
+      "On long roads a horse now counts five times its speed bonus: a road takes about 6-13 minutes on a Hill Pony, 3.5-7 on a Vale Cob, 2-4.5 on a Fen Courser and 1.5-3 on a Thornbred. Gait training counts five times there too. City walks and paths inside a land are unchanged.",
+      "Journeys already under way keep their old times.",
+    ],
+  },
+  {
     version: '0.7.9',
     date: '2026-12-09',
     title: "A bigger admin panel",

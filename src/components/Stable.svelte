@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { buyMount, city, loadMounts, trainMount } from '../lib/city.svelte';
-  import { MOUNT_TRACKS, type Mount, type MountTrack } from '../lib/types';
+  import { MOUNT_ROAD_MULT, MOUNT_TRACKS, type Mount, type MountTrack } from '../lib/types';
 
   onMount(() => void loadMounts());
 
@@ -31,7 +31,7 @@
   </p>
   <p class="small">
     {#if riding}
-      You ride a <strong>{riding.name}</strong>: {pct(riding.speed)} travel speed (journeys take {Math.round(100 / (1 + Number(riding.speed)))}% of the time on foot), +{riding.bag} bag slots.
+      You ride a <strong>{riding.name}</strong>: {pct(riding.speed)} travel speed (walks and paths take {Math.round(100 / (1 + Number(riding.speed)))}% of the time on foot; on the long roads between lands it counts five times, {pct(riding.speed * MOUNT_ROAD_MULT)}, so a road takes {Math.round(100 / (1 + MOUNT_ROAD_MULT * Number(riding.speed)))}%), +{riding.bag} bag slots.
     {:else}
       Your Mount slot is empty: you go <strong>on foot</strong>.
     {/if}
@@ -68,7 +68,7 @@
       <div class="grow">
         <strong>{m.name}</strong>
         <span class="muted small">{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>
-        <div class="small">{pct(m.speed)} travel speed · +{m.bag} bag slots</div>
+        <div class="small">{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots</div>
         {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
         {#if riding?.id === m.id}<div class="good small">You ride this one.</div>
         {:else if have}<div class="muted small">You have {have === 1 ? 'one' : have} in your bag.</div>{/if}
