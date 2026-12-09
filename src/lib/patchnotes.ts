@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.7',
+    date: '2026-12-09',
+    title: 'Faster horses',
+    changes: [
+      "Horses really are fast now. A horse's bonus is true speed: the Thornbred Charger gives +400%, so a long road takes a fifth of the time it takes on foot. Hill Pony +75%, Vale Cob +150%, Fen Courser +250%.",
+      "Gait training at the Stables gives +10% speed per level (was +3%), and the old 75% limit is gone. A fully trained Thornbred rides at +500%.",
+      "Bigger saddlebags on every horse: +9, +15, +22 and +33 bag slots.",
+      "Checked: horses always sped up city walks, paths, long roads and planned routes. The old numbers just saved less time than they sounded like.",
+    ],
+  },
+  {
     version: '0.6.6',
     date: '2026-12-09',
     title: 'A guide in chapters',

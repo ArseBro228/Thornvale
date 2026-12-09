@@ -101,7 +101,7 @@
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell damage`);
     if (t.slot === 'arrows') parts.push(`${e.durability ?? t.ammo ?? 0} arrows left${t.atk_type ? `, ${t.atk_type} damage` : ''}`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
-    if (t.mount_speed) parts.push(`travel ${Math.round(Number(t.mount_speed) * 100)}% faster`);
+    if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
     if (t.slot === 'belt') {
       const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
       const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;

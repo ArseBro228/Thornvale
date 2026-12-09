@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.6.7 — Faster horses (2026-12-09)
+
+- Horses really are fast now. A horse's bonus is true speed: the Thornbred Charger gives +400%, so a long road takes a fifth of the time it takes on foot. Hill Pony +75%, Vale Cob +150%, Fen Courser +250%.
+- Gait training at the Stables gives +10% speed per level (was +3%), and the old 75% limit is gone. A fully trained Thornbred rides at +500%.
+- Bigger saddlebags on every horse: +9, +15, +22 and +33 bag slots.
+- Checked: horses always sped up city walks, paths, long roads and planned routes. The old numbers just saved less time than they sounded like.
+
 ## v0.6.6 — A guide in chapters (2026-12-09)
 
 - The guide is now split into categories: Basics, Hero & build, Combat, Gear, World & travel, Gathering & crafting, Hearthmoor and Guilds. It remembers the last one you opened.

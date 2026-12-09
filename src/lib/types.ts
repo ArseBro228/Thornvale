@@ -714,7 +714,8 @@ export interface Mount {
 }
 
 /** Multiplier on travel times from the hero's horse (1 on foot). */
-export const mountMul = (m: { speed: number } | null | undefined) => 1 - Number(m?.speed ?? 0);
+/** Travel time multiplier from a horse. Since v0.6.7 speed is a speed bonus: +4 (400%) = 1/5 of the time. */
+export const mountMul = (m: { speed: number } | null | undefined) => 1 / (1 + Math.max(0, Number(m?.speed ?? 0)));
 
 // ---------------------------------------------------------------------------
 // v0.5.7: weapon and armor categories
@@ -812,10 +813,10 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>)
   return parts.join(' · ');
 }
 
-/** v0.5.9 horse training tracks at the Stables. Mirrors mount_tracks() in 0041. */
+/** v0.5.9 horse training tracks at the Stables. Mirrors mount_tracks() in 0046. */
 export type MountTrack = 'gait' | 'bags' | 'barding';
 export const MOUNT_TRACKS: Record<MountTrack, { name: string; max: number; per: string; blurb: string }> = {
-  gait: { name: 'Gait', max: 10, per: '+3% travel speed', blurb: 'Longer strides on every road. A horse saves at most 75% of travel time.' },
+  gait: { name: 'Gait', max: 10, per: '+10% travel speed', blurb: 'Longer strides on every road.' },
   bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots', blurb: 'Bigger bags, better stitched.' },
   barding: { name: 'Barding', max: 5, per: '-10% road ambushes', blurb: 'Leather and steel on the horse, so beasts on the road think twice.' },
 };

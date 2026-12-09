@@ -13,7 +13,7 @@
   const inFight = $derived(Boolean(me.battle));
   const bagFull = $derived(!!me.bag && me.bag.capacity > 0 && me.bag.used >= me.bag.capacity);
   const owned = (m: Mount) => me.inventory.filter((e) => e.item.id === m.id).length;
-  const pct = (v: number) => `${Math.round(Number(v) * 100)}%`;
+  const pct = (v: number) => `+${Math.round(Number(v) * 100)}%`;
 
   function buy(m: Mount) {
     const where = riding ? 'It goes into your bag; equip it in your Mount slot on the Hero tab.' : 'You saddle it straight away.';
@@ -31,7 +31,7 @@
   </p>
   <p class="small">
     {#if riding}
-      You ride a <strong>{riding.name}</strong>: travel {pct(riding.speed)} faster, +{riding.bag} bag slots.
+      You ride a <strong>{riding.name}</strong>: {pct(riding.speed)} travel speed (journeys take {Math.round(100 / (1 + Number(riding.speed)))}% of the time on foot), +{riding.bag} bag slots.
     {:else}
       Your Mount slot is empty: you go <strong>on foot</strong>.
     {/if}
@@ -68,7 +68,7 @@
       <div class="grow">
         <strong>{m.name}</strong>
         <span class="muted small">{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>
-        <div class="small">Travel {pct(m.speed)} faster · +{m.bag} bag slots</div>
+        <div class="small">{pct(m.speed)} travel speed · +{m.bag} bag slots</div>
         {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
         {#if riding?.id === m.id}<div class="good small">You ride this one.</div>
         {:else if have}<div class="muted small">You have {have === 1 ? 'one' : have} in your bag.</div>{/if}
