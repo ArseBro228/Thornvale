@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.1',
+    date: '2026-12-09',
+    title: "Companions for hire",
+    changes: [
+      "Taverns: hire companions at The Thorn & Tankard in Hearthmoor. Guilds can build a tavern in their own city from City works (4,000 gold and 40 birch planks).",
+      "10 companions for hire from level 1 to 35: fighters, archers, mages with their own damage types, healers who mend you every turn, and guardians who draw the monster's blows.",
+      "Companions fight beside you as their own units, like the Ranger's wolf: their own HP bar, a strike every turn after yours, and the monster sometimes attacks them instead of you. One that falls is back for the next fight. They join manual, auto, offline and party fights (not PvP yet).",
+      "Keep up to 3 companions; 1 fights beside you (2 from level 25). A companion joins at your level and falls behind as you grow: train them at any tavern. Manage them on the Hero tab under Companions.",
+    ],
+  },
+  {
     version: '0.8.0',
     date: '2026-12-09',
     title: "Long roads, fast horses",

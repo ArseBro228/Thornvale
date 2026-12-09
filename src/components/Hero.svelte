@@ -6,6 +6,7 @@
   import { itemGlyph } from '../lib/icons';
   import Paperdoll from './Paperdoll.svelte';
   import ResourceBag from './ResourceBag.svelte';
+  import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
   import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
@@ -71,7 +72,7 @@
   }
 
   // v0.6.8: the Hero tab in three views, and a bag you can filter instead of scroll.
-  type View = 'gear' | 'stats' | 'materials';
+  type View = 'gear' | 'stats' | 'materials' | 'companions';
   let view = $state<View>((localStorage.getItem('tv-hero-view') as View) || 'gear');
   $effect(() => localStorage.setItem('tv-hero-view', view));
   type Cat = 'all' | 'weapons' | 'armor' | 'jewelry' | 'travel' | 'other';
@@ -166,6 +167,7 @@
     <button role="tab" class:active={view === 'gear'} onclick={() => (view = 'gear')}>Gear &amp; bag <span class="muted small">{bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}</span></button>
     <button role="tab" class:active={view === 'stats'} onclick={() => (view = 'stats')}>Stats{#if c.stat_points > 0}<span class="dot"></span>{/if}</button>
     <button role="tab" class:active={view === 'materials'} onclick={() => (view = 'materials')}>Materials</button>
+    <button role="tab" class:active={view === 'companions'} onclick={() => (view = 'companions')}>Companions</button>
   </div>
 
   {#if view === 'stats'}
@@ -341,6 +343,13 @@
   {/if}
 
   {#if view === 'materials'}<ResourceBag />{/if}
+  {#if view === 'companions'}
+    <div class="panel stack">
+      <h3>Companions</h3>
+      <p class="muted small">Hired at a tavern. Call them to your side or send them back from anywhere; training happens at a tavern.</p>
+      <CompanionRoster />
+    </div>
+  {/if}
 </div>
 
 <style>

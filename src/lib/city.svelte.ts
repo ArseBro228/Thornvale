@@ -26,8 +26,8 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft';
-  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | null;
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern';
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | null;
   area: 'town' | 'class_hall' | 'market';
   x: number;
   y: number;
