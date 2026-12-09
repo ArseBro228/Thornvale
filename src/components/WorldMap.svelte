@@ -4,7 +4,7 @@
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { game, planRoute, stopRoute } from '../lib/game.svelte';
   import { questZones } from '../lib/city.svelte';
-  import { mountMul, type Region, type Terrain } from '../lib/types';
+  import { GATHER_INFO, mountMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
   import { settle, typeOf } from '../lib/settlement.svelte';
@@ -25,7 +25,7 @@
   const headingTo = $derived(c.action === 'travel' ? zoneRegion(c.action_zone) : null);
   const questZoneSet = $derived(questZones(game.monsters));
 
-  const placesIn = (r: Region) => game.zones.filter((z) => z.region === r.id);
+  const placesIn = (r: Region) => game.zones.filter((z) => z.region === r.id && !z.settlement);
   const knownIn = (r: Region) => placesIn(r).filter((z) => c.discovered.includes(z.id));
   const visited = (r: Region) => knownIn(r).length > 0;
   const hasQuest = (r: Region) => placesIn(r).some((z) => questZoneSet.has(z.id));
@@ -567,8 +567,10 @@
           {/each}
           {#each placeMarks.filter((pm) => seen(pm.r)) as pm (pm.z.id)}
             <g class="place" class:known={pm.known} class:city={pm.z.city} transform="translate({pm.x.toFixed(1)} {pm.y.toFixed(1)})">
-              <title>{pm.known ? pm.z.name : 'An unexplored place'}</title>
-              {#if pm.z.city}
+              <title>{pm.known || pm.z.gather ? pm.z.name : 'An unexplored place'}</title>
+              {#if pm.z.gather}
+                <circle r="8" class="gmark" /><text class="gicon" dy="0.36em">{GATHER_INFO[pm.z.gather].icon}</text>
+              {:else if pm.z.city}
                 <path d="M-6 4 V-2 L0 -7 L6 -2 V4 Z" />
               {:else}
                 <circle r="4" />
@@ -680,6 +682,9 @@
           {#if known.length}Places you know: {known.map((z) => z.name).join(', ')}.{:else}You have never been here.{/if}
           {#if all.length > known.length}{all.length - known.length} more {all.length - known.length === 1 ? 'place lies' : 'places lie'} unexplored.{/if}
         </p>
+        {#if all.some((z) => z.gather)}
+          <p class="small">Gathering: {all.filter((z) => z.gather).map((z) => `${GATHER_INFO[z.gather!].icon} ${z.name} (tier ${z.gather_tier})`).join(', ')}.</p>
+        {/if}
         {#if sel.id !== hereRegion && sel.entry}
           <p class="small muted">The road arrives at {game.zones.find((z) => z.id === sel.entry)?.name}.</p>
         {/if}
@@ -753,6 +758,8 @@
   .land.selected .border { stroke: #2b1d10; stroke-opacity: 0.9; stroke-width: 2.5; filter: none; }
   .land.here.selected .border { stroke: var(--o); filter: brightness(0.6); }
   .place { pointer-events: auto; }
+  .place .gmark { fill: #f3e6c4 !important; stroke: #4a3220; }
+  .place .gicon { font-size: 9px; text-anchor: middle; pointer-events: none; }
   .place circle, .place path { fill: #efe0bb; stroke: #4a3220; stroke-width: 1.5; }
   .place.known circle, .place.known path { fill: #4a3220; }
   .place.city.known path { fill: #a8742c; }

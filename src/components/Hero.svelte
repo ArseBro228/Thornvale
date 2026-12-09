@@ -1,6 +1,7 @@
 <script lang="ts">
   import { allocate, changePassword, equip, game, lockItem, saveGuest, sell, sellMany, signOut, unequip } from '../lib/game.svelte';
   import Paperdoll from './Paperdoll.svelte';
+  import ResourceBag from './ResourceBag.svelte';
   import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -197,6 +198,8 @@
     <Paperdoll info={itemInfo} />
   </div>
 
+  <ResourceBag />
+
   <div class="panel">
     <div class="spread wrap">
       <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})</h3>
@@ -244,7 +247,7 @@
         {@render itemInfo(e)}
         <div class="row">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          <button disabled={game.busy || e.item.min_level > c.level || e.item.slot === 'tome' || missingReqs(e.item, me.stats).length > 0} onclick={() => equip(e.id)}>Equip</button>
+          <button disabled={game.busy || e.item.min_level > c.level || e.item.slot === 'tome' || e.item.slot === 'tool' || missingReqs(e.item, me.stats).length > 0} onclick={() => equip(e.id)}>Equip</button>
           <button disabled={game.busy || e.locked} onclick={() => sell(e.id)}>Sell {valueOf(e)}g</button>
         </div>
       </div>

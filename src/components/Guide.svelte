@@ -188,6 +188,17 @@
     </section>
 
     <section>
+      <h2>Gathering and crafting</h2>
+      <ul>
+        <li>Materials go in the <strong>Resource Bag</strong> (Hero tab), apart from your item bag. It holds 10,000.</li>
+        <li><strong>Gathering places</strong> lie in every land: ⛏ mines (ore, sometimes gems), 🌲 timberwoods (logs) and 🌿 herb glades (herbs). They are marked on the World map and reached by a short path from the land's entry. Their tier follows the land's level: 1 (lv 1-4), 2 (5-9), 3 (10-14), 4 (15-19), 5 (20-24), 6 (25-29), 7 (30+).</li>
+        <li>Press Gather (or ×10, ×50: it goes on while you are away). Each try takes 20 s + 5 s per tier. Bring the right <strong>tool</strong>: a pickaxe, woodaxe or sickle of the place's tier or better. Better tools mean better odds and bigger hauls; the wrong tool counts as two tiers lower; bare hands are a long shot, but anyone may try anywhere. Tools stay in your bag; the best one you can use is taken. They need Strength (pickaxe, woodaxe) or Agility (sickle).</li>
+        <li><strong>Monsters</strong> leave materials too: beasts and brutes (physical, poison) hides, elemental and magic ones gems, of their level's tier.</li>
+        <li>The <strong>Workshop</strong> in Hearthmoor (Tilda Brandt) smelts ore into ingots, saws planks, tans leather and cuts gems, then makes tools, medicine and every Market weapon, armor piece and quiver. Crafted gear rolls quality and rarity like a drop. Copper and iron tools are also sold by the Weaponsmith; the Arcane curios buys materials.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Bosses and ambushers</h2>
       <ul>
         <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, and every 3rd turn they wind up a crushing blow for double damage: <strong>Defend</strong> that turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>

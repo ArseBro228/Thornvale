@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.6.2 — Pick, axe and anvil (2026-12-09)
+
+- Gathering: every land now has mines, timberwoods or herb glades (Hearthmoor Vale has all three), marked on the World map. Gather ore, gems, logs and herbs, once or up to 50 times in a row, offline too.
+- Tools: pickaxes, woodaxes and sickles in 7 tiers. The right tool of the place's tier or better gives fair odds; better tools, bigger hauls. Any tool, or bare hands, may still be tried anywhere. Copper and iron tools are sold by the Weaponsmith.
+- A new Resource Bag (Hero tab) holds up to 10,000 materials, apart from your item bag. Monsters now leave hides (beasts and brutes) or gems (elemental and magic foes). The Arcane curios buys materials.
+- The Workshop in Hearthmoor: Tilda Brandt smelts ingots, saws planks, tans leather and cuts gems, and makes tools, medicine, mana potions and every Market weapon, armor piece and quiver. Crafted gear rolls its quality and rarity, so it can beat the shop.
+
 ## v0.6.1 — Holdings on the map (2026-12-09)
 
 - Settlements and strategic points are now real places in their land. A path leads to each from the land's entry, longer the further out it stands. Travel there like any other place.

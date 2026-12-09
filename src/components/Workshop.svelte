@@ -1,0 +1,87 @@
+<script lang="ts">
+  // The Workshop in Hearthmoor (v0.6.2): Tilda Brandt works materials and makes tools, medicine and gear.
+  import { craft, game } from '../lib/game.svelte';
+  import { TIER_LEVELS, type Recipe } from '../lib/types';
+
+  const me = $derived(game.me!);
+  const have = (id: string) => me.resources?.[id] ?? 0;
+  const resName = (id: string) => game.resources[id]?.name ?? id;
+
+  const TABS: { id: Recipe['kind']; label: string; blurb: string }[] = [
+    { id: 'material', label: 'Materials', blurb: 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.' },
+    { id: 'tool', label: 'Tools', blurb: 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.' },
+    { id: 'medicine', label: 'Medicine', blurb: 'Bandages, draughts and mana potions from herbs and gems.' },
+    { id: 'weapon', label: 'Weapons', blurb: 'Every Market weapon. Crafted pieces roll quality and rarity, so they can beat the shop.' },
+    { id: 'armor', label: 'Armor', blurb: 'Every Market armor piece and shield, with a rolled quality and rarity.' },
+    { id: 'ammo', label: 'Arrows', blurb: 'Quivers, from planks and a little metal for the heads.' },
+  ];
+  let tab = $state<Recipe['kind']>((localStorage.getItem('tv-workshop-tab') as Recipe['kind']) || 'material');
+  $effect(() => localStorage.setItem('tv-workshop-tab', tab));
+  let tier = $state<number | 0>(0);
+  let onlyCan = $state(false);
+
+  /** How many times the recipe can be made from the Resource Bag and purse. */
+  function canMake(r: Recipe) {
+    let n = Infinity;
+    for (const [k, v] of Object.entries(r.inputs)) n = Math.min(n, Math.floor(have(k) / v));
+    if (r.gold > 0) n = Math.min(n, Math.floor(me.character.gold / r.gold));
+    return Number.isFinite(n) ? n : 0;
+  }
+  const list = $derived(
+    game.recipes.filter((r) => r.kind === tab && (!tier || r.tier === tier) && (!onlyCan || canMake(r) > 0)),
+  );
+  const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${r.name}` : r.name);
+</script>
+
+<div class="panel stack">
+  <div class="spread">
+    <h2>Workshop <span class="muted small">· Tilda Brandt</span></h2>
+    <span class="small muted">Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span>
+  </div>
+  <p class="small muted"><em>"Bring me the stuff, pay for the coal, and use my benches. I won't do it for you, mind."</em></p>
+  <div class="subnav">
+    {#each TABS as t (t.id)}
+      <button class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
+    {/each}
+  </div>
+  <p class="small muted">{TABS.find((t) => t.id === tab)?.blurb}</p>
+  <div class="row small filters">
+    <label>Tier
+      <select bind:value={tier}>
+        <option value={0}>All</option>
+        {#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{i + 1} (lv {lv})</option>{/each}
+      </select>
+    </label>
+    <label><input type="checkbox" bind:checked={onlyCan} /> Only what I can make</label>
+  </div>
+
+  {#if !list.length}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
+  {#each list as r (r.id)}
+    {@const n = canMake(r)}
+    <div class="recipe">
+      <div class="grow">
+        <strong>{outName(r)}</strong> <span class="small muted">tier {r.tier}</span>
+        <div class="small inputs">
+          {#each Object.entries(r.inputs) as [k, v] (k)}
+            <span class:bad={have(k) < v} class:good={have(k) >= v}>{v} × {resName(k)} <span class="muted">({have(k)})</span></span>
+          {/each}
+          {#if r.gold}<span class:bad={me.character.gold < r.gold}>{r.gold.toLocaleString()} gold</span>{/if}
+        </div>
+      </div>
+      <div class="acts">
+        <button class="primary" disabled={game.busy || n < 1} onclick={() => craft(r.id, 1)}>Make</button>
+        {#if n > 1}<button disabled={game.busy} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
+      </div>
+    </div>
+  {/each}
+</div>
+
+<style>
+  .subnav { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .subnav button.active { border-color: var(--accent); color: var(--accent); }
+  .filters { gap: 1rem; align-items: center; }
+  .recipe { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 12rem; }
+  .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }
+  .acts { display: flex; gap: 0.4rem; }
+</style>
