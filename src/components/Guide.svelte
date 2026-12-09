@@ -238,6 +238,14 @@
         <li><strong>Monsters</strong> leave materials too: beasts and brutes (physical, poison) hides, elemental and magic ones gems, of their level's tier.</li>
         <li><strong>Magical Essence</strong> (7 tiers, from Faint Mote to Primal Essence): every magical creature, one that deals ✦ arcane, 🔥 fire, ❄ frost, ⚡ lightning or ☾ shadow damage, always leaves essence of its tier: 1 from a normal one, 2 from an aggressive one, 5 from a boss. Other creatures leave 1 now and then. Essence goes into your Resource Bag and raises <strong>Enchanting</strong>.</li>
         <li>At the Workshop (Materials) you can <strong>fuse</strong> 3 essence into 1 of the next tier, or <strong>split</strong> 1 into 2 of the tier below, so you are never stuck on one tier. Wands, staves and grimoires need 1 essence of their tier. Essence also feeds enchanting, runes and some alchemy.</li>
+        <li><strong>Enchanting</strong> (Workshop, ✧ Enchanting tab, in Hearthmoor or any guild city): pick a piece of gear (weapons, armour, shields, jewellery, artifacts, belts).
+          <ul>
+            <li><strong>Random enchant</strong>: cheap (2 essence of the item's tier per line, plus a little gold). Rolls random stats at 50-100% of their best.</li>
+            <li><strong>Targeted enchant</strong> (Enchanting 10+): you choose the stats; each rolls 75-100% of its best. Costs 6 essence, 1 cut gem of the item's tier and more gold per line.</li>
+            <li>Stats: attack (weapons) or armour, the four attributes, max HP, crit, dodge, attack speed, double strike, lifesteal and each elemental resistance. Higher-level items take bigger numbers.</li>
+            <li>Your <strong>Enchanting</strong> level raises every roll (+1% per level, up to double), gives a 2nd line at 25 and a 3rd at 60. A new enchant replaces the old one. Enchantments show in purple on the item and count like any other bonus.</li>
+            <li><strong>Disenchant</strong> gear you don't need (not worn, not locked) into essence of its tier: more for rarer and enchanted pieces.</li>
+          </ul></li>
         <li>The <strong>Workshop</strong> in Hearthmoor (Tilda Brandt) smelts ore into ingots, saws planks, tans leather and cuts gems, then makes tools, medicine and every Market weapon, armor piece and quiver. Crafted gear rolls quality and rarity like a drop. Copper and iron tools are also sold by the Weaponsmith; the Arcane curios buys materials.</li>
       </ul>
     </section>
