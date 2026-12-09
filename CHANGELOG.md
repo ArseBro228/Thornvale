@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.5 — A better mannequin (2026-12-09)
+
+- The hero mannequin on the Hero tab is redrawn: a shaded figure with proper shoulders, arms, hands, knees and feet, standing on a lit stage.
+- Worn gear now shows on the mannequin in its rarity colour: helmet, pauldrons, chest piece, gloves, belt, trousers, boots and necklace, plus your weapon, shield, bow or grimoire in hand.
+- Tap a slot and its part of the body lights up. Filled slots glow softly in their rarity colour.
+
 ## v0.8.4 — Consumables pouch (2026-12-09)
 
 - Consumables pouch: open it on its own with 🧪 Pouch in the top bar, the Consumables button by your bag, or the P key, from anywhere. It lists everything you carry by group (medical, healing potions, mana, other) with how full each stack is.

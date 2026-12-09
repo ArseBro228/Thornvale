@@ -71,6 +71,44 @@
       default: return 'weapon';
     }
   }
+
+  // v0.8.5: the mannequin. Limbs are stroked paths (outline pass + gradient pass); worn apparel is drawn
+  // over the body in its rarity colour, and held weapons in the hands.
+  const TORSO = 'M41 45 Q60 38 79 45 Q88 49 87 60 L81 90 Q78 101 81 116 Q60 124 39 116 Q42 101 39 90 L33 60 Q32 49 41 45 Z';
+  const LIMBS: { d: string; w: number }[] = [
+    { d: 'M38 52 L30 92 L24 128', w: 10 },
+    { d: 'M82 52 L90 92 L96 128', w: 10 },
+    { d: 'M49 116 L47 172 L46 222', w: 15 },
+    { d: 'M71 116 L73 172 L74 222', w: 15 },
+    { d: 'M23 130 L22 140', w: 9 },
+    { d: 'M97 130 L98 140', w: 9 },
+    { d: 'M46 226 L38 229', w: 9 },
+    { d: 'M74 226 L82 229', w: 9 },
+  ];
+  type Region = { slot: EquipSlot; paths: string[]; strokes?: { d: string; w: number }[] };
+  const REGIONS: Region[] = [
+    { slot: 'legs', paths: ['M40 110 L80 110 L81 120 Q60 128 39 120 Z'], strokes: [{ d: 'M49 120 L47 172 L46.5 196', w: 17 }, { d: 'M71 120 L73 172 L73.5 196', w: 17 }] },
+    { slot: 'feet', paths: ['M36 225 Q36 219 41 218 L51 218 L51 232 L36 232 Z', 'M84 225 Q84 219 79 218 L69 218 L69 232 L84 232 Z'], strokes: [{ d: 'M46 200 L46 220', w: 15 }, { d: 'M74 200 L74 220', w: 15 }] },
+    { slot: 'chest', paths: ['M42 47 Q60 41 78 47 Q85 51 84 60 L79 90 L41 90 L36 60 Q35 51 42 47 Z'] },
+    { slot: 'belt', paths: ['M40 89 L80 89 L80.5 98 L39.5 98 Z', 'M56 89.5 h8 v8 h-8 z'] },
+    { slot: 'shoulders', paths: ['M28 53 Q29 42 41 43 Q48 45 47 52 Q38 50 28 58 Z', 'M92 53 Q91 42 79 43 Q72 45 73 52 Q82 50 92 58 Z'] },
+    { slot: 'hands', paths: ['M17 131 Q18 126 23 126 Q28 126 28 131 L28 143 Q23 147 17 143 Z', 'M103 131 Q102 126 97 126 Q92 126 92 131 L92 143 Q97 147 103 143 Z'], strokes: [{ d: 'M26.5 112 L24.5 126', w: 11 }, { d: 'M93.5 112 L95.5 126', w: 11 }] },
+    { slot: 'necklace', paths: [], strokes: [{ d: 'M53.5 41 Q60 51 66.5 41', w: 1.6 }] },
+    { slot: 'head', paths: ['M47 24 Q46 8 60 8 Q74 8 73 24 L73 29 Q72 22 60 21 Q48 22 47 29 Z'] },
+  ];
+  /** Held weapons, drawn at the hand (right hand mirrored). */
+  const HELD: Record<string, string[]> = {
+    weapon: ['M0 -2 L-3 -58 L0 -66 L3 -58 Z', 'M-8 -2 h16 v3 h-16 z', 'M-1.5 1 h3 v9 h-3 z'],
+    dagger: ['M0 -2 L-2.5 -34 L0 -40 L2.5 -34 Z', 'M-6 -2 h12 v3 h-12 z', 'M-1.5 1 h3 v8 h-3 z'],
+    mace: ['M-1.5 10 L-1.5 -40 L1.5 -40 L1.5 10 Z', 'M0 -56 L8 -46 L0 -36 L-8 -46 Z'],
+    spear: ['M-1.2 30 L-1.2 -80 L1.2 -80 L1.2 30 Z', 'M0 -98 L4 -82 L0 -78 L-4 -82 Z'],
+    staff: ['M-1.6 34 L-1.6 -78 L1.6 -78 L1.6 34 Z', 'M0 -90 a6 6 0 1 0 0.1 0 Z'],
+    wand: ['M-1.2 6 L-1 -30 L1 -30 L1.2 6 Z', 'M0 -36 l3 4 l-3 4 l-3 -4 Z'],
+    grimoire: ['M-9 -12 h18 v22 h-18 z', 'M-7 -10 h14 v18 h-14 z'],
+    shield: ['M-13 -16 h26 v12 Q13 12 0 20 Q-13 12 -13 -4 Z'],
+    bow: ['M2 -46 Q-14 0 2 46 L0 46 Q-17 0 0 -46 Z', 'M1 -45 L1 45 L0.4 45 L0.4 -45 Z'],
+    arrows: ['M-5 -26 h10 v34 h-10 z', 'M-3 -34 l1 8 h2 l1 -8 z'],
+  };
   const short = (e: InventoryEntry) => (e.name ?? e.item.name).replace(/^(Crude|Fine|Superior|Masterwork) /, '');
 </script>
 
@@ -100,21 +138,51 @@
       <div class="col">{#each LEFT as s (s)}{@render cell(s)}{/each}</div>
       <div class="mid">
         {@render cell('head')}
-        <svg class="figure" viewBox="0 0 100 200" aria-hidden="true">
+        <svg class="figure" viewBox="0 0 120 250" aria-hidden="true">
           <defs>
-            <linearGradient id="tv-doll" x1="0" x2="1">
-              <stop offset="0" stop-color="#cdbf9c" /><stop offset="0.5" stop-color="#f1e6c8" /><stop offset="1" stop-color="#cdbf9c" />
+            <radialGradient id="tv-doll-skin" cx="0.42" cy="0.3" r="0.8">
+              <stop offset="0" stop-color="#f4ead0" /><stop offset="0.55" stop-color="#d9caa4" /><stop offset="1" stop-color="#a8987a" />
+            </radialGradient>
+            <linearGradient id="tv-doll-limb" x1="0" x2="1">
+              <stop offset="0" stop-color="#b9aa88" /><stop offset="0.45" stop-color="#efe3c4" /><stop offset="1" stop-color="#a7977a" />
             </linearGradient>
+            <radialGradient id="tv-doll-floor" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#000" stop-opacity="0.55" /><stop offset="1" stop-color="#000" stop-opacity="0" />
+            </radialGradient>
           </defs>
-          <g fill="url(#tv-doll)" stroke="url(#tv-doll)" stroke-linecap="round" stroke-linejoin="round">
-            <ellipse cx="50" cy="16" rx="11" ry="13" stroke="none" />
-            <path d="M43 26h14v9H43z" stroke="none" />
-            <path d="M26 40q24-9 48 0l-4 28-2 22q-18 7-36 0l-2-22z" stroke-width="4" />
-            <path d="M28 42L19 78L15 108" fill="none" stroke-width="12" />
-            <path d="M72 42L81 78L85 108" fill="none" stroke-width="12" />
-            <path d="M40 90L38 140L37 189" fill="none" stroke-width="16" />
-            <path d="M60 90L62 140L63 189" fill="none" stroke-width="16" />
+          <ellipse cx="60" cy="238" rx="38" ry="7" fill="url(#tv-doll-floor)" />
+          <!-- outline pass, then the body -->
+          <g class="body-line" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            {#each LIMBS as l (l.d)}<path d={l.d} stroke-width={l.w + 2.4} />{/each}
+            <path d={TORSO} stroke-width="2.4" /><ellipse cx="60" cy="24" rx="12.5" ry="14.5" stroke-width="2.4" />
           </g>
+          <g class="body">
+            {#each LIMBS as l (l.d)}<path d={l.d} stroke-width={l.w} fill="none" stroke="url(#tv-doll-limb)" stroke-linecap="round" stroke-linejoin="round" />{/each}
+            <path d={TORSO} fill="url(#tv-doll-skin)" />
+            <path d="M54 34h12v12H54z" fill="url(#tv-doll-limb)" />
+            <ellipse cx="60" cy="24" rx="12" ry="14" fill="url(#tv-doll-skin)" />
+            <!-- soft anatomy lines -->
+            <g class="crease" fill="none">
+              <path d="M60 58v30" /><path d="M46 60q7 5 13 2" /><path d="M74 60q-7 5-13 2" /><path d="M50 106q10 5 20 0" />
+              <path d="M46 172q1 4 0 7" /><path d="M74 172q-1 4 0 7" />
+            </g>
+          </g>
+          <!-- worn gear, coloured by rarity; the open slot glows -->
+          {#each REGIONS as r (r.slot)}
+            {@const e = worn[r.slot]}
+            <g class="gear {e ? (e.rarity ?? e.item.rarity) : 'none'}" class:on={!!e} class:hl={active === r.slot}>
+              {#each r.paths as d (d)}<path {d} />{/each}
+              {#each r.strokes ?? [] as st (st.d)}<path d={st.d} class="band" stroke-width={st.w} />{/each}
+            </g>
+          {/each}
+          {#each [['hand1', 22, 1], ['hand2', 98, -1]] as const as [s, x, dir] (s)}
+            {@const e = worn[s]}
+            {#if e}
+              <g class="held {e.rarity ?? e.item.rarity}" class:hl={active === s} transform="translate({x} 140) scale({dir} 1)">
+                {#each HELD[iconOf(s, e)] ?? HELD.weapon as d (d)}<path {d} />{/each}
+              </g>
+            {/if}
+          {/each}
         </svg>
       </div>
       <div class="col">{#each RIGHT as s (s)}{@render cell(s)}{/each}</div>
@@ -183,14 +251,34 @@
   .apparel { display: grid; grid-template-columns: auto 1fr auto; gap: 0.4rem; align-items: stretch; }
   .col { display: flex; flex-direction: column; justify-content: space-between; gap: 0.4rem; }
   .mid { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; }
-  .figure { width: 100%; max-width: 110px; flex: 1; min-height: 150px; opacity: 0.9; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
+  .figure { width: 100%; max-width: 150px; flex: 1; min-height: 190px; overflow: visible; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55)); }
+  .mid { position: relative; border-radius: 12px; padding: 0.2rem 0.2rem 0;
+    background: radial-gradient(ellipse at 50% 38%, rgba(201, 161, 74, 0.13), transparent 62%), radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, 0.35), transparent 60%); }
+  .body-line { stroke: #4a4132; }
+  .crease { stroke: rgba(90, 76, 52, 0.45); stroke-width: 0.9; stroke-linecap: round; }
+  .gear { color: var(--common); fill: currentColor; fill-opacity: 0; stroke: currentColor; stroke-opacity: 0; transition: fill-opacity 0.2s; }
+  .gear .band { fill: none; stroke-linecap: round; stroke-opacity: 0; }
+  .gear.on { fill-opacity: 0.5; stroke-opacity: 0.95; stroke-width: 1.1; }
+  .gear.on .band { stroke-opacity: 0.5; }
+  .gear.hl { stroke: var(--accent); stroke-opacity: 1; stroke-width: 1.4; stroke-dasharray: 3 2; fill: var(--accent); fill-opacity: 0.16; }
+  .gear.on.hl { stroke-dasharray: none; fill: currentColor; fill-opacity: 0.65; filter: drop-shadow(0 0 3px var(--accent)); }
+  .gear.hl .band { stroke: var(--accent); stroke-opacity: 0.35; }
+  .gear.on.hl .band { stroke: currentColor; stroke-opacity: 0.65; }
+  .held { color: var(--common); fill: currentColor; fill-opacity: 0.85; stroke: #2a241c; stroke-width: 0.6; }
+  .held.hl { filter: drop-shadow(0 0 3px var(--accent)); }
+  .gear.trash, .held.trash { color: var(--trash); } .gear.common, .held.common { color: #d8cfb8; } .gear.uncommon, .held.uncommon { color: var(--uncommon); }
+  .gear.rare, .held.rare { color: var(--rare); } .gear.epic, .held.epic { color: var(--epic); } .gear.legendary, .held.legendary { color: var(--legendary); }
+  .gear.mythical, .held.mythical { color: var(--mythical); }
   .line { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .pair { display: flex; gap: 1rem; flex-wrap: wrap; }
   .cell {
     width: 76px; min-height: 76px; padding: 0.35rem 0.2rem 0.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
     border: 2px solid currentColor; border-radius: 8px; background: linear-gradient(180deg, #2a241c, #1b1712); color: var(--common);
   }
-  .cell { position: relative; }
+  .cell { position: relative; transition: transform 0.12s, box-shadow 0.12s; }
+  .cell:not(.empty) { background: radial-gradient(circle at 50% 28%, color-mix(in srgb, currentColor 16%, #2a241c), #1b1712 78%); }
+  .cell:not(.empty):hover { transform: translateY(-1px); }
+  .cell:not(.empty) .ic { filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 45%, transparent)); }
   .cell .ic { color: #efe3c4; }
   .cell.held { opacity: 0.45; border-style: dashed; }
   .ammo { position: absolute; top: 2px; right: 4px; font-size: 0.62rem; color: var(--accent); font-variant-numeric: tabular-nums; }

@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.5',
+    date: '2026-12-09',
+    title: "A better mannequin",
+    changes: [
+      "The hero mannequin on the Hero tab is redrawn: a shaded figure with proper shoulders, arms, hands, knees and feet, standing on a lit stage.",
+      "Worn gear now shows on the mannequin in its rarity colour: helmet, pauldrons, chest piece, gloves, belt, trousers, boots and necklace, plus your weapon, shield, bow or grimoire in hand.",
+      "Tap a slot and its part of the body lights up. Filled slots glow softly in their rarity colour.",
+    ],
+  },
+  {
     version: '0.8.4',
     date: '2026-12-09',
     title: "Consumables pouch",
