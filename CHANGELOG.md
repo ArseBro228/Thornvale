@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.6.6 — A guide in chapters (2026-12-09)
+
+- The guide is now split into categories: Basics, Hero & build, Combat, Gear, World & travel, Gathering & crafting, Hearthmoor and Guilds. It remembers the last one you opened.
+- The guide covers everything up to v0.6.5, including the top bar and Hearthmoor's districts.
+
 ## v0.6.5 — Polish (2026-12-09)
 
 - The top bar now shows what you are doing from every tab (on the road, gathering, walking, fighting, auto-combat) with the time left. Tap it to jump to Adventure.
