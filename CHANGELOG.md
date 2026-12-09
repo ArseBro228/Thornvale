@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.7 — Polish and fixes (2026-12-09)
+
+- Fix: farms now feed a land at full rate whatever its stability, so a land that once went hungry can recover. With an empty granary, people only move in while the farms can feed them.
+- Workshop tabs scroll sideways on phones instead of taking three rows.
+- Guild tab: updated intro (storehouse, cities, invites from Heroes here).
+- Apothecary notes that the strongest brews come only from alchemists.
+- Checked every new screen on phone and desktop: no sideways scrolling, no console errors.
+
 ## v0.7.6 — Rune crafting (2026-12-09)
 
 - Rune crafting at the Workshop (new ᚱ Runes tab): ten runes, each adding one stat.

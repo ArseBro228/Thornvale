@@ -274,8 +274,9 @@
     <div class="panel stack">
       <h2>Guilds</h2>
       <p class="small">
-        Guilds are companies of adventurers. Members share a guild chat, and in coming updates guilds will besiege the
-        lands of the valley, hold them and build in them.
+        Guilds are companies of adventurers. Members share a guild chat and a storehouse, besiege the lands of the valley,
+        hold them, and raise farms, mines, castles and whole cities in them. An officer who meets you can also invite you
+        from <em>Heroes here</em> on the Adventure tab.
       </p>
       {#if atHall}
         <p class="small good">You are at the {hallHere?.name ?? 'Guild hall'}. Odile Varn has the rolls open.</p>
