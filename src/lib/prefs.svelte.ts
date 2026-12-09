@@ -7,8 +7,10 @@ interface Prefs {
   flavor: boolean;
   /** Ask before selling one item. */
   confirmSell: boolean;
+  /** v0.9.1: the chat panel is folded away on wide screens. */
+  chatHidden: boolean;
 }
-const DEFAULTS: Prefs = { compactBag: true, flavor: true, confirmSell: false };
+const DEFAULTS: Prefs = { compactBag: true, flavor: true, confirmSell: false, chatHidden: false };
 
 function load(): Prefs {
   try {

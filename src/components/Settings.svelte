@@ -18,6 +18,7 @@
     void prefs.compactBag;
     void prefs.flavor;
     void prefs.confirmSell;
+    void prefs.chatHidden;
     savePrefs();
   });
 </script>
@@ -94,6 +95,7 @@
       <label class="opt"><input type="checkbox" bind:checked={prefs.compactBag} /> <span>Compact bag: one line per item, tap an item for details</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmSell} /> <span>Ask before selling a single item</span></label>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.chatHidden} /> <span>Hide the chat panel on wide screens (the game uses the whole width; the 💬 button brings it back)</span></label>
     </section>
 
     <section class="row">

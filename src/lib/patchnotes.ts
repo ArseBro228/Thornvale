@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.1',
+    date: '2026-12-09',
+    title: "Chat channels and a chat you can hide",
+    changes: [
+      "The chat has six channels: Global, Guild, Party, System, Admin and Admin System. Each has its own colour and icon, and channels with new lines show how many you haven't read.",
+      "Global is for players only now; level-ups, rare finds and other news from the world move to the System channel.",
+      "Party chat: talk only to your party; it also says when someone joins or leaves.",
+      "Admins get two more channels: Admin, to talk to each other, and Admin System, a live log of every admin action.",
+      "On a computer, the \u27e9 button hides the chat and the game spreads over the whole width. The \ud83d\udcac Chat button in the corner brings it back and shows how many new lines are waiting. Settings has the same switch.",
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-12-09',
     title: "Stats: base and equipment shown apart",

@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.1 — Chat channels and a chat you can hide (2026-12-09)
+
+- The chat has six channels: Global, Guild, Party, System, Admin and Admin System. Each has its own colour and icon, and channels with new lines show how many you haven't read.
+- Global is for players only now; level-ups, rare finds and other news from the world move to the System channel.
+- Party chat: talk only to your party; it also says when someone joins or leaves.
+- Admins get two more channels: Admin, to talk to each other, and Admin System, a live log of every admin action.
+- On a computer, the ⟩ button hides the chat and the game spreads over the whole width. The 💬 Chat button in the corner brings it back and shows how many new lines are waiting. Settings has the same switch.
+
+
 ## v0.9.0 — Stats: base and equipment shown apart (2026-12-09)
 
 - Hero → Stats now shows each attribute as your own points plus what your gear adds, for example "Strength: 20 (+5 from equipment)", with the total next to it.

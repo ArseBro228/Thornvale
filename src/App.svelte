@@ -24,6 +24,8 @@
   import Guild from './components/Guild.svelte';
   import Settings from './components/Settings.svelte';
   import Pouch from './components/Pouch.svelte';
+  import { prefs, savePrefs } from './lib/prefs.svelte';
+  import { chat } from './lib/chat.svelte';
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
@@ -35,6 +37,19 @@
   let perksView = $state<'skills' | 'perks' | 'masteries'>('skills');
   let allNotes = $state(false);
   let settingsOpen = $state(false);
+  // v0.9.1: the chat can be folded away on wide screens; the game then takes the whole width.
+  let narrow = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
+  onMount(() => {
+    const mq = window.matchMedia('(max-width: 860px)');
+    const on = () => (narrow = mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  });
+  const chatVisible = $derived(narrow ? tab === 'chat' : !prefs.chatHidden);
+  function setChatHidden(v: boolean) {
+    prefs.chatHidden = v;
+    savePrefs();
+  }
 
   onMount(() => {
     if (!configured) return;
@@ -129,7 +144,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout">
+  <div class="layout" class:wide={prefs.chatHidden}>
     <header>
       <HeroBar adminActive={tab === 'admin'} onsettings={() => (settingsOpen = true)} />
     </header>
@@ -164,9 +179,14 @@
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
     </main>
-    <aside class:show-on-mobile={tab === 'chat'}>
-      <Chat />
+    <aside class:show-on-mobile={tab === 'chat'} class:folded={prefs.chatHidden}>
+      <Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} />
     </aside>
+    {#if prefs.chatHidden && !narrow}
+      <button class="chat-open" title="Show the chat" onclick={() => setChatHidden(false)}>
+        💬 Chat{#if chat.unreadTotal > 0}<span class="cn">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{/if}
+      </button>
+    {/if}
   </div>
 {/if}
 
@@ -204,6 +224,11 @@
     max-width: 1200px;
     margin: 0 auto;
   }
+  .layout.wide { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'nav' 'main'; max-width: 1600px; }
+  aside.folded { display: none; }
+  .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
+    background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+  .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: 0.75rem; font-weight: 700; }
   header { grid-area: header; }
   nav { grid-area: nav; display: flex; gap: 0.4rem; padding: 0.6rem 1rem; }
   main { grid-area: main; overflow-y: auto; padding: 0 1rem 1rem; }
@@ -237,6 +262,7 @@
     main.hide-on-mobile { display: none; }
     aside { display: none; grid-area: main; padding: 0.75rem; }
     aside.show-on-mobile { display: block; }
+    .layout.wide { max-width: none; grid-template-areas: 'header' 'main' 'nav'; grid-template-rows: auto minmax(0, 1fr) auto; }
   }
 
   .toast {
