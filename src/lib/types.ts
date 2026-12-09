@@ -58,6 +58,8 @@ export interface Character {
   last_boss_hit: string | null;
   kills: number;
   subclass: string | null;
+  /** v0.8.8: second specialization (from level 25). */
+  subclass2?: string | null;
   auto_monster: string | null;
   /** Where the hero stands inside a city (null outside cities, or before v0.3.5). */
   city_spot?: string | null;
@@ -185,6 +187,13 @@ export interface MyState {
   perk_points: number;
   perks: Record<string, number>;
   perk_effects: Record<string, number>;
+  /** v0.8.8: masteries worn, open mastery slots, second specialization level, trainer switch price. */
+  masteries?: string[];
+  mastery_slots?: number;
+  second_spec_level?: number;
+  switch_spec_cost?: number;
+  /** v0.8.8: skill damage, spell damage and resistance bonuses from the tree and masteries. */
+  amp?: { skill_pct: number; spell_pct: number; res_all: number };
   battle: Battle | null;
   records: Record<string, MonsterRecord>;
   server_time: string;
@@ -545,7 +554,28 @@ export interface Subclass {
 export type PerkEffect =
   | 'atk_pct' | 'def_pct' | 'hp_pct' | 'crit' | 'dodge' | 'crit_dmg' | 'lifesteal' | 'first_strike'
   | 'double_strike' | 'thorns' | 'weaken' | 'pet' | 'xp_pct' | 'gold_pct' | 'loot_pct' | 'boss_pct'
-  | 'hunt_speed';
+  | 'hunt_speed' | 'skill_pct' | 'spell_pct' | 'res_all';
+
+/** v0.8.8: one colour per specialization, in the class's order (tree branches, choosers, masteries). */
+export const SPEC_COLORS = ['#d0644f', '#7fb069', '#5b9bd5', '#b07fd8', '#4fc1b0'];
+/** Glyphs for perk effects (tree nodes, totals, masteries). */
+export const EFFECT_GLYPH: Record<PerkEffect, string> = {
+  atk_pct: '⚔', def_pct: '⛨', hp_pct: '♥', crit: '✦', dodge: '≈', crit_dmg: '✸', lifesteal: '❦',
+  first_strike: '➶', double_strike: '»', thorns: '✶', weaken: '↓', pet: '✿', xp_pct: '★', gold_pct: '◎',
+  loot_pct: '◆', boss_pct: '♛', hunt_speed: '➤', skill_pct: '✧', spell_pct: '✺', res_all: '◈',
+};
+
+/** v0.8.8: a Mastery, a very strong perk. A hero wears up to 3 (slots at levels 10, 25 and 40). */
+export interface Mastery {
+  id: string;
+  class: ClassId;
+  /** Needs this specialization (first or second); null = any hero of the class. */
+  subclass: string | null;
+  name: string;
+  flavor: string | null;
+  effects: Partial<Record<PerkEffect, number>>;
+  sort: number;
+}
 
 export interface Perk {
   id: string;
@@ -587,7 +617,12 @@ export const OFFLINE_HOURS = 12;
 export const BANDAGES_PER_FIGHT = 2;
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 export function describeEffect(effect: PerkEffect, v: number): string {
+  // A drawback (some masteries have one): the same words with a minus.
+  if (v < 0) return describeEffect(effect, -v).replace(/^\+/, '−').replace(/^(?=[^−])/, '−');
   switch (effect) {
+    case 'skill_pct': return __t('+{0} damage with all skills', [pct(v)]);
+    case 'spell_pct': return __t('+{0} damage with magic skills', [pct(v)]);
+    case 'res_all': return __t('+{0} to every resistance', [pct(v)]);
     case 'atk_pct': return __t('+{0} attack', [pct(v)]);
     case 'def_pct': return __t('+{0} armor', [pct(v)]);
     case 'hp_pct': return __t('+{0} max HP', [pct(v)]);

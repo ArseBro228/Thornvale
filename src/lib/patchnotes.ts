@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.8',
+    date: '2026-12-09',
+    title: "Bigger skill trees, masteries and 15 specializations",
+    changes: [
+      "Skill trees are rebuilt and much larger: 81 nodes and 191 ranks per class (was 34 and 82), with 5 specialization branches and 5 general branches woven together. Each specialization branch ends in a capstone (level 20) and a new apex (level 35). New node effects: all skill damage, magic skill damage and every resistance. Zoom the tree with − and +.",
+      "Passive points: 1 per level plus 1 bonus every 5 levels (48 at level 40). The tree changed shape, so every hero's passive points were refunded once: spend them again on the Skills tab.",
+      "Masteries: very strong perks with two or three big bonuses each (a few with a drawback). Wear up to 3 at once; slots open at levels 10, 25 and 40. 14 per class: 4 for the whole class and 2 for each specialization. Swap them freely outside fights on Skills → Masteries.",
+      "5 specializations per class: new Stormhammer and Bloodsworn (Warden), Frostbinder and Stormcaller (Arcanist), Venomfang and Windrunner (Ranger).",
+      "Every specialization now has 8 skills (levels 5, 8, 12, 18, 24, 28, 32 and 38) instead of 3: 93 new skills in all.",
+      "Second specialization at level 25: its skills, capstone, apex and masteries open too. Your class trainer can switch either specialization for 10 gold per level, and you keep every skill you learned: skills of a specialization you leave wait until you switch back.",
+      "Skill points: 1 every 2 levels plus 1 bonus every 10 levels (24 at level 40). Skill slots go up to 10; keys 1-9 and 0 pick skills in fights.",
+      "Guide: new Masteries section, and the skill tree and specializations section is rewritten.",
+    ],
+  },
+  {
     version: '0.8.7',
     date: '2026-12-09',
     title: "HP bar and mannequin fixes",

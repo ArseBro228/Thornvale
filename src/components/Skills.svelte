@@ -12,9 +12,14 @@
   const usedSlots = $derived(game.skills.filter((s) => learned[s.id] && skillOpen(s)).length);
   const tomes = $derived(me.inventory.filter((i) => i.item.slot === 'tome' && !i.equipped).length);
   const sub = $derived(game.subclasses.find((s) => s.id === c.subclass));
+  const sub2 = $derived(game.subclasses.find((s) => s.id === c.subclass2));
+  const secondAt = $derived(me.second_spec_level ?? 25);
+  /** Skills you learned for a specialization you no longer follow: they wait until you switch back. */
+  const resting = $derived(game.skills.filter((s) => s.scope === 'subclass' && learned[s.id] !== undefined && !skillOpen(s)));
+  const specName = (id: string | null) => __t(game.subclasses.find((s) => s.id === id)?.name ?? '');
   const sp = $derived(game.skillPoints);
   const cost = (s: Skill) => s.skill_points ?? 1;
-  const nextSlotAt = $derived(slots >= 8 ? null : (Math.floor(c.level / 5) + 1) * 5);
+  const nextSlotAt = $derived(slots >= 10 ? null : (Math.floor(c.level / 5) + 1) * 5);
 
   const groups = $derived([
     c.class
@@ -26,6 +31,16 @@
       chooser: !sub && !!c.class,
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
     },
+    ...(sub2
+      ? [{ title: `${__t(sub2.name)} skills (your second specialization)`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass2) }]
+      : sub
+        ? [{ title: 'Second specialization', chooser: false, list: [],
+             note: c.level >= secondAt ? 'You can add a second specialization now: pick it on the Skill tree tab.' : `At level ${secondAt} you can add a second specialization and learn its skills too.` }]
+        : []),
+    ...(resting.length
+      ? [{ title: 'Skills waiting for you', chooser: false, list: resting,
+           note: 'You learned these for a specialization you switched away from. They stay yours: switch back at your class trainer to use them again.' }]
+      : []),
     { title: 'Universal skills', chooser: false, note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },
   ]);
 
@@ -51,8 +66,8 @@
         </span>
       </div>
       <p class="small muted">
-        Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
-        You get 2 slots, plus 1 every 5 levels (up to 8){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
+        Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels plus a bonus point every 10 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
+        You get 2 slots, plus 1 every 5 levels (up to 10){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
         Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers 5% each turn in a fight and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
         Magic skills deal <strong>{Math.round(((me.magic_power ?? 1) - 1) * 100)}%</strong> more damage from your Intellect,
         other damaging skills <strong>{Math.round(me.stats.intellect * 0.5)}%</strong> more. Each skill has a damage type
@@ -86,7 +101,11 @@
                 <span class="tag">equipped</span>
                 <button disabled={game.busy || c.action === 'fight'} onclick={() => equipSkill(s.id, false)}>Unequip</button>
               {:else if st === 'learned'}
-                <button disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
+                {#if skillOpen(s)}
+                  <button disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
+                {:else}
+                  <span class="muted small">needs {specName(s.subclass)}</span>
+                {/if}
               {:else if st === 'can'}
                 <button class="primary" disabled={game.busy || c.gold < s.unlock_gold || (s.tome && tomes < 1) || (!!sp && sp.left < cost(s))} onclick={() => learnSkill(s.id)}>
                   Learn {s.unlock_gold}g{sp && cost(s) ? ` + ${cost(s)} pt` : ''}{s.tome ? ' + tome' : ''}
