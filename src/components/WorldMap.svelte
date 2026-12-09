@@ -285,6 +285,21 @@
   }
 
   let selected = $state<string | null>(null);
+  // v0.5.5: phones. The map is a scroll area inside the page, so a finger on it pans the map and the page
+  // can't be scrolled past it. Smaller map on phones, a full screen mode, and a button that jumps below it.
+  let full = $state(false);
+  let detailEl = $state<HTMLDivElement>();
+  let belowEl = $state<HTMLDivElement>();
+  function toDetail() {
+    full = false;
+    requestAnimationFrame(() => (detailEl ?? belowEl)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+  $effect(() => {
+    if (!full) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && (full = false);
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  });
   const sel = $derived(selected ? byId[selected] : null);
   // Start with the nearest land you can go to picked, or where you are.
   $effect(() => {
@@ -314,7 +329,7 @@
     {#if headingTo}<p class="small good">You are on the road to {byId[headingTo]?.name}.</p>{/if}
   </div>
 
-  <div class="panel map-panel">
+  <div class="panel map-panel" class:full>
     {#if game.regions.length === 0}
       <p class="muted">The cartographers are still drawing. (The server has not been updated for this version yet.)</p>
     {:else}
@@ -326,8 +341,11 @@
           <span class="muted">{Math.round(zoom * 100)}%</span>
         </span>
         <button class="link small" onclick={() => centreOn(hereRegion)}>⌂ Where am I</button>
+        <button class="small" onclick={() => (full = !full)} title={full ? 'Leave full screen' : 'Show the map on the whole screen'}>{full ? '✕ Close' : '⛶ Full screen'}</button>
+        <button class="link small phone-only" onclick={toDetail}>↓ Below the map</button>
         <span class="muted">Drag to explore, wheel or pinch to zoom · {game.regions.filter((r) => r.open).length} lands · {realms.length} realms</span>
       </div>
+      <div class="map-box">
       <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
         onpointerleave={up} onclickcapture={swallow} role="presentation">
         <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map">
@@ -439,7 +457,11 @@
           {/each}
         </svg>
       </div>
-      <div class="legend small muted">
+      {#if sel}
+        <button class="sel-pill phone-only" onclick={toDetail}>{sel.name} · details ↓</button>
+      {/if}
+      </div>
+      <div class="legend small muted" bind:this={belowEl}>
         <span><i class="dot here"></i> you are here</span>
         <span><i class="dot open"></i> road open</span>
         <span><i class="dot far"></i> further away</span>
@@ -464,7 +486,7 @@
     {@const rd = road(hereRegion, sel.id)}
     {@const known = knownIn(sel)}
     {@const all = placesIn(sel)}
-    <div class="panel detail" style="--c:{color(sel)}">
+    <div class="panel detail" style="--c:{color(sel)}" bind:this={detailEl}>
       <div class="spread">
         <strong class="name">{sel.name}</strong>
         <span class="small">{levels(sel)}</span>
@@ -529,7 +551,22 @@
   .zoom { display: inline-flex; gap: 0.3rem; align-items: center; }
   .zoom button { min-width: 2rem; padding: 0.15rem 0.5rem; }
   .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0 0.3rem 0.4rem; flex-wrap: wrap; }
-  @media (max-width: 600px) { .scroller { max-height: 62vh; } }
+  .map-panel { position: relative; }
+  .phone-only { display: none; }
+  @media (max-width: 860px) {
+    .phone-only { display: inline-block; }
+    /* Half the screen, and reaching the map's edge scrolls the page on. */
+    .scroller { max-height: 48vh; max-height: 48svh; overscroll-behavior: auto; }
+  }
+  .map-panel.full { position: fixed; inset: 0; z-index: 40; border-radius: 0; margin: 0; display: flex; flex-direction: column;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom)); }
+  .map-panel.full .scroller { flex: 1; max-height: none; min-height: 0; overscroll-behavior: contain; }
+  .map-panel.full .legend, .map-panel.full .realms { display: none; }
+  .sel-pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0.6rem; z-index: 2; white-space: nowrap;
+    max-width: 90%; overflow: hidden; text-overflow: ellipsis; border-color: var(--accent); color: var(--accent); background: var(--panel-2);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+  .map-box { position: relative; }
+  .map-panel.full .map-box { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .land { cursor: pointer; }
   .land .hitarea { fill: transparent; }
   .land .border { fill: none; stroke: var(--o); stroke-opacity: 0.75; stroke-width: 2; stroke-dasharray: 8 5; stroke-linejoin: round; filter: brightness(0.6); }

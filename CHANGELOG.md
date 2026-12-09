@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.5.5 — Fits in your pocket (2026-12-09)
+
+- On phones the Admin panel no longer pushes the screen sideways. Admins now open it from a small ⚙ Admin button in the hero bar, so the tab row always fits, even on narrow phones.
+- On phones the world map takes half the screen instead of most of it, so there is room above and below it to scroll the page with your finger. When you reach the map's edge, the page keeps scrolling.
+- New Full screen button on the map: the map fills the whole screen for exploring, and ✕ Close (or Esc) brings you back.
+- Tap a land on a phone and a button appears at the bottom of the map with its name: tap it to jump straight to that land's details. ↓ Below the map does the same for the legend and realm list.
+
 ## v0.5.4 — Saddle up (2026-12-08)
 
 - Horses are gear now. There is a new Mount slot on the Hero tab, next to the belt. Equip a horse there and only that horse counts: faster travel and its saddlebag slots.

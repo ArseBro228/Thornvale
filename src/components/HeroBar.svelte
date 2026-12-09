@@ -4,6 +4,8 @@
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
 
+  let { adminActive = false }: { adminActive?: boolean } = $props();
+
   let now = $state(Date.now());
   $effect(() => {
     const t = setInterval(() => (now = Date.now()), 1000);
@@ -23,6 +25,7 @@
     <span class="muted small">Lv {me.character.level} {className(me.character.class)}</span>
     <span class="right">
       <span class="gold">{me.character.gold} gold</span>
+      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel">⚙ Admin</button>{/if}
       <button class="guide" onclick={() => (game.guideOpen = true)}>? Guide</button>
     </span>
   </div>
@@ -39,4 +42,8 @@
   .gold { color: var(--accent); }
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }
+  .admin-btn { display: none; }
+  .admin-btn.active { border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 860px) { .admin-btn { display: inline-block; } }
+  @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } }
 </style>
