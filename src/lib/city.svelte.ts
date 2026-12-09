@@ -30,8 +30,8 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern';
-  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | null;
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk';
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | null;
   area: 'town' | 'class_hall' | 'market';
   x: number;
   y: number;
@@ -360,3 +360,38 @@ export function questRewards(q: Quest, cls?: string): string {
   if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
   return r.join(' · ');
 }
+
+// ---------------------------------------------------------------------------
+// v0.9.2: the Junk Dealer. The only buyer for items and materials, and a small odd stock that
+// changes every hour (one shared stock for the whole world).
+// ---------------------------------------------------------------------------
+export interface JunkOffer {
+  slot: number;
+  kind: 'oddity' | 'find' | 'consumable' | 'resource';
+  ref: string;
+  qty: number;
+  stock: number;
+  price: number;
+  name: string;
+  item: import('./types').ItemTemplate | null;
+  flavor: string | null;
+}
+export const junk = $state({ stock: [] as JunkOffer[], next_at: null as string | null, loading: false });
+export async function loadJunk() {
+  junk.loading = true;
+  try {
+    const { data, error } = await supabase.rpc('junk_state');
+    if (!error && data) {
+      junk.stock = (data.stock ?? []) as JunkOffer[];
+      junk.next_at = data.next_at;
+    }
+  } finally {
+    junk.loading = false;
+  }
+}
+export async function buyJunk(slot: number) {
+  const r = await call<string>('junk_buy', { p_slot: slot });
+  if (r) toast(`You bought ${r}.`);
+  await loadJunk();
+}
+export const JUNK_DEALER = { name: 'Magpie Venn', hello: "Everything has a price, love, and I know all of them. I'll take what you don't want. Mind the jar, it bites." };

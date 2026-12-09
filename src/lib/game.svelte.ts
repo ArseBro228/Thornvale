@@ -725,3 +725,10 @@ export async function adminCall<T>(fn: string, args: Record<string, unknown> = {
     game.busy = false;
   }
 }
+
+/** v0.9.2: standing (idle) at a Junk Dealer's stall, the only place that buys items and materials. */
+export function atJunk(): boolean {
+  const c = game.me?.character;
+  if (!c || c.action) return false;
+  return !!c.city_spot?.endsWith('_junk') && !!game.zones.find((z) => z.id === c.location)?.city;
+}

@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.2 — The Junk Dealer (2026-12-09)
+
+- Selling now happens in cities only, to the Junk Dealer: Magpie Venn in Hearthmoor's market, and a cousin of his at every guild city's market. He buys items and materials at the same prices as before. Your bag's Sell and Quick sell buttons work while you stand at his stall.
+- His cart holds a small, odd stock that changes at the top of every hour: 3 oddities, 1 pawned find (a rare or better drop), 1 bundle of potions or medicine (often brews no shop sells) and 1 bundle of materials.
+- Everyone shops from the same cart. When something sells out it's gone for everyone until the next load, so check back often.
+- 24 oddities sold only by him, from Grandmother's Iron Spoon and the Left Boot of a Giant to Seven-League Stilts and the Snow Globe of Old Thornvale. Some have a drawback (minus Agility or attack speed). They are rolled when you buy them, like a drop.
+- The curio shops no longer buy materials.
+
+
 ## v0.9.1 — Chat channels and a chat you can hide (2026-12-09)
 
 - The chat has six channels: Global, Guild, Party, System, Admin and Admin System. Each has its own colour and icon, and channels with new lines show how many you haven't read.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { allocate, equip, game, lockItem, sell, sellMany } from '../lib/game.svelte';
+  import { allocate, atJunk, equip, game, lockItem, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -48,6 +48,8 @@
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
 
   // Quick sell: tick items (or use a shortcut), then sell them all at once.
+  // v0.9.2: only while standing at a Junk Dealer.
+  const canSell = $derived(atJunk());
   let selecting = $state(false);
   let picked = $state<Set<number>>(new Set());
   const sellable = (e: InventoryEntry) => !e.locked;
@@ -143,14 +145,15 @@
     ),
   );
 
+  const sg = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
   /** Base stats after quality, then the rolled bonus attributes. */
   function baseStats(e: InventoryEntry): string {
     const t = e.item, q = e.quality_mult ?? 1;
     const parts: string[] = [];
-    if (t.atk) parts.push(`+${Math.round(t.atk * q)} attack`);
-    if (t.def) parts.push(`+${Math.round(t.def * q)} armor`);
-    for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
-    if (t.speed) parts.push(`+${t.speed} attack speed`);
+    if (t.atk) parts.push(`${sg(Math.round(t.atk * q))} attack`);
+    if (t.def) parts.push(`${sg(Math.round(t.def * q))} armor`);
+    for (const s of statIds) if (t[s]) parts.push(`${sg(Math.round(t[s] * q))} ${STAT_NAMES[s]}`);
+    if (t.speed) parts.push(`${sg(Number(t.speed))} attack speed`);
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell damage`);
     if (t.slot === 'arrows') parts.push(`${e.durability ?? t.ammo ?? 0} arrows left${t.atk_type ? `, ${t.atk_type} damage` : ''}`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
@@ -283,7 +286,7 @@
           {#each SORTS as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
         </select>
         <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)">🧪 Consumables</button>
-        {#if bag.length}
+        {#if bag.length && canSell}
           <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }}>{selecting ? 'Cancel' : 'Quick sell'}</button>
         {/if}
       </div>
@@ -293,7 +296,10 @@
         {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.
       </p>
     {/if}
-    {#if selecting}
+    {#if !canSell && bag.length}
+      <p class="muted small">🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p>
+    {/if}
+    {#if selecting && canSell}
       <div class="quick stack">
         <div class="row small">
           <span class="muted">Select:</span>
@@ -353,7 +359,7 @@
         <div class="row acts">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
           <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
-          <button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>
+          {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
         </div>
       </div>
     {/each}
