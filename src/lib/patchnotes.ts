@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.1',
+    date: '2026-12-09',
+    title: 'Holdings on the map',
+    changes: [
+      "Settlements and strategic points are now real places in their land. A path leads to each from the land's entry, longer the further out it stands. Travel there like any other place.",
+      "Collecting a stash, raiding and upgrading now happen at the building itself, so raiders have to make the trip. There is no level check on raids any more: try anything, at your own risk.",
+      "Guild officers choose where to build: tap 📍 Choose the spot on the map, then tap a spot inside the land. Leave it, and the builders pick one.",
+      "Buildings now have levels 1 to 5, raised at the building from the guild treasury (the building's cost times its current level). Each level adds 50% gold an hour and stash, 50% more soldiers, tougher guards, and a stronger siege bonus for strategic points.",
+    ],
+  },
+  {
     version: '0.6.0',
     date: '2026-12-09',
     title: 'Fog, routes and roadside danger',

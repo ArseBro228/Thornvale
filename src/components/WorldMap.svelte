@@ -223,7 +223,7 @@
   // Places inside each land, as small marks in an arc above the land's node (names in the land card).
   const placeMarks = $derived(
     game.regions.flatMap((r) => {
-      const zs = placesIn(r);
+      const zs = placesIn(r).filter((z) => !z.settlement);
       return zs.map((z, i) => {
         const a = (-155 + (zs.length === 1 ? 65 : (130 * i) / (zs.length - 1))) * (Math.PI / 180);
         return { r, z, known: c.discovered.includes(z.id), x: r.x * STEP + Math.cos(a) * 50, y: r.y * STEP + Math.sin(a) * 50 };
@@ -393,6 +393,33 @@
     if (game.me?.character.action === 'travel') { stops = []; onclose?.(); }
   }
   const nameOf = (id: string) => byId[id]?.name ?? id;
+
+  // v0.6.1: officers choose where a new building goes. Lands are the cells of the nearest land heart,
+  // so the spot must be nearer this land's heart than any other's (the server checks the same).
+  let svgEl = $state<SVGSVGElement>();
+  let spotWhy = $state<string | null>(null);
+  function pickSpot(e: MouseEvent) {
+    const land = settle.picking ? byId[settle.picking] : null;
+    if (!land || !svgEl || dragging) return;
+    const m = svgEl.getScreenCTM();
+    if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const x = +(pt.x / STEP).toFixed(3), y = +(pt.y / STEP).toFixed(3);
+    let near = land, nd = Infinity;
+    for (const r of game.regions) {
+      const d = (r.x - x) ** 2 + (r.y - y) ** 2;
+      if (d < nd) [near, nd] = [r, d];
+    }
+    const d = Math.hypot(x - land.x, y - land.y);
+    spotWhy =
+      near.id !== land.id ? `That spot lies outside ${land.name}`
+      : d < 0.22 ? 'Too close to the heart of the land'
+      : d > 1.2 ? 'Too far out, at the edge of the wilds'
+      : (settle.data?.settlements ?? []).some((st) => st.region === land.id && Math.hypot(st.x - x, st.y - y) < 0.16) ? 'Another building already stands there'
+      : null;
+    if (!spotWhy) settle.spot = { x, y };
+    e.stopPropagation();
+  }
 </script>
 
 <div class="stack">
@@ -460,10 +487,18 @@
         <button class="link small phone-only" onclick={toDetail}>↓ Below the map</button>
         <span class="muted">Drag to explore, wheel or pinch to zoom · explored {game.regions.filter((r) => r.open && seen(r)).length} of {game.regions.filter((r) => r.open).length} lands</span>
       </div>
+      {#if settle.picking}
+        <p class="small pickbar">
+          📍 Tap a spot inside {nameOf(settle.picking)} for the new building.
+          {#if spotWhy}<span class="bad">{spotWhy}.</span>{:else if settle.spot}<span class="good">Spot chosen.</span>{/if}
+          <button class="link small" onclick={() => { settle.picking = null; settle.spot = null; spotWhy = null; }}>Cancel</button>
+        </p>
+      {/if}
       <div class="map-box">
       <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
         onpointerleave={up} onclickcapture={swallow} role="presentation">
-        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map">
+        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map"
+          bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
           <defs>
             <radialGradient id="tv-map-glow">
               <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
@@ -509,6 +544,9 @@
           {#each territories as t (t.r.id)}
             {#if fogged(t.r)}<path d={t.d} class="fog" />{:else if !t.r.water && !seen(t.r)}<path d={t.d} class="veil" />{/if}
           {/each}
+          {#if settle.picking && settle.spot}
+            <g class="ghost" transform="translate({settle.spot.x * STEP} {settle.spot.y * STEP})"><circle r="11" /><text dy="0.36em">🏗</text></g>
+          {/if}
           {#if hereRegion && byId[hereRegion]}
             <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
           {/if}
@@ -673,6 +711,10 @@
 
 <style>
   .settle-mark { cursor: pointer; }
+  svg.picking { cursor: crosshair; }
+  .ghost circle { fill: #f3e6c4; stroke: #9b2d14; stroke-width: 2.5; stroke-dasharray: 4 3; }
+  .ghost text { font-size: 11px; text-anchor: middle; }
+  .pickbar { margin: 0 0.3rem 0.4rem; padding: 0.35rem 0.6rem; border: 1px dashed var(--accent); border-radius: 8px; }
   .settle-mark circle, .settle-mark rect { fill: #f3e6c4; stroke: var(--g); stroke-width: 2.5; }
   .settle-mark text { font-size: 11px; text-anchor: middle; }
   .settle-mark.rest { opacity: 0.5; }

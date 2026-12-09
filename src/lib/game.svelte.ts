@@ -271,6 +271,13 @@ export async function signOut() {
 // Data
 // ---------------------------------------------------------------------------
 
+/** v0.6.1: places come and go with guild buildings; reload just the places and their paths. */
+export async function reloadPlaces() {
+  const [z, paths] = await Promise.all([supabase.from('zones').select('*').order('sort'), supabase.from('zone_paths').select('*')]);
+  if (z.data) game.zones = z.data as Zone[];
+  if (paths.data) game.paths = paths.data as ZonePath[];
+}
+
 async function loadContent() {
   const [z, m, s, p, items, paths, sk] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
