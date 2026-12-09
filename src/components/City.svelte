@@ -15,16 +15,10 @@
     TRAINERS,
     abandonQuest,
     acceptQuest,
-    auctionCut,
-    auctionFee,
-    browse,
     buyConsumable,
-    buyListing,
-    cancelListing,
     city,
     claimQuest,
     equipBelt,
-    listItem,
     loadCity,
     resetStats,
     resetTree,
@@ -33,7 +27,6 @@
     walkTo,
     type CitySpot,
     type Initiation,
-    type Listing,
     type Quest,
     type QuestNpc,
     type TrainerNpc,
@@ -44,6 +37,8 @@
   import Stable from './Stable.svelte';
   import Tavern from './Tavern.svelte';
   import Shop from './Shop.svelte';
+  import AuctionHouse from './AuctionHouse.svelte';
+  import { baseStats, bonusList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import CityWorks from './CityWorks.svelte';
   import { CLASSES, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
@@ -141,27 +136,6 @@
   const myInitiations = $derived(town ? town.initiations.filter((q) => q.status) : []);
 
   // ---- item display (same wording as the Hero tab) ----
-  const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
-  function baseStats(e: InventoryEntry): string {
-    const t = e.item, q = e.quality_mult ?? 1;
-    const parts: string[] = [];
-    if (t.atk) parts.push(`+${Math.round(t.atk * q)} attack`);
-    if (t.def) parts.push(`+${Math.round(t.def * q)} armor`);
-    for (const s of statIds) if (t[s]) parts.push(`+${Math.round(t[s] * q)} ${STAT_NAMES[s]}`);
-    if (t.speed) parts.push(`+${t.speed} attack speed`);
-    if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
-    if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
-    if (t.slot === 'belt') {
-      const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
-      const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
-      parts.push(`${(t.belt_uses ?? 0) + Math.floor(up / 2) + legend} uses per fight`);
-      parts.push(`carries ${Math.round((t.belt_carry ?? 0) * q) + 4 * up} of each consumable`);
-    }
-    return parts.join(', ');
-  }
-  const bonusList = (e: InventoryEntry) =>
-    Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
-
   // ---- smith ----
   const gear = $derived(
     me.inventory
@@ -206,40 +180,6 @@
     const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
     return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
   };
-
-  // ---- auction ----
-  let search = $state('');
-  let slot = $state('');
-  let sort = $state('new');
-  let page = $state(0);
-  let sellId = $state<number | null>(null);
-  let sellPrice = $state(0);
-  const auctionOpen = $derived(cs ? c.level >= cs.auction_level : false);
-  const sellable = $derived(me.inventory.filter((e) => !e.equipped && !e.locked));
-  const openListings = $derived(cs ? cs.my_listings.filter((l) => l.status === 'open').length : 0);
-  function doBrowse(p = 0) {
-    page = p;
-    void browse({ search, slot, sort, page: p });
-  }
-  let browsed = false;
-  $effect(() => {
-    if (shown === 'auction' && auctionOpen && !browsed) {
-      browsed = true;
-      doBrowse(0);
-    }
-  });
-  async function confirmSell() {
-    if (sellId === null || sellPrice < 1) return;
-    if (await listItem(sellId, Math.floor(sellPrice))) {
-      sellId = null;
-      sellPrice = 0;
-      doBrowse(page);
-    }
-  }
-  const listingState = (l: Listing) =>
-    l.status === 'sold' ? `Sold to ${l.buyer} for ${l.price - auctionCut(l.price)}g` :
-    l.status === 'returned' ? 'Taken back' :
-    l.expired ? 'Expired, not sold' : `Ends in ${waitText(l.expires_at) ?? 'a moment'}`;
 
   const VIEWS: { id: View; label: string }[] = [
     { id: 'quests', label: 'Quests' },
@@ -594,88 +534,7 @@
       {/each}
     </div>
   {:else if shown === 'auction'}
-    {#if !auctionOpen}
-      <div class="panel">
-        <h3>Auction house</h3>
-        <p class="small">The auction house opens to you at level {cs.auction_level}. Here adventurers sell their finds to each other.</p>
-      </div>
-    {:else}
-      <div class="panel stack">
-        <h3>Sell</h3>
-        <p class="muted small">
-          Listing fee 2% (min 1g, kept even if it doesn't sell). When it sells you get the price minus a 5% cut. Listings last 48 hours.
-          Up to {cs.auction_max_listings} at once ({openListings} now). Locked and worn items can't be listed.
-        </p>
-        <div class="row">
-          <select bind:value={sellId} aria-label="Item to sell" style="flex:1;min-width:12rem">
-            <option value={null}>Pick an item from your bag…</option>
-            {#each sellable as e (e.id)}<option value={e.id}>{e.name} ({e.rarity ?? e.item.rarity}, shop value {e.value}g)</option>{/each}
-          </select>
-          <input type="number" min="1" max="100000000" bind:value={sellPrice} aria-label="Price in gold" placeholder="Price" style="width:8rem" />
-          <button class="primary" disabled={game.busy || sellId === null || sellPrice < 1 || gold < auctionFee(sellPrice || 1)} onclick={confirmSell}>
-            List{sellPrice >= 1 ? ` (fee ${auctionFee(sellPrice)}g)` : ''}
-          </button>
-        </div>
-        {#if cs.my_listings.length}
-          <h3>Your listings</h3>
-          {#each cs.my_listings as l (l.id)}
-            <div class="item">
-              <ItemIcon kind={itemGlyph(l.entry.item, game.weaponTypes)} rarity={l.entry.rarity ?? l.entry.item.rarity} size={32} />
-              {@render itemInfo(l.entry)}
-              <div class="stack-r">
-                <strong class="gold">{l.price.toLocaleString()}g</strong>
-                <span class="small muted">{listingState(l)}</span>
-                {#if l.status === 'open'}
-                  <button class="small" disabled={game.busy} onclick={() => cancelListing(l.id)}>{l.expired ? 'Collect' : 'Take back'}</button>
-                {/if}
-              </div>
-            </div>
-          {/each}
-        {/if}
-      </div>
-
-      <div class="panel stack">
-        <div class="spread"><h3>Buy</h3><button class="small" disabled={city.browsing} onclick={() => doBrowse(page)}>Refresh</button></div>
-        <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
-          <input type="search" bind:value={search} placeholder="Search by name" style="flex:1;min-width:10rem" />
-          <select bind:value={slot} aria-label="Slot" onchange={() => doBrowse(0)}>
-            <option value="">All slots</option>
-            {#each [...SLOTS, 'tome'] as s (s)}<option value={s}>{s}</option>{/each}
-          </select>
-          <select bind:value={sort} aria-label="Sort" onchange={() => doBrowse(0)}>
-            <option value="new">Newest</option>
-            <option value="cheap">Cheapest</option>
-            <option value="dear">Most expensive</option>
-            <option value="level">Highest level</option>
-          </select>
-          <button type="submit">Search</button>
-        </form>
-        {#if city.listings.length === 0}
-          <p class="muted small">{city.browsing ? 'Looking…' : 'Nothing for sale here yet.'}</p>
-        {/if}
-        {#each city.listings as l (l.id)}
-          {@const mine = l.seller === c.name}
-          <div class="item">
-            <ItemIcon kind={itemGlyph(l.entry.item, game.weaponTypes)} rarity={l.entry.rarity ?? l.entry.item.rarity} size={32} />
-            {@render itemInfo(l.entry)}
-            <div class="stack-r">
-              <strong class="gold">{l.price.toLocaleString()}g</strong>
-              <span class="small muted">by {l.seller}</span>
-              <button disabled={game.busy || mine || gold < l.price} onclick={() => { if (confirm(`Buy ${l.entry.name} for ${l.price} gold?`)) void buyListing(l.id); }}>
-                {mine ? 'Yours' : 'Buy'}
-              </button>
-            </div>
-          </div>
-        {/each}
-        {#if city.listings.length === 30 || page > 0}
-          <div class="row">
-            <button class="small" disabled={page === 0} onclick={() => doBrowse(page - 1)}>Previous</button>
-            <span class="small muted">Page {page + 1}</span>
-            <button class="small" disabled={city.listings.length < 30} onclick={() => doBrowse(page + 1)}>Next</button>
-          </div>
-        {/if}
-      </div>
-    {/if}
+    <AuctionHouse />
   {/if}
   {#if town && !walking && spot}<Talk spot={spot.id} />{/if}
   {/if}

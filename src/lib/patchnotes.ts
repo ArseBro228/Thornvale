@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.9',
+    date: '2026-12-09',
+    title: "A better-looking auction house",
+    changes: [
+      "The auction house is redrawn as a market board with three tabs: Buy, Sell and My listings.",
+      "Items show as cards tinted by rarity, with a bigger icon, their stats as small tags, the level they need (red if you are too low), time left, and how much attack or armor they add over what you wear.",
+      "Filter by slot with icon chips instead of a dropdown.",
+      "Selling: pick an item from a grid of your bag, set a price with quick buttons (shop value, \u00d72, \u00d75) and see the fee, the house cut and what you will get before you list.",
+      "My listings: each listing has a status tag (On sale, Sold, Expired, Taken back) and a bar showing the time left; the tab shows how many expired items are waiting to be collected.",
+    ],
+  },
+  {
     version: '0.8.8',
     date: '2026-12-09',
     title: "Bigger skill trees, masteries and 15 specializations",
