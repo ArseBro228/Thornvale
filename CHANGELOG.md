@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.4 — Enchanting (2026-12-09)
+
+- Enchanting at every Workshop (new ✧ Enchanting tab): put magic into weapons, armour, shields, jewellery, artifacts and belts.
+- Random enchants are cheap: a little essence and gold for random stats. Targeted enchants (Enchanting 10+) cost more essence, a cut gem and more gold, but you pick the stats and they roll higher.
+- Enchanting has its own progression: every level makes rolls stronger, and you get a second enchantment line at 25 and a third at 60.
+- Disenchant gear you don't need into essence.
+- 18 stats to choose from, including elemental resistances, lifesteal, attack speed and double strike.
+
 ## v0.7.3 — Magical Essence (2026-12-09)
 
 - Magical Essence, a new material in 7 tiers. Magical creatures (arcane, fire, frost, lightning and shadow) always drop it: 1 from normal ones, 2 from aggressive ones, 5 from bosses. Other creatures drop it now and then.

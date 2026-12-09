@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.7.4',
+    date: '2026-12-09',
+    title: "Enchanting",
+    changes: [
+      "Enchanting at every Workshop (new ✧ Enchanting tab): put magic into weapons, armour, shields, jewellery, artifacts and belts.",
+      "Random enchants are cheap: a little essence and gold for random stats. Targeted enchants (Enchanting 10+) cost more essence, a cut gem and more gold, but you pick the stats and they roll higher.",
+      "Enchanting has its own progression: every level makes rolls stronger, and you get a second enchantment line at 25 and a third at 60.",
+      "Disenchant gear you don't need into essence.",
+      "18 stats to choose from, including elemental resistances, lifesteal, attack speed and double strike.",
+    ],
+  },
+  {
     version: '0.7.3',
     date: '2026-12-09',
     title: "Magical Essence",

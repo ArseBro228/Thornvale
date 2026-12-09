@@ -1,5 +1,6 @@
 <script lang="ts">
   import ItemIcon from './ItemIcon.svelte';
+  import Enchanting from './Enchanting.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Workshop in Hearthmoor (v0.6.2): Tilda Brandt works materials and makes tools, medicine and gear.
   import { craft, game } from '../lib/game.svelte';
@@ -9,15 +10,17 @@
   const have = (id: string) => me.resources?.[id] ?? 0;
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
-  const TABS: { id: Recipe['kind']; label: string; blurb: string }[] = [
+  type Tab = Recipe['kind'] | 'enchant';
+  const TABS: { id: Tab; label: string; blurb: string }[] = [
     { id: 'material', label: 'Materials', blurb: 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems, fuse or split magical essence.' },
     { id: 'tool', label: 'Tools', blurb: 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.' },
     { id: 'medicine', label: 'Medicine', blurb: 'Bandages, draughts and mana potions from herbs and gems.' },
     { id: 'weapon', label: 'Weapons', blurb: 'Every Market weapon. Crafted pieces roll quality and rarity, so they can beat the shop.' },
     { id: 'armor', label: 'Armor', blurb: 'Every Market armor piece and shield, with a rolled quality and rarity.' },
     { id: 'ammo', label: 'Arrows', blurb: 'Quivers, from planks and a little metal for the heads.' },
+    { id: 'enchant', label: '✧ Enchanting', blurb: 'Put magic into gear with essence: cheap random enchants, or pick the stats yourself. Break unwanted gear into essence.' },
   ];
-  let tab = $state<Recipe['kind']>((localStorage.getItem('tv-workshop-tab') as Recipe['kind']) || 'material');
+  let tab = $state<Tab>((localStorage.getItem('tv-workshop-tab') as Tab) || 'material');
   $effect(() => localStorage.setItem('tv-workshop-tab', tab));
   let tier = $state<number | 0>(0);
   let onlyCan = $state(false);
@@ -55,6 +58,9 @@
     {/each}
   </div>
   <p class="small muted">{TABS.find((t) => t.id === tab)?.blurb}</p>
+  {#if tab === 'enchant'}
+    <Enchanting />
+  {:else}
   <div class="row small filters">
     <label>Tier
       <select bind:value={tier}>
@@ -87,6 +93,7 @@
       </div>
     </div>
   {/each}
+  {/if}
 </div>
 
 <style>
