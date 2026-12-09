@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.6',
+    date: '2026-12-09',
+    title: 'A guide in chapters',
+    changes: [
+      "The guide is now split into categories: Basics, Hero & build, Combat, Gear, World & travel, Gathering & crafting, Hearthmoor and Guilds. It remembers the last one you opened.",
+      "The guide covers everything up to v0.6.5, including the top bar and Hearthmoor's districts.",
+    ],
+  },
+  {
     version: '0.6.5',
     date: '2026-12-09',
     title: 'Polish',

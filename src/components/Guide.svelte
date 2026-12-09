@@ -4,11 +4,32 @@
   // keep them in sync when balance changes.
   import { AUTO_COMBAT_KILLS } from '../lib/types';
   let { onclose }: { onclose: () => void } = $props();
+
+  // The guide is split into categories; one is shown at a time.
+  const TABS = [
+    { id: 'basics', label: 'Basics', icon: '📖' },
+    { id: 'hero', label: 'Hero & build', icon: '🧙' },
+    { id: 'combat', label: 'Combat', icon: '⚔' },
+    { id: 'gear', label: 'Gear', icon: '🛡' },
+    { id: 'world', label: 'World & travel', icon: '🗺' },
+    { id: 'craft', label: 'Gathering & crafting', icon: '⛏' },
+    { id: 'city', label: 'Hearthmoor', icon: '🏰' },
+    { id: 'guilds', label: 'Guilds', icon: '⚑' },
+  ] as const;
+  type Tab = (typeof TABS)[number]['id'];
+  let tab = $state<Tab>((localStorage.getItem('tv-guide-tab') as Tab) || 'basics');
+  let modal: HTMLDivElement | undefined = $state();
+  function pick(id: Tab) {
+    tab = id;
+    localStorage.setItem('tv-guide-tab', id);
+    modal?.scrollTo({ top: 0 });
+  }
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
   <div
     class="panel modal"
+    bind:this={modal}
     role="dialog"
     aria-label="How to play"
     tabindex="-1"
@@ -19,8 +40,15 @@
       <h1>How to play</h1>
       <button onclick={onclose} aria-label="Close guide">✕</button>
     </div>
+    <div class="tabs" role="tablist" aria-label="Guide categories">
+      {#each TABS as t (t.id)}
+        <button role="tab" aria-selected={tab === t.id} class:on={tab === t.id} onclick={() => pick(t.id)}>
+          <span aria-hidden="true">{t.icon}</span> {t.label}
+        </button>
+      {/each}
+    </div>
 
-    <section>
+    <section class:off={tab !== 'basics'}>
       <h2>The basics</h2>
       <ul>
         <li>You are always in one <strong>place</strong>. Pick a monster there on the Adventure tab and press <strong>Fight</strong>. Fights are turn-based: you act, then the monster strikes back.</li>
@@ -30,11 +58,13 @@
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
+        <li>The <strong>top bar</strong> shows what you are doing from every tab (walking, on the road, gathering, fighting, auto-combat) and the time left. Tap it to jump back to Adventure. Big purses are shortened (123k, 1.2M): tap and hold for the exact sum.</li>
+        <li>This guide is split into categories: pick one with the buttons at the top. <strong>Hero &amp; build</strong> covers stats, skills, classes and proficiencies; <strong>Gear</strong> the paper doll, weapons and armor; <strong>World &amp; travel</strong> the map, roads, horses and ambushes.</li>
         <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. Finish an initiation quest from a trainer in the city's class hall to become a Warden, Arcanist or Ranger (see Classes).</li>
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'basics'}>
       <h2>Your health and mana bar</h2>
       <ul>
         <li>The bar at the top of the screen holds both: <strong class="hp">HP</strong> is the green left half and <strong class="mana">mana</strong> is the blue right half.</li>
@@ -44,7 +74,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'hero'}>
       <h2>Stats</h2>
       <p class="muted small">Spend points on the Hero tab with the + buttons. Only your class trainer in a city can take them back (25 gold per level), so plan your build. Without a class, attack follows Agility.</p>
       <table>
@@ -82,7 +112,7 @@
       </p>
     </section>
 
-    <section>
+    <section class:off={tab !== 'hero'}>
       <h2>Suggested builds</h2>
       <ul>
         <li><strong>Warden:</strong> mostly Strength, with Vitality every few levels. You hit hard and are the hardest to kill.</li>
@@ -93,7 +123,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'hero'}>
       <h2>Skill tree and specializations</h2>
       <ul>
         <li>Every class has one <strong>passive skill tree</strong> on the Skills tab. You get <strong>1 passive point every level</strong> (40 by level 40).</li>
@@ -113,7 +143,7 @@
       </table>
     </section>
 
-    <section>
+    <section class:off={tab !== 'combat'}>
       <h2>Fighting</h2>
       <ul>
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
@@ -129,7 +159,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'combat'}>
       <h2>Companions and summons</h2>
       <ul>
         <li><strong>Companions</strong> fight beside you in every fight: by hand, on auto-combat, offline and in parties. They appear under your health bar with their own HP bar.</li>
@@ -144,7 +174,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'combat'}>
       <h2>Damage types and resistances</h2>
       <ul>
         <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
@@ -155,7 +185,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'combat'}>
       <h2>Parties</h2>
       <ul>
         <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
@@ -168,7 +198,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'world'}>
       <h2>Travel</h2>
       <ul>
         <li>Travel has two scales. The world is made of <strong>lands</strong> laid out in rings around Hearthmoor Vale (level 1): the further from Hearthmoor you go, in any direction, the more dangerous it gets. Easy lands (levels 3 to 14) lie close by, middle lands (15 to 27) in the next ring, and the hardest (29 to 39) all around the edge of the map. Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds one or more <strong>places</strong>. The map is big: drag it to look around, zoom with ＋/－, the mouse wheel or two fingers, and press Whole map to see everything.</li>
@@ -187,7 +217,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'craft'}>
       <h2>Gathering and crafting</h2>
       <ul>
         <li>Materials go in the <strong>Resource Bag</strong> (Hero tab), apart from your item bag. It holds 10,000.</li>
@@ -198,7 +228,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'hero'}>
       <h2>Proficiencies</h2>
       <ul>
         <li>22 passive skills from 0 to 100 that grow with use (Hero tab). <strong>Weapons</strong> (blades, blunt, polearms, bows, quarterstaves, magic staves, wands, grimoires) grow when you win holding them; <strong>armor</strong> (robes, light, medium, heavy) when you win wearing it; <strong>gathering</strong> (mining, woodcutting, herbalism, skinning) when you gather or skin; <strong>crafting</strong> (smithing, woodworking, leatherworking, tailoring, alchemy, gemcutting) at the Workshop. Stronger monsters and higher tiers teach more.</li>
@@ -207,7 +237,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'combat'}>
       <h2>Bosses and ambushers</h2>
       <ul>
         <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, and every 3rd turn they wind up a crushing blow for double damage: <strong>Defend</strong> that turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
@@ -216,7 +246,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'combat'}>
       <h2>Auto-combat</h2>
       <ul>
         <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
@@ -226,7 +256,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'gear'}>
       <h2>Gear</h2>
       <ul>
         <li>Your gear is shown on a paper doll on the Hero tab. Tap a slot to see what is worn there and what in your bag fits it.</li>
@@ -258,11 +288,11 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'city'}>
       <h2>Hearthmoor, the Starting City</h2>
       <ul>
         <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
-        <li>When you are in the city, the city is your Adventure tab: there is no separate City button. The city is split into four districts (Square, Market, Crafts, Class hall); pick one to see its places. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the smithy, trade at the auction house.</li>
+        <li>When you are in the city, the city is your Adventure tab: there is no separate City button. The city is split into four districts (Square, Market, Crafts, Class hall); pick one to see its places. The district you stand in opens by default, a dot marks a district with a quest ready to hand in, and every place has its own icon. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the smithy, trade at the auction house.</li>
         <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town: the paths and the World map are under the city.</li>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Quest log:</strong> the Quests tab lists every quest you carry, from anywhere: what to beat, where, your progress and who to hand it in to. You can carry 6 at once, class initiations included, and a finished quest keeps its slot until you hand it in. Monsters that count toward a quest are marked with 📜 on the Adventure tab (for "win fights in a place" quests, every monster there).</li>
@@ -274,7 +304,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'guilds'}>
       <h2>Guilds</h2>
       <ul>
         <li>A <strong>guild</strong> is a company of adventurers. Hearthmoor's <strong>Guild hall</strong> is where you found one or ask to join one: walk there first.</li>
@@ -295,7 +325,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'hero'}>
       <h2>Classes and the class hall</h2>
       <ul>
         <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. Classless heroes can handle level 1 monsters but not much more.</li>
@@ -306,7 +336,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'combat'}>
       <h2>The Briar King (world boss)</h2>
       <ul>
         <li>Every player fights the same boss. Open the World boss tab from <strong>level 3</strong>.</li>
@@ -317,7 +347,7 @@
       </ul>
     </section>
 
-    <section>
+    <section class:off={tab !== 'basics'}>
       <h2>Your account</h2>
       <ul class="small">
         <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
@@ -338,6 +368,10 @@
   .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
   .head { position: sticky; top: -1rem; background: var(--panel); padding-top: 0.25rem; }
   .head button { min-height: 34px; padding: 0 0.7rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+  .tabs button { min-height: 32px; padding: 0 0.6rem; font-size: 0.88rem; border-radius: 999px; }
+  .tabs button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
+  section.off { display: none; }
   section { margin: 1rem 0; }
   ul { padding-left: 1.2rem; margin: 0.3rem 0; }
   li { margin: 0.25rem 0; }
