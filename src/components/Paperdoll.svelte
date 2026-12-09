@@ -7,6 +7,8 @@
   import { equip, game, unequip } from '../lib/game.svelte';
   import { GRIP_TEXT, equipPlaces, handGrip, missingReqs, type EquipSlot, type InventoryEntry } from '../lib/types';
   import SlotIcon from './SlotIcon.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import { itemGlyph } from '../lib/icons';
 
   let { info }: { info: Snippet<[InventoryEntry]> } = $props();
 
@@ -125,7 +127,10 @@
     aria-label={e ? `${LABEL[s]}: ${e.name ?? e.item.name}` : `${LABEL[s]}: empty`}
     onclick={() => (active = active === s ? null : s)}
   >
-    <span class="ic"><SlotIcon kind={iconOf(s, e)} size={26} /></span>
+    <span class="ic">
+      {#if e}<ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={34} />
+      {:else}<SlotIcon kind={s} size={26} />{/if}
+    </span>
     <span class="nm">{held ? 'Both hands' : e ? short(e) : LABEL[s]}</span>
     {#if e?.item.slot === 'arrows'}<span class="ammo">{e.durability ?? 0}</span>{/if}
   </button>
@@ -214,6 +219,7 @@
       </div>
       {#if activeItem}
         <div class="it">
+          <ItemIcon kind={itemGlyph(activeItem.item, game.weaponTypes)} rarity={activeItem.rarity ?? activeItem.item.rarity} size={38} />
           {@render info(activeItem)}
           <button disabled={game.busy} onclick={() => unequip(activeItem.id)}>Remove</button>
         </div>
@@ -231,6 +237,7 @@
       {#each fits as e (e.id)}
         {@const off = displaced(e, active)}
         <div class="it">
+          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={38} />
           {@render info(e)}
           <div class="act">
             <button disabled={game.busy || e.item.min_level > level || missing(e).length > 0} onclick={() => equip(e.id, active!)}>{activeItem ? 'Swap in' : 'Equip'}</button>

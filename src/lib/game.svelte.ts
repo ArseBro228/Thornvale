@@ -90,10 +90,26 @@ export function serverNow(): number {
 
 /** HP including regeneration since we last fetched (full regen in 120s, like the server). */
 export function liveHp(now = Date.now()): number {
-  if (!game.me) return 0;
+  return heroHp(now).hp;
+}
+
+/**
+ * v0.8.7: the one HP value every bar shows. In a fight it is that fight's HP (wounds do not
+ * close while you fight); outside it is the stored HP plus regeneration since we fetched,
+ * like the server's current_hp().
+ */
+export function heroHp(now = Date.now()): { hp: number; max: number } {
+  if (!game.me) return { hp: 0, max: 0 };
+  const b = game.me.battle;
+  if (b && b.status === 'active') {
+    const pf = game.party?.fight && b.group_id && game.party.fight.id === b.group_id ? game.party.fight : null;
+    const mine = pf?.heroes?.find((h) => h.character_id === game.me!.character.id);
+    if (mine) return { hp: Math.max(0, mine.hp), max: mine.max_hp };
+    return { hp: Math.max(0, b.hero_hp), max: b.hero_max_hp };
+  }
   const max = game.me.stats.max_hp;
   const regen = Math.floor(((now - game.fetchedAt) / 1000) * (max / 120));
-  return Math.min(max, game.me.hp + regen);
+  return { hp: Math.min(max, game.me.hp + regen), max };
 }
 
 /** Mana outside fights, including slow regeneration since we last fetched (like the server). */

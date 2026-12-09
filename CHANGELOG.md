@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.8.7 — HP bar and mannequin fixes (2026-12-09)
+
+- The HP bar at the top now always shows the same HP as your fight: during a fight it follows your fight HP (it used to keep regenerating as if you were resting), and after the fight both bars show your live HP.
+- Mannequin: worn items now show their own icon on a rarity-coloured tile in each slot, and tapping a slot shows the icon next to what you wear there and next to every bag item that fits it.
+
 ## v0.8.6 — Review and polish (2026-12-09)
 
 - Russian: city places and their descriptions, skills and specializations, every consumable, guild buildings and all townsfolk dialogue are now translated.
