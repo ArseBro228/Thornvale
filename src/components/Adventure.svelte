@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
     cancelTravel,
+    continueRoute,
+    stopRoute,
     catchUp,
     game,
     liveHp,
@@ -104,7 +106,9 @@
   const bosses = $derived(here_monsters.filter((m) => m.kind === 'boss'));
   const lurkers = $derived(here_monsters.filter((m) => m.kind === 'aggressive'));
   const questZoneSet = $derived(questZones(game.monsters));
-  const tooLow = $derived(!!here && c.level < here.min_level);
+  // v0.6.0: no level locks. A place far above you is only a warning (freedom, at your own risk).
+  const tooLow = false;
+  const danger = $derived(!!here && here.min_level > c.level + 2);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   let setup = $state<Monster | null>(null);
 
@@ -164,9 +168,21 @@
       <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
       <p class="muted small">
         {#if journeyTo}You will arrive at {zoneName(c.action_zone)}.{/if}
+        {#if c.route?.length}Then on along your route: {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}.{/if}
         You can close the game; you will be there when you come back. Something may be waiting.
       </p>
-      <div class="row"><button disabled={game.busy} onclick={cancelTravel}>Turn back</button></div>
+      <div class="row">
+        <button disabled={game.busy} onclick={cancelTravel}>Turn back</button>
+        {#if c.route?.length}<button disabled={game.busy} onclick={stopRoute} title="Finish this road, then stay">Stop at {journeyTo?.name ?? 'the next land'}</button>{/if}
+      </div>
+    </div>
+  {:else if !c.action && !c.auto_monster && c.route?.length}
+    <div class="panel stack">
+      <p class="small">Your route was interrupted. Still ahead: {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}.</p>
+      <div class="row">
+        <button class="primary" disabled={game.busy} onclick={continueRoute}>Continue the route</button>
+        <button disabled={game.busy} onclick={stopRoute}>Forget it</button>
+      </div>
     </div>
   {/if}
 
@@ -227,6 +243,7 @@
         <span class="muted small">Lv {here.min_level}+</span>
       </div>
       <p class="muted small">{here.description}</p>
+      {#if danger}<p class="small bad">⚠ This place is meant for level {here.min_level}+, and you are level {c.level}. You may stay and fight, at your own risk.</p>{/if}
 
       {#each normals as m (m.id)}
         {@const r = me.records[m.id]}
@@ -299,7 +316,7 @@
       <h3>Paths from here{#if land}{' '}<span class="muted small">&nbsp;· inside {land.name}</span>{/if}</h3>
       {#each exits as e (e.zone.id)}
         {@const new_ = !c.discovered.includes(e.zone.id)}
-        {@const locked = c.level < e.zone.min_level}
+        {@const risky = e.zone.min_level > c.level + 2}
         <div class="monster">
           <div class="grow">
             <strong>{e.zone.name}</strong>
@@ -307,8 +324,8 @@
             {#if questZoneSet.has(e.zone.id)}<span class="qz small" title="An active quest can be done there"> · 📜 quest</span>{/if}
             <div class="muted small">{e.zone.city ? 'City' : `Lv ${e.zone.min_level}+`} · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} {me.mount ? 'on horseback' : 'on foot'}</div>
           </div>
-          <button disabled={busy || locked} onclick={() => travel(e.zone.id)}>
-            {locked ? `Reach level ${e.zone.min_level}` : 'Travel'}
+          <button disabled={busy} class:risky onclick={() => travel(e.zone.id)} title={risky ? 'Monsters there are well above your level' : ''}>
+            {risky ? '⚠ Travel' : 'Travel'}
           </button>
         </div>
       {/each}
@@ -395,6 +412,7 @@
   .where .crumbs .link { color: var(--accent); font-weight: 600; padding: 0; }
   .where button.active { border-color: var(--accent); color: var(--accent); }
   .long { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 0.5rem; }
+  .risky { border-color: var(--bad, #c55); }
   .monster { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .monster.boss { background: rgba(176, 124, 216, 0.06); }
   .monster.quest { box-shadow: inset 3px 0 0 var(--accent); padding-left: 0.6rem; }

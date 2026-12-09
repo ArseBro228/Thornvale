@@ -2,7 +2,7 @@
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
-  import { game, journey } from '../lib/game.svelte';
+  import { game, planRoute, stopRoute } from '../lib/game.svelte';
   import { questZones } from '../lib/city.svelte';
   import { mountMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
@@ -43,22 +43,94 @@
   function blocker(r: Region): string | null {
     if (r.id === hereRegion) return 'You are here';
     if (!r.open || !r.entry) return 'Sealed. Nobody can get through yet';
-    if (!road(hereRegion, r.id)) return 'No road from here. Go through a neighbouring land';
-    if (c.level < r.min_level) return `Needs level ${r.min_level}`;
+    if (fogged(r)) return 'Nobody you know has mapped the way there yet';
+    if (!pathBetween(hereRegion, r.id)) return 'No known road leads there yet. Explore the lands around it first';
     if (c.auto_monster) return 'Stop auto-combat first';
     if (c.action === 'walk') return 'Finish walking through the city first';
     if (c.action) return 'You are busy';
     return null;
   }
 
-  type St = 'here' | 'open' | 'far' | 'locked' | 'sealed';
+  type St = 'here' | 'open' | 'far' | 'sealed';
   function landState(r: Region): St {
     if (r.id === hereRegion) return 'here';
     if (!r.open) return 'sealed';
-    if (c.level < r.min_level) return 'locked';
     if (road(hereRegion, r.id)) return 'open';
     return 'far';
   }
+  /** v0.6.0: no level locks, only a warning when a land is well above you. */
+  const risky = (r: Region) => r.open && r.min_level > c.level + 2;
+
+  // --- Fog of war (v0.6.0) ------------------------------------------------------------------
+  // Lands you have set foot in are drawn in full. Their neighbours show as unexplored outlines
+  // (you have heard of them, and can see the road). Everything else is fog.
+  const seenSet = $derived.by(() => {
+    const s = new Set<string>();
+    for (const z of game.zones) if (z.region && c.discovered.includes(z.id)) s.add(z.region);
+    if (hereRegion) s.add(hereRegion);
+    if (headingTo) s.add(headingTo);
+    return s;
+  });
+  const edgeSet = $derived.by(() => {
+    const s = new Set<string>();
+    for (const x of game.roads) {
+      if (seenSet.has(x.a) && !seenSet.has(x.b)) s.add(x.b);
+      if (seenSet.has(x.b) && !seenSet.has(x.a)) s.add(x.a);
+    }
+    return s;
+  });
+  const seen = (r: Region) => seenSet.has(r.id);
+  const fogged = (r: Region) => !r.water && !seenSet.has(r.id) && !edgeSet.has(r.id);
+  const knownRoad = (a: string, b: string) => !!byId[a] && !!byId[b] && !fogged(byId[a]) && !fogged(byId[b]) && (seenSet.has(a) || seenSet.has(b));
+
+  // --- Routes (v0.6.0) ----------------------------------------------------------------------
+  // Shortest known way between two lands (by road time), over roads you know about.
+  function pathBetween(from: string | null, to: string): string[] | null {
+    if (!from || from === to) return from === to ? [] : null;
+    const dist = new Map<string, number>([[from, 0]]), prev = new Map<string, string>(), done = new Set<string>();
+    while (true) {
+      let u: string | null = null, best = Infinity;
+      for (const [k, d] of dist) if (!done.has(k) && d < best) [u, best] = [k, d];
+      if (u === null) return null;
+      if (u === to) break;
+      done.add(u);
+      for (const x of game.roads) {
+        const v = x.a === u ? x.b : x.b === u ? x.a : null;
+        if (!v || done.has(v) || !byId[v]?.open || !byId[v].entry || !knownRoad(u, v)) continue;
+        // You can pass through lands you know or can see; an unexplored land can only be the end of a leg.
+        if (u !== from && !seenSet.has(u)) continue;
+        const nd = best + x.seconds;
+        if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); }
+      }
+    }
+    const out: string[] = [];
+    for (let k: string | undefined = to; k && k !== from; k = prev.get(k)) out.unshift(k);
+    return out;
+  }
+  /** Stops picked on the map, in order. The route runs from where you are through each of them. */
+  let stops = $state<string[]>([]);
+  const plan = $derived.by(() => {
+    if (!stops.length) return null;
+    let at = hereRegion, all: string[] = [];
+    for (const s of stops) {
+      const leg = pathBetween(at, s);
+      if (!leg) return { lands: all, broken: s };
+      all = all.concat(leg);
+      at = s;
+    }
+    return { lands: all, broken: null as string | null };
+  });
+  const legSecs = (lands: string[], from = hereRegion) =>
+    lands.reduce((a, id, i) => a + secs(road(i ? lands[i - 1] : from, id)?.seconds ?? 0), 0);
+  const ambushPct = $derived(Math.round(30 * (1 - Number(me.mount?.barding ?? 0))));
+  /** The roads to highlight: the plan being made, or the route you are on. */
+  const routeRoads = $derived.by(() => {
+    const keys = new Set<string>();
+    const add = (a: string | null, list: string[]) => list.forEach((id, i) => { const p = i ? list[i - 1] : a; if (p) keys.add([p, id].sort().join('|')); });
+    if (plan) add(hereRegion, plan.lands);
+    if (headingTo && c.route?.length) add(headingTo, c.route);
+    return keys;
+  });
 
   // Region colours climb from green (safe) to red (deadly) with the land's level.
   function color(r: Region) {
@@ -310,9 +382,17 @@
   });
 
   async function go(r: Region) {
-    await journey(r.id);
-    if (game.me?.character.action === 'travel') onclose?.();
+    const path = pathBetween(hereRegion, r.id);
+    if (!path?.length) return;
+    await planRoute(path);
+    if (game.me?.character.action === 'travel') { stops = []; onclose?.(); }
   }
+  async function goPlan() {
+    if (!plan || plan.broken || !plan.lands.length) return;
+    await planRoute(plan.lands);
+    if (game.me?.character.action === 'travel') { stops = []; onclose?.(); }
+  }
+  const nameOf = (id: string) => byId[id]?.name ?? id;
 </script>
 
 <div class="stack">
@@ -326,8 +406,43 @@
       <strong>long road</strong>: it takes minutes, and you arrive at that land's first place. Further lands are more dangerous.
       Lands with the same ruler form a <strong>realm</strong>, drawn inside one coloured border. Every land but the Vale can be besieged.
     </p>
-    {#if headingTo}<p class="small good">You are on the road to {byId[headingTo]?.name}.</p>{/if}
+    {#if headingTo}
+      <p class="small good">
+        You are on the road to {byId[headingTo]?.name}.{#if c.route?.length} Then: {c.route.map(nameOf).join(' → ')}.{/if}
+        {#if c.route?.length}<button class="link small" disabled={game.busy} onclick={stopRoute}>Stop at {byId[headingTo]?.name}</button>{/if}
+      </p>
+    {/if}
   </div>
+
+  {#if plan}
+    <div class="panel route">
+      <div class="spread">
+        <strong>Planned route</strong>
+        <button class="link small" onclick={() => (stops = [])}>Clear</button>
+      </div>
+      <ol class="small">
+        {#each stops as s, i (s + i)}
+          <li>
+            <span class:bad={plan.broken === s}>{nameOf(s)}</span>
+            {#if byId[s] && risky(byId[s])}<span class="bad" title="Well above your level"> ⚠ Lv {byId[s].min_level}+</span>{/if}
+            <button class="link small" onclick={() => (stops = stops.filter((_, j) => j !== i))} aria-label="Remove stop">✕</button>
+          </li>
+        {/each}
+      </ol>
+      {#if plan.broken}
+        <p class="small bad">No known road reaches {nameOf(plan.broken)} from the stop before it.</p>
+      {:else}
+        <p class="small muted">
+          {plan.lands.length} long {plan.lands.length === 1 ? 'road' : 'roads'} through {plan.lands.map(nameOf).join(' → ')},
+          about {fmt(legSecs(plan.lands))} on the road. Each road has a {ambushPct}% chance that something attacks you on the way.
+          You stop in every land you pass and go on by yourself, offline too.
+        </p>
+      {/if}
+      <div class="row">
+        <button class="primary" disabled={!!plan.broken || !plan.lands.length || busy} onclick={goPlan}>Set out on this route</button>
+      </div>
+    </div>
+  {/if}
 
   <div class="panel map-panel" class:full>
     {#if game.regions.length === 0}
@@ -343,7 +458,7 @@
         <button class="link small" onclick={() => centreOn(hereRegion)}>⌂ Where am I</button>
         <button class="small" onclick={() => (full = !full)} title={full ? 'Leave full screen' : 'Show the map on the whole screen'}>{full ? '✕ Close' : '⛶ Full screen'}</button>
         <button class="link small phone-only" onclick={toDetail}>↓ Below the map</button>
-        <span class="muted">Drag to explore, wheel or pinch to zoom · {game.regions.filter((r) => r.open).length} lands · {realms.length} realms</span>
+        <span class="muted">Drag to explore, wheel or pinch to zoom · explored {game.regions.filter((r) => r.open && seen(r)).length} of {game.regions.filter((r) => r.open).length} lands</span>
       </div>
       <div class="map-box">
       <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
@@ -358,7 +473,7 @@
           <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} />
           {#each territories.filter((t) => !t.r.water) as t (t.r.id)}
             {@const st = landState(t.r)}
-            <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => (selected = t.r.id)} role="presentation">
+            <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => !fogged(t.r) && (selected = t.r.id)} role="presentation">
               <path d={t.d} class="hitarea" />
               <path d={t.d} class="border" />
             </g>
@@ -390,24 +505,29 @@
               </g>
             {/each}
           </g>
+          <!-- v0.6.0 fog: unknown lands are clouded over, lands at the edge of what you know are veiled. -->
+          {#each territories as t (t.r.id)}
+            {#if fogged(t.r)}<path d={t.d} class="fog" />{:else if !t.r.water && !seen(t.r)}<path d={t.d} class="veil" />{/if}
+          {/each}
           {#if hereRegion && byId[hereRegion]}
             <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
           {/if}
-          {#each edges as e (e.road.a + e.road.b)}
+          {#each edges.filter((e) => knownRoad(e.a.id, e.b.id)) as e (e.road.a + e.road.b)}
+            {@const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|'))}
             {@const sealed = !e.a.open || !e.b.open}
             {@const mine = e.a.id === hereRegion || e.b.id === hereRegion}
             {@const going = headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo)}
             <line
               x1={e.a.x * STEP} y1={e.a.y * STEP} x2={e.b.x * STEP} y2={e.b.y * STEP}
-              class="road" class:sealed class:mine class:going
+              class="road" class:sealed class:mine class:going class:planned
             />
-            {#if !sealed && (mine || e.a.id === selected || e.b.id === selected)}
+            {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
               <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
                 {fmt(secs(e.road.seconds))}
               </text>
             {/if}
           {/each}
-          {#each placeMarks as pm (pm.z.id)}
+          {#each placeMarks.filter((pm) => seen(pm.r)) as pm (pm.z.id)}
             <g class="place" class:known={pm.known} class:city={pm.z.city} transform="translate({pm.x.toFixed(1)} {pm.y.toFixed(1)})">
               <title>{pm.known ? pm.z.name : 'An unexplored place'}</title>
               {#if pm.z.city}
@@ -417,18 +537,20 @@
               {/if}
             </g>
           {/each}
-          {#each realms.filter((rm) => rm.shown) as rm (rm.key)}
+          {#each realms.filter((rm) => rm.shown && rm.lands.some(seen)) as rm (rm.key)}
             <text class="realm-name" x={rm.x} y={rm.y} style="--o:{rm.color}">{rm.title}</text>
           {/each}
           {#each seaLabels as t (t.r.id)}
             <text class="sea-name" x={t.x} y={t.y}>{t.r.name}</text>
           {/each}
-          {#each game.regions.filter((r) => !r.water) as r (r.id)}
+          {#each game.regions.filter((r) => !r.water && !fogged(r)) as r (r.id)}
             {@const st = landState(r)}
             {@const R = r.parent ? RP : RL}
             <g
               class="node {st}"
               class:selected={selected === r.id}
+              class:unknown={!seen(r)}
+              class:risky={risky(r)}
               style="--c:{ink(r)}"
               transform="translate({r.x * STEP} {r.y * STEP})"
               role="button"
@@ -438,18 +560,19 @@
               onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (selected = r.id)}
             >
               <circle class="hit" r={R + 14} />
+              {#if stops.includes(r.id)}<circle class="stop-ring" r={R + 6} />{/if}
               {#if st === 'sealed'}
                 <rect class="shape" x={-R * 0.8} y={-R * 0.8} width={R * 1.6} height={R * 1.6} rx="6" transform="rotate(45)" />
               {:else}
                 <circle class="shape" r={R} />
               {/if}
-              {#if r.owner_kind && r.owner_kind !== 'none'}
+              {#if seen(r) && r.owner_kind && r.owner_kind !== 'none'}
                 <g class="banner" transform="translate({-R * 0.95} {-R * 0.95})" style="--o:{ownerColor(r)}">
                   <path d="M-9 -10 h18 v9 q0 8 -9 12 q-9 -4 -9 -12 Z" />
                   <text dy="0.3em" y="-1">{r.owner_kind === 'monster' ? '☠' : r.owner_kind === 'faction' ? '⚑' : r.owner_kind === 'guild' ? '⚔' : '★'}</text>
                 </g>
               {/if}
-              <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : st === 'locked' ? '🔒' : visited(r) ? '◉' : '?'}</text>
+              <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : !seen(r) ? '?' : risky(r) ? '⚠' : '◉'}</text>
               {#if hasQuest(r) && st !== 'sealed'}<text class="quest" x={R * 0.75} y={-R * 0.7}>📜</text>{/if}
               <text class="name" class:prov={!!r.parent} y={R + 18}>{r.name}</text>
               <text class="lv" y={R + 34}>{st === 'here' ? 'you are here' : levels(r)}</text>
@@ -465,13 +588,14 @@
         <span><i class="dot here"></i> you are here</span>
         <span><i class="dot open"></i> road open</span>
         <span><i class="dot far"></i> further away</span>
-        <span>🔒 level too low</span>
+        <span>? unexplored</span>
+        <span>⚠ well above your level</span>
         <span>✕ sealed for now</span>
       </div>
       {#if realms.length}
         <div class="realms small">
           <span class="muted">Realms:</span>
-          {#each realms as rm (rm.key)}
+          {#each realms.filter((rm) => rm.lands.some(seen)) as rm (rm.key)}
             <button class="link small chip" style="--o:{rm.color}" onclick={() => { selected = rm.seat.id; centreOn(rm.seat.id); }}>
               <i></i>{rm.title} · {rm.lands.length}
             </button>
@@ -524,10 +648,23 @@
       {/if}
       {#if why && why !== 'You are here'}<p class="small warn">{why}.</p>{/if}
       {#if sel.id !== hereRegion && sel.open}
+        {@const path = pathBetween(hereRegion, sel.id)}
+        {#if risky(sel)}<p class="small bad">⚠ Monsters here are level {sel.min_level} and up, and you are level {c.level}. You may go, at your own risk.</p>{/if}
+        {#if path?.length}
+          <p class="small muted">
+            {#if path.length > 1}Shortest known way: {path.map(nameOf).join(' → ')} ({path.length} roads, about {fmt(legSecs(path))}).{/if}
+            Each long road has a {ambushPct}% chance of an ambush{me.mount?.barding ? ' (less thanks to your horse\'s barding)' : ''}.
+          </p>
+        {/if}
         <div class="row">
           <button class="primary" disabled={!!why || busy} onclick={() => go(sel)}>
-            {rd ? `Set out (${fmt(secs(rd.seconds))})` : 'Set out'}
+            {path && path.length > 1 ? `Set out (${path.length} roads, ${fmt(legSecs(path))})` : rd ? `Set out (${fmt(secs(rd.seconds))})` : 'Set out'}
           </button>
+          {#if !fogged(sel)}
+            <button disabled={stops[stops.length - 1] === sel.id} onclick={() => (stops = [...stops, sel.id])}>
+              {stops.length ? '+ Add as next stop' : '+ Plan a route with stops'}
+            </button>
+          {/if}
         </div>
       {/if}
     </div>
@@ -596,6 +733,14 @@
   .road.mine { stroke: #7a3b12; stroke-opacity: 0.85; stroke-dasharray: 10 8; }
   .road.going { stroke-opacity: 1; stroke-width: 5; animation: march 1s linear infinite; }
   .road.sealed { stroke-opacity: 0.4; }
+  .road.planned { stroke: #9b2d14; stroke-opacity: 1; stroke-width: 5; stroke-dasharray: 12 6; }
+  .fog { fill: #2a2621; fill-opacity: 0.93; stroke: #2a2621; stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
+  .veil { fill: #e9dcbc; fill-opacity: 0.55; pointer-events: none; }
+  .node.unknown .shape { stroke-dasharray: 4 4; fill: #e4d5b0; }
+  .node.risky .shape { stroke: #9b2d14; }
+  .stop-ring { fill: none; stroke: #9b2d14; stroke-width: 3; stroke-dasharray: 6 4; }
+  .route ol { margin: 0.3rem 0 0.4rem 1.2rem; padding: 0; }
+  .route li { margin: 0.1rem 0; }
   @keyframes march { to { stroke-dashoffset: -18; } }
   .road-time { font-size: 13px; font-weight: 600; fill: #3b2a1a; text-anchor: middle; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
   .node { cursor: pointer; outline: none; }
@@ -610,7 +755,6 @@
   .node.here .glyph { fill: #17130d; }
   .node.open .shape { stroke-opacity: 1; stroke-width: 3; animation: pulse 1.8s ease-in-out infinite; }
   .node.far { opacity: 0.9; }
-  .node.locked { opacity: 0.7; }
   .node.sealed { opacity: 0.65; }
   .node.sealed .shape { stroke-dasharray: 5 4; }
   .node.selected .shape { stroke: #2b1d10; stroke-width: 3.5; stroke-opacity: 1; }
