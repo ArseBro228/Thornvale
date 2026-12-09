@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.5.9',
+    date: '2026-12-09',
+    title: 'Long roads, good horses',
+    changes: [
+      "Journeys take longer: every path between places and every long road between lands takes 1.5 times as long as before.",
+      "Hobb at the Stables now trains the horse in your Mount slot along three tracks: Gait (+3% travel speed per level, up to 10), Saddlebags (+2 bag slots per level, up to 5) and Barding (10% fewer road ambushes per level, up to 5, for the road dangers coming next).",
+      "Each training level costs more than the last (6% of the horse's price, x1.6 per level). Training belongs to the horse, so a trained horse is worth more at the auction house. A horse can save at most 75% of travel time.",
+      "The Smith no longer upgrades horses: Hobb's training replaces it.",
+    ],
+  },
+  {
     version: '0.5.8',
     date: '2026-12-09',
     title: 'Keep your distance',

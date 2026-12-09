@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
-  import { buyMount, city, loadMounts } from '../lib/city.svelte';
-  import type { Mount } from '../lib/types';
+  import { buyMount, city, loadMounts, trainMount } from '../lib/city.svelte';
+  import { MOUNT_TRACKS, type Mount, type MountTrack } from '../lib/types';
 
   onMount(() => void loadMounts());
 
@@ -37,6 +37,25 @@
     {/if}
     You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
   </p>
+  {#if riding?.costs}
+    <h4 class="sub">Training your {riding.name}</h4>
+    <p class="small muted">Hobb trains the horse in your Mount slot. Training stays with that horse, even if you sell or trade it.</p>
+    {#each Object.entries(MOUNT_TRACKS) as [id, tr] (id)}
+      {@const lvl = riding.train?.[id as MountTrack] ?? 0}
+      {@const cost = riding.costs[id as MountTrack]}
+      <div class="item">
+        <div class="grow">
+          <strong>{tr.name}</strong> <span class="small muted">{lvl}/{tr.max} · {tr.per} each</span>
+          <div class="pips">{#each { length: tr.max } as _, i}<span class:on={i < lvl}></span>{/each}</div>
+          <div class="small muted">{tr.blurb}</div>
+        </div>
+        <button disabled={game.busy || inFight || lvl >= tr.max || gold < cost} onclick={() => void trainMount(id, tr.name)}>
+          {lvl >= tr.max ? 'Fully trained' : `Train ${cost.toLocaleString()}g`}
+        </button>
+      </div>
+    {/each}
+    <h4 class="sub">Horses for sale</h4>
+  {/if}
   {#if city.mounts.length === 0}
     <p class="muted small">The stalls are still empty. (The server has not been updated for this version yet.)</p>
   {/if}
@@ -74,4 +93,8 @@
   .grow { flex: 1; min-width: 10rem; }
   .gold { color: var(--accent); }
   .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+  .sub { margin: 0.6rem 0 0; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .pips { display: flex; gap: 3px; margin: 0.2rem 0; }
+  .pips span { width: 14px; height: 6px; border-radius: 2px; background: var(--panel-2); border: 1px solid var(--line); }
+  .pips span.on { background: var(--accent); border-color: var(--accent); }
 </style>

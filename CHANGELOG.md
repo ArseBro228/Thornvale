@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.5.9 — Long roads, good horses (2026-12-09)
+
+- Journeys take longer: every path between places and every long road between lands takes 1.5 times as long as before.
+- Hobb at the Stables now trains the horse in your Mount slot along three tracks: Gait (+3% travel speed per level, up to 10), Saddlebags (+2 bag slots per level, up to 5) and Barding (10% fewer road ambushes per level, up to 5, for the road dangers coming next).
+- Each training level costs more than the last (6% of the horse's price, x1.6 per level). Training belongs to the horse, so a trained horse is worth more at the auction house. A horse can save at most 75% of travel time.
+- The Smith no longer upgrades horses: Hobb's training replaces it.
+
 ## v0.5.8 — Keep your distance (2026-12-09)
 
 - Fights now have distance. Solo fights start 3 steps apart (bosses 4, ambushes face to face), shown as a strip between you and the monster.

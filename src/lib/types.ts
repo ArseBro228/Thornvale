@@ -181,7 +181,17 @@ export interface MyState {
   /** Bag space; missing on databases older than v0.2.0. */
   bag?: { used: number; capacity: number; from_str: number };
   /** The horse in the Mount slot (v0.5.4+), or null on foot. */
-  mount?: { id: string; name: string; speed: number; bag: number; inventory_id: number } | null;
+  mount?: {
+    id: string;
+    name: string;
+    speed: number;
+    bag: number;
+    inventory_id: number;
+    /** v0.5.9 Stables training on this horse, and the next level's price per track. */
+    train?: Partial<Record<MountTrack, number>>;
+    barding?: number;
+    costs?: Record<MountTrack, number>;
+  } | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
   /** Current mana with out-of-fight regen (v0.4.0+; older databases: missing = full). */
@@ -738,3 +748,11 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>)
   if (req.length) parts.push('needs ' + req.join(', '));
   return parts.join(' · ');
 }
+
+/** v0.5.9 horse training tracks at the Stables. Mirrors mount_tracks() in 0041. */
+export type MountTrack = 'gait' | 'bags' | 'barding';
+export const MOUNT_TRACKS: Record<MountTrack, { name: string; max: number; per: string; blurb: string }> = {
+  gait: { name: 'Gait', max: 10, per: '+3% travel speed', blurb: 'Longer strides on every road. A horse saves at most 75% of travel time.' },
+  bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots', blurb: 'Bigger bags, better stitched.' },
+  barding: { name: 'Barding', max: 5, per: '-10% road ambushes', blurb: 'Leather and steel on the horse, so beasts on the road think twice.' },
+};
