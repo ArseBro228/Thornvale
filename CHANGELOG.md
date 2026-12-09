@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.3 — Magical Essence (2026-12-09)
+
+- Magical Essence, a new material in 7 tiers. Magical creatures (arcane, fire, frost, lightning and shadow) always drop it: 1 from normal ones, 2 from aggressive ones, 5 from bosses. Other creatures drop it now and then.
+- New proficiency: Enchanting. It grows as you gather essence and fuse it.
+- Workshop: fuse 3 essence into 1 of the next tier, or split 1 into 2 of the tier below.
+- Wands, staves and grimoires made at the Workshop now take 1 essence of their tier.
+
 ## v0.7.2 — Heroes nearby, invites and PvP (2026-12-09)
 
 - New Heroes here panel on the Adventure tab: see every hero in the same place, with their level, class, guild and PvP record.
