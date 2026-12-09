@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.8.4',
+    date: '2026-12-09',
+    title: "Consumables pouch",
+    changes: [
+      "Consumables pouch: open it on its own with 🧪 Pouch in the top bar, the Consumables button by your bag, or the P key, from anywhere. It lists everything you carry by group (medical, healing potions, mana, other) with how full each stack is.",
+      "Put medicine and mana potions on your belt or take them off right from the pouch, wherever you are. The belt's two quick slots are shown at the top.",
+    ],
+  },
+  {
     version: '0.8.3',
     date: '2026-12-09',
     title: "Russian language",

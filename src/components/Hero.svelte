@@ -265,6 +265,7 @@
         <select bind:value={sortBy} aria-label="Sort the bag" class="small">
           {#each SORTS as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
         </select>
+        <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)">🧪 Consumables</button>
         {#if bag.length}
           <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }}>{selecting ? 'Cancel' : 'Quick sell'}</button>
         {/if}

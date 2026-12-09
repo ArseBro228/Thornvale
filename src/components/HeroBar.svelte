@@ -48,6 +48,7 @@
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
       {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel" aria-label="Admin panel">🛡<span class="lbl">&nbsp;Admin</span></button>{/if}
+      <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">&nbsp;Pouch</span></button>
       <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">&nbsp;Guide</span></button>
       <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>

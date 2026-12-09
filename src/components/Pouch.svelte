@@ -1,0 +1,145 @@
+<script lang="ts">
+  // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
+  // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
+  import { onMount } from 'svelte';
+  import { game } from '../lib/game.svelte';
+  import { city, equipBelt, loadCity, type Consumable } from '../lib/city.svelte';
+  import { CONSUMABLE_CATS, type ConsumableCategory } from '../lib/types';
+  import { catOf, conIcon, effectText, isMana, isOther } from '../lib/consumables';
+  import { prefs } from '../lib/prefs.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+
+  let { onclose }: { onclose: () => void } = $props();
+
+  onMount(() => {
+    void loadCity();
+  });
+
+  const cs = $derived(city.state);
+  let cat = $state<ConsumableCategory | 'all'>((localStorage.getItem('tv-pouch-cat') as ConsumableCategory | 'all') || 'all');
+  $effect(() => localStorage.setItem('tv-pouch-cat', cat));
+
+  const carried = $derived<Consumable[]>(cs ? cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) : []);
+  const countIn = (c: ConsumableCategory) => carried.filter((k) => catOf(k) === c).length;
+  const shown = $derived(cat === 'all' ? carried : carried.filter((k) => catOf(k) === cat));
+  const qtyOf = (k: Consumable) => cs?.pouch[k.id] ?? 0;
+  const total = $derived(carried.reduce((n, k) => n + qtyOf(k), 0));
+  const beltHeal = $derived(cs?.shop.find((k) => k.id === cs?.belt) ?? null);
+  const beltMana = $derived(cs?.shop.find((k) => k.id === cs?.belt_mana) ?? null);
+  const onBelt = (k: Consumable) => (isMana(k) ? cs?.belt_mana === k.id : cs?.belt === k.id);
+  const fill = (k: Consumable) => Math.min(1, qtyOf(k) / Math.max(1, cs?.pouch_max ?? 1));
+  const over = (k: Consumable) => qtyOf(k) > (cs?.pouch_max ?? Infinity);
+
+  async function setBelt(id: string | null, slot: 'heal' | 'mana') {
+    await equipBelt(id, slot);
+  }
+</script>
+
+<div class="backdrop" role="presentation" onclick={onclose}>
+  <div class="panel modal stack" role="dialog" aria-label="Consumables" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+    <div class="spread">
+      <h2>🧪 Consumables</h2>
+      <button class="x" onclick={onclose} aria-label="Close">✕</button>
+    </div>
+
+    {#if !cs}
+      <p class="muted small">Loading…</p>
+    {:else}
+      <section class="belt">
+        <div class="slot">
+          <span class="muted small">Belt · medicine (B)</span>
+          {#if beltHeal}
+            <div class="row"><ItemIcon kind={conIcon(beltHeal)[0]} tint={conIcon(beltHeal)[1]} size={30} /><strong>{beltHeal.name}</strong> <span class="muted">× {qtyOf(beltHeal)}</span></div>
+          {:else}
+            <div class="muted small">Empty</div>
+          {/if}
+        </div>
+        <div class="slot">
+          <span class="muted small">Belt · mana (M)</span>
+          {#if beltMana}
+            <div class="row"><ItemIcon kind={conIcon(beltMana)[0]} tint={conIcon(beltMana)[1]} size={30} /><strong>{beltMana.name}</strong> <span class="muted">× {qtyOf(beltMana)}</span></div>
+          {:else}
+            <div class="muted small">Empty</div>
+          {/if}
+        </div>
+      </section>
+      <p class="small">
+        {#if cs.belt_item}Belt: <strong>{cs.belt_item}</strong>{:else}No belt worn{/if} · {cs.belt_per_fight} per fight from each pool · carries {cs.pouch_max.toLocaleString()} of each
+      </p>
+
+      <div class="chips" role="tablist" aria-label="Consumable groups">
+        <button role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
+        {#each CONSUMABLE_CATS as g (g.id)}
+          <button role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>
+        {/each}
+      </div>
+
+      {#if carried.length === 0}
+        <p class="muted small">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the Workshop.</p>
+      {:else if shown.length === 0}
+        <p class="muted small">Nothing of this kind in your pouch.</p>
+      {:else}
+        <ul class="list">
+          {#each shown as k (k.id)}
+            <li class:belted={onBelt(k)}>
+              <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={34} />
+              <div class="grow">
+                <div class="spread nowrap">
+                  <strong>{k.name}</strong>
+                  <span class:bad={over(k)} class="qty">× {qtyOf(k).toLocaleString()}</span>
+                </div>
+                <div class="small">{effectText(k)}</div>
+                <div class="gauge" title="{qtyOf(k)} / {cs.pouch_max}"><span style="width:{fill(k) * 100}%" class:bad={over(k)}></span></div>
+                {#if prefs.flavor && k.flavor}<div class="muted small"><em>{k.flavor}</em></div>{/if}
+              </div>
+              <div class="act">
+                {#if isOther(k)}
+                  <span class="muted small">Items panel</span>
+                {:else if onBelt(k)}
+                  <span class="good small">On belt</span>
+                  <button class="small" disabled={game.busy} onclick={() => setBelt(null, isMana(k) ? 'mana' : 'heal')}>Take off</button>
+                {:else}
+                  <button class="small" disabled={game.busy} onclick={() => setBelt(k.id, isMana(k) ? 'mana' : 'heal')}>Put on belt</button>
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
+        <p class="muted small">{total.toLocaleString()} items in all. They take no bag space.</p>
+      {/if}
+      <p class="muted small">
+        In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too.
+        Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.
+      </p>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
+  .modal { max-width: 520px; width: 100%; max-height: 88vh; overflow: auto; }
+  h2 { margin: 0; }
+  .x { min-width: 38px; }
+  .belt { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .slot { border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.6rem; display: grid; gap: 0.3rem; min-height: 4rem;
+    background: color-mix(in srgb, var(--accent) 5%, transparent); }
+  .slot .row { gap: 0.45rem; align-items: center; flex-wrap: nowrap; min-width: 0; }
+  .slot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chips button { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; border-radius: 999px; }
+  .chips button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
+  .chips .n { opacity: 0.7; font-size: 0.78rem; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem; border: 1px solid var(--line); border-radius: 10px; }
+  .list li.belted { border-color: color-mix(in srgb, var(--good, #8cc06a) 55%, var(--line)); }
+  .grow { flex: 1; min-width: 0; }
+  .nowrap { flex-wrap: nowrap; gap: 0.5rem; }
+  .qty { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .act { display: grid; gap: 0.25rem; justify-items: end; flex: none; }
+  .gauge { height: 4px; border-radius: 2px; background: var(--line); margin: 0.3rem 0 0.1rem; overflow: hidden; }
+  .gauge span { display: block; height: 100%; background: color-mix(in srgb, var(--accent) 75%, transparent); }
+  .gauge span.bad { background: var(--bad); }
+  .qty.bad { color: var(--bad); }
+  .good { color: var(--good, #8cc06a); }
+  @media (max-width: 420px) { .belt { grid-template-columns: 1fr; } .list li { flex-wrap: wrap; } .act { width: 100%; grid-auto-flow: column; justify-content: end; align-items: center; } }
+</style>

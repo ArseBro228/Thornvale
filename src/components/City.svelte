@@ -3,6 +3,7 @@
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import { conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
   import { catchUp, game, repair, serverNow } from '../lib/game.svelte';
@@ -179,15 +180,6 @@
   const beltQty = $derived(cs && cs.belt ? (cs.pouch[cs.belt] ?? 0) : 0);
   const manaItem = $derived(cs?.shop.find((k) => k.id === cs?.belt_mana) ?? null);
   const manaQty = $derived(cs && cs.belt_mana ? (cs.pouch[cs.belt_mana] ?? 0) : 0);
-  const isMana = (k: { slot?: string }) => k.slot === 'mana';
-  const effectText = (k: { heal_pct: number; mana_pct: number }) =>
-    k.heal_pct > 0
-      ? `Heals ${pct(k.heal_pct)} HP${k.mana_pct ? `, restores ${pct(k.mana_pct)} mana` : ''}`
-      : k.mana_pct > 0 ? `Restores ${pct(k.mana_pct)} mana` : consumableText(k);
-  const isOther = (k: { slot?: string }) => k.slot === 'other';
-  const CAT_ICON: Record<string, [string, string]> = { medical: ['bandage', '#e07a6a'], potion: ['potion', '#e05a5a'], mana: ['potion', '#6aa8e8'], other: ['scroll', '#d8c870'] };
-  const conIcon = (k: { category?: string; slot?: string; bomb_mult?: number }) => (k.bomb_mult ? ['essence', '#e8814a'] : CAT_ICON[k.category ?? (k.slot === 'mana' ? 'mana' : 'medical')] ?? CAT_ICON.medical);
-
   // ---- quests ----
   const targetName = (q: Pick<Quest, 'kind' | 'target'>) =>
     q.kind === 'kill'

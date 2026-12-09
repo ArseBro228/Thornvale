@@ -22,6 +22,7 @@
   import QuestLog from './components/QuestLog.svelte';
   import Guild from './components/Guild.svelte';
   import Settings from './components/Settings.svelte';
+  import Pouch from './components/Pouch.svelte';
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
@@ -96,7 +97,18 @@
     // v0.5.5: on phones the Admin tab moves to a small button in the hero bar, so 8 tabs never overflow.
     ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin', desktopOnly: true }] : []),
   ]);
+
+  // v0.8.4: P opens or closes the consumables pouch from anywhere (not while typing).
+  function onKey(e: KeyboardEvent) {
+    const t = e.target as HTMLElement | null;
+    if (e.ctrlKey || e.metaKey || e.altKey || !game.me) return;
+    if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
+    if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
+    else if (e.key === 'Escape' && game.pouchOpen) game.pouchOpen = false;
+  }
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 {#if !configured}
   <SetupNeeded />
@@ -155,6 +167,10 @@
 
 {#if settingsOpen && game.me}
   <Settings onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} />
+{/if}
+
+{#if game.pouchOpen && game.me}
+  <Pouch onclose={() => (game.pouchOpen = false)} />
 {/if}
 
 {#if game.guideOpen}

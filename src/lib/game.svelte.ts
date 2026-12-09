@@ -50,6 +50,8 @@ export const game = $state({
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
   busy: false,
   guideOpen: false,
+  /** v0.8.4: the consumables pouch window. */
+  pouchOpen: false,
   // the fight that just ended, shown until the player moves on
   lastBattle: null as Battle | null,
   lootNames: {} as Record<string, string>,
