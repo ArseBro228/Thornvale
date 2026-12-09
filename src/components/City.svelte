@@ -524,7 +524,7 @@
     </div>
     <div class="panel">
       <h3>Apothecary</h3>
-      {#each cs.shop as k (k.id)}
+      {#each cs.shop.filter((k) => !k.brewed_only) as k (k.id)}
         {@const n = qty[k.id] ?? 5}
         {@const locked = k.min_level > c.level}
         <div class="item">
@@ -542,6 +542,7 @@
           </div>
         </div>
       {/each}
+      <p class="small muted">Stronger salves, draughts and flasks are brewed by alchemists at the Workshop, never sold here.</p>
     </div>
   {:else if shown === 'smith'}
     <div class="panel">

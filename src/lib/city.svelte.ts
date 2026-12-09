@@ -15,6 +15,8 @@ export interface Consumable {
   flavor: string | null;
   /** Which belt slot it goes on (v0.4.7): medicine or mana. */
   slot?: 'heal' | 'mana';
+  /** v0.7.5: only alchemists make it; the Apothecary doesn't sell it. */
+  brewed_only?: boolean;
 }
 
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board';
