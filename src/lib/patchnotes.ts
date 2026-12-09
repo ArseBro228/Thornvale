@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.7.2',
+    date: '2026-12-09',
+    title: "Heroes nearby, invites and PvP",
+    changes: [
+      "New Heroes here panel on the Adventure tab: see every hero in the same place, with their level, class, guild and PvP record.",
+      "Invite a hero there to your party with one tap. Guild leaders and officers can invite heroes to the guild, and they can accept from anywhere.",
+      "PvP: challenge a hero to a duel. If you or they are in a party, the party members who are there join in, so fights can be 1v1, party vs one or party vs party.",
+      "Challenges last 3 minutes and can carry a gold stake that the winners share. The fight plays out from everyone's real stats and you get the full log. Nobody dies: losers drop to 1 HP.",
+      "The guide's Combat tab explains all of it.",
+    ],
+  },
+  {
     version: '0.7.1',
     date: '2026-12-09',
     title: "Land economy, storehouse and cities",
