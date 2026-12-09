@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.6.5',
+    date: '2026-12-09',
+    title: 'Polish',
+    changes: [
+      "The top bar now shows what you are doing from every tab (on the road, gathering, walking, fighting, auto-combat) with the time left. Tap it to jump to Adventure.",
+      "Big purses fit on phones: gold over 100,000 shows as 123k or 1.2M (tap and hold for the exact sum). On small phones Admin and Guide shrink to icons.",
+      "An empty Party panel takes less room.",
+    ],
+  },
+  {
     version: '0.6.4',
     date: '2026-12-09',
     title: 'A tidier Hearthmoor',

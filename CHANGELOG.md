@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.6.5 — Polish (2026-12-09)
+
+- The top bar now shows what you are doing from every tab (on the road, gathering, walking, fighting, auto-combat) with the time left. Tap it to jump to Adventure.
+- Big purses fit on phones: gold over 100,000 shows as 123k or 1.2M (tap and hold for the exact sum). On small phones Admin and Guide shrink to icons.
+- An empty Party panel takes less room.
+
 ## v0.6.4 — A tidier Hearthmoor (2026-12-09)
 
 - Hearthmoor is laid out in four districts: Square, Market, Crafts and Class hall. One is open at a time, the one you stand in by default, and a dot marks a district with a quest ready to hand in.

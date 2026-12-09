@@ -17,16 +17,38 @@
   const fight = $derived(me.battle && me.battle.status === 'active' ? me.battle : null);
   const maxMana = $derived(fight ? (fight.max_mana ?? 0) : (me.max_mana ?? 0));
   const mana = $derived(fight ? (fight.mana ?? 0) : liveMana(now));
+  // v0.6.5: what you are doing, visible from every tab.
+  const c = $derived(me.character);
+  const left = $derived(c.action_ends_at ? Math.max(0, Math.ceil((new Date(c.action_ends_at).getTime() - now) / 1000)) : 0);
+  const fmt = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
+  const zoneName = (id: string | null) => game.zones.find((z) => z.id === id)?.name ?? '';
+  const status = $derived(
+    me.battle?.status === 'active' ? { icon: '⚔', text: `Fighting ${me.battle.monster_name}` }
+    : c.action === 'travel' ? { icon: '🧭', text: `To ${zoneName(c.action_zone)} · ${fmt(left)}` }
+    : c.action === 'gather' ? { icon: '⛏', text: `Gathering · ${fmt(left)}${c.gather_left ? ` (+${c.gather_left})` : ''}` }
+    : c.action === 'walk' ? { icon: '🚶', text: `Walking · ${left}s` }
+    : c.auto_monster ? { icon: '⚔', text: 'Auto-combat' }
+    : null,
+  );
+  /** 1,234 below 100k, then 123k and 1.2M, so a rich purse fits a phone. */
+  const goldText = $derived(
+    c.gold < 100_000 ? c.gold.toLocaleString() : c.gold < 1_000_000 ? `${Math.floor(c.gold / 1000)}k` : `${(c.gold / 1_000_000).toFixed(1)}M`,
+  );
 </script>
 
 <div class="bar-wrap">
   <div class="spread">
-    <strong>{me.character.name}</strong>
-    <span class="muted small">Lv {me.character.level} {className(me.character.class)}</span>
+    <span class="who">
+      <strong>{c.name}</strong>
+      <span class="muted small">Lv {c.level} {className(c.class)}</span>
+      {#if status}
+        <button class="status small" onclick={() => (game.wantTab = 'adventure')} title="Go to the Adventure tab">{status.icon} {status.text}</button>
+      {/if}
+    </span>
     <span class="right">
-      <span class="gold">{me.character.gold} gold</span>
-      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel">⚙ Admin</button>{/if}
-      <button class="guide" onclick={() => (game.guideOpen = true)}>? Guide</button>
+      <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
+      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel" aria-label="Admin panel">⚙<span class="lbl"> Admin</span></button>{/if}
+      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl"> Guide</span></button>
     </span>
   </div>
   <div class="meters">
@@ -39,11 +61,16 @@
   .bar-wrap { padding: 0.6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line); }
   .meters { display: grid; grid-template-columns: 3fr 2fr; gap: 0.75rem; margin-top: 0.35rem; }
   @media (max-width: 480px) { .meters { grid-template-columns: 1fr; gap: 0.4rem; } }
-  .gold { color: var(--accent); }
+  .gold { color: var(--accent); white-space: nowrap; }
+  .who { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
+  .status { min-height: 0; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+    color: var(--accent); white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } .status { max-width: 100%; } }
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }
   .admin-btn { display: none; }
   .admin-btn.active { border-color: var(--accent); color: var(--accent); }
   @media (max-width: 860px) { .admin-btn { display: inline-block; } }
-  @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } }
+  @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } .lbl { display: none; } .guide { min-width: 34px; } }
+  .right { flex: none; }
 </style>
