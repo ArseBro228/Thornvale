@@ -8,7 +8,9 @@
     collect,
     demolish,
     guardMult,
+    improve,
     maxSoldiers,
+    setPolicy,
     upgrade,
     raid,
     resting,
@@ -16,8 +18,10 @@
     settle,
     settlementsIn,
     typeOf,
+    type CityPolicy,
     type Settlement,
   } from '../lib/settlement.svelte';
+  import { guild as guildState } from '../lib/guild.svelte';
   import type { Region } from '../lib/types';
 
   let { land, compact = false }: { land: Region; compact?: boolean } = $props();
@@ -31,6 +35,27 @@
   const inLand = $derived(game.zones.find((z) => z.id === c.location)?.region === land.id);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
   const treasury = $derived(d?.treasury ?? 0);
+  // v0.7.1: the land's economy, and each building's goods and improvements.
+  const eco = $derived(d?.lands?.[land.id] ?? null);
+  const eff = $derived(eco && eco.jobs > 0 ? Math.min(1, eco.population / eco.jobs) : 1);
+  const resName = (id: string) => game.resources[id]?.name ?? id;
+  const goods = (s: Settlement) => Object.entries(s.res_stash ?? {}).filter(([, n]) => n >= 1);
+  let openId = $state<number | null>(null);
+  let lawFor = $state<number | null>(null);
+  let law = $state<CityPolicy>({ toll: 0, shop_tax: 0.05, auction_tax: 0.05, craft_tax: 0.05, governor_share: 0, open: true });
+  let gov = $state<string>('');
+  function editLaws(s: Settlement) {
+    lawFor = lawFor === s.id ? null : s.id;
+    if (s.policy) law = { ...s.policy, shop_tax: Number(s.policy.shop_tax), auction_tax: Number(s.policy.auction_tax), craft_tax: Number(s.policy.craft_tax), governor_share: Number(s.policy.governor_share) };
+    gov = s.governor ?? '';
+  }
+  const canLaw = (s: Settlement) => s.type === 'city' && s.guild_id === myGuild && (officer || s.governor === c.id);
+  const pctTxt = (v: number | undefined) => `${Math.round(Number(v ?? 0) * 1000) / 10}%`;
+  function doImprove(s: Settlement, k: string, name: string) {
+    const cost = s.improve_costs?.[k];
+    if (cost == null) return;
+    if (confirm(`${name} for ${s.name}: ${cost.toLocaleString()} gold from the treasury?`)) void improve(s.id, k, name);
+  }
 
   let building = $state(false);
   let pick = $state<string | null>(null);
@@ -94,6 +119,16 @@
     {#if !list.length}
       <p class="small muted">Your guild has built nothing here yet.</p>
     {/if}
+    {#if eco && list.length}
+      <div class="eco small">
+        <span title="People living here / housing">👥 {eco.population}/{eco.housing}</span>
+        <span title="Food in the granary, made and eaten per hour" class:bad={eco.food < 1 && eco.food_hour < eco.eats}>🌾 {eco.food} (+{eco.food_hour}/h, −{eco.eats}/h)</span>
+        <span title="Stability: output and taxes ×{(0.5 + eco.stability / 100).toFixed(2)}">⚖ {eco.stability}</span>
+        {#if eco.jobs}<span title="Jobs filled: people / jobs" class:bad={eff < 1}>⚒ {Math.round(eff * 100)}% staffed</span>{/if}
+        {#if eco.castle > 1}<span title="Castles: garrison HP">🏰 +{Math.round((eco.castle - 1) * 100)}% HP</span>{/if}
+        {#if eco.tower > 1}<span title="Archer towers: garrison damage">🏹 +{Math.round((eco.tower - 1) * 100)}% dmg</span>{/if}
+      </div>
+    {/if}
     {#each list as s (s.id)}
       {@const t = typeOf(s.type)}
       {@const ours = s.guild_id === myGuild}
@@ -103,11 +138,63 @@
         <div class="grow">
           <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name} · level {s.level ?? 1}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span>{#if atPlace(s)}<span class="small good">&nbsp;· you are here</span>{/if}</div>
           <div class="small muted">
-            {#if t?.kind === 'settlement'}Stash {s.stash.toLocaleString()}/{(s.stash_cap ?? t.stash_cap).toLocaleString()} gold ({s.gold_hour ?? t.gold_hour}/h) · {/if}
-            {#if t?.garrison_pct}+{Math.round(Number(s.garrison_pct ?? t.garrison_pct) * 100)}% siege garrison · {/if}
+            {#if s.type === 'city'}Treasury {s.stash.toLocaleString()} gold ·
+            {:else if t?.kind === 'settlement' && (s.stash > 0 || (s.stash_cap ?? t.stash_cap) > 0)}Stash {s.stash.toLocaleString()}{s.stash_cap ? `/${s.stash_cap.toLocaleString()}` : ''} gold{s.gold_hour ? ` (${s.gold_hour}/h)` : ''} · {/if}
+            {#if s.numbers?.housing}houses {s.numbers.housing} · {/if}
+            {#if s.numbers?.food}{s.numbers.food} food/h · {/if}
+            {#if s.numbers?.res && t?.res_kind}{s.numbers.res} {t.res_kind}/h · {/if}
+            {#if s.numbers?.workers}{s.numbers.workers} jobs · {/if}
+            {#if s.numbers?.castle}+{Math.round(s.numbers.castle * 100)}% garrison HP · {/if}
+            {#if s.numbers?.tower}+{Math.round(s.numbers.tower * 100)}% garrison damage · {/if}
             garrison {s.soldiers}/{maxSoldiers(s)}
             {#if s.raids} · raided {s.raids}×{/if}
           </div>
+          {#if goods(s).length}
+            <div class="small goods">In storage: {goods(s).map(([k, n]) => `${n} ${resName(k)}`).join(', ')}{ours ? ' · Collect brings it to the guild storehouse' : ''}</div>
+          {/if}
+          {#if s.type === 'city' && s.policy}
+            <div class="small law">⚖ Laws: toll {s.policy.toll}g · shop tax {pctTxt(s.policy.shop_tax)} · auction tax {pctTxt(s.policy.auction_tax)} · craft tax {pctTxt(s.policy.craft_tax)}{s.policy.open ? '' : ' · closed to outsiders'}{s.governor_name ? ` · governor ${s.governor_name}` : ''}{ours ? ' (your guild pays nothing)' : ''}</div>
+          {/if}
+          {#if ours && !compact && t?.tracks && Object.keys(t.tracks).length}
+            <button class="link small" onclick={() => (openId = openId === s.id ? null : s.id)}>{openId === s.id ? '▴ Hide improvements' : '▾ Improvements'}</button>
+            {#if openId === s.id}
+              <div class="tracks">
+                {#each Object.entries(t.tracks) as [k, tr] (k)}
+                  {@const lvl = s.upgrades?.[k] ?? 0}
+                  {@const cost = s.improve_costs?.[k]}
+                  <div class="track small">
+                    <span class="grow"><strong>{tr.name}</strong> {lvl} <span class="muted">· {tr.blurb} each</span></span>
+                    {#if officer}
+                      <button class="tiny" disabled={busy || !atPlace(s) || cost == null || treasury < (cost ?? 0)} title={atPlace(s) ? '' : `Go to ${s.name} to oversee the work`} onclick={() => doImprove(s, k, tr.name)}>+1 ({(cost ?? 0).toLocaleString()}g)</button>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            {/if}
+          {/if}
+          {#if canLaw(s) && !compact}
+            <button class="link small" onclick={() => editLaws(s)}>{lawFor === s.id ? '▴ Close the laws' : '⚖ Set the laws of the city'}</button>
+            {#if lawFor === s.id}
+              <div class="laws small">
+                <label>Road toll (gold per journey into {land.name}) <input type="number" min="0" max="1000" bind:value={law.toll} /></label>
+                <label>Shop tax % <input type="number" min="0" max="25" step="0.5" value={law.shop_tax * 100} oninput={(e) => (law.shop_tax = Number((e.target as HTMLInputElement).value) / 100)} /></label>
+                <label>Auction tax % <input type="number" min="0" max="25" step="0.5" value={law.auction_tax * 100} oninput={(e) => (law.auction_tax = Number((e.target as HTMLInputElement).value) / 100)} /></label>
+                <label>Craft tax % <input type="number" min="0" max="25" step="0.5" value={law.craft_tax * 100} oninput={(e) => (law.craft_tax = Number((e.target as HTMLInputElement).value) / 100)} /></label>
+                <label>Governor's share % <input type="number" min="0" max="100" step="5" value={law.governor_share * 100} oninput={(e) => (law.governor_share = Number((e.target as HTMLInputElement).value) / 100)} /></label>
+                <label class="chk"><input type="checkbox" bind:checked={law.open} /> Outsiders may trade here</label>
+                {#if officer}
+                  <label>Governor
+                    <select bind:value={gov}>
+                      <option value="">(keep)</option>
+                      {#each guildState.mine?.members ?? [] as mm (mm.id)}<option value={mm.id}>{mm.name}</option>{/each}
+                    </select>
+                  </label>
+                {/if}
+                <p class="muted">Higher taxes and tolls bring in more gold but lower the land's stability. Your guild never pays them.</p>
+                <button class="primary tiny" disabled={game.busy} onclick={() => setPolicy(s.id, law, gov || null).then(() => (lawFor = null))}>Post the laws</button>
+              </div>
+            {/if}
+          {/if}
           {#if s.raided_now}<div class="small bad">Under attack right now.</div>
           {:else if rest}<div class="small warn">{t?.kind === 'strategic' ? 'Burned' : 'Plundered'}, recovering for {left(s.rest_until)}.</div>{/if}
           {#if ours && officer && !compact}
@@ -166,7 +253,8 @@
             <p class="small">{t.blurb}</p>
             <p class="small muted">
               {#if t.gold_hour}Fills {t.gold_hour} gold an hour, up to {t.stash_cap.toLocaleString()}. {/if}
-              Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it.
+              {#if t.housing}Houses {t.housing}. {/if}{#if t.workers}Needs {t.workers} workers. {/if}{#if t.food_hour}{t.food_hour} food an hour. {/if}{#if t.res_hour}{t.res_hour} {t.res_kind} an hour for the storehouse. {/if}
+              Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it. No level limit.
             </p>
             <input bind:value={bname} maxlength="32" placeholder="Name (optional)" />
             <div class="row small">
@@ -195,6 +283,16 @@
 <style>
   .settle { border-left: 3px solid var(--line); padding: 0.4rem 0 0.4rem 0.6rem; margin: 0.5rem 0; }
   .settle > * + * { margin-top: 0.4rem; }
+  .eco { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; padding: 0.35rem 0.5rem; background: var(--panel-2); border-radius: 8px; }
+  .eco .bad, .bad { color: var(--bad); }
+  .goods { color: #cdbf9c; }
+  .law { color: var(--accent); }
+  .tracks { display: grid; gap: 0.25rem; margin-top: 0.25rem; }
+  .track { display: flex; gap: 0.4rem; align-items: center; }
+  .laws { display: grid; gap: 0.35rem; margin-top: 0.3rem; padding: 0.5rem; background: var(--panel-2); border-radius: 8px; }
+  .laws label { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
+  .laws input[type='number'] { width: 6rem; }
+  .laws .chk { justify-content: flex-start; }
   .settle.compact { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem 1rem; margin: 0; }
   .item { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.4rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .item.here { background: rgba(201, 161, 74, 0.08); }

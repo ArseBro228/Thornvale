@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.7.1 — Land economy, storehouse and cities (2026-12-09)
+
+- Lands now have an economy: people, food and stability. Villages, camps and cities house people, farms feed them, and every working building needs people to staff it.
+- New buildings: Farm, Sawmill, Garden and City. Mines and sawmills now fill the guild storehouse with ore, gems and logs of the land's tier instead of gold.
+- Buildings earn more and have no top level. Each one also has two improvements to buy step by step (for example Hunters, Granary, Irrigation, Longbows, Thicker walls).
+- Garrisons are much stronger: each soldier makes its guards 60% tougher (was 25%). Castles give the whole land's garrison +35% HP and the Watchtower is now an Archer Tower giving +20% damage, in raids and sieges.
+- Guild storehouse on the Guild tab: members give materials, officers hand them out.
+- Cities: a guild can raise one City per land, with its own shops, smithy, auction house and workshop. Its laws set a road toll and taxes on shopping, auctions and crafting for outsiders, paid into its treasury, with an optional share for a governor.
+- Raiders now also carry off half a building's goods. The guide's Guilds tab covers all of it.
+
 ## v0.7.0 — Items in combat (2026-12-09)
 
 - A new Items button in fights (key I) opens all your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Use any of them, not only what is on your belt. Using one ends your turn.
