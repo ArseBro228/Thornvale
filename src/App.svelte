@@ -81,7 +81,7 @@
 
   const questsReady = $derived(city.state ? myQuests().some((q) => q.status === 'ready') : false);
 
-  const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean }[]>([
+  const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
     { id: 'quests', label: 'Quests' },
     { id: 'hero', label: 'Hero' },
@@ -89,7 +89,8 @@
     { id: 'guild', label: 'Guild' },
     { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
-    ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin' }] : []),
+    // v0.5.5: on phones the Admin tab moves to a small button in the hero bar, so 8 tabs never overflow.
+    ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin', desktopOnly: true }] : []),
   ]);
 </script>
 
@@ -106,11 +107,11 @@
 {:else}
   <div class="layout">
     <header>
-      <HeroBar />
+      <HeroBar adminActive={tab === 'admin'} />
     </header>
     <nav>
       {#each tabs as t (t.id)}
-        <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} onclick={() => (tab = t.id)}>
+        <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} class:desktop-only={t.desktopOnly} onclick={() => (tab = t.id)}>
           {t.label}
           {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && (game.me.perk_points > 0 || (game.me.character.level >= 5 && !game.me.character.subclass)))}<span class="dot"></span>{/if}
         </button>
@@ -159,7 +160,7 @@
 <style>
   .layout {
     display: grid;
-    grid-template-columns: 1fr 360px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-rows: auto auto 1fr;
     grid-template-areas: 'header header' 'nav aside' 'main aside';
     height: 100dvh;
@@ -174,14 +175,15 @@
   nav button.active { border-color: var(--accent); color: var(--accent); }
   .news { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
   .mobile-only { display: none; }
+  @media (max-width: 380px) { nav button { font-size: 0.78rem; } }
   .subnav { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
   .subnav button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 
   @media (max-width: 860px) {
     .layout {
-      grid-template-columns: 1fr;
-      grid-template-rows: auto 1fr auto;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
       grid-template-areas: 'header' 'main' 'nav';
     }
     nav {
@@ -190,7 +192,8 @@
       padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
       gap: 0.25rem;
     }
-    nav button { flex: 1; padding: 0.4rem 0.2rem; font-size: 0.85rem; }
+    nav button { flex: 1 1 auto; min-width: 0; padding: 0.4rem 0.15rem; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .desktop-only { display: none; }
     .news { display: none; }
     .mobile-only { display: inline-block; }
     main { padding-top: 0.75rem; }

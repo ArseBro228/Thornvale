@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.5.5',
+    date: '2026-12-09',
+    title: 'Fits in your pocket',
+    changes: [
+      "On phones the Admin panel no longer pushes the screen sideways. Admins now open it from a small ⚙ Admin button in the hero bar, so the tab row always fits, even on narrow phones.",
+      "On phones the world map takes half the screen instead of most of it, so there is room above and below it to scroll the page with your finger. When you reach the map's edge, the page keeps scrolling.",
+      "New Full screen button on the map: the map fills the whole screen for exploring, and ✕ Close (or Esc) brings you back.",
+      "Tap a land on a phone and a button appears at the bottom of the map with its name: tap it to jump straight to that land's details. ↓ Below the map does the same for the legend and realm list.",
+    ],
+  },
+  {
     version: '0.5.4',
     date: '2026-12-08',
     title: 'Saddle up',
