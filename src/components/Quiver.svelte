@@ -28,7 +28,7 @@
   {#if !compact}
     <p class="small muted">
       Arrows have their own storage and take no bag space. A bow fills both hands and shoots one arrow per hit, used up when the fight ends.
-      Buy quivers at the Fletcher or make them at the Workshop: each adds its arrows here. With an empty quiver a bow hits for 60%.
+      Buy quivers at the Fletcher or make them at the Ranged Workshop: each adds its arrows here. With an empty quiver a bow hits for 60%.
     </p>
   {/if}
   {#if kinds.length === 0}

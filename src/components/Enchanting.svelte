@@ -157,7 +157,7 @@
     {/each}
   </ul>
 {:else}
-  <p class="small muted">Tilda clears the enchanting table…</p>
+  <p class="small muted">The enchanter clears the table…</p>
 {/if}
 
 <style>

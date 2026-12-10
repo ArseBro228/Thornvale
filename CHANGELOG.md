@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.7 — Four workshops and the Enhancement Center (2026-12-10)
+
+- The Workshop is now four: the Melee Workshop (Brann Ironhand: melee weapons, heavy and medium armor, shields), the Ranged Workshop (Ysolde Quill: bows, arrows, light armor), the Arcane Workshop (Orrin Vael: staves, wands, grimoires, robes, essence) and the General Workshop (Tilda Brandt: materials, tools, alchemy).
+- The Smithy is now the Enhancement Center: upgrades, repairs, curse lifting, enchanting and runes all in one place.
+- Workshop recipes are grouped by weapon type, armor category and slot, with a Type filter. Guild cities get the same four workshops.
+
 ## v0.10.6 — Fight menus (2026-12-10)
 
 - The skills list in a fight stays open between turns (and between fights) until you close it.

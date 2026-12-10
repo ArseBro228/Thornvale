@@ -283,7 +283,10 @@ export interface Recipe {
   sort: number;
   prof?: string | null;
   prof_level?: number;
+  /** v0.10.7: which workshop makes it. */
+  station?: Station;
 }
+export type Station = 'general' | 'melee' | 'ranged' | 'arcane';
 
 // --- Proficiencies (v0.6.3) ------------------------------------------------------------------
 export type ProfKind = 'gathering' | 'crafting' | 'weapon' | 'armor';

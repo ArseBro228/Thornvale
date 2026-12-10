@@ -1,31 +1,60 @@
 <script lang="ts">
   import ItemIcon from './ItemIcon.svelte';
-  import Enchanting from './Enchanting.svelte';
-  import Runes from './Runes.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  // The Workshop in Hearthmoor (v0.6.2): Tilda Brandt works materials and makes tools, medicine and gear.
+  // v0.10.7: four workshops, each with its own trade (Arsen's update 6, point 12).
+  // Enchanting and runes moved to the Enhancement Center (the old Smithy).
   import { craft, game } from '../lib/game.svelte';
   import { trData } from '../lib/i18n/index.svelte';
-  import { PROF_LABEL, profLevel, TIER_LEVELS, type Recipe } from '../lib/types';
+  import { itemCat } from '../lib/itemsort';
+  import { PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
+
+  let { npc = 'tilda' }: { npc?: string | null } = $props();
 
   const me = $derived(game.me!);
   const have = (id: string) => me.resources?.[id] ?? 0;
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
-  type Tab = Recipe['kind'] | 'enchant' | 'runes';
-  const TABS: { id: Tab; label: string; blurb: string }[] = [
-    { id: 'material', label: 'Materials', blurb: 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems, fuse or split magical essence.' },
-    { id: 'tool', label: 'Tools', blurb: 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.' },
-    { id: 'medicine', label: '⚗ Alchemy', blurb: 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.' },
-    { id: 'weapon', label: 'Weapons', blurb: 'Every Market weapon. Crafted pieces roll quality and rarity, so they can beat the shop.' },
-    { id: 'armor', label: 'Armor', blurb: 'Every Market armor piece and shield, with a rolled quality and rarity.' },
-    { id: 'ammo', label: 'Arrows', blurb: 'Quivers, from planks and a little metal for the heads.' },
-    { id: 'runes', label: 'ᚱ Runes', blurb: 'Inscribe runes, combine three into a stronger one, refine them and set them into your gear.' },
-    { id: 'enchant', label: '✧ Enchanting', blurb: 'Put magic into gear with essence: cheap random enchants, or pick the stats yourself. Break unwanted gear into essence.' },
-  ];
-  let tab = $state<Tab>((localStorage.getItem('tv-workshop-tab') as Tab) || 'material');
-  $effect(() => localStorage.setItem('tv-workshop-tab', tab));
+  type Kind = Recipe['kind'];
+  const KIND_LABEL: Record<Kind, string> = { material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows' };
+  const KIND_BLURB: Record<string, string> = {
+    'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
+    'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.',
+    'general:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
+    'melee:weapon': 'Swords, axes, daggers, maces, polearms and quarterstaves. Crafted pieces roll quality and rarity, so they can beat the shop.',
+    'melee:armor': 'Heavy and medium armor and every shield, spiked ones too, with a rolled quality and rarity.',
+    'ranged:weapon': 'Bows of every tier, with a rolled quality and rarity.',
+    'ranged:armor': 'Light armor for archers and skirmishers.',
+    'ranged:ammo': 'Arrows, from planks and a little metal for the heads. They go straight to your quiver.',
+    'arcane:weapon': 'Staves, wands and grimoires, with a rolled quality and rarity.',
+    'arcane:armor': 'Robes and the rest of a caster\'s wardrobe.',
+    'arcane:material': 'Fuse three essences into one of the next tier, or split one into two of the tier below.',
+  };
+  const STATIONS: Record<Station, { name: string; who: string; quote: string; kinds: Kind[] }> = {
+    general: { name: 'General Workshop', who: 'Tilda Brandt', kinds: ['material', 'tool', 'medicine'],
+      quote: 'Bring me the stuff, pay for the coal, and use my benches. Peaceful work only: weapons are next door.' },
+    melee: { name: 'Melee Workshop', who: 'Brann Ironhand', kinds: ['weapon', 'armor'],
+      quote: 'Steel for people who like to stand close. Ingots in, edges out.' },
+    ranged: { name: 'Ranged Workshop', who: 'Ysolde Quill', kinds: ['weapon', 'ammo', 'armor'],
+      quote: 'A good bow is light, a good arrow is straight, and a good archer is somewhere else when the swinging starts.' },
+    arcane: { name: 'Arcane Workshop', who: 'Orrin Vael', kinds: ['weapon', 'armor', 'material'],
+      quote: 'Mind the essence. It remembers who spilled it.' },
+  };
+  const NPC_STATION: Record<string, Station> = { tilda: 'general', brann: 'melee', ysolde: 'ranged', orrin: 'arcane' };
+  const station = $derived<Station>(NPC_STATION[npc ?? 'tilda'] ?? 'general');
+  const S = $derived(STATIONS[station]);
+  const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station));
+  const kinds = $derived(S.kinds.filter((k) => mine.some((r) => r.kind === k)));
+
+  let picked = $state<Kind | null>(null);
+  const tab = $derived<Kind>(picked && kinds.includes(picked) ? picked : (kinds[0] ?? 'material'));
+  $effect(() => {
+    const saved = localStorage.getItem(`tv-workshop-${station}`) as Kind | null;
+    picked = saved;
+  });
+  function pick(k: Kind) { picked = k; localStorage.setItem(`tv-workshop-${station}`, k); }
+
   let tier = $state<number | 0>(0);
+  let group = $state('');
   const extraPct = $derived(Math.min(60, 0.5 * profLevel(me.profs?.herbalism) + 0.25 * profLevel(me.profs?.alchemy)).toFixed(1).replace(/\.0$/, ''));
   let onlyCan = $state(false);
 
@@ -38,9 +67,44 @@
     if (r.gold > 0) n = Math.min(n, Math.floor(me.character.gold / r.gold));
     return Number.isFinite(n) ? n : 0;
   }
-  const list = $derived(
-    game.recipes.filter((r) => r.kind === tab && (!tier || r.tier === tier) && (!onlyCan || canMake(r) > 0)),
-  );
+  const SLOT_ORDER = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
+  const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
+  /** Group of a recipe inside its tab: weapon type, armor category + slot, resource kind, or tier. */
+  function groupOf(r: Recipe): { key: string; label: string; order: number } {
+    if (r.out_kind === 'item') {
+      const t = game.itemBrief[r.out_id];
+      if (t && r.kind !== 'ammo' && r.kind !== 'tool') {
+        const c = itemCat(t, game.weaponTypes);
+        if (c.cat === 'armor' && SLOT_NAME[t.slot]) {
+          return { key: `${c.sub}:${t.slot}`, label: `${c.subLabel} · ${SLOT_NAME[t.slot]}`, order: c.catOrder * 1000 + c.subOrder * 20 + SLOT_ORDER.indexOf(t.slot) };
+        }
+        return { key: c.sub, label: c.subLabel, order: c.catOrder * 1000 + c.subOrder * 20 };
+      }
+      if (t && r.kind === 'tool') { const c = itemCat(t, game.weaponTypes); return { key: c.sub, label: c.subLabel, order: c.subOrder }; }
+    }
+    if (r.out_kind === 'resource') {
+      const res = game.resources[r.out_id];
+      const k = res?.kind ?? 'other';
+      const label = r.id.includes('_down_') ? 'Split essence' : r.id.includes('_up_') ? 'Fuse essence' : (({ ingot: 'Ingots', plank: 'Planks', leather: 'Leather', cutgem: 'Cut gems' } as Record<string, string>)[k] ?? k);
+      return { key: label, label, order: ['Ingots', 'Planks', 'Leather', 'Cut gems', 'Fuse essence', 'Split essence'].indexOf(label) };
+    }
+    return { key: `t${r.tier}`, label: `Tier ${r.tier} (lv ${TIER_LEVELS[r.tier - 1] ?? 1})`, order: r.tier };
+  }
+  const inTab = $derived(mine.filter((r) => r.kind === tab));
+  const groupsAll = $derived.by(() => {
+    const m = new Map<string, { key: string; label: string; order: number; n: number }>();
+    for (const r of inTab) { const g = groupOf(r); const e = m.get(g.key); if (e) e.n++; else m.set(g.key, { ...g, n: 1 }); }
+    return [...m.values()].sort((a, b) => a.order - b.order);
+  });
+  const groups = $derived.by(() => {
+    const list = inTab.filter((r) => (!tier || r.tier === tier) && (!onlyCan || canMake(r) > 0) && (!group || groupOf(r).key === group));
+    const m = new Map<string, { key: string; label: string; order: number; items: Recipe[] }>();
+    for (const r of list) { const g = groupOf(r); const e = m.get(g.key); if (e) e.items.push(r); else m.set(g.key, { ...g, items: [r] }); }
+    const out = [...m.values()].sort((a, b) => a.order - b.order);
+    for (const g of out) g.items.sort((a, b) => a.tier - b.tier || a.sort - b.sort);
+    return out;
+  });
+  const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
   const rName = (r: Recipe) => (r.out_kind === 'consumable' ? trData(r.name, 'Consumable') : r.name);
   const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${rName(r)}` : rName(r));
   function outIcon(r: { kind: string; out_kind: string; out_id: string }): { kind: string; tint?: string } {
@@ -48,30 +112,38 @@
       const k = game.resources[r.out_id]?.kind ?? 'ore';
       return { kind: RESOURCE_GLYPH[k] ?? 'ore', tint: RESOURCE_TINT[k] };
     }
+    const t = game.itemBrief[r.out_id];
+    if (t && r.kind === 'armor') return { kind: t.slot === 'shield' ? 'shield' : t.slot };
     const m: Record<string, string> = { tool: 'tool', medicine: 'bandage', weapon: 'weapon', armor: 'chest', ammo: 'arrows' };
     return { kind: m[r.kind] ?? 'scroll' };
   }
 </script>
 
 <div class="panel stack">
-  <h2>Workshop <span class="muted small">· Tilda Brandt</span></h2>
-  <p class="small muted"><em>"Bring me the stuff, pay for the coal, and use my benches. I won't do it for you, mind."</em>
+  <h2>{S.name} <span class="muted small">· {S.who}</span></h2>
+  <p class="small muted"><em>"{S.quote}"</em>
     Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}.</p>
+  <p class="small muted">Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p>
+  {#if kinds.length > 1}
   <div class="subnav">
-    {#each TABS as t (t.id)}
-      <button class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
+    {#each kinds as k (k)}
+      <button class:active={tab === k} onclick={() => { pick(k); group = ''; }}>{KIND_LABEL[k]} <span class="muted">{mine.filter((r) => r.kind === k).length}</span></button>
     {/each}
   </div>
-  <p class="small muted">{TABS.find((t) => t.id === tab)?.blurb}</p>
+  {/if}
+  <p class="small muted">{KIND_BLURB[`${station}:${tab}`] ?? ''}</p>
   {#if tab === 'medicine'}
     <p class="small">Extra brew chance: <strong>{extraPct}%</strong> <span class="muted">(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {profLevel(me.profs?.alchemy)} × 0.25%, max 60%)</span></p>
   {/if}
-  {#if tab === 'enchant'}
-    <Enchanting />
-  {:else if tab === 'runes'}
-    <Runes />
-  {:else}
   <div class="row small filters">
+    {#if groupsAll.length > 1}
+    <label>Type
+      <select bind:value={group}>
+        <option value="">All ({inTab.length})</option>
+        {#each groupsAll as g (g.key)}<option value={g.key}>{g.label} ({g.n})</option>{/each}
+      </select>
+    </label>
+    {/if}
     <label>Tier
       <select bind:value={tier}>
         <option value={0}>All</option>
@@ -81,8 +153,10 @@
     <label><input type="checkbox" bind:checked={onlyCan} /> Only what I can make</label>
   </div>
 
-  {#if !list.length}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
-  {#each list as r (r.id)}
+  {#if !shownCount}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
+  {#each groups as g (g.key)}
+  {#if groups.length > 1 || !group}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+  {#each g.items as r (r.id)}
     {@const n = canMake(r)}
     {@const oi = outIcon(r)}
     <div class="recipe">
@@ -103,7 +177,7 @@
       </div>
     </div>
   {/each}
-  {/if}
+  {/each}
 </div>
 
 <style>

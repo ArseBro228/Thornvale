@@ -224,7 +224,7 @@
       {#if !e.equipped && missingReqs(e.item, me.stats, me.profs).length}<div class="small bad">Needs {missingReqs(e.item, me.stats, me.profs).join(' and ')}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
-      {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Smith ({e.curse_lift?.toLocaleString()}g).</div>{/if}
+      {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
       {#if e.max_durability && e.item.slot !== 'arrows'}
         <div class="small" class:bad={broken(e)} class:muted={!broken(e)}>
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
@@ -239,7 +239,7 @@
     <div class="spread">
       <h3>Equipped</h3>
       {#if totalRepair > 0}
-        <span class="small muted" title="Walk to the smithy in Hearthmoor to repair">Repairs at the Smith: {totalRepair}g</span>
+        <span class="small muted" title="Walk to the Enhancement Center in a city to repair">Repairs at the Enhancement Center: {totalRepair}g</span>
       {/if}
     </div>
     <Paperdoll info={itemInfo} />

@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.7',
+    date: '2026-12-10',
+    title: "Four workshops and the Enhancement Center",
+    changes: [
+      "The Workshop is now four: the Melee Workshop (Brann Ironhand: melee weapons, heavy and medium armor, shields), the Ranged Workshop (Ysolde Quill: bows, arrows, light armor), the Arcane Workshop (Orrin Vael: staves, wands, grimoires, robes, essence) and the General Workshop (Tilda Brandt: materials, tools, alchemy).",
+      "The Smithy is now the Enhancement Center: upgrades, repairs, curse lifting, enchanting and runes all in one place.",
+      "Workshop recipes are grouped by weapon type, armor category and slot, with a Type filter. Guild cities get the same four workshops.",
+    ],
+  },
+  {
     version: '0.10.6',
     date: '2026-12-10',
     title: "Fight menus",

@@ -68,7 +68,7 @@
         </div>
       </div>
     {/each}
-    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials. Tilda's Workshop turns them into tools, medicine and gear.</p>{/if}
+    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials. The four workshops turn them into tools, medicine and gear: General for materials, tools and alchemy, Melee, Ranged and Arcane for gear.</p>{/if}
   {/if}
 </div>
 

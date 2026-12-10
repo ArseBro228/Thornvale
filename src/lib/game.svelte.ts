@@ -58,6 +58,8 @@ export const game = $state({
   // the fight that just ended, shown until the player moves on
   lastBattle: null as Battle | null,
   lootNames: {} as Record<string, string>,
+  /** v0.10.7: a few fields of every item template (recipe grouping). */
+  itemBrief: {} as Record<string, ItemTemplate>,
   /** v0.5.7 weapon categories by id (empty on older servers). */
   weaponTypes: {} as Record<string, WeaponType>,
   /** v0.9.8: arrow kinds for the quiver. */
@@ -314,7 +316,7 @@ async function loadContent() {
     supabase.from('monsters').select('*').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('sort'),
-    supabase.from('item_templates').select('id, name'),
+    supabase.from('item_templates').select('id, name, slot, wtype, armor_type, tool_kind, spikes, min_level, rarity'),
     supabase.from('zone_paths').select('*'),
     supabase.from('skills').select('*').order('sort'),
   ]);
@@ -337,6 +339,7 @@ async function loadContent() {
   game.skills = (sk.data ?? []) as Skill[];
   game.paths = (paths.data ?? []) as ZonePath[];
   game.lootNames = Object.fromEntries(((items.data ?? []) as { id: string; name: string }[]).map((i) => [i.id, i.name]));
+  game.itemBrief = Object.fromEntries(((items.data ?? []) as ItemTemplate[]).map((i) => [i.id, i]));
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
