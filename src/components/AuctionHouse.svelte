@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry, itemCat } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
   // v0.8.9: the auction house, redrawn as a market board: tabs for buying, selling and your own
   // listings, item cards tinted by rarity, slot chips with icons, quick prices and a clear payout.
   import ItemIcon from './ItemIcon.svelte';
@@ -24,15 +27,30 @@
   let page = $state(0);
   let sellId = $state<number | null>(null);
   let sellPrice = $state(0);
-  let bagFilter = $state('');
 
   const open = $derived(c.level >= cs.auction_level);
   const sellable = $derived(
     me.inventory
       .filter((e) => !e.equipped && !e.locked)
-      .filter((e) => !bagFilter || (e.name ?? e.item.name).toLowerCase().includes(bagFilter.toLowerCase()))
       .sort((a, b) => b.value - a.value),
   );
+  // v0.9.9: the sell picker sorts and groups like the bag; the buy page can group by category too.
+  const sellView = new ItemView<InventoryEntry>('ah-sell', fromEntry, (e) => e.item.slot, 'value');
+  const sellGroups = $derived(sellView.apply(sellable, game.weaponTypes));
+  let groupLots = $state(localStorage.getItem('tv-ah-group') === '1');
+  $effect(() => localStorage.setItem('tv-ah-group', groupLots ? '1' : '0'));
+  const lotGroups = $derived.by(() => {
+    if (!groupLots) return [{ key: 'all', label: '', items: city.listings }];
+    const out: { key: string; label: string; items: typeof city.listings; o: number; s: number }[] = [];
+    for (const l of city.listings) {
+      const k = itemCat(l.entry.item, game.weaponTypes);
+      const key = `${k.cat}:${k.sub}`;
+      let g = out.find((x) => x.key === key);
+      if (!g) out.push((g = { key, label: k.catLabel === k.subLabel ? k.catLabel : `${k.catLabel} · ${k.subLabel}`, items: [], o: k.catOrder, s: k.subOrder }));
+      g.items.push(l);
+    }
+    return out.sort((a, b) => a.o - b.o || a.s - b.s);
+  });
   const picked = $derived(me.inventory.find((e) => e.id === sellId) ?? null);
   const openListings = $derived(cs.my_listings.filter((l) => l.status === 'open').length);
   const soldListings = $derived(cs.my_listings.filter((l) => l.status === 'sold').length);
@@ -178,8 +196,11 @@
       {#if city.listings.length === 0}
         <p class="empty muted">{city.browsing ? 'Looking…' : 'Nothing for sale here yet.'}</p>
       {/if}
+      <label class="small grouptoggle"><input type="checkbox" bind:checked={groupLots} /> Group this page by category</label>
+      {#each lotGroups as g (g.key)}
+      {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
       <div class="grid" class:dim={city.browsing}>
-        {#each city.listings as l (l.id)}
+        {#each g.items as l (l.id)}
           {@const mine = l.seller === c.name}
           {@const r = rarityOf(l.entry)}
           <article class="card {r}">
@@ -198,6 +219,7 @@
           </article>
         {/each}
       </div>
+      {/each}
       {#if city.listings.length === 30 || page > 0}
         <div class="row pager">
           <button class="small" disabled={page === 0} onclick={() => doBrowse(page - 1)}>‹ Previous</button>
@@ -238,10 +260,11 @@
       {:else}
         <p class="muted small">Pick an item from your bag. The fee (2%, at least 1g) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</p>
       {/if}
-      <input type="search" bind:value={bagFilter} placeholder="Filter your bag" />
-      {#if sellable.length === 0}<p class="empty muted">Nothing in your bag can be listed.</p>{/if}
+      {#if sellable.length === 0}<p class="empty muted">Nothing in your bag can be listed.</p>{:else}<ItemTools view={sellView} items={sellable} placeholder="Filter your bag" />{/if}
+      {#each sellGroups as g (g.key)}
+      {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
       <div class="bag">
-        {#each sellable as e (e.id)}
+        {#each g.items as e (e.id)}
           <button class="bagitem {rarityOf(e)}" class:on={e.id === sellId} onclick={() => pick(e)} title={e.name}>
             <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={rarityOf(e)} size={36} />
             <span class="bn {rarityOf(e)}">{e.name ?? e.item.name}</span>
@@ -249,6 +272,7 @@
           </button>
         {/each}
       </div>
+      {/each}
     </div>
   {:else}
     <div class="panel stack">
@@ -281,6 +305,7 @@
 </div>
 
 <style>
+  .grouptoggle { display: inline-flex; gap: 0.35rem; align-items: center; }
   .head { display: flex; flex-direction: column; gap: 0.6rem; background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--panel)) 0%, var(--panel) 55%); }
   .banner { display: flex; gap: 0.8rem; align-items: center; }

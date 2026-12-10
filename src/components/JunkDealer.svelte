@@ -1,6 +1,9 @@
 <script lang="ts">
   // v0.9.2: the Junk Dealer: the only buyer for items and materials, and an odd hourly stock.
   import ItemIcon from './ItemIcon.svelte';
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
   import { onMount } from 'svelte';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sell, sellMany, sellResource, serverNow } from '../lib/game.svelte';
@@ -46,6 +49,9 @@
 
   // ---- selling ----
   const bag = $derived(me.inventory.filter((e) => !e.equipped));
+  // v0.9.9: sorted and grouped like the bag.
+  const sellView = new ItemView<InventoryEntry>('junk-sell', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot);
+  const sellGroups = $derived(sellView.apply(bag, game.weaponTypes));
   const rank = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
   let picked = $state<Set<number>>(new Set());
@@ -148,8 +154,11 @@
         <button class="primary" disabled={game.busy || !pickedList.length} onclick={sellPicked}>Sell {pickedList.length} for {pickedGold.toLocaleString()}g</button>
         <span class="muted small">Locked 🔒 items are never sold. Lock items on the Hero tab.</span>
       </div>
+      <ItemTools view={sellView} items={bag} placeholder="Search your bag" />
       <div class="sell">
-        {#each bag as e (e.id)}
+        {#each sellGroups as g (g.key)}
+        {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+        {#each g.items as e (e.id)}
           <div class="line" class:on={picked.has(e.id)}>
             <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
             <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
@@ -157,6 +166,7 @@
             <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span>
             <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>
           </div>
+        {/each}
         {/each}
       </div>
     {:else}

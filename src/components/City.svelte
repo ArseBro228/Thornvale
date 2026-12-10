@@ -3,6 +3,9 @@
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
   import { conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
@@ -144,6 +147,14 @@
       .filter((e) => e.item.slot !== 'tome')
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || SLOTS.indexOf(a.item.slot) - SLOTS.indexOf(b.item.slot) || b.id - a.id),
   );
+  // v0.9.9: worn gear first, then sorted and grouped like the bag.
+  const smithView = new ItemView<InventoryEntry>('smith', fromEntry, (e) => (e.equipped ? 'worn' : 'bag'));
+  const smithGroups = $derived.by(() => {
+    const worn = gear.filter((e) => e.equipped);
+    const g = smithView.apply(gear.filter((e) => !e.equipped), game.weaponTypes);
+    const w = smithView.apply(worn, game.weaponTypes).flatMap((x) => x.items);
+    return w.length ? [{ key: 'worn', label: 'Worn now', items: w }, ...g] : g;
+  });
   const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
   const up = (e: InventoryEntry) => cs?.upgrades[String(e.id)] ?? { upgrade: 0, cost: 0 };
   async function doUpgrade(e: InventoryEntry) {
@@ -520,8 +531,10 @@
         Rolled bonuses stay the same. Upgrades always succeed and raise the item's sale value.
         {#if inFight}<span class="bad">Finish your fight first.</span>{/if}
       </p>
-      {#if gear.length === 0}<p class="muted small">You have no gear yet.</p>{/if}
-      {#each gear as e (e.id)}
+      {#if gear.length === 0}<p class="muted small">You have no gear yet.</p>{:else}<ItemTools view={smithView} items={gear} placeholder="Search your gear" />{/if}
+      {#each smithGroups as g (g.key)}
+      {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+      {#each g.items as e (e.id)}
         {@const u = up(e)}
         <div class="item">
           <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
@@ -535,6 +548,7 @@
             {/if}
           </div>
         </div>
+      {/each}
       {/each}
     </div>
   {:else if shown === 'auction'}

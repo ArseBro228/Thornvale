@@ -6,6 +6,9 @@
   import { itemGlyph } from '../lib/icons';
   import Paperdoll from './Paperdoll.svelte';
   import Quiver from './Quiver.svelte';
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
   import ResourceBag from './ResourceBag.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
@@ -16,35 +19,9 @@
   const equipped = $derived(me.inventory.filter((i) => i.equipped));
   const RARITY_RANK = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 } as const;
   const QUALITY_RANK = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 } as const;
-  type SortId = 'newest' | 'oldest' | 'rarity' | 'value' | 'slot' | 'level' | 'name';
-  const SORTS: { id: SortId; label: string }[] = [
-    { id: 'newest', label: 'Newest first' },
-    { id: 'oldest', label: 'Oldest first' },
-    { id: 'rarity', label: 'Rarity' },
-    { id: 'value', label: 'Value' },
-    { id: 'slot', label: 'Slot' },
-    { id: 'level', label: 'Level needed' },
-    { id: 'name', label: 'Name' },
-  ];
-  let sortBy = $state<SortId>((localStorage.getItem('tv-bag-sort') as SortId) || 'newest');
-  $effect(() => localStorage.setItem('tv-bag-sort', sortBy));
   const rarityOf = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
-  const bag = $derived(
-    me.inventory
-      .filter((i) => !i.equipped)
-      .sort((a, b) => {
-        switch (sortBy) {
-          case 'oldest': return a.id - b.id;
-          case 'rarity': return rarityOf(b) - rarityOf(a) || (QUALITY_RANK[b.quality] ?? 1) - (QUALITY_RANK[a.quality] ?? 1) || b.id - a.id;
-          case 'value': return valueOf(b) - valueOf(a) || b.id - a.id;
-          case 'slot': return SLOTS.indexOf(a.item.slot) - SLOTS.indexOf(b.item.slot) || rarityOf(b) - rarityOf(a) || b.id - a.id;
-          case 'level': return b.item.min_level - a.item.min_level || b.id - a.id;
-          case 'name': return (a.name ?? a.item.name).localeCompare(b.name ?? b.item.name);
-          default: return b.id - a.id;
-        }
-      }),
-  );
+  const bag = $derived(me.inventory.filter((i) => !i.equipped));
   const bagInfo = $derived(me.bag ?? { used: bag.length, capacity: 0, from_str: 0 });
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
 
@@ -78,30 +55,13 @@
   type View = 'gear' | 'stats' | 'materials' | 'companions';
   let view = $state<View>((localStorage.getItem('tv-hero-view') as View) || 'gear');
   $effect(() => localStorage.setItem('tv-hero-view', view));
-  type Cat = 'all' | 'weapons' | 'armor' | 'jewelry' | 'travel' | 'other';
-  const CATS: { id: Cat; label: string; icon: string; slots: string[] }[] = [
-    { id: 'all', label: 'All', icon: 'chest', slots: [] },
-    { id: 'weapons', label: 'Weapons', icon: 'weapon', slots: ['weapon', 'shield', 'arrows'] },
-    { id: 'armor', label: 'Armor', icon: 'chest', slots: ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'] },
-    { id: 'jewelry', label: 'Jewelry', icon: 'ring', slots: ['ring', 'necklace', 'artifact'] },
-    { id: 'travel', label: 'Bags & mounts', icon: 'backpack', slots: ['belt', 'backpack', 'mount'] },
-    { id: 'other', label: 'Tools & tomes', icon: 'tool', slots: ['tool', 'tome'] },
-  ];
-  let cat = $state<Cat>('all');
-  let query = $state('');
   let usableOnly = $state(false);
   let openId = $state<number | null>(null);
-  const inCat = (e: InventoryEntry, k: Cat) => k === 'all' || (CATS.find((x) => x.id === k)?.slots.includes(e.item.slot) ?? false);
   const usable = (e: InventoryEntry) => e.item.min_level <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome' && e.item.slot !== 'tool';
-  const shown = $derived(
-    bag.filter(
-      (e) =>
-        inCat(e, cat) &&
-        (!usableOnly || usable(e)) &&
-        (!query.trim() || `${e.name ?? e.item.name} ${e.rarity ?? e.item.rarity} ${SLOT_LABEL[e.item.slot] ?? e.item.slot}`.toLowerCase().includes(query.trim().toLowerCase())),
-    ),
-  );
-  const count = (k: Cat) => bag.filter((e) => inCat(e, k)).length;
+  // v0.9.9: shared toolbar: category, type, search and sort ('By category' groups the list).
+  const bagView = new ItemView<InventoryEntry>('bag', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'newest');
+  const groups = $derived(bagView.apply(bag.filter((e) => !usableOnly || usable(e)), game.weaponTypes));
+  const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
   function sellOne(e: InventoryEntry) {
     if (prefs.confirmSell && !confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
     void sell(e.id);
@@ -289,9 +249,6 @@
     <div class="spread wrap">
       <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})</h3>
       <div class="row">
-        <select bind:value={sortBy} aria-label="Sort the bag" class="small">
-          {#each SORTS as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
-        </select>
         <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)">🧪 Consumables</button>
         {#if bag.length && canSell}
           <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }}>{selecting ? 'Cancel' : 'Quick sell'}</button>
@@ -328,23 +285,13 @@
     {/if}
     {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
     {:else}
-      <div class="filters">
-        {#each CATS as k (k.id)}
-          {@const n = count(k.id)}
-          {#if k.id === 'all' || n > 0}
-            <button class="chip small" class:active={cat === k.id} onclick={() => (cat = k.id)} title={k.label}>
-              {#if k.id !== 'all'}<SlotIcon kind={k.icon} size={16} />{/if}<span>{k.label}</span><span class="n">{n}</span>
-            </button>
-          {/if}
-        {/each}
-      </div>
-      <div class="row search">
-        <input type="search" placeholder="Search the bag" bind:value={query} aria-label="Search the bag" />
-        <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
-      </div>
-      {#if shown.length === 0}<p class="muted small">Nothing here matches.</p>{/if}
+      <ItemTools view={bagView} items={bag} placeholder="Search the bag" />
+      <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
+      {#if shownCount === 0}<p class="muted small">Nothing here matches.</p>{/if}
     {/if}
-    {#each shown as e (e.id)}
+    {#each groups as g (g.key)}
+    {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+    {#each g.items as e (e.id)}
       {@const open = !prefs.compactBag || openId === e.id || selecting}
       <div class="item" class:compact={!open} class:picked={selecting && picked.has(e.id)}>
         {#if selecting}
@@ -375,6 +322,7 @@
         </div>
       </div>
     {/each}
+    {/each}
   </div>
   {/if}
 
@@ -395,12 +343,6 @@
   .views button { position: relative; flex: 1 1 auto; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
   .views button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
-  .filters { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.4rem 0 0.2rem; scrollbar-width: thin; }
-  .chip { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.6rem; white-space: nowrap; border-radius: 999px; flex: none; }
-  .chip.active { border-color: var(--accent); color: var(--accent); }
-  .chip .n { opacity: 0.65; font-variant-numeric: tabular-nums; }
-  .search { margin: 0.4rem 0; flex-wrap: nowrap; }
-  .search input[type='search'] { flex: 1; min-width: 0; }
   .usable { white-space: nowrap; display: flex; gap: 0.3rem; align-items: center; }
   .item.compact { padding: 0.25rem 0; flex-wrap: nowrap; }
   .line.grow { min-width: 0; }

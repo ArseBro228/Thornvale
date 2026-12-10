@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.9',
+    date: '2026-12-10',
+    title: "Sorting by category",
+    changes: [
+      "New 'By category' sort, shared by every big item list: weapons grouped by weapon type, shields (plain and spiked), armor by category (robes, light, medium, heavy), accessories, belts, bags and mounts, tools by kind, and tomes, each under its own heading.",
+      "The same toolbar everywhere: category chips with counts, a type picker inside a category, search and sort. Each list remembers its own choice.",
+      "It's in your bag, the Junk Dealer's sell list, the Smith, the enchanting table and the auction house (sell list, and the buy page can group what it shows).",
+      "The Resource Bag keeps its groups by material type and gains sorting (tier, amount, total value, name), a tier filter and search.",
+    ],
+  },
+  {
     version: '0.9.8',
     date: '2026-12-10',
     title: "The quiver",

@@ -6,13 +6,26 @@
   import { RESOURCE_KIND, type ResourceKind } from '../lib/types';
 
   const me = $derived(game.me!);
+  // v0.9.9: grouped by resource type, with sorting, a tier filter and search.
+  type RSort = 'type' | 'tier' | 'amount' | 'value' | 'name';
+  let rsort = $state<RSort>((localStorage.getItem('tv-sort-res') as RSort) || 'type');
+  $effect(() => localStorage.setItem('tv-sort-res', rsort));
+  let tier = $state(0);
+  let q = $state('');
   const c = $derived(me.character);
   const held = $derived(
     Object.entries(me.resources ?? {})
       .filter(([, n]) => n > 0)
       .map(([id, n]) => ({ r: game.resources[id], id, n }))
       .filter((x) => x.r)
-      .sort((a, b) => a.r.sort - b.r.sort),
+      .filter((x) => !q.trim() || x.r.name.toLowerCase().includes(q.trim().toLowerCase()))
+      .filter((x) => !tier || x.r.tier === tier)
+      .sort((a, b) =>
+        rsort === 'tier' ? b.r.tier - a.r.tier || a.r.sort - b.r.sort
+        : rsort === 'amount' ? b.n - a.n
+        : rsort === 'value' ? b.n * b.r.value - a.n * a.r.value
+        : rsort === 'name' ? a.r.name.localeCompare(b.r.name)
+        : a.r.sort - b.r.sort),
   );
   const used = $derived(held.reduce((a, x) => a + x.n, 0));
   const kinds = $derived([...new Set(held.map((x) => x.r.kind))] as ResourceKind[]);
@@ -28,6 +41,15 @@
   {#if open}
     {#if !held.length}
       <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), or take hides and gems from monsters.</p>
+    {/if}
+    {#if Object.keys(me.resources ?? {}).length}
+      <div class="row small tools">
+        <input type="search" placeholder="Search materials" bind:value={q} aria-label="Search materials" />
+        <select bind:value={tier} aria-label="Tier"><option value={0}>Every tier</option>{#each [1, 2, 3, 4, 5, 6, 7] as t (t)}<option value={t}>Tier {t}</option>{/each}</select>
+        <select bind:value={rsort} aria-label="Sort">
+          <option value="type">By type</option><option value="tier">Tier</option><option value="amount">Amount</option><option value="value">Total value</option><option value="name">Name</option>
+        </select>
+      </div>
     {/if}
     {#each kinds as k (k)}
       <div class="kind">
@@ -51,6 +73,8 @@
 </div>
 
 <style>
+  .tools { gap: 0.4rem; flex-wrap: wrap; }
+  .tools input { flex: 1; min-width: 8rem; }
   .kind { display: flex; gap: 0.6rem; align-items: baseline; border-top: 1px solid var(--line); padding-top: 0.3rem; flex-wrap: wrap; }
   .label { min-width: 5rem; }
   .items { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; flex: 1; }

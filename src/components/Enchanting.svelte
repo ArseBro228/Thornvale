@@ -2,6 +2,10 @@
   import { trObj } from '../lib/i18n/index.svelte';
   // Enchanting table at the Workshop (v0.7.4).
   import ItemIcon from './ItemIcon.svelte';
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
+  import type { ItemTemplate } from '../lib/types';
   import { game, refresh, toast } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
 
@@ -39,6 +43,12 @@
   $effect(() => { void load(); });
 
   const items = $derived((info?.items ?? []).filter((i) => filter === 'all' || (filter === 'worn' ? i.equipped : !i.equipped)));
+  // v0.9.9: sorted and grouped like the bag (the server's list joined to your inventory).
+  const enchView = new ItemView<EnchItem>('enchant', (i) => {
+    const e = me.inventory.find((x) => x.id === i.id);
+    return e ? fromEntry(e) : { t: { name: i.name, slot: i.slot, min_level: i.level, rarity: i.rarity, value: 0 } as ItemTemplate, id: i.id, name: i.name, rarity: i.rarity };
+  });
+  const enchGroups = $derived(enchView.apply(items, game.weaponTypes));
   const item = $derived(info?.items.find((i) => i.id === sel) ?? null);
   const canTarget = $derived(!!info && info.level >= info.target_level);
 
@@ -94,9 +104,11 @@
       </select>
     </label>
   </div>
-  {#if !items.length}<p class="small muted">No gear to enchant.</p>{/if}
+  {#if !items.length}<p class="small muted">No gear to enchant.</p>{:else}<ItemTools view={enchView} items={items} placeholder="Search gear" />{/if}
   <ul class="list">
-    {#each items as i (i.id)}
+    {#each enchGroups as g (g.key)}
+    {#if g.label}<li class="ghead">{g.label} <span class="muted">{g.items.length}</span></li>{/if}
+    {#each g.items as i (i.id)}
       <li>
         <button class="item" class:on={sel === i.id} onclick={() => choose(i)} aria-expanded={sel === i.id}>
           <ItemIcon kind={i.slot === 'weapon' ? 'weapon' : i.slot} rarity={i.rarity} size={30} />
@@ -141,6 +153,7 @@
           </div>
         {/if}
       </li>
+    {/each}
     {/each}
   </ul>
 {:else}
