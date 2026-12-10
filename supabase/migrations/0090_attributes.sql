@@ -48,8 +48,18 @@ begin
                        when 'monk' then array[4,6,3,5,7,4,3] else array[4,4,4,5,4,3,3] end;
     update public.characters
        set stat_points = stat_points + greatest(0, (r.str + r.agi + r.intellect + r.vit) - (ob[1] + ob[2] + ob[3] + ob[4])),
-           str = nb[1], agi = nb[2], intellect = nb[3], vit = nb[4], dex = nb[5], spirit = nb[6], resolve = nb[7]
+           str = nb[1], agi = nb[2], intellect = nb[3], vit = nb[4], dex = nb[5], spirit = nb[6], resolve = nb[7],
+           -- A hero with every point unspent must not keep fighting on its own: Auto-Battle stops here.
+           auto_monster = null,
+           action = case when action = 'hunt' then null else action end,
+           action_zone = case when action = 'hunt' then null else action_zone end,
+           action_ends_at = case when action = 'hunt' then null else action_ends_at end,
+           action_started_at = case when action = 'hunt' then null else action_started_at end
      where id = r.id;
+    perform public.write_log(r.id, 'info',
+      'The world has been rebalanced. All of your attribute points and skill tree points are back for you to spend again'
+      || case when r.auto_monster is not null then ', and Auto-Battle was stopped so you can rebuild first' else '' end
+      || '. Open the Hero tab to spend them; the patch notes explain what changed.');
   end loop;
   insert into public.migration_flags (id) values ('v0136_attr_refund');
 end $$;

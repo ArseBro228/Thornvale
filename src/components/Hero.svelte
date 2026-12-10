@@ -201,6 +201,9 @@
             </span>
             {#if c.stat_points > 0}
               <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
+              {#if c.stat_points >= 10}
+                <button aria-label="Add 10 points to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s, 10)}>+10</button>
+              {/if}
             {/if}
           </div>
           {#if newSheet}<div class="small muted blurb">{STAT_BLURB[s]}</div>{/if}
