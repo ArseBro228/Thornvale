@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.4',
+    date: '2026-12-10',
+    title: "Junk Dealer auctions",
+    changes: [
+      "Everything on Magpie Venn's cart is now auctioned. The first bid must meet the starting price and each new bid must beat the last by 5%. When nobody outbids for 5 minutes, the top bidder wins.",
+      "Your bid's gold is held while you lead and comes back (with a note in your log) if someone outbids you. You get what you win even while you are away.",
+      "More on the cart every hour: 3 oddities, 2 pawned finds (one of them a high-end piece), a crafted piece, a tool, a bundle of brews and a bundle of materials.",
+      "Starting bids climb steeply with item level: cheap junk opens lower than the old price, level 30 pieces at about 1.6x, level 40 pieces at about 2.4x.",
+      "Lots nobody bid on still go away at the top of the hour; a lot with bids stays up until it is won.",
+    ],
+  },
+  {
     version: '0.12.3',
     date: '2026-12-10',
     title: "Jewelry and belts to craft",

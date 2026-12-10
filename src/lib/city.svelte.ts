@@ -369,12 +369,19 @@ export function questRewards(q: Quest, cls?: string): string {
 // changes every hour (one shared stock for the whole world).
 // ---------------------------------------------------------------------------
 export interface JunkOffer {
+  hour: number;
   slot: number;
-  kind: 'oddity' | 'find' | 'consumable' | 'resource';
+  kind: 'oddity' | 'find' | 'crafted' | 'tool' | 'consumable' | 'resource';
   ref: string;
   qty: number;
-  stock: number;
+  /** v0.12.4: the starting bid. */
   price: number;
+  bid: number | null;
+  bids: number;
+  ends_at: string | null;
+  min_bid: number;
+  top: string | null;
+  mine: boolean;
   name: string;
   item: import('./types').ItemTemplate | null;
   flavor: string | null;
@@ -392,9 +399,10 @@ export async function loadJunk() {
     junk.loading = false;
   }
 }
-export async function buyJunk(slot: number) {
-  const r = await call<string>('junk_buy', { p_slot: slot });
-  if (r) toast(`You bought ${r}.`);
+/** v0.12.4: everything at the Junk Dealer is auctioned. The gold is held until you are outbid. */
+export async function bidJunk(o: JunkOffer, amount: number) {
+  const r = await call<string>('junk_bid', { p_hour: o.hour, p_slot: o.slot, p_amount: amount });
+  if (r) toast(`You bid ${amount.toLocaleString()} gold on ${r}.`);
   await loadJunk();
 }
 export const JUNK_DEALER = { name: 'Magpie Venn', hello: "Everything has a price, love, and I know all of them. I'll take what you don't want. Mind the jar, it bites." };
