@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.5 — Turn timer by fight size (2026-12-10)
+
+- Party fight turns now last 15 seconds with up to 6 fighters (heroes, companions, summons and the monster), growing to 2 minutes with 20 or more.
+
 ## v0.10.4 — Skill tree navigation (2026-12-10)
 
 - The skill tree can be dragged to move around, zoomed with the mouse wheel, pinch or the +/− buttons, and opened full screen.

@@ -219,7 +219,7 @@
         <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
         <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
         <li>In a party fight each hero has a card with their own HP and mana bar, and a tag that shows who has finished their turn.</li>
-        <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. After 45 seconds, anyone who has not acted fights on instinct.</li>
+        <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. The turn timer grows with the size of the fight (heroes, their companions and summons, and the monster): 15 seconds for up to 6, rising to 2 minutes for 20 or more. When it runs out, anyone who has not acted fights on instinct.</li>
         <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes. It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
         <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
         <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>

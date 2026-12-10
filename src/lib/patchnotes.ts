@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.5',
+    date: '2026-12-10',
+    title: "Turn timer by fight size",
+    changes: [
+      "Party fight turns now last 15 seconds with up to 6 fighters (heroes, companions, summons and the monster), growing to 2 minutes with 20 or more.",
+    ],
+  },
+  {
     version: '0.10.4',
     date: '2026-12-10',
     title: "Skill tree navigation",
