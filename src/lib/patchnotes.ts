@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.9',
+    date: '2026-12-10',
+    title: "Guide for update 6",
+    changes: [
+      "The guide covers everything new: skill level bonuses, two shields and Spikes, the quiver, sorting and filters, prices and Junk Dealer curses, the new rarity ladder (Junk to Mythical), the Shops district, Guild System Messages, skill tree navigation, the turn timer, fight menus, the four workshops and the Enhancement Center.",
+    ],
+  },
+  {
     version: '0.10.8',
     date: '2026-12-10',
     title: "Advanced item filters",

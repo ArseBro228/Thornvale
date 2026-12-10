@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.9 — Guide for update 6 (2026-12-10)
+
+- The guide covers everything new: skill level bonuses, two shields and Spikes, the quiver, sorting and filters, prices and Junk Dealer curses, the new rarity ladder (Junk to Mythical), the Shops district, Guild System Messages, skill tree navigation, the turn timer, fight menus, the four workshops and the Enhancement Center.
+
 ## v0.10.8 — Advanced item filters (2026-12-10)
 
 - Every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house selling) has a Filters button: rarity, slot, level range, stats, and more (can wear now, worn, has bonuses, enchanted, upgraded, locked, cursed, broken).
