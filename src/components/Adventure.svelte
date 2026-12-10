@@ -34,6 +34,7 @@
     type Monster,
   } from '../lib/types';
   import { questsFor, questZones } from '../lib/city.svelte';
+  import { callForHelp } from '../lib/social.svelte';
   import Fight from './Fight.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -179,6 +180,16 @@
     void me.battle?.id;
     fightHidden = false;
   });
+  // v0.12.8: Call for help (once per fight; others in the area can join from "Here now").
+  let helpAsked = $state<number | null>(null);
+  const canCall = $derived(
+    !!me.battle && me.battle.status === 'active' && me.battle.mode === 'manual' && helpAsked !== me.battle.id &&
+      !(me.battle as { settlement_id?: number | null }).settlement_id && !(me.battle.ambush && !!(me.character as { road_from?: string | null }).road_from),
+  );
+  async function askHelp() {
+    const id = me.battle?.id ?? null;
+    if (await callForHelp()) helpAsked = id;
+  }
 </script>
 
 <!-- v0.12.6: the unified map is the whole Adventure screen. Fights open in a window over it. -->
@@ -234,7 +245,7 @@
 {#if (me.battle || (game.lastBattle && game.lastBattle.mode === 'manual')) && !fightHidden}
   <div class="fight-backdrop" role="presentation">
     <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1">
-      {#if me.battle}<div class="fight-bar"><button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
+      {#if me.battle}<div class="fight-bar">{#if canCall}<button class="small" disabled={game.busy} onclick={askHelp} title="Heroes standing in this area can join you. The monster grows with each hero; everyone gets full XP and 75% gold.">📣 Call for help</button>{:else if helpAsked === me.battle.id}<span class="small muted">📣 Help called: heroes here can join</span>{/if}<button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
       {#if me.battle}<Fight battle={me.battle} />{:else if game.lastBattle}<Fight battle={game.lastBattle} />{/if}
     </div>
   </div>
@@ -248,7 +259,7 @@
   .fight-backdrop { position: fixed; inset: 0; z-index: 24; background: rgba(8, 7, 5, 0.62); display: grid; place-items: center; padding: 1rem; }
   .fight-window { width: min(800px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; position: relative; }
   .fight-window :global(.fight) { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
-  .fight-bar { display: flex; justify-content: flex-end; margin-bottom: 0.3rem; }
+  .fight-bar { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
   .fight-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 22; border-color: var(--accent); color: var(--accent);
     background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
   @media (max-width: 860px) { .fight-backdrop { padding: 0.4rem; align-items: end; } .fight-window { max-height: calc(100dvh - 0.8rem); } }

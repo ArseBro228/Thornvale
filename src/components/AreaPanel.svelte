@@ -10,7 +10,7 @@
   } from '../lib/types';
   import { city, districtOf, questsFor } from '../lib/city.svelte';
   import { firstStep, monsterIcon, type Area } from '../lib/areas';
-  import { social } from '../lib/social.svelte';
+  import { joinFight, social, watchNearby } from '../lib/social.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import MonsterInfo from './MonsterInfo.svelte';
   import HeroesHere from './HeroesHere.svelte';
@@ -66,6 +66,11 @@
   const alliesHere = $derived((pty?.members ?? []).filter((m) => m.id !== c.id && m.location === c.location && !m.action && !m.auto && m.hp > 0).length);
   const danger = $derived(z.min_level > c.level + 2);
   const hereCount = $derived(here ? (social.data?.here?.length ?? 0) : 0);
+  const helpCalls = $derived(here ? (social.data?.help ?? []) : []);
+  const helpOpen = $derived(helpCalls.filter((h) => !h.mine).length);
+  $effect(() => {
+    if (here) return watchNearby();
+  });
 
   let setup = $state<Monster | null>(null);
   let info = $state<Monster | null>(null);
@@ -109,7 +114,7 @@
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
     <div class="tabs" role="tablist">
       <button class:on={tab === 'main'} onclick={() => (tab = 'main')}>{mainLabel}{#if area.monsters.length} <span class="muted small">{area.monsters.length}</span>{/if}</button>
-      <button class:on={tab === 'here'} onclick={() => (tab = 'here')} disabled={!here} title={here ? '' : 'You see who is here once you stand here'}>Here now{#if here} <span class="muted small">{hereCount}</span>{/if}</button>
+      <button class:on={tab === 'here'} onclick={() => (tab = 'here')} disabled={!here} title={here ? '' : 'You see who is here once you stand here'}>Here now{#if here} <span class="muted small">{hereCount}</span>{/if}{#if helpOpen}<span class="sos" title="Someone here calls for help">🆘 {helpOpen}</span>{/if}</button>
       <button class:on={tab === 'ground'} onclick={() => (tab = 'ground')} disabled={!here}>Ground</button>
       <button class:on={tab === 'journal'} onclick={() => (tab = 'journal')}>Journal</button>
     </div>
@@ -182,6 +187,24 @@
         {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
     {:else if tab === 'here'}
+      {#if helpCalls.length}
+        <div class="help stack">
+          <h3>Fights here</h3>
+          {#each helpCalls as h (h.id)}
+            <div class="call" class:mine={h.mine}>
+              <div class="grow">
+                <strong>{h.monster}</strong> <span class="muted small">lv {h.level}{h.kind === 'boss' ? ' · boss' : ''}</span>
+                <div class="small muted">{h.mine ? 'Your fight' : `${h.by ?? 'Someone'} calls for help`} · {h.heroes.join(', ')} ({h.heroes.length}/4)</div>
+                <div class="hpbar" title="{h.hp} / {h.max_hp} HP"><span style="width:{Math.max(2, Math.round((100 * h.hp) / Math.max(1, h.max_hp)))}%"></span></div>
+              </div>
+              {#if !h.mine}
+                <button class="primary small" disabled={busy || !!me.battle || h.heroes.length >= 4 || liveHp() < 1} onclick={() => joinFight(h.id)}
+                  title="Join the fight. The monster grows (+75% HP per hero); everyone gets full XP and 75% gold.">⚔ Join fight</button>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
       <HeroesHere />
       {#if !hereCount}<p class="small muted">Nobody else is here right now.</p>{/if}
     {:else if tab === 'ground'}
@@ -243,4 +266,11 @@
   .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
   .phone .ph { padding-top: 0.4rem; }
   @media (max-width: 420px) { .acts button { padding: 0.35rem 0.45rem; } }
+  .sos { margin-left: 0.3rem; color: #e8735a; font-size: 0.8em; }
+  .help h3 { margin: 0; }
+  .call { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0.6rem; border: 1px solid #a8452f; border-radius: 8px; background: rgba(168, 69, 47, 0.12); }
+  .call.mine { border-color: var(--line, #444); background: transparent; }
+  .call .grow { flex: 1; min-width: 0; }
+  .hpbar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; margin-top: 0.3rem; overflow: hidden; }
+  .hpbar span { display: block; height: 100%; background: #b8433a; }
 </style>

@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.8',
+    date: '2026-12-10',
+    title: "Call for help",
+    changes: [
+      "In a manual fight, press \ud83d\udce3 Call for help: heroes standing in the same area see your fight under Here now and can join it, up to 4 heroes.",
+      "Here now lists the fights in your area with the monster's HP and who is in them; a \ud83c\udd98 count on the tab shows open calls.",
+      "Join fight puts you straight into the fight. Each hero who joins adds 75% of the monster's base HP, and from 3 heroes it strikes twice a turn, as in a party fight.",
+      "Everyone in a joined fight gets full XP and 75% of the gold. Calls are not possible on road ambushes or settlement raids.",
+    ],
+  },
+  {
     version: '0.12.7',
     date: '2026-12-10',
     title: "Hearthmoor's districts",

@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.8 — Call for help (2026-12-10)
+
+- In a manual fight, press 📣 Call for help: heroes standing in the same area see your fight under Here now and can join it, up to 4 heroes.
+- Here now lists the fights in your area with the monster's HP and who is in them; a 🆘 count on the tab shows open calls.
+- Join fight puts you straight into the fight. Each hero who joins adds 75% of the monster's base HP, and from 3 heroes it strikes twice a turn, as in a party fight.
+- Everyone in a joined fight gets full XP and 75% of the gold. Calls are not possible on road ambushes or settlement raids.
+
 ## v0.12.7 — Hearthmoor's districts (2026-12-10)
 
 - Hearthmoor is split on the region map into four districts: Central Square, Shops, Workshops and Trainers.

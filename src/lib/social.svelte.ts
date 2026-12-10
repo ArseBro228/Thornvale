@@ -57,6 +57,22 @@ export interface Nearby {
   can_invite_guild: boolean;
   challenges: PvpFight[];
   recent: PvpFight[];
+  /** v0.12.8: calls for help from fights in this area. */
+  help?: HelpCall[];
+}
+
+export interface HelpCall {
+  id: number;
+  monster: string;
+  monster_id: string;
+  level: number;
+  kind: string;
+  hp: number;
+  max_hp: number;
+  turn: number;
+  by: string | null;
+  heroes: string[];
+  mine: boolean;
 }
 
 export const social = $state({
@@ -153,4 +169,18 @@ export async function acceptChallenge(id: number) {
     social.viewing = f;
     await refresh();
   }
+}
+
+/** v0.12.8: ask everyone in this area to join my fight. */
+export async function callForHelp() {
+  const r = await call('call_for_help', {}, 'You call for help. Heroes in this area can join you.');
+  if (r) await Promise.all([refresh(), refreshParty()]);
+  return !!r;
+}
+
+/** v0.12.8: join a fight someone in this area called help for. */
+export async function joinFight(id: number) {
+  const r = await call('join_fight', { p_fight: id });
+  if (r) await Promise.all([refresh(), refreshParty()]);
+  return !!r;
 }
