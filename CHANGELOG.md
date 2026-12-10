@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.11.2 — Dismantle anywhere (2026-12-10)
+
+- Take any item apart straight from your bag, wherever you are (not mid-fight): tap 🔨 on an item, or use Quick dismantle to tick several at once. No need to walk to a city.
+- The materials go into your Resource Bag: metal weapons, shields, tools and heavy armor give ingots; bows, staves and wands give planks; light armor, belts and backpacks give leather; medium armor ingots and leather; robes and grimoires herbs and leather; rings and necklaces gems; artifacts essence. The tier follows the item's level.
+- Bigger pieces, rarer items, superior or masterwork quality and upgrade levels all give more. Rare and better items also give magical essence, epic and better a cut gem, and every enchantment one more essence.
+- Each item shows what it dismantles into before you do it. Locked and worn items are never touched; horses, skill tomes and arrows can't be dismantled. Dismantling trains the matching crafting proficiency a little.
+- Settings: "Ask before dismantling a single item" (on by default).
+
 ## v0.11.1 — Prices up, steeply by level (2026-12-10)
 
 - Everything costs more again, and much more the higher the item's level: level-40 gear should be a level-40 hero's goal, not a level-20 shopping trip.

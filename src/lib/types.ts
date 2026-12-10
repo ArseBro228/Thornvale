@@ -160,6 +160,8 @@ export interface InventoryEntry {
   /** v0.10.0: a curse the hero has found out about (hidden ones are never sent), and the Smith's price to lift it. */
   curse?: { id: string; name: string; blurb: string; stats: Record<string, number>; fx: Record<string, number> } | null;
   curse_lift?: number;
+  /** v0.11.2: what dismantling it gives (bag items only; {} = cannot be dismantled). */
+  salvage?: Record<string, number>;
   /** Smith upgrade level, when the server sends it (the name also ends in "+N"). */
   upgrade?: number;
 }

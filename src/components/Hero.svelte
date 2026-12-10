@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { allocate, atJunk, equip, game, lockItem, sell, sellMany } from '../lib/game.svelte';
+  import { allocate, atJunk, dismantle, equip, game, lockItem, resText, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -42,6 +42,26 @@
   }
   function pickWhere(fn: (e: InventoryEntry) => boolean) {
     picked = new Set(bag.filter((e) => sellable(e) && fn(e)).map((e) => e.id));
+  }
+  // v0.11.2: dismantle anywhere; the materials go to the Resource Bag.
+  const canSalvage = (e: InventoryEntry) => !e.locked && Object.keys(e.salvage ?? {}).length > 0;
+  const salvageList = $derived(pickedList.filter(canSalvage));
+  const salvageSum = $derived.by(() => {
+    const t: Record<string, number> = {};
+    for (const e of salvageList) for (const [k, n] of Object.entries(e.salvage ?? {})) t[k] = (t[k] ?? 0) + n;
+    return t;
+  });
+  async function dismantlePicked() {
+    if (!salvageList.length) return;
+    if (!confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?`)) return;
+    if (await dismantle(salvageList.map((e) => e.id))) {
+      picked = new Set();
+      selecting = false;
+    }
+  }
+  function dismantleOne(e: InventoryEntry) {
+    if (prefs.confirmDismantle && !confirm(`Dismantle ${e.name ?? e.item.name} into ${resText(e.salvage)}?`)) return;
+    void dismantle([e.id]);
   }
   async function sellPicked() {
     if (!pickedList.length) return;
@@ -230,6 +250,7 @@
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
         </div>
       {/if}
+      {#if !e.equipped && Object.keys(e.salvage ?? {}).length}<div class="small muted">🔨 Dismantles into {resText(e.salvage)}</div>{/if}
       {#if e.item.flavor && prefs.flavor}<div class="muted small"><em>{e.item.flavor}</em></div>{/if}
     </div>
   {/snippet}
@@ -252,8 +273,8 @@
       <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})</h3>
       <div class="row">
         <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)">🧪 Consumables</button>
-        {#if bag.length && canSell}
-          <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }}>{selecting ? 'Cancel' : 'Quick sell'}</button>
+        {#if bag.length}
+          <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }} title="Tick several items, then sell or dismantle them together">{selecting ? 'Cancel' : canSell ? 'Quick sell / dismantle' : 'Quick dismantle'}</button>
         {/if}
       </div>
     </div>
@@ -265,7 +286,7 @@
     {#if !canSell && bag.length}
       <p class="muted small">🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p>
     {/if}
-    {#if selecting && canSell}
+    {#if selecting}
       <div class="quick stack">
         <div class="row small">
           <span class="muted">Select:</span>
@@ -278,11 +299,17 @@
           <button class="small" onclick={() => (picked = new Set())}>None</button>
         </div>
         <div class="row">
-          <button class="primary" disabled={game.busy || !pickedList.length} onclick={sellPicked}>
-            Sell {pickedList.length} for {pickedGold}g
+          {#if canSell}
+            <button class="primary" disabled={game.busy || !pickedList.length} onclick={sellPicked}>
+              Sell {pickedList.length} for {pickedGold}g
+            </button>
+          {/if}
+          <button disabled={game.busy || !salvageList.length} onclick={dismantlePicked} title="Take them apart into materials for your Resource Bag">
+            🔨 Dismantle {salvageList.length}
           </button>
-          <span class="muted small">Locked 🔒 items are never sold.</span>
+          <span class="muted small">Locked 🔒 items are never sold or dismantled.</span>
         </div>
+        {#if salvageList.length}<p class="small muted salv">Dismantling gives {resText(salvageSum)}.</p>{/if}
       </div>
     {/if}
     {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
@@ -313,7 +340,7 @@
           </button>
         {/if}
         <div class="row acts">
-          <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
+          <button class="icon" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
           {#if e.item.slot === 'shield'}
             <button disabled={game.busy || !usable(e)} title="Equip in your off hand" onclick={() => equip(e.id, 'hand2')}>Off hand</button>
             <button disabled={game.busy || !usable(e)} title="Equip in your main hand (a second shield takes your weapon's place)" onclick={() => equip(e.id, 'hand1')}>Main hand</button>
@@ -321,6 +348,7 @@
             <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
           {/if}
           {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
+          {#if canSalvage(e)}<button class="icon" disabled={game.busy} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => dismantleOne(e)}>🔨</button>{/if}
         </div>
       </div>
     {/each}
@@ -378,6 +406,7 @@
   .bonus { color: var(--uncommon); }
   .cat { color: #cdbf9c; }
   .wrap { flex-wrap: wrap; }
+  .salv { margin: 0; }
   .quick { background: var(--panel-2); border-radius: 8px; padding: 0.6rem; margin: 0.5rem 0; }
   .item.picked { background: rgba(201, 161, 74, 0.08); }
   .icon { min-width: 40px; padding: 0.3rem; }
