@@ -1,0 +1,235 @@
+<script lang="ts">
+  // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
+  // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
+  // lies on the ground, and your journal.
+  import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
+  import { game, gather, gatherStop, liveHp, loadBattles, partyFight, serverNow, startFight, travel } from '../lib/game.svelte';
+  import {
+    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, xpGap,
+    type Battle, type Monster,
+  } from '../lib/types';
+  import { questsFor } from '../lib/city.svelte';
+  import { firstStep, monsterIcon, type Area } from '../lib/areas';
+  import { social } from '../lib/social.svelte';
+  import AutoSetup from './AutoSetup.svelte';
+  import MonsterInfo from './MonsterInfo.svelte';
+  import HeroesHere from './HeroesHere.svelte';
+  import Ground from './Ground.svelte';
+  import Party from './Party.svelte';
+  import City from './City.svelte';
+  import BattleLog from './BattleLog.svelte';
+
+  let { area, onclose, phone = false }: { area: Area; onclose?: () => void; phone?: boolean } = $props();
+
+  const me = $derived(game.me!);
+  const c = $derived(me.character);
+  const z = $derived(area.zone);
+  const here = $derived(c.location === z.id);
+  const land = $derived(game.regions.find((r) => r.id === area.land));
+  const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
+  const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
+  const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
+  const step = $derived(
+    here || myLand !== area.land ? null : firstStep(c.location, z.id, game.paths, (id) => game.zones.find((x) => x.id === id)?.region === area.land),
+  );
+  const stepName = $derived(step ? game.zones.find((x) => x.id === step.zone)?.name : null);
+
+  type Tab = 'main' | 'here' | 'ground' | 'journal';
+  let tab = $state<Tab>('main');
+  $effect(() => {
+    void area.key;
+    tab = 'main';
+  });
+
+  let now = $state(serverNow());
+  $effect(() => {
+    const t = setInterval(() => (now = serverNow()), 1000);
+    return () => clearInterval(t);
+  });
+  const endsAt = $derived(c.action === 'gather' && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
+  const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
+
+  function xpTag(level: number) {
+    const g = xpGap(c.level, level);
+    if (g === 1) return '';
+    return g < 1 ? __t(' · only {0}% XP', [Math.round(g * 100)]) : __t(' · +{0}% XP', [Math.round((g - 1) * 100)]);
+  }
+  function bossWait(m: Monster): number {
+    const last = me.records[m.id]?.last_win_at;
+    if (!last) return 0;
+    return Math.max(0, Math.ceil((new Date(last).getTime() + BOSS_COOLDOWN_MIN * 60_000 - now) / 60_000));
+  }
+  const pty = $derived(game.party?.party ?? null);
+  const leadsParty = $derived(!!pty && pty.leader_id === c.id);
+  const alliesHere = $derived((pty?.members ?? []).filter((m) => m.id !== c.id && m.location === c.location && !m.action && !m.auto && m.hp > 0).length);
+  const danger = $derived(z.min_level > c.level + 2);
+  const hereCount = $derived(here ? (social.data?.here?.length ?? 0) : 0);
+
+  let setup = $state<Monster | null>(null);
+  let info = $state<Monster | null>(null);
+  const fight = (m: Monster) => { info = null; void startFight(m.id); };
+
+  let history = $state<Battle[]>([]);
+  let openId = $state<number | null>(null);
+  $effect(() => { if (tab === 'journal') void loadBattles().then((b) => (history = b)); });
+  const ago = (iso: string) => {
+    const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+    return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
+  };
+  const mainLabel = $derived(area.type === 'city' ? 'City' : area.type === 'gather' ? 'Gather' : 'Monsters');
+</script>
+
+<div class="area-panel" class:phone>
+  <div class="ph">
+    <div class="spread top">
+      <h2>{area.type === 'lair' ? '☠ ' : ''}{area.name}</h2>
+      {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
+    </div>
+    <div class="small muted">
+      {land?.name ?? ''}{area.type === 'city' ? ' · city' : ` · Lv ${area.level}+`}{area.type !== 'city' && z.description ? ` · ${z.description}` : ''}
+    </div>
+    <div class="where">
+      {#if here}
+        <span class="chip good">● you are here</span>
+      {:else if myLand !== area.land}
+        <span class="small muted">In another land. Travel there on the world map first.</span>
+      {:else if step}
+        <button class="primary small" disabled={busy} onclick={() => travel(step.zone)}>
+          🚶 {step.zone === z.id ? 'Walk here' : `Walk towards it, via ${stepName}`} · {fmtDur(Math.max(10, Math.round(step.total * travelMul)))}
+        </button>
+      {:else}
+        <span class="small muted">No known path leads here from where you stand.</span>
+      {/if}
+      {#if c.action === 'travel' && c.action_zone === z.id}<span class="small good">On your way…</span>{/if}
+    </div>
+    {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
+    <div class="tabs" role="tablist">
+      <button class:on={tab === 'main'} onclick={() => (tab = 'main')}>{mainLabel}{#if area.monsters.length} <span class="muted small">{area.monsters.length}</span>{/if}</button>
+      <button class:on={tab === 'here'} onclick={() => (tab = 'here')} disabled={!here} title={here ? '' : 'You see who is here once you stand here'}>Here now{#if here} <span class="muted small">{hereCount}</span>{/if}</button>
+      <button class:on={tab === 'ground'} onclick={() => (tab = 'ground')} disabled={!here}>Ground</button>
+      <button class:on={tab === 'journal'} onclick={() => (tab = 'journal')}>Journal</button>
+    </div>
+  </div>
+
+  <div class="pb stack">
+    {#if tab === 'main'}
+      {#if here && !me.battle}<Party />{/if}
+      {#if area.type === 'city'}
+        {#if here}<City />{:else}<p class="small muted">Walk into the city to use its buildings.</p>{/if}
+      {:else if area.type === 'gather' && z.gather}
+        {@const gi = GATHER_INFO[z.gather]}
+        {@const g = me.gather}
+        {@const tier = z.gather_tier ?? 1}
+        <div class="row-card stack">
+          <div class="spread"><strong>{gi.icon} {gi.name} · tier {tier}</strong>
+            <span class="small muted">Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></div>
+          <p class="small muted">Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.</p>
+          {#if here && g}
+            <p class="small">With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
+              <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each.
+              <span class="muted">{PROF_LABEL[GATHER_PROF[z.gather]]} {profLevel(me.profs?.[GATHER_PROF[z.gather]])}.</span></p>
+          {/if}
+          {#if here && c.action === 'gather'}
+            <div class="spread"><span class="small">Gathering{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
+            <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
+          {:else}
+            <div class="row">
+              <button class="primary" disabled={busy || !here} onclick={() => gather(1)}>{gi.icon} Gather</button>
+              <button disabled={busy || !here} onclick={() => gather(10)}>×10</button>
+              <button disabled={busy || !here} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
+            </div>
+          {/if}
+        </div>
+      {:else}
+        {#each area.monsters as m (m.id)}
+          {@const r = me.records[m.id]}
+          {@const kills = r?.kills ?? 0}
+          {@const qs = questsFor(m)}
+          {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
+          <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
+            <span class="av">{monsterIcon(m)}</span>
+            <div class="grow">
+              <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
+              <div class="small muted">
+                {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
+                {:else if m.kind === 'boss'}Boss · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
+                {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < AUTO_COMBAT_KILLS ? ` · auto at ${AUTO_COMBAT_KILLS}` : ''}
+                {:else}Never fought{/if}
+              </div>
+              {#each qs as q (q.id)}<div class="small qline">📜 {q.title} · {q.progress}/{q.need}</div>{/each}
+            </div>
+            <div class="acts">
+              {#if m.kind !== 'aggressive'}
+                <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
+                {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
+                {#if m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `${kills}/${AUTO_COMBAT_KILLS}`}</button>{/if}
+              {/if}
+              <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
+            </div>
+          </div>
+        {/each}
+        {#if !area.monsters.length}<p class="small muted">Nothing to hunt here.</p>{/if}
+        {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
+      {/if}
+    {:else if tab === 'here'}
+      <HeroesHere />
+      {#if !hereCount}<p class="small muted">Nobody else is here right now.</p>{/if}
+    {:else if tab === 'ground'}
+      <Ground />
+    {:else}
+      <ul class="log">{#each me.log.slice(0, 30) as l (l.id)}<li class={l.kind}>{l.body}</li>{/each}</ul>
+      <h3>Battle history</h3>
+      {#each history as b (b.id)}
+        <div class="hist">
+          <button class="link" onclick={() => (openId = openId === b.id ? null : b.id)}>
+            <span class={b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : 'muted'}>{b.status === 'won' ? 'Won' : b.status === 'lost' ? 'Lost' : 'Ended'}</span>
+            vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}{b.ambush ? ' · ambush' : ''}
+            <span class="muted small">· {b.ended_at ? ago(b.ended_at) : ''}</span>
+          </button>
+          {#if openId === b.id}<BattleLog lines={b.log} />{/if}
+        </div>
+      {/each}
+    {/if}
+  </div>
+</div>
+
+{#if setup}<AutoSetup monster={setup} onclose={() => (setup = null)} />{/if}
+{#if info}
+  {@const m = info}
+  <MonsterInfo monster={m} onclose={() => (info = null)}
+    onfight={here && m.kind !== 'aggressive' && !busy ? () => fight(m) : undefined}
+    onauto={here && m.kind === 'normal' && !busy ? () => { info = null; setup = m; } : undefined} />
+{/if}
+
+<style>
+  .area-panel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+  .ph { padding: 0.8rem 0.9rem 0; }
+  .top h2 { margin: 0; font-size: 1.3rem; }
+  .where { margin: 0.45rem 0 0.2rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .chip { border: 1px solid #4b6b3c; border-radius: 999px; padding: 1px 9px; font-size: 0.75rem; }
+  .tabs { display: flex; gap: 2px; margin-top: 0.5rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.6rem; color: var(--muted); white-space: nowrap; }
+  .tabs button :global(.small) { margin-left: 0.3rem; }
+  .tabs button.on { color: var(--accent); border-color: var(--accent); }
+  .tabs button:disabled { opacity: 0.4; }
+  .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+  .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.45rem 0.5rem; }
+  .mon.boss { border-color: #6b4a20; }
+  .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }
+  .av { width: 36px; height: 36px; border-radius: 9px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 19px; flex: none; }
+  .grow { flex: 1; min-width: 0; }
+  .acts { display: flex; gap: 0.3rem; flex: none; }
+  .acts button { padding: 0.35rem 0.55rem; font-size: 0.85rem; }
+  .acts .auto { border-color: #5b7d47; color: #b8e0a0; }
+  .acts .auto.locked { border-color: var(--line); color: var(--muted); }
+  .qline { color: var(--accent); }
+  .row-card { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.6rem; }
+  .log { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
+  .log li { padding: 0.2rem 0; border-bottom: 1px solid #2e2922; }
+  .log li.loss { color: var(--bad); }
+  .log li.loot { color: var(--rare); }
+  .log li.level, .log li.boss { color: var(--accent); }
+  .hist { padding: 0.2rem 0; }
+  .phone .ph { padding-top: 0.4rem; }
+  @media (max-width: 420px) { .acts button { padding: 0.35rem 0.45rem; } }
+</style>

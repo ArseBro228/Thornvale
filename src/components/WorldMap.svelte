@@ -12,9 +12,15 @@
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
-  import { tick } from 'svelte';
+  import AreaPanel from './AreaPanel.svelte';
+  import { areaLinks, areasOf, insidePoly, splitLand, type AreaCell } from '../lib/areas';
+  import { social } from '../lib/social.svelte';
+  import { mountMul } from '../lib/types';
+  import { onMount, tick, type Snippet } from 'svelte';
 
-  let { onclose }: { onclose?: () => void } = $props();
+  // v0.12.6: the unified map. This is the main screen: the world map with every land split into its
+  // areas, a region layer that zooms into one land, and a panel for the picked area or land.
+  let { onclose, overlay }: { onclose?: () => void; overlay?: Snippet } = $props();
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -23,7 +29,8 @@
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
   const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
-  const headingTo = $derived(c.action === 'travel' ? zoneRegion(c.action_zone) : null);
+  // Only a long road to another land counts; walking between areas of this land does not.
+  const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
   const questZoneSet = $derived(questZones(game.monsters));
 
   const placesIn = (r: Region) => game.zones.filter((z) => z.region === r.id && !z.settlement);
@@ -221,16 +228,6 @@
   });
   const realmOf = (r: Region) => realms.find((rm) => rm.key === realmKey(r));
 
-  // Places inside each land, as small marks in an arc above the land's node (names in the land card).
-  const placeMarks = $derived(
-    game.regions.flatMap((r) => {
-      const zs = placesIn(r).filter((z) => !z.settlement);
-      return zs.map((z, i) => {
-        const a = (-155 + (zs.length === 1 ? 65 : (130 * i) / (zs.length - 1))) * (Math.PI / 180);
-        return { r, z, known: c.discovered.includes(z.id), x: r.x * STEP + Math.cos(a) * 50, y: r.y * STEP + Math.sin(a) * 50 };
-      });
-    }),
-  );
   const terrainOf = (r: Region): Terrain => r.terrain ?? 'meadow';
   const TERRAIN_NAME: Record<Terrain, string> = trObj({
     meadow: 'meadows and hedges', fen: 'reed and black water', highland: 'briar-choked uplands', ash: 'burned steppe',
@@ -260,12 +257,12 @@
     if (!scroller || !r || centred) return;
     centred = true;
     scroller.scrollLeft = (r.x * STEP - box.x0) * zoom - scroller.clientWidth / 2;
-    scroller.scrollTop = (r.y * STEP - box.y0) * zoom - scroller.clientHeight / 2;
+    scroller.scrollTop = (r.y * STEP - box.y0) * zoom - visibleH() / 2;
   });
 
   // v0.5.0: zoom. Buttons, the mouse wheel, or two fingers on a phone. The point under the cursor
   // (or between the fingers) stays where it is.
-  const ZMIN = 0.25, ZMAX = 1.8;
+  const ZMIN = 0.25, ZMAX = 8;
   let zoom = $state(1);
   async function zoomTo(z: number, cx?: number, cy?: number) {
     if (!scroller) return;
@@ -352,7 +349,7 @@
     if (!scroller || !r) return;
     scroller.scrollTo({
       left: (r.x * STEP - box.x0) * zoom - scroller.clientWidth / 2,
-      top: (r.y * STEP - box.y0) * zoom - scroller.clientHeight / 2,
+      top: (r.y * STEP - box.y0) * zoom - visibleH() / 2,
       behavior: 'smooth',
     });
   }
@@ -374,14 +371,6 @@
     return () => removeEventListener('keydown', esc);
   });
   const sel = $derived(selected ? byId[selected] : null);
-  // Start with the nearest land you can go to picked, or where you are.
-  $effect(() => {
-    if (!selected && game.regions.length) {
-      const next = game.regions.find((r) => landState(r) === 'open' && !visited(r)) ?? game.regions.find((r) => landState(r) === 'open');
-      selected = next?.id ?? hereRegion;
-    }
-  });
-
   async function go(r: Region) {
     const path = pathBetween(hereRegion, r.id);
     if (!path?.length) return;
@@ -394,6 +383,108 @@
     if (game.me?.character.action === 'travel') { stops = []; onclose?.(); }
   }
   const nameOf = (id: string) => byId[id]?.name ?? id;
+
+  // --- v0.12.6: areas, the region layer and the side panel ----------------------------------
+  let narrow = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
+  onMount(() => {
+    const mq = window.matchMedia('(max-width: 860px)');
+    const on = () => (narrow = mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  });
+  /** Every open land split into its areas (same split for everyone). */
+  const areaCells = $derived.by(() => {
+    const m = new Map<string, AreaCell[]>();
+    for (const t of territories) {
+      if (t.r.water || !t.r.open) continue;
+      const cs = splitLand(t.r.id, t.poly, areasOf(t.r.id, game.zones, game.monsters));
+      if (cs.length) m.set(t.r.id, cs);
+    }
+    return m;
+  });
+  const allAreas = $derived([...areaCells.values()].flat());
+  /** The land shown in the region layer, or null for the world layer. */
+  let focus = $state<string | null>(null);
+  /** What the side panel shows: an area (by key) or the selected land. */
+  let panel = $state<'area' | 'land'>('area');
+  let areaKey = $state<string | null>(null);
+  let sheetOpen = $state(true);
+  // Your area is picked whenever you arrive somewhere new.
+  let lastLoc: string | null = null;
+  $effect(() => {
+    const loc = c.location;
+    if (loc === lastLoc) return;
+    lastLoc = loc;
+    areaKey = loc;
+    panel = 'area';
+  });
+  const pickedArea = $derived(allAreas.find((x) => x.area.key === areaKey) ?? null);
+  const k = $derived(1 / zoom);
+  const walkMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
+  const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
+  const focusLinks = $derived(focusCells.length ? areaLinks(focusCells, game.paths) : []);
+  const hereCount = $derived(social.data?.here?.length ?? 0);
+
+  function pickLand(id: string) {
+    selected = id;
+    panel = 'land';
+    sheetOpen = true;
+  }
+  function pickArea(cell: AreaCell) {
+    areaKey = cell.area.key;
+    panel = 'area';
+    sheetOpen = true;
+    if (focus !== cell.area.land) openRegion(cell.area.land);
+  }
+  async function openRegion(id: string) {
+    const t = territories.find((x) => x.r.id === id);
+    if (!t || !scroller) return;
+    focus = id;
+    selected = id;
+    if (id === hereRegion) { areaKey = c.location; panel = 'area'; }
+    // On phones the sheet folds away so the whole land shows; tapping an area opens it again.
+    if (narrow) sheetOpen = false;
+    const xs = t.poly.map((q) => q[0]), ys = t.poly.map((q) => q[1]);
+    const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+    const vh = visibleH();
+    const nz = Math.min(ZMAX, scroller.clientWidth / (bw * 1.3), vh / (bh * 1.3));
+    zoom = nz;
+    await tick();
+    const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    scroller.scrollLeft = (cx - box.x0) * zoom - scroller.clientWidth / 2;
+    scroller.scrollTop = (cy - box.y0) * zoom - vh / 2;
+  }
+  /** The height of the map you can see: on phones the panel sheet covers the lower part. */
+  function visibleH() {
+    if (!scroller) return 0;
+    return narrow ? scroller.clientHeight * (sheetOpen ? 0.42 : 1) - (sheetOpen ? 0 : 74) : scroller.clientHeight;
+  }
+  async function toWorld() {
+    const id = focus;
+    focus = null;
+    zoom = narrow ? 0.8 : 1;
+    await tick();
+    centreOn(id ?? hereRegion);
+  }
+  /** Where a long road leaves the focused land: from the nearest area to the border towards the other land. */
+  function exitOf(to: Region): { from: [number, number]; at: [number, number] } | null {
+    const t = territories.find((x) => x.r.id === focus);
+    if (!t || !focusCells.length) return null;
+    let best = focusCells[0], bd = Infinity;
+    for (const x of focusCells) {
+      const d = Math.hypot(x.c[0] - to.x * STEP, x.c[1] - to.y * STEP);
+      if (d < bd) [best, bd] = [x, d];
+    }
+    const dx = to.x * STEP - best.c[0], dy = to.y * STEP - best.c[1];
+    let f = 0;
+    while (f < 1 && insidePoly([best.c[0] + dx * f, best.c[1] + dy * f], t.poly)) f += 0.01;
+    return { from: best.c, at: [best.c[0] + dx * f, best.c[1] + dy * f] };
+  }
+  const areaIcon = (x: AreaCell) =>
+    x.area.type === 'city' ? '🏰' : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
+  const areaFill = (x: AreaCell) =>
+    x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
+  const isYou = (x: AreaCell) => x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
 
   // v0.6.1: officers choose where a new building goes. Lands are the cells of the nearest land heart,
   // so the spot must be nearer this land's heart than any other's (the server checks the same).
@@ -423,27 +514,223 @@
   }
 </script>
 
-<div class="stack">
-  <div class="panel stack">
-    <div class="spread">
-      <h2>World map</h2>
-      {#if onclose}<button class="link small" onclick={onclose}>Back to {byId[hereRegion ?? '']?.name ?? 'the land you are in'}</button>{/if}
-    </div>
-    <p class="small muted intro">
-      The world is made of lands. Inside a land you travel between its places as before. To reach another land, set out on a
-      <strong>long road</strong>: 30 to 60 minutes on foot, a few minutes on horseback, and you arrive at that land's first place. Further lands are more dangerous.
-      Lands with the same ruler form a <strong>realm</strong>, drawn inside one coloured border. Every land but the Vale can be besieged.
-    </p>
-    {#if headingTo}
-      <p class="small good">
-        You are on the road to {byId[headingTo]?.name}.{#if c.route?.length} Then: {c.route.map(nameOf).join(' → ')}.{/if}
-        {#if c.route?.length}<button class="link small" disabled={game.busy} onclick={stopRoute}>Stop at {byId[headingTo]?.name}</button>{/if}
-      </p>
-    {/if}
-  </div>
-
+<div class="umap" class:narrow class:folded={!sheetOpen}>
+  <div class="map-col">
+      {#if settle.picking}
+        <p class="small pickbar">
+          📍 Tap a spot inside {nameOf(settle.picking)} for the new building.
+          {#if spotWhy}<span class="bad">{spotWhy}.</span>{:else if settle.spot}<span class="good">Spot chosen.</span>{/if}
+          <button class="link small" onclick={() => { settle.picking = null; settle.spot = null; spotWhy = null; }}>Cancel</button>
+        </p>
+      {/if}
+    <div class="map-box">
+      <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
+        onpointerleave={up} onclickcapture={swallow} role="presentation">
+        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map"
+          bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
+          <defs>
+            <radialGradient id="tv-map-glow">
+              <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#c9a14a" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} />
+          {#each territories.filter((t) => !t.r.water) as t (t.r.id)}
+            {@const st = landState(t.r)}
+            <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => !fogged(t.r) && !focus && pickLand(t.r.id)} role="presentation">
+              <path d={t.d} class="hitarea" />
+              <path d={t.d} class="border" />
+            </g>
+          {/each}
+          {#each realms as rm (rm.key)}
+            <g class="realm" style="--o:{rm.color}">
+              <path d={rm.d} class="band" />
+              <path d={rm.d} class="line" />
+            </g>
+          {/each}
+          <!-- Small markers drawn inside lands (settlements, strategic points: a later update). Map pixels = land x,y × STEP. -->
+          <g class="markers">
+            {#each settle.data?.settlements ?? [] as st (st.id)}
+              {@const ty = typeOf(st.type)}
+              <g class="settle-mark" class:rest={!!st.rest_until && new Date(st.rest_until).getTime() > Date.now()} class:strategic={ty?.kind === 'strategic'}
+                transform="translate({st.x * STEP} {st.y * STEP})" style="--g:{st.color}"
+                onclick={() => pickLand(st.region)} role="presentation">
+                <title>{st.name} ({ty?.name}) · {st.guild_tag}</title>
+                {#if ty?.kind === 'strategic'}<rect x="-10" y="-10" width="20" height="20" rx="4" />{:else}<circle r="10" />{/if}
+                <text dy="0.36em">{ty?.icon}</text>
+              </g>
+            {/each}
+            {#each game.regions.filter((r) => activeSiege(r.id)) as r (r.id)}
+              {@const sg = activeSiege(r.id)!}
+              <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
+                <title>{sg.attacker_name} besieges {r.name}</title>
+                <circle r="11" />
+                <text dy="0.35em">⚔</text>
+              </g>
+            {/each}
+          </g>
+          <!-- v0.6.0 fog: unknown lands are clouded over, lands at the edge of what you know are veiled. -->
+          {#each territories as t (t.r.id)}
+            {#if fogged(t.r)}<path d={t.d} class="fog" />{:else if !t.r.water && !seen(t.r)}<path d={t.d} class="veil" />{/if}
+          {/each}
+          {#if settle.picking && settle.spot}
+            <g class="ghost" transform="translate({settle.spot.x * STEP} {settle.spot.y * STEP})"><circle r="11" /><text dy="0.36em">🏗</text></g>
+          {/if}
+          {#if hereRegion && byId[hereRegion]}
+            <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
+          {/if}
+          {#if !focus}
+          {#each edges.filter((e) => knownRoad(e.a.id, e.b.id)) as e (e.road.a + e.road.b)}
+            {@const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|'))}
+            {@const sealed = !e.a.open || !e.b.open}
+            {@const mine = e.a.id === hereRegion || e.b.id === hereRegion}
+            {@const going = headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo)}
+            <line
+              x1={e.a.x * STEP} y1={e.a.y * STEP} x2={e.b.x * STEP} y2={e.b.y * STEP}
+              class="road" class:sealed class:mine class:going class:planned
+            />
+            {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
+              <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
+                {fmt(secs(e.road.seconds))}
+              </text>
+            {/if}
+          {/each}
+          <!-- v0.12.6: every land split into its areas -->
+          {#each [...areaCells.entries()].filter(([id]) => seen(byId[id])) as [id, cs] (id)}
+            {#each cs as x (x.area.key)}
+              {#if x.d}<path d={x.d} class="area-line" />{/if}
+              {#if Math.hypot(x.c[0] - byId[id].x * STEP, x.c[1] - byId[id].y * STEP) > 36}
+                <g class="amark" class:known={c.discovered.includes(x.area.zone.id)} transform="translate({x.c[0].toFixed(1)} {x.c[1].toFixed(1)})"
+                  onclick={() => pickArea(x)} role="presentation">
+                  <title>{x.area.name}</title>
+                  <circle r="8" style="fill:{areaFill(x)}" /><text dy="0.36em">{areaIcon(x)}</text>
+                </g>
+              {/if}
+            {/each}
+          {/each}
+          {#each realms.filter((rm) => rm.shown && rm.lands.some(seen)) as rm (rm.key)}
+            <text class="realm-name" x={rm.x} y={rm.y} style="--o:{rm.color}">{rm.title}</text>
+          {/each}
+          {#each seaLabels as t (t.r.id)}
+            <text class="sea-name" x={t.x} y={t.y}>{t.r.name}</text>
+          {/each}
+          {#each game.regions.filter((r) => !r.water && !fogged(r)) as r (r.id)}
+            {@const st = landState(r)}
+            {@const R = r.parent ? RP : RL}
+            <g
+              class="node {st}"
+              class:selected={selected === r.id}
+              class:unknown={!seen(r)}
+              class:risky={risky(r)}
+              style="--c:{ink(r)}"
+              transform="translate({r.x * STEP} {r.y * STEP})"
+              role="button"
+              tabindex="0"
+              aria-label="{r.name}, {levels(r)}"
+              onclick={() => (selected === r.id && panel === 'land' && seen(r) ? openRegion(r.id) : pickLand(r.id))}
+              ondblclick={() => seen(r) && openRegion(r.id)}
+              onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickLand(r.id)}
+            >
+              <circle class="hit" r={R + 14} />
+              {#if stops.includes(r.id)}<circle class="stop-ring" r={R + 6} />{/if}
+              {#if st === 'sealed'}
+                <rect class="shape" x={-R * 0.8} y={-R * 0.8} width={R * 1.6} height={R * 1.6} rx="6" transform="rotate(45)" />
+              {:else}
+                <circle class="shape" r={R} />
+              {/if}
+              {#if seen(r) && r.owner_kind && r.owner_kind !== 'none'}
+                <g class="banner" transform="translate({-R * 0.95} {-R * 0.95})" style="--o:{ownerColor(r)}">
+                  <path d="M-9 -10 h18 v9 q0 8 -9 12 q-9 -4 -9 -12 Z" />
+                  <text dy="0.3em" y="-1">{r.owner_kind === 'monster' ? '☠' : r.owner_kind === 'faction' ? '⚑' : r.owner_kind === 'guild' ? '⚔' : '★'}</text>
+                </g>
+              {/if}
+              <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : !seen(r) ? '?' : risky(r) ? '⚠' : '◉'}</text>
+              {#if hasQuest(r) && st !== 'sealed'}<text class="quest" x={R * 0.75} y={-R * 0.7}>📜</text>{/if}
+              <text class="name" class:prov={!!r.parent} y={R + 18}>{r.name}</text>
+              <text class="lv" y={R + 34}>{st === 'here' ? 'you are here' : levels(r)}</text>
+            </g>
+          {/each}
+          {:else}
+            <!-- v0.12.6: the region layer, one land up close -->
+            {#each territories.filter((t) => t.r.id !== focus) as t (t.r.id)}<path d={t.d} class="dim" />{/each}
+            {#each focusCells as x (x.area.key)}<path d={x.d || territories.find((t) => t.r.id === focus)?.d} class="wash" />{/each}
+            {#each focusCells as x (x.area.key)}
+              <path d={x.d || territories.find((t) => t.r.id === focus)?.d} class="area-fill" class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
+                onclick={() => pickArea(x)} role="presentation" />
+            {/each}
+            {#each focusCells as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line hot" />{/if}{/each}
+            {#each edges.filter((e) => e.a.id === focus || e.b.id === focus) as e (e.road.a + e.road.b)}
+              {@const to = e.a.id === focus ? e.b : e.a}
+              {@const ex = exitOf(to)}
+              {#if ex && !fogged(to)}
+                {@const below = ex.at[1] > ex.from[1]}
+                <line x1={ex.from[0]} y1={ex.from[1]} x2={to.x * STEP} y2={to.y * STEP} class="road mine" class:planned={routeRoads.has([e.a.id, e.b.id].sort().join('|'))} />
+                <g class="exit" transform="translate({ex.at[0]} {ex.at[1]})" onclick={() => pickLand(to.id)} role="presentation">
+                  <circle r={6 * k} />
+                  <text class="exit-t" y={(below ? 20 : -22) * k} style="font-size:{13 * k}px;stroke-width:{4 * k}px">➜ {to.name}</text>
+                  <text class="exit-s" y={(below ? 34 : -8) * k} style="font-size:{11 * k}px;stroke-width:{3 * k}px">{to.open ? `long road · ${fmt(secs(e.road.seconds))}` : 'sealed'}</text>
+                </g>
+              {/if}
+            {/each}
+            {#each focusLinks as l, i (i)}
+              {#if l.s > 0}
+                <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk" />
+                <text class="walk-t" x={(l.a.c[0] + l.b.c[0]) / 2} y={(l.a.c[1] + l.b.c[1]) / 2 - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
+                  {fmt(Math.max(10, Math.round(l.s * walkMul)))}
+                </text>
+              {:else}
+                <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk near" />
+              {/if}
+            {/each}
+            {#each focusCells as x (x.area.key)}
+              {@const you = isYou(x)}
+              {@const known = c.discovered.includes(x.area.zone.id)}
+              {@const rr = (narrow ? 15 : 19) * k}
+              <g class="anode" class:you class:on={x.area.key === areaKey} class:unknown={!known} transform="translate({x.c[0]} {x.c[1]})"
+                onclick={() => pickArea(x)} role="button" tabindex="0" aria-label={x.area.name}
+                onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
+                <circle r={rr + 12 * k} class="hit" />
+                {#if x.area.key === areaKey}<circle r={rr + 7 * k} class="ring" />{/if}
+                <circle r={rr} class="disc" class:lair={x.area.type === 'lair'} style="stroke-width:{2.5 * k}px" />
+                <text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>
+                {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
+                {#if you && hereCount}
+                  <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 9 ? 36 : 30) * k} height={17 * k} />
+                    <text class="badge-t" x={5 * k} y={4 * k} style="font-size:{11 * k}px">👥{hereCount}</text></g>
+                {/if}
+                <text class="aname" y={rr + 16 * k} style="font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{x.area.name}</text>
+                {#if !narrow}
+                  <text class="asub" y={rr + 30 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
+                    {x.area.type === 'city' ? 'city' : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}` : `Lv ${x.area.level}${x.area.monsters.length ? ` · ${x.area.monsters.length} ${x.area.type === 'lair' ? (x.area.monsters.length > 1 ? 'bosses' : 'boss') : 'monsters'}` : ''}`}
+                  </text>
+                {/if}
+              </g>
+            {/each}
+          {/if}
+        </svg>
+      </div>
+      <div class="ov crumbs">
+        <button class="link" onclick={toWorld} disabled={!focus}>🌍 World</button>
+        {#if focus}<span class="muted">›</span><button class="link" onclick={() => pickLand(focus!)}>{byId[focus]?.name}</button>{/if}
+        {#if focus && pickedArea && pickedArea.area.land === focus}<span class="muted">›</span><span>{pickedArea.area.name}</span>{/if}
+        {#if !focus}<span class="muted small hint">{narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
+      </div>
+      <div class="ov tools">
+        <button onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in">＋</button>
+        <button onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out">－</button>
+        <button onclick={() => { focus = null; fitAll(); }} title="Show the whole map">⛶</button>
+        <button onclick={() => (focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
+      </div>
+      <div class="ov floats">
+        {#if headingTo}
+          <div class="panel float small">
+            On the road to <strong>{byId[headingTo]?.name}</strong>.{#if c.route?.length} Then: {c.route.map(nameOf).join(' → ')}.
+            <button class="link small" disabled={game.busy} onclick={stopRoute}>Stop at {byId[headingTo]?.name}</button>{/if}
+          </div>
+        {/if}
+        {@render overlay?.()}
   {#if plan}
-    <div class="panel route">
+    <div class="panel route float">
       <div class="spread">
         <strong>Planned route</strong>
         <button class="link small" onclick={() => (stops = [])}>Clear</button>
@@ -471,191 +758,34 @@
       </div>
     </div>
   {/if}
-
-  <div class="panel map-panel" class:full>
-    {#if game.regions.length === 0}
-      <p class="muted">The cartographers are still drawing. (The server has not been updated for this version yet.)</p>
-    {:else}
-      <div class="map-tools small">
-        <span class="zoom">
-          <button class="small" onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in">＋</button>
-          <button class="small" onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out">－</button>
-          <button class="small" onclick={fitAll} title="Show the whole map">Whole map</button>
-          <span class="muted">{Math.round(zoom * 100)}%</span>
-        </span>
-        <button class="link small" onclick={() => centreOn(hereRegion)}>⌂ Where am I</button>
-        <button class="small" onclick={() => (full = !full)} title={full ? 'Leave full screen' : 'Show the map on the whole screen'}>{full ? '✕ Close' : '⛶ Full screen'}</button>
-        <button class="link small phone-only" onclick={toDetail}>↓ Below the map</button>
-        <span class="muted">Drag to explore, wheel or pinch to zoom · explored {game.regions.filter((r) => r.open && seen(r)).length} of {game.regions.filter((r) => r.open).length} lands</span>
       </div>
-      {#if settle.picking}
-        <p class="small pickbar">
-          📍 Tap a spot inside {nameOf(settle.picking)} for the new building.
-          {#if spotWhy}<span class="bad">{spotWhy}.</span>{:else if settle.spot}<span class="good">Spot chosen.</span>{/if}
-          <button class="link small" onclick={() => { settle.picking = null; settle.spot = null; spotWhy = null; }}>Cancel</button>
-        </p>
-      {/if}
-      <div class="map-box">
-      <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
-        onpointerleave={up} onclickcapture={swallow} role="presentation">
-        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map"
-          bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
-          <defs>
-            <radialGradient id="tv-map-glow">
-              <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
-              <stop offset="100%" stop-color="#c9a14a" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} />
-          {#each territories.filter((t) => !t.r.water) as t (t.r.id)}
-            {@const st = landState(t.r)}
-            <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => !fogged(t.r) && (selected = t.r.id)} role="presentation">
-              <path d={t.d} class="hitarea" />
-              <path d={t.d} class="border" />
-            </g>
-          {/each}
-          {#each realms as rm (rm.key)}
-            <g class="realm" style="--o:{rm.color}">
-              <path d={rm.d} class="band" />
-              <path d={rm.d} class="line" />
-            </g>
-          {/each}
-          <!-- Small markers drawn inside lands (settlements, strategic points: a later update). Map pixels = land x,y × STEP. -->
-          <g class="markers">
-            {#each settle.data?.settlements ?? [] as st (st.id)}
-              {@const ty = typeOf(st.type)}
-              <g class="settle-mark" class:rest={!!st.rest_until && new Date(st.rest_until).getTime() > Date.now()} class:strategic={ty?.kind === 'strategic'}
-                transform="translate({st.x * STEP} {st.y * STEP})" style="--g:{st.color}"
-                onclick={() => (selected = st.region)} role="presentation">
-                <title>{st.name} ({ty?.name}) · {st.guild_tag}</title>
-                {#if ty?.kind === 'strategic'}<rect x="-10" y="-10" width="20" height="20" rx="4" />{:else}<circle r="10" />{/if}
-                <text dy="0.36em">{ty?.icon}</text>
-              </g>
-            {/each}
-            {#each game.regions.filter((r) => activeSiege(r.id)) as r (r.id)}
-              {@const sg = activeSiege(r.id)!}
-              <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
-                <title>{sg.attacker_name} besieges {r.name}</title>
-                <circle r="11" />
-                <text dy="0.35em">⚔</text>
-              </g>
-            {/each}
-          </g>
-          <!-- v0.6.0 fog: unknown lands are clouded over, lands at the edge of what you know are veiled. -->
-          {#each territories as t (t.r.id)}
-            {#if fogged(t.r)}<path d={t.d} class="fog" />{:else if !t.r.water && !seen(t.r)}<path d={t.d} class="veil" />{/if}
-          {/each}
-          {#if settle.picking && settle.spot}
-            <g class="ghost" transform="translate({settle.spot.x * STEP} {settle.spot.y * STEP})"><circle r="11" /><text dy="0.36em">🏗</text></g>
-          {/if}
-          {#if hereRegion && byId[hereRegion]}
-            <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
-          {/if}
-          {#each edges.filter((e) => knownRoad(e.a.id, e.b.id)) as e (e.road.a + e.road.b)}
-            {@const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|'))}
-            {@const sealed = !e.a.open || !e.b.open}
-            {@const mine = e.a.id === hereRegion || e.b.id === hereRegion}
-            {@const going = headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo)}
-            <line
-              x1={e.a.x * STEP} y1={e.a.y * STEP} x2={e.b.x * STEP} y2={e.b.y * STEP}
-              class="road" class:sealed class:mine class:going class:planned
-            />
-            {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
-              <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
-                {fmt(secs(e.road.seconds))}
-              </text>
-            {/if}
-          {/each}
-          {#each placeMarks.filter((pm) => seen(pm.r)) as pm (pm.z.id)}
-            <g class="place" class:known={pm.known} class:city={pm.z.city} transform="translate({pm.x.toFixed(1)} {pm.y.toFixed(1)})">
-              <title>{pm.known || pm.z.gather ? pm.z.name : 'An unexplored place'}</title>
-              {#if pm.z.gather}
-                <circle r="8" class="gmark" /><text class="gicon" dy="0.36em">{GATHER_INFO[pm.z.gather].icon}</text>
-              {:else if pm.z.city}
-                <path d="M-6 4 V-2 L0 -7 L6 -2 V4 Z" />
-              {:else}
-                <circle r="4" />
-              {/if}
-            </g>
-          {/each}
-          {#each realms.filter((rm) => rm.shown && rm.lands.some(seen)) as rm (rm.key)}
-            <text class="realm-name" x={rm.x} y={rm.y} style="--o:{rm.color}">{rm.title}</text>
-          {/each}
-          {#each seaLabels as t (t.r.id)}
-            <text class="sea-name" x={t.x} y={t.y}>{t.r.name}</text>
-          {/each}
-          {#each game.regions.filter((r) => !r.water && !fogged(r)) as r (r.id)}
-            {@const st = landState(r)}
-            {@const R = r.parent ? RP : RL}
-            <g
-              class="node {st}"
-              class:selected={selected === r.id}
-              class:unknown={!seen(r)}
-              class:risky={risky(r)}
-              style="--c:{ink(r)}"
-              transform="translate({r.x * STEP} {r.y * STEP})"
-              role="button"
-              tabindex="0"
-              aria-label="{r.name}, {levels(r)}"
-              onclick={() => (selected = r.id)}
-              onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (selected = r.id)}
-            >
-              <circle class="hit" r={R + 14} />
-              {#if stops.includes(r.id)}<circle class="stop-ring" r={R + 6} />{/if}
-              {#if st === 'sealed'}
-                <rect class="shape" x={-R * 0.8} y={-R * 0.8} width={R * 1.6} height={R * 1.6} rx="6" transform="rotate(45)" />
-              {:else}
-                <circle class="shape" r={R} />
-              {/if}
-              {#if seen(r) && r.owner_kind && r.owner_kind !== 'none'}
-                <g class="banner" transform="translate({-R * 0.95} {-R * 0.95})" style="--o:{ownerColor(r)}">
-                  <path d="M-9 -10 h18 v9 q0 8 -9 12 q-9 -4 -9 -12 Z" />
-                  <text dy="0.3em" y="-1">{r.owner_kind === 'monster' ? '☠' : r.owner_kind === 'faction' ? '⚑' : r.owner_kind === 'guild' ? '⚔' : '★'}</text>
-                </g>
-              {/if}
-              <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : !seen(r) ? '?' : risky(r) ? '⚠' : '◉'}</text>
-              {#if hasQuest(r) && st !== 'sealed'}<text class="quest" x={R * 0.75} y={-R * 0.7}>📜</text>{/if}
-              <text class="name" class:prov={!!r.parent} y={R + 18}>{r.name}</text>
-              <text class="lv" y={R + 34}>{st === 'here' ? 'you are here' : levels(r)}</text>
-            </g>
-          {/each}
-        </svg>
-      </div>
-      {#if sel}
-        <button class="sel-pill phone-only" onclick={toDetail}>{sel.name} · details ↓</button>
-      {/if}
-      </div>
-      <div class="legend small muted" bind:this={belowEl}>
-        <span><i class="dot here"></i> you are here</span>
-        <span><i class="dot open"></i> road open</span>
-        <span><i class="dot far"></i> further away</span>
-        <span>? unexplored</span>
-        <span>⚠ well above your level</span>
-        <span>✕ sealed for now</span>
-      </div>
-      {#if realms.length}
-        <div class="realms small">
-          <span class="muted">Realms:</span>
-          {#each realms.filter((rm) => rm.lands.some(seen)) as rm (rm.key)}
-            <button class="link small chip" style="--o:{rm.color}" onclick={() => { selected = rm.seat.id; centreOn(rm.seat.id); }}>
-              <i></i>{rm.title} · {rm.lands.length}
-            </button>
-          {/each}
-        </div>
-      {/if}
-    {/if}
+    </div>
   </div>
-
-  {#if sel}
+  <aside class="side panel" class:open={sheetOpen}>
+    {#if narrow}<button class="grab" onclick={() => (sheetOpen = !sheetOpen)} aria-label={sheetOpen ? 'Fold the panel' : 'Open the panel'}><i></i></button>{/if}
+    {#if panel === 'area' && pickedArea}
+      <AreaPanel area={pickedArea.area} phone={narrow} />
+    {:else if sel}
     {@const why = blocker(sel)}
     {@const rd = road(hereRegion, sel.id)}
     {@const known = knownIn(sel)}
     {@const all = placesIn(sel)}
+      <div class="land-side">
     <div class="panel detail" style="--c:{color(sel)}" bind:this={detailEl}>
       <div class="spread">
         <strong class="name">{sel.name}</strong>
         <span class="small">{levels(sel)}</span>
       </div>
+      {#if sel.open && !fogged(sel) && focus !== sel.id}
+        <button class="primary open-region" onclick={() => openRegion(sel.id)}>🔍 Open the region map</button>
+      {/if}
+      {#if sel.open && areaCells.get(sel.id)}
+        <div class="area-chips">
+          {#each areaCells.get(sel.id)! as x (x.area.key)}
+            <button class="chip" onclick={() => pickArea(x)}>{areaIcon(x)} {x.area.name}</button>
+          {/each}
+        </div>
+      {/if}
       <p class="small muted"><em>{sel.description}</em></p>
       <div class="owner" style="--o:{ownerColor(sel)}">
         <div class="spread">
@@ -712,8 +842,11 @@
         </div>
       {/if}
     </div>
-  {/if}
+      </div>
+    {/if}
+  </aside>
 </div>
+
 
 <style>
   .settle-mark { cursor: pointer; }
@@ -734,7 +867,6 @@
   .scroller.dragging { cursor: grabbing; }
   svg { display: block; max-width: none; user-select: none; }
   .zoom { display: inline-flex; gap: 0.3rem; align-items: center; }
-  .zoom button { min-width: 2rem; padding: 0.15rem 0.5rem; }
   .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0 0.3rem 0.4rem; flex-wrap: wrap; }
   .map-panel { position: relative; }
   .phone-only { display: none; }
@@ -745,13 +877,10 @@
   }
   .map-panel.full { position: fixed; inset: 0; z-index: 40; border-radius: 0; margin: 0; display: flex; flex-direction: column;
     padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom)); }
-  .map-panel.full .scroller { flex: 1; max-height: none; min-height: 0; overscroll-behavior: contain; }
-  .map-panel.full .legend, .map-panel.full .realms { display: none; }
   .sel-pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0.6rem; z-index: 2; white-space: nowrap;
     max-width: 90%; overflow: hidden; text-overflow: ellipsis; border-color: var(--accent); color: var(--accent); background: var(--panel-2);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
   .map-box { position: relative; }
-  .map-panel.full .map-box { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .land { cursor: pointer; }
   .land .hitarea { fill: transparent; }
   .land .border { fill: none; stroke: var(--o); stroke-opacity: 0.75; stroke-width: 2; stroke-dasharray: 8 5; stroke-linejoin: round; filter: brightness(0.6); }
@@ -759,8 +888,6 @@
   .land.selected .border { stroke: #2b1d10; stroke-opacity: 0.9; stroke-width: 2.5; filter: none; }
   .land.here.selected .border { stroke: var(--o); filter: brightness(0.6); }
   .place { pointer-events: auto; }
-  .place .gmark { fill: #f3e6c4 !important; stroke: #4a3220; }
-  .place .gicon { font-size: 9px; text-anchor: middle; pointer-events: none; }
   .place circle, .place path { fill: #efe0bb; stroke: #4a3220; stroke-width: 1.5; }
   .place.known circle, .place.known path { fill: #4a3220; }
   .place.city.known path { fill: #a8742c; }
@@ -774,7 +901,6 @@
   .sea-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-style: italic;
     letter-spacing: 0.25em; fill: #2f5f78; opacity: 0.8; paint-order: stroke; stroke: #e6eef0; stroke-width: 3px; stroke-opacity: 0.5; }
   .realms { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; align-items: center; justify-content: center; margin-top: 0.4rem; }
-  .chip i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--o); margin-right: 0.3rem; vertical-align: -0.05rem; }
   .banner path { fill: var(--o); stroke: #17130d; stroke-width: 1.5; }
   .banner text { text-anchor: middle; font-size: 11px; fill: #17130d; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .owner { border-left: 3px solid var(--o); padding-left: 0.6rem; margin: 0.5rem 0; }
@@ -820,4 +946,68 @@
   .detail p { margin: 0.35rem 0; }
   .detail .name { font-size: 1.1rem; color: var(--c); }
   .warn { color: var(--muted); }
+  /* v0.12.6: the unified map fills the screen; the panel sits beside it (a sheet under it on phones). */
+  .umap { display: flex; height: 100%; min-height: 0; gap: 0.6rem; }
+  .map-col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  .umap .map-box { flex: 1; min-height: 0; position: relative; display: flex; }
+  .umap .scroller { flex: 1; max-height: none; min-height: 0; border-radius: 10px; overscroll-behavior: contain; }
+  .ov { position: absolute; z-index: 3; }
+  .ov.crumbs { left: 0.6rem; top: 0.6rem; display: flex; gap: 0.45rem; align-items: center; padding: 0.35rem 0.7rem;
+    background: rgba(29, 26, 22, 0.94); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); max-width: calc(100% - 5rem); }
+  .ov.crumbs button, .ov.crumbs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ov.crumbs button:disabled { color: var(--text); opacity: 1; cursor: default; }
+  .ov.tools { right: 0.6rem; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 0.35rem; }
+  .ov.tools button { width: 2.3rem; height: 2.3rem; padding: 0; background: rgba(29, 26, 22, 0.94); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+  .ov.floats { left: 0.6rem; top: 3.4rem; width: min(360px, calc(100% - 4.5rem)); display: flex; flex-direction: column; gap: 0.4rem; pointer-events: none; }
+  .ov.floats > :global(*) { pointer-events: auto; }
+  .float { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); background: rgba(29, 26, 22, 0.96); padding: 0.55rem 0.7rem; margin: 0; }
+  .side { width: 410px; flex: none; padding: 0; margin: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .land-side { overflow-y: auto; padding: 0.2rem; }
+  .land-side .detail { border: none; border-left: 4px solid var(--c); box-shadow: none; margin: 0; }
+  .open-region { width: 100%; margin: 0.4rem 0; }
+  .area-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
+  .area-chips .chip { font-size: 0.78rem; padding: 0.15rem 0.55rem; border-radius: 999px; }
+  .grab { display: block; width: 100%; background: none; border: none; padding: 0.4rem 0 0.1rem; }
+  .grab i { display: block; width: 44px; height: 5px; border-radius: 3px; background: #4a4236; margin: 0 auto; }
+  .umap.narrow { flex-direction: column; gap: 0; position: relative; }
+  .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 58%; z-index: 5; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55); transition: height 0.2s; }
+  .umap.narrow .side:not(.open) { height: 4.6rem; }
+  .umap.narrow .ov.tools { top: auto; bottom: calc(58% + 0.6rem); transform: none; }
+  .umap.narrow .scroller { border-radius: 0; }
+  .umap.narrow .ov.crumbs { font-size: 0.85rem; padding: 0.3rem 0.55rem; }
+  .umap.narrow.folded .ov.tools { bottom: 4rem; }
+  .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* areas */
+  .area-line, .border, .realm .band, .realm .line, .road { vector-effect: non-scaling-stroke; }
+  .area-line { fill: none; stroke: #4a3220; stroke-opacity: 0.4; stroke-width: 1.1; stroke-dasharray: 3 3; pointer-events: none; }
+  .area-line.hot { stroke-opacity: 0.9; stroke: #3b2814; stroke-width: 1.8; }
+  .amark { cursor: pointer; }
+  .amark circle { stroke: #3b2814; stroke-width: 1.2; opacity: 0.75; }
+  .amark.known circle { opacity: 1; }
+  .amark text { font-size: 8.5px; text-anchor: middle; pointer-events: none; }
+  .dim { fill: #15120e; fill-opacity: 0.62; pointer-events: none; }
+  .wash { fill: #eadcb6; fill-opacity: 0.5; pointer-events: none; }
+  .area-fill { fill-opacity: 0.16; cursor: pointer; }
+  .area-fill.on { fill-opacity: 0.34; }
+  .walk { stroke: #4a3220; stroke-opacity: 0.85; stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .walk.near { stroke-dasharray: 1 4; stroke-opacity: 0.6; }
+  .walk-t { fill: #3b2a1a; text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #ead9b3; pointer-events: none; }
+  .exit { cursor: pointer; }
+  .exit circle { fill: #7a3b12; }
+  .exit-t { text-anchor: middle; font-weight: 700; fill: #f1e4c2; paint-order: stroke; stroke: #1d1a16; font-family: Georgia, serif; }
+  .exit-s { text-anchor: middle; fill: #cbbd9c; paint-order: stroke; stroke: #1d1a16; }
+  .anode { cursor: pointer; outline: none; }
+  .anode .hit { fill: transparent; }
+  .anode .disc { fill: #efe0bb; stroke: #5a4b33; }
+  .anode .disc.lair { stroke: #9b2d14; }
+  .anode.unknown .disc { fill: #e4d5b0; stroke-dasharray: 3 3; }
+  .anode.you .disc { fill: #c9a14a; }
+  .anode .ring { fill: rgba(201, 161, 74, 0.35); stroke: #c9a14a; }
+  .anode text { text-anchor: middle; pointer-events: none; }
+  .anode:focus-visible .disc { stroke: var(--text); }
+  .aname { font-weight: 700; fill: #2b1d10; paint-order: stroke; stroke: #ead9b3; font-family: Georgia, serif; }
+  .asub { fill: #5b4630; paint-order: stroke; stroke: #ead9b3; }
+  .badge { fill: #1d1a16; stroke: #7d6024; }
+  .badge-t { fill: #e9e2d4; }
 </style>

@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.6 — The unified map (2026-12-10)
+
+- Adventure is now one big map. You start on the world map, and the whole screen is the map: drag to look around, wheel or pinch to zoom, no more fighting the page scroll.
+- Every land is split into areas on the map: each hunting ground, a lair for each boss, the timberwood, mine and herb glade, and the city. Click a land to see it, then Open the region map (or double-click) to zoom in on its areas, the walks between them and the long roads out.
+- Pick an area to open its panel beside the map (a sheet under it on phones): its monsters with Fight, Auto-Battle and Info, gathering, the city, who is here, what lies on the ground, and your journal. Walk to an area straight from its panel.
+- Info shows a monster's stats, weaknesses, your record and every item it can drop, with the chance for each, worked out from the same loot tables the server uses.
+- Fights open in a window over the map. Hide to map lets you look around while the fight waits; a button brings you back. Travel and Auto-Battle show as small cards on the map.
+- On wide screens the map takes the whole width and the chat floats over its corner (fold it away with its button).
+
 ## v0.12.5 — Guide for update 7 (2026-12-10)
 
 - The guide covers everything new in update 7: prices, dismantling and auto-dismantle, dropping items on the ground, skill details, the new bars, craftable backpacks, belts and jewelry, brass knuckles and spiked gauntlets, proficiency combat bonuses, skills-only hands, tool slots and the Toolmaker, and the Junk Dealer's auctions.

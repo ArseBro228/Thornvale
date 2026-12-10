@@ -173,325 +173,83 @@
     return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
   };
   const fmtSecs = (s: number) => fmtDur(s);
+  // v0.12.6: the fight window can be tucked away to look at the map; a new fight always opens it.
+  let fightHidden = $state(false);
+  $effect(() => {
+    void me.battle?.id;
+    fightHidden = false;
+  });
 </script>
 
-<div class="stack">
-  {#if me.battle}
-    <Fight battle={me.battle} />
-  {:else if game.lastBattle && game.lastBattle.mode === 'manual'}
-    <Fight battle={game.lastBattle} />
-  {/if}
-
-  {#if !me.battle}<Party />{/if}
-  {#if !me.battle && c.action !== 'travel'}<HeroesHere /><Ground />{/if}
-
-  {#if c.action === 'travel'}
-    <div class="panel stack">
-      <div class="spread">
-        <h2>{#if journeyTo}On the long road to {journeyTo.name}{:else}On the road to {zoneName(c.action_zone)}{/if}</h2>
-        <span>{fmtSecs(left)}</span>
-      </div>
-      <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
-      <p class="muted small">
-        {#if journeyTo}You will arrive at {zoneName(c.action_zone)}.{/if}
-        {#if c.route?.length}Then on along your route: {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}.{/if}
-        You can close the game; you will be there when you come back. Something may be waiting.
-      </p>
-      <div class="row">
-        <button disabled={game.busy} onclick={cancelTravel}>Turn back</button>
-        {#if c.route?.length}<button disabled={game.busy} onclick={stopRoute} title="Finish this road, then stay">Stop at {journeyTo?.name ?? 'the next land'}</button>{/if}
-      </div>
-    </div>
-  {:else if !c.action && !c.auto_monster && c.route?.length}
-    <div class="panel stack">
-      <p class="small">Your route was interrupted. Still ahead: {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}.</p>
-      <div class="row">
-        <button class="primary" disabled={game.busy} onclick={continueRoute}>Continue the route</button>
-        <button disabled={game.busy} onclick={stopRoute}>Forget it</button>
-      </div>
-    </div>
-  {/if}
-
-  {#if autoMonster}
-    <div class="panel stack">
-      <div class="spread">
-        <span><strong class="good">Auto-combat</strong> vs {autoMonster.name}</span>
-        <button disabled={game.busy} onclick={stopAuto}>Stop</button>
-      </div>
-      {#if c.action === 'hunt'}
-        <div class="spread small"><span class="muted">Resting and searching…</span><span>next fight in {fmtSecs(left)}</span></div>
-        <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
-      {/if}
-      <p class="muted small">
-        Style: {autoStyle.skill ? 'use skills' : 'no skills'} · bandage below {autoStyle.heal_below || '—'}% · flee below
-        {autoStyle.flee_below || '—'}% · rest to {autoStyle.rest_at}% · {autoStyle.keep_going ? 'keeps going after a defeat' : 'stops after a defeat'}.
-        Keeps fighting while you are away, for up to {OFFLINE_HOURS} hours.
-      </p>
-      {#if lastAuto}
-        <div class="small">
-          Last fight: <span class={lastAuto.status === 'won' ? 'good' : lastAuto.status === 'lost' ? 'bad' : 'muted'}>
-            {__t(lastAuto.status === 'won' ? 'won' : lastAuto.status === 'lost' ? 'lost' : 'ended')}
-          </span>
-          vs {lastAuto.monster_name}{lastAuto.ambush ? ' (ambush!)' : ''} in {lastAuto.turn} turns
-          {#if lastAuto.status === 'won'}· +{lastAuto.xp} XP, +{lastAuto.gold} gold{/if}
-          · <button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>
-        </div>
-        {#if showAutoLog}<BattleLog lines={lastAuto.log} />{/if}
-      {/if}
-    </div>
-  {/if}
-
-  {#if !me.battle && here}
-    <div class="panel where">
-      <span class="crumbs">
-        {#if land}<button class="link" onclick={() => (game.mapOpen = true)} title="Open the world map">{land.name}</button><span class="muted">&nbsp;›&nbsp;</span>{/if}<strong>{here.name}</strong>
-      </span>
-      <button class:active={game.mapOpen} onclick={() => (game.mapOpen = !game.mapOpen)}>🗺 {game.mapOpen ? 'Close map' : 'World map'}</button>
-    </div>
-  {/if}
-
-  {#if !me.battle && land && !game.mapOpen && activeSiege(land.id)}
-    <SiegePanel {land} compact />
-  {/if}
-  {#if !me.battle && land && !game.mapOpen && !here?.city && settlementsIn(land.id).length}
-    <SettlementsPanel {land} compact />
-  {/if}
-
-  {#if !me.battle && here && game.mapOpen}
-    <WorldMap onclose={() => (game.mapOpen = false)} />
-  {:else if !me.battle && here}
-    {#if here.city}
-      <City />
-      {#if land && settlementsIn(land.id).length}<SettlementsPanel {land} compact />{/if}
-    {:else}
-    <div class="panel stack">
-      <div class="spread">
-        <h2>{here.name}</h2>
-        <span class="muted small">Lv {here.min_level}+</span>
-      </div>
-      <p class="muted small">{here.description}</p>
-      {#if danger}<p class="small bad">⚠ This place is meant for level {here.min_level}+, and you are level {c.level}. You may stay and fight, at your own risk.</p>{/if}
-      {#if here.gather}
-        {@const gi = GATHER_INFO[here.gather]}
-        {@const g = me.gather}
-        {@const tier = here.gather_tier ?? 1}
-        <div class="gather">
-          <div class="spread">
-            <strong>{gi.icon} {gi.name} · tier {tier}</strong>
-            <span class="small muted">Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span>
+<!-- v0.12.6: the unified map is the whole Adventure screen. Fights open in a window over it. -->
+<div class="adventure">
+  <WorldMap>
+    {#snippet overlay()}
+      {#if c.action === 'travel'}
+        <div class="panel float stack">
+          <div class="spread small">
+            <strong>{#if journeyTo}Long road to {journeyTo.name}{:else}Walking to {zoneName(c.action_zone)}{/if}</strong>
+            <span>{fmtSecs(left)}</span>
           </div>
-          <p class="small muted">
-            Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.
-          </p>
-          {#if g}
-            <p class="small">
-              With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
-              <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each.
-              <span class="muted">{PROF_LABEL[GATHER_PROF[here.gather]]} {profLevel(me.profs?.[GATHER_PROF[here.gather]])}.</span>
-            </p>
-          {/if}
-          {#if c.action === 'gather'}
-            <div class="spread"><span class="small">Gathering{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtSecs(left)}</span></div>
+          <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
+          <div class="row">
+            <button class="small" disabled={game.busy} onclick={cancelTravel}>Turn back</button>
+            {#if c.route?.length}<button class="small" disabled={game.busy} onclick={stopRoute}>Stop at {journeyTo?.name ?? 'the next land'}</button>{/if}
+          </div>
+        </div>
+      {:else if !c.action && !c.auto_monster && c.route?.length}
+        <div class="panel float stack">
+          <p class="small">Your route was interrupted. Still ahead: {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}.</p>
+          <div class="row">
+            <button class="primary small" disabled={game.busy} onclick={continueRoute}>Continue</button>
+            <button class="small" disabled={game.busy} onclick={stopRoute}>Forget it</button>
+          </div>
+        </div>
+      {/if}
+      {#if autoMonster}
+        <div class="panel float stack">
+          <div class="spread small">
+            <span><strong class="good">⟳ Auto-Battle</strong> vs {autoMonster.name}</span>
+            <button class="small" disabled={game.busy} onclick={stopAuto}>■ Stop</button>
+          </div>
+          {#if c.action === 'hunt'}
+            <div class="spread small"><span class="muted">Resting and searching…</span><span>next fight in {fmtSecs(left)}</span></div>
             <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
-            <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
-          {:else}
-            <div class="row">
-              <button class="primary" disabled={busy} onclick={() => gather(1)}>Gather</button>
-              <button disabled={busy} onclick={() => gather(10)}>×10</button>
-              <button disabled={busy} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
+          {/if}
+          {#if lastAuto}
+            <div class="small">
+              Last: <span class={lastAuto.status === 'won' ? 'good' : lastAuto.status === 'lost' ? 'bad' : 'muted'}>{__t(lastAuto.status === 'won' ? 'won' : lastAuto.status === 'lost' ? 'lost' : 'ended')}</span>
+              vs {lastAuto.monster_name}{lastAuto.ambush ? ' (ambush!)' : ''} in {lastAuto.turn} turns{#if lastAuto.status === 'won'} · +{lastAuto.xp} XP, +{lastAuto.gold} gold{/if}
+              · <button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>
             </div>
+            {#if showAutoLog}<BattleLog lines={lastAuto.log} />{/if}
           {/if}
         </div>
       {/if}
-
-      {#each normals as m (m.id)}
-        {@const r = me.records[m.id]}
-        {@const kills = r?.kills ?? 0}
-        {@const qs = questsFor(m)}
-        <div class="monster" class:quest={qs.length > 0}>
-          <div class="grow">
-            <strong>{#if qs.length}<span class="qm" title="Counts toward a quest">📜</span>{" "}{/if}{m.name}</strong> <span class="muted small">lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
-            {@render dmgLine(m)}
-            {@render questLine(qs)}
-            <div class="muted small">
-              {#if r && r.fights}Won {r.kills} · Lost {r.deaths}{r.fled ? ` · Fled ${r.fled}` : ''} · Best hit {r.best_hit}{:else}Never fought{/if}
-            </div>
-          </div>
-          <div class="row">
-            <button class="primary" disabled={tooLow || busy || liveHp() < 1} onclick={() => startFight(m.id)}>Fight</button>
-            {#if leadsParty}
-              <button class="together" disabled={tooLow || busy || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)}
-                title={alliesHere === 0 ? 'Nobody in your party is here and free' : `You and ${alliesHere} more`}>Fight together</button>
-            {/if}
-            <button disabled={tooLow || busy} onclick={() => (setup = m)} title="Auto-combat settings for this monster">
-              {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `Auto ${kills}/${AUTO_COMBAT_KILLS}`}
-            </button>
-          </div>
-        </div>
-      {/each}
-
-      {#each bosses as m (m.id)}
-        {@const wait = bossWait(m)}
-        {@const r = me.records[m.id]}
-        {@const qs = questsFor(m)}
-        <div class="monster boss" class:quest={qs.length > 0}>
-          <div class="grow">
-            <strong class="epic">☠ {#if qs.length}<span class="qm" title="Counts toward a quest">📜</span>{" "}{/if}{m.name}</strong> <span class="muted small">boss · lv {m.level} · {m.hp} HP · {m.atk} attack{xpTag(m.level)}</span>
-            {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
-            {@render dmgLine(m)}
-            {@render questLine(qs)}
-            <div class="muted small">
-              Every {m.heavy_every}rd turn a crushing blow (Guard!). Always drops an item. Manual only.
-              {#if r?.kills}Defeated {r.kills}×.{/if}
-            </div>
-          </div>
-          <div class="row">
-            <button class="primary" disabled={tooLow || busy || wait > 0 || liveHp() < 1} onclick={() => startFight(m.id)}>
-              {wait > 0 ? __t('Back in {0}', [U(wait, 'm')]) : 'Challenge'}
-            </button>
-            {#if leadsParty}
-              <button class="together" disabled={tooLow || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)}
-                title={alliesHere === 0 ? 'Nobody in your party is here and free' : `You and ${alliesHere} more`}>Challenge together</button>
-            {/if}
-          </div>
-        </div>
-      {/each}
-
-      {#each lurkers as m (m.id)}
-        <div class="monster lurker">
-          <div class="grow">
-            <strong class="bad">⚠ {m.name}</strong> <span class="muted small">rare · lv {m.level} · {m.hp} HP · {m.atk} attack</span>
-            {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
-            {@render dmgLine(m)}
-            <div class="muted small">You can't hunt it. It ambushes heroes, most often the weak and the wounded.</div>
-          </div>
-        </div>
-      {/each}
-      {#if liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
-    </div>
-    {/if}
-
-    <div class="panel stack">
-      <h3>Paths from here{#if land}{' '}<span class="muted small">&nbsp;· inside {land.name}</span>{/if}</h3>
-      {#each exits as e (e.zone.id)}
-        {@const new_ = !c.discovered.includes(e.zone.id)}
-        {@const risky = e.zone.min_level > c.level + 2}
-        <div class="monster">
-          <div class="grow">
-            <strong>{e.zone.name}</strong>
-            {#if new_}<span class="good small"> · unexplored</span>{/if}
-            {#if questZoneSet.has(e.zone.id)}<span class="qz small" title="An active quest can be done there"> · 📜 quest</span>{/if}
-            <div class="muted small">{e.zone.city ? 'City' : `Lv ${e.zone.min_level}+`} · {fmtSecs(Math.max(10, Math.round(e.seconds * travelMul)))} {me.mount ? 'on horseback' : 'on foot'}</div>
-          </div>
-          <button disabled={busy} class:risky onclick={() => travel(e.zone.id)} title={risky ? 'Monsters there are well above your level' : ''}>
-            {risky ? '⚠ Travel' : 'Travel'}
-          </button>
-        </div>
-      {/each}
-      <p class="muted small">
-        Known places{#if land}{' '}in {land.name}{/if}: {known.map((z) => z.name).join(', ')}.
-        {#if unexplored > 0}{unexplored} more {unexplored === 1 ? 'place lies' : 'places lie'} somewhere beyond.{/if}
-      </p>
-      {#if longRoads.length}
-        <div class="long">
-          <span class="small">
-            <strong>Long roads</strong> lead from {land?.name} to
-            {#each longRoads as x, i (x.r.id)}{i > 0 ? (i === longRoads.length - 1 ? ' and ' : ', ') : ''}<span class:muted={!x.r.open}>{x.r.name}{x.r.open ? '' : ' (sealed)'}</span>{/each}.
-          </span>
-          <button onclick={() => (game.mapOpen = true)}>🗺 World map</button>
-        </div>
-      {/if}
-    </div>
-  {/if}
-
-  <div class="panel">
-    <div class="spread">
-      <h3>Battle history</h3>
-      <button class="link small" onclick={toggleHistory}>{historyOpen ? 'Hide' : 'Show'}</button>
-    </div>
-    {#if historyOpen}
-      {#if history.length === 0}<p class="muted small">No fights yet.</p>{/if}
-      {#each history as b (b.id)}
-        <div class="hist">
-          <button class="link" onclick={() => (openId = openId === b.id ? null : b.id)}>
-            <span class={b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : 'muted'}>
-              {b.status === 'won' ? 'Won' : b.status === 'lost' ? 'Lost' : 'Ended'}
-            </span>
-            vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}{b.ambush ? ' · ambush' : ''}
-            <span class="muted small">· {b.ended_at ? ago(b.ended_at) : ''}</span>
-          </button>
-          {#if openId === b.id}
-            <p class="muted small">
-              Dealt {b.dmg_dealt} · Taken {b.dmg_taken} · Best hit {b.best_hit} · Crits {b.crits} · Your attack {b.hero.atk},
-              armor {b.hero.def}, speed {Number(b.hero.speed).toFixed(2)}
-            </p>
-            <BattleLog lines={b.log} />
-          {/if}
-        </div>
-      {/each}
-    {/if}
-  </div>
-
-  <div class="panel">
-    <h3>Journal</h3>
-    <ul class="log">
-      {#each me.log as l (l.id)}
-        <li class={l.kind}>{l.body}</li>
-      {/each}
-    </ul>
-  </div>
+      {#if land && activeSiege(land.id)}<SiegePanel {land} compact />{/if}
+    {/snippet}
+  </WorldMap>
 </div>
 
-{#snippet questLine(qs: ReturnType<typeof questsFor>)}
-  {#each qs as q (q.id)}
-    <div class="qline small">📜 {q.title} · {q.progress}/{q.need}{q.kind === 'zone' ? ' (any win here counts)' : ''}</div>
-  {/each}
-{/snippet}
-
-{#snippet dmgLine(m: Monster)}
-  {#if m.dmg_type}
-    {@const t = DMG_INFO[m.dmg_type]}
-    <div class="dmg small">
-      <span style="color:{t.color}">{t.icon} {t.name}</span>
-      {#each resistList(m.resist) as r (r.type)}
-        <span class={r.v < 0 ? 'wk' : 'rs'} title={r.v < 0 ? 'Weak to' : 'Resists'}>
-          {__t(r.v < 0 ? 'weak' : 'resists')} {DMG_INFO[r.type].icon}{Math.round(Math.abs(r.v) * 100)}%
-        </span>
-      {/each}
+{#if (me.battle || (game.lastBattle && game.lastBattle.mode === 'manual')) && !fightHidden}
+  <div class="fight-backdrop" role="presentation">
+    <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1">
+      {#if me.battle}<div class="fight-bar"><button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
+      {#if me.battle}<Fight battle={me.battle} />{:else if game.lastBattle}<Fight battle={game.lastBattle} />{/if}
     </div>
-  {/if}
-{/snippet}
-
-{#if setup}
-  <AutoSetup monster={setup} onclose={() => (setup = null)} />
+  </div>
+{/if}
+{#if me.battle && fightHidden}
+  <button class="fight-pill" onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
 {/if}
 
 <style>
-  .where { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.9rem; flex-wrap: wrap; }
-  .where .crumbs .link { color: var(--accent); font-weight: 600; padding: 0; }
-  .where button.active { border-color: var(--accent); color: var(--accent); }
-  .long { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 0.5rem; }
-  .gather { border-top: 1px solid var(--line); padding-top: 0.5rem; }
-  .gather > * + * { margin-top: 0.35rem; }
-  .risky { border-color: var(--bad, #c55); }
-  .monster { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
-  .monster.boss { background: rgba(176, 124, 216, 0.06); }
-  .monster.quest { box-shadow: inset 3px 0 0 var(--accent); padding-left: 0.6rem; }
-  .qm { font-size: 0.9em; }
-  .qline { color: var(--accent); }
-  .qz { color: var(--accent); }
-  .monster.lurker { background: rgba(208, 100, 79, 0.06); }
-  .grow { flex: 1; min-width: 12rem; }
-  .together { border-color: rgba(91, 155, 213, 0.6); color: #a9cdf0; }
-  .dmg { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; color: var(--muted); }
-  .dmg .wk { color: var(--good); }
-  .dmg .rs { color: var(--muted); }
-  .hist { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
-  .hist .link { color: var(--text); text-align: left; }
-  .log { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }
-  .log li { padding: 0.3rem 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
-  .log li.win { color: var(--text); }
-  .log li.loss { color: var(--bad); }
-  .log li.loot { color: var(--rare); }
-  .log li.level, .log li.boss { color: var(--accent); }
+  .adventure { height: 100%; min-height: 0; }
+  .fight-backdrop { position: fixed; inset: 0; z-index: 24; background: rgba(8, 7, 5, 0.62); display: grid; place-items: center; padding: 1rem; }
+  .fight-window { width: min(800px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; position: relative; }
+  .fight-window :global(.fight) { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+  .fight-bar { display: flex; justify-content: flex-end; margin-bottom: 0.3rem; }
+  .fight-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 22; border-color: var(--accent); color: var(--accent);
+    background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
+  @media (max-width: 860px) { .fight-backdrop { padding: 0.4rem; align-items: end; } .fight-window { max-height: calc(100dvh - 0.8rem); } }
 </style>
