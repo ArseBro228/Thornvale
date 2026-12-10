@@ -364,9 +364,15 @@ export async function reloadSkillContent() {
 
 /** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
 export async function refresh() {
-  const [{ data, error }, sp] = await Promise.all([supabase.rpc('sync'), supabase.rpc('get_skill_points')]);
+  let [{ data, error }, sp] = await Promise.all([supabase.rpc('sync'), supabase.rpc('get_skill_points')]);
   // Older databases have no get_skill_points(); then skills cost gold only.
   game.skillPoints = sp.error ? null : ((sp.data ?? null) as SkillPoints | null);
+  // v0.11.0: a long night of auto-combat is replayed in short chunks; keep
+  // asking until the server says the hero is caught up.
+  for (let i = 0; i < 40 && !error && (data as MyState | null)?.catching_up; i++) {
+    if (i === 0) toast('Catching up on auto-combat while you were away…');
+    ({ data, error } = await supabase.rpc('sync'));
+  }
   if (error) {
     toast(errText(error), 'error');
     return;

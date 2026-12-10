@@ -193,6 +193,8 @@ export interface LogEntry {
 
 export interface MyState {
   character: Character;
+  /** v0.11.0: sync() stopped early to stay under the time limit; call it again. */
+  catching_up?: boolean;
   stats: Stats;
   hp: number;
   xp_to_next: number;
