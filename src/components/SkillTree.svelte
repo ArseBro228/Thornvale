@@ -414,7 +414,7 @@
           <span class="pts" class:good={points > 0}>{points} passive point{points === 1 ? '' : 's'}</span>
         </div>
         <div class="small muted">
-          {#if mine}★ {mine.name}{#if mine2} and {mine2.name}{/if} · {/if}{spent} spent · {nodesOwned} of {tree.length} nodes
+          {#if mine}★ {mine.name}{#if mine2} and {mine2.name}{/if}{' · '}{/if}{spent} spent · {nodesOwned} of {tree.length} nodes
           <button class="link small" onclick={() => (help = !help)}>{help ? 'Hide help' : 'How it works'}</button>
         </div>
         {#if help}

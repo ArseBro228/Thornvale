@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.14.4',
+    date: '2026-12-10',
+    title: "Skill slots: your loadout at a glance",
+    changes: [
+      "The top of the Skills tab is now your loadout: one tile per skill slot with the skill's icon, name, mana cost and cooldown. It stays in view while you scroll the skill lists.",
+      "Tap an equipped skill to read what it does and take it off. Tap an empty slot to pick one of the skills you have learned but not equipped.",
+      "Slots you have not opened yet show the level that opens them (2 slots at the start, one more every 5 levels, 10 at level 40).",
+      "The long explanation at the top is now behind \"How skills work\".",
+      "Guide: the specialization table lists all fifty, and the skill tree, masteries and skills sections describe the new screens.",
+    ],
+  },
+  {
     version: '0.14.3',
     date: '2026-12-10',
     title: "The skill tree is one workspace",
@@ -33,7 +45,7 @@ export const PATCH_NOTES: PatchNote[] = [
       "Ranger: Trapper (snares, spikes, pits), Ironshot (few slow armor-piercing shots), Spellfletcher (elemental arrows), Headhunter (marks, boss damage, more gold and loot), Wildheart (rages, healing bites, thick hide).",
       "Priest: Hymnist (songs that make the whole party stronger), Lifebinder (drains the foe to heal the party), Spiritcaller (ancestor spirits fight beside you), Exorcist (stuns, weakening seals, a rite against bosses), Penitent (thorns and suffering returned).",
       "Monk: Stone Hermit (shields, stuns, heavy palms), Cloud Dancer (dodge and wind shields), Tide Disciple (weakening palms, healing waves), Tiger Claw (bleeds, pins, kills on weakened prey), Thunder Leg (the longest kick chains, ending in a stun).",
-      "The skill tree grew from 81 to 131 nodes per class: ten specialization branches and five general ones. Nothing you already learned moves out of reach, and neighbouring branches are linked near the centre.",
+      "The skill tree grew from 81 to 131 nodes per class: ten specialization branches and five general ones. Nodes you already own stay yours, and neighbouring branches are linked near the centre.",
       "New passive effects in the tree: block, tenacity, accuracy, armor pierce, spell pierce, HP every turn and mana every turn.",
       "\"Damage to bosses\" now counts against every boss, not only the world boss (up to +60%).",
       "Each class has 24 masteries now (4 for the class, 2 for each specialization).",

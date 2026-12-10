@@ -60,7 +60,23 @@
     { title: 'Universal skills', chooser: false, note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },
   ]);
 
-  function state(s: Skill): 'equipped' | 'learned' | 'can' | 'locked' {
+  // v0.14.4: the loadout. One tile per slot, so the whole set of equipped skills is in view at once.
+  const MAX_SLOTS = 10;
+  const equipped = $derived(game.skills.filter((s) => learned[s.id] === true && skillOpen(s)));
+  const bench = $derived(game.skills.filter((s) => learned[s.id] === false && skillOpen(s)));
+  /** Level at which slot n (counted from 1) opens: 2 to start, then one every 5 levels. */
+  const slotLevel = (n: number) => (n <= 2 ? 1 : (n - 2) * 5);
+  let picked = $state<string | null>(null);
+  let picking = $state(false);
+  let help = $state(false);
+  const pickedSkill = $derived(equipped.find((s) => s.id === picked) ?? null);
+  const fighting = $derived(c.action === 'fight');
+  function tileLine(s: Skill) {
+    return `${s.mana ? `${s.mana} mana` : 'no mana'} · cd ${s.cooldown - 1}`;
+  }
+  const typeColor = (s: Skill) => (s.kind === 'support' ? '#8fd1a0' : DMG_INFO[s.dmg_type ?? 'physical'].color);
+
+  function stateOf(s: Skill): 'equipped' | 'learned' | 'can' | 'locked' {
     if (learned[s.id] === true) return 'equipped';
     if (learned[s.id] === false) return 'learned';
     if (c.level >= s.min_level) return 'can';
@@ -73,14 +89,64 @@
   {#if me.skill_slots === undefined}
     <div class="panel"><p class="muted">Skills arrive with the next update.</p></div>
   {:else}
-    <div class="panel stack">
+    <div class="panel loadout">
       <div class="spread">
         <h2>Skills</h2>
         <span class="small">
           {#if sp}<span class="pts" class:good={sp.left > 0}>{sp.left} skill point{sp.left === 1 ? '' : 's'}</span> · {/if}
           <span class:full={usedSlots >= slots}>{usedSlots} / {slots} slots used</span>
+          · <button class="link small" onclick={() => (help = !help)}>{help ? 'Hide help' : 'How skills work'}</button>
         </span>
       </div>
+      <div class="tiles" role="list" aria-label="Equipped skills">
+        {#each Array.from({ length: MAX_SLOTS }, (_, i) => i) as i (i)}
+          {@const sk = equipped[i]}
+          {#if sk}
+            <button class="tile on" class:sel={picked === sk.id} style="--c:{typeColor(sk)}" role="listitem"
+              onclick={() => { picked = picked === sk.id ? null : sk.id; picking = false; }} title={__t(sk.description)}>
+              <SkillIcon skill={sk} size={38} />
+              <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted">{tileLine(sk)}</span></span>
+            </button>
+          {:else if i < slots}
+            <button class="tile empty" class:sel={picking} role="listitem" onclick={() => { picking = !picking; picked = null; }}>
+              <span class="plus">+</span>
+              <span class="tx"><strong>Empty slot</strong><span class="small muted">{bench.length ? 'tap to equip' : 'learn a skill below'}</span></span>
+            </button>
+          {:else}
+            <div class="tile locked" role="listitem">
+              <span class="plus">🔒</span>
+              <span class="tx"><span class="small muted">Slot {i + 1}</span><span class="small muted">level {slotLevel(i + 1)}</span></span>
+            </div>
+          {/if}
+        {/each}
+      </div>
+      {#if pickedSkill}
+        <div class="pick" style="--c:{typeColor(pickedSkill)}">
+          <SkillIcon skill={pickedSkill} size={40} />
+          <div class="grow">
+            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span></div>
+            <div class="small">{__t(pickedSkill.description)}</div>
+            <SkillFacts skill={pickedSkill} />
+          </div>
+          <button disabled={game.busy || fighting} onclick={() => { const id = pickedSkill.id; picked = null; void equipSkill(id, false); }}>Unequip</button>
+        </div>
+      {:else if picking}
+        <div class="bench">
+          {#if bench.length === 0}
+            <p class="small muted">You have no learned skills waiting. Learn one from the lists below and it can go in this slot.</p>
+          {:else}
+            <p class="small muted">Put one of your learned skills in the empty slot{fighting ? ' (after this fight)' : ''}:</p>
+            {#each bench as sk (sk.id)}
+              <button class="tile cand" style="--c:{typeColor(sk)}" disabled={game.busy || fighting} title={__t(sk.description)}
+                onclick={() => { if (usedSlots + 1 >= slots) picking = false; void equipSkill(sk.id, true); }}>
+                <SkillIcon skill={sk} size={32} />
+                <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted">{tileLine(sk)}</span></span>
+              </button>
+            {/each}
+          {/if}
+        </div>
+      {/if}
+      {#if help}
       <p class="small muted">
         Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels plus a bonus point every 10 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
         You get 2 slots, plus 1 every 5 levels (up to 10){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
@@ -89,6 +155,7 @@
         (⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow, ✦ arcane): aim for a monster's weak spot.
         {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}
       </p>
+      {/if}
     </div>
 
     {#each groups as g (g.title)}
@@ -99,7 +166,7 @@
         <h3>{g.title}</h3>
         {#if g.note}<p class="muted small">{g.note}</p>{/if}
         {#each g.list as s (s.id)}
-          {@const st = state(s)}
+          {@const st = stateOf(s)}
           <div class="skill" class:on={st === 'equipped'} class:dim={st === 'locked'}>
             <SkillIcon skill={s} size={40} dim={st === 'locked'} />
             <div class="grow">
@@ -139,6 +206,30 @@
 </div>
 
 <style>
+  .loadout { position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
+  .loadout h2 { margin: 0; }
+  .loadout p { margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+  .tile { display: flex; gap: 0.45rem; align-items: center; min-height: 3.3rem; padding: 0.3rem 0.45rem; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel-2); color: var(--text); text-align: left; min-width: 0; }
+  .tile .tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .tile .tx strong, .tile .tx span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile.on { border-color: color-mix(in srgb, var(--c) 60%, var(--line)); border-left: 4px solid var(--c); cursor: pointer; }
+  .tile.on.sel, .tile.empty.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .tile.empty { border-style: dashed; cursor: pointer; }
+  .tile.empty:hover, .tile.on:hover, .tile.cand:hover { background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); }
+  .tile.locked { border-style: dashed; opacity: 0.5; }
+  .tile .plus { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; border: 1px dashed var(--line); color: var(--muted); font-size: 1.2rem; }
+  .pick { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.45rem 0.6rem; background: var(--panel-2); }
+  .bench { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.4rem; border: 1px dashed var(--line); border-radius: 10px; padding: 0.5rem; }
+  .bench p { grid-column: 1 / -1; }
+  .tile.cand { border-left: 4px solid var(--c); cursor: pointer; min-height: 2.8rem; }
+  @media (max-width: 860px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile { min-height: 2.9rem; }
+    .tile.locked { display: none; }
+    .loadout { position: static; }
+  }
   .skill { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .skill.on strong { color: var(--accent); }
   .skill.dim { opacity: 0.55; }
