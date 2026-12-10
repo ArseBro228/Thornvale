@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.13.7 — Harder monsters at higher levels (2026-12-10)
+
+- Ordinary monsters and ambushers above level 10 are tougher the higher you go: +4% health and +2% attack for every level past 10 (level 20: +40% and +20%, level 40: +120% and +60%). An even fight now takes 4 to 10 turns and costs real health.
+- Bosses are re-tuned for their two bars and the new attribute rules: each bar is smaller than the old single bar, but together they are larger, and with traits and special attacks an even boss fight runs 20 to 40 turns and several doses of medicine.
+- Retribution now answers hits above 8% of a bar with 15% thrown back; Thorned hide throws back 8% of physical hits. Both hurt less per hit than first planned so that fast builds are not punished for every blow.
+- All numbers come from a fight simulator run for every class at levels 12, 20, 28 and 40, and will keep being adjusted.
+
 ## v0.13.6 — Seven attributes, and Intelligence cut down to size (2026-12-10)
 
 - Three new attributes: Dexterity, Spirit and Resolve. Strength is attack with heavy melee weapons, Dexterity is attack with bows, daggers, fists and quarterstaves plus crits and accuracy, Agility is dodge, speed and double strikes only, Intellect is spell attack only, Spirit is mana and healing, Vitality is health, Resolve is magic resistance and tenacity.
