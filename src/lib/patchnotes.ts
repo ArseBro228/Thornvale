@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.0',
+    date: '2026-12-10',
+    title: "Login fix after long auto-combat",
+    changes: [
+      "Fixed: heroes who left auto-combat running for many hours (overnight) could not log in. Catching up on all those fights took longer than the server allows, so it was cancelled and started over on every login.",
+      "Auto-combat that finished while you were away is now replayed in short chunks. You may see \"Catching up on auto-combat while you were away…\" for a few seconds; every fight still counts, with the same 12-hour limit as before.",
+    ],
+  },
+  {
     version: '0.10.9',
     date: '2026-12-10',
     title: "Guide for update 6",

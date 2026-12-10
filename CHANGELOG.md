@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.11.0 — Login fix after long auto-combat (2026-12-10)
+
+- Fixed: heroes who left auto-combat running for many hours (overnight) could not log in. Catching up on all those fights took longer than the server allows, so it was cancelled and started over on every login.
+- Auto-combat that finished while you were away is now replayed in short chunks. You may see "Catching up on auto-combat while you were away…" for a few seconds; every fight still counts, with the same 12-hour limit as before.
+
 ## v0.10.9 — Guide for update 6 (2026-12-10)
 
 - The guide covers everything new: skill level bonuses, two shields and Spikes, the quiver, sorting and filters, prices and Junk Dealer curses, the new rarity ladder (Junk to Mythical), the Shops district, Guild System Messages, skill tree navigation, the turn timer, fight menus, the four workshops and the Enhancement Center.
