@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.3',
+    date: '2026-12-10',
+    title: "Auto-dismantle",
+    changes: [
+      "New on the Hero tab under your bag: \ud83d\udd28 Auto-dismantle. Turn it on and loot that matches your rules is taken apart the moment it drops, straight into your Resource Bag.",
+      "Up to 12 rules, each with its own name and on/off switch. A rule can pick rarities, qualities, slots, armor types, weapon types, an item level range, \"at least N levels below mine\", \"at most N bonus lines\", \"only items I can't wear\" and \"name contains\". Anything you leave empty means any.",
+      "Presets to start from: All Junk, plain Junk + Common, low level, gear I can't use, crude quality.",
+      "Always-keep protections win over every rule: enchanted items, a rarity and up (Epic by default), items better than what you wear in that slot, items with N or more bonus lines, items with chosen bonuses (Strength, Crit, Lifesteal\u2026), shields with Spikes. Locked items are never touched.",
+      "Check my bag shows which bag items your rules would catch and what they give; Dismantle them now runs the rules over your bag.",
+    ],
+  },
+  {
     version: '0.11.2',
     date: '2026-12-10',
     title: "Dismantle anywhere",

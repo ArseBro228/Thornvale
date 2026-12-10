@@ -11,6 +11,7 @@
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import ResourceBag from './ResourceBag.svelte';
+  import AutoDismantle from './AutoDismantle.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
   import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
@@ -354,6 +355,7 @@
     {/each}
     {/each}
   </div>
+  <AutoDismantle />
   {/if}
 
   {#if view === 'materials'}<ResourceBag />{/if}
