@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SkillFacts from './SkillFacts.svelte';
+  import { skillFactsLine } from '../lib/skillfacts';
   import { __t } from '../lib/i18n/index.svelte';
   // Pick a specialization: the set of specialist skills a hero wants to master.
   // Shown on the Skill tree and Skills tabs until the hero has chosen one; from level 25
@@ -52,10 +54,10 @@
         <p class="small muted">{__t(s.description)}</p>
         <ul class="small">
           {#each open === s.id ? sk : sk.slice(0, 4) as k (k.id)}
-            <li title={__t(k.description)}>
+            <li title={`${__t(k.description)}\n${skillFactsLine(k, game.me)}`}>
               <span class="lv">lv {k.min_level}</span>
               <span class="ic" style="color:{DMG_INFO[k.dmg_type ?? 'physical'].color}">{DMG_INFO[k.dmg_type ?? 'physical'].icon}</span>
-              <span><strong>{__t(k.name)}</strong>{open === s.id ? `: ${__t(k.description)}` : ''}</span>
+              <span><strong>{__t(k.name)}</strong>{open === s.id ? `: ${__t(k.description)}` : ''}{#if open === s.id}<SkillFacts skill={k} compact />{/if}</span>
             </li>
           {/each}
         </ul>

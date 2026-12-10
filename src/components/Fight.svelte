@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SkillFacts from './SkillFacts.svelte';
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -274,6 +275,7 @@
             <span class="skt">
             <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{__t(sk.description)}</span>
+            <SkillFacts skill={sk} compact />
             </span>
           </button>
         {/each}

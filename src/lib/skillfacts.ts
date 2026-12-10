@@ -1,0 +1,74 @@
+// v0.11.5: a skill's numbers, worded the same everywhere (Skills tab, fight menu, trainers).
+// Mirrors battle_use_skill_core / battle_hit: damage = attack x mult x power per hit (+-15%),
+// power = magic power (magic) or 1 + 0.5% per Intellect (other skills); a stun makes the monster
+// miss its next attack (1 turn); cooldown N means N turns before it is ready again.
+import { DMG_INFO, type DmgType, type MyState, type Skill } from './types';
+
+export interface SkillFact {
+  /** short label, e.g. "Damage" */
+  k: string;
+  /** the value, e.g. "180% of attack (≈ 240)" */
+  v: string;
+  /** for styling: dmg, stun, nostun, cd, mana, heal, debuff, buff */
+  tone: string;
+}
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+/** Roughly what one 100% hit of this skill does for the hero now (before armor and resistances). */
+export function skillPower(s: Skill, me: MyState | null | undefined): number | null {
+  if (!me?.stats) return null;
+  const atk = me.stats.atk;
+  const amp = 1 + (me.perk_effects?.[s.kind === 'magic' ? 'spell_pct' : 'skill_pct'] ?? 0);
+  const pw = s.kind === 'magic'
+    ? (me.magic_power ?? 1) * (1 + (me.gear?.spell_bonus ?? 0))
+    : Math.min(20, 1 + Math.max(0, me.stats.intellect) * 0.005);
+  return atk * pw * amp;
+}
+
+export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
+  const out: SkillFact[] = [];
+  const mult = Number(s.mult ?? 0);
+  const hits = Math.max(1, Number(s.hits ?? 1));
+  const p = skillPower(s, me);
+  const dt = (s.dmg_type ?? 'physical') as DmgType;
+  const dname = DMG_INFO[dt]?.name.toLowerCase() ?? dt;
+  if (mult > 0) {
+    const per = p != null ? Math.round(p * mult) : null;
+    const est = per != null ? ` (≈ ${per.toLocaleString()}${hits > 1 ? ` each, ${(per * hits).toLocaleString()} in all` : ''})` : '';
+    out.push({ k: 'Damage', v: `${hits > 1 ? `${hits} hits × ` : ''}${pct(mult)} of attack, ${dname}${est}`, tone: 'dmg' });
+    if (Number(s.exec_below ?? 0) > 0 && Number(s.exec_mult ?? 0) > 0) {
+      out.push({ k: 'Finisher', v: `${pct(Number(s.exec_mult))} per hit when the foe is under ${pct(Number(s.exec_below))} HP`, tone: 'dmg' });
+    }
+    if (s.crit) out.push({ k: 'Crit', v: 'always a critical hit', tone: 'dmg' });
+  }
+  if (Number(s.dot_turns ?? 0) > 0) {
+    const tick = p != null && !s.summon ? ` (≈ ${Math.round(p * Number(s.dot_pct ?? 0)).toLocaleString()} a turn)` : '';
+    if (s.summon) out.push({ k: 'Summon', v: `${s.summon} fight for you for ${s.dot_turns} turns (${pct(Number(s.dot_pct ?? 0))} of attack each turn)`, tone: 'buff' });
+    else out.push({ k: 'Over time', v: `${pct(Number(s.dot_pct ?? 0))} of attack as ${dname} every turn for ${s.dot_turns} turns${tick}`, tone: 'dmg' });
+  }
+  if (s.kind !== 'support' || s.stun) {
+    out.push(s.stun
+      ? { k: 'Stun', v: 'yes, 1 turn: the foe misses its next attack', tone: 'stun' }
+      : { k: 'Stun', v: 'no', tone: 'nostun' });
+  }
+  if (Number(s.weak_turns ?? 0) > 0) out.push({ k: 'Weaken', v: `foe deals ${pct(Number(s.weak_pct ?? 0))} less damage for ${s.weak_turns} turns`, tone: 'debuff' });
+  if (Number(s.heal_pct ?? 0) > 0) out.push({ k: 'Heal', v: `${pct(Number(s.heal_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.heal_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
+  if (Number(s.drain_pct ?? 0) > 0) out.push({ k: 'Drain', v: `heal ${pct(Number(s.drain_pct))} of the damage dealt`, tone: 'heal' });
+  if (Number(s.mana_pct ?? 0) > 0) out.push({ k: 'Mana', v: `restores ${pct(Number(s.mana_pct))} of max mana`, tone: 'heal' });
+  if (Number(s.shield_pct ?? 0) > 0) out.push({ k: 'Shield', v: `absorbs ${pct(Number(s.shield_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.shield_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
+  if (s.guard) out.push({ k: 'Guard', v: 'you brace: the next blow hits softer', tone: 'buff' });
+  if (s.buff_k && Number(s.buff_turns ?? 0) > 0) {
+    const what = s.buff_k === 'atk' ? 'attack' : s.buff_k === 'crit' ? 'crit chance' : 'every resistance';
+    out.push({ k: 'Buff', v: `+${pct(Number(s.buff_add ?? 0))} ${what} for ${s.buff_turns} turns`, tone: 'buff' });
+  }
+  if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
+  out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });
+  out.push({ k: 'Mana', v: s.mana ? `${s.mana}` : 'free', tone: 'mana' });
+  return out;
+}
+
+/** One line for tight spots (fight menu, trainer lists). */
+export function skillFactsLine(s: Skill, me?: MyState | null): string {
+  return skillFacts(s, me).filter((f) => f.k !== 'Mana' && f.k !== 'Cooldown').map((f) => `${f.k}: ${f.v}`).join(' · ');
+}

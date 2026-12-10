@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.11.5 — Clearer skill numbers (2026-12-10)
+
+- Every skill now spells out its numbers on the Skills tab, in the fight menu and in the specialization lists: damage (per hit, number of hits, damage type, and roughly how much that is for you right now), stun, cooldown and mana.
+- Stun is always shown: "Stun: yes, 1 turn: the foe misses its next attack" or "Stun: no".
+- Also shown where a skill has them: damage over time per turn and for how many turns, finishers, guaranteed crits, weakening, heals, drain, shields, mana, buffs, summons and party effects.
+- The damage estimate is before the monster's armor and resistances, and hits vary by ±15%.
+
 ## v0.11.4 — Drop items on the ground (2026-12-10)
 
 - Drop any unlocked bag item on the ground where you stand with ⤓ (not during a fight).

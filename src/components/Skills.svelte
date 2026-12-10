@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SkillFacts from './SkillFacts.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import { equipSkill, game, learnSkill, skillOpen, wandererOpen } from '../lib/game.svelte';
@@ -102,6 +103,7 @@
                 </span>
               </div>
               <div class="small">{__t(s.description)}</div>
+              <SkillFacts skill={s} />
             </div>
             <div class="row">
               {#if st === 'equipped'}

@@ -519,6 +519,23 @@ export interface Skill {
   buff_k?: 'atk' | 'crit' | 'ward' | null;
   buff_add?: number;
   buff_turns?: number;
+  /** v0.11.5: combat numbers (the skills table sends every column). */
+  mult?: number;
+  hits?: number;
+  crit?: boolean;
+  stun?: boolean;
+  heal_pct?: number;
+  mana_pct?: number;
+  weak_pct?: number;
+  weak_turns?: number;
+  exec_below?: number;
+  exec_mult?: number;
+  dot_pct?: number;
+  dot_turns?: number;
+  guard?: boolean;
+  drain_pct?: number;
+  shield_pct?: number;
+  summon?: string | null;
 }
 
 export interface ChatMessage {
