@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.13.3',
+    date: '2026-12-10',
+    title: "Dismantling no longer trains crafts",
+    changes: [
+      "Dismantling gear, by hand or by an auto-dismantle rule, no longer raises crafting proficiencies. It gives materials only; proficiencies rise from the craft itself. Levels already earned are kept.",
+    ],
+  },
+  {
     version: '0.13.2',
     date: '2026-12-10',
     title: "Auto-dismantle that always works",
