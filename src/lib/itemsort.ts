@@ -90,11 +90,14 @@ export interface Sortable {
   cursed?: boolean;
   broken?: boolean;
   upgrade?: number;
+  /** v0.13.1: quality multiplier, for "worse than worn". */
+  qm?: number;
 }
 export const fromEntry = (e: InventoryEntry): Sortable => ({
   t: e.item, id: e.id, name: e.name, rarity: e.rarity, quality: e.quality, value: e.value,
   bonus: e.bonus as Record<string, number>, equipped: e.equipped, locked: !!e.locked, enchanted: e.enchanted, cursed: !!e.curse,
   broken: e.durability !== null && e.durability !== undefined && e.durability <= 0, upgrade: e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0),
+  qm: e.quality_mult ?? 1,
 });
 
 export function compareBy(mode: SortMode, types: Record<string, WeaponType>) {

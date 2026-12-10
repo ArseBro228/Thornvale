@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.7.9: admin tools for the world: overview, announcements, guilds (treasury, storehouse,
   // settlements, city buildings) and lands (owner, population/food/stability, sieges).
+  import AdminActivity from './AdminActivity.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
@@ -24,7 +25,7 @@
   }
   interface Named { id: string; name: string }
 
-  let view = $state<'overview' | 'guilds' | 'lands'>('overview');
+  let view = $state<'overview' | 'activity' | 'guilds' | 'lands'>('overview');
   let overview = $state<Overview | null>(null);
   let guilds = $state<GuildRow[]>([]);
   let guild = $state<GuildView | null>(null);
@@ -96,11 +97,14 @@
 <div class="panel stack">
   <div class="row tabs">
     <button class:active={view === 'overview'} onclick={() => show('overview')}>Overview</button>
+    <button class:active={view === 'activity'} onclick={() => show('activity')}>Player activity</button>
     <button class:active={view === 'guilds'} onclick={() => show('guilds')}>Guilds and cities</button>
     <button class:active={view === 'lands'} onclick={() => show('lands')}>Lands</button>
   </div>
 
-  {#if view === 'overview'}
+  {#if view === 'activity'}
+    <AdminActivity />
+  {:else if view === 'overview'}
     {#if overview}
       <div class="stats">
         <div><strong>{fmt(overview.heroes)}</strong><span>heroes</span></div>

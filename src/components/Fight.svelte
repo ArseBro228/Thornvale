@@ -3,6 +3,7 @@
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import { itemGlyph } from '../lib/icons';
   import { equippedSkills, fightAction, game, heroHp, partyFight, serverNow, startFight } from '../lib/game.svelte';
   import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, type Battle, type DmgType, type FightAction, type KitItem } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
@@ -291,7 +292,7 @@
   {:else}
     <div class="result {battle.status}">
       {#if battle.status === 'won'}
-        <strong>Victory</strong> in {battle.turn} turns. +{battle.xp} XP, +{battle.gold} gold{loot ? `, ${loot}` : ''}.
+        <strong>Victory</strong> in {battle.turn} turns. +{battle.xp} XP, +{battle.gold} gold{#if loot}, {#if game.itemBrief[battle.loot_item!]}<ItemIcon kind={itemGlyph(game.itemBrief[battle.loot_item!], game.weaponTypes)} rarity={game.itemBrief[battle.loot_item!].rarity ?? 'common'} size={20} />{' '}{/if}{loot}{/if}.
       {:else if battle.status === 'lost'}
         <strong>Defeat.</strong> You lost {-battle.gold} gold and need to rest.
       {:else}

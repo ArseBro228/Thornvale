@@ -1,0 +1,62 @@
+// v0.13.1: the game keeps moving on every tab. Timers (walks, long roads, routes, gathering, auto-combat
+// rests) are resolved as soon as they run out, whatever tab is open, and auctions you bid on are settled
+// and refreshed without the Junk Dealer open.
+import { catchUp, game, refresh, serverNow } from './game.svelte';
+import { junk, loadCity, loadJunk } from './city.svelte';
+import { loadTrade, trade } from './trade.svelte';
+
+const TIMED = new Set(['travel', 'hunt', 'gather', 'walk']);
+let timer: ReturnType<typeof setInterval> | null = null;
+let lastAsked = 0;
+let lastPoll = 0;
+let lastJunk = 0;
+let lastTrade = 0;
+
+async function tick() {
+  const me = game.me;
+  if (!me || game.busy || document.visibilityState !== 'visible') return;
+  const c = me.character;
+  const now = serverNow();
+  const ends = c.action && TIMED.has(c.action) && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0;
+  // 1. A timer ran out: let the server move the hero on (arrive, take the next road of a route, next auto fight...).
+  if (ends && now >= ends + 300 && lastAsked !== ends) {
+    lastAsked = ends;
+    lastPoll = now;
+    const walking = c.action === 'walk';
+    await catchUp();
+    if (walking || game.me?.character.location !== c.location) void loadCity();
+    return;
+  }
+  // 2. Something runs on its own (route, auto-combat, gathering): a light refresh now and then keeps the top bar true.
+  const busyHero = !!c.action || !!c.auto_monster || (c.route?.length ?? 0) > 0;
+  if (busyHero && now - lastPoll > 60_000) {
+    lastPoll = now;
+    await catchUp();
+    return;
+  }
+  // Trades: quick while a window is open, otherwise now and then for new requests.
+  if (now - lastTrade > (trade.current ? 2_500 : 12_000)) {
+    lastTrade = now;
+    void loadTrade();
+  }
+  // 3. A Junk Dealer lot you lead has closed: settle it and bring the result in.
+  const won = junk.stock.some((o) => o.mine && o.ends_at && new Date(o.ends_at).getTime() <= now);
+  const leading = junk.stock.some((o) => o.mine);
+  if ((won && now - lastJunk > 5_000) || (leading && now - lastJunk > 60_000)) {
+    lastJunk = now;
+    await loadJunk();
+    if (won) await refresh();
+  }
+}
+
+export function startTicker() {
+  if (timer) return;
+  timer = setInterval(() => void tick(), 1000);
+  document.addEventListener('visibilitychange', () => {
+    // Back from another app or tab: catch up at once.
+    if (document.visibilityState === 'visible' && game.me) {
+      lastPoll = serverNow();
+      void catchUp();
+    }
+  });
+}

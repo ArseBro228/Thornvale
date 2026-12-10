@@ -5,12 +5,14 @@
   // v0.8.9: the auction house, redrawn as a market board: tabs for buying, selling and your own
   // listings, item cards tinted by rarity, slot chips with icons, quick prices and a clear payout.
   import ItemIcon from './ItemIcon.svelte';
+  import ItemCompare from './ItemCompare.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { game, serverNow } from '../lib/game.svelte';
   import { auctionCut, auctionFee, browse, buyListing, cancelListing, city, listItem, type Listing } from '../lib/city.svelte';
   import { baseStatList, bonusList } from '../lib/itemtext';
-  import { SLOTS, SLOT_LABEL, rarityName, type InventoryEntry, type Slot } from '../lib/types';
+  import { ARMOR_INFO, SLOTS, SLOT_LABEL, rarityName, type InventoryEntry, type Slot } from '../lib/types';
+  import type { AhFilters } from '../lib/city.svelte';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -26,6 +28,7 @@
   let sort = $state('new');
   let page = $state(0);
   let sellId = $state<number | null>(null);
+  let comparing = $state<number | null>(null);
   let sellPrice = $state(0);
 
   const open = $derived(c.level >= cs.auction_level);
@@ -56,9 +59,32 @@
   const soldListings = $derived(cs.my_listings.filter((l) => l.status === 'sold').length);
   const waiting = $derived(cs.my_listings.filter((l) => l.status === 'open' && l.expired).length);
 
+  // v0.13.1: more ways to narrow the market down (sent to the server, remembered on this device).
+  const RARS = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
+  let f = $state<AhFilters>(JSON.parse(localStorage.getItem('tv-ah-filters') ?? '{}'));
+  let showF = $state(false);
+  $effect(() => localStorage.setItem('tv-ah-filters', JSON.stringify(f)));
+  const fCount = $derived((f.rarities?.length ?? 0) + (f.lvl_min ? 1 : 0) + (f.lvl_max ? 1 : 0) + (f.price_max ? 1 : 0) + (f.kind ? 1 : 0) + (f.usable ? 1 : 0) + (f.affordable ? 1 : 0) + (f.enchanted ? 1 : 0));
+  const kinds = $derived.by(() => {
+    const out: { id: string; name: string }[] = [];
+    if (!slot || slot === 'weapon') for (const [id, w] of Object.entries(game.weaponTypes)) out.push({ id, name: w.name });
+    if (!slot || ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'].includes(slot))
+      for (const [id, a] of Object.entries(ARMOR_INFO)) out.push({ id, name: a.name });
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+  });
+  const numOrNull = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.floor(Number(v)) || 0));
+  function toggleRar(r: string) {
+    const cur = f.rarities ?? [];
+    f = { ...f, rarities: cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r] };
+    doBrowse(0);
+  }
+  function setF(patch: Partial<AhFilters>) {
+    f = { ...f, ...patch };
+    doBrowse(0);
+  }
   function doBrowse(p = 0) {
     page = p;
-    void browse({ search, slot, sort, page: p });
+    void browse({ search, slot, sort, page: p, filters: $state.snapshot(f) });
   }
   let browsed = false;
   $effect(() => {
@@ -136,6 +162,10 @@
     {#each bonusList(e) as b (b)}<span class="st bonus">{b}</span>{/each}
   </div>
   {#each versus(e) as v (v.text)}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
+  <ItemCompare {e} compare={comparing === e.id} />
+  {#if e.item.slot !== 'tome'}
+    <button class="link small cmpbtn" onclick={() => (comparing = comparing === e.id ? null : e.id)}>{comparing === e.id ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>
+  {/if}
   {#if e.max_durability}
     <div class="small muted" class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>
   {/if}
@@ -182,7 +212,9 @@
           <option value="cheap">Cheapest</option>
           <option value="dear">Most expensive</option>
           <option value="level">Highest level</option>
+          <option value="rarity">Best rarity</option>
         </select>
+        <button type="button" class="small fbtn" class:on={fCount > 0} onclick={() => (showF = !showF)}>Filters{fCount ? ` (${fCount})` : ''} {showF ? '▴' : '▾'}</button>
         <button type="submit">Search</button>
         <button type="button" class="icon" title="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
       </form>
@@ -193,6 +225,34 @@
           </button>
         {/each}
       </div>
+      {#if showF}
+        <div class="adv small">
+          <div class="fg"><span class="fl">Rarity</span>
+            {#each RARS as r (r)}<button class="chip small {r}" class:on={f.rarities?.includes(r)} onclick={() => toggleRar(r)}>{rarityName(r)}</button>{/each}
+          </div>
+          <div class="fg"><span class="fl">Level</span>
+            <input type="number" min="1" class="lv" placeholder="from" aria-label="Lowest item level" value={f.lvl_min ?? ''} onchange={(e) => setF({ lvl_min: numOrNull((e.target as HTMLInputElement).value) })} />
+            <span class="muted">to</span>
+            <input type="number" min="1" class="lv" placeholder="to" aria-label="Highest item level" value={f.lvl_max ?? ''} onchange={(e) => setF({ lvl_max: numOrNull((e.target as HTMLInputElement).value) })} />
+            <span class="fl2">Price up to</span>
+            <input type="number" min="1" class="lv wide" placeholder="any" aria-label="Highest price" value={f.price_max ?? ''} onchange={(e) => setF({ price_max: numOrNull((e.target as HTMLInputElement).value) })} />
+          </div>
+          {#if kinds.length}
+            <div class="fg"><span class="fl">Type</span>
+              <select value={f.kind ?? ''} onchange={(e) => setF({ kind: (e.target as HTMLSelectElement).value || undefined })} aria-label="Weapon or armor type">
+                <option value="">Any type</option>
+                {#each kinds as k (k.id)}<option value={k.id}>{k.name}</option>{/each}
+              </select>
+            </div>
+          {/if}
+          <div class="fg"><span class="fl">Only</span>
+            <button class="chip small" class:on={f.usable} title="Your level, attributes and proficiency are high enough" onclick={() => setF({ usable: !f.usable })}>I can wear it</button>
+            <button class="chip small" class:on={f.affordable} onclick={() => setF({ affordable: !f.affordable })}>I can afford it</button>
+            <button class="chip small" class:on={f.enchanted} onclick={() => setF({ enchanted: !f.enchanted })}>Thornblessed</button>
+            {#if fCount}<button class="small" onclick={() => { f = {}; doBrowse(0); }}>Clear filters</button>{/if}
+          </div>
+        </div>
+      {/if}
       {#if city.listings.length === 0}
         <p class="empty muted">{city.browsing ? 'Looking…' : 'Nothing for sale here yet.'}</p>
       {/if}
@@ -371,4 +431,13 @@
     .grid { grid-template-columns: 1fr; }
     .seal { width: 2.4rem; height: 2.4rem; font-size: 1.25rem; }
   }
+  .cmpbtn { align-self: flex-start; }
+  .fbtn { background: transparent; border-style: dashed; }
+  .fbtn.on { border-color: var(--accent); color: var(--accent); }
+  .adv { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.15); }
+  .adv .fg { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+  .adv .fl { min-width: 4.4rem; color: var(--muted); }
+  .adv .fl2 { color: var(--muted); margin-left: 0.6rem; }
+  .adv .lv { width: 4.5rem; } .adv .lv.wide { width: 6.5rem; }
+  .adv .chip.on { border-color: var(--accent); color: var(--accent); }
 </style>

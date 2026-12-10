@@ -2,6 +2,18 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.13.1 — Always running, trading and better shopping (2026-12-10)
+
+- Travel, planned routes, walks across town, gathering and Auto-Battle now keep going on every tab: the next leg of a route starts by itself, and the status at the top counts down live.
+- Junk Dealer auctions are settled by the server every minute, even when nobody has the game open.
+- Trade with heroes standing in the same place: tap them under Here now and press Trade. Both sides put in items and gold, and the swap happens only when both accept the same offer.
+- Auction house filters: rarity, level, price, weapon or armor type, and only what you can wear, can afford or is Thornblessed. New sort: best rarity.
+- Every listing shows its requirements ticked for your hero, and Compare with what I wear lines it up stat by stat against your worn item.
+- More filters when picking items to sell or dismantle: quality, value, worse than worn, can't wear, duplicates. The Junk Dealer gets All shown below and material filters.
+- Item icons in Auto-Battle results, the Auto card and the session summary.
+- New line icons for every place in Hearthmoor; each workshop has its own.
+- Admin panel: the Give item picker is an icon grid with search, slot chips, filters and sorting; a new Player activity view shows trades, help fights, Auto-Battle and Junk auctions.
+
 ## v0.13.0 — Walled Hearthmoor, a cleaner phone map and Auto-Battle summaries (2026-12-10)
 
 - Hearthmoor looks like a real town on the region map: stone-paved streets, rows of houses, a city wall with towers, and gates where the paths leave town.

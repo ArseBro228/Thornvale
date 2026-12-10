@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PlaceIcon from './PlaceIcon.svelte';
   import { __t, U } from '../lib/i18n/index.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
@@ -83,11 +84,8 @@
   const townSpots = $derived(spots.filter((s) => s.area === 'town'));
   const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
   const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
-  const SPOT_ICON: Record<string, string> = {
-    gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒', tavern: '🍺', junk: '🦝',
-  };
-  const iconOf = (s: CitySpot) =>
-    s.npc === 'brann' ? '⚔' : s.npc === 'ysolde' ? '🏹' : s.npc === 'orrin' ? '🔮' : s.kind === 'smith' ? '✨' : s.npc === 'fletcher' ? '🏹' : s.npc === 'armorer' ? '🛡' : s.npc === 'weaponsmith' ? '⚔' : s.npc === 'curios' ? '🔮' : s.npc === 'toolmaker' ? '⚒' : s.id === 'hm_herbs' ? '🌿' : SPOT_ICON[s.kind] ?? '•';
+  /** v0.13.1: line icons per district (PlaceIcon keys). */
+  const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer' };
   let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
@@ -107,14 +105,6 @@
   const walkEnd = $derived(walking && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
   const walkLeft = $derived(Math.max(0, Math.ceil((walkEnd - now) / 1000)));
   const walkProgress = $derived(walkEnd ? Math.min(1, (now - walkStart) / Math.max(1, walkEnd - walkStart)) : 0);
-  let lastArrive = 0;
-  $effect(() => {
-    if (walkEnd && now >= walkEnd + 200 && lastArrive !== walkEnd && !game.busy) {
-      lastArrive = walkEnd;
-      void catchUp().then(loadCity);
-    }
-  });
-
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: '⚒ Upgrades & repairs' }, { id: 'enchant', label: '✧ Enchanting' }, { id: 'runes', label: 'ᚱ Runes' }] as const;
   let ecTab = $state<(typeof EC_TABS)[number]['id']>((localStorage.getItem('tv-ec-tab') as 'upgrade') || 'upgrade');
@@ -221,7 +211,7 @@
   {@const who = spotNpc(s) ?? (TOWNSFOLK.find((p) => p.spot === s.id && p.name !== s.name)?.name ?? null)}
   {@const ready = cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
-    <span class="sname"><span class="sicon">{iconOf(s)}</span> {__t(s.name)}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
+    <span class="sname"><PlaceIcon spot={s} size={26} /> {__t(s.name)}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}</span>
   </button>
@@ -252,7 +242,7 @@
     {@const d = DISTRICTS.find((x) => x.id === area)!}
     <div class="district-card d-{area}">
       <div class="dhead">
-        <span class="dbig">{d.icon}</span>
+        <span class="dbig"><PlaceIcon name={DGLYPH[d.id]} size={44} /></span>
         <div class="grow">
           <div class="dtitle">{d.name}</div>
           <div class="small dsub">{d.blurb}</div>
@@ -294,7 +284,7 @@
           {@const here_ = spot && !walking && districtOf(spot) === d.id}
           {@const ready = spots.some((s) => districtOf(s) === d.id && (cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')))}
           <button role="tab" class="district" class:open={openDistrict === d.id} aria-selected={openDistrict === d.id} onclick={() => (district = d.id)}>
-            <span class="dicon">{d.icon}</span><span class="dname">{d.name}</span>{#if ready}<span class="dot"></span>{/if}
+            <span class="dicon"><PlaceIcon name={DGLYPH[d.id]} size={22} /></span><span class="dname">{d.name}</span>{#if ready}<span class="dot"></span>{/if}
             {#if here_}<span class="small good you">you</span>{/if}
           </button>
         {/each}
@@ -322,7 +312,7 @@
       {#if walking}
         <p class="muted small">On your way. You can do nothing else until you get there, but it only takes a moment.</p>
       {:else}
-        <h3>{spot ? __t(spot.name) : 'City gate'}</h3>
+        <h3 class="ph">{#if spot}<PlaceIcon {spot} size={30} />{/if} {spot ? __t(spot.name) : 'City gate'}</h3>
         <p class="muted small">{spot?.blurb ?? ''} To leave, pick a path below, or open the world map for the long roads.</p>
         <div class="row"><button onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
       {/if}
@@ -625,12 +615,13 @@
   .spot { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0.1rem; padding: 0.45rem 0.6rem; position: relative; }
   .spot.at { border-color: var(--good); opacity: 1; }
   .spot.going { border-color: var(--accent); }
-  .sname { font-weight: 600; }
+  .ph { display: flex; align-items: center; gap: 0.5rem; }
+  .sname { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
   /* v0.12.7: a district of the city as an area on the unified map */
   .district-card { border-radius: 12px; padding: 0.7rem; border: 1px solid var(--line); background: linear-gradient(160deg, var(--dc, #3a3020) 0%, var(--panel) 70%); }
   .d-square { --dc: #4a3c22; } .d-market { --dc: #24403a; } .d-crafts { --dc: #4a2f22; } .d-hall { --dc: #2f2c4a; }
   .dhead { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; }
-  .dbig { font-size: 2rem; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.08); flex: none; }
+  .dbig { display: grid; place-items: center; flex: none; }
   .dtitle { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.03em; }
   .dsub { color: #cfc4ad; }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }

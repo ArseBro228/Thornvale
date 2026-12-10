@@ -41,9 +41,17 @@
   let profEdit = $state<Record<string, number>>({});
   let horseEdit = $state<Record<number, { gait: number; bags: number; barding: number }>>({});
 
-  const resGroups = $derived(
-    [...new Set(resources.map((r) => r.kind!))].map((k) => ({ kind: k, list: resources.filter((r) => r.kind === k) })),
-  );
+  let resQ = $state('');
+  let conQ = $state('');
+  const resGroups = $derived.by(() => {
+    const q = resQ.trim().toLowerCase();
+    const list = resources.filter((r) => !q || r.name.toLowerCase().includes(q) || (r.kind ?? '').includes(q) || `t${r.tier}` === q);
+    return [...new Set(list.map((r) => r.kind!))].map((k) => ({ kind: k, list: list.filter((r) => r.kind === k) }));
+  });
+  const conList = $derived(consumables.filter((c) => !conQ.trim() || c.name.toLowerCase().includes(conQ.trim().toLowerCase())));
+  // v0.13.1: keep the pick on something the search still shows.
+  $effect(() => { const f = resGroups[0]?.list[0]; if (f && !resGroups.some((g) => g.list.some((r) => r.id === resId))) resId = f.id; });
+  $effect(() => { if (conList[0] && !conList.some((c) => c.id === conId)) conId = conList[0].id; });
   const zoneList = $derived(
     zones.filter((z) => !zoneFilter || z.name.toLowerCase().includes(zoneFilter.toLowerCase())).slice(0, 200),
   );
@@ -97,6 +105,7 @@
   <div class="grid">
     <div class="tool stack">
       <h3>Resources and essences</h3>
+      <input type="search" placeholder="Search: name, kind (ore, herb...) or T5" bind:value={resQ} />
       <div class="row">
         <select bind:value={resId} style="flex:1;min-width:10rem">
           {#each resGroups as g (g.kind)}
@@ -118,9 +127,10 @@
 
     <div class="tool stack">
       <h3>Medicine, potions, other</h3>
+      <input type="search" placeholder="Search" bind:value={conQ} />
       <div class="row">
         <select bind:value={conId} style="flex:1;min-width:10rem">
-          {#each consumables as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+          {#each conList as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
         </select>
         <input type="number" bind:value={conQty} />
       </div>
