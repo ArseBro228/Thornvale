@@ -25,8 +25,8 @@ create table if not exists public.migration_flags (id text primary key, done_at 
 
 insert into public.class_roles (id, class, name, role, blurb, effects, sort) values
   ('guardian', 'warden', 'Guardian', 'Tank',
-   'Stands in front and does not fall. More armor, health, block and tenacity. Hits as hard as any Warden, just more slowly behind a shield.',
-   '{"def_pct": 0.20, "hp_pct": 0.15, "block": 0.10, "tenacity": 0.10}', 1),
+   'Stands in front and does not fall. More armor, health, block and tenacity, and with a shield in hand every blow lands a quarter harder.',
+   '{"def_pct": 0.20, "hp_pct": 0.15, "block": 0.10, "tenacity": 0.10, "shield_dmg": 0.25}', 1),
   ('warlord', 'warden', 'Warlord', 'Melee damage',
    'Ends fights with heavy blows. More damage and crits, thinner armor.',
    '{"dmg_pct": 0.18, "crit": 0.05, "def_pct": -0.10}', 2),
@@ -161,7 +161,7 @@ from (values
   ('r_hex_of_frailty', 'occultist', 'Hex of Frailty', 'The monster is 30% weaker for 3 turns.', 13, 6, 'support', 22, 0, 1, false, false, 0, 0, 0.30, 3, 0, 0, 0, 0, false, 0, 0, 'shadow', null, 0, 0),
   ('r_soul_siphon', 'occultist', 'Soul Siphon', 'Shadow for 130% damage. You heal for half of it.', 16, 6, 'magic', 28, 1.3, 1, false, false, 0, 0, 0, 0, 0, 0, 0, 0, false, 0.5, 0, 'shadow', null, 0, 0),
   ('r_dark_pact', 'occultist', 'Night Bargain', 'Recover 40% of your mana and raise a shield worth 15% of your max HP.', 19, 9, 'support', 0, 0, 1, false, false, 0, 0.40, 0, 0, 0, 0, 0, 0, false, 0, 0.15, 'shadow', null, 0, 0),
-  ('r_aimed_shot', 'marksman', 'Dead Eye', 'A careful shot for 120% damage that always crits.', 10, 6, 'physical', 20, 1.2, 1, true, false, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 'physical', null, 0, 0),
+  ('r_aimed_shot', 'marksman', 'Dead Eye', 'A careful shot for 90% damage that always crits.', 10, 6, 'physical', 20, 0.9, 1, true, false, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 'physical', null, 0, 0),
   ('r_pinning_shot', 'marksman', 'Hamstring Shot', 'Hit for 100% damage. The monster is 25% weaker for 2 turns.', 13, 5, 'physical', 20, 1.0, 1, false, false, 0, 0, 0.25, 2, 0, 0, 0, 0, false, 0, 0, 'physical', null, 0, 0),
   ('r_steady_aim', 'marksman', 'Steady Aim', '+25% critical hit chance for 3 turns.', 16, 7, 'support', 22, 0, 1, false, false, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 'physical', 'crit', 0.25, 3),
   ('r_piercing_volley', 'marksman', 'Piercing Volley', 'Three shots of 75% damage each.', 19, 6, 'physical', 30, 0.75, 3, false, false, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 'physical', null, 0, 0),

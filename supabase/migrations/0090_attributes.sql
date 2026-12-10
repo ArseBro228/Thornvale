@@ -215,18 +215,20 @@ begin
   n_def := g.def + trunc(n_vit / 2) + trunc(e_str / 4) + case c.class when 'monk' then trunc(e_agi / 4) else 0 end;
   n_hp  := 40 + n_vit * 10 + c.level * 8 + case c.class when 'warden' then 20 + c.level * 6
                                                   when 'monk' then 10 + c.level * 3 when 'priest' then 10 + c.level * 2 else 0 end;
-  crit := 0.03 + least(1, e_dex * 0.004) + case c.class when 'ranger' then 0.05 else 0 end + least(1, g.crit) + (hi ->> 'crit')::numeric
+  crit := 0.03 + least(1, e_dex * 0.0025) + case c.class when 'ranger' then 0.05 else 0 end + least(1, g.crit) + (hi ->> 'crit')::numeric
           + coalesce((fx ->> 'crit')::numeric, 0);
   dodge := greatest(0, case when c.class = 'monk' then 0.03 else 0 end + least(1, e_agi * 0.003) + least(1, g.dodge) + (hi ->> 'dodge')::numeric
           + coalesce((fx ->> 'dodge')::numeric, 0));
 
+  -- A subclass may reward fighting behind a shield (Guardian).
+  if g.shields > 0 then f_dmg := least(0.5, f_dmg + coalesce((fx ->> 'shield_dmg')::numeric, 0)); end if;
   atk    := greatest(0, least(100000,     round(n_atk  * (1 + public.perk_bonus(cid, 'atk_pct') + style) * (1 + f_dmg))));
   matk   := greatest(0, least(100000,     round(n_matk * (1 + public.perk_bonus(cid, 'atk_pct')) * (1 + f_dmg))));
   def    := greatest(0, least(100000,     round(n_def * (1 + public.perk_bonus(cid, 'def_pct')) * (1 + coalesce((fx ->> 'def_pct')::numeric, 0)))));
   max_hp := greatest(1, least(1000000000, round(n_hp  * greatest(0, 1 + public.perk_bonus(cid, 'hp_pct') + g.hp_pct + (hi ->> 'hp_pct')::numeric + coalesce((fx ->> 'hp_pct')::numeric, 0)))));
   crit   := least(0.50, crit  + public.perk_bonus(cid, 'crit'));
   dodge  := least(0.35, dodge + public.perk_bonus(cid, 'dodge'));
-  speed  := least(2.5, greatest(0.3, round((hi ->> 'speed_mult')::numeric * (1 + least(10, e_agi * 0.008) + least(10, g.speed)
+  speed  := least(2.5, greatest(0.3, round((hi ->> 'speed_mult')::numeric * (1 + least(10, e_agi * 0.006) + least(10, g.speed)
                        + least(0.50, public.perk_bonus(cid, 'double_strike'))) + (hi ->> 'speed_add')::numeric + coalesce((fx ->> 'speed')::numeric, 0), 2)));
   -- Chance that a basic attack lands twice: 2% + 0.25% per Agility + gear, max 35%.
   double := least(0.35, round(0.02 + least(1, e_agi * 0.0025) + least(1, g.dbl) + (hi ->> 'double')::numeric + coalesce((fx ->> 'double')::numeric, 0), 4));

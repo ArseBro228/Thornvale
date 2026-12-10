@@ -34,7 +34,7 @@
   const myReach = $derived(Math.max(1, Number((battle.hero.gear as { reach?: number } | undefined)?.reach ?? 1)));
   const inReach = $derived(!ranged || dist <= myReach);
   const mReach = $derived(battle.m_reach ?? 1);
-  const skillReach = (kind: string) => !ranged || kind === 'support' || (kind === 'magic' ? dist <= 5 : dist <= myReach);
+  const skillReach = (kind: string) => !ranged || kind === 'support' || (kind === 'magic' ? dist <= (newRange ? 6 : 5) : dist <= myReach);
   // v0.10.6: the skills list stays open between turns (and between fights) until you close it.
   let skillsOpen = $state(typeof localStorage !== 'undefined' && localStorage.getItem('tv-skills-open') === '1');
   $effect(() => { try { localStorage.setItem('tv-skills-open', skillsOpen ? '1' : '0'); } catch { /* private mode */ } });
@@ -96,6 +96,14 @@
   // --- v0.13.5: traits, special attacks and the second bar ----------------------
   const ms = $derived(((pf && active ? pf.m_state : battle.m_state) ?? {}) as MState);
   const hs = $derived((battle.h_state ?? {}) as HState);
+  // v0.13.9 range rework: what the weapon in hand does at range (absent on an older server).
+  const rg = $derived((battle.hero.gear ?? {}) as { far?: number; near?: number; brace?: number; parting?: number });
+  const newRange = $derived(rg.parting !== undefined);
+  const band = $derived(!ranged || !newRange ? null
+    : (rg.far ?? 0) > 0 && dist >= 4 ? { good: true, text: `Long shot +${Math.round((rg.far ?? 0) * 100)}%` }
+    : (rg.near ?? 0) > 0 && dist <= 1 ? { good: false, text: `Point blank −${Math.round((rg.near ?? 0) * 100)}%` } : null);
+  const fbLeft = $derived(Math.max(0, (hs.fb ?? 0) - battle.turn));
+  const advanceBy = $derived(Math.min(Math.max(0, dist - myReach), (battle.h_move ?? 1) + (newRange && !hs.charged ? 1 : 0)));
   const traits = $derived((ms.traits ?? []).map((id) => game.monsterTraits[id]).filter(Boolean));
   const moves = $derived((ms.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
   const phases = $derived(ms.phases ?? 1);
@@ -257,9 +265,12 @@
       <span class="who">{battle.monster_name}{mReach > 1 ? ` · reach ${mReach}` : ''}</span>
       <span class="small muted gap">
         {dist === 0 ? 'Face to face.' : __t('{0} apart.', [plural(dist, 'step', 'steps')])}
-        {inReach ? 'You can strike.' : `Out of your reach: Attack advances ${battle.h_move ?? 1}.`}
-        {dist > mReach ? `It must close in (${battle.m_move ?? 1} per turn) before it can hit you.` : 'It can hit you.'}
+        {inReach ? 'You can strike.' : `Out of your reach: Attack advances ${newRange ? advanceBy : battle.h_move ?? 1}${newRange && !hs.charged ? ' (charge)' : ''}.`}
+        {dist > mReach ? `It must close in (${battle.m_move ?? 1} per turn${newRange ? ', one more while it is far off' : ''}) before it can hit you.` : 'It can hit you.'}
       </span>
+      {#if band}<span class="chip" class:good={band.good} class:danger={!band.good} title={band.good ? 'Your shots hit harder from 4 steps or more' : 'A bow is clumsy with the monster on top of you. Fall back to open the distance.'}>{band.text}</span>{/if}
+      {#if newRange && (rg.far ?? 0) > 0 && !band}<span class="chip" title="Long shot from 4 steps or more, point blank at 1 step or closer">➶ long shot from 4 steps</span>{/if}
+      {#if newRange && (rg.brace ?? 0) > 0 && dist > mReach && dist <= myReach}<span class="chip good" title="A monster that steps closer while inside your reach takes a free strike">⚑ braced: free strike at {Math.round((rg.brace ?? 0) * 100)}% when it steps in</span>{/if}
     </div>
   {/if}
 
@@ -282,7 +293,7 @@
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
         <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
       {:else if !inReach}
-        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {battle.h_move ?? 1} step(s); ends your turn.">Advance</button>
+        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
       {:else}
         <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
       {/if}
@@ -303,7 +314,11 @@
       </button>
       {/if}
       {#if ranged}
+        {#if newRange}
+        <button disabled={game.busy || myTurnDone || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {battle.h_move ?? 1} step(s){(rg.parting ?? 0) > 0 ? ` and loose a parting shot at ${Math.round((rg.parting ?? 0) * 100)}%` : ''}; ends your turn. A monster that has to step in again does not strike that turn. Once every 4 turns.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
+        {:else}
         <button disabled={game.busy || myTurnDone || dist >= 8} onclick={() => act('retreat')} title="Step back one step; ends your turn">Fall back</button>
+        {/if}
       {/if}
       <button disabled={game.busy || myTurnDone} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
@@ -360,7 +375,7 @@
       {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). The turn timer grows with the size of the fight (15 s for up to 6 fighters, 2 min for 20 or more); when it runs out, you fight on instinct.{/if}
       {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
-      attack and most cost mana. Buttons with ▾ only open a list and never use your turn; choosing something from the list does. Defend, Skip and Flee end your turn. The skills list stays open between turns until you close it. Out of reach, Attack becomes Advance; Fall back opens a step. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.
+      attack and most cost mana. Buttons with ▾ only open a list and never use your turn; choosing something from the list does. Defend, Skip and Flee end your turn. The skills list stays open between turns until you close it. Out of reach, Attack becomes Advance (the first one is a Charge); Fall back opens the distance once every 4 turns. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.
     </p>
   {:else}
     <div class="result {battle.status}">
@@ -403,6 +418,7 @@
   .chip.weak { border-style: dashed; }
   .chip.state { --c: var(--accent); }
   .chip.danger { --c: var(--bad); }
+  .chip.good { --c: var(--good); }
   .phases { display: grid; grid-template-columns: 1fr 1.3fr; gap: 4px; }
   .ph { text-align: center; padding: 0.1rem 0.4rem; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ph.on { color: var(--text); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }

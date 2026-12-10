@@ -10,6 +10,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.13.9',
+    date: '2026-12-10',
+    title: "Weapon range and the bow",
+    changes: [
+      "Every weapon kind has its own reach now: fists, daggers and one-handed weapons 1; two-handed swords, mauls and warpicks 2; short spears and quarterstaves 2; halberds 3; wands and staves 5; bows 7. Spells reach 6.",
+      "Fights start further apart: 4 steps (bosses 5). A bow opens every fight 2 steps further away, a wand or staff 1.",
+      "Bows: Long shot gives +15% damage from 4 steps or more, Point blank takes 25% off with the monster 1 step away or closer. The fight screen shows which one applies.",
+      "Fall back now covers your whole move and can be used once every 4 turns. With a bow, wand or staff you loose a parting shot at 50% as you go. A monster that has to step in again does not strike that turn, so a well-timed step back also dodges an announced blow.",
+      "Charge: your first advance of a fight covers one extra step, and you never walk in closer than your own reach.",
+      "Brace: with a polearm or quarterstaff, a monster that steps closer inside your reach takes a free strike (40%, halberds 60%).",
+      "Thorned hide and Counter stance only answer blows landed from inside the monster's reach. Shields block 10% more often against blows from 2 steps or more.",
+      "Monsters still far off run (one extra step), and bosses cover at least 2 steps a turn, so the opening volleys are an edge, not a free win.",
+      "Parties have two rows. Bows, wands and staves stand in the back row: while a front-row hero or a companion stands, the monster picks them far less often, bows count as long shots, and thorns and counters cannot reach them.",
+      "Balance from the fight simulator: critical chance is now +0.25% per Dexterity (was 0.4%), attack speed +0.006 per Agility (was 0.008), and the 17 skills that always crit deal about 30% less (Arrow of Ages, Heartseeker, Killshot and others). A level 40 archer no longer ends an ordinary fight in one turn.",
+      "Guardians hit 25% harder with a shield in hand, so a tank can finish a boss alone.",
+    ],
+  },
+  {
     version: '0.13.8',
     date: '2026-12-10',
     title: "Class, subclass, specialization",

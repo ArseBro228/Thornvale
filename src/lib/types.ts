@@ -468,6 +468,9 @@ export interface HState {
   enfeeble_p?: number;
   silence?: number;
   daze?: number;
+  /** v0.13.9: the turn Fall back is ready again; whether the first advance (a charge) is spent. */
+  fb?: number;
+  charged?: boolean;
 }
 
 export interface ZonePath {
@@ -675,7 +678,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   },
   ranger: {
     name: 'Ranger',
-    blurb: 'Hunter of the thorn-woods. Agility lands critical hits and dodges blows.',
+    blurb: 'Hunter of the thorn-woods. Dexterity drives the bow and lands critical hits; Agility dodges blows.',
     primary: 'dex',
   },
   priest: {
@@ -735,7 +738,7 @@ export interface ClassRole {
   sort: number;
 }
 const ROLE_FX: Record<string, [string, 'pct' | 'flat']> = {
-  dmg_pct: ['damage', 'pct'], def_pct: ['armor', 'pct'], hp_pct: ['max HP', 'pct'], crit: ['critical chance', 'pct'], dodge: ['dodge', 'pct'],
+  dmg_pct: ['damage', 'pct'], shield_dmg: ['damage with a shield', 'pct'], def_pct: ['armor', 'pct'], hp_pct: ['max HP', 'pct'], crit: ['critical chance', 'pct'], dodge: ['dodge', 'pct'],
   block: ['block', 'pct'], acc: ['accuracy', 'pct'], spen: ['spell penetration', 'pct'], tenacity: ['tenacity', 'pct'],
   mregen: ['mana recovery a turn', 'pct'], heal_pow: ['healing power', 'pct'], double: ['double strike', 'pct'], speed: ['attack speed', 'flat'],
 };
@@ -1014,6 +1017,12 @@ export interface WeaponType {
   stun: number;
   speed_mult: number;
   reach: number;
+  /** v0.13.9 range: long shot bonus, point blank penalty, brace strike, extra opening steps, parting shot. */
+  far?: number;
+  near?: number;
+  brace?: number;
+  opening?: number;
+  parting?: number;
   blurb: string | null;
   sort: number;
 }
