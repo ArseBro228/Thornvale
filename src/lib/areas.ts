@@ -2,7 +2,7 @@
 // the land already has: each hunting place, a lair for its bosses, each gathering place and the city.
 // An area is a place on the server (a zone); a lair is the boss corner of its hunting place, so walking
 // between a hunting place and its lair is free.
-import { cells, wobblyPath, type Pt } from './mapgeo';
+import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
 
@@ -148,3 +148,73 @@ const ICONS: [RegExp, string][] = [
   [/scorpion/i, '🦂'], [/fish|shark/i, '🦈'],
 ];
 export const monsterIcon = (m: Monster) => ICONS.find(([re]) => re.test(m.name))?.[1] ?? (m.kind === 'boss' ? '👑' : '⚔');
+
+/** v0.13.0: how a walled town is drawn on the region map: wall segments, towers and houses. */
+export interface TownLook {
+  walls: [Pt, Pt][];
+  towers: Pt[];
+  gates: Pt[];
+  houses: { x: number; y: number; w: number; h: number; r: number; roof: string }[];
+}
+
+/** The outer edges of the city's cells (edges not shared with another city cell), plus houses inside them. */
+export function townLook(all: AreaCell[], links: { a: AreaCell; b: AreaCell }[] = []): TownLook | null {
+  const town = all.filter((x) => x.area.type === 'city' && x.poly.length >= 3);
+  if (!town.length) return null;
+  const walls: [Pt, Pt][] = [];
+  for (const x of town) {
+    const c = centroid(x.poly);
+    for (let k = 0; k < x.poly.length; k++) {
+      const a = x.poly[k], b = x.poly[(k + 1) % x.poly.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 0.5) continue;
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      let nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+      if ((mx - c[0]) * nx + (my - c[1]) * ny < 0) [nx, ny] = [-nx, -ny];
+      const probe: Pt = [mx + nx * 2, my + ny * 2];
+      if (town.some((o) => o !== x && insidePoly(probe, o.poly))) continue;
+      walls.push([a, b]);
+    }
+  }
+  // Towers on the corners (merged when close), gates where a walk leaves the town.
+  const towers: Pt[] = [];
+  for (const [a, b] of walls) for (const p of [a, b]) if (!towers.some((t) => Math.hypot(t[0] - p[0], t[1] - p[1]) < 3)) towers.push(p);
+  const gates: Pt[] = [];
+  for (const l of links) {
+    const inA = l.a.area.type === 'city', inB = l.b.area.type === 'city';
+    if (inA === inB) continue;
+    const p = inA ? l.a.c : l.b.c, q = inA ? l.b.c : l.a.c;
+    for (const [a, b] of walls) {
+      const hit = segHit(p, q, a, b);
+      if (hit) { gates.push(hit); break; }
+    }
+  }
+  const houses: TownLook['houses'] = [];
+  for (const x of town) {
+    const r = rng(seedOf(x.area.key));
+    const xs = x.poly.map((p) => p[0]), ys = x.poly.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const size = Math.min(x1 - x0, y1 - y0);
+    const want = Math.round(Math.max(14, Math.min(60, size / 1.1)));
+    for (let tries = 0; houses.length < 400 && tries < want * 20; tries++) {
+      const p: Pt = [x0 + r() * (x1 - x0), y0 + r() * (y1 - y0)];
+      if (!insidePoly(p, x.poly)) continue;
+      if (Math.hypot(p[0] - x.c[0], p[1] - x.c[1]) < 13) continue; // keep the square around the marker open
+      if (!insidePoly([p[0] + 3, p[1]], x.poly) || !insidePoly([p[0] - 3, p[1]], x.poly) ||
+          !insidePoly([p[0], p[1] + 3], x.poly) || !insidePoly([p[0], p[1] - 3], x.poly)) continue;
+      if (houses.some((h) => Math.hypot(h.x - p[0], h.y - p[1]) < 4.2)) continue;
+      const w = 2.6 + r() * 2.4, h = 2 + r() * 1.8;
+      houses.push({ x: p[0], y: p[1], w, h, r: Math.round((r() - 0.5) * 40), roof: ['#8b4a2b', '#7a3f24', '#6b5a48', '#94603a', '#5e4b3b'][Math.floor(r() * 5)] });
+      if (houses.filter((hh) => insidePoly([hh.x, hh.y], x.poly)).length >= want) break;
+    }
+  }
+  return { walls, towers, gates, houses };
+}
+
+function segHit(p: Pt, q: Pt, a: Pt, b: Pt): Pt | null {
+  const d = (q[0] - p[0]) * (b[1] - a[1]) - (q[1] - p[1]) * (b[0] - a[0]);
+  if (Math.abs(d) < 1e-9) return null;
+  const t = ((a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0])) / d;
+  const u = ((a[0] - p[0]) * (q[1] - p[1]) - (a[1] - p[1]) * (q[0] - p[0])) / d;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])] : null;
+}

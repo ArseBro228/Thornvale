@@ -23,12 +23,24 @@
   const left = $derived(c.action_ends_at ? Math.max(0, Math.ceil((new Date(c.action_ends_at).getTime() - now) / 1000)) : 0);
   const fmt = (s: number) => fmtDur(s);
   const zoneName = (id: string | null) => game.zones.find((z) => z.id === id)?.name ?? '';
+  // v0.13.0: the place you head for (a long road names the land), with the time left and a progress fill.
+  const destName = $derived.by(() => {
+    const z = game.zones.find((x) => x.id === c.action_zone);
+    const here = game.zones.find((x) => x.id === c.location);
+    if (z && here && z.region !== here.region) return game.regions.find((r) => r.id === z.region)?.name ?? z.name;
+    return z?.name ?? '';
+  });
+  const pct = $derived.by(() => {
+    if (!c.action_ends_at || !c.action_started_at) return 0;
+    const a = new Date(c.action_started_at).getTime(), b = new Date(c.action_ends_at).getTime();
+    return Math.max(0, Math.min(100, ((now - a) / Math.max(1, b - a)) * 100));
+  });
   const status = $derived(
-    me.battle?.status === 'active' ? { icon: '⚔', text: `Fighting ${me.battle.monster_name}` }
-    : c.action === 'travel' ? { icon: '🧭', text: `To ${zoneName(c.action_zone)} · ${fmt(left)}` }
-    : c.action === 'gather' ? { icon: '⛏', text: `Gathering · ${fmt(left)}${c.gather_left ? ` (+${c.gather_left})` : ''}` }
-    : c.action === 'walk' ? { icon: '🚶', text: __t('Walking · {0}', [U(left, 's')]) }
-    : c.auto_monster ? { icon: '⚔', text: 'Auto-combat' }
+    me.battle?.status === 'active' ? { icon: '⚔', text: `Fighting ${me.battle.monster_name}`, time: '' }
+    : c.action === 'travel' ? { icon: '🧭', text: `To ${destName}`, time: fmt(left) }
+    : c.action === 'gather' ? { icon: '⛏', text: `Gathering${c.gather_left ? ` (+${c.gather_left})` : ''}`, time: fmt(left) }
+    : c.action === 'walk' ? { icon: '🚶', text: 'Walking', time: U(left, 's') }
+    : c.auto_monster ? { icon: '⟳', text: c.action === 'hunt' ? 'Auto-combat · resting' : 'Auto-combat', time: c.action === 'hunt' ? fmt(left) : '' }
     : null,
   );
   /** 1,234 below 100k, then 123k and 1.2M, so a rich purse fits a phone. */
@@ -43,7 +55,7 @@
       <strong>{c.name}</strong>
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
       {#if status}
-        <button class="status small" onclick={() => (game.wantTab = 'adventure')} title="Go to the Adventure tab">{status.icon} {status.text}</button>
+        <button class="status small" class:timed={!!status.time} style="--p:{pct}%" onclick={() => (game.wantTab = 'adventure')} title="Go to the Adventure tab"><span>{status.icon}</span><span class="st">{status.text}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}</button>
       {/if}
     </span>
     <span class="right">
@@ -68,9 +80,12 @@
   @media (max-width: 480px) { .meters { grid-template-columns: 1fr; gap: 0.3rem; } .meters.slim { grid-template-columns: 3fr 2fr; gap: 0.35rem; } }
   .gold { color: var(--accent); white-space: nowrap; }
   .who { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
-  .status { min-height: 0; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
-    color: var(--accent); white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } .status { max-width: 100%; } }
+  .status { min-height: 0; padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.78rem; border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+    color: var(--accent); white-space: nowrap; max-width: 20rem; display: inline-flex; gap: 0.35rem; align-items: center; min-width: 0; }
+  .status.timed { background: linear-gradient(to right, color-mix(in srgb, var(--accent) 28%, transparent) var(--p), transparent var(--p)); }
+  .status .st { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .status .tm { flex: none; font-variant-numeric: tabular-nums; color: var(--text); }
+  @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } .status { max-width: 100%; } .status.timed { flex-basis: 100%; justify-content: flex-start; } .status .tm { margin-left: auto; } }
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }
   .lbl { margin-left: 0.3em; }

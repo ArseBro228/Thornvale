@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-10',
+    title: "Walled Hearthmoor, a cleaner phone map and Auto-Battle summaries",
+    changes: [
+      "Hearthmoor looks like a real town on the region map: stone-paved streets, rows of houses, a city wall with towers, and gates where the paths leave town.",
+      "Auto-Battle keeps a tally of every session: fights won and lost, XP, gold, every item dropped (by rarity, and which ones auto-dismantle took apart) and every material gained. When the session ends, even while you were away, a summary pops up; the Auto card shows the totals so far.",
+      "Phone: travel and auto-combat show as one slim strip on the map instead of big cards, the route plan text is gone from the middle of the map, and the bottom sheet is taller and can be dragged to full height.",
+      "The status chip at the top shows where you are going, the time left and a progress fill (for walks, long roads, gathering and auto-combat rests).",
+    ],
+  },
+  {
     version: '0.12.9',
     date: '2026-12-10',
     title: "Map guide",
