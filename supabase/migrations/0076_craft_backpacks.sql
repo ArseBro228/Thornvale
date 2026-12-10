@@ -6,7 +6,7 @@
 
 alter table public.recipes drop constraint if exists recipes_kind_check;
 alter table public.recipes add constraint recipes_kind_check
-  check (kind = any (array['material', 'tool', 'medicine', 'weapon', 'armor', 'ammo', 'gear']));
+  check (kind = any (array['material', 'tool', 'medicine', 'weapon', 'armor', 'ammo', 'gear', 'jewelry']));  -- jewelry: 0081, listed so a re-run keeps working
 
 -- Gear recipes go to the General Workshop.
 create or replace function public.recipe_station(r public.recipes) returns text
