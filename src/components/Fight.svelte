@@ -5,7 +5,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { equippedSkills, fightAction, game, heroHp, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, type Battle, type DmgType, type FightAction, type KitItem } from '../lib/types';
+  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -90,14 +90,41 @@
   const mRes = $derived(resistList(battle.m_res));
   const loot = $derived(battle.loot_item ? game.lootNames[battle.loot_item] : null);
   const used = $derived(battle.swings_total - battle.swings_left);
+  const turnNow = $derived(pf && active ? pf.turn : battle.turn);
   const heavyNext = $derived(!!battle.monster_heavy && battle.turn % battle.monster_heavy === 0);
+
+  // --- v0.13.5: traits, special attacks and the second bar ----------------------
+  const ms = $derived(((pf && active ? pf.m_state : battle.m_state) ?? {}) as MState);
+  const hs = $derived((battle.h_state ?? {}) as HState);
+  const traits = $derived((ms.traits ?? []).map((id) => game.monsterTraits[id]).filter(Boolean));
+  const moves = $derived((ms.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
+  const phases = $derived(ms.phases ?? 1);
+  const phase = $derived(ms.phase ?? 1);
+  const every = $derived(ms.every ?? 0);
+  const nextMove = $derived(active && ms.next && !ms.rising ? game.monsterMoves[ms.next] : undefined);
+  // Which attack in the rotation comes next, and in how many turns (0 = this turn).
+  const toNext = $derived(every > 0 && moves.length ? (every - (turnNow % every)) % every : -1);
+  const nextIdx = $derived(every > 0 && moves.length ? (Math.ceil(Math.max(1, turnNow) / every) - 1) % moves.length : -1);
+  const WARN: Record<string, string> = {
+    heavy: 'A crushing blow is coming this turn. Defend to halve it.',
+    counter: 'Counter stance: every blow you land from within its reach this turn is answered at 150%. Defend, wait or use your belt.',
+    daze: 'A stunning blow is coming this turn. Defend, or lose your next attack.',
+    silence: 'A sealing shriek is coming this turn. Defend to keep your skills.',
+    mana_burn: 'It reaches for your mana this turn. Defend to hold on to it.',
+  };
+  const warning = $derived(nextMove?.warned ? (WARN[nextMove.id] ?? `${nextMove.name} is coming this turn.`) : heavyNext ? WARN.heavy : '');
+  const dazed = $derived(active && (hs.daze ?? 0) > 0);
+  const silenced = $derived(active && (hs.silence ?? 0) > 0);
+  let kitOpen = $state(false);
+  const hasKit = $derived(traits.length > 0 || moves.length > 0 || phases > 1);
+  const pct = (n: number | undefined) => Math.round(Number(n ?? 0) * 100);
 
   function onKey(e: KeyboardEvent) {
     if (!active || game.busy || myTurnDone || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
     if (skillsOpen && /^[0-9]$/.test(k)) {
       const sk = skills[k === '0' ? 9 : Number(k) - 1];
-      if (sk && usable(sk)) { e.preventDefault(); act(`skill:${sk.id}`); }
+      if (sk && usable(sk) && !silenced && !dazed) { e.preventDefault(); act(`skill:${sk.id}`); }
       return;
     }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
@@ -105,7 +132,7 @@
     if (k === 'escape') { skillsOpen = false; itemsOpen = false; return; }
     const map: Record<string, FightAction> = { a: 'attack', r: 'retreat', d: 'guard', b: 'bandage', m: 'potion', w: 'skip' };
     const a = map[k];
-    if (!a || (a === 'bandage' && battle.bandages < 1) || (a === 'potion' && (battle.potions ?? 0) < 1)) return;
+    if (!a || (a === 'attack' && dazed) || (a === 'bandage' && battle.bandages < 1) || (a === 'potion' && (battle.potions ?? 0) < 1)) return;
     e.preventDefault();
     act(a);
   }
@@ -123,19 +150,27 @@
       {/if}
     </h2>
     <span class="muted small">
-      {battle.mode === 'auto' ? 'Auto fight · ' : ''}{party ? 'Party fight · ' : ''}Turn {pf && active ? pf.turn : battle.turn}
+      {battle.mode === 'auto' ? 'Auto fight · ' : ''}{party ? 'Party fight · ' : ''}Turn {turnNow}
     </span>
   </div>
 
   {#if battle.ambush && active}
     <p class="bad small banner">Ambush! It struck first. Fight, or try to flee.</p>
   {/if}
-  {#if heavyNext && active}
-    <p class="small banner warn">A crushing blow is coming this turn. Defend to halve it.</p>
+  {#if active && ms.rising}
+    <p class="small banner rise"><strong>Second bar.</strong> {ms.text || 'It rises again, stronger.'} It spends this turn gathering strength: heal up or strike.</p>
+  {:else if warning && active}
+    <p class="small banner warn">⚠ {warning}</p>
   {/if}
 
   <div class="foe">
     <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} />
+    {#if phases > 1}
+      <div class="phases small" title="This boss has two health bars. The second is larger and it fights harder.">
+        <span class="ph" class:on={phase === 1} class:spent={phase > 1}>Bar 1</span>
+        <span class="ph two" class:on={phase === 2}>Bar 2{phase === 1 ? ' · waits behind the first' : ' · stronger'}</span>
+      </div>
+    {/if}
     <div class="chips small">
       <span class="chip" style="--c:{DMG_INFO[mType].color}" title="The damage it deals">{DMG_INFO[mType].icon} deals {DMG_INFO[mType].name.toLowerCase()}</span>
       {#each mRes as r (r.type)}
@@ -147,7 +182,33 @@
       {#if (pf && active ? pf.m_weak_turns : battle.m_weak_turns) > 0}<span class="chip state">weakened {pf && active ? pf.m_weak_turns : battle.m_weak_turns}</span>{/if}
       {#if (pf && active ? pf.dot_turns : battle.dot_turns)}<span class="chip state">burning {pf && active ? pf.dot_dmg : battle.dot_dmg}/turn · {pf && active ? pf.dot_turns : battle.dot_turns}</span>{/if}
       {#if pf && pf.strikes > 1}<span class="chip state" title="With 3 or more heroes it strikes twice a turn">2 strikes a turn</span>{/if}
+      {#if active && (ms.barrier ?? 0) > 0}<span class="chip state" title="Soaks your hits until it breaks">🛡 barrier {Math.round(ms.barrier ?? 0).toLocaleString()}</span>{/if}
+      {#if active && ms.counter}<span class="chip danger" title="Every blow landed within its reach is answered at 150% this turn">↩ counter stance</span>{/if}
+      {#if active && (ms.rage ?? 0) > 0}<span class="chip danger" title="It hits harder every turn">🔥 enraged +{pct(ms.rage)}%</span>{/if}
+      {#if active && ms.adapt && ms.adapt.n > 0}<span class="chip state" title="Switch damage type to clear it">{DMG_INFO[ms.adapt.t as DmgType]?.icon ?? ''} hardened +{Math.min(40, ms.adapt.n * 8)}%</span>{/if}
     </div>
+    {#if hasKit}
+      <div class="kitline small">
+        <button class="link" aria-expanded={kitOpen} onclick={() => (kitOpen = !kitOpen)}>
+          {#each traits as t (t.id)}<span class="trait">{t.name}</span>{/each}
+          {#if moves.length && active}<span class="muted">{ms.rising ? 'gathering strength this turn' : toNext === 0 ? 'special attack this turn' : `special attack in ${toNext} turn${toNext === 1 ? '' : 's'}`}</span>{/if}
+          <span class="caret" aria-hidden="true">{kitOpen ? '▴' : '▾'}</span>
+        </button>
+        {#if kitOpen}
+          <div class="kitinfo">
+            {#each traits as t (t.id)}<div><strong>{t.name}.</strong> <span class="muted">{t.blurb}</span></div>{/each}
+            {#if moves.length}
+              <div class="rot">
+                <span class="muted">Every {every === 2 ? '2nd' : every === 3 ? '3rd' : `${every}th`} turn, in this order:</span>
+                {#each moves as mv, i (i)}<span class="mv" class:nx={active && i === nextIdx}>{mv.name}{mv.warned ? ' ⚠' : ''}</span>{/each}
+              </div>
+              {#each [...new Map(moves.map((m) => [m.id, m])).values()] as mv (mv.id)}<div><strong>{mv.name}.</strong> <span class="muted">{mv.blurb}</span></div>{/each}
+            {/if}
+            {#if phases > 1 && phase === 1}<div class="muted">When the first bar is emptied it rises again with a larger second bar, harder hits and new attacks.</div>{/if}
+          </div>
+        {/if}
+      </div>
+    {/if}
   </div>
 
   {#if pf && active}
@@ -170,6 +231,18 @@
     <div class="you">
       <DualMeter hp={youHp.hp} maxHp={youHp.max} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />
       <Companions pets={battle.pets ?? []} />
+    </div>
+  {/if}
+
+  {#if active && (hs.bleed || hs.burn || hs.poison || hs.sunder || hs.enfeeble || silenced || dazed)}
+    <div class="chips small ails" aria-label="What ails you">
+      {#if hs.bleed}<span class="chip danger" title="Damage at the start of each turn">🩸 bleeding {hs.bleed.d}/turn · {hs.bleed.t}</span>{/if}
+      {#if hs.burn}<span class="chip danger" title="Damage at the start of each turn">🔥 burning {hs.burn.d}/turn · {hs.burn.t}</span>{/if}
+      {#if hs.poison}<span class="chip danger" title="Damage at the start of each turn. Stacks up to 3 times.">☠ poisoned{(hs.poison.n ?? 1) > 1 ? ` ×${hs.poison.n}` : ''} {hs.poison.d}/turn · {hs.poison.t}</span>{/if}
+      {#if hs.sunder}<span class="chip danger" title="30% less physical resistance">⛓ armor torn · {hs.sunder}</span>{/if}
+      {#if hs.enfeeble}<span class="chip danger" title="You deal less damage">❄ you deal {pct(hs.enfeeble_p ?? 0.25)}% less · {hs.enfeeble}</span>{/if}
+      {#if silenced}<span class="chip danger" title="No skills this turn">🤐 skills sealed · {hs.silence}</span>{/if}
+      {#if dazed}<span class="chip danger" title="No attack or skill this turn: Defend, wait or use your belt">💫 dazed · {hs.daze}</span>{/if}
     </div>
   {/if}
 
@@ -207,14 +280,14 @@
     {/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
-        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
+        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
       {:else if !inReach}
-        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {battle.h_move ?? 1} step(s); ends your turn.">Advance</button>
+        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {battle.h_move ?? 1} step(s); ends your turn.">Advance</button>
       {:else}
-        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')}>Attack</button>
+        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
       {/if}
-      <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
-        <span>Skills{skills.length === 0 ? ' (none)' : anyReady ? '' : ' (recovering)'}</span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
+      <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
+        <span>Skills{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : anyReady ? '' : ' (recovering)'}</span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
       {#if kit}
@@ -263,7 +336,7 @@
         {/each}
       </div>
     {/if}
-    {#if skillsOpen && !myTurnDone}
+    {#if skillsOpen && !myTurnDone && !silenced && !dazed}
       <div class="skills">
         {#each skills as sk, i (sk.id)}
           {@const wait = cd(sk.id)}
@@ -301,6 +374,7 @@
       <div class="muted small">
         Dealt {battle.dmg_dealt} · Taken {battle.dmg_taken} · Best hit {battle.best_hit} · Crits {battle.crits}
         {#if party} · Party fight: full XP, 75% gold{/if}
+        {#if battle.status === 'won' && phases > 1} · Two bars beaten: +50% XP and gold{/if}
       </div>
     </div>
     {#if battle.mode === 'manual'}
@@ -328,6 +402,21 @@
   .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.75rem; background: color-mix(in srgb, var(--c) 10%, transparent); }
   .chip.weak { border-style: dashed; }
   .chip.state { --c: var(--accent); }
+  .chip.danger { --c: var(--bad); }
+  .phases { display: grid; grid-template-columns: 1fr 1.3fr; gap: 4px; }
+  .ph { text-align: center; padding: 0.1rem 0.4rem; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ph.on { color: var(--text); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }
+  .ph.two.on { border-color: #e8973a; background: color-mix(in srgb, #e8973a 22%, transparent); }
+  .ph.spent { text-decoration: line-through; opacity: 0.6; }
+  .kitline { display: grid; gap: 0.35rem; }
+  .kitline .link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; background: none; border: 0; padding: 0; min-height: 0; text-align: left; color: var(--text); font-size: inherit; cursor: pointer; }
+  .trait { border: 1px solid #8a5a20; color: #e8973a; border-radius: 4px; padding: 0 0.4rem; }
+  .kitinfo { display: grid; gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
+  .rot { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+  .mv { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4rem; }
+  .mv.nx { border-color: var(--accent); color: var(--accent); }
+  .ails { margin-top: 0.1rem; }
+  .banner.rise { color: #f0b060; background: rgba(232, 151, 58, 0.14); border: 1px solid #8a5a20; }
   .heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.5rem; }
   .hero-card { min-width: 0; display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
   .hero-card.mine { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 1px rgba(201, 161, 74, 0.15); }

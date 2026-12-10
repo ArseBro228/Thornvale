@@ -326,9 +326,23 @@
     </section>
 
     <section class:off={tab !== 'combat'}>
+      <h2>Monster traits and special attacks</h2>
+      <p>From level 8 monsters stop trading plain blows. Open a monster's ⓘ card on the map, or tap the line of traits under its health bar in a fight, to read exactly what it does.</p>
+      <ul>
+        <li><strong>Special attacks</strong> come on a fixed beat (every 4th, 3rd or 2nd turn) and in a fixed order, so you can learn a monster. The dangerous ones are announced with a ⚠ banner as the turn begins, before you act: Crushing blow (double damage), Stunning blow (you lose your next attack), Sealing shriek (no skills next turn), Mana burn (20% of your mana) and Counter stance. <strong>Defend</strong> that turn and the effect is halved or does not land at all.</li>
+        <li><strong>Counter stance</strong> is the exception: every blow you land from within its reach that turn is answered at 150%. Defend, skip, use your belt, or strike from out of its reach.</li>
+        <li>Other attacks leave something behind: bleeding, burning and poison hurt at the start of your turns (poison stacks to 3), Sunder tears 30% off your physical resistance, Chilling roar cuts your damage by 25%. What ails you is shown under your own bar with the turns left.</li>
+        <li>Some monsters heal instead of hitting (Lick wounds, Draining bite) or raise a Barrier that soaks your next hits.</li>
+        <li><strong>Traits</strong> are always on. <em>Unbreakable</em>: no single hit takes more than 12% of its bar, so one huge blow no longer ends a boss. <em>Retribution</em>: a hit above 5% of its bar is partly thrown back at you. <em>Adaptive hide</em>: repeating one damage type builds resistance to it, switch types to clear it. <em>Devour</em>: it heals from the damage it deals, so dodging, defending and shields starve it. <em>Regrowth</em>: it heals every turn unless it burns, bleeds or is poisoned. <em>Thorned hide</em>: physical hits within its reach hurt you back. <em>Tenacity</em>: stuns work once every 4 turns. <em>Evasive</em>: 15% of your hits miss. <em>Enrage</em>: late in the fight it hits harder every turn.</li>
+        <li>Auto fights and offline fights handle all of this on their own: your hero saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed. Ordinary monsters never use the announced attacks; those belong to bosses.</li>
+      </ul>
+    </section>
+
+    <section class:off={tab !== 'combat'}>
       <h2>Bosses and ambushers</h2>
       <ul>
-        <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, and every 3rd turn they wind up a crushing blow for double damage: <strong>Defend</strong> that turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
+        <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, carry several traits and use a special attack every 3rd turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
+        <li><strong>Two health bars.</strong> When you empty a boss's first bar it rises again at full health with a larger second bar, harder hits, a special attack every 2nd turn and new traits. Stuns, weakening and damage over time on it are cleared, and it spends that one turn gathering strength, so heal up. Beating both bars pays 50% more XP and gold. These fights can run 60 turns instead of 40.</li>
         <li><strong class="bad">Ambushers</strong> (⚠) are rare monsters you cannot hunt. They find you: when you arrive somewhere, after you win a fight, and between auto fights. They strike first.</li>
         <li>The weaker you are compared to them, and the more wounded, the more likely they come. Heroes below level 3 are left alone. They give more XP and gold and drop gear more often.</li>
       </ul>

@@ -167,7 +167,7 @@
               <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
               <div class="small muted">
                 {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
-                {:else if m.kind === 'boss'}Boss · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
+                {:else if m.kind === 'boss'}Boss{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
                 {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < AUTO_COMBAT_KILLS ? ` · auto at ${AUTO_COMBAT_KILLS}` : ''}
                 {:else}Never fought{/if}
               </div>

@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.13.5',
+    date: '2026-12-10',
+    title: "Monsters fight back: special attacks, boss traits and second health bars",
+    changes: [
+      "Monsters from level 8 use special attacks on a fixed beat and in a fixed order: flurries, bleeding, burning, poison, armor-tearing Sunder, draining bites, healing, barriers and a roar that cuts your damage. Higher-level monsters know more of them and use them more often.",
+      "Every boss now has two health bars. When the first is emptied it rises again at full health with a larger bar, harder hits, a special attack every 2nd turn and new traits. Beating both bars pays 50% more XP and gold.",
+      "Bosses have traits that answer strong builds. Unbreakable: no single hit takes more than 12% of a bar. Retribution: very large hits are partly thrown back. Adaptive hide: repeating one damage type builds resistance. Devour and Regrowth: the boss heals. Also Thorned hide, Tenacity, Evasive and Enrage.",
+      "Dangerous boss attacks are announced with a banner as the turn begins: Crushing blow, Stunning blow, Sealing shriek, Mana burn and Counter stance. Defend that turn to halve or avoid them.",
+      "The fight screen shows both bars, the boss's traits and its attack order (tap the line under its health bar), its barrier and rage, and what ails you with the turns left.",
+      "A monster's info card on the map lists its traits, special attacks and what its second bar adds.",
+      "Fixed: thrown flasks ignored the monster's weakness or resistance to their element.",
+      "Guide: new section Monster traits and special attacks.",
+    ],
+  },
+  {
     version: '0.13.4',
     date: '2026-12-10',
     title: "Strike the Briar King with skills",

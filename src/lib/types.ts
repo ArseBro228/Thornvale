@@ -393,6 +393,45 @@ export interface Monster {
   /** Missing before v0.2.5. */
   dmg_type?: DmgType;
   resist?: Resists;
+  /** v0.13.5: standing traits, special attacks in rotation (one every move_every turns), second phase. */
+  traits?: string[];
+  moves?: string[];
+  move_every?: number;
+  phase2?: MonsterPhase2 | null;
+}
+
+export interface MonsterTrait { id: string; name: string; blurb: string; sort: number }
+export interface MonsterMove { id: string; name: string; blurb: string; warned: boolean; sort: number }
+export interface MonsterPhase2 { hp?: number; atk?: number; every?: number; moves?: string[]; traits?: string[]; text?: string }
+/** v0.13.5: what a monster is up to in a fight (shared by the whole party in a party fight). */
+export interface MState {
+  phase?: number;
+  phases?: number;
+  traits?: string[];
+  moves?: string[];
+  every?: number;
+  /** The special attack planned for this turn. */
+  next?: string;
+  counter?: boolean;
+  rising?: boolean;
+  /** What the log says as the second bar begins. */
+  text?: string;
+  rage?: number;
+  barrier?: number;
+  adapt?: { t: string; n: number };
+  atk?: number;
+  p2?: MonsterPhase2;
+}
+/** v0.13.5: what the monster has done to you (turns left). */
+export interface HState {
+  bleed?: { d: number; t: number };
+  burn?: { d: number; t: number };
+  poison?: { d: number; t: number; n?: number };
+  sunder?: number;
+  enfeeble?: number;
+  enfeeble_p?: number;
+  silence?: number;
+  daze?: number;
 }
 
 export interface ZonePath {
@@ -423,6 +462,8 @@ export interface Battle {
   kind: Monster['kind'];
   ambush: boolean;
   monster_heavy: number | null;
+  m_state?: MState | null;
+  h_state?: HState | null;
   status: 'active' | 'won' | 'lost' | 'fled';
   turn: number;
   hero_hp: number;
@@ -823,6 +864,7 @@ export interface PartyFight {
   monster_hp: number;
   monster_max_hp: number;
   monster_heavy: number | null;
+  m_state?: MState | null;
   m_dmg_type: DmgType;
   m_res: Resists;
   strikes: number;
