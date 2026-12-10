@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.11.6 — Back to the top after a fight (2026-12-10)
+
+- When a fight ends, the page now scrolls back to the top, where the result is, instead of staying at the bottom where the fight buttons were.
+
 ## v0.11.5 — Clearer skill numbers (2026-12-10)
 
 - Every skill now spells out its numbers on the Skills tab, in the fight menu and in the specialization lists: damage (per hit, number of hits, damage type, and roughly how much that is for you right now), stun, cooldown and mana.

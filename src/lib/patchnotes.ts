@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.6',
+    date: '2026-12-10',
+    title: "Back to the top after a fight",
+    changes: [
+      "When a fight ends, the page now scrolls back to the top, where the result is, instead of staying at the bottom where the fight buttons were.",
+    ],
+  },
+  {
     version: '0.11.5',
     date: '2026-12-10',
     title: "Clearer skill numbers",
