@@ -654,13 +654,19 @@ export async function sell(id: number) {
   if (gold) toast(`Sold for ${gold} gold.`);
 }
 
-export async function attackBoss() {
-  const r = await act<{ damage: number; crit: boolean; taken: number; killed: boolean }>('attack_boss');
+export async function attackBoss(skill?: string) {
+  const r = await act<{
+    damage: number; crit: boolean; taken: number; killed: boolean;
+    skill?: string | null; hits?: number; healed?: number; stunned?: boolean; shielded?: boolean;
+  }>('attack_boss', skill ? { p_skill: skill } : undefined);
   if (r) {
+    const dmg = r.damage.toLocaleString();
+    const how = r.skill ? `${r.skill} hits for ${dmg}${(r.hits ?? 1) > 1 ? ` in ${r.hits} hits` : ''}` : `You hit for ${dmg}`;
+    const back = r.stunned ? 'The king reels and cannot answer.' : r.taken > 0 ? `The king lashes you for ${r.taken}${r.shielded ? ' through your shield' : ''}.` : r.shielded ? 'Your shield takes the king\'s answer.' : 'You slip the king\'s answer.';
     toast(
       r.killed
-        ? `Final blow! You dealt ${r.damage}.`
-        : `You hit for ${r.damage}${r.crit ? ' (critical!)' : ''}. The king lashes you for ${r.taken}.`,
+        ? `Final blow! ${how}.`
+        : `${how}${r.crit ? ' (critical!)' : ''}.${r.healed ? ` You recover ${r.healed} HP.` : ''} ${back}`,
     );
   }
 }

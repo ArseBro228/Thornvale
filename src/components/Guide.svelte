@@ -459,6 +459,7 @@
       <ul>
         <li>Every player fights the same boss. Open the World boss tab from <strong>level 3</strong>.</li>
         <li>You can strike once every <strong>30 seconds</strong>. A strike deals about 3× your attack. The king hits back, but it never kills you.</li>
+        <li><strong>Strike with a skill</strong>: instead of a plain strike you can use any skill you have equipped. It uses the skill's own damage, hits and effects on top of the same 3× base, and costs its mana from your normal pool. Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it, and a shield soaks it up. Each skill recovers on its own clock: its cooldown × 30 seconds.</li>
         <li>When it falls, everyone who hit it gets XP and gold based on their share of the damage.</li>
         <li>The top damage dealer always gets an <span class="epic">epic</span> item, and everyone else has a 25% chance of one.</li>
         <li>It then regrows with 15% more HP, so it takes the whole valley working together.</li>
