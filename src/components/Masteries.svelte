@@ -4,6 +4,9 @@
   import { game, setMastery, treeClass } from '../lib/game.svelte';
   import { EFFECT_GLYPH, SPEC_COLORS, className, describeEffect, type Mastery, type PerkEffect } from '../lib/types';
 
+  // v0.14.3: `embedded` is the short form shown inside the Skill tree's side panel.
+  let { embedded = false }: { embedded?: boolean } = $props();
+  let showAll = $state(false);
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const slots = $derived(me.mastery_slots ?? 0);
@@ -58,6 +61,39 @@
   </div>
 {/snippet}
 
+{#if embedded}
+  <div class="emb">
+    <p class="small muted">
+      The strongest perks in the game. Wear up to 3 (slots open at levels 10, 25 and 40) and swap them freely whenever you are not fighting.
+    </p>
+    <div class="slots one">
+      {#each SLOT_LEVELS as lv, i (lv)}
+        {@const m = worn[i]}
+        <div class="slot" class:locked={i >= slots}>
+          {#if m}
+            {@render card(m, true)}
+          {:else if i >= slots}
+            <span class="muted small">🔒 Opens at level {lv}</span>
+          {:else}
+            <span class="muted small">Empty slot: wear a mastery below</span>
+          {/if}
+        </div>
+      {/each}
+    </div>
+    {#each groups.filter((g) => showAll || hasSpec(g.id)) as g (g.title)}
+      {@const ms = list.filter((m) => m.subclass === g.id && !wornIds.includes(m.id))}
+      {#if ms.length}
+        <div class="fx-g small muted">{g.title}</div>
+        <div class="grid one">
+          {#each ms as m (m.id)}{@render card(m)}{/each}
+        </div>
+      {/if}
+    {/each}
+    {#if !wanderer && specs.length}
+      <button class="link small" onclick={() => (showAll = !showAll)}>{showAll ? 'Only the ones I can wear' : 'Show the masteries of other specializations'}</button>
+    {/if}
+  </div>
+{:else}
 <div class="stack">
   <div class="panel stack">
     <div class="spread">
@@ -105,8 +141,14 @@
     {/each}
   {/if}
 </div>
+{/if}
 
 <style>
+  .emb { display: flex; flex-direction: column; gap: 0.45rem; }
+  .emb p { margin: 0; }
+  .slots.one, .grid.one { grid-template-columns: 1fr; gap: 0.4rem; margin-top: 0; }
+  .slots.one .slot { min-height: 2.6rem; }
+  .fx-g { margin-top: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; }
   .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem; }
   .slot { border: 1px dashed var(--line); border-radius: 10px; min-height: 5.5rem; display: grid; align-items: center; justify-items: center; padding: 0.2rem; }
   .slot:has(.m) { border-style: solid; border-color: transparent; padding: 0; justify-items: stretch; align-items: stretch; }

@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.14.3 — The skill tree is one workspace (2026-12-10)
+
+- The Skill tree is now a single screen: the tree on the left and one panel on the right (under the tree on a phone). It takes the whole window, like the map.
+- Tap a node and the panel shows what it does at every rank, what it needs, and the button to learn it or rank it up. On a phone a bar under the tree shows the node and the button, so you never scroll away from the tree to spend a point.
+- Your effects: the panel adds up everything you have from the tree, masteries and curses, grouped into offense, defense and rewards, and says where each comes from. Tap an effect to light up the nodes that give it.
+- The bonuses of your subclass are listed in the same panel.
+- Masteries moved into the same panel: put them on and take them off without leaving the tree. The separate Masteries tab is gone.
+- The specialization names of your own subclass are bright in the tree; the other subclass's are dimmed. The chat starts folded on this screen so it does not cover the tree.
+
 ## v0.14.2 — Five specializations for every subclass (2026-12-10)
 
 - Every subclass now has five specializations to choose from at level 20 instead of two or three: 25 new ones, 50 in all. Each has 8 skills of its own, a branch in the skill tree with a capstone and an apex, and 2 masteries.
