@@ -10,6 +10,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.14.2',
+    date: '2026-12-10',
+    title: "Five specializations for every subclass",
+    changes: [
+      "Every subclass now has five specializations to choose from at level 20 instead of two or three: 25 new ones, 50 in all. Each has 8 skills of its own, a branch in the skill tree with a capstone and an apex, and 2 masteries.",
+      "Warden: Sentinel (spears and halberds, strike first), Runewarden (rune wards against spells), Oathkeeper (protects the party), Blademaster (swords, ripostes, planned crits), Giantslayer (armor breaking, the most damage to bosses).",
+      "Arcanist: Starcaller (arcane force, mana from the sky), Prismatist (all four elements), Bonecaller (raises the dead to fight for you), Chronomancer (stuns, rewinds wounds, control over damage), Mirrorweaver (mirror images and phantoms).",
+      "Ranger: Trapper (snares, spikes, pits), Ironshot (few slow armor-piercing shots), Spellfletcher (elemental arrows), Headhunter (marks, boss damage, more gold and loot), Wildheart (rages, healing bites, thick hide).",
+      "Priest: Hymnist (songs that make the whole party stronger), Lifebinder (drains the foe to heal the party), Spiritcaller (ancestor spirits fight beside you), Exorcist (stuns, weakening seals, a rite against bosses), Penitent (thorns and suffering returned).",
+      "Monk: Stone Hermit (shields, stuns, heavy palms), Cloud Dancer (dodge and wind shields), Tide Disciple (weakening palms, healing waves), Tiger Claw (bleeds, pins, kills on weakened prey), Thunder Leg (the longest kick chains, ending in a stun).",
+      "The skill tree grew from 81 to 131 nodes per class: ten specialization branches and five general ones. Nothing you already learned moves out of reach, and neighbouring branches are linked near the centre.",
+      "New passive effects in the tree: block, tenacity, accuracy, armor pierce, spell pierce, HP every turn and mana every turn.",
+      "\"Damage to bosses\" now counts against every boss, not only the world boss (up to +60%).",
+      "Each class has 24 masteries now (4 for the class, 2 for each specialization).",
+      "Your current specialization, skills, tree and masteries are untouched. To try a new specialization, switch at your class trainer.",
+    ],
+  },
+  {
     version: '0.14.1',
     date: '2026-12-10',
     title: "Prices that fit what you earn",

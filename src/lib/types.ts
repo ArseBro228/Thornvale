@@ -810,17 +810,26 @@ export type PerkEffect =
   | 'double_strike' | 'thorns' | 'weaken' | 'pet' | 'xp_pct' | 'gold_pct' | 'loot_pct' | 'boss_pct'
   | 'hunt_speed' | 'skill_pct' | 'spell_pct' | 'res_all'
   // v0.9.4 (Priest and Monk)
-  | 'heal_power' | 'unarmed' | 'staff';
+  | 'heal_power' | 'unarmed' | 'staff'
+  // v0.14.2: the v0.13.6 stats can come from the tree and masteries too
+  | 'block' | 'tenacity' | 'acc' | 'pen' | 'spen' | 'regen' | 'mregen';
 
 /** v0.8.8: one colour per specialization, in the class's order (tree branches, choosers, masteries). */
-export const SPEC_COLORS = ['#d0644f', '#7fb069', '#5b9bd5', '#b07fd8', '#4fc1b0'];
+export const SPEC_COLORS = ['#d0644f', '#e0a04a', '#c9c65a', '#7fb069', '#4fc1b0', '#5b9bd5', '#7d84e0', '#b07fd8', '#d87fb5', '#b98a6a'];
 /** Glyphs for perk effects (tree nodes, totals, masteries). */
 export const EFFECT_GLYPH: Record<PerkEffect, string> = {
   atk_pct: '⚔', def_pct: '⛨', hp_pct: '♥', crit: '✦', dodge: '≈', crit_dmg: '✸', lifesteal: '❦',
   first_strike: '➶', double_strike: '»', thorns: '✶', weaken: '↓', pet: '✿', xp_pct: '★', gold_pct: '◎',
   loot_pct: '◆', boss_pct: '♛', hunt_speed: '➤', skill_pct: '✧', spell_pct: '✺', res_all: '◈',
   heal_power: '✚', unarmed: '✊', staff: '⚚',
+  block: '▣', tenacity: '⚓', acc: '◉', pen: '➹', spen: '✴', regen: '✙', mregen: '☄',
 };
+/** v0.14.3: how the Skill tree's effects panel groups what you have. */
+export const EFFECT_GROUPS: { title: string; keys: PerkEffect[] }[] = [
+  { title: 'Offense', keys: ['atk_pct', 'skill_pct', 'spell_pct', 'unarmed', 'staff', 'crit', 'crit_dmg', 'first_strike', 'double_strike', 'acc', 'pen', 'spen', 'boss_pct', 'pet'] },
+  { title: 'Defense and sustain', keys: ['hp_pct', 'def_pct', 'res_all', 'dodge', 'block', 'tenacity', 'weaken', 'thorns', 'lifesteal', 'regen', 'heal_power', 'mregen'] },
+  { title: 'Rewards and travel', keys: ['xp_pct', 'gold_pct', 'loot_pct', 'hunt_speed'] },
+];
 
 /** v0.8.8: a Mastery, a very strong perk. A hero wears up to 3 (slots at levels 10, 25 and 40). */
 export interface Mastery {
@@ -895,11 +904,18 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'xp_pct': return __t('+{0} XP from fights', [pct(v)]);
     case 'gold_pct': return __t('+{0} gold from fights', [pct(v)]);
     case 'loot_pct': return __t('+{0} chance to find gear', [pct(v)]);
-    case 'boss_pct': return __t('+{0} damage to the world boss', [pct(v)]);
+    case 'boss_pct': return __t('+{0} damage to bosses and the world boss', [pct(v)]);
     case 'hunt_speed': return __t('auto-combat searches and travel are {0} faster', [pct(v)]);
     case 'heal_power': return __t('+{0} healing and shields from your skills', [pct(v)]);
     case 'unarmed': return __t('+{0} attack while you fight with no weapon', [pct(v)]);
     case 'staff': return __t('+{0} attack while you wield a quarterstaff', [pct(v)]);
+    case 'block': return __t('+{0} chance to block with a shield', [pct(v)]);
+    case 'tenacity': return __t('+{0} tenacity (afflictions end sooner)', [pct(v)]);
+    case 'acc': return __t('+{0} accuracy', [pct(v)]);
+    case 'pen': return __t('ignore {0} of physical resistance', [pct(v)]);
+    case 'spen': return __t('ignore {0} of magic resistance', [pct(v)]);
+    case 'regen': return __t('recover {0} of max HP every turn', [pct(v)]);
+    case 'mregen': return __t('recover +{0} of max mana every turn', [pct(v)]);
   }
 }
 
