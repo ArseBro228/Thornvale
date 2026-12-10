@@ -95,7 +95,7 @@
     gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒', tavern: '🍺', junk: '🦝',
   };
   const iconOf = (s: CitySpot) =>
-    s.npc === 'brann' ? '⚔' : s.npc === 'ysolde' ? '🏹' : s.npc === 'orrin' ? '🔮' : s.kind === 'smith' ? '✨' : s.npc === 'fletcher' ? '🏹' : s.npc === 'armorer' ? '🛡' : s.npc === 'weaponsmith' ? '⚔' : s.npc === 'curios' ? '🔮' : s.id === 'hm_herbs' ? '🌿' : SPOT_ICON[s.kind] ?? '•';
+    s.npc === 'brann' ? '⚔' : s.npc === 'ysolde' ? '🏹' : s.npc === 'orrin' ? '🔮' : s.kind === 'smith' ? '✨' : s.npc === 'fletcher' ? '🏹' : s.npc === 'armorer' ? '🛡' : s.npc === 'weaponsmith' ? '⚔' : s.npc === 'curios' ? '🔮' : s.npc === 'toolmaker' ? '⚒' : s.id === 'hm_herbs' ? '🌿' : SPOT_ICON[s.kind] ?? '•';
   let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');

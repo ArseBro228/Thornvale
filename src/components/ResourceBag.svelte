@@ -40,7 +40,7 @@
   </div>
   {#if open}
     {#if !held.length}
-      <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), or take hides and gems from monsters.</p>
+      <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides and gems from monsters, or dismantle gear from your bag (🔨).</p>
     {/if}
     {#if Object.keys(me.resources ?? {}).length}
       <div class="row small tools">

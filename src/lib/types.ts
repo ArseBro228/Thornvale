@@ -11,7 +11,24 @@ export const SLOTS: Slot[] = ['weapon', 'shield', 'arrows', 'head', 'shoulders',
 export type EquipSlot =
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
   | 'ring1' | 'ring2' | 'necklace' | 'artifact'
-  | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount';
+  | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount'
+  | 'tool_pick' | 'tool_axe' | 'tool_sickle' | 'tool_skinknife' | 'tool_hammer' | 'tool_saw' | 'tool_knife'
+  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod';
+/** v0.12.2: one slot per tool kind (0080). */
+export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod'] as const;
+export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
+  pick: { name: 'Pickaxe', prof: 'Mining', does: 'mining' },
+  axe: { name: 'Woodaxe', prof: 'Woodcutting', does: 'cutting logs' },
+  sickle: { name: 'Sickle', prof: 'Herbalism', does: 'picking herbs' },
+  skinknife: { name: 'Skinning knife', prof: 'Skinning', does: '+2% hide chance per tier' },
+  hammer: { name: 'Smithing hammer', prof: 'Smithing', does: 'Smithing patterns' },
+  saw: { name: 'Carpenter\'s saw', prof: 'Woodworking', does: 'Woodworking patterns' },
+  knife: { name: 'Tanner\'s knife', prof: 'Leatherworking', does: 'Leatherworking patterns' },
+  needle: { name: 'Tailor\'s needle', prof: 'Tailoring', does: 'Tailoring patterns' },
+  mortar: { name: 'Mortar and pestle', prof: 'Alchemy', does: 'Alchemy brews' },
+  chisel: { name: 'Gem chisel', prof: 'Gemcutting', does: 'Gemcutting patterns' },
+  rod: { name: 'Enchanter\'s rod', prof: 'Enchanting', does: 'Enchanting patterns' },
+};
 /** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
 export function equipPlaces(s: Slot): EquipSlot[] {
   switch (s) {
@@ -160,6 +177,8 @@ export interface InventoryEntry {
   /** v0.10.0: a curse the hero has found out about (hidden ones are never sent), and the Smith's price to lift it. */
   curse?: { id: string; name: string; blurb: string; stats: Record<string, number>; fx: Record<string, number> } | null;
   curse_lift?: number;
+  /** v0.11.2: what dismantling it gives (bag items only; {} = cannot be dismantled). */
+  salvage?: Record<string, number>;
   /** Smith upgrade level, when the server sends it (the name also ends in "+N"). */
   upgrade?: number;
 }
@@ -232,6 +251,10 @@ export interface MyState {
   /** v0.6.2: the Resource Bag (resource id -> count), its size, and gathering where you stand. */
   resources?: Record<string, number>;
   res_cap?: number;
+  /** v0.11.3: auto-dismantle rules. */
+  auto_salvage?: AutoSalvage;
+  /** v0.11.9: what weapon and armor proficiencies add now (fractions). */
+  prof_combat?: { atk_pct: number; spell_pct: number; def_pct: number };
   /** v0.6.3: proficiency XP by id. */
   profs?: Record<string, number>;
   gather?: { kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean } } | null;
@@ -275,7 +298,7 @@ export interface Resource { id: string; name: string; kind: ResourceKind; tier: 
 export interface Recipe {
   id: string;
   name: string;
-  kind: 'material' | 'tool' | 'medicine' | 'weapon' | 'armor' | 'ammo';
+  kind: 'material' | 'tool' | 'medicine' | 'weapon' | 'armor' | 'ammo' | 'gear' | 'jewelry';
   out_kind: 'resource' | 'item' | 'consumable';
   out_id: string;
   out_qty: number;
@@ -296,7 +319,7 @@ export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: 
 export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
-  blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires',
+  blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -515,6 +538,23 @@ export interface Skill {
   buff_k?: 'atk' | 'crit' | 'ward' | null;
   buff_add?: number;
   buff_turns?: number;
+  /** v0.11.5: combat numbers (the skills table sends every column). */
+  mult?: number;
+  hits?: number;
+  crit?: boolean;
+  stun?: boolean;
+  heal_pct?: number;
+  mana_pct?: number;
+  weak_pct?: number;
+  weak_turns?: number;
+  exec_below?: number;
+  exec_mult?: number;
+  dot_pct?: number;
+  dot_turns?: number;
+  guard?: boolean;
+  drain_pct?: number;
+  shield_pct?: number;
+  summon?: string | null;
 }
 
 export interface ChatMessage {
@@ -855,11 +895,14 @@ export interface WeaponType {
   blurb: string | null;
   sort: number;
 }
-export type Grip = 'shields' | 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
+export type Grip = 'shields' | 'tome_shield' | 'fists' | 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
 export interface GearInfo {
   grip: Grip;
   titan: boolean;
   no_attack: boolean;
+  /** v0.11.8: only brass knuckles / spiked gauntlets (or nothing) in the hands. */
+  unarmed?: boolean;
+  fist_weapons?: number;
   atk: number;
   atk_type: string;
   spell_bonus: number;
@@ -879,7 +922,9 @@ export interface GearInfo {
 }
 export const GRIP_TEXT: Record<Grip, string> = trObj({
   none: 'Bare hands',
-  shields: 'Two shields: no weapon, but both shields guard you and their spikes add up',
+  fists: 'Fist weapons (brass knuckles, spiked gauntlets): you still fight bare-handed',
+  shields: 'Two shields: no basic attack (Channel instead), skills only; both shields guard you and their spikes add up',
+  tome_shield: 'Grimoire and shield: no basic attack (Channel instead), skills only; the shield guards you, the grimoire adds spell damage',
   one: 'One weapon',
   two: 'Two-handed weapon',
   dual: 'Dual wield: one attack with both, (first + second) / 2 x 1.05',
@@ -902,7 +947,9 @@ export interface ShopItem {
 /** v0.9.7: the grip to describe; two shields have their own line. */
 export function gripKey(me: MyState): Grip {
   const shields = me.inventory.filter((e) => e.item.slot === 'shield' && (e.equip_slot === 'hand1' || e.equip_slot === 'hand2')).length;
-  return shields === 2 ? 'shields' : ((me.gear?.grip ?? 'none') as Grip);
+  if (shields === 2) return 'shields';
+  if (me.gear?.unarmed && (me.gear.fist_weapons ?? 0) > 0) return 'fists';
+  return (me.gear?.grip ?? 'none') as Grip;
 }
 /** v0.9.7: Spikes of the shields in your hands (fraction), like gear_spikes() in 0064. */
 export function gearSpikes(me: MyState): number {
@@ -945,3 +992,25 @@ export const MOUNT_TRACKS: Record<MountTrack, { name: string; max: number; per: 
   bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots', blurb: 'Bigger bags, better stitched.' },
   barding: { name: 'Barding', max: 5, per: '-10% road ambushes', blurb: 'Leather and steel on the horse, so beasts on the road think twice.' },
 });
+
+/** v0.11.3: one auto-dismantle rule (an empty or missing list means "any"). */
+export interface SalvageRule {
+  name?: string;
+  on?: boolean;
+  rarities?: string[];
+  qualities?: string[];
+  slots?: string[];
+  armor?: string[];
+  wtypes?: string[];
+  lvl_min?: number | null;
+  lvl_max?: number | null;
+  below?: number | null;
+  max_bonuses?: number | null;
+  unusable?: boolean;
+  name_has?: string;
+}
+export interface AutoSalvage {
+  on: boolean;
+  keep: { enchanted?: boolean; min_rarity?: string | null; better?: boolean; min_bonuses?: number | null; bonus_keys?: string[]; spikes?: boolean };
+  rules: SalvageRule[];
+}

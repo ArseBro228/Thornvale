@@ -39,6 +39,7 @@
   import BattleLog from './BattleLog.svelte';
   import Party from './Party.svelte';
   import HeroesHere from './HeroesHere.svelte';
+  import Ground from './Ground.svelte';
   import City from './City.svelte';
   import WorldMap from './WorldMap.svelte';
   import SiegePanel from './SiegePanel.svelte';
@@ -62,6 +63,21 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const here = $derived(game.zones.find((z) => z.id === c.location));
+
+  // v0.11.6: when a fight ends, go back to the top of the page (the result sits there) instead of
+  // staying at the bottom where the fight buttons were.
+  const fighting = $derived(!!me.battle && me.battle.status === 'active');
+  let wasFighting = false;
+  $effect(() => {
+    const f = fighting;
+    if (wasFighting && !f) {
+      requestAnimationFrame(() => {
+        document.querySelector('main')?.scrollTo({ top: 0 });
+        window.scrollTo({ top: 0 });
+      });
+    }
+    wasFighting = f;
+  });
   const zoneName = (id: string | null) => game.zones.find((z) => z.id === id)?.name ?? '???';
 
   // --- Timers (travel and auto search) --------------------------------------
@@ -167,7 +183,7 @@
   {/if}
 
   {#if !me.battle}<Party />{/if}
-  {#if !me.battle && c.action !== 'travel'}<HeroesHere />{/if}
+  {#if !me.battle && c.action !== 'travel'}<HeroesHere /><Ground />{/if}
 
   {#if c.action === 'travel'}
     <div class="panel stack">

@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sell, sellMany, sellResource, serverNow } from '../lib/game.svelte';
-  import { JUNK_DEALER, buyJunk, junk, loadJunk, type JunkOffer } from '../lib/city.svelte';
+  import { JUNK_DEALER, bidJunk, junk, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { prefs } from '../lib/prefs.svelte';
   import { SLOT_LABEL, rarityName, type InventoryEntry, type ItemTemplate } from '../lib/types';
@@ -16,7 +16,12 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const gold = $derived(c.gold);
-  onMount(() => void loadJunk());
+  // v0.12.4: lots are auctioned, so keep the cart fresh while it is open.
+  onMount(() => {
+    void loadJunk();
+    const t = setInterval(() => { if (!game.busy) void loadJunk(); }, 15000);
+    return () => clearInterval(t);
+  });
 
   let now = $state(serverNow());
   $effect(() => {
@@ -32,9 +37,30 @@
     }
   });
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const lotKey = (o: JunkOffer) => `${o.hour}-${o.slot}`;
+  const endsIn = (o: JunkOffer) => (o.ends_at ? Math.max(0, Math.floor((new Date(o.ends_at).getTime() - now) / 1000)) : null);
+  // A lot that just closed: fetch the cart again so the winner sees it gone.
+  let closedSeen = new Set<string>();
+  $effect(() => {
+    for (const o of junk.stock) {
+      const k = `${lotKey(o)}@${o.ends_at}`;
+      if (o.ends_at && endsIn(o) === 0 && !closedSeen.has(k)) {
+        closedSeen.add(k);
+        setTimeout(() => void loadJunk(), 1500);
+      }
+    }
+  });
+  let amounts = $state<Record<string, number>>({});
+  const amountOf = (o: JunkOffer) => Math.max(o.min_bid, amounts[lotKey(o)] ?? 0);
+  async function bid(o: JunkOffer) {
+    const a = amountOf(o);
+    if (a >= 10000 && !confirm(`Bid ${a.toLocaleString()} gold on ${o.qty > 1 ? `${o.qty} × ` : ''}${o.name}? The gold is held until someone outbids you.`)) return;
+    await bidJunk(o, a);
+    delete amounts[lotKey(o)];
+  }
 
   const KIND_LABEL: Record<JunkOffer['kind'], string> = {
-    oddity: 'Oddity', find: 'Pawned find', consumable: 'Bundle', resource: 'Materials',
+    oddity: 'Oddity', find: 'Pawned find', crafted: 'Crafted', tool: 'Tool', consumable: 'Bundle', resource: 'Materials',
   };
   function glyph(o: JunkOffer): { kind: string; tint?: string } {
     if (o.item) return { kind: itemGlyph(o.item as ItemTemplate, game.weaponTypes) };
@@ -93,21 +119,21 @@
         <p class="small muted quote">“{JUNK_DEALER.hello}”</p>
       </div>
     </div>
-    <p class="small">He is the only one who buys your items and materials. His cart changes every hour, and everyone shops from the same cart: when something sells out, it is gone until the next load. Items are rolled when you buy them, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
+    <p class="small">He is the only one who buys your items and materials. His cart changes every hour and everyone bids on the same cart. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
     <p class="small warn">☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</p>
   </div>
 
   <div class="panel stack">
     <div class="spread">
       <h3>On the cart</h3>
-      <span class="clock small" title="New junk at the top of every hour">🕰 new junk in <strong>{mmss(left)}</strong></span>
+      <span class="clock small" title="New junk at the top of every hour; lots nobody bid on go away">🕰 new junk in <strong>{mmss(left)}</strong></span>
     </div>
     {#if junk.stock.length === 0}<p class="muted small">{junk.loading ? 'He is digging through the cart…' : 'The cart is empty.'}</p>{/if}
     <div class="cart">
-      {#each junk.stock as o (o.slot)}
+      {#each junk.stock as o (lotKey(o))}
         {@const g = glyph(o)}
         {@const r = o.item?.rarity ?? 'common'}
-        {@const out = o.stock <= 0}
+        {@const out = o.bid != null && endsIn(o) === 0}
         <article class="offer {r}" class:out>
           <span class="kind k-{o.kind}">{KIND_LABEL[o.kind]}</span>
           <div class="top">
@@ -125,12 +151,24 @@
           {#if o.flavor}<p class="flavor small">{o.flavor}</p>{/if}
           <footer>
             <div class="price">
-              <strong class="gold">◉ {o.price.toLocaleString()}</strong>
-              <span class="small muted">{out ? 'sold out' : o.stock === 1 ? 'last one' : `${o.stock} left`}</span>
+              {#if o.bid != null}
+                <strong class="gold">◉ {o.bid.toLocaleString()}</strong>
+                <span class="small" class:lead={o.mine}>{o.mine ? 'You lead' : `${o.top ?? 'Someone'} leads`} · {o.bids} {o.bids === 1 ? 'bid' : 'bids'}</span>
+                <span class="small muted">{out ? 'sold' : `sold in ${mmss(endsIn(o) ?? 0)} unless outbid`}</span>
+              {:else}
+                <strong class="gold">◉ {o.price.toLocaleString()}</strong>
+                <span class="small muted">starting bid · no bids yet</span>
+              {/if}
             </div>
-            <button class="primary" disabled={game.busy || out || gold < o.price} onclick={() => buyJunk(o.slot)}>
-              {out ? 'Gone' : gold < o.price ? 'Too dear' : 'Buy'}
-            </button>
+            {#if !out && !o.mine}
+              <div class="bid">
+                <input type="number" min={o.min_bid} step="1" value={amountOf(o)} aria-label="Your bid"
+                  oninput={(e) => (amounts[lotKey(o)] = Math.floor(Number((e.currentTarget as HTMLInputElement).value) || 0))} />
+                <button class="primary" disabled={game.busy || gold < amountOf(o)} onclick={() => bid(o)}>
+                  {gold < amountOf(o) ? 'Too dear' : 'Bid'}
+                </button>
+              </div>
+            {/if}
           </footer>
         </article>
       {/each}
@@ -223,6 +261,10 @@
   .flavor { margin: 0; font-style: italic; color: #cdbf9c; }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 0.4rem; border-top: 1px dashed var(--line); }
   .price { display: flex; flex-direction: column; }
+  footer { gap: 0.5rem; flex-wrap: wrap; }
+  .lead { color: var(--good, #7fbf7f); font-weight: 600; }
+  .bid { display: flex; gap: 0.3rem; align-items: center; }
+  .bid input { width: 7.5rem; min-height: 36px; }
   .gold { color: var(--accent); font-size: 1.05rem; }
   .sell { max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
   .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }

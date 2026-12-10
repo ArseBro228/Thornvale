@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SkillFacts from './SkillFacts.svelte';
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -205,7 +206,7 @@
     {/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
-        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="Two grimoires: no basic attack. Channel to gather 12% mana; ends your turn.">Channel</button>
+        <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
       {:else if !inReach}
         <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {battle.h_move ?? 1} step(s); ends your turn.">Advance</button>
       {:else}
@@ -274,6 +275,7 @@
             <span class="skt">
             <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{__t(sk.description)}</span>
+            <SkillFacts skill={sk} compact />
             </span>
           </button>
         {/each}

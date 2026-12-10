@@ -29,7 +29,7 @@ const CRAFT_MATERIAL: Record<string, string> = {
 };
 const WEAPON_WHAT: Record<string, string> = {
   blades: 'swords, greatswords, daggers and warpicks', blunt: 'maces and mauls', polearms: 'spears and halberds',
-  bows: 'bows', quarterstaves: 'quarterstaves', magic_staves: 'magic staves', wands: 'wands', grimoires: 'grimoires',
+  bows: 'bows', quarterstaves: 'quarterstaves', magic_staves: 'magic staves', wands: 'wands', grimoires: 'grimoires', unarmed: 'brass knuckles and spiked gauntlets',
 };
 const ARMOR_WHAT: Record<string, string> = {
   robes: 'robes', light_armor: 'light armor', medium_armor: 'medium armor', heavy_armor: 'heavy armor',
@@ -105,9 +105,19 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
       milestones.push({ level: 80, text: 'Refining discount reaches its 40% cap' });
     }
   } else if (kind === 'weapon') {
+    // v0.11.9 (0078): +0.5% attack per level while holding them (two weapons: the average).
+    now.push(`+${pct(0.005 * lv)} attack while you fight with ${id === 'unarmed' ? 'bare hands, ' : ''}${WEAPON_WHAT[id] ?? id}`);
+    next.push('+0.5% attack');
+    if (['wands', 'magic_staves', 'grimoires'].includes(id)) {
+      now.push(`+${pct(0.005 * lv)} spell damage while you hold them`);
+      next.push('+0.5% spell damage');
+    }
     now.push(`Tier ${tierNow(lv)} ${WEAPON_WHAT[id] ?? id} can be held`);
     milestones = tierMilestones(WEAPON_WHAT[id] ?? id);
   } else if (kind === 'armor') {
+    // v0.11.9 (0078): +0.4% armor per level, weighted by how much armor each worn piece gives.
+    now.push(`+${pct(0.004 * lv)} armor from your ${ARMOR_WHAT[id] ?? id}${id === 'heavy_armor' ? ' and shields' : ''} (counted by how much of your armor they give)`);
+    next.push('+0.4% armor');
     now.push(`Tier ${tierNow(lv)} ${ARMOR_WHAT[id] ?? id} can be worn`);
     milestones = tierMilestones(ARMOR_WHAT[id] ?? id);
   }

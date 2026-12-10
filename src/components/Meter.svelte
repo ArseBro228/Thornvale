@@ -18,7 +18,7 @@
     value: number;
     max: number;
     kind?: Kind;
-    size?: 'lg' | 'md' | 'sm';
+    size?: 'lg' | 'md' | 'sm' | 'xs';
     label?: string;
     shield?: number;
     text?: boolean;
@@ -47,7 +47,7 @@
 </script>
 
 <div class="meter {kind} {size}" class:low class:empty={value <= 0}>
-  {#if label && size !== 'lg'}<div class="label"><span>{label}</span></div>{/if}
+  {#if label && (size === 'sm' || !text)}<div class="label"><span>{label}</span></div>{/if}
   <div class="track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={safeMax} aria-label={label || kind}>
     <div class="trail" style="width:{pct}%"></div>
     <div class="fill" style="width:{pct}%"></div>
@@ -55,7 +55,7 @@
     <div class="ticks"></div>
     {#if text}
       <div class="txt">
-        {#if label && size === 'lg'}<span class="name">{label}</span>{/if}
+        {#if label}<span class="name">{label}</span>{/if}
         <span class="num">{fmt(value)}<span class="of">{' / '}{fmt(max)}</span>{#if shield > 0}<span class="sh"> +{fmt(shield)}</span>{/if}</span>
       </div>
     {/if}
@@ -69,6 +69,7 @@
   .meter { --h: 14px; --c1: #6aa858; --c2: #9bd07f; --trail: rgba(255, 236, 200, 0.55); position: relative; }
   .meter.lg { --h: 22px; }
   .meter.sm { --h: 8px; }
+  .meter.xs { --h: 13px; }
   .meter.enemy { --c1: #9e3b2c; --c2: #dd6a52; }
   .meter.mana { --c1: #2f6db0; --c2: #6fb0ef; --trail: rgba(190, 220, 255, 0.45); }
   .meter.xp { --c1: #9c7a2c; --c2: #e0b95a; }
@@ -124,6 +125,9 @@
   .txt .sh { color: #cfe6ff; }
   .txt .name { font-weight: 600; letter-spacing: 0.02em; }
   .md .txt { font-size: 10px; }
+  .xs .txt { font-size: 9px; padding: 0 0.6em; }
+  .txt { gap: 0.45em; }
+  .txt .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .sm .txt { display: none; }
   .low .track { animation: pulse 1.2s ease-in-out infinite; }
   .empty .track { opacity: 0.55; }

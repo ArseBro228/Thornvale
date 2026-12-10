@@ -2,6 +2,104 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.5 — Guide for update 7 (2026-12-10)
+
+- The guide covers everything new in update 7: prices, dismantling and auto-dismantle, dropping items on the ground, skill details, the new bars, craftable backpacks, belts and jewelry, brass knuckles and spiked gauntlets, proficiency combat bonuses, skills-only hands, tool slots and the Toolmaker, and the Junk Dealer's auctions.
+
+## v0.12.4 — Junk Dealer auctions (2026-12-10)
+
+- Everything on Magpie Venn's cart is now auctioned. The first bid must meet the starting price and each new bid must beat the last by 5%. When nobody outbids for 5 minutes, the top bidder wins.
+- Your bid's gold is held while you lead and comes back (with a note in your log) if someone outbids you. You get what you win even while you are away.
+- More on the cart every hour: 3 oddities, 2 pawned finds (one of them a high-end piece), a crafted piece, a tool, a bundle of brews and a bundle of materials.
+- Starting bids climb steeply with item level: cheap junk opens lower than the old price, level 30 pieces at about 1.6x, level 40 pieces at about 2.4x.
+- Lots nobody bid on still go away at the top of the hour; a lot with bids stays up until it is won.
+
+## v0.12.3 — Jewelry and belts to craft (2026-12-10)
+
+- New Jewelry trade at the Arcane Workshop: rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Carved Idol, Ground Lens) by Enchanting. Seven tiers each, levels 1 to 30.
+- Seven crafted belts at the General Workshop (Leatherworking), with more potion uses and carry weight as the tiers go up.
+- 63 new crafted pieces in all. Like every crafted item they roll quality and rarity.
+
+## v0.12.2 — Tool slots and the Toolmaker (2026-12-10)
+
+- Your hero now has a Tools row with a slot for every tool: pickaxe, woodaxe, sickle, skinning knife, smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Only worn tools work, and worn tools take no bag room.
+- Your best usable tool of each kind was equipped for you.
+- Gathering tools set your gathering chance as before. A skinning knife makes hides drop more often from beasts.
+- A crafting tool makes its trade's Workshop fee cheaper (4% per tier) and gives a chance (3% per tier) of one extra resource or brew.
+- New shop: Pell Cooper's Toolmaker in the market sells plain starter tools. Better tools are crafted at the General Workshop.
+
+## v0.12.1 — Slimmer bars, labels inside (2026-12-10)
+
+- The HP, Mana and XP labels now sit inside their bars, next to the numbers, instead of on a line above them.
+- Out of a fight the bars at the top are slimmer, and on phones HP/Mana and XP share one row, so more of the screen is left for the game. In a fight they grow back to full size.
+- Bag rows on phones are tidier: folded rows show only Lock and Equip (and Sell at the Junk Dealer); tap an item to see Off hand / Main hand, 🔨 Dismantle and ⤓ Drop.
+
+## v0.12.0 — Shields and grimoires: skills only (2026-12-10)
+
+- Two shields, two grimoires, or a grimoire in one hand and a shield in the other now all mean no basic attack: the Attack button becomes Channel (gather 12% of your mana, ends your turn) and you fight with skills.
+- Everything you hold still counts: both shields' armor and Spikes, the grimoire's spell damage (two grimoires still combine ×1.3).
+- A grimoire and a shield is a new combination for casters who want to stand their ground. One shield or one grimoire next to a weapon works as before.
+- Every one-handed weapon now has Main hand and Off hand buttons in the bag, so you can put things exactly where you want them.
+
+## v0.11.9 — Proficiencies make you stronger (2026-12-10)
+
+- Weapon proficiencies now add +0.5% attack per level (up to +50% at 100) while you fight with that kind of weapon. With two weapons you get the average of the two; bare hands and fist weapons use Unarmed combat.
+- Wands, Magic staves and Grimoires also add +0.5% spell damage per level while you hold them.
+- Armor proficiencies add +0.4% armor per level (up to +40%), counted by how much of your armor each worn piece gives. Shields count with Heavy armor.
+- The bonuses are already in your Attack and Armor on the Stats page, which now lists them, and each proficiency shows what its level gives.
+
+## v0.11.8 — Brass knuckles, spiked gauntlets and Unarmed combat (2026-12-10)
+
+- Two new one-handed weapon types, both unarmed: Brass knuckles (+3% crit, +3% double strike, 5% faster) and Spiked gauntlets (5% stun, ignore 10% of physical resistance, a little armor).
+- A Monk wearing only these (one, two, or none) still fights bare-handed: the Monk's fist damage and every unarmed bonus from the skill tree still count, and the weapon's attack comes on top. Any other weapon or shield in either hand ends that.
+- Seven tiers of each (Bronze to Thornsteel) at the Weaponsmith and the Melee Workshop (Smithing).
+- New weapon proficiency: Unarmed combat (fists, knuckles and gauntlets). It gates their tiers like the other weapon proficiencies and grows when you win fighting bare-handed or with them. Monks start with what their level would have taught them.
+
+## v0.11.7 — Craftable backpacks (2026-12-10)
+
+- New at the General Workshop (Tilda Brandt): a Gear trade with seven backpacks to craft, one per tier, from the Hide Satchel (level 1, +6 bag slots) to the Thornhide Trekker's Pack (level 30, +30 slots).
+- Made by Leatherworking from leather and planks (the frame), with ingots for the buckles from tier 3. Like all crafted gear they roll quality and rarity, so a good roll carries even more.
+
+## v0.11.6 — Back to the top after a fight (2026-12-10)
+
+- When a fight ends, the page now scrolls back to the top, where the result is, instead of staying at the bottom where the fight buttons were.
+
+## v0.11.5 — Clearer skill numbers (2026-12-10)
+
+- Every skill now spells out its numbers on the Skills tab, in the fight menu and in the specialization lists: damage (per hit, number of hits, damage type, and roughly how much that is for you right now), stun, cooldown and mana.
+- Stun is always shown: "Stun: yes, 1 turn: the foe misses its next attack" or "Stun: no".
+- Also shown where a skill has them: damage over time per turn and for how many turns, finishers, guaranteed crits, weakening, heals, drain, shields, mana, buffs, summons and party effects.
+- The damage estimate is before the monster's armor and resistances, and hits vary by ±15%.
+
+## v0.11.4 — Drop items on the ground (2026-12-10)
+
+- Drop any unlocked bag item on the ground where you stand with ⤓ (not during a fight).
+- It lies there for 30 minutes. Everyone in the same place sees it under "On the ground" (with who dropped it and a countdown) and can pick it up: first come, first served, if they have bag room. After 30 minutes it crumbles away for good.
+- A dropped item keeps everything it had: quality, rarity, bonuses, enchantments, upgrades and durability. Socketed runes stay with you, loose. Worn and locked items can't be dropped.
+
+## v0.11.3 — Auto-dismantle (2026-12-10)
+
+- New on the Hero tab under your bag: 🔨 Auto-dismantle. Turn it on and loot that matches your rules is taken apart the moment it drops, straight into your Resource Bag.
+- Up to 12 rules, each with its own name and on/off switch. A rule can pick rarities, qualities, slots, armor types, weapon types, an item level range, "at least N levels below mine", "at most N bonus lines", "only items I can't wear" and "name contains". Anything you leave empty means any.
+- Presets to start from: All Junk, plain Junk + Common, low level, gear I can't use, crude quality.
+- Always-keep protections win over every rule: enchanted items, a rarity and up (Epic by default), items better than what you wear in that slot, items with N or more bonus lines, items with chosen bonuses (Strength, Crit, Lifesteal…), shields with Spikes. Locked items are never touched.
+- Check my bag shows which bag items your rules would catch and what they give; Dismantle them now runs the rules over your bag.
+
+## v0.11.2 — Dismantle anywhere (2026-12-10)
+
+- Take any item apart straight from your bag, wherever you are (not mid-fight): tap 🔨 on an item, or use Quick dismantle to tick several at once. No need to walk to a city.
+- The materials go into your Resource Bag: metal weapons, shields, tools and heavy armor give ingots; bows, staves and wands give planks; light armor, belts and backpacks give leather; medium armor ingots and leather; robes and grimoires herbs and leather; rings and necklaces gems; artifacts essence. The tier follows the item's level.
+- Bigger pieces, rarer items, superior or masterwork quality and upgrade levels all give more. Rare and better items also give magical essence, epic and better a cut gem, and every enchantment one more essence.
+- Each item shows what it dismantles into before you do it. Locked and worn items are never touched; horses, skill tomes and arrows can't be dismantled. Dismantling trains the matching crafting proficiency a little.
+- Settings: "Ask before dismantling a single item" (on by default).
+
+## v0.11.1 — Prices up, steeply by level (2026-12-10)
+
+- Everything costs more again, and much more the higher the item's level: level-40 gear should be a level-40 hero's goal, not a level-20 shopping trip.
+- Shop gear now costs its old price × (1.5 + (level ÷ 10)²): ×1.5 at level 1, ×2.5 at level 10, ×5.5 at level 20, ×10.5 at level 30, ×17.5 at level 40. Junk Dealer goods follow the same curve (a level-40 epic find is around 2 million gold).
+- Consumables × (1.5 + level ÷ 20). Workshop fees, tavern companions, horses, Smith upgrades, enchanting gold, curse lifting, and horse and companion training all cost twice as much. Repairs cost 50% more.
+- What the Junk Dealer pays you and the gold monsters drop are unchanged. All numbers are first guesses and will be tuned.
+
 ## v0.11.0 — Login fix after long auto-combat (2026-12-10)
 
 - Fixed: heroes who left auto-combat running for many hours (overnight) could not log in. Catching up on all those fights took longer than the server allows, so it was cancelled and started over on every login.

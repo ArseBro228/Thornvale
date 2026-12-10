@@ -480,7 +480,7 @@ function stopRealtime() {
 // Actions. Each one is an RPC; the server checks every rule.
 // ---------------------------------------------------------------------------
 
-async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
+export async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
   game.busy = true;
   try {
     const { data, error } = await supabase.rpc(fn, args);
@@ -637,6 +637,17 @@ export const sellResource = (id: string, qty: number) => act('sell_resource', { 
 export async function repair(id: number | null = null) {
   const cost = await act<number>('repair_items', id === null ? {} : { p_inventory_id: id });
   if (cost) toast(`Repaired for ${cost} gold.`);
+}
+/** v0.11.2: "2 × Iron Ingot, 1 × Faint Essence" from a {resource: qty} map. */
+export function resText(y: Record<string, number> | undefined | null): string {
+  const parts = Object.entries(y ?? {}).map(([k, n]) => `${n} × ${game.resources[k]?.name ?? k}`);
+  return parts.length ? parts.join(', ') : 'nothing';
+}
+/** v0.11.2: take items apart anywhere; the materials go to the Resource Bag. */
+export async function dismantle(ids: number[]) {
+  const r = await act<{ items: number; got: Record<string, number> }>('dismantle_items', { p_ids: ids });
+  if (r && r.items) toast(`Dismantled ${r.items} item${r.items === 1 ? '' : 's'}: ${resText(r.got)}.`);
+  return r;
 }
 export async function sell(id: number) {
   const gold = await act<number>('sell_item', { p_inventory_id: id });
