@@ -878,7 +878,7 @@ export interface WeaponType {
   blurb: string | null;
   sort: number;
 }
-export type Grip = 'shields' | 'fists' | 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
+export type Grip = 'shields' | 'tome_shield' | 'fists' | 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
 export interface GearInfo {
   grip: Grip;
   titan: boolean;
@@ -906,7 +906,8 @@ export interface GearInfo {
 export const GRIP_TEXT: Record<Grip, string> = trObj({
   none: 'Bare hands',
   fists: 'Fist weapons (brass knuckles, spiked gauntlets): you still fight bare-handed',
-  shields: 'Two shields: no weapon, but both shields guard you and their spikes add up',
+  shields: 'Two shields: no basic attack (Channel instead), skills only; both shields guard you and their spikes add up',
+  tome_shield: 'Grimoire and shield: no basic attack (Channel instead), skills only; the shield guards you, the grimoire adds spell damage',
   one: 'One weapon',
   two: 'Two-handed weapon',
   dual: 'Dual wield: one attack with both, (first + second) / 2 x 1.05',

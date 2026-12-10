@@ -15,7 +15,7 @@
   import { dropItem } from '../lib/ground.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -354,9 +354,9 @@
         {/if}
         <div class="row acts">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          {#if e.item.slot === 'shield'}
+          {#if e.item.slot === 'shield' || (e.item.slot === 'weapon' && handGrip(e.item, game.weaponTypes, !!me.gear?.titan) === 'one')}
             <button disabled={game.busy || !usable(e)} title="Equip in your off hand" onclick={() => equip(e.id, 'hand2')}>Off hand</button>
-            <button disabled={game.busy || !usable(e)} title="Equip in your main hand (a second shield takes your weapon's place)" onclick={() => equip(e.id, 'hand1')}>Main hand</button>
+            <button disabled={game.busy || !usable(e)} title="Equip in your main hand. Two shields, two grimoires, or a grimoire and a shield: no basic attack, skills only." onclick={() => equip(e.id, 'hand1')}>Main hand</button>
           {:else}
             <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
           {/if}

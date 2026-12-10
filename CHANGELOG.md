@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.0 — Shields and grimoires: skills only (2026-12-10)
+
+- Two shields, two grimoires, or a grimoire in one hand and a shield in the other now all mean no basic attack: the Attack button becomes Channel (gather 12% of your mana, ends your turn) and you fight with skills.
+- Everything you hold still counts: both shields' armor and Spikes, the grimoire's spell damage (two grimoires still combine ×1.3).
+- A grimoire and a shield is a new combination for casters who want to stand their ground. One shield or one grimoire next to a weapon works as before.
+- Every one-handed weapon now has Main hand and Off hand buttons in the bag, so you can put things exactly where you want them.
+
 ## v0.11.9 — Proficiencies make you stronger (2026-12-10)
 
 - Weapon proficiencies now add +0.5% attack per level (up to +50% at 100) while you fight with that kind of weapon. With two weapons you get the average of the two; bare hands and fist weapons use Unarmed combat.

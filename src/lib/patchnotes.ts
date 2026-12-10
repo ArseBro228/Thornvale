@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.0',
+    date: '2026-12-10',
+    title: "Shields and grimoires: skills only",
+    changes: [
+      "Two shields, two grimoires, or a grimoire in one hand and a shield in the other now all mean no basic attack: the Attack button becomes Channel (gather 12% of your mana, ends your turn) and you fight with skills.",
+      "Everything you hold still counts: both shields' armor and Spikes, the grimoire's spell damage (two grimoires still combine \u00d71.3).",
+      "A grimoire and a shield is a new combination for casters who want to stand their ground. One shield or one grimoire next to a weapon works as before.",
+      "Every one-handed weapon now has Main hand and Off hand buttons in the bag, so you can put things exactly where you want them.",
+    ],
+  },
+  {
     version: '0.11.9',
     date: '2026-12-10',
     title: "Proficiencies make you stronger",
