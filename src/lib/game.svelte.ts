@@ -11,6 +11,7 @@ import type {
   BossDamage,
   FightAction,
   ChatMessage,
+  ClassRole,
   Monster,
   MonsterMove,
   MonsterTrait,
@@ -41,6 +42,7 @@ export const game = $state({
   roads: [] as RegionRoad[],
   skills: [] as Skill[],
   subclasses: [] as Subclass[],
+  roles: [] as ClassRole[],
   perks: [] as Perk[],
   masteries: [] as Mastery[],
   skillPoints: null as SkillPoints | null,
@@ -351,6 +353,9 @@ async function loadContent() {
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
+  // v0.13.8: subclasses (empty on an older server).
+  const cr = await supabase.from('class_roles').select('*').order('sort');
+  game.roles = (cr.data ?? []) as ClassRole[];
   game.perks = (p.data ?? []) as Perk[];
   // v0.8.8: masteries (older servers have none).
   const ms = await supabase.from('masteries').select('*').order('sort');
@@ -593,6 +598,7 @@ export function skillOpen(sk: Skill): boolean {
   if (!c) return false;
   return sk.scope === 'universal' || (sk.scope === 'class' && sk.class === c.class) ||
     (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2)) ||
+    (sk.scope === 'role' && !!c.class && !!sk.role && sk.role === c.role) ||
     (sk.scope === 'classless' && !c.class) ||
     (sk.scope === 'wanderer' && wandererOpen());
 }
@@ -770,6 +776,11 @@ export async function partyFight(monster: string) {
 }
 
 export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclass: id });
+// v0.13.8: the subclass (level 10) and changing it at the trainer.
+export const chooseRole = (id: string) => act('choose_role', { p_role: id });
+export async function switchRole(id: string) {
+  if ((await act<number>('trainer_switch_role', { p_role: id })) !== null) toast('Subclass changed. Choose a specialization again on the Skills tab.');
+}
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
 // v0.8.8: masteries, second specialization, switching at the trainer.
 export const setMastery = (id: string, on: boolean) => act('set_mastery', { p_mastery: id, p_on: on });

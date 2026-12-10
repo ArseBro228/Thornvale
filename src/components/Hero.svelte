@@ -19,6 +19,9 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
+  // v0.13.8: subclass and specialization under the name.
+  const ladderLine = $derived([game.roles.find((r) => r.id === c.role)?.name, game.subclasses.find((x) => x.id === c.subclass)?.name]
+    .filter(Boolean).join(' · '));
   const equipped = $derived(me.inventory.filter((i) => i.equipped));
   const RARITY_RANK = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 } as const;
   const QUALITY_RANK = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 } as const;
@@ -180,7 +183,7 @@
   <div class="panel stack">
     <div class="spread">
       <h2>{c.name}</h2>
-      <span class="muted">Level {c.level} {className(c.class)}</span>
+      <span class="muted">Level {c.level} {className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
     </div>
     <div class="attrs">
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}

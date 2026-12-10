@@ -12,7 +12,7 @@
 --   enfeebled, silenced, dazed).
 -- * Traits: unbreakable (no hit takes more than 12% of the bar), retribution (big hits are partly
 --   reflected), adaptive (grows resistant to a repeated damage type), devour (heals from the
---   damage it deals), regrowth (2% per turn unless it suffers damage over time), thorns (reflects
+--   damage it deals), regrowth (1% per turn unless it suffers damage over time), thorns (reflects
 --   physical hits), tenacity (stunned at most once every 4 turns, weakening halved), evasive
 --   (15% to slip a hit), enrage (hits harder every turn late in the fight).
 -- * Moves: heavy (the old crushing blow), flurry, bleed, burn, poison, sunder, drain, mend, enfeeble,
@@ -47,10 +47,10 @@ grant select on public.monster_traits, public.monster_moves to anon, authenticat
 
 insert into public.monster_traits (id, name, blurb, sort) values
   ('unbreakable', 'Unbreakable', 'No single hit removes more than 12% of its health bar. The rest is wasted.', 1),
-  ('retribution', 'Retribution', 'A hit for more than 8% of its bar is partly thrown back at you (15% of it, at most 15% of your HP). Many smaller hits slip under it.', 2),
+  ('retribution', 'Retribution', 'A hit for more than 10% of its bar is partly thrown back at you (15% of it, at most 15% of your HP). Many smaller hits slip under it.', 2),
   ('adaptive', 'Adaptive hide', 'Each hit of the same damage type in a row adds 8% resistance to it, up to 40%. Switch damage type to clear it.', 3),
   ('devour', 'Devour', 'Heals for 40% of the damage it deals to you. Dodge, Defend and shields starve it.', 4),
-  ('regrowth', 'Regrowth', 'Regrows 2% of its bar every turn unless it suffers damage over time.', 5),
+  ('regrowth', 'Regrowth', 'Regrows 1% of its bar every turn unless it suffers damage over time.', 5),
   ('thorns', 'Thorned hide', 'Throws back 8% of every physical hit made within its reach (at most 6% of your HP a hit). Strike from range to avoid it.', 6),
   ('tenacity', 'Tenacity', 'Can be stunned only once every 4 turns, and weakening works half as well.', 7),
   ('evasive', 'Evasive', '15% chance to slip any hit that is not a sure critical.', 8),
@@ -303,7 +303,7 @@ begin
   -- What the monster gives back. Not on the blow that ends a phase.
   if b.status = 'active' and dmg > 0 and coalesce((b.m_state ->> 'phase')::int, 1) = phase0 then
     back := 0;
-    if public.ms_has(ms, 'retribution') and dmg > b.monster_max_hp * 0.08 then
+    if public.ms_has(ms, 'retribution') and dmg > b.monster_max_hp * 0.10 then
       back := least(round(dmg * 0.15 * (1 - greatest(0, public.h_res(b, dtype)))), ceil(b.hero_max_hp * 0.15))::int;
       if back > 0 then
         back := greatest(0, least(back, b.hero_hp - 1));
@@ -601,7 +601,7 @@ begin
   if b.status <> 'active' then return b; end if;
   if public.ms_has(b.m_state, 'regrowth') and b.dot_turns <= 0 and b.monster_hp < b.monster_max_hp
      and coalesce((b.m_state ->> 'rising')::boolean, false) is not true then
-    heal := least(b.monster_max_hp - b.monster_hp, greatest(1, round(b.monster_max_hp * 0.02)))::int;
+    heal := least(b.monster_max_hp - b.monster_hp, greatest(1, round(b.monster_max_hp * 0.01)))::int;
     b.monster_hp := b.monster_hp + heal;
     b.log := b.log || public.log_entry(b.turn, 'monster', format('%s regrows %s HP.', public.mthe(b), heal));
   end if;
@@ -775,7 +775,7 @@ begin
   if g.status <> 'active' then return g; end if;
   if public.ms_has(g.m_state, 'regrowth') and g.dot_turns <= 0 and g.monster_hp < g.monster_max_hp
      and coalesce((g.m_state ->> 'rising')::boolean, false) is not true then
-    heal := least(g.monster_max_hp - g.monster_hp, greatest(1, round(g.monster_max_hp * 0.02)))::int;
+    heal := least(g.monster_max_hp - g.monster_hp, greatest(1, round(g.monster_max_hp * 0.01)))::int;
     g.monster_hp := g.monster_hp + heal;
     g.log := g.log || public.log_entry(g.turn, 'monster', format('%s regrows %s HP.', nm, heal));
   end if;

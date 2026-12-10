@@ -68,7 +68,7 @@
       Masteries are the strongest perks in the game: each gives several big bonuses at once, and a few ask for something in
       return. You can wear <strong>up to 3</strong>: slots open at levels <strong>10</strong>, <strong>25</strong> and
       <strong>40</strong>. Put them on and take them off for free whenever you are not fighting, so you can try builds.
-      Class masteries are open to everyone in your class; the others need that specialization (first or second).
+      Class masteries are open to everyone in your class; the others need that specialization.
     </p>
     {#if !tc}
       <p class="small muted">Join a class at a trainer in the Hearthmoor class hall first.</p>

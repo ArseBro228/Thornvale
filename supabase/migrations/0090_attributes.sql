@@ -110,6 +110,14 @@ create or replace function public.skill_power(intellect int) returns numeric lan
 -- ---------------------------------------------------------------------------
 -- The stat sheet
 -- ---------------------------------------------------------------------------
+-- What a hero's subclass adds to the sheet (v0.13.8 fills this in; nothing until then).
+do $do$
+begin
+  if to_regprocedure('public.role_fx(uuid)') is null then
+    execute 'create function public.role_fx(cid uuid) returns jsonb language sql stable as $x$ select ''{}''::jsonb $x$';
+  end if;
+end $do$;
+
 drop function if exists public.char_stats(uuid);
 create function public.char_stats(cid uuid)
 returns table(str int, agi int, intellect int, vit int, atk int, def int, max_hp int, crit numeric, dodge numeric,
@@ -124,10 +132,13 @@ declare
   n_str numeric; n_agi numeric; n_int numeric; n_vit numeric; n_dex numeric; n_spi numeric; n_res numeric;
   e_str numeric; e_agi numeric; e_int numeric; e_vit numeric; e_dex numeric; e_spi numeric; e_res numeric;
   n_atk numeric; n_matk numeric; n_def numeric; n_hp numeric; wpn numeric; r numeric; t text; pw numeric;
-  fists boolean; staffed boolean; style numeric := 0; shields int; wt text;
+  fists boolean; staffed boolean; style numeric := 0; shields int; wt text; fx jsonb;
+  f_dmg numeric; 
 begin
   select * into c from public.characters where id = cid;
   hi := public.gear_info(cid);
+  fx := coalesce(public.role_fx(cid), '{}'::jsonb);
+  f_dmg := greatest(-0.5, least(0.5, coalesce((fx ->> 'dmg_pct')::numeric, 0)));
   -- Broken gear (durability 0) gives nothing.
   select coalesce(sum(round(tp.atk * i.quality_mult) + coalesce((i.bonus->>'atk')::numeric, 0) + coalesce((i.curse->'stats'->>'atk')::numeric, 0)), 0) atk,
          coalesce(sum(round(tp.def * i.quality_mult) + coalesce((i.bonus->>'def')::numeric, 0) + coalesce((i.curse->'stats'->>'def')::numeric, 0)), 0) def,
@@ -204,32 +215,34 @@ begin
   n_def := g.def + trunc(n_vit / 2) + trunc(e_str / 4) + case c.class when 'monk' then trunc(e_agi / 4) else 0 end;
   n_hp  := 40 + n_vit * 10 + c.level * 8 + case c.class when 'warden' then 20 + c.level * 6
                                                   when 'monk' then 10 + c.level * 3 when 'priest' then 10 + c.level * 2 else 0 end;
-  crit := 0.03 + least(1, e_dex * 0.004) + case c.class when 'ranger' then 0.05 else 0 end + least(1, g.crit) + (hi ->> 'crit')::numeric;
-  dodge := greatest(0, case when c.class = 'monk' then 0.03 else 0 end + least(1, e_agi * 0.003) + least(1, g.dodge) + (hi ->> 'dodge')::numeric);
+  crit := 0.03 + least(1, e_dex * 0.004) + case c.class when 'ranger' then 0.05 else 0 end + least(1, g.crit) + (hi ->> 'crit')::numeric
+          + coalesce((fx ->> 'crit')::numeric, 0);
+  dodge := greatest(0, case when c.class = 'monk' then 0.03 else 0 end + least(1, e_agi * 0.003) + least(1, g.dodge) + (hi ->> 'dodge')::numeric
+          + coalesce((fx ->> 'dodge')::numeric, 0));
 
-  atk    := greatest(0, least(100000,     round(n_atk  * (1 + public.perk_bonus(cid, 'atk_pct') + style))));
-  matk   := greatest(0, least(100000,     round(n_matk * (1 + public.perk_bonus(cid, 'atk_pct')))));
-  def    := greatest(0, least(100000,     round(n_def * (1 + public.perk_bonus(cid, 'def_pct')))));
-  max_hp := greatest(1, least(1000000000, round(n_hp  * greatest(0, 1 + public.perk_bonus(cid, 'hp_pct') + g.hp_pct + (hi ->> 'hp_pct')::numeric))));
+  atk    := greatest(0, least(100000,     round(n_atk  * (1 + public.perk_bonus(cid, 'atk_pct') + style) * (1 + f_dmg))));
+  matk   := greatest(0, least(100000,     round(n_matk * (1 + public.perk_bonus(cid, 'atk_pct')) * (1 + f_dmg))));
+  def    := greatest(0, least(100000,     round(n_def * (1 + public.perk_bonus(cid, 'def_pct')) * (1 + coalesce((fx ->> 'def_pct')::numeric, 0)))));
+  max_hp := greatest(1, least(1000000000, round(n_hp  * greatest(0, 1 + public.perk_bonus(cid, 'hp_pct') + g.hp_pct + (hi ->> 'hp_pct')::numeric + coalesce((fx ->> 'hp_pct')::numeric, 0)))));
   crit   := least(0.50, crit  + public.perk_bonus(cid, 'crit'));
   dodge  := least(0.35, dodge + public.perk_bonus(cid, 'dodge'));
   speed  := least(2.5, greatest(0.3, round((hi ->> 'speed_mult')::numeric * (1 + least(10, e_agi * 0.008) + least(10, g.speed)
-                       + least(0.50, public.perk_bonus(cid, 'double_strike'))) + (hi ->> 'speed_add')::numeric, 2)));
+                       + least(0.50, public.perk_bonus(cid, 'double_strike'))) + (hi ->> 'speed_add')::numeric + coalesce((fx ->> 'speed')::numeric, 0), 2)));
   -- Chance that a basic attack lands twice: 2% + 0.25% per Agility + gear, max 35%.
-  double := least(0.35, round(0.02 + least(1, e_agi * 0.0025) + least(1, g.dbl) + (hi ->> 'double')::numeric, 4));
+  double := least(0.35, round(0.02 + least(1, e_agi * 0.0025) + least(1, g.dbl) + (hi ->> 'double')::numeric + coalesce((fx ->> 'double')::numeric, 0), 4));
   gear_lifesteal := least(1, g.lifesteal);
 
   max_mana := least(1000000000, round(30 + n_spi * 4 + c.level * 2 + least(1e8, g.mana)
               + case c.class when 'arcanist' then 20 when 'priest' then 25 when 'monk' then 10 else 0 end))::int;
-  acc      := round(least(0.30, e_dex * 0.001 + least(1, g.acc)), 3);
+  acc      := round(least(0.30, e_dex * 0.001 + least(1, g.acc) + coalesce((fx ->> 'acc')::numeric, 0)), 3);
   pen      := round(least(0.30, e_str * 0.001 + least(1, g.pen)), 3);
-  spen     := round(least(0.30, least(1, g.spen) + greatest(0, public.perk_bonus(cid, 'spen'))), 3);
+  spen     := round(least(0.30, least(1, g.spen) + greatest(0, public.perk_bonus(cid, 'spen')) + coalesce((fx ->> 'spen')::numeric, 0)), 3);
   shields  := g.shields;
-  block    := case when shields > 0 then round(least(0.40, 0.10 * shields + e_str * 0.001 + least(1, g.block)), 3) else 0 end;
-  tenacity := round(least(0.60, e_res / (e_res + 120) + least(1, g.tenacity)), 3);
+  block    := case when shields > 0 then round(least(0.40, 0.10 * shields + e_str * 0.001 + least(1, g.block) + coalesce((fx ->> 'block')::numeric, 0)), 3) else 0 end;
+  tenacity := round(least(0.60, e_res / (e_res + 120) + least(1, g.tenacity) + coalesce((fx ->> 'tenacity')::numeric, 0)), 3);
   regen    := round(least(0.03, e_vit * 0.0001 + least(1, g.regen)), 4);
-  mregen   := round(least(0.15, 0.05 + e_spi * 0.0005 + least(1, g.mregen)), 4);
-  heal_pow := round(least(1.0, e_spi * 0.004 + least(1, g.heal_pow)), 3);
+  mregen   := round(least(0.15, 0.05 + e_spi * 0.0005 + least(1, g.mregen) + coalesce((fx ->> 'mregen')::numeric, 0)), 4);
+  heal_pow := round(greatest(-0.5, least(1.0, e_spi * 0.004 + least(1, g.heal_pow) + coalesce((fx ->> 'heal_pow')::numeric, 0))), 3);
 
   -- Resistances (fractions, max 75%). Physical comes from armor, poison from Vitality, the rest
   -- (magic) from Resolve.

@@ -301,7 +301,7 @@
     </div>
   {:else if !mine}
     <SpecChooser />
-  {:else if !mine2 && c.level >= secondAt}
+  {:else if !mine2 && c.level >= secondAt && me.spec_level === undefined}
     <SpecChooser second />
   {/if}
 

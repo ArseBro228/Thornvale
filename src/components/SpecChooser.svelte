@@ -7,14 +7,18 @@
   // (v0.8.8) it offers a second one.
   import { chooseSecondSpec, chooseSubclass, game } from '../lib/game.svelte';
   import { DMG_INFO, SPEC_COLORS, className } from '../lib/types';
+  import RoleChooser from './RoleChooser.svelte';
 
   let { second = false }: { second?: boolean } = $props();
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const all = $derived(game.subclasses.filter((s) => s.class === c.class));
-  const specs = $derived(second ? all.filter((s) => s.id !== c.subclass) : all);
-  const firstAt = 5;
+  // v0.13.8: on the ladder a specialization is chosen at level 20 from the ones under your subclass.
+  const ladder = $derived(me.spec_level !== undefined);
+  const myRole = $derived(game.roles.find((r) => r.id === c.role));
+  const specs = $derived(ladder ? all.filter((s) => s.role === c.role) : second ? all.filter((s) => s.id !== c.subclass) : all);
+  const firstAt = $derived(me.spec_level ?? 5);
   const secondAt = $derived(me.second_spec_level ?? 25);
   const ready = $derived(c.level >= (second ? secondAt : firstAt));
   const colorOf = (id: string) => SPEC_COLORS[Math.max(0, all.findIndex((s) => s.id === id)) % SPEC_COLORS.length];
@@ -26,6 +30,9 @@
   let open = $state<string | null>(null);
 </script>
 
+{#if ladder && !c.role}
+  <RoleChooser />
+{:else}
 <div class="panel stack">
   {#if second}
     <h3>{ready ? 'Choose a second specialization' : `A second specialization opens at level ${secondAt}`}</h3>
@@ -34,11 +41,12 @@
       open too. Your class trainer can switch either one later ({me.switch_spec_cost ?? c.level * 10} gold), and you keep every skill you learned.
     </p>
   {:else}
-    <h3>{ready ? 'Which skills do you want to master?' : `Specializations unlock at level ${firstAt}`}</h3>
+    <h3>{ready ? 'Which skills do you want to master?' : `Specializations open at level ${firstAt}`}</h3>
     <p class="small muted">
-      Every {className(c.class)} can specialize in a family of skills. Pick the one you want to learn: it opens its 8 skills on
+      {#if ladder && myRole}As a <strong>{myRole.name}</strong> you can specialize in one of these families of skills.{:else}Every {className(c.class)} can specialize in a family of skills.{/if}
+      Pick the one you want to learn: it opens its 8 skills on
       the Skills tab (you still buy and equip each one), the capstone and apex at the end of its branch in the tree, and its
-      masteries. The rest of the passive tree stays open to everyone. At level {secondAt} you add a second specialization.
+      masteries. The rest of the passive tree stays open to everyone.{#if !ladder} At level {secondAt} you add a second specialization.{/if}
       {ready
         ? `Your class trainer in the city can switch it later (${me.switch_spec_cost ?? c.level * 10} gold); skills you learned stay yours.`
         : `You are level ${c.level}.`}
@@ -75,6 +83,7 @@
     {/each}
   </div>
 </div>
+{/if}
 
 <style>
   .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.6rem; }

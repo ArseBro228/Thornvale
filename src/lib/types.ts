@@ -88,6 +88,8 @@ export interface Character {
   subclass: string | null;
   /** v0.8.8: second specialization (from level 25). */
   subclass2?: string | null;
+  /** v0.13.8: the subclass (level 10). */
+  role?: string | null;
   auto_monster: string | null;
   /** Where the hero stands inside a city (null outside cities, or before v0.3.5). */
   city_spot?: string | null;
@@ -256,6 +258,10 @@ export interface MyState {
   masteries?: string[];
   mastery_slots?: number;
   second_spec_level?: number;
+  /** v0.13.8: the ladder's levels (all missing on an older server). */
+  role_level?: number;
+  spec_level?: number;
+  class_level?: number;
   switch_spec_cost?: number;
   /** v0.8.8: skill damage, spell damage and resistance bonuses from the tree and masteries. */
   amp?: { skill_pct: number; spell_pct: number; res_all: number };
@@ -588,7 +594,9 @@ export function consumableText(k: Partial<KitItem>): string {
 
 export interface Skill {
   id: string;
-  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer';
+  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role';
+  /** v0.13.8: for scope 'role', the subclass it belongs to. */
+  role?: string | null;
   class: ClassId | null;
   subclass: string | null;
   kind: 'physical' | 'magic' | 'support';
@@ -711,6 +719,33 @@ export interface Subclass {
   name: string;
   description: string;
   sort: number;
+  /** v0.13.8: the subclass this specialization sits under. */
+  role?: string | null;
+}
+
+/** v0.13.8: a subclass (two per class), chosen at level 10. Its effects are written onto the stat sheet. */
+export interface ClassRole {
+  id: string;
+  class: ClassId;
+  name: string;
+  /** Tank, Healer, Melee damage... */
+  role: string;
+  blurb: string;
+  effects: Record<string, number>;
+  sort: number;
+}
+const ROLE_FX: Record<string, [string, 'pct' | 'flat']> = {
+  dmg_pct: ['damage', 'pct'], def_pct: ['armor', 'pct'], hp_pct: ['max HP', 'pct'], crit: ['critical chance', 'pct'], dodge: ['dodge', 'pct'],
+  block: ['block', 'pct'], acc: ['accuracy', 'pct'], spen: ['spell penetration', 'pct'], tenacity: ['tenacity', 'pct'],
+  mregen: ['mana recovery a turn', 'pct'], heal_pow: ['healing power', 'pct'], double: ['double strike', 'pct'], speed: ['attack speed', 'flat'],
+};
+/** '+18% damage', '−10% armor'... in the order the server lists them. */
+export function roleEffects(r: ClassRole): { text: string; good: boolean }[] {
+  return Object.entries(r.effects ?? {}).map(([k, v]) => {
+    const [label, kind] = ROLE_FX[k] ?? [k, 'pct'];
+    const n = kind === 'pct' ? `${Math.round(Math.abs(v) * 100)}%` : `${Math.abs(v)}`;
+    return { text: `${v >= 0 ? '+' : '−'}${n} ${label}`, good: v >= 0 };
+  });
 }
 
 export type PerkEffect =

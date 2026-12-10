@@ -2,11 +2,22 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.13.8 — Class, subclass, specialization (2026-12-10)
+
+- Heroes now grow in three steps: a class at level 5, a subclass at level 10 and a specialization at level 20. Choose each on the Skills tab when you reach its level.
+- Ten subclasses, two per class, each a role with its own strengths and a price: Guardian and Warlord (Warden), Elementalist and Occultist (Arcanist), Marksman and Stalker (Ranger), Shepherd and Purifier (Priest), Striker and Sage (Monk). For example a Guardian gets +20% armor, +15% max HP, +10% block and +10% tenacity, while a Warlord gets +18% damage and +5% crit but 10% less armor.
+- Every subclass has 4 skills of its own at levels 10, 13, 16 and 19: 40 new skills in all.
+- The 25 specializations now sit under a subclass (Bulwark and Thornguard under Guardian, and so on). Their 8 skills moved to levels 20, 22, 24, 27, 30, 33, 36 and 40.
+- A hero follows one specialization. The second specialization is removed; the gold, skill points and Ancient Tomes spent on its skills came back.
+- One-time refund: every skill tree point is back in your hands, and specialization skills you are now too low for were refunded in full. Heroes of level 10 and up were placed in the subclass of their specialization; heroes below level 20 choose their specialization again at 20.
+- Class trainers now take pupils from level 5 (heroes who already have a class keep it). The trainer can change your subclass for the same price as a specialization switch.
+- Your subclass and specialization show under your name on the Hero tab, and the guide explains every package.
+
 ## v0.13.7 — Harder monsters at higher levels (2026-12-10)
 
 - Ordinary monsters and ambushers above level 10 are tougher the higher you go: +4% health and +2% attack for every level past 10 (level 20: +40% and +20%, level 40: +120% and +60%). An even fight now takes 4 to 10 turns and costs real health.
 - Bosses are re-tuned for their two bars and the new attribute rules: each bar is smaller than the old single bar, but together they are larger, and with traits and special attacks an even boss fight runs 20 to 40 turns and several doses of medicine.
-- Retribution now answers hits above 8% of a bar with 15% thrown back; Thorned hide throws back 8% of physical hits. Both hurt less per hit than first planned so that fast builds are not punished for every blow.
+- Retribution now answers hits above 10% of a bar with 15% thrown back; Thorned hide throws back 8% of physical hits. Both hurt less per hit than first planned so that fast builds are not punished for every blow.
 - All numbers come from a fight simulator run for every class at levels 12, 20, 28 and 40, and will keep being adjusted.
 
 ## v0.13.6 — Seven attributes, and Intelligence cut down to size (2026-12-10)
