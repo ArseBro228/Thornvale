@@ -15,10 +15,10 @@
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
   type Kind = Recipe['kind'];
-  const KIND_LABEL: Record<Kind, string> = { material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Gear' };
+  const KIND_LABEL: Record<Kind, string> = { material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Gear', jewelry: 'Jewelry' };
   const KIND_BLURB: Record<string, string> = {
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
-    'general:gear': 'Backpacks and other kit, made by Leatherworking. Crafted pieces roll quality and rarity, so a good pack carries more.',
+    'general:gear': 'Backpacks and belts, made by Leatherworking. Crafted pieces roll quality and rarity, so a good pack carries more.',
     'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.',
     'general:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
     'melee:weapon': 'Swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets. Crafted pieces roll quality and rarity, so they can beat the shop.',
@@ -28,6 +28,7 @@
     'ranged:ammo': 'Arrows, from planks and a little metal for the heads. They go straight to your quiver.',
     'arcane:weapon': 'Staves, wands and grimoires, with a rolled quality and rarity.',
     'arcane:armor': 'Robes and the rest of a caster\'s wardrobe.',
+    'arcane:jewelry': 'Rings and pendants (Gemcutting) and artifacts (Enchanting), with a rolled quality and rarity.',
     'arcane:material': 'Fuse three essences into one of the next tier, or split one into two of the tier below.',
   };
   const STATIONS: Record<Station, { name: string; who: string; quote: string; kinds: Kind[] }> = {
@@ -37,7 +38,7 @@
       quote: 'Steel for people who like to stand close. Ingots in, edges out.' },
     ranged: { name: 'Ranged Workshop', who: 'Ysolde Quill', kinds: ['weapon', 'ammo', 'armor'],
       quote: 'A good bow is light, a good arrow is straight, and a good archer is somewhere else when the swinging starts.' },
-    arcane: { name: 'Arcane Workshop', who: 'Orrin Vael', kinds: ['weapon', 'armor', 'material'],
+    arcane: { name: 'Arcane Workshop', who: 'Orrin Vael', kinds: ['weapon', 'armor', 'jewelry', 'material'],
       quote: 'Mind the essence. It remembers who spilled it.' },
   };
   const NPC_STATION: Record<string, Station> = { tilda: 'general', brann: 'melee', ysolde: 'ranged', orrin: 'arcane' };
@@ -115,7 +116,7 @@
     }
     const t = game.itemBrief[r.out_id];
     if (t && r.kind === 'armor') return { kind: t.slot === 'shield' ? 'shield' : t.slot };
-    if (t && r.kind === 'gear') return { kind: t.slot };
+    if (t && (r.kind === 'gear' || r.kind === 'jewelry')) return { kind: t.slot };
     const m: Record<string, string> = { tool: 'tool', medicine: 'bandage', weapon: 'weapon', armor: 'chest', ammo: 'arrows' };
     return { kind: m[r.kind] ?? 'scroll' };
   }

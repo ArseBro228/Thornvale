@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.3',
+    date: '2026-12-10',
+    title: "Jewelry and belts to craft",
+    changes: [
+      "New Jewelry trade at the Arcane Workshop: rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Carved Idol, Ground Lens) by Enchanting. Seven tiers each, levels 1 to 30.",
+      "Seven crafted belts at the General Workshop (Leatherworking), with more potion uses and carry weight as the tiers go up.",
+      "63 new crafted pieces in all. Like every crafted item they roll quality and rarity.",
+    ],
+  },
+  {
     version: '0.12.2',
     date: '2026-12-10',
     title: "Tool slots and the Toolmaker",

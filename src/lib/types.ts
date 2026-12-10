@@ -298,7 +298,7 @@ export interface Resource { id: string; name: string; kind: ResourceKind; tier: 
 export interface Recipe {
   id: string;
   name: string;
-  kind: 'material' | 'tool' | 'medicine' | 'weapon' | 'armor' | 'ammo' | 'gear';
+  kind: 'material' | 'tool' | 'medicine' | 'weapon' | 'armor' | 'ammo' | 'gear' | 'jewelry';
   out_kind: 'resource' | 'item' | 'consumable';
   out_id: string;
   out_qty: number;

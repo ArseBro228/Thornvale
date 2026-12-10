@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.3 — Jewelry and belts to craft (2026-12-10)
+
+- New Jewelry trade at the Arcane Workshop: rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Carved Idol, Ground Lens) by Enchanting. Seven tiers each, levels 1 to 30.
+- Seven crafted belts at the General Workshop (Leatherworking), with more potion uses and carry weight as the tiers go up.
+- 63 new crafted pieces in all. Like every crafted item they roll quality and rarity.
+
 ## v0.12.2 — Tool slots and the Toolmaker (2026-12-10)
 
 - Your hero now has a Tools row with a slot for every tool: pickaxe, woodaxe, sickle, skinning knife, smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Only worn tools work, and worn tools take no bag room.
