@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.7',
+    date: '2026-12-10',
+    title: "Hearthmoor's districts",
+    changes: [
+      "Hearthmoor is split on the region map into four districts: Central Square, Shops, Workshops and Trainers.",
+      "Each district opens its own panel with a coloured banner and a grid of building tiles, each showing who works there and how long the walk is.",
+      "Your hero token moves between districts as you walk from building to building; the open building's service (shop, trainer, workshop) shows under the tiles.",
+      "The party box sits under the city buildings now, so the buildings come first.",
+    ],
+  },
+  {
     version: '0.12.6',
     date: '2026-12-10',
     title: "The unified map",

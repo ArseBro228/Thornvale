@@ -8,7 +8,7 @@
     AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, xpGap,
     type Battle, type Monster,
   } from '../lib/types';
-  import { questsFor } from '../lib/city.svelte';
+  import { city, districtOf, questsFor } from '../lib/city.svelte';
   import { firstStep, monsterIcon, type Area } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import AutoSetup from './AutoSetup.svelte';
@@ -25,6 +25,8 @@
   const c = $derived(me.character);
   const z = $derived(area.zone);
   const here = $derived(c.location === z.id);
+  const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
+  const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
@@ -76,7 +78,7 @@
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
     return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
   };
-  const mainLabel = $derived(area.type === 'city' ? 'City' : area.type === 'gather' ? 'Gather' : 'Monsters');
+  const mainLabel = $derived(area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : 'Monsters');
 </script>
 
 <div class="area-panel" class:phone>
@@ -86,11 +88,13 @@
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
     </div>
     <div class="small muted">
-      {land?.name ?? ''}{area.type === 'city' ? ' · city' : ` · Lv ${area.level}+`}{area.type !== 'city' && z.description ? ` · ${z.description}` : ''}
+      {land?.name ?? ''}{area.type === 'city' ? ` · ${z.name}` : ` · Lv ${area.level}+`}{area.type !== 'city' && z.description ? ` · ${z.description}` : ''}
     </div>
     <div class="where">
-      {#if here}
+      {#if inDistrict}
         <span class="chip good">● you are here</span>
+      {:else if here}
+        <span class="chip">🏘 In town{mySpot ? `, at ${mySpot.name}` : ''}. Pick a building below to walk over.</span>
       {:else if myLand !== area.land}
         <span class="small muted">In another land. Travel there on the world map first.</span>
       {:else if step}
@@ -113,9 +117,15 @@
 
   <div class="pb stack">
     {#if tab === 'main'}
-      {#if here && !me.battle}<Party />{/if}
+      {#if here && !me.battle && area.type !== 'city'}<Party />{/if}
       {#if area.type === 'city'}
-        {#if here}<City />{:else}<p class="small muted">Walk into the city to use its buildings.</p>{/if}
+        {#if here}<City area={area.district} />{#if !me.battle}<Party />{/if}
+        {:else}
+          <p class="small muted">Walk into the city to use its buildings{area.district ? ':' : '.'}</p>
+          {#if area.district}
+            <ul class="blist">{#each city.spots.filter((sp) => sp.city === z.id && districtOf(sp) === area.district) as sp (sp.id)}<li>{sp.name}</li>{/each}</ul>
+          {/if}
+        {/if}
       {:else if area.type === 'gather' && z.gather}
         {@const gi = GATHER_INFO[z.gather]}
         {@const g = me.gather}
@@ -230,6 +240,7 @@
   .log li.loot { color: var(--rare); }
   .log li.level, .log li.boss { color: var(--accent); }
   .hist { padding: 0.2rem 0; }
+  .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
   .phone .ph { padding-top: 0.4rem; }
   @media (max-width: 420px) { .acts button { padding: 0.35rem 0.45rem; } }
 </style>

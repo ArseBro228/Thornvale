@@ -4,7 +4,7 @@
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { game, planRoute, stopRoute } from '../lib/game.svelte';
-  import { questZones } from '../lib/city.svelte';
+  import { city, districtOf, DISTRICTS, questZones } from '../lib/city.svelte';
   import { GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
@@ -397,7 +397,7 @@
     const m = new Map<string, AreaCell[]>();
     for (const t of territories) {
       if (t.r.water || !t.r.open) continue;
-      const cs = splitLand(t.r.id, t.poly, areasOf(t.r.id, game.zones, game.monsters));
+      const cs = splitLand(t.r.id, t.poly, areasOf(t.r.id, game.zones, game.monsters, city.spots));
       if (cs.length) m.set(t.r.id, cs);
     }
     return m;
@@ -410,12 +410,21 @@
   let areaKey = $state<string | null>(null);
   let sheetOpen = $state(true);
   // Your area is picked whenever you arrive somewhere new.
+  /** The area you stand in; in a city, the district of the building you are at. */
+  const myAreaKey = $derived.by(() => {
+    const z = game.zones.find((x) => x.id === c.location);
+    if (!z?.city) return c.location;
+    const spotId = city.town?.spot ?? c.city_spot;
+    const sp = city.spots.find((s) => s.id === spotId && s.city === z.id) ?? city.spots.find((s) => s.city === z.id && s.kind === 'gate');
+    const k = sp ? `${z.id}:${districtOf(sp)}` : z.id;
+    return allAreas.some((x) => x.area.key === k) ? k : z.id;
+  });
   let lastLoc: string | null = null;
   $effect(() => {
-    const loc = c.location;
-    if (loc === lastLoc) return;
-    lastLoc = loc;
-    areaKey = loc;
+    const k = myAreaKey;
+    if (k === lastLoc) return;
+    lastLoc = k;
+    areaKey = k;
     panel = 'area';
   });
   const pickedArea = $derived(allAreas.find((x) => x.area.key === areaKey) ?? null);
@@ -441,7 +450,7 @@
     if (!t || !scroller) return;
     focus = id;
     selected = id;
-    if (id === hereRegion) { areaKey = c.location; panel = 'area'; }
+    if (id === hereRegion) { areaKey = myAreaKey; panel = 'area'; }
     // On phones the sheet folds away so the whole land shows; tapping an area opens it again.
     if (narrow) sheetOpen = false;
     const xs = t.poly.map((q) => q[0]), ys = t.poly.map((q) => q[1]);
@@ -481,10 +490,11 @@
     return { from: best.c, at: [best.c[0] + dx * f, best.c[1] + dy * f] };
   }
   const areaIcon = (x: AreaCell) =>
-    x.area.type === 'city' ? '🏰' : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
+    x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
   const areaFill = (x: AreaCell) =>
     x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
-  const isYou = (x: AreaCell) => x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
+  const isYou = (x: AreaCell) =>
+    x.area.district ? x.area.key === myAreaKey : x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
 
   // v0.6.1: officers choose where a new building goes. Lands are the cells of the nearest land heart,
   // so the spot must be nearer this land's heart than any other's (the server checks the same).
@@ -701,7 +711,7 @@
                 <text class="aname" y={rr + 16 * k} style="font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{x.area.name}</text>
                 {#if !narrow}
                   <text class="asub" y={rr + 30 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                    {x.area.type === 'city' ? 'city' : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}` : `Lv ${x.area.level}${x.area.monsters.length ? ` · ${x.area.monsters.length} ${x.area.type === 'lair' ? (x.area.monsters.length > 1 ? 'bosses' : 'boss') : 'monsters'}` : ''}`}
+                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : 'city') : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}` : `Lv ${x.area.level}${x.area.monsters.length ? ` · ${x.area.monsters.length} ${x.area.type === 'lair' ? (x.area.monsters.length > 1 ? 'bosses' : 'boss') : 'monsters'}` : ''}`}
                   </text>
                 {/if}
               </g>

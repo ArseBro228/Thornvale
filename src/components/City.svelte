@@ -28,6 +28,9 @@
     upgradeItem,
     walkSeconds,
     walkTo,
+    DISTRICTS,
+    districtOf,
+    type District,
     type CitySpot,
     type Initiation,
     type Quest,
@@ -49,6 +52,8 @@
   import CityWorks from './CityWorks.svelte';
   import { CLASSES, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
+  // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
+  let { area }: { area?: District } = $props();
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
   let view = $state<View>((localStorage.getItem('tv-city-view') as View) || 'quests');
   $effect(() => localStorage.setItem('tv-city-view', view));
@@ -78,19 +83,6 @@
   const townSpots = $derived(spots.filter((s) => s.area === 'town'));
   const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
   const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
-  // v0.6.4 city redesign: four districts with icons, one open at a time, so the services stay easy to find.
-  type District = 'square' | 'market' | 'crafts' | 'hall';
-  const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
-    { id: 'square', name: 'Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
-    { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
-    { id: 'crafts', name: 'Crafts', icon: '⚒', blurb: 'Four workshops (Melee, Ranged, Arcane and General), the Enhancement Center for upgrades, enchanting and runes, and the herb garden.' },
-    { id: 'hall', name: 'Class hall', icon: '🏛', blurb: 'Trainers: classes, specializations and resets.' },
-  ];
-  const districtOf = (s: CitySpot): District =>
-    s.area === 'class_hall' ? 'hall'
-    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'stable' ? 'market'
-    : s.kind === 'smith' || s.kind === 'craft' || s.id === 'hm_herbs' ? 'crafts'
-    : 'square';
   const SPOT_ICON: Record<string, string> = {
     gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒', tavern: '🍺', junk: '🦝',
   };
@@ -100,7 +92,9 @@
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
   const target = $derived(walking ? spots.find((s) => s.id === (town?.walk_to ?? c.walk_to)) : undefined);
-  const openDistrict = $derived<District>(district ?? (spot ? districtOf(target ?? spot) : 'square'));
+  const openDistrict = $derived<District>(area ?? district ?? (spot ? districtOf(target ?? spot) : 'square'));
+  /** In district mode, a building's service only shows while you stand in that district. */
+  const serviceHere = $derived(!area || (!!spot && districtOf(target ?? spot) === area));
   const cities = $derived(game.zones.filter((z) => z.city));
   const headingTo = $derived(c.action === 'travel' ? game.zones.find((z) => z.id === c.action_zone) : undefined);
 
@@ -254,6 +248,24 @@
       <div class="row"><button class="primary" onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
     </div>
   {:else}
+  {#if area && town}
+    {@const d = DISTRICTS.find((x) => x.id === area)!}
+    <div class="district-card d-{area}">
+      <div class="dhead">
+        <span class="dbig">{d.icon}</span>
+        <div class="grow">
+          <div class="dtitle">{d.name}</div>
+          <div class="small dsub">{d.blurb}</div>
+        </div>
+        <span class="small gold">{gold.toLocaleString()} g</span>
+      </div>
+      {#if walking}
+        <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
+        <div class="bar"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
+      {/if}
+      <div class="tiles">{#each spots.filter((s) => districtOf(s) === area) as s (s.id)}{@render spotButton(s)}{/each}</div>
+    </div>
+  {:else}
   <div class="panel hero-panel">
     {#if gcity}
       <h2>{gcity.name} <span class="muted small">· city of {gcity.guild_name} [{gcity.guild_tag}]</span></h2>
@@ -299,8 +311,11 @@
       </div>
     {/if}
   </div>
+  {/if}
 
-  {#if !cs}
+  {#if area && town && !serviceHere}
+    <p class="small muted away">{walking ? 'On your way…' : `You stand at ${spot ? __t(spot.name) : 'the gate'}, in ${DISTRICTS.find((d) => spot && d.id === districtOf(spot))?.name ?? 'another district'}. Pick a building above to walk there.`}</p>
+  {:else if !cs}
     <div class="panel"><p class="muted">The city gates are still being built. (The server has not been updated for this version yet.)</p></div>
   {:else if shown === 'gate'}
     <div class="panel stack">
@@ -611,6 +626,18 @@
   .spot.at { border-color: var(--good); opacity: 1; }
   .spot.going { border-color: var(--accent); }
   .sname { font-weight: 600; }
+  /* v0.12.7: a district of the city as an area on the unified map */
+  .district-card { border-radius: 12px; padding: 0.7rem; border: 1px solid var(--line); background: linear-gradient(160deg, var(--dc, #3a3020) 0%, var(--panel) 70%); }
+  .d-square { --dc: #4a3c22; } .d-market { --dc: #24403a; } .d-crafts { --dc: #4a2f22; } .d-hall { --dc: #2f2c4a; }
+  .dhead { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; }
+  .dbig { font-size: 2rem; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.08); flex: none; }
+  .dtitle { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.03em; }
+  .dsub { color: #cfc4ad; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+  .tiles .spot { background: rgba(20, 18, 15, 0.75); border-radius: 10px; padding: 0.55rem 0.6rem; min-height: 4.4rem; }
+  .tiles .spot .sicon { font-size: 1.3rem; width: 1.6em; }
+  .tiles .spot.at { box-shadow: inset 0 0 0 1px var(--good); background: rgba(40, 60, 30, 0.55); }
+  .away { margin: 0.2rem 0.2rem 0; }
   .talk { font-size: 0.8em; font-weight: normal; }
   .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
   .law { color: var(--accent); }

@@ -136,6 +136,20 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   monk: { name: 'Brother Tamsin', blurb: 'Sweeps the class hall yard barefoot every morning. Nobody has ever seen him hurry, or lose.' },
 };
 
+// v0.6.4 city redesign: four districts. v0.12.7: each one is its own area on the unified map.
+export type District = 'square' | 'market' | 'crafts' | 'hall';
+export const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
+  { id: 'square', name: 'Central Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
+  { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
+  { id: 'crafts', name: 'Workshops', icon: '⚒', blurb: 'Four workshops (Melee, Ranged, Arcane and General), the Enhancement Center for upgrades, enchanting and runes, and the herb garden.' },
+  { id: 'hall', name: 'Trainers', icon: '🏛', blurb: 'The class hall: trainers for every class, specializations and resets.' },
+];
+export const districtOf = (s: CitySpot): District =>
+  s.area === 'class_hall' ? 'hall'
+  : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'stable' ? 'market'
+  : s.kind === 'smith' || s.kind === 'craft' || s.id === 'hm_herbs' ? 'crafts'
+  : 'square';
+
 /** Seconds to walk between two spots; same formula as the server's walk_seconds(). */
 /** Mirrors city_walk(): horses (mul < 1) shorten walks down to 2 s. */
 export function walkSeconds(a: CitySpot | undefined, b: CitySpot, mul = 1): number {

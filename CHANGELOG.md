@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.7 — Hearthmoor's districts (2026-12-10)
+
+- Hearthmoor is split on the region map into four districts: Central Square, Shops, Workshops and Trainers.
+- Each district opens its own panel with a coloured banner and a grid of building tiles, each showing who works there and how long the walk is.
+- Your hero token moves between districts as you walk from building to building; the open building's service (shop, trainer, workshop) shows under the tiles.
+- The party box sits under the city buildings now, so the buildings come first.
+
 ## v0.12.6 — The unified map (2026-12-10)
 
 - Adventure is now one big map. You start on the world map, and the whole screen is the map: drag to look around, wheel or pinch to zoom, no more fighting the page scroll.

@@ -4,6 +4,7 @@
 // between a hunting place and its lair is free.
 import { cells, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
+import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
 
 export type AreaType = 'hunt' | 'lair' | 'gather' | 'city';
 export interface Area {
@@ -15,6 +16,8 @@ export interface Area {
   type: AreaType;
   level: number;
   monsters: Monster[];
+  /** v0.12.7: a city is split into its districts. */
+  district?: District;
 }
 export interface AreaCell {
   area: Area;
@@ -24,12 +27,16 @@ export interface AreaCell {
   c: Pt;
 }
 
-export function areasOf(landId: string, zones: Zone[], monsters: Monster[]): Area[] {
+export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spots: CitySpot[] = []): Area[] {
   const out: Area[] = [];
   for (const z of zones) {
     if (z.region !== landId || z.settlement) continue;
     if (z.city) {
-      out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'city', level: z.min_level, monsters: [] });
+      const here = spots.filter((sp) => sp.city === z.id);
+      const ds = DISTRICTS.filter((d) => here.some((sp) => districtOf(sp) === d.id));
+      if (!ds.length) out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'city', level: z.min_level, monsters: [] });
+      for (const d of ds)
+        out.push({ key: `${z.id}:${d.id}`, zone: z, land: landId, name: d.name, type: 'city', level: z.min_level, monsters: [], district: d.id });
     } else if (z.gather) {
       out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'gather', level: z.min_level, monsters: [] });
     } else {
@@ -92,12 +99,15 @@ export function splitLand(landId: string, poly: Pt[], areas: Area[]): AreaCell[]
 
 /** Walking links between the areas of one land, from the place paths (plus lair to its hunting place). */
 export function areaLinks(cellsOf: AreaCell[], paths: ZonePath[]): { a: AreaCell; b: AreaCell; s: number }[] {
-  const at = (zid: string) => cellsOf.find((x) => x.area.zone.id === zid && x.area.type !== 'lair');
+  const at = (zid: string) => cellsOf.find((x) => x.area.zone.id === zid && x.area.type !== 'lair' && (!x.area.district || x.area.district === 'square'));
   const out: { a: AreaCell; b: AreaCell; s: number }[] = [];
   for (const p of paths) {
     const A = at(p.a), B = at(p.b);
     if (A && B && A !== B) out.push({ a: A, b: B, s: p.seconds });
   }
+  // City districts: a short walk inside the walls, all from the square.
+  const square = cellsOf.find((x) => x.area.district === 'square');
+  for (const x of cellsOf) if (x.area.district && x !== square && square) out.push({ a: square, b: x, s: 0 });
   for (const x of cellsOf)
     if (x.area.type === 'lair') {
       const h = at(x.area.zone.id);
