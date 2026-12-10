@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.2',
+    date: '2026-12-10',
+    title: "Stables in the Shops",
+    changes: [
+      "The city's Market district is now called Shops, and the Stables moved into it, next to the other shops. The Crafts district keeps repairs, upgrades, the Workshop and the herb garden.",
+      "The same goes for guild cities.",
+    ],
+  },
+  {
     version: '0.10.1',
     date: '2026-12-10',
     title: "Rarities shift down: Junk",

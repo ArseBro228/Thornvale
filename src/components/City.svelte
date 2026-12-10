@@ -80,14 +80,14 @@
   type District = 'square' | 'market' | 'crafts' | 'hall';
   const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
     { id: 'square', name: 'Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
-    { id: 'market', name: 'Market', icon: '🏪', blurb: 'Shops, arrows, medicine, the auction house and the Junk Dealer (the only one who buys your loot).' },
-    { id: 'crafts', name: 'Crafts', icon: '⚒', blurb: 'Repairs and upgrades, the Workshop, horses and herbs.' },
+    { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
+    { id: 'crafts', name: 'Crafts', icon: '⚒', blurb: 'Repairs and upgrades, the Workshop and herbs.' },
     { id: 'hall', name: 'Class hall', icon: '🏛', blurb: 'Trainers: classes, specializations and resets.' },
   ];
   const districtOf = (s: CitySpot): District =>
     s.area === 'class_hall' ? 'hall'
-    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' ? 'market'
-    : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'stable' || s.id === 'hm_herbs' ? 'crafts'
+    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'stable' ? 'market'
+    : s.kind === 'smith' || s.kind === 'craft' || s.id === 'hm_herbs' ? 'crafts'
     : 'square';
   const SPOT_ICON: Record<string, string> = {
     gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒', tavern: '🍺', junk: '🦝',

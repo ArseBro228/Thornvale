@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.2 — Stables in the Shops (2026-12-10)
+
+- The city's Market district is now called Shops, and the Stables moved into it, next to the other shops. The Crafts district keeps repairs, upgrades, the Workshop and the herb garden.
+- The same goes for guild cities.
+
 ## v0.10.1 — Rarities shift down: Junk (2026-12-10)
 
 - The lowest rarity is now called Junk. Every item that was Common is now Junk, and the rest moved down a tier: Uncommon became Common, Rare became Uncommon, Epic became Rare, Legendary became Epic and Mythical became Legendary. Your items keep their stats and value; only the tier name changed.
