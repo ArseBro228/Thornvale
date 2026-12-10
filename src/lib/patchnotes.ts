@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.3',
+    date: '2026-12-10',
+    title: "Guild System Messages",
+    changes: [
+      "New chat channel: Guild System Messages (\ud83c\udff0 Guild sys). Joins, leaves, rank changes, sieges, settlements, raids and other guild news go there, read-only.",
+      "The Guild channel is now only what members say.",
+      "Each keeps its own history of the last 300 lines, so a busy war no longer pushes your guild's talk out.",
+    ],
+  },
+  {
     version: '0.10.2',
     date: '2026-12-10',
     title: "Stables in the Shops",

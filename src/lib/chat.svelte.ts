@@ -5,11 +5,12 @@ import { supabase } from './supabase';
 import { toast } from './game.svelte';
 import type { ChatMessage } from './types';
 
-export type Channel = 'global' | 'guild' | 'party' | 'system' | 'admin' | 'adminsys';
+export type Channel = 'global' | 'guild' | 'guildsys' | 'party' | 'system' | 'admin' | 'adminsys';
 
 export const CHANNELS: { id: Channel; label: string; short: string; icon: string; color: string; admin?: boolean }[] = [
   { id: 'global', label: 'Global', short: 'Global', icon: '🌍', color: '#d8d2c4' },
   { id: 'guild', label: 'Guild', short: 'Guild', icon: '🛡', color: '#7fb069' },
+  { id: 'guildsys', label: 'Guild System Messages', short: 'Guild sys', icon: '🏰', color: '#a3c48a' },
   { id: 'party', label: 'Party', short: 'Party', icon: '⚔', color: '#5b9bd5' },
   { id: 'system', label: 'System', short: 'System', icon: '📣', color: '#c9a14a' },
   { id: 'admin', label: 'Admin', short: 'Admin', icon: '🔑', color: '#ef5a5a', admin: true },

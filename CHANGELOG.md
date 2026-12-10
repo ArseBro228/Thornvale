@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.3 — Guild System Messages (2026-12-10)
+
+- New chat channel: Guild System Messages (🏰 Guild sys). Joins, leaves, rank changes, sieges, settlements, raids and other guild news go there, read-only.
+- The Guild channel is now only what members say.
+- Each keeps its own history of the last 300 lines, so a busy war no longer pushes your guild's talk out.
+
 ## v0.10.2 — Stables in the Shops (2026-12-10)
 
 - The city's Market district is now called Shops, and the Stables moved into it, next to the other shops. The Crafts district keeps repairs, upgrades, the Workshop and the herb garden.
