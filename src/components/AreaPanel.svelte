@@ -92,7 +92,7 @@
       <h2>{area.type === 'lair' ? '☠ ' : ''}{area.name}</h2>
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
     </div>
-    <div class="small muted">
+    <div class="small muted sub">
       {land?.name ?? ''}{area.type === 'city' ? ` · ${z.name}` : ` · Lv ${area.level}+`}{area.type !== 'city' && z.description ? ` · ${z.description}` : ''}
     </div>
     <div class="where">
@@ -273,4 +273,5 @@
   .call .grow { flex: 1; min-width: 0; }
   .hpbar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; margin-top: 0.3rem; overflow: hidden; }
   .hpbar span { display: block; height: 100%; background: #b8433a; }
+  .sub { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

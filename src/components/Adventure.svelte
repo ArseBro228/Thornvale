@@ -35,6 +35,8 @@
   } from '../lib/types';
   import { questsFor, questZones } from '../lib/city.svelte';
   import { callForHelp } from '../lib/social.svelte';
+  import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen } from '../lib/auto.svelte';
+  import AutoSummary from './AutoSummary.svelte';
   import Fight from './Fight.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -158,7 +160,21 @@
   let showAutoLog = $state(false);
   $effect(() => {
     void c.action_started_at;
-    if (c.auto_monster) void loadBattles(1).then((b) => (lastAuto = b[0]?.mode === 'auto' ? b[0] : null));
+    if (c.auto_monster) {
+      void loadBattles(1).then((b) => (lastAuto = b[0]?.mode === 'auto' ? b[0] : null));
+      void loadAutoSessions();
+    }
+  });
+  // v0.13.0: when a session ends (here or while away), show what it brought in.
+  let wasAuto: string | null | undefined = undefined;
+  $effect(() => {
+    const now = c.auto_monster;
+    if (wasAuto === undefined || (wasAuto && now !== wasAuto)) void loadAutoSessions().then(() => showLatestUnseen());
+    wasAuto = now;
+  });
+  const autoTally = $derived.by(() => {
+    const s = autoCurrent();
+    return s ? { fights: s.fights, won: s.won, xp: s.xp, gold: s.gold, items: s.items } : { fights: 0, won: 0, xp: 0, gold: 0, items: [] };
   });
 
   // --- History --------------------------------------------------------------
@@ -197,44 +213,50 @@
   <WorldMap>
     {#snippet overlay()}
       {#if c.action === 'travel'}
-        <div class="panel float stack">
-          <div class="spread small">
-            <strong>{#if journeyTo}Long road to {journeyTo.name}{:else}Walking to {zoneName(c.action_zone)}{/if}</strong>
-            <span>{fmtSecs(left)}</span>
+        <!-- v0.13.0: one slim strip instead of two cards, so the map stays visible on a phone. -->
+        <div class="panel float strip">
+          <div class="srow">
+            <span class="ico">{journeyTo ? '🧭' : '🚶'}</span>
+            <span class="ttl">{#if journeyTo}{journeyTo.name}{:else}{zoneName(c.action_zone)}{/if}</span>
+            <span class="tm">{fmtSecs(left)}</span>
+            <button class="link small" disabled={game.busy} onclick={cancelTravel} title="Turn back">↩ Back</button>
           </div>
-          <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
-          <div class="row">
-            <button class="small" disabled={game.busy} onclick={cancelTravel}>Turn back</button>
-            {#if c.route?.length}<button class="small" disabled={game.busy} onclick={stopRoute}>Stop at {journeyTo?.name ?? 'the next land'}</button>{/if}
-          </div>
+          <div class="bar thin"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
+          {#if c.route?.length}
+            <div class="srow tiny">
+              <span class="ttl muted">then {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}</span>
+              <button class="link small" disabled={game.busy} onclick={stopRoute}>Stop there</button>
+            </div>
+          {/if}
         </div>
       {:else if !c.action && !c.auto_monster && c.route?.length}
-        <div class="panel float stack">
-          <p class="small">Your route was interrupted. Still ahead: {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}.</p>
-          <div class="row">
+        <div class="panel float strip">
+          <div class="srow">
+            <span class="ttl small">Route interrupted: {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}</span>
+          </div>
+          <div class="srow">
             <button class="primary small" disabled={game.busy} onclick={continueRoute}>Continue</button>
             <button class="small" disabled={game.busy} onclick={stopRoute}>Forget it</button>
           </div>
         </div>
       {/if}
       {#if autoMonster}
-        <div class="panel float stack">
-          <div class="spread small">
-            <span><strong class="good">⟳ Auto-Battle</strong> vs {autoMonster.name}</span>
+        <div class="panel float strip">
+          <div class="srow">
+            <span class="ico">⟳</span>
+            <span class="ttl"><strong class="good">Auto</strong> vs {autoMonster.name}</span>
+            {#if c.action === 'hunt'}<span class="tm" title="Next fight in">{fmtSecs(left)}</span>{/if}
             <button class="small" disabled={game.busy} onclick={stopAuto}>■ Stop</button>
           </div>
-          {#if c.action === 'hunt'}
-            <div class="spread small"><span class="muted">Resting and searching…</span><span>next fight in {fmtSecs(left)}</span></div>
-            <div class="bar"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
-          {/if}
-          {#if lastAuto}
-            <div class="small">
-              Last: <span class={lastAuto.status === 'won' ? 'good' : lastAuto.status === 'lost' ? 'bad' : 'muted'}>{__t(lastAuto.status === 'won' ? 'won' : lastAuto.status === 'lost' ? 'lost' : 'ended')}</span>
-              vs {lastAuto.monster_name}{lastAuto.ambush ? ' (ambush!)' : ''} in {lastAuto.turn} turns{#if lastAuto.status === 'won'} · +{lastAuto.xp} XP, +{lastAuto.gold} gold{/if}
-              · <button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>
+          {#if c.action === 'hunt'}<div class="bar thin"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>{/if}
+          {#if autoTally.fights}
+            <div class="srow tiny">
+              <span class="ttl muted">{autoTally.won}/{autoTally.fights} won · +{autoTally.xp.toLocaleString()} XP · +{autoTally.gold.toLocaleString()} gold{autoTally.items.length ? ` · ${autoTally.items.length} drops` : ''}</span>
+              <button class="link small" onclick={() => (autoS.showing = autoCurrent())}>summary</button>
+              {#if lastAuto}<button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>{/if}
             </div>
-            {#if showAutoLog}<BattleLog lines={lastAuto.log} />{/if}
           {/if}
+          {#if showAutoLog && lastAuto}<BattleLog lines={lastAuto.log} />{/if}
         </div>
       {/if}
       {#if land && activeSiege(land.id)}<SiegePanel {land} compact />{/if}
@@ -250,12 +272,20 @@
     </div>
   </div>
 {/if}
+{#if autoS.showing}<AutoSummary />{/if}
 {#if me.battle && fightHidden}
   <button class="fight-pill" onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
 {/if}
 
 <style>
   .adventure { height: 100%; min-height: 0; }
+  .strip { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.4rem 0.6rem; }
+  .srow { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+  .srow .ttl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.88rem; }
+  .srow .tm { flex: none; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+  .srow.tiny .ttl { font-size: 0.76rem; }
+  .srow button { flex: none; min-height: 0; }
+  .bar.thin { height: 4px; }
   .fight-backdrop { position: fixed; inset: 0; z-index: 24; background: rgba(8, 7, 5, 0.62); display: grid; place-items: center; padding: 1rem; }
   .fight-window { width: min(800px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; position: relative; }
   .fight-window :global(.fight) { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }

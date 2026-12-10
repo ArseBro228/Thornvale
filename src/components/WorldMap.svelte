@@ -13,7 +13,7 @@
   import { cells, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
-  import { areaLinks, areasOf, insidePoly, splitLand, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, insidePoly, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, tick, type Snippet } from 'svelte';
@@ -409,6 +409,27 @@
   let panel = $state<'area' | 'land'>('area');
   let areaKey = $state<string | null>(null);
   let sheetOpen = $state(true);
+  // v0.13.0: on a phone the sheet has three heights: folded, half and full; drag the handle or tap it.
+  let sheetFull = $state(false);
+  let dragY: number | null = null;
+  function grabDown(e: PointerEvent) {
+    dragY = e.clientY;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  }
+  function grabUp(e: PointerEvent) {
+    if (dragY === null) return;
+    const dy = e.clientY - dragY;
+    dragY = null;
+    if (dy < -30) {
+      if (sheetOpen) sheetFull = true;
+      else sheetOpen = true;
+    } else if (dy > 30) {
+      if (sheetFull) sheetFull = false;
+      else sheetOpen = false;
+    } else if (sheetFull) sheetFull = false;
+    else sheetOpen = !sheetOpen;
+    if (!sheetOpen) sheetFull = false;
+  }
   // Your area is picked whenever you arrive somewhere new.
   /** The area you stand in; in a city, the district of the building you are at. */
   const myAreaKey = $derived.by(() => {
@@ -432,6 +453,9 @@
   const walkMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
   const focusLinks = $derived(focusCells.length ? areaLinks(focusCells, game.paths) : []);
+  /** v0.13.0: a city's districts drawn as a walled town (paving, houses, walls, towers, gates). */
+  const town = $derived(focusCells.length ? townLook(focusCells, focusLinks) : null);
+  const wallD = $derived(town ? town.walls.map(([a, b]) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`).join('') : '');
   const hereCount = $derived(social.data?.here?.length ?? 0);
 
   function pickLand(id: string) {
@@ -466,7 +490,7 @@
   /** The height of the map you can see: on phones the panel sheet covers the lower part. */
   function visibleH() {
     if (!scroller) return 0;
-    return narrow ? scroller.clientHeight * (sheetOpen ? 0.42 : 1) - (sheetOpen ? 0 : 74) : scroller.clientHeight;
+    return narrow ? scroller.clientHeight * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : scroller.clientHeight;
   }
   async function toWorld() {
     const id = focus;
@@ -539,6 +563,12 @@
         <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map"
           bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
           <defs>
+            <pattern id="tv-paving" patternUnits="userSpaceOnUse" width="9" height="6">
+              <rect width="9" height="6" fill="#b7ab93" />
+              <path d="M0 0H9M0 3H9M0 6H9M2.5 0V3M7 0V3M0.5 3V6M5 3V6" stroke="#857a65" stroke-width="0.45" fill="none" />
+              <rect x="3.1" y="0.5" width="3.2" height="2" fill="#c3b8a1" />
+              <rect x="5.7" y="3.5" width="2.6" height="2" fill="#a99d85" />
+            </pattern>
             <radialGradient id="tv-map-glow">
               <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
               <stop offset="100%" stop-color="#c9a14a" stop-opacity="0" />
@@ -664,11 +694,29 @@
             <!-- v0.12.6: the region layer, one land up close -->
             {#each territories.filter((t) => t.r.id !== focus) as t (t.r.id)}<path d={t.d} class="dim" />{/each}
             {#each focusCells as x (x.area.key)}<path d={x.d || territories.find((t) => t.r.id === focus)?.d} class="wash" />{/each}
+            {#if town}
+              {#each focusCells.filter((x) => x.area.type === 'city') as x (x.area.key)}<path d={x.d} class="paving" />{/each}
+              {#each focusCells.filter((x) => x.area.type === 'city') as x (x.area.key)}<circle cx={x.c[0]} cy={x.c[1]} r="12" class="plaza" />{/each}
+              <g class="houses">
+                {#each town.houses as h, i (i)}
+                  <rect x={h.x - h.w / 2 + 0.5} y={h.y - h.h / 2 + 0.6} width={h.w} height={h.h} transform="rotate({h.r} {h.x} {h.y})" class="shadow" />
+                  <rect x={h.x - h.w / 2} y={h.y - h.h / 2} width={h.w} height={h.h} transform="rotate({h.r} {h.x} {h.y})" style="fill:{h.roof}" />
+                  <line x1={h.x - h.w / 2} y1={h.y} x2={h.x + h.w / 2} y2={h.y} transform="rotate({h.r} {h.x} {h.y})" class="ridge" />
+                {/each}
+              </g>
+            {/if}
             {#each focusCells as x (x.area.key)}
               <path d={x.d || territories.find((t) => t.r.id === focus)?.d} class="area-fill" class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
                 onclick={() => pickArea(x)} role="presentation" />
             {/each}
-            {#each focusCells as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line hot" />{/if}{/each}
+            {#each focusCells as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line hot" class:street={x.area.type === 'city'} />{/if}{/each}
+            {#if town}
+              <g class="walls">
+                <path d={wallD} class="w0" /><path d={wallD} class="w1" /><path d={wallD} class="w2" />
+                {#each town.towers as t, i (i)}<circle cx={t[0]} cy={t[1]} r="3.4" class="tower" /><circle cx={t[0]} cy={t[1]} r="1.6" class="tower-top" />{/each}
+                {#each town.gates as g, i (i)}<rect x={g[0] - 3.2} y={g[1] - 3.2} width="6.4" height="6.4" rx="1" class="gate" />{/each}
+              </g>
+            {/if}
             {#each edges.filter((e) => e.a.id === focus || e.b.id === focus) as e (e.road.a + e.road.b)}
               {@const to = e.a.id === focus ? e.b : e.a}
               {@const ex = exitOf(to)}
@@ -732,12 +780,6 @@
         <button onclick={() => (focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
       </div>
       <div class="ov floats">
-        {#if headingTo}
-          <div class="panel float small">
-            On the road to <strong>{byId[headingTo]?.name}</strong>.{#if c.route?.length} Then: {c.route.map(nameOf).join(' → ')}.
-            <button class="link small" disabled={game.busy} onclick={stopRoute}>Stop at {byId[headingTo]?.name}</button>{/if}
-          </div>
-        {/if}
         {@render overlay?.()}
   {#if plan}
     <div class="panel route float">
@@ -771,8 +813,13 @@
       </div>
     </div>
   </div>
-  <aside class="side panel" class:open={sheetOpen}>
-    {#if narrow}<button class="grab" onclick={() => (sheetOpen = !sheetOpen)} aria-label={sheetOpen ? 'Fold the panel' : 'Open the panel'}><i></i></button>{/if}
+  <aside class="side panel" class:open={sheetOpen} class:full={sheetOpen && sheetFull}>
+    {#if narrow}
+      <div class="grab-row">
+        <button class="grab" onpointerdown={grabDown} onpointerup={grabUp} aria-label={sheetOpen ? 'Fold the panel' : 'Open the panel'}><i></i></button>
+        {#if sheetOpen}<button class="link small grow-btn" onclick={() => (sheetFull = !sheetFull)} aria-label={sheetFull ? 'Make the panel smaller' : 'Make the panel full height'}>{sheetFull ? '▾' : '▴'}</button>{/if}
+      </div>
+    {/if}
     {#if panel === 'area' && pickedArea}
       <AreaPanel area={pickedArea.area} phone={narrow} />
     {:else if sel}
@@ -977,15 +1024,21 @@
   .open-region { width: 100%; margin: 0.4rem 0; }
   .area-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
   .area-chips .chip { font-size: 0.78rem; padding: 0.15rem 0.55rem; border-radius: 999px; }
-  .grab { display: block; width: 100%; background: none; border: none; padding: 0.4rem 0 0.1rem; }
+  .grab-row { position: relative; flex: none; }
+  .grab { display: block; width: 100%; background: none; border: none; padding: 0.55rem 0 0.35rem; touch-action: none; min-height: 0; }
+  .grow-btn { position: absolute; right: 0.7rem; top: 0.15rem; font-size: 1rem; }
   .grab i { display: block; width: 44px; height: 5px; border-radius: 3px; background: #4a4236; margin: 0 auto; }
   .umap.narrow { flex-direction: column; gap: 0; position: relative; }
-  .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 58%; z-index: 5; border-radius: 16px 16px 0 0;
+  .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 62%; z-index: 5; border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55); transition: height 0.2s; }
   .umap.narrow .side:not(.open) { height: 4.6rem; }
-  .umap.narrow .ov.tools { top: auto; bottom: calc(58% + 0.6rem); transform: none; }
+  .umap.narrow .side.full { height: calc(100% - 0.5rem); }
+  .umap.narrow .ov.tools { top: auto; bottom: calc(62% + 0.5rem); transform: none; }
   .umap.narrow .scroller { border-radius: 0; }
-  .umap.narrow .ov.crumbs { font-size: 0.85rem; padding: 0.3rem 0.55rem; }
+  .umap.narrow .ov.crumbs { font-size: 0.8rem; padding: 0.25rem 0.5rem; left: 0.4rem; top: 0.4rem; max-width: calc(100% - 0.8rem); gap: 0.3rem; }
+  .umap.narrow .ov.crumbs .hint { display: none; }
+  .umap.narrow .ov.floats { left: 0.4rem; top: 2.5rem; width: calc(100% - 3.6rem); gap: 0.3rem; }
+  .umap.narrow .ov.tools button { width: 2.1rem; height: 2.1rem; }
   .umap.narrow.folded .ov.tools { bottom: 4rem; }
   .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* areas */
@@ -999,6 +1052,20 @@
   .dim { fill: #15120e; fill-opacity: 0.62; pointer-events: none; }
   .wash { fill: #eadcb6; fill-opacity: 0.5; pointer-events: none; }
   .area-fill { fill-opacity: 0.16; cursor: pointer; }
+  .paving { fill: url(#tv-paving); pointer-events: none; }
+  .plaza { fill: #d6cbb3; stroke: #8a7e68; stroke-width: 0.6; pointer-events: none; }
+  .houses { pointer-events: none; }
+  .houses .shadow { fill: #000; fill-opacity: 0.28; }
+  .houses .ridge { stroke: #000; stroke-opacity: 0.3; stroke-width: 0.35; }
+  .area-line.hot.street { stroke: #6a5e4b; stroke-opacity: 0.55; stroke-dasharray: none; stroke-width: 2.4; }
+  .walls { pointer-events: none; }
+  .walls path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .walls .w0 { stroke: #2a231b; stroke-width: 4.6; }
+  .walls .w1 { stroke: #978d7c; stroke-width: 3.2; }
+  .walls .w2 { stroke: #c9bfad; stroke-width: 1.1; stroke-dasharray: 1.1 1.1; }
+  .walls .tower { fill: #978d7c; stroke: #2a231b; stroke-width: 0.9; }
+  .walls .tower-top { fill: #6e6556; }
+  .walls .gate { fill: #5a3d22; stroke: #2a231b; stroke-width: 0.8; }
   .area-fill.on { fill-opacity: 0.34; }
   .walk { stroke: #4a3220; stroke-opacity: 0.85; stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
   .walk.near { stroke-dasharray: 1 4; stroke-opacity: 0.6; }

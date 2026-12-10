@@ -1,0 +1,51 @@
+import { supabase } from './supabase';
+
+/** v0.13.0: one Auto-Battle session, from turning auto-combat on until it stops. */
+export interface AutoSession {
+  id: number;
+  monster_id: string;
+  monster_name: string;
+  started_at: string;
+  ended_at: string | null;
+  end_reason: 'stopped' | 'defeat' | 'switched' | null;
+  fights: number;
+  won: number;
+  lost: number;
+  fled: number;
+  ambushes: number;
+  xp: number;
+  gold: number;
+  gold_lost: number;
+  items: { id: string; name: string; rarity: string | null; slot: string; salvaged: boolean; monster: string }[];
+  res: Record<string, number>;
+}
+
+export const autoS = $state({
+  sessions: [] as AutoSession[],
+  /** The session whose summary is on screen. */
+  showing: null as AutoSession | null,
+});
+
+export const autoCurrent = () => autoS.sessions.find((s) => !s.ended_at) ?? null;
+
+export async function loadAutoSessions(): Promise<AutoSession[]> {
+  const { data, error } = await supabase.rpc('auto_sessions_mine', { p_limit: 5 });
+  if (error) return autoS.sessions;
+  autoS.sessions = (data ?? []) as AutoSession[];
+  return autoS.sessions;
+}
+
+const SEEN = 'tv-auto-summary-seen';
+/** Show the newest finished session once (it may have ended while you were away). */
+export function showLatestUnseen(maxAgeH = 24) {
+  const done = autoS.sessions.find((s) => s.ended_at);
+  if (!done || done.fights === 0) return;
+  const seen = Number(localStorage.getItem(SEEN) ?? 0);
+  if (done.id <= seen) return;
+  if (Date.now() - new Date(done.ended_at!).getTime() > maxAgeH * 3600_000) return;
+  autoS.showing = done;
+}
+export function closeSummary() {
+  if (autoS.showing?.ended_at) localStorage.setItem(SEEN, String(Math.max(autoS.showing.id, Number(localStorage.getItem(SEEN) ?? 0))));
+  autoS.showing = null;
+}
