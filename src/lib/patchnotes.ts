@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.6',
+    date: '2026-12-10',
+    title: "Fight menus",
+    changes: [
+      "The skills list in a fight stays open between turns (and between fights) until you close it.",
+      "Skills and Items are now clearly dropdowns: dashed outline and a \u25be caret. Opening them never uses your turn; picking a skill or item does.",
+    ],
+  },
+  {
     version: '0.10.5',
     date: '2026-12-10',
     title: "Turn timer by fight size",

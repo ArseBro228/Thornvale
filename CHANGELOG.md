@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.6 — Fight menus (2026-12-10)
+
+- The skills list in a fight stays open between turns (and between fights) until you close it.
+- Skills and Items are now clearly dropdowns: dashed outline and a ▾ caret. Opening them never uses your turn; picking a skill or item does.
+
 ## v0.10.5 — Turn timer by fight size (2026-12-10)
 
 - Party fight turns now last 15 seconds with up to 6 fighters (heroes, companions, summons and the monster), growing to 2 minutes with 20 or more.

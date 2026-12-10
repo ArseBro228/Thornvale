@@ -3,7 +3,7 @@
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { equippedSkills, fightAction, game, heroHp, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, PARTY_TURN_SECONDS, resistList, type Battle, type DmgType, type FightAction, type KitItem } from '../lib/types';
+  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, type Battle, type DmgType, type FightAction, type KitItem } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -33,7 +33,9 @@
   const inReach = $derived(!ranged || dist <= myReach);
   const mReach = $derived(battle.m_reach ?? 1);
   const skillReach = (kind: string) => !ranged || kind === 'support' || (kind === 'magic' ? dist <= 5 : dist <= myReach);
-  let skillsOpen = $state(false);
+  // v0.10.6: the skills list stays open between turns (and between fights) until you close it.
+  let skillsOpen = $state(typeof localStorage !== 'undefined' && localStorage.getItem('tv-skills-open') === '1');
+  $effect(() => { try { localStorage.setItem('tv-skills-open', skillsOpen ? '1' : '0'); } catch { /* private mode */ } });
   // v0.7.0: the Items panel (everything you carry, by category).
   let itemsOpen = $state(false);
   const kit = $derived((battle.hero.kit as unknown as KitItem[] | undefined) ?? null);
@@ -48,7 +50,7 @@
   };
   const kitIcon = (k: KitItem) => (k.category === 'other' && k.bomb_mult ? { kind: 'essence', tint: DMG_INFO[(k.bomb_type ?? 'fire') as DmgType]?.color ?? '#e8814a' } : KIT_ICON[k.category]);
   function act(a: FightAction) {
-    skillsOpen = false;
+    // Using a skill keeps the list open for the next turn; the items list closes after use.
     itemsOpen = false;
     void fightAction(a);
   }
@@ -209,13 +211,13 @@
       {:else}
         <button class="primary big" disabled={game.busy || myTurnDone} onclick={() => act('attack')}>Attack</button>
       {/if}
-      <button class:open={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }}>
-        Skills{skills.length === 0 ? ' (none equipped)' : anyReady ? '' : ' (recovering)'}
+      <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
+        <span>Skills{skills.length === 0 ? ' (none)' : anyReady ? '' : ' (recovering)'}</span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
       {#if kit}
-      <button class:open={itemsOpen} disabled={game.busy || myTurnDone} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="Medicine, potions, mana and other consumables you carry (key I)">
-        Items ({kitCount})
+      <button class="drop" class:open={itemsOpen} aria-expanded={itemsOpen} disabled={game.busy || myTurnDone} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="Show or hide the medicine, potions, mana and other consumables you carry (key I). Opening the list does not use your turn.">
+        <span>Items ({kitCount})</span><span class="caret" aria-hidden="true">{itemsOpen ? '▴' : '▾'}</span>
       </button>
       {:else}
       <button disabled={game.busy || myTurnDone || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
@@ -279,10 +281,10 @@
       </div>
     {/if}
     <p class="muted small hint">
-      {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). If you take longer than {PARTY_TURN_SECONDS} seconds, you fight on instinct.{/if}
+      {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). The turn timer grows with the size of the fight (15 s for up to 6 fighters, 2 min for 20 or more); when it runs out, you fight on instinct.{/if}
       {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
-      attack and most cost mana. Defend, Items, Skip and Flee end your turn. Out of reach, Attack becomes Advance; Fall back opens a step. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.
+      attack and most cost mana. Buttons with ▾ only open a list and never use your turn; choosing something from the list does. Defend, Skip and Flee end your turn. The skills list stays open between turns until you close it. Out of reach, Attack becomes Advance; Fall back opens a step. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.
     </p>
   {:else}
     <div class="result {battle.status}">
@@ -333,7 +335,10 @@
   .state.lost { color: var(--bad); }
   .dt { font-size: 0.85em; }
   .actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
-  .actions .open { border-color: var(--accent); color: var(--accent); }
+  /* Dropdown toggles look different from actions: dashed outline, caret, no fill. */
+  .actions .drop { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; background: transparent; border-style: dashed; }
+  .actions .drop .caret { font-size: 0.8em; opacity: 0.8; }
+  .actions .drop.open { border-style: solid; border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .skills, .kit { display: grid; gap: 0.4rem; }
   .kitcat { text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.3rem; }
   .tag { font-size: 0.7rem; padding: 0 0.35rem; border: 1px solid var(--line); border-radius: 4px; color: var(--accent); }
