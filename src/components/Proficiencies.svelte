@@ -9,7 +9,7 @@
     { id: 'weapon', label: 'Weapons', how: 'Win fights holding them.' },
     { id: 'armor', label: 'Armor', how: 'Win fights wearing it.' },
     { id: 'gathering', label: 'Gathering', how: 'Gather, or skin what you kill.' },
-    { id: 'crafting', label: 'Crafting', how: 'Make things at the Workshop.' },
+    { id: 'crafting', label: 'Crafting', how: 'Make things at the four workshops.' },
   ];
   let open = $state(false);
   // v0.9.6: tap a proficiency to see what every level gives.

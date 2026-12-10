@@ -5,45 +5,24 @@
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import Paperdoll from './Paperdoll.svelte';
+  import Quiver from './Quiver.svelte';
+  import { curseList } from '../lib/itemtext';
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
   import ResourceBag from './ResourceBag.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const equipped = $derived(me.inventory.filter((i) => i.equipped));
   const RARITY_RANK = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 } as const;
   const QUALITY_RANK = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 } as const;
-  type SortId = 'newest' | 'oldest' | 'rarity' | 'value' | 'slot' | 'level' | 'name';
-  const SORTS: { id: SortId; label: string }[] = [
-    { id: 'newest', label: 'Newest first' },
-    { id: 'oldest', label: 'Oldest first' },
-    { id: 'rarity', label: 'Rarity' },
-    { id: 'value', label: 'Value' },
-    { id: 'slot', label: 'Slot' },
-    { id: 'level', label: 'Level needed' },
-    { id: 'name', label: 'Name' },
-  ];
-  let sortBy = $state<SortId>((localStorage.getItem('tv-bag-sort') as SortId) || 'newest');
-  $effect(() => localStorage.setItem('tv-bag-sort', sortBy));
   const rarityOf = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
-  const bag = $derived(
-    me.inventory
-      .filter((i) => !i.equipped)
-      .sort((a, b) => {
-        switch (sortBy) {
-          case 'oldest': return a.id - b.id;
-          case 'rarity': return rarityOf(b) - rarityOf(a) || (QUALITY_RANK[b.quality] ?? 1) - (QUALITY_RANK[a.quality] ?? 1) || b.id - a.id;
-          case 'value': return valueOf(b) - valueOf(a) || b.id - a.id;
-          case 'slot': return SLOTS.indexOf(a.item.slot) - SLOTS.indexOf(b.item.slot) || rarityOf(b) - rarityOf(a) || b.id - a.id;
-          case 'level': return b.item.min_level - a.item.min_level || b.id - a.id;
-          case 'name': return (a.name ?? a.item.name).localeCompare(b.name ?? b.item.name);
-          default: return b.id - a.id;
-        }
-      }),
-  );
+  const bag = $derived(me.inventory.filter((i) => !i.equipped));
   const bagInfo = $derived(me.bag ?? { used: bag.length, capacity: 0, from_str: 0 });
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
 
@@ -77,30 +56,13 @@
   type View = 'gear' | 'stats' | 'materials' | 'companions';
   let view = $state<View>((localStorage.getItem('tv-hero-view') as View) || 'gear');
   $effect(() => localStorage.setItem('tv-hero-view', view));
-  type Cat = 'all' | 'weapons' | 'armor' | 'jewelry' | 'travel' | 'other';
-  const CATS: { id: Cat; label: string; icon: string; slots: string[] }[] = [
-    { id: 'all', label: 'All', icon: 'chest', slots: [] },
-    { id: 'weapons', label: 'Weapons', icon: 'weapon', slots: ['weapon', 'shield', 'arrows'] },
-    { id: 'armor', label: 'Armor', icon: 'chest', slots: ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'] },
-    { id: 'jewelry', label: 'Jewelry', icon: 'ring', slots: ['ring', 'necklace', 'artifact'] },
-    { id: 'travel', label: 'Bags & mounts', icon: 'backpack', slots: ['belt', 'backpack', 'mount'] },
-    { id: 'other', label: 'Tools & tomes', icon: 'tool', slots: ['tool', 'tome'] },
-  ];
-  let cat = $state<Cat>('all');
-  let query = $state('');
   let usableOnly = $state(false);
   let openId = $state<number | null>(null);
-  const inCat = (e: InventoryEntry, k: Cat) => k === 'all' || (CATS.find((x) => x.id === k)?.slots.includes(e.item.slot) ?? false);
   const usable = (e: InventoryEntry) => e.item.min_level <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome' && e.item.slot !== 'tool';
-  const shown = $derived(
-    bag.filter(
-      (e) =>
-        inCat(e, cat) &&
-        (!usableOnly || usable(e)) &&
-        (!query.trim() || `${e.name ?? e.item.name} ${e.rarity ?? e.item.rarity} ${SLOT_LABEL[e.item.slot] ?? e.item.slot}`.toLowerCase().includes(query.trim().toLowerCase())),
-    ),
-  );
-  const count = (k: Cat) => bag.filter((e) => inCat(e, k)).length;
+  // v0.9.9: shared toolbar: category, type, search and sort ('By category' groups the list).
+  const bagView = new ItemView<InventoryEntry>('bag', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'newest');
+  const groups = $derived(bagView.apply(bag.filter((e) => !usableOnly || usable(e)), game.weaponTypes));
+  const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
   function sellOne(e: InventoryEntry) {
     if (prefs.confirmSell && !confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
     void sell(e.id);
@@ -160,7 +122,7 @@
     if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
     if (t.slot === 'belt') {
       const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
-      const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
+      const legend = ['epic', 'legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
       parts.push(`${(t.belt_uses ?? 0) + Math.floor(up / 2) + legend} uses per fight`);
       parts.push(`carries ${Math.round((t.belt_carry ?? 0) * q) + 4 * up} of each consumable`);
     }
@@ -219,8 +181,13 @@
     </p>
     {#if me.gear}
       <p class="small grip">
-        <strong>{GRIP_TEXT[me.gear.grip] ?? me.gear.grip}</strong>{me.gear.atk_type !== 'physical' ? ` · ${me.gear.atk_type} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${me.gear.arrows} arrows` : ''}
+        <strong>{GRIP_TEXT[gripKey(me)] ?? me.gear.grip}</strong>{me.gear.atk_type !== 'physical' ? ` · ${me.gear.atk_type} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${me.gear.arrows} arrows` : ''}
       </p>
+    {/if}
+    {#if (me.perk_effects?.thorns ?? 0) > 0 || gearSpikes(me) > 0}
+      {@const tp = me.perk_effects?.thorns ?? 0}
+      {@const sp = gearSpikes(me)}
+      <p class="small">✶ Reflect <strong>{Math.round((tp + sp) * 1000) / 10}%</strong> of the damage you take <span class="muted">({tp ? `${Math.round(tp * 1000) / 10}% thorns from the tree` : ''}{tp && sp ? ', ' : ''}{sp ? `${Math.round(sp * 1000) / 10}% spikes from shields` : ''})</span></p>
     {/if}
     {#if me.stats.res}
       <div class="res" aria-label="Resistances">
@@ -252,11 +219,12 @@
   {#snippet itemInfo(e: InventoryEntry)}
     <div class="grow">
       <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-      <span class="muted small">{e.rarity ?? e.item.rarity}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
+      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       {#if !e.equipped && missingReqs(e.item, me.stats, me.profs).length}<div class="small bad">Needs {missingReqs(e.item, me.stats, me.profs).join(' and ')}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
+      {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
       {#if e.max_durability && e.item.slot !== 'arrows'}
         <div class="small" class:bad={broken(e)} class:muted={!broken(e)}>
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
@@ -271,10 +239,11 @@
     <div class="spread">
       <h3>Equipped</h3>
       {#if totalRepair > 0}
-        <span class="small muted" title="Walk to the smithy in Hearthmoor to repair">Repairs at the Smith: {totalRepair}g</span>
+        <span class="small muted" title="Walk to the Enhancement Center in a city to repair">Repairs at the Enhancement Center: {totalRepair}g</span>
       {/if}
     </div>
     <Paperdoll info={itemInfo} />
+    {#if (me.quiver?.length ?? 0) > 0 || me.gear?.grip === 'bow' || me.gear?.grip === 'bow_empty'}<Quiver />{/if}
   </div>
 
 
@@ -282,9 +251,6 @@
     <div class="spread wrap">
       <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})</h3>
       <div class="row">
-        <select bind:value={sortBy} aria-label="Sort the bag" class="small">
-          {#each SORTS as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
-        </select>
         <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)">🧪 Consumables</button>
         {#if bag.length && canSell}
           <button class="small" onclick={() => { selecting = !selecting; picked = new Set(); }}>{selecting ? 'Cancel' : 'Quick sell'}</button>
@@ -303,8 +269,8 @@
       <div class="quick stack">
         <div class="row small">
           <span class="muted">Select:</span>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) === 0 && !e.enchanted)}>All trash</button>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Trash + common</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) === 0 && !e.enchanted)}>All junk</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Junk + common</button>
           <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
           <button class="small" onclick={() => pickWhere((e) => e.quality === 'crude')}>All crude</button>
           <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rarityOf(e) <= 2 && !e.enchanted)}>Low level</button>
@@ -321,23 +287,13 @@
     {/if}
     {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
     {:else}
-      <div class="filters">
-        {#each CATS as k (k.id)}
-          {@const n = count(k.id)}
-          {#if k.id === 'all' || n > 0}
-            <button class="chip small" class:active={cat === k.id} onclick={() => (cat = k.id)} title={k.label}>
-              {#if k.id !== 'all'}<SlotIcon kind={k.icon} size={16} />{/if}<span>{k.label}</span><span class="n">{n}</span>
-            </button>
-          {/if}
-        {/each}
-      </div>
-      <div class="row search">
-        <input type="search" placeholder="Search the bag" bind:value={query} aria-label="Search the bag" />
-        <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
-      </div>
-      {#if shown.length === 0}<p class="muted small">Nothing here matches.</p>{/if}
+      <ItemTools view={bagView} items={bag} placeholder="Search the bag" />
+      <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
+      {#if shownCount === 0}<p class="muted small">Nothing here matches.</p>{/if}
     {/if}
-    {#each shown as e (e.id)}
+    {#each groups as g (g.key)}
+    {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+    {#each g.items as e (e.id)}
       {@const open = !prefs.compactBag || openId === e.id || selecting}
       <div class="item" class:compact={!open} class:picked={selecting && picked.has(e.id)}>
         {#if selecting}
@@ -358,10 +314,16 @@
         {/if}
         <div class="row acts">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
+          {#if e.item.slot === 'shield'}
+            <button disabled={game.busy || !usable(e)} title="Equip in your off hand" onclick={() => equip(e.id, 'hand2')}>Off hand</button>
+            <button disabled={game.busy || !usable(e)} title="Equip in your main hand (a second shield takes your weapon's place)" onclick={() => equip(e.id, 'hand1')}>Main hand</button>
+          {:else}
+            <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
+          {/if}
           {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
         </div>
       </div>
+    {/each}
     {/each}
   </div>
   {/if}
@@ -377,18 +339,13 @@
 </div>
 
 <style>
+  .cursed { color: #d0644f; }
   .bad { color: var(--bad); margin: 0; }
   .views { display: flex; flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
   @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; } }
   .views button { position: relative; flex: 1 1 auto; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
   .views button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
-  .filters { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.4rem 0 0.2rem; scrollbar-width: thin; }
-  .chip { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.6rem; white-space: nowrap; border-radius: 999px; flex: none; }
-  .chip.active { border-color: var(--accent); color: var(--accent); }
-  .chip .n { opacity: 0.65; font-variant-numeric: tabular-nums; }
-  .search { margin: 0.4rem 0; flex-wrap: nowrap; }
-  .search input[type='search'] { flex: 1; min-width: 0; }
   .usable { white-space: nowrap; display: flex; gap: 0.3rem; align-items: center; }
   .item.compact { padding: 0.25rem 0; flex-wrap: nowrap; }
   .line.grow { min-width: 0; }

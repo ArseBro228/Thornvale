@@ -5,7 +5,7 @@
   // what in your bag fits it.
   import type { Snippet } from 'svelte';
   import { equip, game, unequip } from '../lib/game.svelte';
-  import { GRIP_TEXT, equipPlaces, handGrip, missingReqs, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import { GRIP_TEXT, gripKey, equipPlaces, handGrip, missingReqs, type EquipSlot, type InventoryEntry } from '../lib/types';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -36,11 +36,11 @@
   const grip = (e?: InventoryEntry) => (e ? handGrip(e.item, game.weaponTypes, titan) : null);
   const otherHand = (s: EquipSlot): EquipSlot => (s === 'hand1' ? 'hand2' : 'hand1');
   /** A two-hander in one hand also fills the other (shown faded). */
-  const heldBy = (s: EquipSlot) => (s === 'hand1' || s === 'hand2') && !worn[s] && grip(worn[otherHand(s)]) === 'two' ? worn[otherHand(s)] : undefined;
+  const heldBy = (s: EquipSlot) => (s === 'hand1' || s === 'hand2') && !worn[s] && ['two', 'bow'].includes(grip(worn[otherHand(s)]) ?? '') ? worn[otherHand(s)] : undefined;
   function fitsHere(e: InventoryEntry, s: EquipSlot): boolean {
     if (!equipPlaces(e.item.slot).includes(s)) return false;
-    // Arrows only next to a bow.
-    if (e.item.slot === 'arrows') return grip(worn[otherHand(s)]) === 'bow';
+    // v0.9.8: arrows live in the quiver.
+    if (e.item.slot === 'arrows') return false;
     return true;
   }
   const fits = $derived(
@@ -52,7 +52,7 @@
     if (s !== 'hand1' && s !== 'hand2') return null;
     const g = grip(e), o = worn[otherHand(s)], og = grip(o);
     if (!o) return null;
-    if (g === 'two' || og === 'two' || (g === 'bow' && og !== 'arrows') || (og === 'bow' && g !== 'arrows')) return o.name ?? o.item.name;
+    if (g === 'two' || og === 'two' || g === 'bow' || og === 'bow') return o.name ?? o.item.name;
     return null;
   }
   const broken = (e: InventoryEntry) => e.durability !== null && e.durability !== undefined && e.durability <= 0;
@@ -200,7 +200,7 @@
       <div>
         <h4>Weapons</h4>
         <div class="line">{#each HANDS as s (s)}{@render cell(s)}{/each}</div>
-        {#if me.gear}<p class="grip small muted">{GRIP_TEXT[me.gear.grip] ?? ''}</p>{/if}
+        {#if me.gear}<p class="grip small muted">{GRIP_TEXT[gripKey(me)] ?? ''}</p>{/if}
       </div>
       <div>
         <h4>Travel gear</h4>
@@ -224,14 +224,14 @@
           <button disabled={game.busy} onclick={() => unequip(activeItem.id)}>Remove</button>
         </div>
       {:else if heldBy(active)}
-        <p class="muted small">Your two-handed {heldBy(active)?.name ?? 'weapon'} needs both hands.</p>
+        <p class="muted small">Your {heldBy(active)?.name ?? 'weapon'} needs both hands.</p>
       {:else}
         <p class="muted small">Nothing here.</p>
       {/if}
       <h4 class="sub">From your bag</h4>
       {#if fits.length === 0}
         <p class="muted small">
-          Nothing in your bag fits here.{active === 'hand1' || active === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. Arrows go next to a bow.' : ''} The market stalls in Hearthmoor sell plain gear of every kind.
+          Nothing in your bag fits here.{active === 'hand1' || active === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow takes both hands; its arrows sit in your quiver.' : ''} The market stalls in Hearthmoor sell plain gear of every kind.
         </p>
       {/if}
       {#each fits as e (e.id)}

@@ -65,7 +65,7 @@
 {#if st}
   <p class="small muted">
     Runecrafting <strong>{st.level}</strong>. Combine 3 identical loose runes into the next rank (each rank about 2.2× stronger, up to {roman(st.max_rank)}; rank N needs Runecrafting (N − 1) × 8).
-    Refine without limit, +10% each. Set runes into gear at the Workshop: 1 socket on common gear, 2 on rare and epic, 3 on legendary and mythical.
+    Refine without limit, +10% each. Set runes into gear here at the Enhancement Center: no socket on junk, 1 on common and uncommon gear, 2 on rare, 3 on epic and better.
   </p>
 
   <div class="inscribe">
@@ -138,7 +138,7 @@
     </div>
   {/if}
 {:else}
-  <p class="small muted">Tilda fetches her rune chisels…</p>
+  <p class="small muted">The rune carver fetches the chisels…</p>
 {/if}
 
 <style>

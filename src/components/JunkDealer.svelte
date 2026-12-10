@@ -1,13 +1,16 @@
 <script lang="ts">
   // v0.9.2: the Junk Dealer: the only buyer for items and materials, and an odd hourly stock.
   import ItemIcon from './ItemIcon.svelte';
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
   import { onMount } from 'svelte';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sell, sellMany, sellResource, serverNow } from '../lib/game.svelte';
   import { JUNK_DEALER, buyJunk, junk, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { prefs } from '../lib/prefs.svelte';
-  import { SLOT_LABEL, type InventoryEntry, type ItemTemplate } from '../lib/types';
+  import { SLOT_LABEL, rarityName, type InventoryEntry, type ItemTemplate } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
   const me = $derived(game.me!);
@@ -46,6 +49,9 @@
 
   // ---- selling ----
   const bag = $derived(me.inventory.filter((e) => !e.equipped));
+  // v0.9.9: sorted and grouped like the bag.
+  const sellView = new ItemView<InventoryEntry>('junk-sell', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot);
+  const sellGroups = $derived(sellView.apply(bag, game.weaponTypes));
   const rank = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
   let picked = $state<Set<number>>(new Set());
@@ -88,6 +94,7 @@
       </div>
     </div>
     <p class="small">He is the only one who buys your items and materials. His cart changes every hour, and everyone shops from the same cart: when something sells out, it is gone until the next load. Items are rolled when you buy them, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
+    <p class="small warn">☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</p>
   </div>
 
   <div class="panel stack">
@@ -108,7 +115,7 @@
             <div class="ttl">
               <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
               {#if o.item}
-                <span class="meta">{r} · {SLOT_LABEL[o.item.slot] ?? o.item.slot}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
+                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
               {/if}
             </div>
           </div>
@@ -138,8 +145,8 @@
     {#if bag.length}
       <div class="row small">
         <span class="muted">Select:</span>
-        <button class="small" onclick={() => pickWhere((e) => rank(e) === 0 && !e.enchanted)}>All trash</button>
-        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 1 && !e.enchanted)}>Trash + common</button>
+        <button class="small" onclick={() => pickWhere((e) => rank(e) === 0 && !e.enchanted)}>All junk</button>
+        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 1 && !e.enchanted)}>Junk + common</button>
         <button class="small" onclick={() => pickWhere((e) => rank(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
         <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted)}>Low level</button>
         <button class="small" onclick={() => (picked = new Set())}>None</button>
@@ -148,8 +155,11 @@
         <button class="primary" disabled={game.busy || !pickedList.length} onclick={sellPicked}>Sell {pickedList.length} for {pickedGold.toLocaleString()}g</button>
         <span class="muted small">Locked 🔒 items are never sold. Lock items on the Hero tab.</span>
       </div>
+      <ItemTools view={sellView} items={bag} placeholder="Search your bag" />
       <div class="sell">
-        {#each bag as e (e.id)}
+        {#each sellGroups as g (g.key)}
+        {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+        {#each g.items as e (e.id)}
           <div class="line" class:on={picked.has(e.id)}>
             <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
             <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
@@ -157,6 +167,7 @@
             <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span>
             <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>
           </div>
+        {/each}
         {/each}
       </div>
     {:else}
@@ -184,6 +195,7 @@
 </div>
 
 <style>
+  .warn { color: #e58a77; }
   .head { background: linear-gradient(135deg, color-mix(in srgb, #8a6d3b 18%, var(--panel)), var(--panel) 60%); }
   .who { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.4rem; }
   .who h2 { margin: 0; }

@@ -75,7 +75,7 @@
       </div>
 
       {#if carried.length === 0}
-        <p class="muted small">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the Workshop.</p>
+        <p class="muted small">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the General Workshop.</p>
       {:else if shown.length === 0}
         <p class="muted small">Nothing of this kind in your pouch.</p>
       {:else}

@@ -3,10 +3,13 @@
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import ItemTools from './ItemTools.svelte';
+  import { fromEntry } from '../lib/itemsort';
+  import { ItemView } from '../lib/itemview.svelte';
   import { conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
-  import { catchUp, game, repair, serverNow, switchSpec } from '../lib/game.svelte';
+  import { catchUp, game, liftCurse, repair, serverNow, switchSpec } from '../lib/game.svelte';
   import { SPEC_COLORS } from '../lib/types';
   import {
     SHOPKEEPERS,
@@ -39,10 +42,12 @@
   import Shop from './Shop.svelte';
   import AuctionHouse from './AuctionHouse.svelte';
   import JunkDealer from './JunkDealer.svelte';
-  import { baseStats, bonusList } from '../lib/itemtext';
+  import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
+  import Enchanting from './Enchanting.svelte';
+  import Runes from './Runes.svelte';
   import CityWorks from './CityWorks.svelte';
-  import { CLASSES, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
   let view = $state<View>((localStorage.getItem('tv-city-view') as View) || 'quests');
@@ -77,20 +82,20 @@
   type District = 'square' | 'market' | 'crafts' | 'hall';
   const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
     { id: 'square', name: 'Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
-    { id: 'market', name: 'Market', icon: '🏪', blurb: 'Shops, arrows, medicine, the auction house and the Junk Dealer (the only one who buys your loot).' },
-    { id: 'crafts', name: 'Crafts', icon: '⚒', blurb: 'Repairs and upgrades, the Workshop, horses and herbs.' },
+    { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
+    { id: 'crafts', name: 'Crafts', icon: '⚒', blurb: 'Four workshops (Melee, Ranged, Arcane and General), the Enhancement Center for upgrades, enchanting and runes, and the herb garden.' },
     { id: 'hall', name: 'Class hall', icon: '🏛', blurb: 'Trainers: classes, specializations and resets.' },
   ];
   const districtOf = (s: CitySpot): District =>
     s.area === 'class_hall' ? 'hall'
-    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' ? 'market'
-    : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'stable' || s.id === 'hm_herbs' ? 'crafts'
+    : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'stable' ? 'market'
+    : s.kind === 'smith' || s.kind === 'craft' || s.id === 'hm_herbs' ? 'crafts'
     : 'square';
   const SPOT_ICON: Record<string, string> = {
     gate: '🚪', quests: '📜', apothecary: '⚗', smith: '🔨', auction: '⚖', trainer: '🎓', guild: '🛡', stable: '🐎', shop: '🛒', craft: '⚒', tavern: '🍺', junk: '🦝',
   };
   const iconOf = (s: CitySpot) =>
-    s.npc === 'fletcher' ? '🏹' : s.npc === 'armorer' ? '🛡' : s.npc === 'weaponsmith' ? '⚔' : s.npc === 'curios' ? '🔮' : s.id === 'hm_herbs' ? '🌿' : SPOT_ICON[s.kind] ?? '•';
+    s.npc === 'brann' ? '⚔' : s.npc === 'ysolde' ? '🏹' : s.npc === 'orrin' ? '🔮' : s.kind === 'smith' ? '✨' : s.npc === 'fletcher' ? '🏹' : s.npc === 'armorer' ? '🛡' : s.npc === 'weaponsmith' ? '⚔' : s.npc === 'curios' ? '🔮' : s.id === 'hm_herbs' ? '🌿' : SPOT_ICON[s.kind] ?? '•';
   let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
@@ -116,10 +121,14 @@
     }
   });
 
+  // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
+  const EC_TABS = [{ id: 'upgrade', label: '⚒ Upgrades & repairs' }, { id: 'enchant', label: '✧ Enchanting' }, { id: 'runes', label: 'ᚱ Runes' }] as const;
+  let ecTab = $state<(typeof EC_TABS)[number]['id']>((localStorage.getItem('tv-ec-tab') as 'upgrade') || 'upgrade');
+  $effect(() => localStorage.setItem('tv-ec-tab', ecTab));
   type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
-    s.kind === 'craft' ? __t('Tilda Brandt')
+    s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
     : s.kind === 'junk' ? 'Magpie Venn'
     : s.kind === 'tavern' ? __t('Marda Fenn')
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
@@ -144,6 +153,14 @@
       .filter((e) => e.item.slot !== 'tome')
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || SLOTS.indexOf(a.item.slot) - SLOTS.indexOf(b.item.slot) || b.id - a.id),
   );
+  // v0.9.9: worn gear first, then sorted and grouped like the bag.
+  const smithView = new ItemView<InventoryEntry>('smith', fromEntry, (e) => (e.equipped ? 'worn' : 'bag'));
+  const smithGroups = $derived.by(() => {
+    const worn = gear.filter((e) => e.equipped);
+    const g = smithView.apply(gear.filter((e) => !e.equipped), game.weaponTypes);
+    const w = smithView.apply(worn, game.weaponTypes).flatMap((x) => x.items);
+    return w.length ? [{ key: 'worn', label: 'Worn now', items: w }, ...g] : g;
+  });
   const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
   const up = (e: InventoryEntry) => cs?.upgrades[String(e.id)] ?? { upgrade: 0, cost: 0 };
   async function doUpgrade(e: InventoryEntry) {
@@ -186,7 +203,7 @@
   const VIEWS: { id: View; label: string }[] = [
     { id: 'quests', label: 'Quests' },
     { id: 'apothecary', label: 'Apothecary' },
-    { id: 'smith', label: 'Smith' },
+    { id: 'smith', label: 'Enhancement Center' },
     { id: 'auction', label: 'Auction house' },
   ];
 </script>
@@ -194,9 +211,10 @@
 {#snippet itemInfo(e: InventoryEntry)}
   <div class="grow">
     <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-    <span class="muted small">{e.rarity ?? e.item.rarity} {e.item.slot}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
+    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
     {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
+    {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}</div>{/if}
     {#if e.max_durability}
       <div class="small muted" class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>
     {/if}
@@ -401,7 +419,7 @@
   {:else if shown === 'tavern'}
     <Tavern title={spot ? __t(spot.name) : 'Tavern'} />
   {:else if shown === 'craft'}
-    <Workshop />
+    <Workshop npc={spot?.npc} />
   {:else if shown === 'junk'}
     <JunkDealer />
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
@@ -505,12 +523,20 @@
           </div>
         </div>
       {/each}
-      <p class="small muted">Stronger salves, draughts and flasks are brewed by alchemists at the Workshop, never sold here.</p>
+      <p class="small muted">Stronger salves, draughts and flasks are brewed by alchemists at the General Workshop, never sold here.</p>
     </div>
   {:else if shown === 'smith'}
+    <div class="subnav ec">
+      {#each EC_TABS as t (t.id)}<button class:active={ecTab === t.id} onclick={() => (ecTab = t.id)}>{t.label}</button>{/each}
+    </div>
+    {#if ecTab === 'enchant'}
+    <div class="panel stack"><h3>✧ Enchanting</h3><p class="small muted">Put magic into gear with essence: cheap random enchants, or pick the stats yourself. Break unwanted gear into essence.</p><Enchanting /></div>
+    {:else if ecTab === 'runes'}
+    <div class="panel stack"><h3>ᚱ Runes</h3><p class="small muted">Inscribe runes, combine three into a stronger one, refine them and set them into your gear.</p><Runes /></div>
+    {:else}
     <div class="panel">
       <div class="spread">
-        <h3>Smith</h3>
+        <h3>Upgrades & repairs</h3>
         {#if totalRepair > 0}
           <button class="small" disabled={game.busy || gold < totalRepair} onclick={() => repair()}>Repair all ({totalRepair}g)</button>
         {/if}
@@ -520,14 +546,17 @@
         Rolled bonuses stay the same. Upgrades always succeed and raise the item's sale value.
         {#if inFight}<span class="bad">Finish your fight first.</span>{/if}
       </p>
-      {#if gear.length === 0}<p class="muted small">You have no gear yet.</p>{/if}
-      {#each gear as e (e.id)}
+      {#if gear.length === 0}<p class="muted small">You have no gear yet.</p>{:else}<ItemTools view={smithView} items={gear} placeholder="Search your gear" />{/if}
+      {#each smithGroups as g (g.key)}
+      {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+      {#each g.items as e (e.id)}
         {@const u = up(e)}
         <div class="item">
           <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
           {@render itemInfo(e)}
           <div class="row">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
+            {#if e.curse}<button class="liftc" disabled={game.busy || inFight || gold < (e.curse_lift ?? 0)} onclick={() => { if (confirm(`Lift the ${e.curse?.name} from ${e.name ?? e.item.name} for ${e.curse_lift} gold?`)) void liftCurse(e.id); }}>☠ Lift curse · {e.curse_lift?.toLocaleString()}g</button>{/if}
             {#if cs.upgrade_max < 1000 && u.upgrade >= cs.upgrade_max}
               <span class="muted small">+{cs.upgrade_max} (max)</span>
             {:else}
@@ -536,7 +565,9 @@
           </div>
         </div>
       {/each}
+      {/each}
     </div>
+    {/if}
   {:else if shown === 'auction'}
     <AuctionHouse />
   {/if}
@@ -545,9 +576,12 @@
 </div>
 
 <style>
+  .cursed { color: #d0644f; }
+  .liftc { border-color: #d0644f; color: #e58a77; }
   .subnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
   .subnav button { position: relative; }
   .subnav button.active { border-color: var(--accent); color: var(--accent); }
+  .subnav.ec { margin: 0 0 0.6rem; }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .item:last-child { border-bottom: none; }

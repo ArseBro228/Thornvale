@@ -1,5 +1,5 @@
 // Shared wording for an item's stats (City smith/auction, Auction house cards).
-import { STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from './types';
+import { STAT_NAMES, describeBonus, describeEffect, type BonusKey, type InventoryEntry, type PerkEffect, type StatId } from './types';
 
 const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
 const sg = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
@@ -11,12 +11,13 @@ export function baseStatList(e: InventoryEntry): string[] {
   if (t.atk) parts.push(`${sg(Math.round(t.atk * q))} attack`);
   if (t.def) parts.push(`${sg(Math.round(t.def * q))} armor`);
   for (const s of statIds) if (t[s]) parts.push(`${sg(Math.round(t[s] * q))} ${STAT_NAMES[s]}`);
+  if (t.spikes) parts.push(`Spikes ${Math.round(Number(t.spikes) * (e.quality_mult ?? 1) * 1000) / 10}%`);
   if (t.speed) parts.push(`${sg(Number(t.speed))} attack speed`);
   if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
   if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
   if (t.slot === 'belt') {
     const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
-    const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
+    const legend = ['epic', 'legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
     parts.push(`${(t.belt_uses ?? 0) + Math.floor(up / 2) + legend} uses per fight`);
     parts.push(`carries ${Math.round((t.belt_carry ?? 0) * q) + 4 * up} of each consumable`);
   }
@@ -25,3 +26,11 @@ export function baseStatList(e: InventoryEntry): string[] {
 export const baseStats = (e: InventoryEntry) => baseStatList(e).join(', ');
 export const bonusList = (e: InventoryEntry) =>
   Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
+
+/** v0.10.0: what a known curse does, e.g. ['−3 Vitality', '−8% max HP']. */
+export function curseList(e: InventoryEntry): string[] {
+  if (!e.curse) return [];
+  const st = Object.entries(e.curse.stats ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)).replace('+-', '−'));
+  const fx = Object.entries(e.curse.fx ?? {}).map(([k, v]) => describeEffect(k as PerkEffect, Number(v)));
+  return [...st, ...fx];
+}

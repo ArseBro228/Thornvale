@@ -110,18 +110,18 @@ async function watchChat(gid: string | null) {
     guild.chatView = 'world';
     return;
   }
-  const { data } = await supabase
-    .from('guild_chat')
-    .select('id, author, kind, body, created_at')
-    .eq('guild_id', gid)
-    .order('id', { ascending: false })
-    .limit(80);
-  guild.chat = ((data ?? []) as ChatMessage[]).reverse();
+  // v0.10.3: talk and guild system messages are loaded apart, so neither crowds out the other.
+  const q = (sys: boolean) => {
+    const b = supabase.from('guild_chat').select('id, author, kind, body, created_at').eq('guild_id', gid);
+    return (sys ? b.eq('kind', 'system') : b.neq('kind', 'system')).order('id', { ascending: false }).limit(80);
+  };
+  const [talk, sys] = await Promise.all([q(false), q(true)]);
+  guild.chat = [...((talk.data ?? []) as ChatMessage[]), ...((sys.data ?? []) as ChatMessage[])].sort((a, b) => a.id - b.id);
   channel = supabase
     .channel(`guild-${gid}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guild_chat', filter: `guild_id=eq.${gid}` }, (p) => {
       const m = p.new as ChatMessage;
-      guild.chat = [...guild.chat.slice(-149), m];
+      guild.chat = [...guild.chat.slice(-299), m];
       if (guild.chatView !== 'guild') guild.unread++;
       // Someone joined, left or changed rank: the roster may have changed.
       if (m.kind === 'system') void loadGuild();

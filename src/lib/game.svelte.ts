@@ -1,6 +1,7 @@
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type {
+  ItemTemplate,
   Mastery,
   AutoStyle,
   Proficiency,
@@ -57,8 +58,12 @@ export const game = $state({
   // the fight that just ended, shown until the player moves on
   lastBattle: null as Battle | null,
   lootNames: {} as Record<string, string>,
+  /** v0.10.7: a few fields of every item template (recipe grouping). */
+  itemBrief: {} as Record<string, ItemTemplate>,
   /** v0.5.7 weapon categories by id (empty on older servers). */
   weaponTypes: {} as Record<string, WeaponType>,
+  /** v0.9.8: arrow kinds for the quiver. */
+  arrowTypes: {} as Record<string, ItemTemplate>,
   /** v0.6.2: materials and Workshop patterns. */
   resources: {} as Record<string, Resource>,
   recipes: [] as Recipe[],
@@ -311,7 +316,7 @@ async function loadContent() {
     supabase.from('monsters').select('*').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('sort'),
-    supabase.from('item_templates').select('id, name'),
+    supabase.from('item_templates').select('id, name, slot, wtype, armor_type, tool_kind, spikes, min_level, rarity'),
     supabase.from('zone_paths').select('*'),
     supabase.from('skills').select('*').order('sort'),
   ]);
@@ -325,6 +330,8 @@ async function loadContent() {
   const [res, rc] = await Promise.all([supabase.from('resources').select('*').order('sort'), supabase.from('recipes').select('*').order('sort')]);
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
+  const ar = await supabase.from('item_templates').select('*').eq('slot', 'arrows').order('min_level');
+  game.arrowTypes = Object.fromEntries(((ar.data ?? []) as ItemTemplate[]).map((t) => [t.id, t]));
   const pf = await supabase.from('proficiencies').select('*').order('sort');
   game.proficiencies = (pf.data ?? []) as Proficiency[];
   game.regions = ((rg.data ?? []) as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
@@ -332,6 +339,7 @@ async function loadContent() {
   game.skills = (sk.data ?? []) as Skill[];
   game.paths = (paths.data ?? []) as ZonePath[];
   game.lootNames = Object.fromEntries(((items.data ?? []) as { id: string; name: string }[]).map((i) => [i.id, i.name]));
+  game.itemBrief = Object.fromEntries(((items.data ?? []) as ItemTemplate[]).map((i) => [i.id, i]));
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
@@ -608,6 +616,10 @@ export async function sellMany(ids: number[]) {
   if (r) toast(`Sold ${r.count} item${r.count === 1 ? '' : 's'} for ${r.gold} gold.`);
   return r;
 }
+/** v0.9.8: which arrows to shoot (null = the strongest usable). */
+export const setArrows = (id: string | null) => act('set_arrows', { p_item: id });
+/** v0.10.0: burn a known curse out of an item at the Smith. */
+export const liftCurse = (id: number) => act('lift_curse', { p_inv: id });
 export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
 /** v0.5.7: buy from a market stall (walk there first). */
 export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, p_count: count });

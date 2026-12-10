@@ -9,6 +9,7 @@
     SLOTS,
     className,
     describeBonus,
+    rarityName,
     type BonusKey,
     type Character,
     type ClassId,
@@ -56,13 +57,13 @@
 
   const QUALITIES: Quality[] = ['crude', 'normal', 'fine', 'superior', 'masterwork'];
   const RARITIES: Rarity[] = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
-  const BONUS_KEYS: BonusKey[] = ['atk', 'def', 'str', 'agi', 'intellect', 'vit', 'hp_pct', 'crit', 'dodge', 'speed', 'double', 'lifesteal'];
+  const BONUS_KEYS: BonusKey[] = ['atk', 'def', 'str', 'agi', 'intellect', 'vit', 'hp_pct', 'crit', 'dodge', 'speed', 'double', 'lifesteal', 'spikes'];
   const BONUS_LABELS: Record<BonusKey, string> = trObj({
     atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
     hp_pct: 'Max HP %', crit: 'Critical hit %', dodge: 'Dodge %', speed: 'Attack speed',
-    double: 'Double strike %', lifesteal: 'Lifesteal %',
+    double: 'Double strike %', lifesteal: 'Lifesteal %', spikes: 'Spikes %',
   });
-  const PERCENT_KEYS = new Set<BonusKey>(['hp_pct', 'crit', 'dodge', 'double', 'lifesteal']);
+  const PERCENT_KEYS = new Set<BonusKey>(['hp_pct', 'crit', 'dodge', 'double', 'lifesteal', 'spikes']);
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
@@ -302,7 +303,7 @@
             {#each itemsBySlot as g (g.slot)}
               <optgroup label={g.slot}>
                 {#each g.list as i (i.id)}
-                  <option value={i.id}>{i.name} (lv {i.min_level}, {i.rarity})</option>
+                  <option value={i.id}>{i.name} (lv {i.min_level}, {rarityName(i.rarity)})</option>
                 {/each}
               </optgroup>
             {/each}
@@ -320,7 +321,7 @@
             </select>
             <select bind:value={rarity}>
               <option value="">usual rarity</option>
-              {#each RARITIES as r (r)}<option value={r}>{r}</option>{/each}
+              {#each RARITIES as r (r)}<option value={r}>{rarityName(r)}</option>{/each}
             </select>
             <label class="row small"><input type="checkbox" bind:checked={enchanted} /> Thornblessed</label>
           </div>

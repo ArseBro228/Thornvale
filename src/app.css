@@ -72,3 +72,7 @@ input, select {
 .good { color: var(--good); }
 .bad { color: var(--bad); }
 .bar.thin { height: 6px; }
+
+/* v0.9.9: group headings in sorted item lists */
+.ghead { margin: 0.7rem 0 0.15rem; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 0.15rem; }
+.ghead .muted { letter-spacing: 0; }

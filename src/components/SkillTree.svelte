@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { game, learnPerk, treeClass } from '../lib/game.svelte';
   import SpecChooser from './SpecChooser.svelte';
   import { EFFECT_GLYPH, SPEC_COLORS, className, describeEffect, type Perk, type PerkEffect } from '../lib/types';
@@ -108,23 +109,140 @@
     const x0 = (Math.min(0, ...xs) - pad) * STEP, y0 = (Math.min(0, ...ys) - pad) * STEP;
     return { x0, y0, w: (Math.max(0, ...xs) + pad) * STEP - x0, h: (Math.max(0, ...ys) + pad) * STEP - y0 };
   });
-  // The tree is wider than a phone; start the scroll centred on the root.
+  // v0.10.4: a tree you can move around: drag to pan, wheel or pinch to zoom (around the pointer),
+  // zoom buttons, Fit, jump to the centre or to your specialization, keyboard (+ - 0 and arrows),
+  // and a full-screen view. The scroller keeps native scrolling too.
   let scroller = $state<HTMLDivElement>();
   let zoom = $state(1);
+  let big = $state(false);
+  const ZMIN = 0.3, ZMAX = 2.5;
   let fitted = false;
-  // First time: fit the tree to the panel (never smaller than 60%).
+  const fitZoom = () => (scroller ? Math.max(ZMIN, Math.min(1.2, Math.min(scroller.clientWidth / box.w, scroller.clientHeight / box.h) * 0.98)) : 1);
+  /** Scroll so that tree point (x, y), in SVG units, sits at the scroller's (vx, vy). */
+  function placeAt(x: number, y: number, vx?: number, vy?: number) {
+    if (!scroller) return;
+    const k = (box.w * zoom) / box.w;
+    scroller.scrollLeft = (x - box.x0) * k - (vx ?? scroller.clientWidth / 2);
+    scroller.scrollTop = (y - box.y0) * k - (vy ?? scroller.clientHeight / 2);
+  }
+  /** The tree point now under the scroller's (vx, vy). */
+  function pointAt(vx: number, vy: number) {
+    const k = zoom;
+    return { x: box.x0 + (scroller!.scrollLeft + vx) / k, y: box.y0 + (scroller!.scrollTop + vy) / k };
+  }
+  /** Zoom to z keeping the point under (vx, vy) still. */
+  async function zoomTo(z: number, vx?: number, vy?: number) {
+    if (!scroller) return;
+    const cx = vx ?? scroller.clientWidth / 2, cy = vy ?? scroller.clientHeight / 2;
+    const p = pointAt(cx, cy);
+    zoom = Math.max(ZMIN, Math.min(ZMAX, Math.round(z * 100) / 100));
+    await tick();
+    placeAt(p.x, p.y, cx, cy);
+  }
+  async function fit() {
+    zoom = fitZoom();
+    await tick();
+    placeAt(box.x0 + box.w / 2, box.y0 + box.h / 2);
+  }
+  async function centreOn(id: string | null | undefined) {
+    const p = id ? byId[id] : tree.find((n) => n.kind === 'root');
+    if (!p) return;
+    if (zoom < 0.8) zoom = 0.8;
+    await tick();
+    placeAt(p.x * STEP, p.y * STEP);
+  }
+  /** Middle of a specialization's branch. */
+  function specCentre(spec: string | null | undefined) {
+    const ns = tree.filter((n) => n.subclass_id === spec);
+    if (!ns.length) return null;
+    const mx = ns.reduce((a, n) => a + n.x, 0) / ns.length, my = ns.reduce((a, n) => a + n.y, 0) / ns.length;
+    return ns.reduce((b, n) => (Math.hypot(n.x - mx, n.y - my) < Math.hypot(b.x - mx, b.y - my) ? n : b)).id;
+  }
+  // First time: fit the whole tree, then centre on the root.
   $effect(() => {
     if (fitted || !scroller || !tree.length) return;
     fitted = true;
-    zoom = Math.max(0.6, Math.min(1, Math.floor((scroller.clientWidth / box.w) * 10) / 10));
+    zoom = Math.max(0.6, fitZoom());
+    void tick().then(() => placeAt(0, 0));
   });
+  // Full screen changes the room: fit again.
   $effect(() => {
-    void zoom;
-    if (scroller && tree.length) {
-      scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
-      scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) / 2;
-    }
+    void big;
+    if (scroller && fitted) void tick().then(fit);
   });
+
+  // Drag to pan (mouse and one finger), pinch to zoom (two fingers).
+  const pointers = new Map<number, { x: number; y: number }>();
+  let drag = $state<{ x: number; y: number; sl: number; st: number; moved: boolean } | null>(null);
+  let pinch: { d: number; z: number } | null = null;
+  let justDragged = false;
+  function local(e: PointerEvent | WheelEvent) {
+    const r = scroller!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function onDown(e: PointerEvent) {
+    if (!scroller || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, sl: scroller.scrollLeft, st: scroller.scrollTop, moved: false };
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom };
+      drag = null;
+    }
+  }
+  function onMove(e: PointerEvent) {
+    if (!scroller || !pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
+      const r = scroller.getBoundingClientRect();
+      void zoomTo(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.d)), (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      return;
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      scroller.setPointerCapture?.(e.pointerId);
+    }
+    scroller.scrollLeft = drag.sl - dx;
+    scroller.scrollTop = drag.st - dy;
+  }
+  function onUp(e: PointerEvent) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (drag?.moved) {
+      justDragged = true;
+      setTimeout(() => (justDragged = false), 0);
+    }
+    if (pointers.size === 0) drag = null;
+  }
+  function onWheel(e: WheelEvent) {
+    // Plain wheel zooms (the tree is a map); Shift+wheel scrolls sideways as usual.
+    if (e.shiftKey || !scroller) return;
+    e.preventDefault();
+    const p = local(e);
+    void zoomTo(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), p.x, p.y);
+  }
+  function onKey(e: KeyboardEvent) {
+    if (!scroller) return;
+    const step = 80;
+    if (e.key === '+' || e.key === '=') void zoomTo(zoom * 1.2);
+    else if (e.key === '-' || e.key === '_') void zoomTo(zoom / 1.2);
+    else if (e.key === '0') void fit();
+    else if (e.key === 'ArrowLeft') scroller.scrollLeft -= step;
+    else if (e.key === 'ArrowRight') scroller.scrollLeft += step;
+    else if (e.key === 'ArrowUp') scroller.scrollTop -= step;
+    else if (e.key === 'ArrowDown') scroller.scrollTop += step;
+    else if (e.key === 'Escape' && big) big = false;
+    else return;
+    e.preventDefault();
+  }
+  function pick(id: string) {
+    if (justDragged) return;
+    selected = id;
+  }
 
   // Total bonus per effect from the tree and the masteries you wear.
   const worn = $derived(game.masteries.filter((m) => (me.masteries ?? []).includes(m.id)));
@@ -187,18 +305,31 @@
     <SpecChooser second />
   {/if}
 
-  <div class="panel tree-panel">
+  <div class="panel tree-panel" class:big>
     {#if !tc}
       <p class="muted">Your tree appears once you join a class.</p>
     {:else if tree.length === 0}
       <p class="muted">The skill tree arrives with the next update.</p>
     {:else}
-      <div class="zoom small">
-        <button class="tiny" onclick={() => (zoom = Math.max(0.6, +(zoom - 0.2).toFixed(1)))} aria-label="Zoom out">−</button>
-        <span class="muted">{Math.round(zoom * 100)}%</span>
-        <button class="tiny" onclick={() => (zoom = Math.min(1.8, +(zoom + 0.2).toFixed(1)))} aria-label="Zoom in">+</button>
+      <div class="nav small">
+        <div class="grp">
+          <button class="tiny" onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <input type="range" min={ZMIN} max={ZMAX} step="0.05" value={zoom} aria-label="Zoom" oninput={(e) => zoomTo(Number((e.target as HTMLInputElement).value))} />
+          <button class="tiny" onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <span class="muted pct">{Math.round(zoom * 100)}%</span>
+        </div>
+        <div class="grp">
+          <button class="tiny" onclick={fit} title="See the whole tree (0)">⤢ Fit</button>
+          <button class="tiny" onclick={() => centreOn(null)} title="Back to the centre">◎ Centre</button>
+          {#if mine}<button class="tiny" onclick={() => centreOn(specCentre(mine.id))} title="Go to your specialization's branch">★ {mine.name}</button>{/if}
+          {#if mine2}<button class="tiny" onclick={() => centreOn(specCentre(mine2.id))} title="Go to your second specialization's branch">★ {mine2.name}</button>{/if}
+          {#if sel}<button class="tiny" onclick={() => centreOn(sel.id)} title="Go to the selected node">◉ Selected</button>{/if}
+          <button class="tiny" onclick={() => (big = !big)} title={big ? 'Back to the page (Esc)' : 'Full screen'}>{big ? '✕ Close' : '⛶ Full screen'}</button>
+        </div>
       </div>
-      <div class="scroller" bind:this={scroller}>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <div class="scroller" class:grabbing={!!drag?.moved} bind:this={scroller} tabindex="0" role="region" aria-label="Skill tree: drag to move, wheel or pinch to zoom, + and − keys"
+        onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onwheel={onWheel} onkeydown={onKey}>
       <svg
         style="width:{box.w * zoom}px"
         viewBox="{box.x0} {box.y0} {box.w} {box.h}"
@@ -235,7 +366,7 @@
             role="button"
             tabindex="0"
             aria-label="{p.name} {r}/{p.max_rank}"
-            onclick={() => (selected = p.id)}
+            onclick={() => pick(p.id)}
             onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selected = p.id)}
           >
             <circle class="hit" r={rad(p) + 10} />
@@ -267,7 +398,7 @@
           <span>◈ apex (lv 35)</span>
           <span>★ your specialization</span>
         {/if}
-        <span class="mobile-hint">swipe sideways to see the whole tree</span>
+        <span>drag to move · wheel or pinch to zoom</span>
       </div>
     {/if}
   </div>
@@ -321,10 +452,17 @@
   .wander h3 { color: #c9b3f0; margin: 0; }
 
   .tree-panel { padding: 0.5rem; }
-  .scroller { overflow: auto; max-height: 82vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  svg { display: block; max-width: none; margin: 0 auto; height: auto; touch-action: manipulation; user-select: none; }
-  .zoom { display: flex; gap: 0.4rem; align-items: center; justify-content: flex-end; margin-bottom: 0.3rem; }
-  .zoom .tiny { min-width: 30px; min-height: 28px; padding: 0 0.4rem; }
+  .scroller { overflow: auto; height: 70vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; touch-action: none; outline: none; border-radius: 6px; }
+  .scroller:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .scroller.grabbing { cursor: grabbing; }
+  svg { display: block; margin: 0 auto; max-width: none; height: auto; touch-action: none; user-select: none; }
+  .nav { display: flex; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 0.35rem; }
+  .nav .grp { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
+  .nav .tiny { min-width: 30px; min-height: 28px; padding: 0 0.45rem; }
+  .nav input[type='range'] { width: 7rem; }
+  .nav .pct { min-width: 2.8rem; text-align: right; }
+  .tree-panel.big { position: fixed; inset: 0.5rem; z-index: 60; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+  .tree-panel.big .scroller { flex: 1; height: auto; }
   .node .halo { fill: none; stroke: var(--c); stroke-width: 2; stroke-dasharray: 4 4; opacity: 0.55; }
   .node.owned .halo { opacity: 1; stroke-dasharray: none; }
   .branch-label.mine { font-size: 18px; opacity: 1; }

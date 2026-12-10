@@ -10,6 +10,137 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.9',
+    date: '2026-12-10',
+    title: "Guide for update 6",
+    changes: [
+      "The guide covers everything new: skill level bonuses, two shields and Spikes, the quiver, sorting and filters, prices and Junk Dealer curses, the new rarity ladder (Junk to Mythical), the Shops district, Guild System Messages, skill tree navigation, the turn timer, fight menus, the four workshops and the Enhancement Center.",
+    ],
+  },
+  {
+    version: '0.10.8',
+    date: '2026-12-10',
+    title: "Advanced item filters",
+    changes: [
+      "Every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house selling) has a Filters button: rarity, slot, level range, stats, and more (can wear now, worn, has bonuses, enchanted, upgraded, locked, cursed, broken).",
+      "Pick several choices in one row to see any of them; rows narrow each other down. Filters are remembered per list until you clear them.",
+    ],
+  },
+  {
+    version: '0.10.7',
+    date: '2026-12-10',
+    title: "Four workshops and the Enhancement Center",
+    changes: [
+      "The Workshop is now four: the Melee Workshop (Brann Ironhand: melee weapons, heavy and medium armor, shields), the Ranged Workshop (Ysolde Quill: bows, arrows, light armor), the Arcane Workshop (Orrin Vael: staves, wands, grimoires, robes, essence) and the General Workshop (Tilda Brandt: materials, tools, alchemy).",
+      "The Smithy is now the Enhancement Center: upgrades, repairs, curse lifting, enchanting and runes all in one place.",
+      "Workshop recipes are grouped by weapon type, armor category and slot, with a Type filter. Guild cities get the same four workshops.",
+    ],
+  },
+  {
+    version: '0.10.6',
+    date: '2026-12-10',
+    title: "Fight menus",
+    changes: [
+      "The skills list in a fight stays open between turns (and between fights) until you close it.",
+      "Skills and Items are now clearly dropdowns: dashed outline and a \u25be caret. Opening them never uses your turn; picking a skill or item does.",
+    ],
+  },
+  {
+    version: '0.10.5',
+    date: '2026-12-10',
+    title: "Turn timer by fight size",
+    changes: [
+      "Party fight turns now last 15 seconds with up to 6 fighters (heroes, companions, summons and the monster), growing to 2 minutes with 20 or more.",
+    ],
+  },
+  {
+    version: '0.10.4',
+    date: '2026-12-10',
+    title: "Skill tree navigation",
+    changes: [
+      "The skill tree can be dragged to move around, zoomed with the mouse wheel, pinch or the +/\u2212 buttons, and opened full screen.",
+      "New buttons jump to the centre, your specialization's branch or the selected node; Fit shows the whole tree.",
+      "Keyboard: + and \u2212 zoom, arrows move, 0 fits, Esc closes full screen.",
+    ],
+  },
+  {
+    version: '0.10.3',
+    date: '2026-12-10',
+    title: "Guild System Messages",
+    changes: [
+      "New chat channel: Guild System Messages (\ud83c\udff0 Guild sys). Joins, leaves, rank changes, sieges, settlements, raids and other guild news go there, read-only.",
+      "The Guild channel is now only what members say.",
+      "Each keeps its own history of the last 300 lines, so a busy war no longer pushes your guild's talk out.",
+    ],
+  },
+  {
+    version: '0.10.2',
+    date: '2026-12-10',
+    title: "Stables in the Shops",
+    changes: [
+      "The city's Market district is now called Shops, and the Stables moved into it, next to the other shops. The Crafts district keeps repairs, upgrades, the Workshop and the herb garden.",
+      "The same goes for guild cities.",
+    ],
+  },
+  {
+    version: '0.10.1',
+    date: '2026-12-10',
+    title: "Rarities shift down: Junk",
+    changes: [
+      "The lowest rarity is now called Junk. Every item that was Common is now Junk, and the rest moved down a tier: Uncommon became Common, Rare became Uncommon, Epic became Rare, Legendary became Epic and Mythical became Legendary. Your items keep their stats and value; only the tier name changed.",
+      "The early game is harder: Junk drops (most early loot and all market gear) roll no bonus attributes and only 6% rise to Common, and old Uncommon drops (now Common) carry a bonus 30% of the time instead of always.",
+      "Rising a tier is a little rarer (5% below Rare, 1.5% to Epic and Legendary, 8% to Mythical).",
+      "Belts now get their extra use per fight from Epic up, so no belt lost one. Pawned finds at the Junk Dealer are Uncommon and up.",
+    ],
+  },
+  {
+    version: '0.10.0',
+    date: '2026-12-10',
+    title: "Dearer goods and hidden curses",
+    changes: [
+      "Prices are up across the board. Market gear costs its value x (4 + level / 4) instead of x3: about 40% more at level 1, 3 times as much at level 20, nearly 4 times at level 30. Quivers too.",
+      "Medicine and other consumables cost 2-4 times as much (more for stronger ones). Workshop fees and tavern companions cost double.",
+      "The Junk Dealer now prices his goods by value, rarity and level: a level-40 epic find costs around 110,000 gold instead of 9,000. What he pays you is unchanged.",
+      "Hidden curses: the Junk Dealer's oddities (35%) and pawned finds (25%) may be cursed. Nothing shows it when you buy. The curse works as soon as you wear the item (lower attributes, attack, armor or HP, clumsiness, fumbled crits, less XP, gold or loot, slower hunts, weaker skills) and reveals itself after your first fight in it.",
+      "The Smith can lift a known curse for 5 times the item's value (at least 200 gold).",
+    ],
+  },
+  {
+    version: '0.9.9',
+    date: '2026-12-10',
+    title: "Sorting by category",
+    changes: [
+      "New 'By category' sort, shared by every big item list: weapons grouped by weapon type, shields (plain and spiked), armor by category (robes, light, medium, heavy), accessories, belts, bags and mounts, tools by kind, and tomes, each under its own heading.",
+      "The same toolbar everywhere: category chips with counts, a type picker inside a category, search and sort. Each list remembers its own choice.",
+      "It's in your bag, the Junk Dealer's sell list, the Smith, the enchanting table and the auction house (sell list, and the buy page can group what it shows).",
+      "The Resource Bag keeps its groups by material type and gains sorting (tier, amount, total value, name), a tier filter and search.",
+    ],
+  },
+  {
+    version: '0.9.8',
+    date: '2026-12-10',
+    title: "The quiver",
+    changes: [
+      "Arrows have their own storage: a quiver on the Hero tab, next to your gear. Arrows take no bag space and no hand.",
+      "A bow now fills both hands. Its arrows come from the quiver, one per hit, used up when the fight ends; the fight screen shows how many you have left.",
+      "Buy quivers at the Fletcher (now also 5 at a time without bag space) or craft them at the Workshop: each adds its 300-400 arrows to the quiver.",
+      "Pick which arrows to shoot, or let the game nock the strongest kind you can use.",
+      "Quivers you already had, worn or in your bag, were emptied into the quiver with every arrow left.",
+    ],
+  },
+  {
+    version: '0.9.7',
+    date: '2026-12-10',
+    title: "Two shields and Spikes",
+    changes: [
+      "You can carry a shield in each hand: shields in your bag now have Off hand and Main hand buttons (or use the Main hand slot on the paper doll). Both shields' armor counts.",
+      "New shield attribute: Spikes. Spikes reflect a share of the damage you take back at the attacker, added to thorns from the skill tree, and follow the same rules (the Crown of Thorns counts the full blow).",
+      "Spiked shields in 7 tiers (6% to 12% spikes) at the Armorer and the Workshop.",
+      "Any rolled shield has a 20% chance of a Spikes bonus (2-6%, more on rarer shields), and enchanting can put Spikes on shields.",
+      "The Stats view shows your total reflect, split into thorns and spikes.",
+    ],
+  },
+  {
     version: '0.9.6',
     date: '2026-12-10',
     title: "Skill level bonuses",

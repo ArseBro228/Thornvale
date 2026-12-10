@@ -34,7 +34,7 @@
     if (t.def) p.push(`+${t.def} armor`);
     for (const k of ['str', 'agi', 'intellect', 'vit'] as const) if (t[k]) p.push(`+${t[k]} ${STAT_NAMES[k]}`);
     if (t.spell_power) p.push(`+${Math.round(Number(t.spell_power) * 100)}% spell damage`);
-    if (t.ammo) p.push(`${t.ammo} arrows`);
+    if (t.ammo) p.push(`${t.ammo} arrows to your quiver`);
     return p.join(', ');
   }
   function buy(s: ShopItem, n: number) {
@@ -80,9 +80,13 @@
           {#if low}<div class="small bad">You need level {t.min_level} to equip it.</div>{/if}
         </div>
         <div class="buy">
-          <button disabled={game.busy || c.gold < s.price || bagFree < 1} onclick={() => buy(s, 1)}>Buy {s.price.toLocaleString()}g</button>
           {#if t.slot === 'arrows'}
-            <button class="small" disabled={game.busy || c.gold < s.price * 5 || bagFree < 5} onclick={() => buy(s, 5)}>5 for {(s.price * 5).toLocaleString()}g</button>
+            {@const have = me.quiver?.find((a) => a.id === t.id)?.qty ?? 0}
+            <button disabled={game.busy || c.gold < s.price} onclick={() => buy(s, 1)}>Buy {s.price.toLocaleString()}g</button>
+            <button class="small" disabled={game.busy || c.gold < s.price * 5} onclick={() => buy(s, 5)}>5 for {(s.price * 5).toLocaleString()}g</button>
+            <span class="small muted">{have ? `${have.toLocaleString()} in your quiver` : 'goes to your quiver'}</span>
+          {:else}
+            <button disabled={game.busy || c.gold < s.price || bagFree < 1} onclick={() => buy(s, 1)}>Buy {s.price.toLocaleString()}g</button>
           {/if}
         </div>
       </div>

@@ -27,7 +27,8 @@
     switch (c) {
       case 'global': return game.chat.filter((m) => m.kind === 'player');
       case 'system': return game.chat.filter((m) => m.kind === 'system');
-      case 'guild': return guild.chat;
+      case 'guild': return guild.chat.filter((m) => m.kind !== 'system');
+      case 'guildsys': return guild.chat.filter((m) => m.kind === 'system');
       case 'party': return chat.party;
       case 'admin': return chat.admin;
       case 'adminsys': return chat.adminsys;
@@ -54,7 +55,7 @@
     return s === undefined ? 0 : msgsOf(c).filter((m) => m.id > s).length;
   };
   $effect(() => {
-    chat.unreadTotal = shown.filter((c) => c.id !== 'system' && c.id !== 'adminsys').reduce((a, c) => a + unread(c.id), 0);
+    chat.unreadTotal = shown.filter((c) => c.id !== 'system' && c.id !== 'adminsys' && c.id !== 'guildsys').reduce((a, c) => a + unread(c.id), 0);
   });
 
   $effect(() => {
@@ -65,7 +66,8 @@
   });
 
   const blocked = $derived(
-    ch === 'system' || ch === 'adminsys' ? 'This channel is read-only: news from the world.'
+    ch === 'guildsys' ? (g ? 'Read-only: joins, ranks, sieges, settlements, raids and other news of your guild.' : 'Join a guild to see its news here.')
+    : ch === 'system' || ch === 'adminsys' ? 'This channel is read-only: news from the world.'
     : ch === 'guild' && !g ? 'Join a guild to talk here (Guild hall in Hearthmoor).'
     : ch === 'party' && !partyId ? 'Form or join a party to talk here.'
     : null,
