@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.2 — Tool slots and the Toolmaker (2026-12-10)
+
+- Your hero now has a Tools row with a slot for every tool: pickaxe, woodaxe, sickle, skinning knife, smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Only worn tools work, and worn tools take no bag room.
+- Your best usable tool of each kind was equipped for you.
+- Gathering tools set your gathering chance as before. A skinning knife makes hides drop more often from beasts.
+- A crafting tool makes its trade's Workshop fee cheaper (4% per tier) and gives a chance (3% per tier) of one extra resource or brew.
+- New shop: Pell Cooper's Toolmaker in the market sells plain starter tools. Better tools are crafted at the General Workshop.
+
 ## v0.12.1 — Slimmer bars, labels inside (2026-12-10)
 
 - The HP, Mana and XP labels now sit inside their bars, next to the numbers, instead of on a line above them.

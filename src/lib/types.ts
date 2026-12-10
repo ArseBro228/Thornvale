@@ -11,7 +11,24 @@ export const SLOTS: Slot[] = ['weapon', 'shield', 'arrows', 'head', 'shoulders',
 export type EquipSlot =
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
   | 'ring1' | 'ring2' | 'necklace' | 'artifact'
-  | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount';
+  | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount'
+  | 'tool_pick' | 'tool_axe' | 'tool_sickle' | 'tool_skinknife' | 'tool_hammer' | 'tool_saw' | 'tool_knife'
+  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod';
+/** v0.12.2: one slot per tool kind (0080). */
+export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod'] as const;
+export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
+  pick: { name: 'Pickaxe', prof: 'Mining', does: 'mining' },
+  axe: { name: 'Woodaxe', prof: 'Woodcutting', does: 'cutting logs' },
+  sickle: { name: 'Sickle', prof: 'Herbalism', does: 'picking herbs' },
+  skinknife: { name: 'Skinning knife', prof: 'Skinning', does: '+2% hide chance per tier' },
+  hammer: { name: 'Smithing hammer', prof: 'Smithing', does: 'Smithing patterns' },
+  saw: { name: 'Carpenter\'s saw', prof: 'Woodworking', does: 'Woodworking patterns' },
+  knife: { name: 'Tanner\'s knife', prof: 'Leatherworking', does: 'Leatherworking patterns' },
+  needle: { name: 'Tailor\'s needle', prof: 'Tailoring', does: 'Tailoring patterns' },
+  mortar: { name: 'Mortar and pestle', prof: 'Alchemy', does: 'Alchemy brews' },
+  chisel: { name: 'Gem chisel', prof: 'Gemcutting', does: 'Gemcutting patterns' },
+  rod: { name: 'Enchanter\'s rod', prof: 'Enchanting', does: 'Enchanting patterns' },
+};
 /** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
 export function equipPlaces(s: Slot): EquipSlot[] {
   switch (s) {

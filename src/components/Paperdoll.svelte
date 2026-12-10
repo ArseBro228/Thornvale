@@ -5,7 +5,7 @@
   // what in your bag fits it.
   import type { Snippet } from 'svelte';
   import { equip, game, unequip } from '../lib/game.svelte';
-  import { GRIP_TEXT, gripKey, equipPlaces, handGrip, missingReqs, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import { GRIP_TEXT, gripKey, equipPlaces, handGrip, missingReqs, TOOL_INFO, TOOL_KINDS, type EquipSlot, type InventoryEntry } from '../lib/types';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -14,7 +14,8 @@
 
   const me = $derived(game.me!);
   const level = $derived(me.character.level);
-  const placeOf = (e: InventoryEntry): EquipSlot | undefined => e.equip_slot ?? equipPlaces(e.item.slot)[0];
+  const placeOf = (e: InventoryEntry): EquipSlot | undefined =>
+    e.equip_slot ?? (e.item.slot === 'tool' ? (`tool_${e.item.tool_kind}` as EquipSlot) : equipPlaces(e.item.slot)[0]);
   const worn = $derived(
     Object.fromEntries(me.inventory.filter((i) => i.equipped).map((i) => [placeOf(i), i])) as Partial<Record<EquipSlot, InventoryEntry>>,
   );
@@ -23,12 +24,16 @@
     head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', belt: 'Belt', legs: 'Legs', feet: 'Feet',
     ring1: 'Ring', ring2: 'Ring', necklace: 'Necklace', artifact: 'Artifact', hand1: 'Main hand', hand2: 'Off hand',
     backpack: 'Backpack', mount: 'Mount',
-  });
+    ...Object.fromEntries(TOOL_KINDS.map((k) => [`tool_${k}`, TOOL_INFO[k].name])),
+  } as Record<EquipSlot, string>);
   const LEFT: EquipSlot[] = ['shoulders', 'hands', 'legs'];
   const RIGHT: EquipSlot[] = ['chest', 'belt', 'feet'];
   const ACCESSORIES: EquipSlot[] = ['necklace', 'ring1', 'ring2', 'artifact'];
   const HANDS: EquipSlot[] = ['hand1', 'hand2'];
   const TRAVEL: EquipSlot[] = ['backpack', 'mount'];
+  // v0.12.2: a slot for every tool; only worn tools work.
+  const TOOLS = TOOL_KINDS.map((k) => `tool_${k}` as EquipSlot);
+  const isTool = (s: EquipSlot) => s.startsWith('tool_');
 
   let active = $state<EquipSlot | null>(null);
   const activeItem = $derived(active ? worn[active] : undefined);
@@ -38,6 +43,7 @@
   /** A two-hander in one hand also fills the other (shown faded). */
   const heldBy = (s: EquipSlot) => (s === 'hand1' || s === 'hand2') && !worn[s] && ['two', 'bow'].includes(grip(worn[otherHand(s)]) ?? '') ? worn[otherHand(s)] : undefined;
   function fitsHere(e: InventoryEntry, s: EquipSlot): boolean {
+    if (e.item.slot === 'tool') return isTool(s) && `tool_${e.item.tool_kind}` === s;
     if (!equipPlaces(e.item.slot).includes(s)) return false;
     // v0.9.8: arrows live in the quiver.
     if (e.item.slot === 'arrows') return false;
@@ -58,6 +64,7 @@
   const broken = (e: InventoryEntry) => e.durability !== null && e.durability !== undefined && e.durability <= 0;
   /** Icon for what is worn: the weapon kind in the hands, the slot elsewhere. */
   function iconOf(s: EquipSlot, e?: InventoryEntry): string {
+    if (isTool(s)) return s === 'tool_axe' ? 'axe' : s === 'tool_sickle' ? 'sickle' : 'tool';
     if (!e || (s !== 'hand1' && s !== 'hand2')) return s;
     const t = e.item;
     if (t.slot === 'arrows') return 'arrows';
@@ -129,7 +136,7 @@
   >
     <span class="ic">
       {#if e}<ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={34} />
-      {:else}<SlotIcon kind={s} size={26} />{/if}
+      {:else}<SlotIcon kind={iconOf(s)} size={26} />{/if}
     </span>
     <span class="nm">{held ? 'Both hands' : e ? short(e) : LABEL[s]}</span>
     {#if e?.item.slot === 'arrows'}<span class="ammo">{e.durability ?? 0}</span>{/if}
@@ -207,6 +214,10 @@
         <div class="line">{#each TRAVEL as s (s)}{@render cell(s)}{/each}</div>
       </div>
     </div>
+
+    <h4>Tools</h4>
+    <div class="line tools">{#each TOOLS as s (s)}{@render cell(s)}{/each}</div>
+    <p class="small muted">Only worn tools work, and they take no bag room. Gathering tools set your chance; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>
   </div>
 
   <div class="detail" class:open={active}>

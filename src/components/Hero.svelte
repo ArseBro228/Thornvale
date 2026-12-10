@@ -87,7 +87,7 @@
   $effect(() => localStorage.setItem('tv-hero-view', view));
   let usableOnly = $state(false);
   let openId = $state<number | null>(null);
-  const usable = (e: InventoryEntry) => e.item.min_level <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome' && e.item.slot !== 'tool';
+  const usable = (e: InventoryEntry) => e.item.min_level <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome';
   // v0.9.9: shared toolbar: category, type, search and sort ('By category' groups the list).
   const bagView = new ItemView<InventoryEntry>('bag', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'newest');
   const groups = $derived(bagView.apply(bag.filter((e) => !usableOnly || usable(e)), game.weaponTypes));
@@ -349,7 +349,7 @@
           <button class="line grow" onclick={() => (openId = e.id)} aria-expanded="false">
             <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
             <span class="muted small">{brief(e)}</span>
-            {#if !usable(e) && e.item.slot !== 'tome' && e.item.slot !== 'tool'}<span class="small bad">✕</span>{/if}
+            {#if !usable(e) && e.item.slot !== 'tome'}<span class="small bad">✕</span>{/if}
           </button>
         {/if}
         <div class="row acts" class:full={open}>

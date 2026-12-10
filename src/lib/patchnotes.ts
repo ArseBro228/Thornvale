@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.2',
+    date: '2026-12-10',
+    title: "Tool slots and the Toolmaker",
+    changes: [
+      "Your hero now has a Tools row with a slot for every tool: pickaxe, woodaxe, sickle, skinning knife, smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Only worn tools work, and worn tools take no bag room.",
+      "Your best usable tool of each kind was equipped for you.",
+      "Gathering tools set your gathering chance as before. A skinning knife makes hides drop more often from beasts.",
+      "A crafting tool makes its trade's Workshop fee cheaper (4% per tier) and gives a chance (3% per tier) of one extra resource or brew.",
+      "New shop: Pell Cooper's Toolmaker in the market sells plain starter tools. Better tools are crafted at the General Workshop.",
+    ],
+  },
+  {
     version: '0.12.1',
     date: '2026-12-10',
     title: "Slimmer bars, labels inside",

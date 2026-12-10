@@ -218,12 +218,13 @@ export const buyMount = (id: string, name: string) => call<number>('buy_mount', 
 
 /** Horses for sale (v0.5.3); empty on older databases. */
 // ---- v0.5.7 market stalls ----
-export type ShopNpc = 'weaponsmith' | 'armorer' | 'fletcher' | 'curios';
+export type ShopNpc = 'weaponsmith' | 'armorer' | 'fletcher' | 'curios' | 'toolmaker';
 export const SHOPKEEPERS: Record<ShopNpc, { name: string; hello: string }> = {
   weaponsmith: { name: 'Dunstan Hale', hello: 'Blades, maces, spears and worse. Mind your fingers on the racks.' },
   armorer: { name: 'Mirela Coss', hello: 'Robes for the bookish, leather for the quick, mail and plate for the stubborn. Shields at the back.' },
   fletcher: { name: 'Tamsin Reed', hello: 'Bows, and arrows by the quiver. A bow without arrows is a stick with opinions.' },
   curios: { name: 'Old Ysolde', hello: 'Wands, staves and grimoires. Touch nothing that hums.' },
+  toolmaker: { name: 'Pell Cooper', hello: 'Plain tools for every trade. Nothing fancy, nothing that breaks the first week. Wear them on your belt, not in your bag.' },
 };
 let shopLoad: Promise<void> | null = null;
 export function loadShops() {
