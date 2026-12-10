@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.5 — Guide for update 7 (2026-12-10)
+
+- The guide covers everything new in update 7: prices, dismantling and auto-dismantle, dropping items on the ground, skill details, the new bars, craftable backpacks, belts and jewelry, brass knuckles and spiked gauntlets, proficiency combat bonuses, skills-only hands, tool slots and the Toolmaker, and the Junk Dealer's auctions.
+
 ## v0.12.4 — Junk Dealer auctions (2026-12-10)
 
 - Everything on Magpie Venn's cart is now auctioned. The first bid must meet the starting price and each new bid must beat the last by 5%. When nobody outbids for 5 minutes, the top bidder wins.

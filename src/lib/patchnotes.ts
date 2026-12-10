@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.5',
+    date: '2026-12-10',
+    title: "Guide for update 7",
+    changes: [
+      "The guide covers everything new in update 7: prices, dismantling and auto-dismantle, dropping items on the ground, skill details, the new bars, craftable backpacks, belts and jewelry, brass knuckles and spiked gauntlets, proficiency combat bonuses, skills-only hands, tool slots and the Toolmaker, and the Junk Dealer's auctions.",
+    ],
+  },
+  {
     version: '0.12.4',
     date: '2026-12-10',
     title: "Junk Dealer auctions",
