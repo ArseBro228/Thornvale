@@ -12,6 +12,7 @@
   import { ItemView } from '../lib/itemview.svelte';
   import ResourceBag from './ResourceBag.svelte';
   import AutoDismantle from './AutoDismantle.svelte';
+  import { dropItem } from '../lib/ground.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
   import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
@@ -64,6 +65,13 @@
     if (prefs.confirmDismantle && !confirm(`Dismantle ${e.name ?? e.item.name} into ${resText(e.salvage)}?`)) return;
     void dismantle([e.id]);
   }
+  // v0.11.4: drop on the ground where you stand; anyone here can pick it up for 30 minutes.
+  function dropOne(e: InventoryEntry) {
+    const n = e.name ?? e.item.name;
+    if (!confirm(`Drop ${n} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`)) return;
+    void dropItem(e.id, n);
+  }
+  const inFight = $derived(!!me.battle && me.battle.status === 'active');
   async function sellPicked() {
     if (!pickedList.length) return;
     if (!confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`)) return;
@@ -349,7 +357,8 @@
             <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
           {/if}
           {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
-          {#if canSalvage(e)}<button class="icon" disabled={game.busy} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => dismantleOne(e)}>🔨</button>{/if}
+          {#if canSalvage(e)}<button class="icon" disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => dismantleOne(e)}>🔨</button>{/if}
+          {#if !e.locked}<button class="icon" disabled={game.busy || inFight} title="Drop on the ground here (others can pick it up)" aria-label="Drop" onclick={() => dropOne(e)}>⤓</button>{/if}
         </div>
       </div>
     {/each}

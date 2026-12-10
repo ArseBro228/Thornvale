@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.11.4 — Drop items on the ground (2026-12-10)
+
+- Drop any unlocked bag item on the ground where you stand with ⤓ (not during a fight).
+- It lies there for 30 minutes. Everyone in the same place sees it under "On the ground" (with who dropped it and a countdown) and can pick it up: first come, first served, if they have bag room. After 30 minutes it crumbles away for good.
+- A dropped item keeps everything it had: quality, rarity, bonuses, enchantments, upgrades and durability. Socketed runes stay with you, loose. Worn and locked items can't be dropped.
+
 ## v0.11.3 — Auto-dismantle (2026-12-10)
 
 - New on the Hero tab under your bag: 🔨 Auto-dismantle. Turn it on and loot that matches your rules is taken apart the moment it drops, straight into your Resource Bag.

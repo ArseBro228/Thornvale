@@ -39,6 +39,7 @@
   import BattleLog from './BattleLog.svelte';
   import Party from './Party.svelte';
   import HeroesHere from './HeroesHere.svelte';
+  import Ground from './Ground.svelte';
   import City from './City.svelte';
   import WorldMap from './WorldMap.svelte';
   import SiegePanel from './SiegePanel.svelte';
@@ -167,7 +168,7 @@
   {/if}
 
   {#if !me.battle}<Party />{/if}
-  {#if !me.battle && c.action !== 'travel'}<HeroesHere />{/if}
+  {#if !me.battle && c.action !== 'travel'}<HeroesHere /><Ground />{/if}
 
   {#if c.action === 'travel'}
     <div class="panel stack">

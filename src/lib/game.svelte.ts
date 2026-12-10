@@ -480,7 +480,7 @@ function stopRealtime() {
 // Actions. Each one is an RPC; the server checks every rule.
 // ---------------------------------------------------------------------------
 
-async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
+export async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
   game.busy = true;
   try {
     const { data, error } = await supabase.rpc(fn, args);

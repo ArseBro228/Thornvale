@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.4',
+    date: '2026-12-10',
+    title: "Drop items on the ground",
+    changes: [
+      "Drop any unlocked bag item on the ground where you stand with \u2913 (not during a fight).",
+      "It lies there for 30 minutes. Everyone in the same place sees it under \"On the ground\" (with who dropped it and a countdown) and can pick it up: first come, first served, if they have bag room. After 30 minutes it crumbles away for good.",
+      "A dropped item keeps everything it had: quality, rarity, bonuses, enchantments, upgrades and durability. Socketed runes stay with you, loose. Worn and locked items can't be dropped.",
+    ],
+  },
+  {
     version: '0.11.3',
     date: '2026-12-10',
     title: "Auto-dismantle",
