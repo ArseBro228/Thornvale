@@ -208,6 +208,10 @@
       Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
       Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Other skills +{Math.round(me.stats.intellect * 0.5)}% · Kills {c.kills}
     </p>
+    {#if me.prof_combat && (me.prof_combat.atk_pct || me.prof_combat.spell_pct || me.prof_combat.def_pct)}
+      {@const pc = me.prof_combat}
+      <p class="small">⚔ Proficiency bonuses (already in the numbers above): {[pc.atk_pct ? `+${Math.round(pc.atk_pct * 1000) / 10}% attack` : '', pc.spell_pct ? `+${Math.round(pc.spell_pct * 1000) / 10}% spell damage` : '', pc.def_pct ? `+${Math.round(pc.def_pct * 1000) / 10}% armor` : ''].filter(Boolean).join(', ')}.</p>
+    {/if}
     {#if me.gear}
       <p class="small grip">
         <strong>{GRIP_TEXT[gripKey(me)] ?? me.gear.grip}</strong>{me.gear.atk_type !== 'physical' ? ` · ${me.gear.atk_type} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${me.gear.arrows} arrows` : ''}

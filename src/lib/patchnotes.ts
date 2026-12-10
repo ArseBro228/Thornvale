@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.9',
+    date: '2026-12-10',
+    title: "Proficiencies make you stronger",
+    changes: [
+      "Weapon proficiencies now add +0.5% attack per level (up to +50% at 100) while you fight with that kind of weapon. With two weapons you get the average of the two; bare hands and fist weapons use Unarmed combat.",
+      "Wands, Magic staves and Grimoires also add +0.5% spell damage per level while you hold them.",
+      "Armor proficiencies add +0.4% armor per level (up to +40%), counted by how much of your armor each worn piece gives. Shields count with Heavy armor.",
+      "The bonuses are already in your Attack and Armor on the Stats page, which now lists them, and each proficiency shows what its level gives.",
+    ],
+  },
+  {
     version: '0.11.8',
     date: '2026-12-10',
     title: "Brass knuckles, spiked gauntlets and Unarmed combat",

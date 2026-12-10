@@ -236,6 +236,8 @@ export interface MyState {
   res_cap?: number;
   /** v0.11.3: auto-dismantle rules. */
   auto_salvage?: AutoSalvage;
+  /** v0.11.9: what weapon and armor proficiencies add now (fractions). */
+  prof_combat?: { atk_pct: number; spell_pct: number; def_pct: number };
   /** v0.6.3: proficiency XP by id. */
   profs?: Record<string, number>;
   gather?: { kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean } } | null;
