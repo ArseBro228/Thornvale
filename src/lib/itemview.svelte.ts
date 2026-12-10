@@ -1,7 +1,7 @@
 // v0.9.9: the state behind every item list's toolbar (category, type, search, sort).
 // One ItemView per list; ItemTools.svelte draws its controls. Choices are remembered per list.
 import { compareBy, itemCat, savedSort, saveSort, type Group, type SortMode, type Sortable } from './itemsort';
-import type { WeaponType } from './types';
+import { BONUS_INFO, type WeaponType } from './types';
 
 /** v0.10.8: advanced filters, every group multi-select (Arsen's update 6, point 13). */
 export interface AdvFilter {
@@ -33,6 +33,9 @@ export const FILTER_STATS: { id: string; label: string }[] = [
   { id: 'intellect', label: 'Intellect' }, { id: 'vit', label: 'Vitality' }, { id: 'dex', label: 'Dexterity' }, { id: 'spirit', label: 'Spirit' }, { id: 'resolve', label: 'Resolve' }, { id: 'hp_pct', label: 'HP %' }, { id: 'crit', label: 'Crit' },
   { id: 'dodge', label: 'Dodge' }, { id: 'speed', label: 'Speed' }, { id: 'double', label: 'Double strike' }, { id: 'lifesteal', label: 'Lifesteal' },
   { id: 'spikes', label: 'Spikes' }, { id: 'spell_power', label: 'Spell power' },
+  // v0.14.0: the newer enchantment lines.
+  ...(['mana', 'acc', 'pen', 'spen', 'block', 'tenacity', 'regen', 'mregen', 'heal_pow', 'crit_dmg', 'first_strike', 'thorns', 'boss_pct', 'xp_pct', 'gold_pct', 'loot_pct', 'pet'] as const)
+    .map((id) => ({ id, label: BONUS_INFO[id].label })),
 ];
 export const FILTER_FLAGS: { id: string; label: string; title: string }[] = [
   { id: 'wearable', label: 'Can wear now', title: 'Your level is high enough' },

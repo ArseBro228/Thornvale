@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.14.0 — More enchantments (2026-12-10)
+
+- 21 new enchantment lines on top of the old 18: Dexterity, Spirit and Resolve; accuracy, armor penetration, spell penetration, critical damage, first strike and world boss damage; block, tenacity, health recovery and thorns; max mana, mana recovery and healing power; and four fortune lines: experience, gold, loot and companion power.
+- What a piece can take now depends on what it is: weapons take offence, shields and armor take defence, rings, necklaces and artifacts take magic and fortune, belts take recovery. The targeted enchant list is shown in groups, with each line's best roll.
+- Dropped gear can roll the new lines too, so a rare ring may come with gold find and a rare chestpiece with tenacity.
+- Six new runes: Kenaz (Dexterity), Mannaz (Spirit), Tiwaz (Resolve), Gebo (Accuracy), Isa (Tenacity) and Wunjo (Healing power).
+- Item cards now spell out every line in plain words, including resistances, which used to show as raw names.
+- Bag filters, auto-dismantle rules and the admin item maker know the new lines.
+
 ## v0.13.9 — Weapon range and the bow (2026-12-10)
 
 - Every weapon kind has its own reach now: fists, daggers and one-handed weapons 1; two-handed swords, mauls and warpicks 2; short spears and quarterstaves 2; halberds 3; wands and staves 5; bows 7. Spells reach 6.

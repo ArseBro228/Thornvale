@@ -184,7 +184,58 @@ export interface ItemTemplate {
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
 export type BonusKey =
-  | 'str' | 'agi' | 'intellect' | 'vit' | 'dex' | 'spirit' | 'resolve' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal' | 'spikes';
+  | 'str' | 'agi' | 'intellect' | 'vit' | 'dex' | 'spirit' | 'resolve' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal' | 'spikes'
+  // v0.14.0: more enchantment lines
+  | 'mana' | 'acc' | 'pen' | 'spen' | 'block' | 'tenacity' | 'regen' | 'mregen' | 'heal_pow' | 'crit_dmg' | 'first_strike' | 'thorns'
+  | 'boss_pct' | 'xp_pct' | 'gold_pct' | 'loot_pct' | 'pet'
+  | 'res_fire' | 'res_frost' | 'res_lightning' | 'res_poison' | 'res_shadow' | 'res_arcane' | 'res_magic';
+
+export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Resistances' | 'Fortune';
+/** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
+ *  `int` = whole numbers, `flat` = a plain decimal (attack speed); everything else is a share shown as a percent. */
+export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; text: string; int?: boolean; flat?: boolean }> = {
+  str: { label: 'Strength', group: 'Attributes', text: '+{0} Strength', int: true },
+  dex: { label: 'Dexterity', group: 'Attributes', text: '+{0} Dexterity', int: true },
+  agi: { label: 'Agility', group: 'Attributes', text: '+{0} Agility', int: true },
+  intellect: { label: 'Intellect', group: 'Attributes', text: '+{0} Intellect', int: true },
+  spirit: { label: 'Spirit', group: 'Attributes', text: '+{0} Spirit', int: true },
+  vit: { label: 'Vitality', group: 'Attributes', text: '+{0} Vitality', int: true },
+  resolve: { label: 'Resolve', group: 'Attributes', text: '+{0} Resolve', int: true },
+  atk: { label: 'Attack', group: 'Offence', text: '+{0} attack', int: true },
+  crit: { label: 'Crit chance', group: 'Offence', text: '+{0} critical hit chance' },
+  crit_dmg: { label: 'Crit damage', group: 'Offence', text: '+{0} critical hit damage' },
+  speed: { label: 'Attack speed', group: 'Offence', text: '+{0} attack speed', flat: true },
+  double: { label: 'Double strike', group: 'Offence', text: '+{0} double strike chance' },
+  acc: { label: 'Accuracy', group: 'Offence', text: '+{0} accuracy (evasive monsters slip fewer of your blows)' },
+  pen: { label: 'Armor penetration', group: 'Offence', text: 'ignore {0} more of a monster\'s physical resistance' },
+  spen: { label: 'Spell penetration', group: 'Offence', text: 'ignore {0} more of a monster\'s magic resistances' },
+  first_strike: { label: 'First strike', group: 'Offence', text: '+{0} damage on your first hit of a fight' },
+  lifesteal: { label: 'Lifesteal', group: 'Offence', text: 'heal {0} of damage dealt' },
+  boss_pct: { label: 'World boss damage', group: 'Offence', text: '+{0} damage to the world boss' },
+  def: { label: 'Armor', group: 'Defence', text: '+{0} armor', int: true },
+  hp_pct: { label: 'Max HP', group: 'Defence', text: '+{0} max HP' },
+  dodge: { label: 'Dodge', group: 'Defence', text: '+{0} dodge' },
+  block: { label: 'Block', group: 'Defence', text: '+{0} block chance with a shield' },
+  tenacity: { label: 'Tenacity', group: 'Defence', text: '+{0} tenacity (weaker bleeds, burns and poisons; seals and dazes shaken off)' },
+  regen: { label: 'Health recovery', group: 'Defence', text: 'recover {0} of max HP every turn in a fight' },
+  thorns: { label: 'Thorns', group: 'Defence', text: 'reflect {0} of damage taken' },
+  spikes: { label: 'Spikes', group: 'Defence', text: 'Spikes: reflect +{0} of damage taken' },
+  mana: { label: 'Max mana', group: 'Magic', text: '+{0} max mana', int: true },
+  mregen: { label: 'Mana recovery', group: 'Magic', text: 'recover {0} more of your mana every turn in a fight' },
+  heal_pow: { label: 'Healing power', group: 'Magic', text: '+{0} to your healing and shield skills' },
+  res_fire: { label: 'Fire res', group: 'Resistances', text: '+{0} fire resistance' },
+  res_frost: { label: 'Frost res', group: 'Resistances', text: '+{0} frost resistance' },
+  res_lightning: { label: 'Lightning res', group: 'Resistances', text: '+{0} lightning resistance' },
+  res_poison: { label: 'Poison res', group: 'Resistances', text: '+{0} poison resistance' },
+  res_shadow: { label: 'Shadow res', group: 'Resistances', text: '+{0} shadow resistance' },
+  res_arcane: { label: 'Arcane res', group: 'Resistances', text: '+{0} arcane resistance' },
+  res_magic: { label: 'Magic res', group: 'Resistances', text: '+{0} to every magic resistance' },
+  xp_pct: { label: 'Experience', group: 'Fortune', text: '+{0} experience from fights' },
+  gold_pct: { label: 'Gold', group: 'Fortune', text: '+{0} gold from fights' },
+  loot_pct: { label: 'Loot', group: 'Fortune', text: '+{0} chance of loot' },
+  pet: { label: 'Companion power', group: 'Fortune', text: 'your companion hits for +{0} of your attack' },
+};
+export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Resistances', 'Fortune'];
 
 /** One rolled copy of an item. */
 export interface InventoryEntry {
@@ -233,7 +284,10 @@ export function describeBonus(k: BonusKey, v: number): string {
     case 'double': return __t('+{0} double strike chance', [p(v)]);
     case 'lifesteal': return __t('heal {0} of damage dealt', [p(v)]);
     case 'spikes': return `Spikes: reflect +${p(v)} of damage taken`;
-    default: return `${k} ${v}`;
+    default: {
+      const info = BONUS_INFO[k];
+      return info ? info.text.replace('{0}', info.int || info.flat ? String(v) : p(v)) : `${k} ${v}`;
+    }
   }
 }
 

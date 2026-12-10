@@ -297,7 +297,12 @@
           <ul>
             <li><strong>Random enchant</strong>: cheap (2 essence of the item's tier per line, plus a little gold). Rolls random stats at 50-100% of their best.</li>
             <li><strong>Targeted enchant</strong> (Enchanting 10+): you choose the stats; each rolls 75-100% of its best. Costs 6 essence, 1 cut gem of the item's tier and more gold per line.</li>
-            <li>Stats: attack (weapons) or armour, the four attributes, max HP, crit, dodge, attack speed, double strike, lifesteal and each elemental resistance. Higher-level items take bigger numbers.</li>
+            <li><strong>39 lines in six groups</strong>, and what a piece can take depends on what it is. Every piece takes the seven attributes, max HP, crit, dodge, attack speed, double strike, lifesteal and each elemental resistance. On top of that:
+              <strong>weapons</strong> take attack, accuracy, armor and spell penetration, critical damage, first strike and world boss damage;
+              <strong>shields</strong> take armor, block, spikes, thorns, tenacity and health recovery;
+              <strong>armor</strong> takes armor, tenacity, health recovery, thorns and max mana;
+              <strong>rings, necklaces and artifacts</strong> take accuracy, penetration, critical damage, max mana, mana recovery, healing power, and the fortune lines: experience, gold, loot and companion power;
+              <strong>belts</strong> take armor, tenacity, health and mana recovery, max mana and healing power. Higher-level items take bigger numbers. Drops can roll the new lines too.</li>
             <li>Your <strong>Enchanting</strong> level raises every roll (+1% per level, up to double), gives a 2nd line at 25 and a 3rd at 60. A new enchant replaces the old one. Enchantments show in purple on the item and count like any other bonus.</li>
             <li><strong>Disenchant</strong> gear you don't need (not worn, not locked) into essence of its tier: more for rarer and enchanted pieces.</li>
           </ul></li>
@@ -311,7 +316,7 @@
           Recipes are grouped by weapon type, armor category and slot, with a Type and Tier filter. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
         <li><strong>Alchemy</strong> (General Workshop, ⚗ Alchemy tab): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
         <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (max 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
-        <li><strong>Runes</strong> (Enhancement Center, ᚱ Runes tab): ten runes, each for one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance).
+        <li><strong>Runes</strong> (Enhancement Center, ᚱ Runes tab): sixteen runes, each for one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance, and since v0.14.0 Kenaz Dexterity, Mannaz Spirit, Tiwaz Resolve, Gebo Accuracy, Isa Tenacity, Wunjo Healing power).
           <ul>
             <li><strong>Inscribe</strong> a rank I rune of your choice for 4 Faint Motes, 1 Cut Quartz and 40 gold. Bosses sometimes leave one too.</li>
             <li><strong>Combine</strong> 3 identical loose runes (same rune, same rank) into 1 of the next rank, about 2.2× stronger, up to rank X. Rank N needs Runecrafting (N − 1) × 8 and some essence.</li>

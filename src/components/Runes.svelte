@@ -35,7 +35,7 @@
   $effect(() => { void load(); });
 
   const kindOf = (id: string) => kinds.find((k) => k.id === id);
-  const pct = (stat: string) => !['str', 'agi', 'intellect', 'vit', 'dex', 'spirit', 'resolve', 'atk', 'def'].includes(stat);
+  const pct = (stat: string) => !['str', 'agi', 'intellect', 'vit', 'dex', 'spirit', 'resolve', 'mana', 'atk', 'def'].includes(stat);
   const valText = (r: { kind: string }, v: number) => {
     const k = kindOf(r.kind);
     if (!k) return String(v);

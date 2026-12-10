@@ -2,7 +2,7 @@
   // v0.11.3: auto-dismantle. Loot that matches a rule is taken apart the moment it drops.
   import { supabase } from '../lib/supabase';
   import { game, refresh, toast, resText } from '../lib/game.svelte';
-  import { RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from '../lib/types';
+  import { BONUS_INFO, RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from '../lib/types';
 
   const me = $derived(game.me!);
   const DEFAULT: AutoSalvage = { on: false, keep: { enchanted: true, min_rarity: 'epic', better: true }, rules: [] };
@@ -21,6 +21,7 @@
   const SLOTS = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'tool'];
   const ARMOR: Record<string, string> = { robe: 'Robe', light: 'Light', medium: 'Medium', heavy: 'Heavy', '-': 'No armor type' };
   const BONUS: Record<string, string> = {
+    ...Object.fromEntries(Object.entries(BONUS_INFO).map(([k, v]) => [k, v.label])),
     str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality', dex: 'Dexterity', spirit: 'Spirit', resolve: 'Resolve', atk: 'Attack', def: 'Armor', hp_pct: 'Max HP',
     crit: 'Crit', dodge: 'Dodge', speed: 'Speed', double: 'Double strike', lifesteal: 'Lifesteal', spikes: 'Spikes',
   };
