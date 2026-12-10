@@ -285,6 +285,14 @@
       </div>
       <p class="small">{describeEffect(sel.effect, sel.per_rank)}{sel.max_rank > 1 ? ' per rank' : ''}.</p>
       {#if r > 0 && sel.max_rank > 1}<p class="small good">Now: {describeEffect(sel.effect, sel.per_rank * r)}.</p>{/if}
+      {#if r < sel.max_rank}<p class="small">Next rank: <strong>{describeEffect(sel.effect, sel.per_rank * (r + 1))}</strong> in total.</p>{/if}
+      {#if sel.max_rank > 1}
+        <div class="ranks-table small" aria-label="Bonus at each rank">
+          {#each Array.from({ length: sel.max_rank }, (_, i) => i + 1) as k (k)}
+            <span class:have={k <= r} class:nextr={k === r + 1}><b>{k}</b> {describeEffect(sel.effect, sel.per_rank * k)}</span>
+          {/each}
+        </div>
+      {/if}
       {#if sel.rule}<p class="small rule">{sel.rule}</p>{/if}
       {#if sel.flavor}<p class="small muted"><em>{sel.flavor}</em></p>{/if}
       {#if why && why !== 'Maxed'}<p class="small warn">{why}.</p>{/if}
@@ -353,6 +361,11 @@
   .detail .rule { border-left: 2px solid var(--c); padding-left: 0.5rem; }
   .detail .name { font-size: 1.1rem; color: var(--c); }
   .warn { color: var(--muted); }
+  .ranks-table { display: flex; flex-direction: column; gap: 0.1rem; margin: 0.2rem 0 0.5rem; }
+  .ranks-table span { color: var(--muted); padding: 0.05rem 0.35rem; border-radius: 3px; }
+  .ranks-table span b { display: inline-block; width: 1.3rem; }
+  .ranks-table span.have { color: var(--good); }
+  .ranks-table span.nextr { color: var(--text); background: var(--panel-2); }
   .totals { list-style: none; padding: 0; margin: 0; columns: 2 14rem; }
   .totals li { margin: 0.15rem 0; }
   .totals .g { color: var(--accent); display: inline-block; width: 1.2rem; }
