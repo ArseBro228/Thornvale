@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.4 — Skill tree navigation (2026-12-10)
+
+- The skill tree can be dragged to move around, zoomed with the mouse wheel, pinch or the +/− buttons, and opened full screen.
+- New buttons jump to the centre, your specialization's branch or the selected node; Fit shows the whole tree.
+- Keyboard: + and − zoom, arrows move, 0 fits, Esc closes full screen.
+
 ## v0.10.3 — Guild System Messages (2026-12-10)
 
 - New chat channel: Guild System Messages (🏰 Guild sys). Joins, leaves, rank changes, sieges, settlements, raids and other guild news go there, read-only.

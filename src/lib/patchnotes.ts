@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.4',
+    date: '2026-12-10',
+    title: "Skill tree navigation",
+    changes: [
+      "The skill tree can be dragged to move around, zoomed with the mouse wheel, pinch or the +/\u2212 buttons, and opened full screen.",
+      "New buttons jump to the centre, your specialization's branch or the selected node; Fit shows the whole tree.",
+      "Keyboard: + and \u2212 zoom, arrows move, 0 fits, Esc closes full screen.",
+    ],
+  },
+  {
     version: '0.10.3',
     date: '2026-12-10',
     title: "Guild System Messages",
