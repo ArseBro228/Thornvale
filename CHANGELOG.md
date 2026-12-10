@@ -13,7 +13,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Thorned hide and Counter stance only answer blows landed from inside the monster's reach. Shields block 10% more often against blows from 2 steps or more.
 - Monsters still far off run (one extra step), and bosses cover at least 2 steps a turn, so the opening volleys are an edge, not a free win.
 - Parties have two rows. Bows, wands and staves stand in the back row: while a front-row hero or a companion stands, the monster picks them far less often, bows count as long shots, and thorns and counters cannot reach them.
-- Balance from the fight simulator: critical chance is now +0.25% per Dexterity (was 0.4%), attack speed +0.006 per Agility (was 0.008), and the 17 skills that always crit deal about 30% less (Arrow of Ages, Heartseeker, Killshot and others). A level 40 archer no longer ends an ordinary fight in one turn.
+- Balance from the fight simulator: critical chance is +0.25% per Dexterity, attack speed +0.006 per Agility, and the 17 skills that always crit deal about 30% less (Arrow of Ages, Heartseeker, Killshot and others). A level 40 archer no longer ends an ordinary fight in one turn.
 - Guardians hit 25% harder with a shield in hand, so a tank can finish a boss alone.
 
 ## v0.13.8 — Class, subclass, specialization (2026-12-10)
