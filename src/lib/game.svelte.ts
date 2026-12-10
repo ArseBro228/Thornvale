@@ -1,6 +1,7 @@
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type {
+  ItemTemplate,
   Mastery,
   AutoStyle,
   Proficiency,
@@ -59,6 +60,8 @@ export const game = $state({
   lootNames: {} as Record<string, string>,
   /** v0.5.7 weapon categories by id (empty on older servers). */
   weaponTypes: {} as Record<string, WeaponType>,
+  /** v0.9.8: arrow kinds for the quiver. */
+  arrowTypes: {} as Record<string, ItemTemplate>,
   /** v0.6.2: materials and Workshop patterns. */
   resources: {} as Record<string, Resource>,
   recipes: [] as Recipe[],
@@ -325,6 +328,8 @@ async function loadContent() {
   const [res, rc] = await Promise.all([supabase.from('resources').select('*').order('sort'), supabase.from('recipes').select('*').order('sort')]);
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
+  const ar = await supabase.from('item_templates').select('*').eq('slot', 'arrows').order('min_level');
+  game.arrowTypes = Object.fromEntries(((ar.data ?? []) as ItemTemplate[]).map((t) => [t.id, t]));
   const pf = await supabase.from('proficiencies').select('*').order('sort');
   game.proficiencies = (pf.data ?? []) as Proficiency[];
   game.regions = ((rg.data ?? []) as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
@@ -608,6 +613,8 @@ export async function sellMany(ids: number[]) {
   if (r) toast(`Sold ${r.count} item${r.count === 1 ? '' : 's'} for ${r.gold} gold.`);
   return r;
 }
+/** v0.9.8: which arrows to shoot (null = the strongest usable). */
+export const setArrows = (id: string | null) => act('set_arrows', { p_item: id });
 export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
 /** v0.5.7: buy from a market stall (walk there first). */
 export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, p_count: count });

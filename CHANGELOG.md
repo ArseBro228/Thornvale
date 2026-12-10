@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.8 — The quiver (2026-12-10)
+
+- Arrows have their own storage: a quiver on the Hero tab, next to your gear. Arrows take no bag space and no hand.
+- A bow now fills both hands. Its arrows come from the quiver, one per hit, used up when the fight ends; the fight screen shows how many you have left.
+- Buy quivers at the Fletcher (now also 5 at a time without bag space) or craft them at the Workshop: each adds its 300-400 arrows to the quiver.
+- Pick which arrows to shoot, or let the game nock the strongest kind you can use.
+- Quivers you already had, worn or in your bag, were emptied into the quiver with every arrow left.
+
 ## v0.9.7 — Two shields and Spikes (2026-12-10)
 
 - You can carry a shield in each hand: shields in your bag now have Off hand and Main hand buttons (or use the Main hand slot on the paper doll). Both shields' armor counts.

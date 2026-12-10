@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.8',
+    date: '2026-12-10',
+    title: "The quiver",
+    changes: [
+      "Arrows have their own storage: a quiver on the Hero tab, next to your gear. Arrows take no bag space and no hand.",
+      "A bow now fills both hands. Its arrows come from the quiver, one per hit, used up when the fight ends; the fight screen shows how many you have left.",
+      "Buy quivers at the Fletcher (now also 5 at a time without bag space) or craft them at the Workshop: each adds its 300-400 arrows to the quiver.",
+      "Pick which arrows to shoot, or let the game nock the strongest kind you can use.",
+      "Quivers you already had, worn or in your bag, were emptied into the quiver with every arrow left.",
+    ],
+  },
+  {
     version: '0.9.7',
     date: '2026-12-10',
     title: "Two shields and Spikes",

@@ -24,6 +24,11 @@
   // v0.5.8 range: steps apart, your reach (weapon) and the monster's.
   const ranged = $derived(!battle.group_id && battle.distance !== undefined);
   const dist = $derived(battle.distance ?? 0);
+  // v0.9.8: arrows left in the quiver for the kind nocked (used up when the fight ends).
+  const arrowsLeft = $derived.by(() => {
+    const g = battle.hero.gear as { grip?: string; arrows?: number | null } | undefined;
+    return g?.grip === 'bow' && typeof g.arrows === 'number' ? g.arrows : null;
+  });
   const myReach = $derived(Math.max(1, Number((battle.hero.gear as { reach?: number } | undefined)?.reach ?? 1)));
   const inReach = $derived(!ranged || dist <= myReach);
   const mReach = $derived(battle.m_reach ?? 1);
@@ -193,7 +198,7 @@
           Attacks this turn:
           {#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
         </span>
-        <span class="muted">{party && turnLeft > 0 ? `${turnLeft}s left · ` : ''}Attack speed {Number(battle.hero.speed).toFixed(2)}</span>
+        <span class="muted">{party && turnLeft > 0 ? `${turnLeft}s left · ` : ''}{#if arrowsLeft !== null}🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))} arrows · {/if}Attack speed {Number(battle.hero.speed).toFixed(2)}</span>
       </div>
     {/if}
     <div class="actions">

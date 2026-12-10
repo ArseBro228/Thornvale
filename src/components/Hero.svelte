@@ -5,6 +5,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import Paperdoll from './Paperdoll.svelte';
+  import Quiver from './Quiver.svelte';
   import ResourceBag from './ResourceBag.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
@@ -280,6 +281,7 @@
       {/if}
     </div>
     <Paperdoll info={itemInfo} />
+    {#if (me.quiver?.length ?? 0) > 0 || me.gear?.grip === 'bow' || me.gear?.grip === 'bow_empty'}<Quiver />{/if}
   </div>
 
 

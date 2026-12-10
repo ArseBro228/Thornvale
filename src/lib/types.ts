@@ -17,7 +17,7 @@ export function equipPlaces(s: Slot): EquipSlot[] {
   switch (s) {
     case 'weapon': return ['hand1', 'hand2'];
     case 'shield': return ['hand2', 'hand1'];
-    case 'arrows': return ['hand2', 'hand1'];
+    case 'arrows': return [];
     case 'ring': return ['ring1', 'ring2'];
     case 'tome': return [];
     case 'tool': return [];
@@ -202,6 +202,9 @@ export interface MyState {
   records: Record<string, MonsterRecord>;
   server_time: string;
   inventory: InventoryEntry[];
+  /** v0.9.8: arrows by kind, and the kind picked to shoot. */
+  quiver?: { id: string; qty: number }[];
+  arrow_pick?: string | null;
   /** Bag space; missing on databases older than v0.2.0. */
   bag?: { used: number; capacity: number; from_str: number };
   /** The horse in the Mount slot (v0.5.4+), or null on foot. */
@@ -857,6 +860,8 @@ export interface GearInfo {
   speed_add: number;
   hp_pct: number;
   arrows: number | null;
+  /** v0.9.8: the arrow kind nocked from the quiver. */
+  arrow_id?: string | null;
   armor: Record<ArmorType, number>;
 }
 export const GRIP_TEXT: Record<Grip, string> = trObj({
