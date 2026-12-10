@@ -154,7 +154,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout" class:wide={prefs.chatHidden}>
+  <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure'}>
     <header>
       <HeroBar adminActive={tab === 'admin'} onsettings={() => (settingsOpen = true)} />
     </header>
@@ -173,7 +173,7 @@
         }}>v{__APP_VERSION__}</button
       >
     </nav>
-    <main class:hide-on-mobile={tab === 'chat'}>
+    <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
@@ -239,6 +239,11 @@
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: 0.75rem; font-weight: 700; }
+  /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
+  .layout.mapmode { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'nav' 'main'; max-width: none; }
+  .layout.mapmode aside:not(.folded) { position: fixed; left: 1rem; bottom: 1rem; width: 340px; height: min(34vh, 320px); z-index: 15; padding: 0; }
+  main.mapmain { overflow: hidden; padding: 0 1rem 1rem; display: flex; flex-direction: column; }
+  main.mapmain > :global(*) { flex: 1; min-height: 0; }
   header { grid-area: header; }
   nav { grid-area: nav; display: flex; gap: 0.4rem; padding: 0.6rem 1rem; }
   main { grid-area: main; overflow-y: auto; padding: 0 1rem 1rem; }
@@ -258,6 +263,8 @@
       grid-template-rows: auto minmax(0, 1fr) auto;
       grid-template-areas: 'header' 'main' 'nav';
     }
+    .layout.mapmode { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'header' 'main' 'nav'; }
+    main.mapmain { padding: 0; }
     nav {
       border-top: 1px solid var(--line);
       background: var(--panel);

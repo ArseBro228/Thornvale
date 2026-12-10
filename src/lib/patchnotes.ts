@@ -10,6 +10,50 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.9',
+    date: '2026-12-10',
+    title: "Map guide",
+    changes: [
+      "The guide has a new page, The map (World & travel): the two map layers, areas and their panel, Info and drop chances, fights over the map and Call for help.",
+      "Travel, Hearthmoor, Parties, Heroes here and Where to find what now describe the map instead of the old Adventure panels.",
+    ],
+  },
+  {
+    version: '0.12.8',
+    date: '2026-12-10',
+    title: "Call for help",
+    changes: [
+      "In a manual fight, press \ud83d\udce3 Call for help: heroes standing in the same area see your fight under Here now and can join it, up to 4 heroes.",
+      "Here now lists the fights in your area with the monster's HP and who is in them; a \ud83c\udd98 count on the tab shows open calls.",
+      "Join fight puts you straight into the fight. Each hero who joins adds 75% of the monster's base HP, and from 3 heroes it strikes twice a turn, as in a party fight.",
+      "Everyone in a joined fight gets full XP and 75% of the gold. Calls are not possible on road ambushes or settlement raids.",
+    ],
+  },
+  {
+    version: '0.12.7',
+    date: '2026-12-10',
+    title: "Hearthmoor's districts",
+    changes: [
+      "Hearthmoor is split on the region map into four districts: Central Square, Shops, Workshops and Trainers.",
+      "Each district opens its own panel with a coloured banner and a grid of building tiles, each showing who works there and how long the walk is.",
+      "Your hero token moves between districts as you walk from building to building; the open building's service (shop, trainer, workshop) shows under the tiles.",
+      "The party box sits under the city buildings now, so the buildings come first.",
+    ],
+  },
+  {
+    version: '0.12.6',
+    date: '2026-12-10',
+    title: "The unified map",
+    changes: [
+      "Adventure is now one big map. You start on the world map, and the whole screen is the map: drag to look around, wheel or pinch to zoom, no more fighting the page scroll.",
+      "Every land is split into areas on the map: each hunting ground, a lair for each boss, the timberwood, mine and herb glade, and the city. Click a land to see it, then Open the region map (or double-click) to zoom in on its areas, the walks between them and the long roads out.",
+      "Pick an area to open its panel beside the map (a sheet under it on phones): its monsters with Fight, Auto-Battle and Info, gathering, the city, who is here, what lies on the ground, and your journal. Walk to an area straight from its panel.",
+      "Info shows a monster's stats, weaknesses, your record and every item it can drop, with the chance for each, worked out from the same loot tables the server uses.",
+      "Fights open in a window over the map. Hide to map lets you look around while the fight waits; a button brings you back. Travel and Auto-Battle show as small cards on the map.",
+      "On wide screens the map takes the whole width and the chat floats over its corner (fold it away with its button).",
+    ],
+  },
+  {
     version: '0.12.5',
     date: '2026-12-10',
     title: "Guide for update 7",
