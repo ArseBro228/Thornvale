@@ -25,7 +25,7 @@
     maxMana?: number;
     shield?: number;
     ally?: boolean;
-    size?: 'lg' | 'md' | 'sm';
+    size?: 'lg' | 'md' | 'sm' | 'xs';
     label?: string;
     floaters?: boolean;
     labels?: boolean;
@@ -65,12 +65,6 @@
 </script>
 
 <div class="dm {size}" class:ally class:low class:solo={!hasMana} class:empty={hp <= 0}>
-  {#if labels}
-    <div class="label">
-      <span>{label || 'HP'}</span>
-      {#if hasMana}<span>Mana</span>{/if}
-    </div>
-  {/if}
   <div class="dmbar">
   <div class="track">
     <div
@@ -86,6 +80,7 @@
       {#if shieldPct > 0}<div class="shield" style="{hasMana ? 'right' : 'left'}:{hpPct}%; width:{shieldPct}%"></div>{/if}
       <div class="ticks"></div>
       <div class="txt">
+        {#if labels}<span class="name">{label || 'HP'}</span>{/if}
         <span class="num">{fmt(hp)}<span class="of">/{fmt(maxHp)}</span>{#if shield > 0}<span class="sh"> +{fmt(shield)}</span>{/if}</span>
       </div>
     </div>
@@ -104,6 +99,7 @@
         <div class="ticks"></div>
         <div class="txt">
           <span class="num">{fmt(mana)}<span class="of">/{fmt(maxMana)}</span></span>
+          {#if labels}<span class="name">Mana</span>{/if}
         </div>
       </div>
     {/if}
@@ -126,10 +122,10 @@
   .dmbar { position: relative; }
   .dm.lg { --h: 22px; }
   .dm.sm { --h: 10px; }
+  .dm.xs { --h: 13px; }
   .dm.ally { --hp1: #55904a; --hp2: #86bf72; }
   .dm.low { --hp1: #a8452f; --hp2: #e07b4f; }
 
-  .label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-bottom: 2px; }
   .track {
     display: flex;
     height: var(--h);
@@ -185,10 +181,14 @@
     white-space: nowrap;
     pointer-events: none;
   }
+  .txt { gap: 0.45em; }
   .hp .txt { justify-content: flex-start; }
   .mp .txt { justify-content: flex-end; }
-  .solo .hp .txt { justify-content: flex-end; }
+  .solo .hp .txt { justify-content: space-between; }
   .md .txt { font-size: 10px; }
+  .xs .txt { font-size: 9px; padding: 0 0.6em; }
+  .name { font-weight: 600; letter-spacing: 0.03em; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .num { flex: none; }
   .sm .txt { display: none; }
   .num { font-weight: 600; }
   .of { opacity: 0.75; font-weight: 400; }

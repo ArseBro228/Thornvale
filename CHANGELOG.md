@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.1 — Slimmer bars, labels inside (2026-12-10)
+
+- The HP, Mana and XP labels now sit inside their bars, next to the numbers, instead of on a line above them.
+- Out of a fight the bars at the top are slimmer, and on phones HP/Mana and XP share one row, so more of the screen is left for the game. In a fight they grow back to full size.
+- Bag rows on phones are tidier: folded rows show only Lock and Equip (and Sell at the Junk Dealer); tap an item to see Off hand / Main hand, 🔨 Dismantle and ⤓ Drop.
+
 ## v0.12.0 — Shields and grimoires: skills only (2026-12-10)
 
 - Two shields, two grimoires, or a grimoire in one hand and a shield in the other now all mean no basic attack: the Attack button becomes Channel (gather 12% of your mana, ends your turn) and you fight with skills.

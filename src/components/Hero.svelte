@@ -352,17 +352,17 @@
             {#if !usable(e) && e.item.slot !== 'tome' && e.item.slot !== 'tool'}<span class="small bad">✕</span>{/if}
           </button>
         {/if}
-        <div class="row acts">
+        <div class="row acts" class:full={open}>
           <button class="icon" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          {#if e.item.slot === 'shield' || (e.item.slot === 'weapon' && handGrip(e.item, game.weaponTypes, !!me.gear?.titan) === 'one')}
+          {#if open && (e.item.slot === 'shield' || (e.item.slot === 'weapon' && handGrip(e.item, game.weaponTypes, !!me.gear?.titan) === 'one'))}
             <button disabled={game.busy || !usable(e)} title="Equip in your off hand" onclick={() => equip(e.id, 'hand2')}>Off hand</button>
             <button disabled={game.busy || !usable(e)} title="Equip in your main hand. Two shields, two grimoires, or a grimoire and a shield: no basic attack, skills only." onclick={() => equip(e.id, 'hand1')}>Main hand</button>
           {:else}
             <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
           {/if}
           {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
-          {#if canSalvage(e)}<button class="icon" disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => dismantleOne(e)}>🔨</button>{/if}
-          {#if !e.locked}<button class="icon" disabled={game.busy || inFight} title="Drop on the ground here (others can pick it up)" aria-label="Drop" onclick={() => dropOne(e)}>⤓</button>{/if}
+          {#if open && canSalvage(e)}<button disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" onclick={() => dismantleOne(e)}>🔨 Dismantle</button>{/if}
+          {#if open && !e.locked}<button disabled={game.busy || inFight} title="Drop on the ground here (others can pick it up)" onclick={() => dropOne(e)}>⤓ Drop</button>{/if}
         </div>
       </div>
     {/each}
@@ -397,6 +397,7 @@
   .line > span.muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 0; min-width: 0; }
   .fold { min-width: 32px; min-height: 28px; padding: 0; order: 9; }
   .acts { flex-wrap: nowrap; }
+  .acts.full { flex-wrap: wrap; }
   .acts button { white-space: nowrap; }
   @media (max-width: 520px) {
     .item.compact .acts button:not(.icon) { padding: 0 0.45rem; font-size: 0.8rem; }

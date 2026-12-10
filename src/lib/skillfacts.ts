@@ -55,7 +55,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (Number(s.weak_turns ?? 0) > 0) out.push({ k: 'Weaken', v: `foe deals ${pct(Number(s.weak_pct ?? 0))} less damage for ${s.weak_turns} turns`, tone: 'debuff' });
   if (Number(s.heal_pct ?? 0) > 0) out.push({ k: 'Heal', v: `${pct(Number(s.heal_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.heal_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
   if (Number(s.drain_pct ?? 0) > 0) out.push({ k: 'Drain', v: `heal ${pct(Number(s.drain_pct))} of the damage dealt`, tone: 'heal' });
-  if (Number(s.mana_pct ?? 0) > 0) out.push({ k: 'Mana', v: `restores ${pct(Number(s.mana_pct))} of max mana`, tone: 'heal' });
+  if (Number(s.mana_pct ?? 0) > 0) out.push({ k: 'Restores', v: `${pct(Number(s.mana_pct))} of max mana`, tone: 'heal' });
   if (Number(s.shield_pct ?? 0) > 0) out.push({ k: 'Shield', v: `absorbs ${pct(Number(s.shield_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.shield_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
   if (s.guard) out.push({ k: 'Guard', v: 'you brace: the next blow hits softer', tone: 'buff' });
   if (s.buff_k && Number(s.buff_turns ?? 0) > 0) {

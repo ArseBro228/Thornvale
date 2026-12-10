@@ -54,16 +54,18 @@
       <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>
   </div>
-  <div class="meters">
-    <DualMeter hp={hpNow.hp} maxHp={hpNow.max} {mana} {maxMana} label="HP" floaters={false} />
-    <Meter value={me.character.xp} max={me.xp_to_next} kind="xp" label="XP" />
+  <!-- v0.12.1: labels sit inside the bars; out of a fight the bars are slimmer (the fight has its own). -->
+  <div class="meters" class:slim={!fight}>
+    <DualMeter hp={hpNow.hp} maxHp={hpNow.max} {mana} {maxMana} label="HP" floaters={false} size={fight ? 'md' : 'xs'} />
+    <Meter value={me.character.xp} max={me.xp_to_next} kind="xp" label="XP" size={fight ? 'md' : 'xs'} />
   </div>
 </div>
 
 <style>
   .bar-wrap { padding: 0.6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line); }
   .meters { display: grid; grid-template-columns: 3fr 2fr; gap: 0.75rem; margin-top: 0.35rem; }
-  @media (max-width: 480px) { .meters { grid-template-columns: 1fr; gap: 0.4rem; } }
+  .meters.slim { margin-top: 0.25rem; gap: 0.5rem; }
+  @media (max-width: 480px) { .meters { grid-template-columns: 1fr; gap: 0.3rem; } .meters.slim { grid-template-columns: 3fr 2fr; gap: 0.35rem; } }
   .gold { color: var(--accent); white-space: nowrap; }
   .who { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
   .status { min-height: 0; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; border-color: color-mix(in srgb, var(--accent) 50%, var(--line));

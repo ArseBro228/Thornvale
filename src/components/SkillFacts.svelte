@@ -8,7 +8,7 @@
 </script>
 
 <span class="facts" class:compact>
-  {#each facts as f (f.k)}<span class="f {f.tone}"><b>{f.k}</b> {f.v}</span>{/each}
+  {#each facts as f, i (i)}<span class="f {f.tone}"><b>{f.k}</b> {f.v}</span>{/each}
 </span>
 
 <style>

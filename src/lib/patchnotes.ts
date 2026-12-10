@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.1',
+    date: '2026-12-10',
+    title: "Slimmer bars, labels inside",
+    changes: [
+      "The HP, Mana and XP labels now sit inside their bars, next to the numbers, instead of on a line above them.",
+      "Out of a fight the bars at the top are slimmer, and on phones HP/Mana and XP share one row, so more of the screen is left for the game. In a fight they grow back to full size.",
+      "Bag rows on phones are tidier: folded rows show only Lock and Equip (and Sell at the Junk Dealer); tap an item to see Off hand / Main hand, \ud83d\udd28 Dismantle and \u2913 Drop.",
+    ],
+  },
+  {
     version: '0.12.0',
     date: '2026-12-10',
     title: "Shields and grimoires: skills only",
