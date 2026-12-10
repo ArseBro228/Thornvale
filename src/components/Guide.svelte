@@ -52,7 +52,7 @@
     <section class:off={tab !== 'basics'}>
       <h2>The basics</h2>
       <ul>
-        <li>You are always in one <strong>place</strong>. Pick a monster there on the Adventure tab and press <strong>Fight</strong>. Fights are turn-based: you act, then the monster strikes back.</li>
+        <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
         <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
         <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 40, and every level takes longer than the one before.</li>
         <li>Monsters far below your level give much less XP (down to 10%). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
@@ -226,13 +226,14 @@
         <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes. It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
         <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
         <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>
+        <li>No party? Press 📣 <strong>Call for help</strong> in a fight and heroes in the same area can join it from Here now (see World &amp; travel, The map).</li>
       </ul>
     </section>
 
     <section class:off={tab !== 'combat'}>
       <h2>Heroes here and PvP</h2>
       <ul>
-        <li>The <strong>Heroes here</strong> panel on the Adventure tab lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag and PvP record. Tap a hero for what you can do.</li>
+        <li>The <strong>Heroes here</strong> list (the area panel's <strong>Here now</strong> tab) lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag and PvP record. Tap a hero for what you can do.</li>
         <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild; the invite shows in their Heroes here panel for a day and they can join from anywhere.</li>
         <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse.</li>
         <li>You can put up a <strong>stake</strong>: everyone in the fight pays it, and the winners share the whole pot. A draw gives it back.</li>
@@ -242,13 +243,25 @@
     </section>
 
     <section class:off={tab !== 'world'}>
+      <h2>The map</h2>
+      <ul>
+        <li>The Adventure tab <strong>is</strong> the map, and everything starts from it. It has two layers: the <strong>world map</strong> with every land, and a land's <strong>region map</strong>. The trail at the top left (World › land › area) shows where you are looking; tap a step to go back up.</li>
+        <li><strong>World map:</strong> tap a land to see who rules it, its level and its areas. Tap it again, double-click it, or press <strong>Open the region map</strong> to zoom into it. ＋ and － zoom, ⛶ shows the whole world, ⌂ jumps back to you.</li>
+        <li><strong>Region map:</strong> a land split into <strong>areas</strong>: hunting grounds (⚔), boss lairs (☠), mines, woods and herb patches, and in Hearthmoor the city's districts. Each area shows its level, what is in it and the walk time to its neighbours; dashed roads at the edge lead to other lands, with their time. Your hero marker shows where you stand, 📜 marks areas with quest monsters, and 👥 counts other heroes there.</li>
+        <li>Tap an area to open its <strong>panel</strong> (on the right, or the sheet at the bottom on a phone): <strong>Walk here</strong> (or towards it, one area at a time), then its tabs. <strong>Monsters</strong> lists what lives there, each with <strong>Fight</strong>, <strong>⟳ Auto-Battle</strong> (set up auto-combat once unlocked) and <strong>ⓘ Info</strong>: the monster's stats, damage and resistances, and every item it can drop with its chance. <strong>Here now</strong> lists the heroes and fights in the area, <strong>Ground</strong> what lies dropped there, <strong>Journal</strong> your log and fights.</li>
+        <li><strong>Fights</strong> open in a window over the map. Press <strong>Hide to map</strong> to look around (the fight waits for you; ⚔ Back to the fight brings it back). Auto-combat, walks and long roads show as small cards on the map.</li>
+        <li><strong>Call for help:</strong> in a manual fight, press 📣 <strong>Call for help</strong>. Heroes standing in the same area see your fight under <strong>Here now</strong> (a 🆘 count marks the tab) and can press <strong>Join fight</strong>, up to 4 heroes. It then plays like a party fight: each hero who joins adds 75% of the monster's base HP, from 3 heroes it strikes twice a turn, the turn timer applies, and everyone who wins gets full XP and 75% of the gold. No calls on road ambushes or settlement raids.</li>
+      </ul>
+    </section>
+
+    <section class:off={tab !== 'world'}>
       <h2>Travel</h2>
       <ul>
         <li>Travel has two scales. The world is made of <strong>lands</strong> laid out in rings around Hearthmoor Vale (level 1): the further from Hearthmoor you go, in any direction, the more dangerous it gets. Easy lands (levels 3 to 14) lie close by, middle lands (15 to 27) in the next ring, and the hardest (29 to 39) all around the edge of the map. Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds one or more <strong>places</strong>. The map is big: drag it to look around, zoom with ＋/－, the mouse wheel or two fingers, and press Whole map to see everything.</li>
         <li>Most lands have two places; the smaller ones, <strong>provinces</strong>, have one place with three monsters and a warlord boss. Every province starts in the <strong>realm</strong> of the land next to it.</li>
         <li>A <strong>realm</strong> is all the lands one ruler holds. The World map draws a realm inside one coloured border with its name, and lists every realm and how many lands it has under the map. When a guild takes lands, they form that guild's realm.</li>
-        <li><strong>Inside a land</strong> you travel place to place along the paths on the Adventure tab, as before. A walk takes about 1 to 6 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
-        <li><strong>Between lands</strong> you take a long road on the <strong>World map</strong> (🗺 on the Adventure tab, or tap the land's name above the place you are in). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
+        <li><strong>Inside a land</strong> you walk area to area on its region map: open an area and press Walk here. A walk takes about 1 to 6 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
+        <li><strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
         <li>The map <strong>reveals itself</strong>: lands you have visited are drawn in full, their neighbours show as unexplored outlines (?), the rest is fog.</li>
         <li><strong>Road ambushes:</strong> each long road has a 30% chance that a monster from one of its two lands jumps you on the way (horse Barding lowers it by 10% per level). Win or flee and you ride on; lose and you limp back to where you set out from.</li>
         <li>Lands are sealed from each other: no path leads from one land into another, so the World map is the only way across. On the map, the small marks next to a land are its places (filled once found, hollow while unexplored, a house for a city).</li>
@@ -379,7 +392,7 @@
       <h2>Hearthmoor, the Starting City</h2>
       <ul>
         <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
-        <li>When you are in the city, the city is your Adventure tab: there is no separate City button. The city is split into four districts (Square, Shops, Crafts, Class hall); pick one to see its places. The district you stand in opens by default, a dot marks a district with a quest ready to hand in, and every place has its own icon. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item, trade at the auction house.</li>
+        <li>On the Vale's region map Hearthmoor is four areas, its <strong>districts</strong>: <strong>Central Square</strong> ⛲ (the gate, the bounty board, the guild hall, the tavern and townsfolk), <strong>Shops</strong> 🏪, <strong>Workshops</strong> ⚒ (the four workshops, the Enhancement Center and the herb garden) and <strong>Trainers</strong> 🏛 (the class hall). Tap a district for its banner and a tile for every building in it, with who works there and the walk time. The district you stand in opens by default. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item, trade at the auction house.</li>
         <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town: the paths and the World map are under the city.</li>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Quest log:</strong> the Quests tab lists every quest you carry, from anywhere: what to beat, where, your progress and who to hand it in to. You can carry 6 at once, class initiations included, and a finished quest keeps its slot until you hand it in. Monsters that count toward a quest are marked with 📜 on the Adventure tab (for "win fights in a place" quests, every monster there).</li>
@@ -464,8 +477,9 @@
           <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
           <tr><th>Quests</th><td>Townsfolk with 📜, the bounty board; your Quests tab lists them all</td></tr>
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
-          <tr><th>Other heroes, parties, PvP</th><td>Heroes here and Party panels on the Adventure tab</td></tr>
-          <tr><th>Travel between lands</th><td>🗺 World map on the Adventure tab</td></tr>
+          <tr><th>Other heroes, parties, PvP, calls for help</th><td>The area panel's Here now tab, and the Party panel</td></tr>
+          <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
+          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area</td></tr>
           <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>
         </tbody>
       </table>

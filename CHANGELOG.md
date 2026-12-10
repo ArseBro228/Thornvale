@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.12.9 — Map guide (2026-12-10)
+
+- The guide has a new page, The map (World & travel): the two map layers, areas and their panel, Info and drop chances, fights over the map and Call for help.
+- Travel, Hearthmoor, Parties, Heroes here and Where to find what now describe the map instead of the old Adventure panels.
+
 ## v0.12.8 — Call for help (2026-12-10)
 
 - In a manual fight, press 📣 Call for help: heroes standing in the same area see your fight under Here now and can join it, up to 4 heroes.

@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.12.9',
+    date: '2026-12-10',
+    title: "Map guide",
+    changes: [
+      "The guide has a new page, The map (World & travel): the two map layers, areas and their panel, Info and drop chances, fights over the map and Call for help.",
+      "Travel, Hearthmoor, Parties, Heroes here and Where to find what now describe the map instead of the old Adventure panels.",
+    ],
+  },
+  {
     version: '0.12.8',
     date: '2026-12-10',
     title: "Call for help",
