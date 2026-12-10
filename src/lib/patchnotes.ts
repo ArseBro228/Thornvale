@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.13.2',
+    date: '2026-12-10',
+    title: "Auto-dismantle that always works",
+    changes: [
+      "Auto-dismantle now works even when your bag is full: a drop that one of your rules takes apart never needs a bag slot, online or away. Drops no rule takes are left behind as before.",
+      "The Auto-Battle summary marks every drop clearly: In your bag (and why it was kept), Dismantled (and by which rule) or Left behind, with filters for each.",
+      "The summary tells you when nothing was dismantled because auto-dismantle is off or has no rules.",
+      "The status at the top no longer sticks at 0s: if the server isn't ready yet, the game asks again within seconds.",
+    ],
+  },
+  {
     version: '0.13.1',
     date: '2026-12-10',
     title: "Always running, trading and better shopping",

@@ -16,7 +16,8 @@ export interface AutoSession {
   xp: number;
   gold: number;
   gold_lost: number;
-  items: { id: string; name: string; rarity: string | null; slot: string; salvaged: boolean; monster: string }[];
+  /** v0.13.2: fate = kept | dismantled | left (bag full); why = what kept it; rule = the rule that dismantled it. */
+  items: { id: string; name: string; rarity: string | null; slot: string; salvaged: boolean; monster: string; fate?: 'kept' | 'dismantled' | 'left'; why?: string | null; rule?: string | null }[];
   res: Record<string, number>;
 }
 

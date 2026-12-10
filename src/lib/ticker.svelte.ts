@@ -8,6 +8,8 @@ import { loadTrade, trade } from './trade.svelte';
 const TIMED = new Set(['travel', 'hunt', 'gather', 'walk']);
 let timer: ReturnType<typeof setInterval> | null = null;
 let lastAsked = 0;
+let askedAt = 0;
+let tries = 0;
 let lastPoll = 0;
 let lastJunk = 0;
 let lastTrade = 0;
@@ -19,8 +21,14 @@ async function tick() {
   const now = serverNow();
   const ends = c.action && TIMED.has(c.action) && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0;
   // 1. A timer ran out: let the server move the hero on (arrive, take the next road of a route, next auto fight...).
-  if (ends && now >= ends + 300 && lastAsked !== ends) {
+  // v0.13.2: if the server still says "not yet" (clocks a little apart, a rest that needs more HP),
+  // ask again after 1.5 s, 3 s, 6 s, 10 s and then every 15 s, instead of waiting for the minute poll.
+  if (ends !== lastAsked) tries = 0;
+  const wait = [0, 1500, 3000, 6000, 10000][tries] ?? 15000;
+  if (ends && now >= ends + 300 && now - askedAt >= wait) {
+    if (lastAsked === ends) tries++;
     lastAsked = ends;
+    askedAt = now;
     lastPoll = now;
     const walking = c.action === 'walk';
     await catchUp();
