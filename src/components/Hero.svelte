@@ -13,7 +13,7 @@
   import ResourceBag from './ResourceBag.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -122,7 +122,7 @@
     if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
     if (t.slot === 'belt') {
       const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
-      const legend = ['legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
+      const legend = ['epic', 'legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
       parts.push(`${(t.belt_uses ?? 0) + Math.floor(up / 2) + legend} uses per fight`);
       parts.push(`carries ${Math.round((t.belt_carry ?? 0) * q) + 4 * up} of each consumable`);
     }
@@ -219,7 +219,7 @@
   {#snippet itemInfo(e: InventoryEntry)}
     <div class="grow">
       <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-      <span class="muted small">{e.rarity ?? e.item.rarity}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
+      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)}{e.item.min_level > c.level ? ` · needs lv ${e.item.min_level}` : ''}</span>
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       {#if !e.equipped && missingReqs(e.item, me.stats, me.profs).length}<div class="small bad">Needs {missingReqs(e.item, me.stats, me.profs).join(' and ')}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
@@ -269,8 +269,8 @@
       <div class="quick stack">
         <div class="row small">
           <span class="muted">Select:</span>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) === 0 && !e.enchanted)}>All trash</button>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Trash + common</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) === 0 && !e.enchanted)}>All junk</button>
+          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Junk + common</button>
           <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
           <button class="small" onclick={() => pickWhere((e) => e.quality === 'crude')}>All crude</button>
           <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rarityOf(e) <= 2 && !e.enchanted)}>Low level</button>

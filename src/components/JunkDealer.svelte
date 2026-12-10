@@ -10,7 +10,7 @@
   import { JUNK_DEALER, buyJunk, junk, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { prefs } from '../lib/prefs.svelte';
-  import { SLOT_LABEL, type InventoryEntry, type ItemTemplate } from '../lib/types';
+  import { SLOT_LABEL, rarityName, type InventoryEntry, type ItemTemplate } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
   const me = $derived(game.me!);
@@ -115,7 +115,7 @@
             <div class="ttl">
               <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
               {#if o.item}
-                <span class="meta">{r} · {SLOT_LABEL[o.item.slot] ?? o.item.slot}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
+                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
               {/if}
             </div>
           </div>
@@ -145,8 +145,8 @@
     {#if bag.length}
       <div class="row small">
         <span class="muted">Select:</span>
-        <button class="small" onclick={() => pickWhere((e) => rank(e) === 0 && !e.enchanted)}>All trash</button>
-        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 1 && !e.enchanted)}>Trash + common</button>
+        <button class="small" onclick={() => pickWhere((e) => rank(e) === 0 && !e.enchanted)}>All junk</button>
+        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 1 && !e.enchanted)}>Junk + common</button>
         <button class="small" onclick={() => pickWhere((e) => rank(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
         <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted)}>Low level</button>
         <button class="small" onclick={() => (picked = new Set())}>None</button>

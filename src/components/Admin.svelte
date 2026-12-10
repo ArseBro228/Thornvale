@@ -9,6 +9,7 @@
     SLOTS,
     className,
     describeBonus,
+    rarityName,
     type BonusKey,
     type Character,
     type ClassId,
@@ -302,7 +303,7 @@
             {#each itemsBySlot as g (g.slot)}
               <optgroup label={g.slot}>
                 {#each g.list as i (i.id)}
-                  <option value={i.id}>{i.name} (lv {i.min_level}, {i.rarity})</option>
+                  <option value={i.id}>{i.name} (lv {i.min_level}, {rarityName(i.rarity)})</option>
                 {/each}
               </optgroup>
             {/each}
@@ -320,7 +321,7 @@
             </select>
             <select bind:value={rarity}>
               <option value="">usual rarity</option>
-              {#each RARITIES as r (r)}<option value={r}>{r}</option>{/each}
+              {#each RARITIES as r (r)}<option value={r}>{rarityName(r)}</option>{/each}
             </select>
             <label class="row small"><input type="checkbox" bind:checked={enchanted} /> Thornblessed</label>
           </div>

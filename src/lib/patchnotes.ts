@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.1',
+    date: '2026-12-10',
+    title: "Rarities shift down: Junk",
+    changes: [
+      "The lowest rarity is now called Junk. Every item that was Common is now Junk, and the rest moved down a tier: Uncommon became Common, Rare became Uncommon, Epic became Rare, Legendary became Epic and Mythical became Legendary. Your items keep their stats and value; only the tier name changed.",
+      "The early game is harder: Junk drops (most early loot and all market gear) roll no bonus attributes and only 6% rise to Common, and old Uncommon drops (now Common) carry a bonus 30% of the time instead of always.",
+      "Rising a tier is a little rarer (5% below Rare, 1.5% to Epic and Legendary, 8% to Mythical).",
+      "Belts now get their extra use per fight from Epic up, so no belt lost one. Pawned finds at the Junk Dealer are Uncommon and up.",
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-10',
     title: "Dearer goods and hidden curses",

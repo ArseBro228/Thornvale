@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.1 — Rarities shift down: Junk (2026-12-10)
+
+- The lowest rarity is now called Junk. Every item that was Common is now Junk, and the rest moved down a tier: Uncommon became Common, Rare became Uncommon, Epic became Rare, Legendary became Epic and Mythical became Legendary. Your items keep their stats and value; only the tier name changed.
+- The early game is harder: Junk drops (most early loot and all market gear) roll no bonus attributes and only 6% rise to Common, and old Uncommon drops (now Common) carry a bonus 30% of the time instead of always.
+- Rising a tier is a little rarer (5% below Rare, 1.5% to Epic and Legendary, 8% to Mythical).
+- Belts now get their extra use per fight from Epic up, so no belt lost one. Pawned finds at the Junk Dealer are Uncommon and up.
+
 ## v0.10.0 — Dearer goods and hidden curses (2026-12-10)
 
 - Prices are up across the board. Market gear costs its value x (4 + level / 4) instead of x3: about 40% more at level 1, 3 times as much at level 20, nearly 4 times at level 30. Quivers too.

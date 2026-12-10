@@ -30,6 +30,11 @@ export const SLOT_LABEL: Record<Slot, string> = trObj({
   belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool',
 });
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
+/** v0.10.1: tier names (the lowest tier's id stays 'trash'; players see Junk). */
+export const RARITY_LABEL: Record<string, string> = {
+  trash: 'Junk', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythical: 'Mythical',
+};
+export const rarityName = (r: string | null | undefined) => (r ? (RARITY_LABEL[r] ?? r) : '');
 export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
 
 export interface Character {

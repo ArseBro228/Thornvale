@@ -45,7 +45,7 @@
   import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import CityWorks from './CityWorks.svelte';
-  import { CLASSES, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
   let view = $state<View>((localStorage.getItem('tv-city-view') as View) || 'quests');
@@ -205,7 +205,7 @@
 {#snippet itemInfo(e: InventoryEntry)}
   <div class="grow">
     <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-    <span class="muted small">{e.rarity ?? e.item.rarity} {e.item.slot}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
+    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
     {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
     {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}</div>{/if}

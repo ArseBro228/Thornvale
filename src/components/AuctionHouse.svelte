@@ -10,7 +10,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { auctionCut, auctionFee, browse, buyListing, cancelListing, city, listItem, type Listing } from '../lib/city.svelte';
   import { baseStatList, bonusList } from '../lib/itemtext';
-  import { SLOTS, SLOT_LABEL, type InventoryEntry, type Slot } from '../lib/types';
+  import { SLOTS, SLOT_LABEL, rarityName, type InventoryEntry, type Slot } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -125,7 +125,7 @@
     <div class="ttl">
       <span class="nm {r}" class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
       <span class="meta">
-        <span class="rtag {r}">{r}</span>
+        <span class="rtag {r}">{rarityName(r)}</span>
         {SLOT_LABEL[e.item.slot] ?? e.item.slot}
         {#if e.item.min_level > 1}<span class:bad={e.item.min_level > c.level}> · lv {e.item.min_level}</span>{/if}
       </span>
