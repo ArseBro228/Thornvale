@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.1',
+    date: '2026-12-10',
+    title: "Prices up, steeply by level",
+    changes: [
+      "Everything costs more again, and much more the higher the item's level: level-40 gear should be a level-40 hero's goal, not a level-20 shopping trip.",
+      "Shop gear now costs its old price \u00d7 (1.5 + (level \u00f7 10)\u00b2): \u00d71.5 at level 1, \u00d72.5 at level 10, \u00d75.5 at level 20, \u00d710.5 at level 30, \u00d717.5 at level 40. Junk Dealer goods follow the same curve (a level-40 epic find is around 2 million gold).",
+      "Consumables \u00d7 (1.5 + level \u00f7 20). Workshop fees, tavern companions, horses, Smith upgrades, enchanting gold, curse lifting, and horse and companion training all cost twice as much. Repairs cost 50% more.",
+      "What the Junk Dealer pays you and the gold monsters drop are unchanged. All numbers are first guesses and will be tuned.",
+    ],
+  },
+  {
     version: '0.11.0',
     date: '2026-12-10',
     title: "Login fix after long auto-combat",

@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.11.1 — Prices up, steeply by level (2026-12-10)
+
+- Everything costs more again, and much more the higher the item's level: level-40 gear should be a level-40 hero's goal, not a level-20 shopping trip.
+- Shop gear now costs its old price × (1.5 + (level ÷ 10)²): ×1.5 at level 1, ×2.5 at level 10, ×5.5 at level 20, ×10.5 at level 30, ×17.5 at level 40. Junk Dealer goods follow the same curve (a level-40 epic find is around 2 million gold).
+- Consumables × (1.5 + level ÷ 20). Workshop fees, tavern companions, horses, Smith upgrades, enchanting gold, curse lifting, and horse and companion training all cost twice as much. Repairs cost 50% more.
+- What the Junk Dealer pays you and the gold monsters drop are unchanged. All numbers are first guesses and will be tuned.
+
 ## v0.11.0 — Login fix after long auto-combat (2026-12-10)
 
 - Fixed: heroes who left auto-combat running for many hours (overnight) could not log in. Catching up on all those fights took longer than the server allows, so it was cancelled and started over on every login.
