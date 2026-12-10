@@ -52,7 +52,7 @@ export const RARITY_LABEL: Record<string, string> = {
   trash: 'Junk', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythical: 'Mythical',
 };
 export const rarityName = (r: string | null | undefined) => (r ? (RARITY_LABEL[r] ?? r) : '');
-export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
+export type StatId = 'str' | 'dex' | 'agi' | 'intellect' | 'spirit' | 'vit' | 'resolve';
 
 export interface Character {
   id: string;
@@ -66,6 +66,10 @@ export interface Character {
   agi: number;
   intellect: number;
   vit: number;
+  /** v0.13.6 (0 on an older server). */
+  dex: number;
+  spirit: number;
+  resolve: number;
   stat_points: number;
   action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | null;
   /** v0.6.2: gathering attempts still to go after this one. */
@@ -84,6 +88,8 @@ export interface Character {
   subclass: string | null;
   /** v0.8.8: second specialization (from level 25). */
   subclass2?: string | null;
+  /** v0.13.8: the subclass (level 10). */
+  role?: string | null;
   auto_monster: string | null;
   /** Where the hero stands inside a city (null outside cities, or before v0.3.5). */
   city_spot?: string | null;
@@ -108,6 +114,25 @@ export interface Stats {
   gear_lifesteal: number;
   /** Resistance per damage type as a fraction (0.25 = 25%). Missing before v0.2.5. */
   res?: Resists;
+  /** v0.13.6: the wider sheet (all missing on an older server). */
+  dex?: number;
+  spirit?: number;
+  resolve?: number;
+  /** Spell attack: what magic skills strike with. */
+  matk?: number;
+  max_mana?: number;
+  /** The attribute your weapon uses for attack. */
+  scale?: 'str' | 'dex' | 'int';
+  /** Above this an attribute counts at half value. */
+  cap?: number;
+  acc?: number;
+  pen?: number;
+  spen?: number;
+  block?: number;
+  tenacity?: number;
+  regen?: number;
+  mregen?: number;
+  heal_pow?: number;
 }
 
 export interface ItemTemplate {
@@ -125,6 +150,10 @@ export interface ItemTemplate {
   agi: number;
   intellect: number;
   vit: number;
+  dex?: number;
+  spirit?: number;
+  resolve?: number;
+  req_dex?: number;
   value: number;
   speed: number;
   /** Extra bag slots (backpacks and horses). */
@@ -155,7 +184,58 @@ export interface ItemTemplate {
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
 export type BonusKey =
-  | 'str' | 'agi' | 'intellect' | 'vit' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal' | 'spikes';
+  | 'str' | 'agi' | 'intellect' | 'vit' | 'dex' | 'spirit' | 'resolve' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal' | 'spikes'
+  // v0.14.0: more enchantment lines
+  | 'mana' | 'acc' | 'pen' | 'spen' | 'block' | 'tenacity' | 'regen' | 'mregen' | 'heal_pow' | 'crit_dmg' | 'first_strike' | 'thorns'
+  | 'boss_pct' | 'xp_pct' | 'gold_pct' | 'loot_pct' | 'pet'
+  | 'res_fire' | 'res_frost' | 'res_lightning' | 'res_poison' | 'res_shadow' | 'res_arcane' | 'res_magic';
+
+export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Resistances' | 'Fortune';
+/** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
+ *  `int` = whole numbers, `flat` = a plain decimal (attack speed); everything else is a share shown as a percent. */
+export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; text: string; int?: boolean; flat?: boolean }> = {
+  str: { label: 'Strength', group: 'Attributes', text: '+{0} Strength', int: true },
+  dex: { label: 'Dexterity', group: 'Attributes', text: '+{0} Dexterity', int: true },
+  agi: { label: 'Agility', group: 'Attributes', text: '+{0} Agility', int: true },
+  intellect: { label: 'Intellect', group: 'Attributes', text: '+{0} Intellect', int: true },
+  spirit: { label: 'Spirit', group: 'Attributes', text: '+{0} Spirit', int: true },
+  vit: { label: 'Vitality', group: 'Attributes', text: '+{0} Vitality', int: true },
+  resolve: { label: 'Resolve', group: 'Attributes', text: '+{0} Resolve', int: true },
+  atk: { label: 'Attack', group: 'Offence', text: '+{0} attack', int: true },
+  crit: { label: 'Crit chance', group: 'Offence', text: '+{0} critical hit chance' },
+  crit_dmg: { label: 'Crit damage', group: 'Offence', text: '+{0} critical hit damage' },
+  speed: { label: 'Attack speed', group: 'Offence', text: '+{0} attack speed', flat: true },
+  double: { label: 'Double strike', group: 'Offence', text: '+{0} double strike chance' },
+  acc: { label: 'Accuracy', group: 'Offence', text: '+{0} accuracy (evasive monsters slip fewer of your blows)' },
+  pen: { label: 'Armor penetration', group: 'Offence', text: 'ignore {0} more of a monster\'s physical resistance' },
+  spen: { label: 'Spell penetration', group: 'Offence', text: 'ignore {0} more of a monster\'s magic resistances' },
+  first_strike: { label: 'First strike', group: 'Offence', text: '+{0} damage on your first hit of a fight' },
+  lifesteal: { label: 'Lifesteal', group: 'Offence', text: 'heal {0} of damage dealt' },
+  boss_pct: { label: 'World boss damage', group: 'Offence', text: '+{0} damage to the world boss' },
+  def: { label: 'Armor', group: 'Defence', text: '+{0} armor', int: true },
+  hp_pct: { label: 'Max HP', group: 'Defence', text: '+{0} max HP' },
+  dodge: { label: 'Dodge', group: 'Defence', text: '+{0} dodge' },
+  block: { label: 'Block', group: 'Defence', text: '+{0} block chance with a shield' },
+  tenacity: { label: 'Tenacity', group: 'Defence', text: '+{0} tenacity (weaker bleeds, burns and poisons; seals and dazes shaken off)' },
+  regen: { label: 'Health recovery', group: 'Defence', text: 'recover {0} of max HP every turn in a fight' },
+  thorns: { label: 'Thorns', group: 'Defence', text: 'reflect {0} of damage taken' },
+  spikes: { label: 'Spikes', group: 'Defence', text: 'Spikes: reflect +{0} of damage taken' },
+  mana: { label: 'Max mana', group: 'Magic', text: '+{0} max mana', int: true },
+  mregen: { label: 'Mana recovery', group: 'Magic', text: 'recover {0} more of your mana every turn in a fight' },
+  heal_pow: { label: 'Healing power', group: 'Magic', text: '+{0} to your healing and shield skills' },
+  res_fire: { label: 'Fire res', group: 'Resistances', text: '+{0} fire resistance' },
+  res_frost: { label: 'Frost res', group: 'Resistances', text: '+{0} frost resistance' },
+  res_lightning: { label: 'Lightning res', group: 'Resistances', text: '+{0} lightning resistance' },
+  res_poison: { label: 'Poison res', group: 'Resistances', text: '+{0} poison resistance' },
+  res_shadow: { label: 'Shadow res', group: 'Resistances', text: '+{0} shadow resistance' },
+  res_arcane: { label: 'Arcane res', group: 'Resistances', text: '+{0} arcane resistance' },
+  res_magic: { label: 'Magic res', group: 'Resistances', text: '+{0} to every magic resistance' },
+  xp_pct: { label: 'Experience', group: 'Fortune', text: '+{0} experience from fights' },
+  gold_pct: { label: 'Gold', group: 'Fortune', text: '+{0} gold from fights' },
+  loot_pct: { label: 'Loot', group: 'Fortune', text: '+{0} chance of loot' },
+  pet: { label: 'Companion power', group: 'Fortune', text: 'your companion hits for +{0} of your attack' },
+};
+export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Resistances', 'Fortune'];
 
 /** One rolled copy of an item. */
 export interface InventoryEntry {
@@ -192,6 +272,9 @@ export function describeBonus(k: BonusKey, v: number): string {
     case 'agi': return __t('+{0} Agility', [v]);
     case 'intellect': return __t('+{0} Intellect', [v]);
     case 'vit': return __t('+{0} Vitality', [v]);
+    case 'dex': return `+${v} Dexterity`;
+    case 'spirit': return `+${v} Spirit`;
+    case 'resolve': return `+${v} Resolve`;
     case 'atk': return __t('+{0} attack', [v]);
     case 'def': return __t('+{0} armor', [v]);
     case 'hp_pct': return __t('+{0} max HP', [p(v)]);
@@ -201,7 +284,10 @@ export function describeBonus(k: BonusKey, v: number): string {
     case 'double': return __t('+{0} double strike chance', [p(v)]);
     case 'lifesteal': return __t('heal {0} of damage dealt', [p(v)]);
     case 'spikes': return `Spikes: reflect +${p(v)} of damage taken`;
-    default: return `${k} ${v}`;
+    default: {
+      const info = BONUS_INFO[k];
+      return info ? info.text.replace('{0}', info.int || info.flat ? String(v) : p(v)) : `${k} ${v}`;
+    }
   }
 }
 
@@ -226,6 +312,10 @@ export interface MyState {
   masteries?: string[];
   mastery_slots?: number;
   second_spec_level?: number;
+  /** v0.13.8: the ladder's levels (all missing on an older server). */
+  role_level?: number;
+  spec_level?: number;
+  class_level?: number;
   switch_spec_cost?: number;
   /** v0.8.8: skill damage, spell damage and resistance bonuses from the tree and masteries. */
   amp?: { skill_pct: number; spell_pct: number; res_all: number };
@@ -393,6 +483,48 @@ export interface Monster {
   /** Missing before v0.2.5. */
   dmg_type?: DmgType;
   resist?: Resists;
+  /** v0.13.5: standing traits, special attacks in rotation (one every move_every turns), second phase. */
+  traits?: string[];
+  moves?: string[];
+  move_every?: number;
+  phase2?: MonsterPhase2 | null;
+}
+
+export interface MonsterTrait { id: string; name: string; blurb: string; sort: number }
+export interface MonsterMove { id: string; name: string; blurb: string; warned: boolean; sort: number }
+export interface MonsterPhase2 { hp?: number; atk?: number; every?: number; moves?: string[]; traits?: string[]; text?: string }
+/** v0.13.5: what a monster is up to in a fight (shared by the whole party in a party fight). */
+export interface MState {
+  phase?: number;
+  phases?: number;
+  traits?: string[];
+  moves?: string[];
+  every?: number;
+  /** The special attack planned for this turn. */
+  next?: string;
+  counter?: boolean;
+  rising?: boolean;
+  /** What the log says as the second bar begins. */
+  text?: string;
+  rage?: number;
+  barrier?: number;
+  adapt?: { t: string; n: number };
+  atk?: number;
+  p2?: MonsterPhase2;
+}
+/** v0.13.5: what the monster has done to you (turns left). */
+export interface HState {
+  bleed?: { d: number; t: number };
+  burn?: { d: number; t: number };
+  poison?: { d: number; t: number; n?: number };
+  sunder?: number;
+  enfeeble?: number;
+  enfeeble_p?: number;
+  silence?: number;
+  daze?: number;
+  /** v0.13.9: the turn Fall back is ready again; whether the first advance (a charge) is spent. */
+  fb?: number;
+  charged?: boolean;
 }
 
 export interface ZonePath {
@@ -423,6 +555,8 @@ export interface Battle {
   kind: Monster['kind'];
   ambush: boolean;
   monster_heavy: number | null;
+  m_state?: MState | null;
+  h_state?: HState | null;
   status: 'active' | 'won' | 'lost' | 'fled';
   turn: number;
   hero_hp: number;
@@ -517,7 +651,9 @@ export function consumableText(k: Partial<KitItem>): string {
 
 export interface Skill {
   id: string;
-  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer';
+  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role';
+  /** v0.13.8: for scope 'role', the subclass it belongs to. */
+  role?: string | null;
   class: ClassId | null;
   subclass: string | null;
   kind: 'physical' | 'magic' | 'support';
@@ -596,8 +732,8 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   },
   ranger: {
     name: 'Ranger',
-    blurb: 'Hunter of the thorn-woods. Agility lands critical hits and dodges blows.',
-    primary: 'agi',
+    blurb: 'Hunter of the thorn-woods. Dexterity drives the bow and lands critical hits; Agility dodges blows.',
+    primary: 'dex',
   },
   priest: {
     name: 'Priest',
@@ -607,7 +743,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   monk: {
     name: 'Monk',
     blurb: 'Martial artist of the empty hand. Agility for fists and staves, the most dodge, and chi that strengthens the party.',
-    primary: 'agi',
+    primary: 'dex',
   },
 });
 
@@ -619,7 +755,20 @@ export const STAT_NAMES: Record<StatId, string> = trObj({
   agi: 'Agility',
   intellect: 'Intellect',
   vit: 'Vitality',
+  dex: 'Dexterity',
+  spirit: 'Spirit',
+  resolve: 'Resolve',
 });
+/** v0.13.6: what each attribute does, for the hero sheet. */
+export const STAT_BLURB: Record<StatId, string> = {
+  str: 'Attack with swords, axes, maces and polearms. Armor penetration, a little armor, block with a shield.',
+  dex: 'Attack with bows, daggers, fists and quarterstaves. Critical chance and accuracy.',
+  agi: 'Dodge, attack speed and double strikes. No damage of its own.',
+  intellect: 'Spell attack: the damage of magic skills, and of staves, wands and grimoires.',
+  spirit: 'Mana, mana recovery in a fight, stronger healing and shields.',
+  vit: 'Health, health recovery in a fight, poison resistance, a little armor.',
+  resolve: 'Magic resistance, and tenacity against bleeding, burning, poison, roars, seals and dazes.',
+};
 
 export interface Subclass {
   id: string;
@@ -627,6 +776,33 @@ export interface Subclass {
   name: string;
   description: string;
   sort: number;
+  /** v0.13.8: the subclass this specialization sits under. */
+  role?: string | null;
+}
+
+/** v0.13.8: a subclass (two per class), chosen at level 10. Its effects are written onto the stat sheet. */
+export interface ClassRole {
+  id: string;
+  class: ClassId;
+  name: string;
+  /** Tank, Healer, Melee damage... */
+  role: string;
+  blurb: string;
+  effects: Record<string, number>;
+  sort: number;
+}
+const ROLE_FX: Record<string, [string, 'pct' | 'flat']> = {
+  dmg_pct: ['damage', 'pct'], shield_dmg: ['damage with a shield', 'pct'], def_pct: ['armor', 'pct'], hp_pct: ['max HP', 'pct'], crit: ['critical chance', 'pct'], dodge: ['dodge', 'pct'],
+  block: ['block', 'pct'], acc: ['accuracy', 'pct'], spen: ['spell penetration', 'pct'], tenacity: ['tenacity', 'pct'],
+  mregen: ['mana recovery a turn', 'pct'], heal_pow: ['healing power', 'pct'], double: ['double strike', 'pct'], speed: ['attack speed', 'flat'],
+};
+/** '+18% damage', '−10% armor'... in the order the server lists them. */
+export function roleEffects(r: ClassRole): { text: string; good: boolean }[] {
+  return Object.entries(r.effects ?? {}).map(([k, v]) => {
+    const [label, kind] = ROLE_FX[k] ?? [k, 'pct'];
+    const n = kind === 'pct' ? `${Math.round(Math.abs(v) * 100)}%` : `${Math.abs(v)}`;
+    return { text: `${v >= 0 ? '+' : '−'}${n} ${label}`, good: v >= 0 };
+  });
 }
 
 export type PerkEffect =
@@ -823,6 +999,7 @@ export interface PartyFight {
   monster_hp: number;
   monster_max_hp: number;
   monster_heavy: number | null;
+  m_state?: MState | null;
   m_dmg_type: DmgType;
   m_res: Resists;
   strikes: number;
@@ -894,6 +1071,12 @@ export interface WeaponType {
   stun: number;
   speed_mult: number;
   reach: number;
+  /** v0.13.9 range: long shot bonus, point blank penalty, brace strike, extra opening steps, parting shot. */
+  far?: number;
+  near?: number;
+  brace?: number;
+  opening?: number;
+  parting?: number;
   blurb: string | null;
   sort: number;
 }
@@ -966,12 +1149,13 @@ export function handGrip(t: ItemTemplate, types: Record<string, WeaponType>, tit
   return 'one';
 }
 /** Attribute requirements the hero does not meet, e.g. ['20 Strength']. */
-export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number }, profs?: Record<string, number>): string[] {
+export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number; dex?: number }, profs?: Record<string, number>): string[] {
   const out: string[] = [];
   if (t.prof && (t.prof_level ?? 0) > 0 && profLevel(profs?.[t.prof]) < (t.prof_level ?? 0)) out.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
   if ((t.req_str ?? 0) > s.str) out.push(__t('{0} Strength', [t.req_str]));
   if ((t.req_agi ?? 0) > s.agi) out.push(__t('{0} Agility', [t.req_agi]));
   if ((t.req_int ?? 0) > s.intellect) out.push(__t('{0} Intellect', [t.req_int]));
+  if ((t.req_dex ?? 0) > (s.dex ?? 0)) out.push(`${t.req_dex} Dexterity`);
   return out;
 }
 /** Short category line, e.g. 'Two-handed slashing · Str 28' or 'Heavy armor · Str 20'. */

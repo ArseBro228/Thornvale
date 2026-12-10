@@ -13,6 +13,7 @@
     className,
     describeBonus,
     rarityName,
+    BONUS_INFO,
     type BonusKey,
     type Character,
     type ClassId,
@@ -60,13 +61,14 @@
 
   const QUALITIES: Quality[] = ['crude', 'normal', 'fine', 'superior', 'masterwork'];
   const RARITIES: Rarity[] = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
-  const BONUS_KEYS: BonusKey[] = ['atk', 'def', 'str', 'agi', 'intellect', 'vit', 'hp_pct', 'crit', 'dodge', 'speed', 'double', 'lifesteal', 'spikes'];
-  const BONUS_LABELS: Record<BonusKey, string> = trObj({
+  const BONUS_KEYS = Object.keys(BONUS_INFO) as BonusKey[];
+  const BONUS_LABELS: Record<string, string> = { ...Object.fromEntries(BONUS_KEYS.map((k) => [k, BONUS_INFO[k].label + (BONUS_INFO[k].int || BONUS_INFO[k].flat ? '' : ' %')])), ...trObj({
     atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
+    dex: 'Dexterity', spirit: 'Spirit', resolve: 'Resolve',
     hp_pct: 'Max HP %', crit: 'Critical hit %', dodge: 'Dodge %', speed: 'Attack speed',
     double: 'Double strike %', lifesteal: 'Lifesteal %', spikes: 'Spikes %',
-  });
-  const PERCENT_KEYS = new Set<BonusKey>(['hp_pct', 'crit', 'dodge', 'double', 'lifesteal', 'spikes']);
+  }) };
+  const PERCENT_KEYS = new Set<BonusKey>(BONUS_KEYS.filter((k) => !BONUS_INFO[k].int && !BONUS_INFO[k].flat));
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 

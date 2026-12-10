@@ -35,6 +35,14 @@
   });
   const pct = (p: number) => (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2)) + '%';
   const item = (id: string) => game.itemBrief[id];
+  // v0.13.5: traits, special attacks and the second bar.
+  const traits = $derived((monster.traits ?? []).map((id) => game.monsterTraits[id]).filter(Boolean));
+  const moves = $derived((monster.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
+  const p2 = $derived(monster.phase2 ?? null);
+  const p2Traits = $derived((p2?.traits ?? []).filter((id) => !(monster.traits ?? []).includes(id)).map((id) => game.monsterTraits[id]).filter(Boolean));
+  const p2Moves = $derived((p2?.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
+  const nth = (n: number) => (n === 1 ? 'every' : n === 2 ? 'every 2nd' : n === 3 ? 'every 3rd' : `every ${n}th`);
+  const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
@@ -49,7 +57,7 @@
       <button onclick={onclose} aria-label="Close">✕</button>
     </div>
     <div class="stats">
-      <div>HP<b>{monster.hp.toLocaleString()}</b></div>
+      <div>HP<b>{monster.hp.toLocaleString()}{#if p2} <span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
       <div>Attack<b>{monster.atk.toLocaleString()}</b></div>
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
@@ -60,6 +68,27 @@
         {#each resistList(monster.resist) as r (r.type)}
           <span class="chip {r.v < 0 ? 'wk' : 'rs'}">{DMG_INFO[r.type].icon} {r.v < 0 ? 'weak to' : 'resists'} {DMG_INFO[r.type].name.toLowerCase()} {Math.round(Math.abs(r.v) * 100)}%</span>
         {/each}
+      </div>
+    {/if}
+    {#if traits.length || moves.length || p2}
+      <div class="kit">
+        {#if traits.length}
+          <div class="kh">Traits</div>
+          {#each traits as t (t.id)}<div class="kr"><span class="tr">{t.name}</span><span class="muted">{t.blurb}</span></div>{/each}
+        {/if}
+        {#if moves.length}
+          <div class="kh">Special attacks <span class="muted">· one {nth(monster.move_every ?? 3)} turn, in this order: {moves.map((m) => m.name).join(', ')}</span></div>
+          {#each uniq(moves) as mv (mv.id)}<div class="kr"><span class="mv">{mv.name}{mv.warned ? ' ⚠' : ''}</span><span class="muted">{mv.blurb}</span></div>{/each}
+        {/if}
+        {#if p2}
+          <div class="kh two">Second bar</div>
+          <div class="kr"><span class="muted">When the first bar is emptied it rises again at full health:
+            {Math.round(((p2.hp ?? 1) - 1) * 100)}% more health, {Math.round(((p2.atk ?? 1) - 1) * 100)}% harder hits,
+            a special attack {nth(p2.every ?? monster.move_every ?? 3)} turn{p2Moves.length ? ` (${p2Moves.map((m) => m.name).join(', ')})` : ''}.
+            Stuns, weakening and damage over time on it are cleared. Beating both bars pays 50% more XP and gold.</span></div>
+          {#each p2Traits as t (t.id)}<div class="kr"><span class="tr">{t.name}</span><span class="muted">{t.blurb}</span></div>{/each}
+          {#each uniq(p2Moves).filter((m) => !(monster.moves ?? []).includes(m.id)) as mv (mv.id)}<div class="kr"><span class="mv">{mv.name}{mv.warned ? ' ⚠' : ''}</span><span class="muted">{mv.blurb}</span></div>{/each}
+        {/if}
       </div>
     {/if}
     <table>
@@ -112,6 +141,16 @@
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 0.75rem; background: #221e18; }
   .chip.wk { color: #f0a090; border-color: #7a3d31; }
   .chip.rs { color: #a8d890; border-color: #4b6b3c; }
+  .p2hp { color: #e8973a; font-size: 0.85rem; white-space: nowrap; margin-left: 4px; }
+  .kit { display: grid; gap: 5px; font-size: 0.85rem; background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .kh { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .kh:first-child { margin-top: 0; }
+  .kh .muted { text-transform: none; letter-spacing: 0; font-size: 0.78rem; }
+  .kh.two { color: #e8973a; }
+  .kr { display: flex; gap: 8px; align-items: baseline; }
+  .kr .tr, .kr .mv { flex: none; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+  .kr .tr { color: #e8973a; border-color: #8a5a20; }
+  @media (max-width: 500px) { .kr { flex-direction: column; gap: 2px; align-items: flex-start; } }
   table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   td, th { padding: 5px 6px; border-bottom: 1px solid #2e2922; text-align: left; }
   th { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; font-weight: 400; text-transform: uppercase; }

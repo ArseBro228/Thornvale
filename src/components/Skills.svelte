@@ -3,7 +3,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import { equipSkill, game, learnSkill, skillOpen, wandererOpen } from '../lib/game.svelte';
-  import { DMG_INFO, className, type Skill } from '../lib/types';
+  import { DMG_INFO, className, type Skill, roleEffects } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
 
   const me = $derived(game.me!);
@@ -15,6 +15,9 @@
   const sub = $derived(game.subclasses.find((s) => s.id === c.subclass));
   const sub2 = $derived(game.subclasses.find((s) => s.id === c.subclass2));
   const secondAt = $derived(me.second_spec_level ?? 25);
+  // v0.13.8: class (5), subclass (10), specialization (20).
+  const ladder = $derived(me.spec_level !== undefined);
+  const role = $derived(game.roles.find((r) => r.id === c.role));
   /** Skills you learned for a specialization you no longer follow: they wait until you switch back. */
   const resting = $derived(game.skills.filter((s) => s.scope === 'subclass' && learned[s.id] !== undefined && !skillOpen(s)));
   const specName = (id: string | null) => __t(game.subclasses.find((s) => s.id === id)?.name ?? '');
@@ -33,6 +36,11 @@
            note: 'You walked far enough without a master to find your own way. These open only to classless heroes of level 25 and up.',
            list: game.skills.filter((s) => s.scope === 'wanderer') }]
       : []),
+    ...(c.class && ladder && role ? [{
+      title: `${role.name} skills (your subclass)`, chooser: false,
+      note: `${role.role}. ${role.blurb} On your sheet: ${roleEffects(role).map((e) => e.text).join(', ')}.`,
+      list: game.skills.filter((s) => s.scope === 'role' && s.role === c.role).sort((a, b) => a.min_level - b.min_level),
+    }] : []),
     ...(c.class ? [{
       title: sub ? `${__t(sub.name)} skills (your specialization)` : 'Specialist skills',
       note: sub ? null : 'Specializations open once you have a class.',
@@ -41,7 +49,7 @@
     }] : []),
     ...(sub2
       ? [{ title: `${__t(sub2.name)} skills (your second specialization)`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass2) }]
-      : sub
+      : sub && !ladder
         ? [{ title: 'Second specialization', chooser: false, list: [],
              note: c.level >= secondAt ? 'You can add a second specialization now: pick it on the Skill tree tab.' : `At level ${secondAt} you can add a second specialization and learn its skills too.` }]
         : []),
@@ -76,9 +84,8 @@
       <p class="small muted">
         Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels plus a bonus point every 10 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
         You get 2 slots, plus 1 every 5 levels (up to 10){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
-        Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers 5% each turn in a fight and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
-        Magic skills deal <strong>{Math.round(((me.magic_power ?? 1) - 1) * 100)}%</strong> more damage from your Intellect,
-        other damaging skills <strong>{Math.round(me.stats.intellect * 0.5)}%</strong> more. Each skill has a damage type
+        Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers {Math.round((me.stats.mregen ?? 0.05) * 1000) / 10}% each turn in a fight (more with Spirit) and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
+        Magic skills strike with your spell attack (<strong>{me.stats.matk ?? me.stats.atk}</strong>, from Intellect), other damaging skills with your attack (<strong>{me.stats.atk}</strong>). Skill tree bonuses to skill and spell damage add up to at most +100%. Each skill has a damage type
         (⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow, ✦ arcane): aim for a monster's weak spot.
         {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}
       </p>

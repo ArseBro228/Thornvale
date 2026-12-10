@@ -5,7 +5,7 @@
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
-  import type { ItemTemplate } from '../lib/types';
+  import { BONUS_GROUPS, BONUS_INFO, type BonusKey, type ItemTemplate } from '../lib/types';
   import { game, refresh, toast } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
 
@@ -18,12 +18,14 @@
   }
   interface Info { level: number; lines: number; target_level: number; next_line: number | null; items: EnchItem[] }
 
-  const STAT: Record<string, string> = trObj({
-    atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
+  const STAT: Record<string, string> = { ...Object.fromEntries(Object.entries(BONUS_INFO).map(([k, v]) => [k, v.label])), ...trObj({
+    atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality', dex: 'Dexterity', spirit: 'Spirit', resolve: 'Resolve',
     hp_pct: 'Max HP', crit: 'Crit chance', dodge: 'Dodge', speed: 'Attack speed', double: 'Double strike', lifesteal: 'Lifesteal', spikes: 'Spikes',
     res_fire: 'Fire res', res_frost: 'Frost res', res_lightning: 'Lightning res', res_poison: 'Poison res', res_shadow: 'Shadow res', res_arcane: 'Arcane res',
-  });
-  const pct = (k: string) => !['atk', 'def', 'str', 'agi', 'intellect', 'vit'].includes(k);
+  }) };
+  // v0.14.0: the wider list is shown in groups.
+  const grouped = (pool: string[]) => BONUS_GROUPS.map((g) => ({ g, keys: pool.filter((k) => (BONUS_INFO[k as BonusKey]?.group ?? 'Offence') === g) })).filter((x) => x.keys.length);
+  const pct = (k: string) => !(BONUS_INFO[k as BonusKey]?.int ?? ['atk', 'def'].includes(k));
   const fmt = (k: string, v: number) => (pct(k) ? `+${(v * 100).toFixed(1).replace(/\.0$/, '')}%` : `+${Math.round(v)}`);
 
   const me = $derived(game.me!);
@@ -133,12 +135,15 @@
               <button class="primary" disabled={game.busy || !costOk(i.cost_random, i.tier)} onclick={() => enchantRandom(i)}>✧ Enchant at random</button>
             {:else}
               <p class="small muted">Pick up to {info.lines} stat{info.lines > 1 ? 's' : ''}; each rolls 75-100% of its best (shown).</p>
+              {#each grouped(i.pool) as grp (grp.g)}
               <div class="stats">
-                {#each i.pool as k (k)}
-                  <button class="stat small" class:active={picks.includes(k)} onclick={() => toggle(k)}
+                <span class="glabel small muted">{grp.g}</span>
+                {#each grp.keys as k (k)}
+                  <button class="stat small" class:active={picks.includes(k)} onclick={() => toggle(k)} title={BONUS_INFO[k as BonusKey]?.text.replace('{0}', fmt(k, i.max[k]).replace('+', '')) ?? ''}
                     disabled={!picks.includes(k) && picks.length >= info.lines}>{STAT[k] ?? k} <span class="muted">{fmt(k, i.max[k])}</span></button>
                 {/each}
               </div>
+              {/each}
               {@const tc = targetCost(i)}
               <div class="cost small">
                 <span class:bad={have(`essence_${i.tier}`) < tc.essence}>{tc.essence} × {resName(`essence_${i.tier}`)} ({have(`essence_${i.tier}`)})</span>
@@ -172,7 +177,8 @@
   .box > button { justify-self: start; }
   .modes { display: flex; gap: 0.3rem; }
   .modes button.active, .stat.active { border-color: var(--accent); color: var(--accent); }
-  .stats { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-bottom: 0.35rem; }
+  .glabel { flex-basis: 100%; text-transform: uppercase; letter-spacing: 0.06em; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
   .bad { color: var(--bad, #e06c5a); }
   .dis { color: var(--muted); }

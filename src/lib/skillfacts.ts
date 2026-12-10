@@ -19,10 +19,11 @@ const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 export function skillPower(s: Skill, me: MyState | null | undefined): number | null {
   if (!me?.stats) return null;
   const atk = me.stats.atk;
-  const amp = 1 + (me.perk_effects?.[s.kind === 'magic' ? 'spell_pct' : 'skill_pct'] ?? 0);
-  const pw = s.kind === 'magic'
-    ? (me.magic_power ?? 1) * (1 + (me.gear?.spell_bonus ?? 0))
-    : Math.min(20, 1 + Math.max(0, me.stats.intellect) * 0.005);
+  // v0.13.6: magic skills strike with spell attack (magic_power is its ratio to attack, gear spell bonus
+  // included); skill tree bonuses to skill and spell damage add up to at most +100%.
+  const sk = Math.min(1, me.perk_effects?.skill_pct ?? 0), sp = Math.min(1, me.perk_effects?.spell_pct ?? 0);
+  const amp = 1 + Math.min(1, s.kind === 'magic' ? sk + sp : sk);
+  const pw = s.kind === 'magic' ? (me.magic_power ?? 1) : 1;
   return atk * pw * amp;
 }
 

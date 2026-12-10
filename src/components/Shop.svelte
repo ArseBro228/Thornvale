@@ -32,7 +32,7 @@
     const p: string[] = [];
     if (t.atk) p.push(`+${t.atk} attack${t.atk_type ? ` (${t.atk_type})` : ''}`);
     if (t.def) p.push(`+${t.def} armor`);
-    for (const k of ['str', 'agi', 'intellect', 'vit'] as const) if (t[k]) p.push(`+${t[k]} ${STAT_NAMES[k]}`);
+    for (const k of ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'] as const) if (t[k]) p.push(`+${t[k]} ${STAT_NAMES[k]}`);
     if (t.spell_power) p.push(`+${Math.round(Number(t.spell_power) * 100)}% spell damage`);
     if (t.ammo) p.push(`${t.ammo} arrows to your quiver`);
     return p.join(', ');

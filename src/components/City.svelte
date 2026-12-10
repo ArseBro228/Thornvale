@@ -10,7 +10,7 @@
   import { conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
-  import { catchUp, game, liftCurse, repair, serverNow, switchSpec } from '../lib/game.svelte';
+  import { catchUp, game, liftCurse, repair, serverNow, switchRole, switchSpec } from '../lib/game.svelte';
   import { SPEC_COLORS } from '../lib/types';
   import {
     SHOPKEEPERS,
@@ -396,13 +396,28 @@
             <button disabled={game.busy || (!town?.tree_spent && !c.subclass) || gold < (town?.reset_tree_cost ?? 0)}
               onclick={() => { if (confirm(`Reset your skill tree and specialization for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
           </div>
+          {#if c.role && game.roles.length}
+            {@const curRole = game.roles.find((x) => x.id === c.role)}
+            <div class="item">
+              <div class="grow">
+                <strong>Change your subclass</strong>
+                <div class="small muted">Now: <strong>{curRole?.name ?? c.role}</strong>. Its skills wait until you return, and your specialization is dropped with it: you choose a new one under the new subclass. {spendCost}g.</div>
+                <div class="switch-row">
+                  {#each game.roles.filter((x) => x.class === c.class && x.id !== c.role) as x (x.id)}
+                    <button class="small" disabled={game.busy || gold < spendCost}
+                      onclick={() => { if (confirm(`Leave the ${curRole?.name ?? 'old path'} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`)) void switchRole(x.id); }}>{x.name} ({x.role})</button>
+                  {/each}
+                </div>
+              </div>
+            </div>
+          {/if}
           {#each [[1, c.subclass], [2, c.subclass2 ?? null]] as const as [which, cur] (which)}
             {#if cur}
-              {@const specs = game.subclasses.filter((x) => x.class === c.class)}
+              {@const specs = game.subclasses.filter((x) => x.class === c.class && (!c.role || !x.role || x.role === c.role))}
               {@const curName = specs.find((x) => x.id === cur)?.name ?? cur}
               <div class="item">
                 <div class="grow">
-                  <strong>Switch your {which === 1 ? 'first' : 'second'} specialization</strong>
+                  <strong>Switch your {c.role ? '' : which === 1 ? 'first ' : 'second '}specialization</strong>
                   <div class="small muted">Now: <strong>{__t(curName)}</strong>. Your tree and the rest stay; nodes and masteries that need {__t(curName)} come off (their points come back) and its skills wait until you return. {spendCost}g.</div>
                   <div class="switch-row">
                     {#each specs.filter((x) => x.id !== c.subclass && x.id !== c.subclass2) as x (x.id)}

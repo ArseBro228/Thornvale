@@ -18,6 +18,7 @@
     if (t.req_str) out.push({ label: __t('{0} Strength', [t.req_str]), ok: s.str >= t.req_str });
     if (t.req_agi) out.push({ label: __t('{0} Agility', [t.req_agi]), ok: s.agi >= t.req_agi });
     if (t.req_int) out.push({ label: __t('{0} Intellect', [t.req_int]), ok: s.intellect >= t.req_int });
+    if (t.req_dex) out.push({ label: `${t.req_dex} Dexterity`, ok: (s.dex ?? 0) >= t.req_dex });
     if (t.prof && (t.prof_level ?? 0) > 0)
       out.push({ label: `${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`, ok: profLevel(me.profs?.[t.prof]) >= (t.prof_level ?? 0) });
     return out;
@@ -35,7 +36,7 @@
   /** Numbers an item gives: base stats after quality, plus its rolled bonuses. */
   function nums(x: InventoryEntry): Record<string, number> {
     const t = x.item as unknown as Record<string, number>, q = x.quality_mult ?? 1, o: Record<string, number> = {};
-    for (const k of ['atk', 'def', 'str', 'agi', 'intellect', 'vit', 'capacity']) if (t[k]) o[k] = Math.round(Number(t[k]) * q);
+    for (const k of ['atk', 'def', 'str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve', 'capacity']) if (t[k]) o[k] = Math.round(Number(t[k]) * q);
     if (t.speed) o.speed = Number(t.speed);
     if (t.spell_power) o.spell_power = Number(t.spell_power);
     if (t.spikes) o.spikes = Number(t.spikes) * q;

@@ -11,7 +11,10 @@ import type {
   BossDamage,
   FightAction,
   ChatMessage,
+  ClassRole,
   Monster,
+  MonsterMove,
+  MonsterTrait,
   MyState,
   Skill,
   ZonePath,
@@ -39,6 +42,7 @@ export const game = $state({
   roads: [] as RegionRoad[],
   skills: [] as Skill[],
   subclasses: [] as Subclass[],
+  roles: [] as ClassRole[],
   perks: [] as Perk[],
   masteries: [] as Mastery[],
   skillPoints: null as SkillPoints | null,
@@ -62,6 +66,8 @@ export const game = $state({
   itemBrief: {} as Record<string, ItemTemplate>,
   /** v0.5.7 weapon categories by id (empty on older servers). */
   weaponTypes: {} as Record<string, WeaponType>,
+  monsterTraits: {} as Record<string, MonsterTrait>,
+  monsterMoves: {} as Record<string, MonsterMove>,
   /** v0.9.8: arrow kinds for the quiver. */
   arrowTypes: {} as Record<string, ItemTemplate>,
   /** v0.6.2: materials and Workshop patterns. */
@@ -327,6 +333,10 @@ async function loadContent() {
   ]);
   const wt = await supabase.from('weapon_types').select('*').order('sort');
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
+  // v0.13.5: monster traits and special attacks (empty on an older server).
+  const [mt, mm] = await Promise.all([supabase.from('monster_traits').select('*').order('sort'), supabase.from('monster_moves').select('*').order('sort')]);
+  game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
+  game.monsterMoves = Object.fromEntries(((mm.data ?? []) as MonsterMove[]).map((t) => [t.id, t]));
   const [res, rc] = await Promise.all([supabase.from('resources').select('*').order('sort'), supabase.from('recipes').select('*').order('sort')]);
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
@@ -343,6 +353,9 @@ async function loadContent() {
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
+  // v0.13.8: subclasses (empty on an older server).
+  const cr = await supabase.from('class_roles').select('*').order('sort');
+  game.roles = (cr.data ?? []) as ClassRole[];
   game.perks = (p.data ?? []) as Perk[];
   // v0.8.8: masteries (older servers have none).
   const ms = await supabase.from('masteries').select('*').order('sort');
@@ -585,6 +598,7 @@ export function skillOpen(sk: Skill): boolean {
   if (!c) return false;
   return sk.scope === 'universal' || (sk.scope === 'class' && sk.class === c.class) ||
     (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2)) ||
+    (sk.scope === 'role' && !!c.class && !!sk.role && sk.role === c.role) ||
     (sk.scope === 'classless' && !c.class) ||
     (sk.scope === 'wanderer' && wandererOpen());
 }
@@ -762,6 +776,11 @@ export async function partyFight(monster: string) {
 }
 
 export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclass: id });
+// v0.13.8: the subclass (level 10) and changing it at the trainer.
+export const chooseRole = (id: string) => act('choose_role', { p_role: id });
+export async function switchRole(id: string) {
+  if ((await act<number>('trainer_switch_role', { p_role: id })) !== null) toast('Subclass changed. Choose a specialization again on the Skills tab.');
+}
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
 // v0.8.8: masteries, second specialization, switching at the trainer.
 export const setMastery = (id: string, on: boolean) => act('set_mastery', { p_mastery: id, p_on: on });

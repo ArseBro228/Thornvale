@@ -2,6 +2,81 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.14.1 — Prices that fit what you earn (2026-12-10)
+
+- Prices are now tied to income. An ordinary fight at your level brings about 6 gold per level plus 5 (with loot sold), and every price is set as a number of fights.
+- Shop gear is unchanged up to about level 12 and much cheaper above it: a level 20 weapon costs about 9,800 gold (was 20,900), a level 30 weapon about 21,600 (was 108,900). A full shop set of your tier now takes about half of what you earn while levelling through it; before, a level 30 set cost more than twice everything you earned.
+- Medicine and mana potions cost about one fight's income at their level: a Phoenix Draught is 298 gold (was 5,569), a Greater Healing Draught 119 (was 1,210). With harder monsters you drink more of them, so they had to be affordable.
+- Arrows are ammunition, not gear: a quiver costs three times its sale value. Thorn arrows are 900 gold for 400 (were 42,264), so an archer no longer pays more per fight than the fight earns.
+- Junk Dealer goods follow the same gentler curve above level 10. Recipes for consumables and arrows never ask more gold than a third of the shop price of the batch.
+- Gear attributes filled in: heavy armor now adds Vitality next to Strength, medium armor adds Dexterity next to Vitality, robe chests add Resolve, and shields and necklaces carry Resolve. No item lost anything.
+- Not changed: what monsters pay, what loot sells for, skill prices, smith upgrades, enchanting fees, horses and mercenaries.
+
+## v0.14.0 — More enchantments (2026-12-10)
+
+- 21 new enchantment lines on top of the old 18: Dexterity, Spirit and Resolve; accuracy, armor penetration, spell penetration, critical damage, first strike and world boss damage; block, tenacity, health recovery and thorns; max mana, mana recovery and healing power; and four fortune lines: experience, gold, loot and companion power.
+- What a piece can take now depends on what it is: weapons take offence, shields and armor take defence, rings, necklaces and artifacts take magic and fortune, belts take recovery. The targeted enchant list is shown in groups, with each line's best roll.
+- Dropped gear can roll the new lines too, so a rare ring may come with gold find and a rare chestpiece with tenacity.
+- Six new runes: Kenaz (Dexterity), Mannaz (Spirit), Tiwaz (Resolve), Gebo (Accuracy), Isa (Tenacity) and Wunjo (Healing power).
+- Item cards now spell out every line in plain words, including resistances, which used to show as raw names.
+- Bag filters, auto-dismantle rules and the admin item maker know the new lines.
+
+## v0.13.9 — Weapon range and the bow (2026-12-10)
+
+- Every weapon kind has its own reach now: fists, daggers and one-handed weapons 1; two-handed swords, mauls and warpicks 2; short spears and quarterstaves 2; halberds 3; wands and staves 5; bows 7. Spells reach 6.
+- Fights start further apart: 4 steps (bosses 5). A bow opens every fight 2 steps further away, a wand or staff 1.
+- Bows: Long shot gives +15% damage from 4 steps or more, Point blank takes 25% off with the monster 1 step away or closer. The fight screen shows which one applies.
+- Fall back now covers your whole move and can be used once every 4 turns. With a bow, wand or staff you loose a parting shot at 50% as you go. A monster that has to step in again does not strike that turn, so a well-timed step back also dodges an announced blow.
+- Charge: your first advance of a fight covers one extra step, and you never walk in closer than your own reach.
+- Brace: with a polearm or quarterstaff, a monster that steps closer inside your reach takes a free strike (40%, halberds 60%).
+- Thorned hide and Counter stance only answer blows landed from inside the monster's reach. Shields block 10% more often against blows from 2 steps or more.
+- Monsters still far off run (one extra step), and bosses cover at least 2 steps a turn, so the opening volleys are an edge, not a free win.
+- Parties have two rows. Bows, wands and staves stand in the back row: while a front-row hero or a companion stands, the monster picks them far less often, bows count as long shots, and thorns and counters cannot reach them.
+- Balance from the fight simulator: critical chance is +0.25% per Dexterity, attack speed +0.006 per Agility, and the 17 skills that always crit deal about 30% less (Arrow of Ages, Heartseeker, Killshot and others). A level 40 archer no longer ends an ordinary fight in one turn.
+- Guardians hit 25% harder with a shield in hand, so a tank can finish a boss alone.
+
+## v0.13.8 — Class, subclass, specialization (2026-12-10)
+
+- Heroes now grow in three steps: a class at level 5, a subclass at level 10 and a specialization at level 20. Choose each on the Skills tab when you reach its level.
+- Ten subclasses, two per class, each a role with its own strengths and a price: Guardian and Warlord (Warden), Elementalist and Occultist (Arcanist), Marksman and Stalker (Ranger), Shepherd and Purifier (Priest), Striker and Sage (Monk). For example a Guardian gets +20% armor, +15% max HP, +10% block and +10% tenacity, while a Warlord gets +18% damage and +5% crit but 10% less armor.
+- Every subclass has 4 skills of its own at levels 10, 13, 16 and 19: 40 new skills in all.
+- The 25 specializations now sit under a subclass (Bulwark and Thornguard under Guardian, and so on). Their 8 skills moved to levels 20, 22, 24, 27, 30, 33, 36 and 40.
+- A hero follows one specialization. The second specialization is removed; the gold, skill points and Ancient Tomes spent on its skills came back.
+- One-time refund: every skill tree point is back in your hands, and specialization skills you are now too low for were refunded in full. Heroes of level 10 and up were placed in the subclass of their specialization; heroes below level 20 choose their specialization again at 20.
+- Class trainers now take pupils from level 5 (heroes who already have a class keep it). The trainer can change your subclass for the same price as a specialization switch.
+- Your subclass and specialization show under your name on the Hero tab, and the guide explains every package.
+
+## v0.13.7 — Harder monsters at higher levels (2026-12-10)
+
+- Ordinary monsters and ambushers above level 10 are tougher the higher you go: +4% health and +2% attack for every level past 10 (level 20: +40% and +20%, level 40: +120% and +60%). An even fight now takes 4 to 10 turns and costs real health.
+- Bosses are re-tuned for their two bars and the new attribute rules: each bar is smaller than the old single bar, but together they are larger, and with traits and special attacks an even boss fight runs 20 to 40 turns and several doses of medicine.
+- Retribution now answers hits above 10% of a bar with 15% thrown back; Thorned hide throws back 8% of physical hits. Both hurt less per hit than first planned so that fast builds are not punished for every blow.
+- All numbers come from a fight simulator run for every class at levels 12, 20, 28 and 40, and will keep being adjusted.
+
+## v0.13.6 — Seven attributes, and Intelligence cut down to size (2026-12-10)
+
+- Three new attributes: Dexterity, Spirit and Resolve. Strength is attack with heavy melee weapons, Dexterity is attack with bows, daggers, fists and quarterstaves plus crits and accuracy, Agility is dodge, speed and double strikes only, Intellect is spell attack only, Spirit is mana and healing, Vitality is health, Resolve is magic resistance and tenacity.
+- One damage rule for every class: attack = weapon + 1.5 x the weapon's attribute + level. Magic skills strike with spell attack (weapon + 1.5 x Intellect + level). Intellect's second multiplier (+2.5% per point on top) is gone, so a mage's big spell now hits about ten times lighter than before and in line with other classes.
+- Skill tree bonuses to skill and spell damage add up to at most +100%. Lifesteal is capped at 15% and thorns at 30%.
+- Soft cap: an attribute above 20 + 4 per level counts at half value past that point.
+- New stats on the Hero tab: spell attack, accuracy, armor penetration, spell penetration, block (with a shield), tenacity, health and mana recovery each turn, healing power.
+- Mana now comes from Spirit instead of Intellect. Magic resistance now comes from Resolve. Attack speed tops out at 2.5 attacks a turn.
+- All heroes get their attribute points back, free, to spend on the new sheet. Open Hero, Stats (a +10 button appears while you have 10 or more points). Auto-Battle was stopped for everyone at the refund, so no hero fights with unspent points; a line in your adventure log says so.
+- Gear follows: bows, daggers, knuckles and quarterstaves give and require Dexterity instead of Agility; other Agility gear is split between the two, and a third of the Intellect on gear became Spirit.
+- Every hero has more health: 8 per level and 10 per Vitality (was 5 and 8).
+- Guide: Attributes and Suggested builds rewritten.
+
+## v0.13.5 — Monsters fight back: special attacks, boss traits and second health bars (2026-12-10)
+
+- Monsters from level 8 use special attacks on a fixed beat and in a fixed order: flurries, bleeding, burning, poison, armor-tearing Sunder, draining bites, healing, barriers and a roar that cuts your damage. Higher-level monsters know more of them and use them more often.
+- Every boss now has two health bars. When the first is emptied it rises again at full health with a larger bar, harder hits, a special attack every 2nd turn and new traits. Beating both bars pays 50% more XP and gold.
+- Bosses have traits that answer strong builds. Unbreakable: no single hit takes more than 12% of a bar. Retribution: very large hits are partly thrown back. Adaptive hide: repeating one damage type builds resistance. Devour and Regrowth: the boss heals. Also Thorned hide, Tenacity, Evasive and Enrage.
+- Dangerous boss attacks are announced with a banner as the turn begins: Crushing blow, Stunning blow, Sealing shriek, Mana burn and Counter stance. Defend that turn to halve or avoid them.
+- The fight screen shows both bars, the boss's traits and its attack order (tap the line under its health bar), its barrier and rage, and what ails you with the turns left.
+- A monster's info card on the map lists its traits, special attacks and what its second bar adds.
+- Fixed: thrown flasks ignored the monster's weakness or resistance to their element.
+- Guide: new section Monster traits and special attacks.
+
 ## v0.13.4 — Strike the Briar King with skills (2026-12-10)
 
 - World boss: you can now strike the Briar King with any skill you have equipped instead of a plain strike. The skill uses its own damage, hits and effects, and costs its mana from your normal pool.
