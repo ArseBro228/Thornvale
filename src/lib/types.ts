@@ -78,6 +78,8 @@ export interface Character {
   /** v0.6.0: lands still to go on a planned route. */
   route?: string[];
   last_boss_hit: string | null;
+  /** v0.13.4: skills recovering on the world boss: skill id -> ISO time it is ready again. */
+  boss_cds?: Record<string, string> | null;
   kills: number;
   subclass: string | null;
   /** v0.8.8: second specialization (from level 25). */

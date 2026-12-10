@@ -10,6 +10,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.13.4',
+    date: '2026-12-10',
+    title: "Strike the Briar King with skills",
+    changes: [
+      "World boss: you can now strike the Briar King with any skill you have equipped instead of a plain strike. The skill uses its own damage, hits and effects, and costs its mana from your normal pool.",
+      "Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it and a shield soaks it up.",
+      "On the king each skill recovers on its own clock: its cooldown × 30 seconds. The 30 second wait between strikes is unchanged.",
+    ],
+  },
+  {
+    version: '0.13.3',
+    date: '2026-12-10',
+    title: "Dismantling no longer trains crafts",
+    changes: [
+      "Dismantling gear, by hand or by an auto-dismantle rule, no longer raises crafting proficiencies. It gives materials only; proficiencies rise from the craft itself. Levels already earned are kept.",
+    ],
+  },
+  {
     version: '0.13.2',
     date: '2026-12-10',
     title: "Auto-dismantle that always works",
