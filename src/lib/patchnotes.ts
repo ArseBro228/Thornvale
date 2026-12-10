@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.10.8',
+    date: '2026-12-10',
+    title: "Advanced item filters",
+    changes: [
+      "Every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house selling) has a Filters button: rarity, slot, level range, stats, and more (can wear now, worn, has bonuses, enchanted, upgraded, locked, cursed, broken).",
+      "Pick several choices in one row to see any of them; rows narrow each other down. Filters are remembered per list until you clear them.",
+    ],
+  },
+  {
     version: '0.10.7',
     date: '2026-12-10',
     title: "Four workshops and the Enhancement Center",

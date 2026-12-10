@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.8 — Advanced item filters (2026-12-10)
+
+- Every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house selling) has a Filters button: rarity, slot, level range, stats, and more (can wear now, worn, has bonuses, enchanted, upgraded, locked, cursed, broken).
+- Pick several choices in one row to see any of them; rows narrow each other down. Filters are remembered per list until you clear them.
+
 ## v0.10.7 — Four workshops and the Enhancement Center (2026-12-10)
 
 - The Workshop is now four: the Melee Workshop (Brann Ironhand: melee weapons, heavy and medium armor, shields), the Ranged Workshop (Ysolde Quill: bows, arrows, light armor), the Arcane Workshop (Orrin Vael: staves, wands, grimoires, robes, essence) and the General Workshop (Tilda Brandt: materials, tools, alchemy).

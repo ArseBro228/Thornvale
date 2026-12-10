@@ -82,9 +82,19 @@ export interface Sortable {
   rarity?: string | null;
   quality?: string | null;
   value?: number | null;
+  /** v0.10.8: for advanced filters (all optional: lists without them just skip those filters). */
+  bonus?: Record<string, number> | null;
+  equipped?: boolean;
+  locked?: boolean;
+  enchanted?: boolean;
+  cursed?: boolean;
+  broken?: boolean;
+  upgrade?: number;
 }
 export const fromEntry = (e: InventoryEntry): Sortable => ({
   t: e.item, id: e.id, name: e.name, rarity: e.rarity, quality: e.quality, value: e.value,
+  bonus: e.bonus as Record<string, number>, equipped: e.equipped, locked: !!e.locked, enchanted: e.enchanted, cursed: !!e.curse,
+  broken: e.durability !== null && e.durability !== undefined && e.durability <= 0, upgrade: e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0),
 });
 
 export function compareBy(mode: SortMode, types: Record<string, WeaponType>) {
