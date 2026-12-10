@@ -37,10 +37,10 @@
   });
   const status = $derived(
     me.battle?.status === 'active' ? { icon: '⚔', text: `Fighting ${me.battle.monster_name}`, time: '' }
-    : c.action === 'travel' ? { icon: '🧭', text: `To ${destName}`, time: fmt(left) }
+    : c.action === 'travel' ? { icon: '🧭', text: left > 0 ? `To ${destName}` : `Arriving at ${destName}…`, time: left > 0 ? fmt(left) : '' }
     : c.action === 'gather' ? { icon: '⛏', text: `Gathering${c.gather_left ? ` (+${c.gather_left})` : ''}`, time: fmt(left) }
     : c.action === 'walk' ? { icon: '🚶', text: 'Walking', time: U(left, 's') }
-    : c.auto_monster ? { icon: '⟳', text: c.action === 'hunt' ? 'Auto-combat · resting' : 'Auto-combat', time: c.action === 'hunt' ? fmt(left) : '' }
+    : c.auto_monster ? { icon: '⟳', text: c.action === 'hunt' ? (left > 0 ? 'Auto-combat · resting' : 'Auto-combat · next fight…') : 'Auto-combat', time: c.action === 'hunt' && left > 0 ? fmt(left) : '' }
     : null,
   );
   /** 1,234 below 100k, then 123k and 1.2M, so a rich purse fits a phone. */
