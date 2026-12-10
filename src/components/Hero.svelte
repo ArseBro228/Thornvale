@@ -8,7 +8,7 @@
   import ResourceBag from './ResourceBag.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -219,8 +219,13 @@
     </p>
     {#if me.gear}
       <p class="small grip">
-        <strong>{GRIP_TEXT[me.gear.grip] ?? me.gear.grip}</strong>{me.gear.atk_type !== 'physical' ? ` · ${me.gear.atk_type} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${me.gear.arrows} arrows` : ''}
+        <strong>{GRIP_TEXT[gripKey(me)] ?? me.gear.grip}</strong>{me.gear.atk_type !== 'physical' ? ` · ${me.gear.atk_type} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${me.gear.arrows} arrows` : ''}
       </p>
+    {/if}
+    {#if (me.perk_effects?.thorns ?? 0) > 0 || gearSpikes(me) > 0}
+      {@const tp = me.perk_effects?.thorns ?? 0}
+      {@const sp = gearSpikes(me)}
+      <p class="small">✶ Reflect <strong>{Math.round((tp + sp) * 1000) / 10}%</strong> of the damage you take <span class="muted">({tp ? `${Math.round(tp * 1000) / 10}% thorns from the tree` : ''}{tp && sp ? ', ' : ''}{sp ? `${Math.round(sp * 1000) / 10}% spikes from shields` : ''})</span></p>
     {/if}
     {#if me.stats.res}
       <div class="res" aria-label="Resistances">
@@ -358,7 +363,12 @@
         {/if}
         <div class="row acts">
           <button class="icon" title={e.locked ? 'Locked: cannot be sold. Click to unlock.' : 'Lock so it cannot be sold'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}>{e.locked ? '🔒' : '🔓'}</button>
-          <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
+          {#if e.item.slot === 'shield'}
+            <button disabled={game.busy || !usable(e)} title="Equip in your off hand" onclick={() => equip(e.id, 'hand2')}>Off hand</button>
+            <button disabled={game.busy || !usable(e)} title="Equip in your main hand (a second shield takes your weapon's place)" onclick={() => equip(e.id, 'hand1')}>Main hand</button>
+          {:else}
+            <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
+          {/if}
           {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
         </div>
       </div>

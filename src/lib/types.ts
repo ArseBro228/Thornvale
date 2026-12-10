@@ -121,6 +121,8 @@ export interface ItemTemplate {
   mount_speed?: number;
   /** Tools only (v0.6.2): pick, axe or sickle. */
   tool_kind?: string | null;
+  /** v0.9.7: shields only, share of damage taken reflected back (Spikes). */
+  spikes?: number;
   /** Belts only: consumables usable per fight, and how many of each the pouch holds. */
   belt_uses?: number;
   belt_carry?: number;
@@ -129,7 +131,7 @@ export interface ItemTemplate {
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
 export type BonusKey =
-  | 'str' | 'agi' | 'intellect' | 'vit' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal';
+  | 'str' | 'agi' | 'intellect' | 'vit' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal' | 'spikes';
 
 /** One rolled copy of an item. */
 export interface InventoryEntry {
@@ -169,6 +171,8 @@ export function describeBonus(k: BonusKey, v: number): string {
     case 'speed': return __t('+{0} attack speed', [v]);
     case 'double': return __t('+{0} double strike chance', [p(v)]);
     case 'lifesteal': return __t('heal {0} of damage dealt', [p(v)]);
+    case 'spikes': return `Spikes: reflect +${p(v)} of damage taken`;
+    default: return `${k} ${v}`;
   }
 }
 
@@ -835,7 +839,7 @@ export interface WeaponType {
   blurb: string | null;
   sort: number;
 }
-export type Grip = 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
+export type Grip = 'shields' | 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
 export interface GearInfo {
   grip: Grip;
   titan: boolean;
@@ -857,6 +861,7 @@ export interface GearInfo {
 }
 export const GRIP_TEXT: Record<Grip, string> = trObj({
   none: 'Bare hands',
+  shields: 'Two shields: no weapon, but both shields guard you and their spikes add up',
   one: 'One weapon',
   two: 'Two-handed weapon',
   dual: 'Dual wield: one attack with both, (first + second) / 2 x 1.05',
@@ -876,6 +881,17 @@ export interface ShopItem {
 }
 
 /** How an item sits in the hands. Mirrors grip_of() in 0039. */
+/** v0.9.7: the grip to describe; two shields have their own line. */
+export function gripKey(me: MyState): Grip {
+  const shields = me.inventory.filter((e) => e.item.slot === 'shield' && (e.equip_slot === 'hand1' || e.equip_slot === 'hand2')).length;
+  return shields === 2 ? 'shields' : ((me.gear?.grip ?? 'none') as Grip);
+}
+/** v0.9.7: Spikes of the shields in your hands (fraction), like gear_spikes() in 0064. */
+export function gearSpikes(me: MyState): number {
+  return me.inventory
+    .filter((e) => e.item.slot === 'shield' && (e.equip_slot === 'hand1' || e.equip_slot === 'hand2') && (e.durability ?? 1) > 0)
+    .reduce((a, e) => a + Number(e.item.spikes ?? 0) * (e.quality_mult ?? 1) + Number(e.bonus?.spikes ?? 0), 0);
+}
 export function handGrip(t: ItemTemplate, types: Record<string, WeaponType>, titan: boolean): 'two' | 'bow' | 'arrows' | 'one' {
   if (t.slot === 'arrows') return 'arrows';
   if (t.wtype === 'bow') return 'bow';

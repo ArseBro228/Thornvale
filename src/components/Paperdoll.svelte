@@ -5,7 +5,7 @@
   // what in your bag fits it.
   import type { Snippet } from 'svelte';
   import { equip, game, unequip } from '../lib/game.svelte';
-  import { GRIP_TEXT, equipPlaces, handGrip, missingReqs, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import { GRIP_TEXT, gripKey, equipPlaces, handGrip, missingReqs, type EquipSlot, type InventoryEntry } from '../lib/types';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -200,7 +200,7 @@
       <div>
         <h4>Weapons</h4>
         <div class="line">{#each HANDS as s (s)}{@render cell(s)}{/each}</div>
-        {#if me.gear}<p class="grip small muted">{GRIP_TEXT[me.gear.grip] ?? ''}</p>{/if}
+        {#if me.gear}<p class="grip small muted">{GRIP_TEXT[gripKey(me)] ?? ''}</p>{/if}
       </div>
       <div>
         <h4>Travel gear</h4>

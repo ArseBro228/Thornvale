@@ -16,7 +16,7 @@
 
   const STAT: Record<string, string> = trObj({
     atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
-    hp_pct: 'Max HP', crit: 'Crit chance', dodge: 'Dodge', speed: 'Attack speed', double: 'Double strike', lifesteal: 'Lifesteal',
+    hp_pct: 'Max HP', crit: 'Crit chance', dodge: 'Dodge', speed: 'Attack speed', double: 'Double strike', lifesteal: 'Lifesteal', spikes: 'Spikes',
     res_fire: 'Fire res', res_frost: 'Frost res', res_lightning: 'Lightning res', res_poison: 'Poison res', res_shadow: 'Shadow res', res_arcane: 'Arcane res',
   });
   const pct = (k: string) => !['atk', 'def', 'str', 'agi', 'intellect', 'vit'].includes(k);

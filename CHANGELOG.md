@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.7 — Two shields and Spikes (2026-12-10)
+
+- You can carry a shield in each hand: shields in your bag now have Off hand and Main hand buttons (or use the Main hand slot on the paper doll). Both shields' armor counts.
+- New shield attribute: Spikes. Spikes reflect a share of the damage you take back at the attacker, added to thorns from the skill tree, and follow the same rules (the Crown of Thorns counts the full blow).
+- Spiked shields in 7 tiers (6% to 12% spikes) at the Armorer and the Workshop.
+- Any rolled shield has a 20% chance of a Spikes bonus (2-6%, more on rarer shields), and enchanting can put Spikes on shields.
+- The Stats view shows your total reflect, split into thorns and spikes.
+
 ## v0.9.6 — Skill level bonuses (2026-12-10)
 
 - Proficiencies show what every level gives: tap one on the Hero tab to see your bonuses now, what the next level adds, and every milestone (new gear tiers, extra hauls, enchantment lines, rune ranks).

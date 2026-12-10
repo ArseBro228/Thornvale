@@ -11,6 +11,7 @@ export function baseStatList(e: InventoryEntry): string[] {
   if (t.atk) parts.push(`${sg(Math.round(t.atk * q))} attack`);
   if (t.def) parts.push(`${sg(Math.round(t.def * q))} armor`);
   for (const s of statIds) if (t[s]) parts.push(`${sg(Math.round(t[s] * q))} ${STAT_NAMES[s]}`);
+  if (t.spikes) parts.push(`Spikes ${Math.round(Number(t.spikes) * (e.quality_mult ?? 1) * 1000) / 10}%`);
   if (t.speed) parts.push(`${sg(Number(t.speed))} attack speed`);
   if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
   if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
