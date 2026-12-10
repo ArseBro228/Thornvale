@@ -19,7 +19,6 @@
   import GuideRu from './components/GuideRu.svelte';
   import { i18n } from './lib/i18n/index.svelte';
   import SkillTree from './components/SkillTree.svelte';
-  import Masteries from './components/Masteries.svelte';
   import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
   import QuestLog from './components/QuestLog.svelte';
@@ -36,7 +35,9 @@
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
-  let perksView = $state<'skills' | 'perks' | 'masteries'>('skills');
+  let perksView = $state<'skills' | 'perks'>('skills');
+  // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.
+  const treeView = $derived(tab === 'perks' && perksView === 'perks');
   let allNotes = $state(false);
   let settingsOpen = $state(false);
   // v0.9.1: the chat can be folded away on wide screens; the game then takes the whole width.
@@ -47,8 +48,14 @@
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   });
-  const chatVisible = $derived(narrow ? tab === 'chat' : !prefs.chatHidden);
+  // v0.14.3: on the skill tree the chat starts folded so that it never covers the tree;
+  // opening it there lasts until you leave the tree and does not change the saved choice.
+  let treeChat = $state(false);
+  $effect(() => { if (!treeView) treeChat = false; });
+  const chatFolded = $derived(treeView && !narrow ? !treeChat : prefs.chatHidden);
+  const chatVisible = $derived(narrow ? tab === 'chat' : !chatFolded);
   function setChatHidden(v: boolean) {
+    if (treeView) { treeChat = !v; return; }
     prefs.chatHidden = v;
     savePrefs();
   }
@@ -159,7 +166,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure'}>
+  <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
     <header>
       <HeroBar adminActive={tab === 'admin'} onsettings={() => (settingsOpen = true)} />
     </header>
@@ -178,7 +185,7 @@
         }}>v{__APP_VERSION__}</button
       >
     </nav>
-    <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'}>
+    <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
@@ -186,19 +193,18 @@
         <div class="subnav">
           <button class:active={perksView === 'skills'} onclick={() => (perksView = 'skills')}>Skills</button>
           <button class:active={perksView === 'perks'} onclick={() => (perksView = 'perks')}>Skill tree</button>
-          <button class:active={perksView === 'masteries'} onclick={() => (perksView = 'masteries')}>Masteries</button>
         </div>
-        {#if perksView === 'skills'}<Skills />{:else if perksView === 'masteries'}<Masteries />{:else}<SkillTree />{/if}
+        {#if perksView === 'skills'}<Skills />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
     </main>
-    <aside class:show-on-mobile={tab === 'chat'} class:folded={prefs.chatHidden}>
+    <aside class:show-on-mobile={tab === 'chat'} class:folded={chatFolded}>
       <Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} />
     </aside>
-    {#if prefs.chatHidden && !narrow}
-      <button class="chat-open" title="Show the chat" onclick={() => setChatHidden(false)}>
+    {#if chatFolded && !narrow}
+      <button class="chat-open" class:left={treeView} title="Show the chat" onclick={() => setChatHidden(false)}>
         💬 Chat{#if chat.unreadTotal > 0}<span class="cn">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{/if}
       </button>
     {/if}
@@ -248,11 +254,14 @@
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: 0.75rem; font-weight: 700; }
+  .chat-open.left { right: auto; left: 1.6rem; bottom: 1.6rem; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
   .layout.mapmode { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'nav' 'main'; max-width: none; }
   .layout.mapmode aside:not(.folded) { position: fixed; left: 1rem; bottom: 1rem; width: 340px; height: min(34vh, 320px); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0 1rem 1rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
+  main.treemain { display: flex; flex-direction: column; }
+  main.treemain > :global(.tree-root) { flex: 1 0 auto; min-height: 0; }
   header { grid-area: header; }
   nav { grid-area: nav; display: flex; gap: 0.4rem; padding: 0.6rem 1rem; }
   main { grid-area: main; overflow-y: auto; padding: 0 1rem 1rem; }
