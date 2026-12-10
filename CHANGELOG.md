@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.14.1 — Prices that fit what you earn (2026-12-10)
+
+- Prices are now tied to income. An ordinary fight at your level brings about 6 gold per level plus 5 (with loot sold), and every price is set as a number of fights.
+- Shop gear is unchanged up to about level 12 and much cheaper above it: a level 20 weapon costs about 9,800 gold (was 20,900), a level 30 weapon about 21,600 (was 108,900). A full shop set of your tier now takes about half of what you earn while levelling through it; before, a level 30 set cost more than twice everything you earned.
+- Medicine and mana potions cost about one fight's income at their level: a Phoenix Draught is 298 gold (was 5,569), a Greater Healing Draught 119 (was 1,210). With harder monsters you drink more of them, so they had to be affordable.
+- Arrows are ammunition, not gear: a quiver costs three times its sale value. Thorn arrows are 900 gold for 400 (were 42,264), so an archer no longer pays more per fight than the fight earns.
+- Junk Dealer goods follow the same gentler curve above level 10. Recipes for consumables and arrows never ask more gold than a third of the shop price of the batch.
+- Gear attributes filled in: heavy armor now adds Vitality next to Strength, medium armor adds Dexterity next to Vitality, robe chests add Resolve, and shields and necklaces carry Resolve. No item lost anything.
+- Not changed: what monsters pay, what loot sells for, skill prices, smith upgrades, enchanting fees, horses and mercenaries.
+
 ## v0.14.0 — More enchantments (2026-12-10)
 
 - 21 new enchantment lines on top of the old 18: Dexterity, Spirit and Resolve; accuracy, armor penetration, spell penetration, critical damage, first strike and world boss damage; block, tenacity, health recovery and thorns; max mana, mana recovery and healing power; and four fortune lines: experience, gold, loot and companion power.
