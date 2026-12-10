@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.7',
+    date: '2026-12-10',
+    title: "Craftable backpacks",
+    changes: [
+      "New at the General Workshop (Tilda Brandt): a Gear trade with seven backpacks to craft, one per tier, from the Hide Satchel (level 1, +6 bag slots) to the Thornhide Trekker's Pack (level 30, +30 slots).",
+      "Made by Leatherworking from leather and planks (the frame), with ingots for the buckles from tier 3. Like all crafted gear they roll quality and rarity, so a good roll carries even more.",
+    ],
+  },
+  {
     version: '0.11.6',
     date: '2026-12-10',
     title: "Back to the top after a fight",

@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.11.7 — Craftable backpacks (2026-12-10)
+
+- New at the General Workshop (Tilda Brandt): a Gear trade with seven backpacks to craft, one per tier, from the Hide Satchel (level 1, +6 bag slots) to the Thornhide Trekker's Pack (level 30, +30 slots).
+- Made by Leatherworking from leather and planks (the frame), with ingots for the buckles from tier 3. Like all crafted gear they roll quality and rarity, so a good roll carries even more.
+
 ## v0.11.6 — Back to the top after a fight (2026-12-10)
 
 - When a fight ends, the page now scrolls back to the top, where the result is, instead of staying at the bottom where the fight buttons were.

@@ -15,9 +15,10 @@
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
   type Kind = Recipe['kind'];
-  const KIND_LABEL: Record<Kind, string> = { material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows' };
+  const KIND_LABEL: Record<Kind, string> = { material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Gear' };
   const KIND_BLURB: Record<string, string> = {
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
+    'general:gear': 'Backpacks and other kit, made by Leatherworking. Crafted pieces roll quality and rarity, so a good pack carries more.',
     'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.',
     'general:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
     'melee:weapon': 'Swords, axes, daggers, maces, polearms and quarterstaves. Crafted pieces roll quality and rarity, so they can beat the shop.',
@@ -30,7 +31,7 @@
     'arcane:material': 'Fuse three essences into one of the next tier, or split one into two of the tier below.',
   };
   const STATIONS: Record<Station, { name: string; who: string; quote: string; kinds: Kind[] }> = {
-    general: { name: 'General Workshop', who: 'Tilda Brandt', kinds: ['material', 'tool', 'medicine'],
+    general: { name: 'General Workshop', who: 'Tilda Brandt', kinds: ['material', 'tool', 'medicine', 'gear'],
       quote: 'Bring me the stuff, pay for the coal, and use my benches. Peaceful work only: weapons are next door.' },
     melee: { name: 'Melee Workshop', who: 'Brann Ironhand', kinds: ['weapon', 'armor'],
       quote: 'Steel for people who like to stand close. Ingots in, edges out.' },
@@ -114,6 +115,7 @@
     }
     const t = game.itemBrief[r.out_id];
     if (t && r.kind === 'armor') return { kind: t.slot === 'shield' ? 'shield' : t.slot };
+    if (t && r.kind === 'gear') return { kind: t.slot };
     const m: Record<string, string> = { tool: 'tool', medicine: 'bandage', weapon: 'weapon', armor: 'chest', ammo: 'arrows' };
     return { kind: m[r.kind] ?? 'scroll' };
   }
