@@ -6,6 +6,7 @@
   import { itemGlyph } from '../lib/icons';
   import Paperdoll from './Paperdoll.svelte';
   import Quiver from './Quiver.svelte';
+  import { curseList } from '../lib/itemtext';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -223,6 +224,7 @@
       {#if !e.equipped && missingReqs(e.item, me.stats, me.profs).length}<div class="small bad">Needs {missingReqs(e.item, me.stats, me.profs).join(' and ')}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
+      {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Smith ({e.curse_lift?.toLocaleString()}g).</div>{/if}
       {#if e.max_durability && e.item.slot !== 'arrows'}
         <div class="small" class:bad={broken(e)} class:muted={!broken(e)}>
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
@@ -337,6 +339,7 @@
 </div>
 
 <style>
+  .cursed { color: #d0644f; }
   .bad { color: var(--bad); margin: 0; }
   .views { display: flex; flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
   @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; } }

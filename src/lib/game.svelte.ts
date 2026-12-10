@@ -615,6 +615,8 @@ export async function sellMany(ids: number[]) {
 }
 /** v0.9.8: which arrows to shoot (null = the strongest usable). */
 export const setArrows = (id: string | null) => act('set_arrows', { p_item: id });
+/** v0.10.0: burn a known curse out of an item at the Smith. */
+export const liftCurse = (id: number) => act('lift_curse', { p_inv: id });
 export const unequip = (id: number) => act('unequip_item', { p_inventory_id: id });
 /** v0.5.7: buy from a market stall (walk there first). */
 export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, p_count: count });

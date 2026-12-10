@@ -94,6 +94,7 @@
       </div>
     </div>
     <p class="small">He is the only one who buys your items and materials. His cart changes every hour, and everyone shops from the same cart: when something sells out, it is gone until the next load. Items are rolled when you buy them, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
+    <p class="small warn">☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</p>
   </div>
 
   <div class="panel stack">
@@ -194,6 +195,7 @@
 </div>
 
 <style>
+  .warn { color: #e58a77; }
   .head { background: linear-gradient(135deg, color-mix(in srgb, #8a6d3b 18%, var(--panel)), var(--panel) 60%); }
   .who { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.4rem; }
   .who h2 { margin: 0; }

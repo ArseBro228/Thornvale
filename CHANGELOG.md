@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.10.0 — Dearer goods and hidden curses (2026-12-10)
+
+- Prices are up across the board. Market gear costs its value x (4 + level / 4) instead of x3: about 40% more at level 1, 3 times as much at level 20, nearly 4 times at level 30. Quivers too.
+- Medicine and other consumables cost 2-4 times as much (more for stronger ones). Workshop fees and tavern companions cost double.
+- The Junk Dealer now prices his goods by value, rarity and level: a level-40 epic find costs around 110,000 gold instead of 9,000. What he pays you is unchanged.
+- Hidden curses: the Junk Dealer's oddities (35%) and pawned finds (25%) may be cursed. Nothing shows it when you buy. The curse works as soon as you wear the item (lower attributes, attack, armor or HP, clumsiness, fumbled crits, less XP, gold or loot, slower hunts, weaker skills) and reveals itself after your first fight in it.
+- The Smith can lift a known curse for 5 times the item's value (at least 200 gold).
+
 ## v0.9.9 — Sorting by category (2026-12-10)
 
 - New 'By category' sort, shared by every big item list: weapons grouped by weapon type, shields (plain and spiked), armor by category (robes, light, medium, heavy), accessories, belts, bags and mounts, tools by kind, and tomes, each under its own heading.

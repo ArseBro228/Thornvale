@@ -1,5 +1,5 @@
 // Shared wording for an item's stats (City smith/auction, Auction house cards).
-import { STAT_NAMES, describeBonus, type BonusKey, type InventoryEntry, type StatId } from './types';
+import { STAT_NAMES, describeBonus, describeEffect, type BonusKey, type InventoryEntry, type PerkEffect, type StatId } from './types';
 
 const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
 const sg = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
@@ -26,3 +26,11 @@ export function baseStatList(e: InventoryEntry): string[] {
 export const baseStats = (e: InventoryEntry) => baseStatList(e).join(', ');
 export const bonusList = (e: InventoryEntry) =>
   Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
+
+/** v0.10.0: what a known curse does, e.g. ['−3 Vitality', '−8% max HP']. */
+export function curseList(e: InventoryEntry): string[] {
+  if (!e.curse) return [];
+  const st = Object.entries(e.curse.stats ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)).replace('+-', '−'));
+  const fx = Object.entries(e.curse.fx ?? {}).map(([k, v]) => describeEffect(k as PerkEffect, Number(v)));
+  return [...st, ...fx];
+}

@@ -9,7 +9,7 @@
   import { conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
-  import { catchUp, game, repair, serverNow, switchSpec } from '../lib/game.svelte';
+  import { catchUp, game, liftCurse, repair, serverNow, switchSpec } from '../lib/game.svelte';
   import { SPEC_COLORS } from '../lib/types';
   import {
     SHOPKEEPERS,
@@ -42,7 +42,7 @@
   import Shop from './Shop.svelte';
   import AuctionHouse from './AuctionHouse.svelte';
   import JunkDealer from './JunkDealer.svelte';
-  import { baseStats, bonusList } from '../lib/itemtext';
+  import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import CityWorks from './CityWorks.svelte';
   import { CLASSES, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
@@ -208,6 +208,7 @@
     <span class="muted small">{e.rarity ?? e.item.rarity} {e.item.slot}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
     {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
+    {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}</div>{/if}
     {#if e.max_durability}
       <div class="small muted" class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>
     {/if}
@@ -541,6 +542,7 @@
           {@render itemInfo(e)}
           <div class="row">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
+            {#if e.curse}<button class="liftc" disabled={game.busy || inFight || gold < (e.curse_lift ?? 0)} onclick={() => { if (confirm(`Lift the ${e.curse?.name} from ${e.name ?? e.item.name} for ${e.curse_lift} gold?`)) void liftCurse(e.id); }}>☠ Lift curse · {e.curse_lift?.toLocaleString()}g</button>{/if}
             {#if cs.upgrade_max < 1000 && u.upgrade >= cs.upgrade_max}
               <span class="muted small">+{cs.upgrade_max} (max)</span>
             {:else}
@@ -559,6 +561,8 @@
 </div>
 
 <style>
+  .cursed { color: #d0644f; }
+  .liftc { border-color: #d0644f; color: #e58a77; }
   .subnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
   .subnav button { position: relative; }
   .subnav button.active { border-color: var(--accent); color: var(--accent); }
