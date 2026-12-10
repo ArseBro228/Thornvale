@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.11.8',
+    date: '2026-12-10',
+    title: "Brass knuckles, spiked gauntlets and Unarmed combat",
+    changes: [
+      "Two new one-handed weapon types, both unarmed: Brass knuckles (+3% crit, +3% double strike, 5% faster) and Spiked gauntlets (5% stun, ignore 10% of physical resistance, a little armor).",
+      "A Monk wearing only these (one, two, or none) still fights bare-handed: the Monk's fist damage and every unarmed bonus from the skill tree still count, and the weapon's attack comes on top. Any other weapon or shield in either hand ends that.",
+      "Seven tiers of each (Bronze to Thornsteel) at the Weaponsmith and the Melee Workshop (Smithing).",
+      "New weapon proficiency: Unarmed combat (fists, knuckles and gauntlets). It gates their tiers like the other weapon proficiencies and grows when you win fighting bare-handed or with them. Monks start with what their level would have taught them.",
+    ],
+  },
+  {
     version: '0.11.7',
     date: '2026-12-10',
     title: "Craftable backpacks",

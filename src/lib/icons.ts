@@ -100,6 +100,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
       case 'blunt': return 'mace';
       case 'pierce': return 'dagger';
       case 'polearm': return 'spear';
+      case 'unarmed': return 'hands';
       default: return /axe/i.test(t.name) ? 'axe' : 'weapon';
     }
   }

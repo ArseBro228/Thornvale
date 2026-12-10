@@ -21,7 +21,7 @@
     'general:gear': 'Backpacks and other kit, made by Leatherworking. Crafted pieces roll quality and rarity, so a good pack carries more.',
     'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.',
     'general:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
-    'melee:weapon': 'Swords, axes, daggers, maces, polearms and quarterstaves. Crafted pieces roll quality and rarity, so they can beat the shop.',
+    'melee:weapon': 'Swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets. Crafted pieces roll quality and rarity, so they can beat the shop.',
     'melee:armor': 'Heavy and medium armor and every shield, spiked ones too, with a rolled quality and rarity.',
     'ranged:weapon': 'Bows of every tier, with a rolled quality and rarity.',
     'ranged:armor': 'Light armor for archers and skirmishers.',

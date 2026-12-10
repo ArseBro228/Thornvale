@@ -300,7 +300,7 @@ export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: 
 export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
-  blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires',
+  blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -876,11 +876,14 @@ export interface WeaponType {
   blurb: string | null;
   sort: number;
 }
-export type Grip = 'shields' | 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
+export type Grip = 'shields' | 'fists' | 'none' | 'one' | 'two' | 'dual' | 'titan' | 'bow' | 'bow_empty' | 'grimoires' | 'one_grimoire' | 'none_grimoire';
 export interface GearInfo {
   grip: Grip;
   titan: boolean;
   no_attack: boolean;
+  /** v0.11.8: only brass knuckles / spiked gauntlets (or nothing) in the hands. */
+  unarmed?: boolean;
+  fist_weapons?: number;
   atk: number;
   atk_type: string;
   spell_bonus: number;
@@ -900,6 +903,7 @@ export interface GearInfo {
 }
 export const GRIP_TEXT: Record<Grip, string> = trObj({
   none: 'Bare hands',
+  fists: 'Fist weapons (brass knuckles, spiked gauntlets): you still fight bare-handed',
   shields: 'Two shields: no weapon, but both shields guard you and their spikes add up',
   one: 'One weapon',
   two: 'Two-handed weapon',
@@ -923,7 +927,9 @@ export interface ShopItem {
 /** v0.9.7: the grip to describe; two shields have their own line. */
 export function gripKey(me: MyState): Grip {
   const shields = me.inventory.filter((e) => e.item.slot === 'shield' && (e.equip_slot === 'hand1' || e.equip_slot === 'hand2')).length;
-  return shields === 2 ? 'shields' : ((me.gear?.grip ?? 'none') as Grip);
+  if (shields === 2) return 'shields';
+  if (me.gear?.unarmed && (me.gear.fist_weapons ?? 0) > 0) return 'fists';
+  return (me.gear?.grip ?? 'none') as Grip;
 }
 /** v0.9.7: Spikes of the shields in your hands (fraction), like gear_spikes() in 0064. */
 export function gearSpikes(me: MyState): number {
