@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.9.6',
+    date: '2026-12-10',
+    title: "Skill level bonuses",
+    changes: [
+      "Proficiencies show what every level gives: tap one on the Hero tab to see your bonuses now, what the next level adds, and every milestone (new gear tiers, extra hauls, enchantment lines, rune ranks).",
+      "Gathering, skinning, alchemy, enchanting and runecrafting bonuses are listed with their exact numbers.",
+      "Skill tree nodes with several ranks show the bonus at every rank and your total after the next one.",
+    ],
+  },
+  {
     version: '0.9.5',
     date: '2026-12-09',
     title: "Guide for update 5",

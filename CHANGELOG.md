@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.9.6 — Skill level bonuses (2026-12-10)
+
+- Proficiencies show what every level gives: tap one on the Hero tab to see your bonuses now, what the next level adds, and every milestone (new gear tiers, extra hauls, enchantment lines, rune ranks).
+- Gathering, skinning, alchemy, enchanting and runecrafting bonuses are listed with their exact numbers.
+- Skill tree nodes with several ranks show the bonus at every rank and your total after the next one.
+
 ## v0.9.5 — Guide for update 5 (2026-12-09)
 
 - The guide now covers chat channels, the stats split, the Junk Dealer, the new auction house, classless skills, and the Priest and Monk with their specializations and party skills.

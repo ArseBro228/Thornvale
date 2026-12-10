@@ -1,0 +1,119 @@
+// v0.9.6: what each proficiency level gives, in numbers. Mirrors the server formulas:
+// 0045 (gathering, skinning, tier needs), 0051 (enchanting), 0052 (alchemy), 0053 (runes).
+// Keep in step with those functions when they change.
+
+/** Proficiency each tier (1-7) of gear, tools and Workshop patterns needs (prof_need() in 0045). */
+export const TIER_NEED = [0, 5, 10, 20, 30, 40, 50];
+/** Material patterns (ingots, planks, leather, cut gems) need less (0045). */
+export const MATERIAL_NEED = [0, 3, 6, 12, 18, 24, 30];
+const TIER_LV = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
+
+export interface ProfBonus {
+  /** Every bonus at this level, worded. */
+  now: string[];
+  /** What the next level adds (empty at 100). */
+  next: string[];
+  /** Level milestones: something opens or changes at exactly this level. */
+  milestones: { level: number; text: string }[];
+}
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+const GATHER: Record<string, { what: string; tool: string }> = {
+  mining: { what: 'mining ore and gems', tool: 'pickaxes' },
+  woodcutting: { what: 'cutting logs', tool: 'woodaxes' },
+  herbalism: { what: 'picking herbs', tool: 'sickles' },
+};
+const CRAFT_MATERIAL: Record<string, string> = {
+  smithing: 'ingots', woodworking: 'planks', leatherworking: 'leather', gemcutting: 'cut gems',
+};
+const WEAPON_WHAT: Record<string, string> = {
+  blades: 'swords, greatswords, daggers and warpicks', blunt: 'maces and mauls', polearms: 'spears and halberds',
+  bows: 'bows', quarterstaves: 'quarterstaves', magic_staves: 'magic staves', wands: 'wands', grimoires: 'grimoires',
+};
+const ARMOR_WHAT: Record<string, string> = {
+  robes: 'robes', light_armor: 'light armor', medium_armor: 'medium armor', heavy_armor: 'heavy armor',
+};
+
+/** Tiers 2-7 open at TIER_NEED levels: one milestone each. */
+function tierMilestones(what: string, needs = TIER_NEED): { level: number; text: string }[] {
+  return needs.slice(1).map((lv, i) => ({ level: lv, text: `Tier ${i + 2} ${what} (item level ${TIER_LV[i + 1]})` }));
+}
+function tierNow(lv: number, needs = TIER_NEED) {
+  let t = 1;
+  for (let i = 0; i < needs.length; i++) if (lv >= needs[i]) t = i + 1;
+  return t;
+}
+
+/** Bonuses one proficiency gives at `lv` (0-100). */
+export function profBonus(id: string, kind: string, lv: number): ProfBonus {
+  const now: string[] = [];
+  const next: string[] = [];
+  let milestones: { level: number; text: string }[] = [];
+  const nl = Math.min(100, lv + 1);
+  const atMax = lv >= 100;
+
+  if (id in GATHER) {
+    const g = GATHER[id];
+    now.push(`+${pct(0.004 * lv)} chance of success when ${g.what}`);
+    next.push('+0.4% gathering chance');
+    now.push(`Tier ${tierNow(lv)} ${g.tool} usable`);
+    const extraTiers = TIER_NEED.map((n, i) => (lv >= n + 25 ? i + 1 : 0)).filter(Boolean);
+    now.push(extraTiers.length ? `+1 to every haul in tier ${extraTiers.join(', ')} places (25 levels above their need)` : 'No extra haul yet (comes 25 levels above a tier\'s need)');
+    if (id === 'herbalism') {
+      now.push(`+${pct(0.005 * lv)} extra-brew chance at the Workshop (with Alchemy, up to 60%)`);
+      next.push('+0.5% extra-brew chance');
+    }
+    milestones = [
+      ...tierMilestones(g.tool),
+      ...TIER_NEED.map((n, i) => ({ level: n + 25, text: `+1 haul in tier ${i + 1} places` })),
+    ];
+  } else if (id === 'skinning') {
+    now.push(`${pct(0.35 + 0.003 * lv)} chance to take a hide from a beast (35% base +0.3% a level)`);
+    next.push('+0.3% hide chance');
+  } else if (kind === 'crafting') {
+    if (id in CRAFT_MATERIAL) {
+      now.push(`Tier ${tierNow(lv, MATERIAL_NEED)} ${CRAFT_MATERIAL[id]} patterns`);
+      milestones.push(...tierMilestones(`${CRAFT_MATERIAL[id]} patterns`, MATERIAL_NEED));
+    }
+    if (!['enchanting', 'runecrafting', 'gemcutting'].includes(id)) {
+      now.push(`Tier ${tierNow(lv)} gear and item patterns`);
+      milestones.push(...tierMilestones('patterns'));
+    }
+    if (id === 'alchemy') {
+      now.push(`+${pct(0.0025 * lv)} extra-brew chance (with Herbalism, up to 60%)`);
+      next.push('+0.25% extra-brew chance');
+    }
+    if (id === 'enchanting') {
+      const lines = 1 + Number(lv >= 25) + Number(lv >= 60);
+      now.push(`${lines} enchantment line${lines === 1 ? '' : 's'} per item`);
+      now.push(`Enchantment rolls up to +${lv}% stronger`);
+      next.push('+1% to the best enchantment roll');
+      now.push(lv >= 10 ? 'Targeted enchanting: pick the stats yourself' : 'Targeted enchanting opens at level 10');
+      milestones = [
+        { level: 10, text: 'Targeted enchanting' },
+        { level: 25, text: 'Second enchantment line' },
+        { level: 60, text: 'Third enchantment line' },
+      ];
+    }
+    if (id === 'runecrafting') {
+      const rank = Math.min(10, Math.floor(lv / 8) + 1);
+      now.push(`Runes up to rank ${rank}`);
+      now.push(`Refining costs ${pct(Math.min(0.4, 0.005 * lv))} less gold (0.5% a level, up to 40%)`);
+      if (lv < 80) next.push('-0.5% refining gold');
+      milestones = Array.from({ length: 9 }, (_, i) => ({ level: (i + 1) * 8, text: `Rank ${i + 2} runes` }));
+      milestones.push({ level: 80, text: 'Refining discount reaches its 40% cap' });
+    }
+  } else if (kind === 'weapon') {
+    now.push(`Tier ${tierNow(lv)} ${WEAPON_WHAT[id] ?? id} can be held`);
+    milestones = tierMilestones(WEAPON_WHAT[id] ?? id);
+  } else if (kind === 'armor') {
+    now.push(`Tier ${tierNow(lv)} ${ARMOR_WHAT[id] ?? id} can be worn`);
+    milestones = tierMilestones(ARMOR_WHAT[id] ?? id);
+  }
+
+  // Milestones reached exactly at the next level.
+  if (!atMax) for (const m of milestones) if (m.level === nl) next.push(m.text);
+  milestones = milestones.filter((m) => m.level <= 100).sort((a, b) => a.level - b.level);
+  return { now, next: atMax ? [] : next, milestones };
+}
