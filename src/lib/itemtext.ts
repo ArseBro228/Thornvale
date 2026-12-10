@@ -1,7 +1,7 @@
 // Shared wording for an item's stats (City smith/auction, Auction house cards).
 import { STAT_NAMES, describeBonus, describeEffect, type BonusKey, type InventoryEntry, type PerkEffect, type StatId } from './types';
 
-const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
+const statIds: StatId[] = ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'];
 const sg = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 
 /** Base stats of an item after quality, as a list of short phrases. */

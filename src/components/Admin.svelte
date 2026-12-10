@@ -63,6 +63,7 @@
   const BONUS_KEYS: BonusKey[] = ['atk', 'def', 'str', 'agi', 'intellect', 'vit', 'hp_pct', 'crit', 'dodge', 'speed', 'double', 'lifesteal', 'spikes'];
   const BONUS_LABELS: Record<BonusKey, string> = trObj({
     atk: 'Attack', def: 'Armor', str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality',
+    dex: 'Dexterity', spirit: 'Spirit', resolve: 'Resolve',
     hp_pct: 'Max HP %', crit: 'Critical hit %', dodge: 'Dodge %', speed: 'Attack speed',
     double: 'Double strike %', lifesteal: 'Lifesteal %', spikes: 'Spikes %',
   });

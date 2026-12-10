@@ -2,6 +2,19 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.13.6 — Seven attributes, and Intelligence cut down to size (2026-12-10)
+
+- Three new attributes: Dexterity, Spirit and Resolve. Strength is attack with heavy melee weapons, Dexterity is attack with bows, daggers, fists and quarterstaves plus crits and accuracy, Agility is dodge, speed and double strikes only, Intellect is spell attack only, Spirit is mana and healing, Vitality is health, Resolve is magic resistance and tenacity.
+- One damage rule for every class: attack = weapon + 1.5 x the weapon's attribute + level. Magic skills strike with spell attack (weapon + 1.5 x Intellect + level). Intellect's second multiplier (+2.5% per point on top) is gone, so a mage's big spell now hits about ten times lighter than before and in line with other classes.
+- Skill tree bonuses to skill and spell damage add up to at most +100%. Lifesteal is capped at 15% and thorns at 30%.
+- Soft cap: an attribute above 20 + 4 per level counts at half value past that point.
+- New stats on the Hero tab: spell attack, accuracy, armor penetration, spell penetration, block (with a shield), tenacity, health and mana recovery each turn, healing power.
+- Mana now comes from Spirit instead of Intellect. Magic resistance now comes from Resolve. Attack speed tops out at 2.5 attacks a turn.
+- All heroes get their attribute points back, free, to spend on the new sheet. Open Hero, Stats.
+- Gear follows: bows, daggers, knuckles and quarterstaves give and require Dexterity instead of Agility; other Agility gear is split between the two, and a third of the Intellect on gear became Spirit.
+- Every hero has more health: 8 per level and 10 per Vitality (was 5 and 8).
+- Guide: Attributes and Suggested builds rewritten.
+
 ## v0.13.5 — Monsters fight back: special attacks, boss traits and second health bars (2026-12-10)
 
 - Monsters from level 8 use special attacks on a fixed beat and in a fixed order: flurries, bleeding, burning, poison, armor-tearing Sunder, draining bites, healing, barriers and a roar that cuts your damage. Higher-level monsters know more of them and use them more often.

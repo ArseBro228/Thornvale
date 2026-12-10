@@ -77,53 +77,37 @@
     </section>
 
     <section class:off={tab !== 'hero'}>
-      <h2>Stats</h2>
-      <p class="muted small">The Hero tab's Stats view shows each stat as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". Spend points on the Hero tab with the + buttons. Only your class trainer in a city can take them back (25 gold per level), so plan your build. Without a class, attack follows Agility.</p>
+      <h2>Attributes</h2>
+      <p class="muted small">You gain 5 points a level and spend them on the Hero tab's Stats view with the + buttons. Each attribute is shown as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". The ⚔ mark shows which attribute your weapon in hand strikes with.</p>
       <table>
         <tbody>
-          <tr>
-            <th>Strength</th>
-            <td><strong>Warden's main stat:</strong> +2 attack per point. Wardens also get +1 armor for every 3 Strength. For every class: +1 bag slot for every 5 Strength.</td>
-          </tr>
-          <tr>
-            <th>Agility</th>
-            <td>
-              <strong>Ranger's and Monk's main stat:</strong> +2 attack per point. Monks also get +1 armor for every 4 Agility and 3% more dodge. For <em>every</em> class: +0.5% critical hit chance
-              (crits deal double damage, max 50%), +0.3% dodge chance (max 35%), +0.02 attack speed (max 3) and +0.25% double strike chance (max 35%).
-            </td>
-          </tr>
-          <tr>
-            <th>Intellect</th>
-            <td>
-              <strong>Arcanist's and Priest's main stat:</strong> +2.4 attack per point, the most attack of any stat. For <em>every</em> class:
-              +4 max mana per point, <strong>magic skills</strong> deal 2.5% more damage per point (100 Intellect = +250%),
-              every other damaging skill deals 0.5% more per point, and Intellect gives <strong>magic resistance</strong>
-              (fire, frost, lightning, shadow and arcane: 30 Intellect = 17%, 75 = 33%, 150 = 50%, max 60% from Intellect).
-              Magic skills are most Arcanist and Priest skills (shown as Magic on the Skills tab), plus the universal skill Doom.
-            </td>
-          </tr>
-          <tr>
-            <th>Vitality</th>
-            <td>For every class: +8 max HP, +1 armor for every 2 points (armor gives physical resistance), and <strong>poison resistance</strong> (same curve as Intellect's magic resistance). Armor lowers the damage you take.</td>
-          </tr>
+          <tr><th>Strength</th><td><strong>Attack with swords, axes, maces, hammers and polearms</strong> (+1.5 per point). Armor penetration (0.1% per point, up to 30%), +1 armor for every 4 points, and 0.1% block per point with a shield in hand.</td></tr>
+          <tr><th>Dexterity</th><td><strong>Attack with bows, daggers, fists, knuckles and quarterstaves</strong> (+1.5 per point). +0.4% critical hit chance per point (up to 50% in all) and +0.1% accuracy per point, which takes from the chance that an evasive monster slips your hit.</td></tr>
+          <tr><th>Agility</th><td>No damage of its own. +0.3% dodge per point (up to 35%), +0.008 attack speed per point (up to 2.5 attacks a turn) and +0.25% double strike per point (up to 35%). Monks also get +1 armor for every 4 points.</td></tr>
+          <tr><th>Intellect</th><td><strong>Spell attack</strong> (+1.5 per point): what magic skills strike with, and the attack of staves, wands and grimoires. Nothing else: it no longer gives mana, magic resistance or a second damage multiplier.</td></tr>
+          <tr><th>Spirit</th><td>+4 max mana per point, faster mana recovery in a fight (5% a turn plus 0.05% per point, up to 15%) and healing power: your own healing and shield skills are 0.4% stronger per point (up to double).</td></tr>
+          <tr><th>Vitality</th><td>+10 max HP per point, +1 armor for every 2 points, health recovery in a fight (0.01% of max HP per point each turn, up to 3%) and poison resistance.</td></tr>
+          <tr><th>Resolve</th><td><strong>Magic resistance</strong> (fire, frost, lightning, shadow, arcane: 30 Resolve = 17%, 75 = 33%, 150 = 50%, at most 60% from Resolve) and <strong>tenacity</strong> (up to 60%): bleeding, burning, poison and roars on you are that much weaker, and it is your chance to shake off a seal or a daze.</td></tr>
         </tbody>
       </table>
-      <p class="small">
-        Only your class's main stat (marked ★) raises attack, plus +1 attack per level. Other stats still help through crits, dodge, speed, HP, armor and mana.
-        Your exact numbers, including mana and magic power, are on the Hero tab.
-      </p>
+      <ul>
+        <li><strong>One damage rule for everyone:</strong> attack = weapon + 1.5 × the weapon's attribute + your level. Spell attack = weapon (in full for a staff, wand or grimoire, half otherwise) + 1.5 × Intellect + level. A skill hits for its percentage of the matching attack.</li>
+        <li><strong>Skill tree bonuses</strong> to skill and spell damage add up to at most +100%.</li>
+        <li><strong>Soft cap:</strong> an attribute above 20 + 4 per level (132 at level 28, gear included) counts at half value past that point. Spreading points pays better than stacking one.</li>
+        <li>Lifesteal is capped at 15% and thorns at 30%.</li>
+        <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (Warden 20 + 6 per level, Monk 10 + 3, Priest 10 + 2).</li>
+      </ul>
     </section>
 
     <section class:off={tab !== 'hero'}>
       <h2>Suggested builds</h2>
       <ul>
-        <li><strong>Warden:</strong> mostly Strength, with Vitality every few levels. You hit hard and are the hardest to kill.</li>
-        <li><strong>Arcanist:</strong> mostly Intellect for big hits, plus some Vitality, because you start with the least HP.</li>
-        <li><strong>Ranger:</strong> mostly Agility. It gives attack, crits and dodge all at once. Add Vitality if you die often.</li>
-        <li><strong>Warden or Ranger with Doom:</strong> a little Intellect adds mana and makes Doom stronger, but your ★ stat matters far more.</li>
-        <li><strong>Priest:</strong> mostly Intellect for spells and mana, with some Vitality. A Lightbringer heals the party, so staying alive matters more than hitting hard.</li>
-        <li><strong>Monk:</strong> mostly Agility for attack, crits and dodge, with some Vitality. An Iron Fist fights with no weapon at all: bare fists hit like a weapon of your level (3 + 1.5 per level).</li>
-        <li><strong>Safe rule:</strong> about 3 or 4 points in your ★ stat and 1 or 2 in Vitality each level.</li>
+        <li><strong>Warden:</strong> Strength first, then Vitality, and some Resolve so spells and poison do not go straight through your armor.</li>
+        <li><strong>Arcanist:</strong> Intellect for damage, enough Spirit to keep casting (mana no longer comes from Intellect), then Vitality: you start with the least HP.</li>
+        <li><strong>Ranger:</strong> Dexterity for bow damage and crits, Agility for speed and dodge, then Vitality.</li>
+        <li><strong>Priest:</strong> Intellect and Spirit together: Spirit is your mana and makes your heals and shields stronger. Add Vitality and Resolve to stay standing.</li>
+        <li><strong>Monk:</strong> Dexterity for fists and staves, Agility for speed and dodge, then Vitality. Bare fists hit like a weapon of your level (3 + 1.5 per level).</li>
+        <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
       </ul>
     </section>
 
@@ -167,12 +151,12 @@
     <section class:off={tab !== 'combat'}>
       <h2>Fighting</h2>
       <ul>
-        <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.02 per point), some gear and "attack speed" perks raise it, up to 3.</li>
+        <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.008 per point), some gear and "attack speed" perks raise it, up to 2.5.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
         <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, universal skills anyone can learn, and <strong>classless skills</strong> only heroes without a class can use (15 of them, levels 2 to 39; joining a class clears them and refunds their skill points). You have 2 skill slots, plus 1 every 5 levels (up to 10). The strongest skills also need an Ancient Tome, which bosses drop.</li>
-        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Intellect, plus 20 for Arcanists, 25 for Priests and 10 for Monks. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn; between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
-        <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills are then raised by 2.5% per Intellect, other damaging skills by 0.5% per Intellect.</li>
+        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus 20 for Arcanists, 25 for Priests and 10 for Monks. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn (more with Spirit); between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
+        <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills use your spell attack (from Intellect) in place of your attack. Skill tree bonuses add at most +100%.</li>
         <li><strong>Distance</strong>: solo fights start 3 steps apart (bosses 4, ambushes face to face). You can only hit within your weapon's <strong>reach</strong>: 1 for most melee weapons, 2 for spears and quarterstaves, 3 for halberds, 4 for wands and staves, 6 for bows. Out of reach, <strong>Attack becomes Advance</strong>: you close in by 1 step (2 with 40 Agility, 3 with 120; heavy armor on 4 or more pieces costs a step). <strong>Fall back</strong> opens one step. Monsters have a reach too (casters and archers 4, breathing beasts 3) and close in 1 step a turn (quick beasts 2) before they can hit you, so bows and wands get free shots. Physical skills need your weapon's reach, magic skills reach 5, support skills work at any range. Party fights start face to face.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. Picking a skill or item from the list does. The <strong>skills list stays open</strong> between turns, and between fights, until you close it (key S).</li>
@@ -211,7 +195,7 @@
         <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
         <li>Each monster deals one type of damage and has its own <strong>resistances</strong> and <strong>weak spots</strong>, listed under its name. Fire creatures fear frost, plants and briars burn, the dead shrug off poison but come apart under arcane light, stone and steel turn blades but conduct lightning, and spirits are hard to hit with steel.</li>
         <li>A weak spot adds the shown share to your damage (weak 30% = +30%); a resistance takes it away. The log marks hits as <em>weak spot!</em> or <em>resisted</em>. Auto-combat and the Skills shortcut take this into account.</li>
-        <li><strong>Your resistances</strong> are on the Hero tab. <strong>Physical resistance</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × your level), up to 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
+        <li><strong>Your resistances</strong> are on the Hero tab. <strong>Physical resistance</strong> comes from your armor (gear armor, Vitality, Strength and armor perks): armor ÷ (armor + 40 + 8 × your level), up to 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
         <li><strong>Physical</strong> blows (and the Briar King's) are reduced by your Physical Resistance. <strong>Elemental</strong> blows are softened by the matching resistance and a quarter of your armor.</li>
       </ul>
     </section>
@@ -238,7 +222,7 @@
         <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild; the invite shows in their Heroes here panel for a day and they can join from anywhere.</li>
         <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse.</li>
         <li>You can put up a <strong>stake</strong>: everyone in the fight pays it, and the winners share the whole pot. A draw gives it back.</li>
-        <li>The fight is played out at once, round by round, with each hero's real attack, speed, double strikes, crits, dodge, lifesteal and resistances (spellcasters hit with arcane damage boosted by Intellect). After 40 rounds the side with more of its health left wins. You see the whole log when it ends.</li>
+        <li>The fight is played out at once, round by round, with each hero's real attack, speed, double strikes, crits, dodge, lifesteal and resistances (spellcasters hit with their spell attack as arcane damage). After 40 rounds the side with more of its health left wins. You see the whole log when it ends.</li>
         <li>Nobody dies in PvP and nothing is lost but the stake: the losers drop to 1 HP, and everyone keeps the HP they had left (it regrows as usual).</li>
       </ul>
     </section>
@@ -333,7 +317,7 @@
         <li><strong>Counter stance</strong> is the exception: every blow you land from within its reach that turn is answered at 150%. Defend, skip, use your belt, or strike from out of its reach.</li>
         <li>Other attacks leave something behind: bleeding, burning and poison hurt at the start of your turns (poison stacks to 3), Sunder tears 30% off your physical resistance, Chilling roar cuts your damage by 25%. What ails you is shown under your own bar with the turns left.</li>
         <li>Some monsters heal instead of hitting (Lick wounds, Draining bite) or raise a Barrier that soaks your next hits.</li>
-        <li><strong>Traits</strong> are always on. <em>Unbreakable</em>: no single hit takes more than 12% of its bar, so one huge blow no longer ends a boss. <em>Retribution</em>: a hit above 5% of its bar is partly thrown back at you. <em>Adaptive hide</em>: repeating one damage type builds resistance to it, switch types to clear it. <em>Devour</em>: it heals from the damage it deals, so dodging, defending and shields starve it. <em>Regrowth</em>: it heals every turn unless it burns, bleeds or is poisoned. <em>Thorned hide</em>: physical hits within its reach hurt you back. <em>Tenacity</em>: stuns work once every 4 turns. <em>Evasive</em>: 15% of your hits miss. <em>Enrage</em>: late in the fight it hits harder every turn.</li>
+        <li><strong>Traits</strong> are always on. <em>Unbreakable</em>: no single hit takes more than 12% of its bar, so one huge blow no longer ends a boss. <em>Retribution</em>: a hit above 8% of its bar is partly thrown back at you. <em>Adaptive hide</em>: repeating one damage type builds resistance to it, switch types to clear it. <em>Devour</em>: it heals from the damage it deals, so dodging, defending and shields starve it. <em>Regrowth</em>: it heals every turn unless it burns, bleeds or is poisoned. <em>Thorned hide</em>: physical hits within its reach hurt you back. <em>Tenacity</em>: stuns work once every 4 turns. <em>Evasive</em>: 15% of your hits miss. <em>Enrage</em>: late in the fight it hits harder every turn.</li>
         <li>Auto fights and offline fights handle all of this on their own: your hero saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed. Ordinary monsters never use the announced attacks; those belong to bosses.</li>
       </ul>
     </section>

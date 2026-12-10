@@ -52,7 +52,7 @@ export const RARITY_LABEL: Record<string, string> = {
   trash: 'Junk', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythical: 'Mythical',
 };
 export const rarityName = (r: string | null | undefined) => (r ? (RARITY_LABEL[r] ?? r) : '');
-export type StatId = 'str' | 'agi' | 'intellect' | 'vit';
+export type StatId = 'str' | 'dex' | 'agi' | 'intellect' | 'spirit' | 'vit' | 'resolve';
 
 export interface Character {
   id: string;
@@ -66,6 +66,10 @@ export interface Character {
   agi: number;
   intellect: number;
   vit: number;
+  /** v0.13.6 (0 on an older server). */
+  dex: number;
+  spirit: number;
+  resolve: number;
   stat_points: number;
   action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | null;
   /** v0.6.2: gathering attempts still to go after this one. */
@@ -108,6 +112,25 @@ export interface Stats {
   gear_lifesteal: number;
   /** Resistance per damage type as a fraction (0.25 = 25%). Missing before v0.2.5. */
   res?: Resists;
+  /** v0.13.6: the wider sheet (all missing on an older server). */
+  dex?: number;
+  spirit?: number;
+  resolve?: number;
+  /** Spell attack: what magic skills strike with. */
+  matk?: number;
+  max_mana?: number;
+  /** The attribute your weapon uses for attack. */
+  scale?: 'str' | 'dex' | 'int';
+  /** Above this an attribute counts at half value. */
+  cap?: number;
+  acc?: number;
+  pen?: number;
+  spen?: number;
+  block?: number;
+  tenacity?: number;
+  regen?: number;
+  mregen?: number;
+  heal_pow?: number;
 }
 
 export interface ItemTemplate {
@@ -125,6 +148,10 @@ export interface ItemTemplate {
   agi: number;
   intellect: number;
   vit: number;
+  dex?: number;
+  spirit?: number;
+  resolve?: number;
+  req_dex?: number;
   value: number;
   speed: number;
   /** Extra bag slots (backpacks and horses). */
@@ -155,7 +182,7 @@ export interface ItemTemplate {
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
 export type BonusKey =
-  | 'str' | 'agi' | 'intellect' | 'vit' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal' | 'spikes';
+  | 'str' | 'agi' | 'intellect' | 'vit' | 'dex' | 'spirit' | 'resolve' | 'atk' | 'def' | 'hp_pct' | 'crit' | 'dodge' | 'speed' | 'double' | 'lifesteal' | 'spikes';
 
 /** One rolled copy of an item. */
 export interface InventoryEntry {
@@ -192,6 +219,9 @@ export function describeBonus(k: BonusKey, v: number): string {
     case 'agi': return __t('+{0} Agility', [v]);
     case 'intellect': return __t('+{0} Intellect', [v]);
     case 'vit': return __t('+{0} Vitality', [v]);
+    case 'dex': return `+${v} Dexterity`;
+    case 'spirit': return `+${v} Spirit`;
+    case 'resolve': return `+${v} Resolve`;
     case 'atk': return __t('+{0} attack', [v]);
     case 'def': return __t('+{0} armor', [v]);
     case 'hp_pct': return __t('+{0} max HP', [p(v)]);
@@ -638,7 +668,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   ranger: {
     name: 'Ranger',
     blurb: 'Hunter of the thorn-woods. Agility lands critical hits and dodges blows.',
-    primary: 'agi',
+    primary: 'dex',
   },
   priest: {
     name: 'Priest',
@@ -648,7 +678,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   monk: {
     name: 'Monk',
     blurb: 'Martial artist of the empty hand. Agility for fists and staves, the most dodge, and chi that strengthens the party.',
-    primary: 'agi',
+    primary: 'dex',
   },
 });
 
@@ -660,7 +690,20 @@ export const STAT_NAMES: Record<StatId, string> = trObj({
   agi: 'Agility',
   intellect: 'Intellect',
   vit: 'Vitality',
+  dex: 'Dexterity',
+  spirit: 'Spirit',
+  resolve: 'Resolve',
 });
+/** v0.13.6: what each attribute does, for the hero sheet. */
+export const STAT_BLURB: Record<StatId, string> = {
+  str: 'Attack with swords, axes, maces and polearms. Armor penetration, a little armor, block with a shield.',
+  dex: 'Attack with bows, daggers, fists and quarterstaves. Critical chance and accuracy.',
+  agi: 'Dodge, attack speed and double strikes. No damage of its own.',
+  intellect: 'Spell attack: the damage of magic skills, and of staves, wands and grimoires.',
+  spirit: 'Mana, mana recovery in a fight, stronger healing and shields.',
+  vit: 'Health, health recovery in a fight, poison resistance, a little armor.',
+  resolve: 'Magic resistance, and tenacity against bleeding, burning, poison, roars, seals and dazes.',
+};
 
 export interface Subclass {
   id: string;
@@ -1008,12 +1051,13 @@ export function handGrip(t: ItemTemplate, types: Record<string, WeaponType>, tit
   return 'one';
 }
 /** Attribute requirements the hero does not meet, e.g. ['20 Strength']. */
-export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number }, profs?: Record<string, number>): string[] {
+export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number; dex?: number }, profs?: Record<string, number>): string[] {
   const out: string[] = [];
   if (t.prof && (t.prof_level ?? 0) > 0 && profLevel(profs?.[t.prof]) < (t.prof_level ?? 0)) out.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
   if ((t.req_str ?? 0) > s.str) out.push(__t('{0} Strength', [t.req_str]));
   if ((t.req_agi ?? 0) > s.agi) out.push(__t('{0} Agility', [t.req_agi]));
   if ((t.req_int ?? 0) > s.intellect) out.push(__t('{0} Intellect', [t.req_int]));
+  if ((t.req_dex ?? 0) > (s.dex ?? 0)) out.push(`${t.req_dex} Dexterity`);
   return out;
 }
 /** Short category line, e.g. 'Two-handed slashing · Str 28' or 'Heavy armor · Str 20'. */

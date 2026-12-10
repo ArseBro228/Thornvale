@@ -30,7 +30,7 @@ export interface HeroCtx {
 /** Stats an item can have: from the template or rolled/enchanted/runed bonus. */
 export const FILTER_STATS: { id: string; label: string }[] = [
   { id: 'atk', label: 'Attack' }, { id: 'def', label: 'Armor' }, { id: 'str', label: 'Strength' }, { id: 'agi', label: 'Agility' },
-  { id: 'intellect', label: 'Intellect' }, { id: 'vit', label: 'Vitality' }, { id: 'hp_pct', label: 'HP %' }, { id: 'crit', label: 'Crit' },
+  { id: 'intellect', label: 'Intellect' }, { id: 'vit', label: 'Vitality' }, { id: 'dex', label: 'Dexterity' }, { id: 'spirit', label: 'Spirit' }, { id: 'resolve', label: 'Resolve' }, { id: 'hp_pct', label: 'HP %' }, { id: 'crit', label: 'Crit' },
   { id: 'dodge', label: 'Dodge' }, { id: 'speed', label: 'Speed' }, { id: 'double', label: 'Double strike' }, { id: 'lifesteal', label: 'Lifesteal' },
   { id: 'spikes', label: 'Spikes' }, { id: 'spell_power', label: 'Spell power' },
 ];
@@ -51,7 +51,7 @@ export const FILTER_FLAGS: { id: string; label: string; title: string }[] = [
   { id: 'dupe', label: 'Duplicates', title: 'You carry more than one of this item' },
 ];
 const TEMPLATE_STAT: Record<string, keyof import('./types').ItemTemplate> = {
-  atk: 'atk', def: 'def', str: 'str', agi: 'agi', intellect: 'intellect', vit: 'vit', spikes: 'spikes', spell_power: 'spell_power',
+  atk: 'atk', def: 'def', str: 'str', agi: 'agi', intellect: 'intellect', vit: 'vit', dex: 'dex', spirit: 'spirit', resolve: 'resolve', spikes: 'spikes', spell_power: 'spell_power',
 };
 function loadFilter(key: string): AdvFilter {
   try { return { ...emptyFilter(), ...JSON.parse(localStorage.getItem(`tv-filter-${key}`) ?? '{}') }; } catch { return emptyFilter(); }

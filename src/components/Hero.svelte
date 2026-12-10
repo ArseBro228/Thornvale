@@ -15,7 +15,7 @@
   import { dropItem } from '../lib/ground.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -111,7 +111,12 @@
     return parts.join(' · ');
   }
 
-  const statIds: StatId[] = ['str', 'agi', 'intellect', 'vit'];
+  const statIds: StatId[] = ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'];
+  // v0.13.6: the attribute your weapon strikes with, and the soft cap.
+  const scaleStat = $derived(({ str: 'str', dex: 'dex', int: 'intellect' } as Record<string, StatId>)[me.stats.scale ?? '']);
+  const cap = $derived(me.stats.cap ?? 0);
+  const p1 = (x: number | undefined) => `${Math.round((x ?? 0) * 1000) / 10}%`;
+  const newSheet = $derived(me.stats.cap !== undefined);
   // v0.8.9: attack and armor straight from worn, unbroken gear (before perk percentages).
   const gearSum = (k: 'atk' | 'def') =>
     equipped
@@ -177,37 +182,67 @@
       <h2>{c.name}</h2>
       <span class="muted">Level {c.level} {className(c.class)}</span>
     </div>
-    <div class="grid">
-      {#each statIds as s (s)}
-        {@const gb = me.stats[s] - c[s]}
-        <div class="stat">
-          <span class="sl">{STAT_NAMES[s]}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}:</span>
-          <span class="sv">
-            <strong class="base" title="Your own points">{c[s]}</strong>
-            {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items">({gb > 0 ? '+' : '−'}{Math.abs(gb)} from equipment)</span>{/if}
-            {#if gb !== 0}<span class="tot" title="Total">= {me.stats[s]}</span>{/if}
-          </span>
-          {#if c.stat_points > 0}
-            <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
-          {/if}
+    <div class="attrs">
+      {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
+        {@const own = c[s] ?? 0}
+        {@const tot = me.stats[s] ?? own}
+        {@const gb = tot - own}
+        <div class="attr" class:main={scaleStat === s}>
+          <div class="stat">
+            <span class="sl">{STAT_NAMES[s]}{scaleStat === s ? ' ⚔' : ''}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}:</span>
+            <span class="sv">
+              <strong class="base" title="Your own points">{own}</strong>
+              {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items">({gb > 0 ? '+' : '−'}{Math.abs(gb)} from equipment)</span>{/if}
+              {#if gb !== 0}<span class="tot" title="Total">= {tot}</span>{/if}
+              {#if cap && tot > cap}<span class="over" title="Points above {cap} count at half value at your level">over the cap</span>{/if}
+            </span>
+            {#if c.stat_points > 0}
+              <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
+            {/if}
+          </div>
+          {#if newSheet}<div class="small muted blurb">{STAT_BLURB[s]}</div>{/if}
         </div>
       {/each}
     </div>
     {#if c.stat_points > 0}
-      <p class="good small">{c.stat_points} stat points to spend.{c.class ? " ★ marks your class's main stat." : ''} Points are permanent: only your class trainer in a city can reset them.</p>
+      <p class="good small">{c.stat_points} stat points to spend.{c.class ? " ★ marks your class's usual main attribute." : ''} Points are permanent: only your class trainer in a city can reset them.</p>
     {/if}
-    {#if !c.class}
-      <p class="small muted">You have no class yet, so your attacks follow Agility. Visit the class hall in Hearthmoor to join one.</p>
+    {#if newSheet}
+      <p class="small muted legend">⚔ marks the attribute your weapon in hand strikes with. An attribute above <strong>{cap}</strong> (20 + 4 per level) counts at half value past that point, so spreading points pays. <strong>Base</strong> is what you put in with level-up points; <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
+    {:else}
+      <p class="small muted legend"><strong>Base</strong> is what you put in with level-up points. <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
     {/if}
-    <p class="small muted legend"><strong>Base</strong> is what you put in with level-up points. <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
     <div class="grid two">
       <div class="stat"><span class="sl">Attack:</span><span class="sv"><strong class="base">{me.stats.atk - gearAtk}</strong>{#if gearAtk}<span class="gb">(+{gearAtk} from equipment)</span>{/if}</span></div>
       <div class="stat"><span class="sl">Armor:</span><span class="sv"><strong class="base">{me.stats.def - gearDef}</strong>{#if gearDef}<span class="gb">(+{gearDef} from equipment)</span>{/if}</span></div>
     </div>
-    <p class="small muted">
-      Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
-      Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana} · Magic power +${Math.round(((me.magic_power ?? 1) - 1) * 100)}%` : ''} · Other skills +{Math.round(me.stats.intellect * 0.5)}% · Kills {c.kills}
-    </p>
+    {#if newSheet}
+      <div class="sheet small">
+        <div><span>Attack</span><b>{me.stats.atk}</b></div>
+        <div title="What magic skills strike with"><span>Spell attack</span><b>{me.stats.matk}</b></div>
+        <div><span>Max HP</span><b>{me.stats.max_hp}</b></div>
+        <div><span>Mana</span><b>{me.max_mana}</b></div>
+        <div><span>Armor</span><b>{me.stats.def}</b></div>
+        <div title="Chance to halve a physical blow, with a shield in hand"><span>Block</span><b>{p1(me.stats.block)}</b></div>
+        <div><span>Crit</span><b>{p1(me.stats.crit)}</b></div>
+        <div title="Takes from the chance that an evasive monster slips your hit"><span>Accuracy</span><b>{p1(me.stats.acc)}</b></div>
+        <div><span>Dodge</span><b>{p1(me.stats.dodge)}</b></div>
+        <div><span>Attack speed</span><b>{me.stats.speed.toFixed(2)}</b></div>
+        <div><span>Double strike</span><b>{p1(me.stats.double)}</b></div>
+        <div title="Share of a monster's physical resistance your hits ignore"><span>Armor penetration</span><b>{p1(me.stats.pen)}</b></div>
+        <div title="Share of a monster's magic resistance your spells ignore (from gear)"><span>Spell penetration</span><b>{p1(me.stats.spen)}</b></div>
+        <div title="Weakens bleeding, burning, poison and roars on you; chance to shake off seals and dazes"><span>Tenacity</span><b>{p1(me.stats.tenacity)}</b></div>
+        <div title="Health back each turn of a fight"><span>HP recovery</span><b>{p1(me.stats.regen)}/turn</b></div>
+        <div title="Mana back each turn of a fight"><span>Mana recovery</span><b>{p1(me.stats.mregen)}/turn</b></div>
+        <div title="Makes your own healing and shield skills stronger"><span>Healing power</span><b>+{p1(me.stats.heal_pow)}</b></div>
+        <div><span>Kills</span><b>{c.kills}</b></div>
+      </div>
+    {:else}
+      <p class="small muted">
+        Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
+        Dodge {Math.round(me.stats.dodge * 100)}% · Attack speed {me.stats.speed.toFixed(2)} · Double strike {Math.round((me.stats.double ?? 0) * 100)}%{me.max_mana ? ` · Mana ${me.max_mana}` : ''} · Kills {c.kills}
+      </p>
+    {/if}
     {#if me.prof_combat && (me.prof_combat.atk_pct || me.prof_combat.spell_pct || me.prof_combat.def_pct)}
       {@const pc = me.prof_combat}
       <p class="small">⚔ Proficiency bonuses (already in the numbers above): {[pc.atk_pct ? `+${Math.round(pc.atk_pct * 1000) / 10}% attack` : '', pc.spell_pct ? `+${Math.round(pc.spell_pct * 1000) / 10}% spell damage` : '', pc.def_pct ? `+${Math.round(pc.def_pct * 1000) / 10}% armor` : ''].filter(Boolean).join(', ')}.</p>
@@ -406,6 +441,16 @@
     .item.compact .line > span.muted { display: none; }
   }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .attrs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .attr { display: grid; gap: 0.15rem; align-content: start; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+  .attr.main { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .attr .blurb { line-height: 1.3; }
+  .over { font-size: 0.72rem; color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.3rem; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem 0.9rem; }
+  .sheet div { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px dotted var(--line); padding: 0.1rem 0; }
+  .sheet span { color: var(--muted); }
+  @media (max-width: 700px) { .sheet { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .attrs { grid-template-columns: 1fr; } .sheet { grid-template-columns: 1fr; } }
   .stat { display: flex; align-items: center; gap: 0.5rem; background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
   .stat .sl { flex: none; }
   .stat .sv { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; font-variant-numeric: tabular-nums; }

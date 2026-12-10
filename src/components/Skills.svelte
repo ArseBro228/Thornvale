@@ -76,9 +76,8 @@
       <p class="small muted">
         Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels plus a bonus point every 10 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
         You get 2 slots, plus 1 every 5 levels (up to 10){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
-        Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers 5% each turn in a fight and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
-        Magic skills deal <strong>{Math.round(((me.magic_power ?? 1) - 1) * 100)}%</strong> more damage from your Intellect,
-        other damaging skills <strong>{Math.round(me.stats.intellect * 0.5)}%</strong> more. Each skill has a damage type
+        Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers {Math.round((me.stats.mregen ?? 0.05) * 1000) / 10}% each turn in a fight (more with Spirit) and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
+        Magic skills strike with your spell attack (<strong>{me.stats.matk ?? me.stats.atk}</strong>, from Intellect), other damaging skills with your attack (<strong>{me.stats.atk}</strong>). Skill tree bonuses to skill and spell damage add up to at most +100%. Each skill has a damage type
         (⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow, ✦ arcane): aim for a monster's weak spot.
         {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}
       </p>

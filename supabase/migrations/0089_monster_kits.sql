@@ -47,11 +47,11 @@ grant select on public.monster_traits, public.monster_moves to anon, authenticat
 
 insert into public.monster_traits (id, name, blurb, sort) values
   ('unbreakable', 'Unbreakable', 'No single hit removes more than 12% of its health bar. The rest is wasted.', 1),
-  ('retribution', 'Retribution', 'A hit for more than 5% of its bar is partly thrown back at you (20%, at most a quarter of your HP). Many small hits slip under it.', 2),
+  ('retribution', 'Retribution', 'A hit for more than 8% of its bar is partly thrown back at you (15% of it, at most 15% of your HP). Many smaller hits slip under it.', 2),
   ('adaptive', 'Adaptive hide', 'Each hit of the same damage type in a row adds 8% resistance to it, up to 40%. Switch damage type to clear it.', 3),
   ('devour', 'Devour', 'Heals for 40% of the damage it deals to you. Dodge, Defend and shields starve it.', 4),
   ('regrowth', 'Regrowth', 'Regrows 2% of its bar every turn unless it suffers damage over time.', 5),
-  ('thorns', 'Thorned hide', 'Throws back 12% of every physical hit made within its reach (at most 15% of your HP). Strike from range to avoid it.', 6),
+  ('thorns', 'Thorned hide', 'Throws back 8% of every physical hit made within its reach (at most 6% of your HP a hit). Strike from range to avoid it.', 6),
   ('tenacity', 'Tenacity', 'Can be stunned only once every 4 turns, and weakening works half as well.', 7),
   ('evasive', 'Evasive', '15% chance to slip any hit that is not a sure critical.', 8),
   ('enrage', 'Enrage', 'Late in the fight it hits 10% harder every turn. Do not stall.', 9)
@@ -205,13 +205,17 @@ end $$;
 -- h_state.last = what got through. p_kill false leaves the hero at 1 HP.
 create or replace function public.battle_hurt(b public.battles, raw numeric, dt text, p_kill boolean default true)
 returns public.battles language plpgsql security definer set search_path = public as $$
-declare r numeric; taken int; absorbed int := 0;
+declare r numeric; taken int; absorbed int := 0; blk boolean := false;
 begin
   dt := coalesce(dt, 'physical');
   r := public.h_res(b, dt);
   if dt = 'physical' then
     if public.hs_n(b, 'sunder') > 0 and r > 0 then r := r * 0.7; end if;
     taken := greatest(1, round(least(1e9, raw * (1 - r))))::int;
+    -- Block (a shield in hand, v0.13.6): a physical blow lands at half strength.
+    if public.hn(b, 'block') > 0 and random() < least(0.5, public.hn(b, 'block')) then
+      taken := greatest(1, round(taken * 0.5))::int; blk := true;
+    end if;
   else
     taken := greatest(1, round(least(1e9, raw * (1 - r) - public.hn(b, 'def') / 4.0)))::int;
   end if;
@@ -224,7 +228,7 @@ begin
   if not p_kill then taken := greatest(0, least(taken, b.hero_hp - 1)); end if;
   b.hero_hp := greatest(0, b.hero_hp - taken);
   b.dmg_taken := least(2000000000, b.dmg_taken::bigint + taken)::int;
-  b.h_state := coalesce(b.h_state, '{}'::jsonb) || jsonb_build_object('last', taken, 'soak', absorbed, 'lastr', r);
+  b.h_state := coalesce(b.h_state, '{}'::jsonb) || jsonb_build_object('last', taken, 'soak', absorbed, 'lastr', r, 'blk', blk);
   return b;
 end $$;
 
@@ -237,14 +241,17 @@ declare dmg int; crit boolean; heal int; txt text; r numeric; ms jsonb := coales
         cap int; n int; note text := ''; soak int := 0; back int; raw numeric; phase0 int;
 begin
   dtype := coalesce(dtype, 'physical');
-  if public.ms_has(ms, 'evasive') and not force_crit and random() < 0.15 then
+  -- Evasive monsters slip 15% of hits; the hero's accuracy (v0.13.6) takes from that.
+  if public.ms_has(ms, 'evasive') and not force_crit and random() < 0.15 - public.hn(b, 'acc') then
     b.log := b.log || public.log_entry(b.turn, 'hero', format('%s, but %s slips aside.', label,
       case when public.mthe(b) like 'The %' then 'the ' || substr(public.mthe(b), 5) else public.mthe(b) end));
     return b;
   end if;
   r := public.m_res(b, dtype);
   if r > 0 and dtype = 'physical' then
-    r := r * (1 - least(0.9, coalesce((b.hero -> 'gear' ->> 'pierce')::numeric, 0)));
+    r := r * (1 - least(0.9, coalesce((b.hero -> 'gear' ->> 'pierce')::numeric, 0) + public.hn(b, 'pen')));
+  elsif r > 0 then
+    r := r * (1 - least(0.9, public.hn(b, 'spen')));
   end if;
   if public.ms_has(ms, 'adaptive') and ms -> 'adapt' ->> 't' = dtype then
     n := coalesce((ms -> 'adapt' ->> 'n')::int, 0);
@@ -296,8 +303,8 @@ begin
   -- What the monster gives back. Not on the blow that ends a phase.
   if b.status = 'active' and dmg > 0 and coalesce((b.m_state ->> 'phase')::int, 1) = phase0 then
     back := 0;
-    if public.ms_has(ms, 'retribution') and dmg > b.monster_max_hp * 0.05 then
-      back := least(round(dmg * 0.20 * (1 - greatest(0, public.h_res(b, dtype)))), ceil(b.hero_max_hp * 0.25))::int;
+    if public.ms_has(ms, 'retribution') and dmg > b.monster_max_hp * 0.08 then
+      back := least(round(dmg * 0.15 * (1 - greatest(0, public.h_res(b, dtype)))), ceil(b.hero_max_hp * 0.15))::int;
       if back > 0 then
         back := greatest(0, least(back, b.hero_hp - 1));
         b.hero_hp := b.hero_hp - back;
@@ -306,7 +313,7 @@ begin
       end if;
     end if;
     if public.ms_has(ms, 'thorns') and dtype = 'physical' and (b.group_id is not null or b.distance <= greatest(1, b.m_reach)) then
-      back := least(round(dmg * 0.12 * (1 - greatest(0, public.h_res(b, 'physical')))), ceil(b.hero_max_hp * 0.15))::int;
+      back := least(round(dmg * 0.08 * (1 - greatest(0, public.h_res(b, 'physical')))), ceil(b.hero_max_hp * 0.06))::int;
       back := greatest(0, least(back, b.hero_hp - 1));
       if back > 0 then
         b.hero_hp := b.hero_hp - back;
@@ -336,7 +343,7 @@ create or replace function public.battle_h_tick(b public.battles) returns public
 language plpgsql security definer set search_path = public as $$
 declare hs jsonb := coalesce(b.h_state, '{}'::jsonb); k text; d int; t int; alone boolean := b.group_id is null;
 begin
-  hs := hs - 'last' - 'soak' - 'lastr';
+  hs := hs - 'last' - 'soak' - 'lastr' - 'blk';
   if hs = '{}'::jsonb then b.h_state := hs; return b; end if;
   foreach k in array array['bleed', 'burn', 'poison'] loop
     if hs ? k then
@@ -388,7 +395,11 @@ begin
   b.skill_cds := coalesce((select jsonb_object_agg(key, greatest(0, value::int - 1))
                              from jsonb_each_text(b.skill_cds)), '{}'::jsonb);
   if b.turn > 1 then
-    b.mana := least(b.max_mana, b.mana + greatest(1, round(b.max_mana * 0.05))::int);
+    -- Mana and health trickle back each turn (Spirit and Vitality raise the rates, v0.13.6).
+    b.mana := least(b.max_mana, b.mana + greatest(1, round(b.max_mana * coalesce((b.hero ->> 'mregen')::numeric, 0.05)))::int);
+    if public.hn(b, 'regen') > 0 and b.hero_hp < b.hero_max_hp then
+      b.hero_hp := least(b.hero_max_hp, b.hero_hp + greatest(1, round(b.hero_max_hp * least(0.05, public.hn(b, 'regen'))))::int);
+    end if;
   end if;
   b.speed_meter := b.speed_meter + public.hn(b, 'speed');
   b.swings_left := greatest(1, floor(b.speed_meter)::int);
@@ -423,7 +434,7 @@ language plpgsql security definer set search_path = public as $$
 declare raw numeric; taken int; refl int; heavy boolean; r numeric; dt text; tgt int; p jsonb; php int;
         ms jsonb := coalesce(b.m_state, '{}'::jsonb); mv text; mult numeric := 1; nhit int := 1; atk numeric;
         heal int; verb text := 'hits'; total int := 0; nm text := public.mthe(b); soak int; tough boolean;
-        d int; n int; g0 boolean := b.guarding; burn int;
+        d int; n int; g0 boolean := b.guarding; burn int; ten numeric := least(0.6, public.hn(b, 'tenacity'));
 begin
   mv := ms ->> 'next';
   tough := public.ms_has(ms, 'tenacity');
@@ -452,8 +463,8 @@ begin
     ms := ms || jsonb_build_object('barrier', greatest(1, round(b.monster_max_hp * 0.10)));
     b.log := b.log || public.log_entry(b.turn, 'monster', format('%s raises a barrier that will soak %s damage.', nm, ms ->> 'barrier'));
   elsif mv = 'enfeeble' then
-    b.h_state := coalesce(b.h_state, '{}'::jsonb) || jsonb_build_object('enfeeble', 3, 'enfeeble_p', case when g0 then 0.12 else 0.25 end);
-    b.log := b.log || public.log_entry(b.turn, 'monster', format('%s lets out a chilling roar: you deal %s%% less damage for 2 turns.', nm, case when g0 then 12 else 25 end));
+    b.h_state := coalesce(b.h_state, '{}'::jsonb) || jsonb_build_object('enfeeble', 3, 'enfeeble_p', round(case when g0 then 0.12 else 0.25 end * (1 - ten), 2));
+    b.log := b.log || public.log_entry(b.turn, 'monster', format('%s lets out a chilling roar: you deal %s%% less damage for 2 turns.', nm, round(case when g0 then 12 else 25 end * (1 - ten))));
   else
     if heavy then mult := 2; verb := 'crushes';
     elsif mv = 'flurry' then nhit := 3; mult := 0.5; verb := 'rakes';
@@ -496,9 +507,10 @@ begin
         b := public.battle_hurt(b, raw, dt, true);
         taken := (b.h_state ->> 'last')::int; soak := (b.h_state ->> 'soak')::int; r := (b.h_state ->> 'lastr')::numeric;
         total := total + taken;
-        b.log := b.log || public.log_entry(b.turn, 'monster', format('%s %s you for %s%s%s%s%s.',
+        b.log := b.log || public.log_entry(b.turn, 'monster', format('%s %s you for %s%s%s%s%s%s.',
           nm, verb, taken, public.dmg_word(dt),
           case when b.guarding then ' (defended, half)' else '' end,
+          case when coalesce((b.h_state ->> 'blk')::boolean, false) then ' (blocked, half)' else '' end,
           case when soak > 0 then format(', your shield absorbs %s', soak) else '' end,
           case when dt <> 'physical' and r >= 0.3 then ', you resist much of it' else '' end));
         if b.hero_hp <= 0 then
@@ -510,7 +522,7 @@ begin
         -- Crown of Thorns: reflect from the full blow, before armor and resistance. Without it,
         -- thorns reflect only what got through.
         refl := round(least(1e9, case when public.has_crown_of_thorns(b.character_id) then raw else taken end
-                       * public.hn(b, 'thorns') * (1 - public.m_res(b, 'physical'))))::int;
+                       * least(0.30, public.hn(b, 'thorns')) * (1 - public.m_res(b, 'physical'))))::int;
         if refl > 0 then
           if public.ms_has(ms, 'unbreakable') then refl := least(refl, greatest(1, ceil(b.monster_max_hp * 0.12))::int); end if;
           b.dmg_dealt := least(2000000000, b.dmg_dealt::bigint + least(refl, b.monster_hp))::int;
@@ -528,16 +540,16 @@ begin
       -- What the blow leaves behind, if any of it got through.
       if b.status = 'active' and total > 0 and coalesce((ms ->> 'rising')::boolean, false) is not true then
         if mv = 'bleed' then
-          d := greatest(1, round(atk * 0.25))::int;
+          d := greatest(1, round(atk * 0.25 * (1 - ten)))::int;
           b.h_state := b.h_state || jsonb_build_object('bleed', jsonb_build_object('d', d, 't', 3));
           b.log := b.log || public.log_entry(b.turn, 'monster', format('You are bleeding: %s a turn for 3 turns.', d));
         elsif mv = 'burn' then
-          d := greatest(1, round(atk * 0.30 * (1 - greatest(0, public.h_res(b, dt)))))::int;
+          d := greatest(1, round(atk * 0.30 * (1 - ten) * (1 - greatest(0, public.h_res(b, dt)))))::int;
           b.h_state := b.h_state || jsonb_build_object('burn', jsonb_build_object('d', d, 't', 3));
           b.log := b.log || public.log_entry(b.turn, 'monster', format('You are set alight: %s a turn for 3 turns.', d));
         elsif mv = 'poison' then
           n := least(3, coalesce((b.h_state -> 'poison' ->> 'n')::int, 0) + 1);
-          d := greatest(1, round(atk * 0.18 * n * (1 - greatest(0, public.h_res(b, 'poison')))))::int;
+          d := greatest(1, round(atk * 0.18 * n * (1 - ten) * (1 - greatest(0, public.h_res(b, 'poison')))))::int;
           b.h_state := b.h_state || jsonb_build_object('poison', jsonb_build_object('d', d, 't', 4, 'n', n));
           b.log := b.log || public.log_entry(b.turn, 'monster', format('You are poisoned%s: %s a turn for 4 turns.',
             case when n > 1 then format(' (x%s)', n) else '' end, d));
@@ -550,6 +562,8 @@ begin
             b.monster_hp := b.monster_hp + heal;
             b.log := b.log || public.log_entry(b.turn, 'monster', format('%s drinks %s HP from the wound.', nm, heal));
           end if;
+        elsif mv in ('silence', 'daze') and not g0 and random() < ten then
+          b.log := b.log || public.log_entry(b.turn, 'info', 'Your resolve holds: you shake it off.');
         elsif mv = 'silence' and not g0 then
           b.h_state := b.h_state || jsonb_build_object('silence', 2);
           b.log := b.log || public.log_entry(b.turn, 'monster', 'Your skills are sealed for your next turn.');

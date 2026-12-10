@@ -21,7 +21,7 @@
   const SLOTS = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'tool'];
   const ARMOR: Record<string, string> = { robe: 'Robe', light: 'Light', medium: 'Medium', heavy: 'Heavy', '-': 'No armor type' };
   const BONUS: Record<string, string> = {
-    str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality', atk: 'Attack', def: 'Armor', hp_pct: 'Max HP',
+    str: 'Strength', agi: 'Agility', intellect: 'Intellect', vit: 'Vitality', dex: 'Dexterity', spirit: 'Spirit', resolve: 'Resolve', atk: 'Attack', def: 'Armor', hp_pct: 'Max HP',
     crit: 'Crit', dodge: 'Dodge', speed: 'Speed', double: 'Double strike', lifesteal: 'Lifesteal', spikes: 'Spikes',
   };
   const wtypes = $derived(Object.values(game.weaponTypes).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)));
