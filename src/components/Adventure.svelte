@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ItemIcon from './ItemIcon.svelte';
+  import { itemGlyph } from '../lib/icons';
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import {
     cancelTravel,
@@ -91,14 +93,7 @@
   const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
   const progress = $derived(endsAt && startedAt ? Math.min(1, (now - startedAt) / Math.max(1, endsAt - startedAt)) : 0);
 
-  // When a timer runs out, ask the server to resolve it.
-  let lastAsked = 0;
-  $effect(() => {
-    if (endsAt && now >= endsAt + 300 && lastAsked !== endsAt && !game.busy) {
-      lastAsked = endsAt;
-      void catchUp();
-    }
-  });
+  // v0.13.1: timers that run out are resolved by the global ticker (lib/ticker.svelte.ts) on every tab.
 
   // --- Map ------------------------------------------------------------------
   const exits = $derived(
@@ -256,6 +251,13 @@
               {#if lastAuto}<button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>{/if}
             </div>
           {/if}
+          {#if autoTally.items.length}
+            <div class="srow drops" title="Latest drops this session">
+              {#each autoTally.items.slice(-8).reverse() as it, i (i)}
+                <ItemIcon kind={itemGlyph(game.itemBrief[it.id] ?? { slot: it.slot, name: it.name }, game.weaponTypes)} rarity={it.rarity ?? 'trash'} size={22} title="{it.name}{it.salvaged ? ' (dismantled)' : ''}" />
+              {/each}
+            </div>
+          {/if}
           {#if showAutoLog && lastAuto}<BattleLog lines={lastAuto.log} />{/if}
         </div>
       {/if}
@@ -286,6 +288,7 @@
   .srow.tiny .ttl { font-size: 0.76rem; }
   .srow button { flex: none; min-height: 0; }
   .bar.thin { height: 4px; }
+  .drops { gap: 0.25rem; flex-wrap: wrap; }
   .fight-backdrop { position: fixed; inset: 0; z-index: 24; background: rgba(8, 7, 5, 0.62); display: grid; place-items: center; padding: 1rem; }
   .fight-window { width: min(800px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; position: relative; }
   .fight-window :global(.fight) { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }

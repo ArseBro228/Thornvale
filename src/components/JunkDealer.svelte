@@ -108,6 +108,14 @@
   );
   const matsGold = $derived(mats.reduce((a, x) => a + x.n * x.r.value, 0));
   let showMats = $state(false);
+  // v0.13.1: filter the materials too (kind, tier, name).
+  let matKind = $state('all');
+  let matTier = $state(0);
+  let matQ = $state('');
+  const matKinds = $derived([...new Set(mats.map((x) => x.r.kind))]);
+  const matTiers = $derived([...new Set(mats.map((x) => x.r.tier))].sort((a, b) => a - b));
+  const matsShown = $derived(mats.filter((x) => (matKind === 'all' || x.r.kind === matKind) && (!matTier || x.r.tier === matTier) &&
+    (!matQ.trim() || x.r.name.toLowerCase().includes(matQ.trim().toLowerCase()))));
 </script>
 
 <div class="stack">
@@ -187,6 +195,7 @@
         <button class="small" onclick={() => pickWhere((e) => rank(e) <= 1 && !e.enchanted)}>Junk + common</button>
         <button class="small" onclick={() => pickWhere((e) => rank(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
         <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted)}>Low level</button>
+        <button class="small" title="Everything the search and filters below show (locked items stay)" onclick={() => pickWhere((e) => sellView.pass(e, game.weaponTypes))}>All shown below</button>
         <button class="small" onclick={() => (picked = new Set())}>None</button>
       </div>
       <div class="row">
@@ -217,8 +226,14 @@
         <button class="link small" onclick={() => (showMats = !showMats)}>{showMats ? 'Hide' : 'Sell materials'}</button>
       </div>
       {#if showMats}
+        <div class="row small matf">
+          <select bind:value={matKind} aria-label="Material kind"><option value="all">Every kind</option>{#each matKinds as k (k)}<option value={k}>{k[0].toUpperCase() + k.slice(1)}</option>{/each}</select>
+          <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>Tier {t}</option>{/each}</select>
+          <input type="search" bind:value={matQ} placeholder="Search materials" aria-label="Search materials" />
+          <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>
+        </div>
         <div class="mats">
-          {#each mats as x (x.id)}
+          {#each matsShown as x (x.id)}
             <span class="mat">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
               {x.r.name} <strong>{x.n}</strong>
@@ -274,4 +289,6 @@
   .line button { min-height: 30px; padding: 0 0.6rem; }
   .mats { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
   .mat { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .matf { flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+  .matf input { flex: 1; min-width: 8rem; }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { game, serverNow } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
+  import { trade, tradeWith } from '../lib/trade.svelte';
   import { PARTY_MAX, className, type ClassId } from '../lib/types';
   import {
     KIND_TEXT, acceptChallenge, answerGuild, cancelChallenge, challenge, declineChallenge, inviteGuild, inviteParty,
@@ -92,6 +93,7 @@
                   <button disabled={game.busy || !canParty || h.party} title={h.party ? 'Already in a party' : !canParty ? 'Only your party leader can invite' : ''}
                     onclick={() => inviteParty(h)}>👥 Invite to party</button>
                 {/if}
+                <button disabled={game.busy || !!trade.current} title={trade.current ? 'Finish your open trade first' : 'Swap items and gold; both of you confirm'} onclick={() => tradeWith(h.id, h.name)}>🤝 Trade</button>
                 {#if myGuild && d.can_invite_guild && !h.guild}
                   <button disabled={game.busy} onclick={() => inviteGuild(h)}>🛡 Invite to guild</button>
                 {/if}

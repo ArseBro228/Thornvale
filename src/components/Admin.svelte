@@ -1,4 +1,7 @@
 <script lang="ts">
+  import AdminItemPicker from './AdminItemPicker.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import { itemGlyph } from '../lib/icons';
   import { trObj, dateLocale } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
@@ -81,6 +84,7 @@
   let points = $state(5);
 
   let itemId = $state('');
+  let invQ = $state('');
   let count = $state(1);
   let random = $state(true);
   let quality = $state<Quality>('normal');
@@ -89,13 +93,6 @@
   let bonusKey = $state<BonusKey>('atk');
   let bonusValue = $state(1);
   let bonus = $state<Partial<Record<BonusKey, number>>>({});
-
-  const itemsBySlot = $derived(
-    ([...SLOTS, 'tome'] as const).map((slot) => ({
-      slot,
-      list: items.filter((i) => i.slot === slot),
-    })),
-  );
 
   onMount(async () => {
     const { data } = await supabase.from('item_templates').select('*').order('min_level').order('name');
@@ -298,16 +295,8 @@
 
       <div class="tool stack">
         <h3>Give item</h3>
+        <AdminItemPicker {items} bind:value={itemId} />
         <div class="row">
-          <select bind:value={itemId} style="flex:1;min-width:12rem">
-            {#each itemsBySlot as g (g.slot)}
-              <optgroup label={g.slot}>
-                {#each g.list as i (i.id)}
-                  <option value={i.id}>{i.name} (lv {i.min_level}, {rarityName(i.rarity)})</option>
-                {/each}
-              </optgroup>
-            {/each}
-          </select>
           <label class="row small">Count <input type="number" min="1" max="20" bind:value={count} style="width:5rem" /></label>
         </div>
         <div class="row small">
@@ -346,12 +335,13 @@
       </div>
 
       <div class="tool stack">
-        <h3>Items ({hero.inventory.length})</h3>
+        <div class="spread"><h3>Items ({hero.inventory.length})</h3>{#if hero.inventory.length > 8}<input type="search" placeholder="Search their items" bind:value={invQ} style="max-width:14rem" />{/if}</div>
         {#if hero.inventory.length === 0}<p class="muted">Empty bag.</p>{/if}
         <ul class="list">
-          {#each hero.inventory as e (e.id)}
+          {#each hero.inventory.filter((e) => !invQ.trim() || e.name.toLowerCase().includes(invQ.trim().toLowerCase()) || e.item.slot.includes(invQ.trim().toLowerCase())) as e (e.id)}
             <li class="spread">
-              <span>
+              <span class="inv">
+                <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={28} />
                 <span style="color:var(--{e.rarity ?? e.item.rarity})">{e.name}</span>
                 <span class="muted small">
                   {e.item.slot}{e.equipped ? ', equipped' : ''}{e.max_durability ? `, ${e.durability}/${e.max_durability}` : ''}{bonusText(e) ? ` · ${bonusText(e)}` : ''}
@@ -401,5 +391,6 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
   .tool { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; }
   .tool input[type='number'] { width: 8rem; }
+  .inv { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   label { display: inline-flex; gap: 0.35rem; align-items: center; }
 </style>

@@ -11,8 +11,21 @@ export interface AdvFilter {
   flag: string[];
   lvMin: number | null;
   lvMax: number | null;
+  /** v0.13.1: quality (crude, normal, fine, masterwork...) and value range in gold. */
+  quality: string[];
+  valMin: number | null;
+  valMax: number | null;
 }
-export const emptyFilter = (): AdvFilter => ({ rarity: [], slot: [], stat: [], flag: [], lvMin: null, lvMax: null });
+export const emptyFilter = (): AdvFilter => ({ rarity: [], slot: [], stat: [], flag: [], lvMin: null, lvMax: null, quality: [], valMin: null, valMax: null });
+/** v0.13.1: what the toolbar knows about the hero, for the selling flags. */
+export interface HeroCtx {
+  /** Best attack/armor worn per template slot. */
+  worn: Record<string, { atk: number; def: number }>;
+  /** Template ids you hold more than one of. */
+  dupes: Set<string>;
+  /** Does the hero meet every requirement of this template? */
+  meets: (t: import('./types').ItemTemplate) => boolean;
+}
 
 /** Stats an item can have: from the template or rolled/enchanted/runed bonus. */
 export const FILTER_STATS: { id: string; label: string }[] = [
@@ -33,6 +46,9 @@ export const FILTER_FLAGS: { id: string; label: string; title: string }[] = [
   { id: 'unlocked', label: 'Not locked', title: 'Can be sold' },
   { id: 'cursed', label: 'Known curse', title: 'A curse you found out about' },
   { id: 'broken', label: 'Broken', title: 'Needs a repair' },
+  { id: 'worse', label: 'Worse than worn', title: 'Less attack and armor than the best piece you wear in that slot' },
+  { id: 'cantwear', label: "Can't wear", title: 'Your level, attributes or proficiency are too low for it' },
+  { id: 'dupe', label: 'Duplicates', title: 'You carry more than one of this item' },
 ];
 const TEMPLATE_STAT: Record<string, keyof import('./types').ItemTemplate> = {
   atk: 'atk', def: 'def', str: 'str', agi: 'agi', intellect: 'intellect', vit: 'vit', spikes: 'spikes', spell_power: 'spell_power',
@@ -49,6 +65,8 @@ export class ItemView<T> {
   adv = $state<AdvFilter>(emptyFilter());
   /** Hero level for "Can wear now" (set by the toolbar). */
   heroLevel = $state(999);
+  /** v0.13.1: set by the toolbar (worn gear, duplicates, requirements). */
+  hero = $state<HeroCtx | null>(null);
 
   constructor(
     public key: string,
@@ -64,14 +82,15 @@ export class ItemView<T> {
   /** How many advanced filter choices are on. */
   get advCount() {
     const a = this.adv;
-    return a.rarity.length + a.slot.length + a.stat.length + a.flag.length + (a.lvMin !== null ? 1 : 0) + (a.lvMax !== null ? 1 : 0);
+    return a.rarity.length + a.slot.length + a.stat.length + a.flag.length + (a.lvMin !== null ? 1 : 0) + (a.lvMax !== null ? 1 : 0) +
+      (a.quality?.length ?? 0) + (a.valMin != null ? 1 : 0) + (a.valMax != null ? 1 : 0);
   }
   setAdv(a: AdvFilter) {
     this.adv = a;
     try { localStorage.setItem(`tv-filter-${this.key}`, JSON.stringify(a)); } catch { /* private mode */ }
   }
-  toggle(group: 'rarity' | 'slot' | 'stat' | 'flag', id: string) {
-    const cur = this.adv[group];
+  toggle(group: 'rarity' | 'slot' | 'stat' | 'flag' | 'quality', id: string) {
+    const cur = this.adv[group] ?? [];
     this.setAdv({ ...this.adv, [group]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   }
   clearAdv() { this.setAdv(emptyFilter()); }
@@ -84,6 +103,9 @@ export class ItemView<T> {
     const lv = s.t.min_level ?? 1;
     if (a.lvMin !== null && lv < a.lvMin) return false;
     if (a.lvMax !== null && lv > a.lvMax) return false;
+    if (a.quality?.length && !a.quality.includes(s.quality ?? 'normal')) return false;
+    if (a.valMin != null && (s.value ?? 0) < a.valMin) return false;
+    if (a.valMax != null && (s.value ?? 0) > a.valMax) return false;
     for (const st of a.stat) {
       const tk = TEMPLATE_STAT[st];
       const base = tk ? Number(s.t[tk] ?? 0) : 0;
@@ -96,6 +118,15 @@ export class ItemView<T> {
         bonus: hasBonus, nobonus: !hasBonus, enchanted: s.enchanted, upgraded: (s.upgrade ?? 0) > 0,
         locked: s.locked, unlocked: s.locked === undefined ? undefined : !s.locked, cursed: s.cursed, broken: s.broken,
       };
+      const h = this.hero;
+      if (h) {
+        const w = h.worn[s.t.slot];
+        const qm = s.qm ?? 1;
+        const atk = Math.round(Number(s.t.atk ?? 0) * qm), def = Math.round(Number(s.t.def ?? 0) * qm);
+        f.worse = !!w && !s.equipped && (atk > 0 || def > 0) && atk <= w.atk && def <= w.def && (atk < w.atk || def < w.def);
+        f.cantwear = !h.meets(s.t) || lv > this.heroLevel;
+        f.dupe = h.dupes.has(s.t.id);
+      }
       // Worn/bag and locked/unlocked are pairs: picking both means either.
       const pairs = [['worn', 'bag'], ['locked', 'unlocked'], ['bonus', 'nobonus']];
       for (const id of a.flag) {

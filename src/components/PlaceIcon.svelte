@@ -1,0 +1,82 @@
+<script lang="ts" module>
+  /** v0.13.1: one line icon per Hearthmoor place, in the same style as the item icons. */
+  const P: Record<string, string[]> = {
+    // workshops: each is an anvil or bench with its own trade on top
+    anvil: ['M5 17h17c0 2 2 3 5 3v2h-7l1 3h3v3H9v-3h3l1-3H9c-2 0-4-2-4-5z'],
+    workshop: ['M5 21h17c0 2 2 3 5 3v1H9', 'M12 25l1 3M20 25l-1 3', 'M8 4l7 7M6 6l4-4 3 3-4 4z', 'M17 15l8-8 2 2-8 8z'],
+    melee: ['M5 21h17c0 2 2 3 5 3v1H9', 'M12 25l1 3M20 25l-1 3', 'M24 3h3v3L15 18l-3-3z', 'M10 13l7 7M9 17l3 3'],
+    ranged: ['M4 22h24M7 22v6M25 22v6', 'M9 3c9 2 13 7 13 9s-4 7-13 9', 'M9 3v18', 'M5 12h19l-3-2M24 12l-3 2'],
+    arcane: ['M7 16h18l-2 9c0 2-2 3-4 3h-6c-2 0-4-1-4-3z', 'M5 16h22', 'M12 12c0-2 2-3 2-5M18 12c0-2-2-3-2-5', 'M23 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'],
+    enhance: ['M5 19h17c0 2 2 3 5 3v1H9', 'M12 23l1 5M20 23l-1 5M10 28h12', 'M15 3l1.5 4 4 1.5-4 1.5L15 14l-1.5-4-4-1.5 4-1.5z', 'M24 6l.8 2 2 .8-2 .8L24 12l-.8-2.4-2-.8 2-.8z'],
+    tools: ['M5 10c5-5 12-6 16-3-4-1-8 0-11 3z', 'M13 8l-7 20', 'M18 16l9 9-3 3-9-9z', 'M20 18l-2 2M22 20l-2 2M24 22l-2 2'],
+    // shops
+    weapons: ['M4 4h3l14 14-3 3L4 7z', 'M28 4h-3L11 18l3 3L28 7z', 'M7 24l4-4M25 24l-4-4M5 26l2 2M27 26l-2 2'],
+    armor: ['M9 6l4 2h6l4-2 4 5-3 3v12H8V14l-3-3z', 'M16 9v17M11 16h10'],
+    fletcher: ['M7 27L24 6M11 28L27 10M5 22L20 4', 'M24 6h-4M24 6v4M27 10h-4M27 10v4M20 4h-4M20 4v4'],
+    curios: ['M16 4a8 8 0 110 16 8 8 0 010-16z', 'M10 24h12l2 4H8z', 'M13 10c1-2 3-2 4-2'],
+    apothecary: ['M13 4h6M14 4v7l-7 12c-1 2 0 5 3 5h12c3 0 4-3 3-5l-7-12V4', 'M9 19h14'],
+    auction: ['M16 4v22M9 28h14', 'M6 9h20', 'M6 9l-3 8h6zM26 9l-3 8h6z', 'M3 17c0 2 6 2 6 0M23 17c0 2 6 2 6 0'],
+    stable: ['M9 27V15a7 7 0 0114 0v12', 'M6 27h6M20 27h6', 'M10 16h1M10 21h1M21 16h1M21 21h1'],
+    junk: ['M9 10c-3 4-4 9-3 13 1 4 4 5 10 5s9-1 10-5c1-4 0-9-3-13z', 'M10 10l2-5h8l2 5', 'M13 10l3 3 3-3'],
+    // square
+    gate: ['M4 28V10l4-4 4 4v18M20 28V10l4-4 4 4v18', 'M12 28v-9a4 4 0 018 0v9', 'M12 13h8'],
+    board: ['M5 6h22v14H5z', 'M8 20v8M24 20v8', 'M9 10h6M9 14h5M18 9h5v7h-5z'],
+    guild: ['M8 28V4', 'M8 5h17l-4 5 4 5H8', 'M13 8l2 2 3-3'],
+    tavern: ['M7 9h13v17c0 1-1 2-2 2H9c-1 0-2-1-2-2z', 'M20 12h3c2 0 3 1 3 3v3c0 2-1 3-3 3h-3', 'M7 9c0-3 3-4 6-3 2-2 6-1 7 3', 'M11 14v9M16 14v9'],
+    watch: ['M10 28V10h12v18', 'M8 10V5h3v2h3V5h4v2h3V5h3v5', 'M14 28v-6a2 2 0 014 0v6', 'M15 13h2v3h-2z'],
+    chapel: ['M16 3v5M13.5 5.5h5', 'M10 14l6-6 6 6v14H10z', 'M14 28v-5a2 2 0 014 0v5', 'M16 13v3'],
+    herbs: ['M16 28V12', 'M16 18c-6 0-9-4-9-9 6 0 9 4 9 9z', 'M16 14c5 0 8-3 8-8-5 0-8 3-8 8z', 'M10 28h12'],
+    // trainers
+    warden: ['M16 4l10 3v8c0 7-5 11-10 13-5-2-10-6-10-13V7z', 'M16 9v14M11 14h10'],
+    arcanist: ['M11 29L21 9', 'M22.5 3a3.5 3.5 0 110 7 3.5 3.5 0 010-7z', 'M7 10l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'],
+    ranger: ['M9 4c10 3 14 9 14 12s-4 9-14 12', 'M9 4v24', 'M5 16h20l-3-2M25 16l-3 2'],
+    priest: ['M16 10a6 6 0 110 12 6 6 0 010-12z', 'M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3'],
+    monk: ['M9 14v-3a2 2 0 014 0v-2a2 2 0 014 0v1a2 2 0 014 0v2a2 2 0 014 0v7c0 5-3 8-8 8h-1c-4 0-7-3-7-7z', 'M9 16h6'],
+    trainer: ['M4 12l12-6 12 6-12 6z', 'M9 15v6c3 3 11 3 14 0v-6', 'M28 12v7']
+  };
+  const BY_SPOT: Record<string, string> = {
+    hm_workshop: 'workshop', hm_workshop_melee: 'melee', hm_workshop_ranged: 'ranged', hm_workshop_arcane: 'arcane', hm_smithy: 'enhance', hm_tools: 'tools',
+    hm_weapons: 'weapons', hm_armorer: 'armor', hm_fletcher: 'fletcher', hm_curios: 'curios', hm_apothecary: 'apothecary', hm_market: 'auction',
+    hm_stable: 'stable', hm_junk: 'junk', hm_gate: 'gate', hm_board: 'board', hm_guildhall: 'guild', hm_tavern: 'tavern', hm_watch: 'watch',
+    hm_chapel: 'chapel', hm_herbs: 'herbs', hm_warden: 'warden', hm_arcanist: 'arcanist', hm_ranger: 'ranger', hm_priest: 'priest', hm_monk: 'monk'
+  };
+  const BY_KIND: Record<string, string> = {
+    craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
+    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer'
+  };
+  const BY_NPC: Record<string, string> = {
+    tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
+    warden: 'warden', arcanist: 'arcanist', ranger: 'ranger', priest: 'priest', monk: 'monk'
+  };
+  /** Colour family per district, so a place's tile says where it belongs. */
+  const TINT: Record<string, string> = {
+    workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
+    weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8',
+    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', trainer: '#a99cf0'
+  };
+  /** The icon key of a city place (by id, then the person working there, then its kind). */
+  export function placeKey(s: { id: string; kind?: string | null; npc?: string | null }): string {
+    return BY_SPOT[s.id] ?? BY_NPC[s.npc ?? ''] ?? BY_KIND[s.kind ?? ''] ?? 'gate';
+  }
+</script>
+
+<script lang="ts">
+  let { spot, name, size = 30 }: { spot?: { id: string; kind?: string | null; npc?: string | null }; name?: string; size?: number } = $props();
+  const key = $derived(name ?? (spot ? placeKey(spot) : 'gate'));
+</script>
+
+<span class="pi" style="--sz:{size}px;--t:{TINT[key] ?? '#e2c27a'}" aria-hidden="true">
+  <svg viewBox="0 0 32 32" width={Math.round(size * 0.74)} height={Math.round(size * 0.74)}>
+    {#each P[key] ?? P.gate as d (d)}<path {d} />{/each}
+  </svg>
+</span>
+
+<style>
+  .pi {
+    width: var(--sz); height: var(--sz); flex: none; display: inline-grid; place-items: center; border-radius: 8px; vertical-align: middle;
+    color: var(--t);
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--t) 22%, transparent), color-mix(in srgb, var(--t) 6%, #15120e) 72%);
+    border: 1px solid color-mix(in srgb, var(--t) 45%, transparent);
+  }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+</style>

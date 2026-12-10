@@ -281,7 +281,17 @@ export async function buyListing(id: number) {
   return ok;
 }
 
-let lastQuery = { search: '', slot: '', sort: 'new', page: 0 };
+export interface AhFilters {
+  rarities?: string[];
+  lvl_min?: number | null;
+  lvl_max?: number | null;
+  price_max?: number | null;
+  kind?: string;
+  usable?: boolean;
+  affordable?: boolean;
+  enchanted?: boolean;
+}
+let lastQuery: { search: string; slot: string; sort: string; page: number; filters?: AhFilters } = { search: '', slot: '', sort: 'new', page: 0 };
 export async function browse(q = lastQuery) {
   lastQuery = q;
   city.browsing = true;
@@ -291,6 +301,7 @@ export async function browse(q = lastQuery) {
       p_slot: q.slot || null,
       p_sort: q.sort,
       p_page: q.page,
+      p_filters: q.filters ?? {},
     });
     if (error) toast(errText(error), 'error');
     else city.listings = (data ?? []) as Listing[];

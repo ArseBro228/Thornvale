@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { startTicker } from './lib/ticker.svelte';
+  import TradeWindow from './components/TradeWindow.svelte';
   import { configured } from './lib/supabase';
   import { game, initAuth, wandererOpen } from './lib/game.svelte';
   import { PATCH_NOTES } from './lib/patchnotes';
@@ -54,6 +56,7 @@
   onMount(() => {
     if (!configured) return;
     void initAuth();
+    startTicker();
     if (localStorage.getItem('tv-seen-version') !== PATCH_NOTES[0].version) notesOpen = true;
   });
 
@@ -198,6 +201,10 @@
       </button>
     {/if}
   </div>
+{/if}
+
+{#if game.me}
+  <TradeWindow />
 {/if}
 
 {#if notesOpen}

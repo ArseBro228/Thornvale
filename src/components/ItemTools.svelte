@@ -3,7 +3,7 @@
   import { game } from '../lib/game.svelte';
   import { CATEGORIES, RARITY_ORDER, SORT_MODES, itemCat, type SortMode } from '../lib/itemsort';
   import { FILTER_FLAGS, FILTER_STATS, type ItemView } from '../lib/itemview.svelte';
-  import { rarityName, SLOT_LABEL } from '../lib/types';
+  import { missingReqs, rarityName, SLOT_LABEL } from '../lib/types';
   import SlotIcon from './SlotIcon.svelte';
 
   let { view, items, placeholder = 'Search', modes }: { view: ItemView<T>; items: T[]; placeholder?: string; modes?: SortMode[] } = $props();
@@ -33,10 +33,33 @@
   // v0.10.8: advanced filters (multi-select inside each group).
   let open = $state(false);
   $effect(() => { view.heroLevel = game.me?.character.level ?? 999; });
+  // v0.13.1: worn gear, duplicates and requirements for the selling flags.
+  $effect(() => {
+    const me = game.me;
+    if (!me) return;
+    const worn: Record<string, { atk: number; def: number }> = {};
+    const seen = new Map<string, number>();
+    for (const e of me.inventory) {
+      seen.set(e.item.id, (seen.get(e.item.id) ?? 0) + 1);
+      if (!e.equipped) continue;
+      const q = e.quality_mult ?? 1, w = (worn[e.item.slot] ??= { atk: 0, def: 0 });
+      w.atk = Math.max(w.atk, Math.round(Number(e.item.atk ?? 0) * q));
+      w.def = Math.max(w.def, Math.round(Number(e.item.def ?? 0) * q));
+    }
+    view.hero = {
+      worn,
+      dupes: new Set([...seen].filter(([, n]) => n > 1).map(([id]) => id)),
+      meets: (t) => missingReqs(t, me.stats, me.profs).length === 0,
+    };
+  });
+
   const all = $derived(items.map((x) => view.get(x)));
   const rarities = $derived([...new Set(all.map((s) => s.rarity ?? s.t.rarity))].sort((a, b) => (RARITY_ORDER[a] ?? 0) - (RARITY_ORDER[b] ?? 0)));
   const slots = $derived([...new Set(all.map((s) => s.t.slot))].sort((a, b) => (SLOT_LABEL[a as keyof typeof SLOT_LABEL] ?? a).localeCompare(SLOT_LABEL[b as keyof typeof SLOT_LABEL] ?? b)));
   const statsHere = $derived(FILTER_STATS.filter((st) => all.some((s) => Number((s.t as unknown as Record<string, number>)[st.id] ?? 0) > 0 || Number(s.bonus?.[st.id] ?? 0) > 0)));
+  const qualities = $derived([...new Set(all.map((s) => s.quality ?? 'normal'))].sort((a, b) => (QUALITY_ORDER[a] ?? 9) - (QUALITY_ORDER[b] ?? 9)));
+  const QUALITY_ORDER: Record<string, number> = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 };
+  const hasValue = $derived(all.some((s) => s.value != null));
   const flagsHere = $derived(FILTER_FLAGS.filter((f) =>
     (f.id !== 'worn' && f.id !== 'bag') || all.some((s) => s.equipped !== undefined)).filter((f) =>
     (f.id !== 'locked' && f.id !== 'unlocked') || all.some((s) => s.locked !== undefined)));
@@ -86,6 +109,19 @@
         <span class="muted">to</span>
         <input type="number" min="1" class="lv" placeholder="to" aria-label="Highest level needed" value={view.adv.lvMax ?? ''} onchange={(e) => view.setAdv({ ...view.adv, lvMax: num((e.target as HTMLInputElement).value) })} />
       </div>
+      {#if qualities.length > 1}
+      <div class="fg"><span class="fl">Quality</span>
+        {#each qualities as q (q)}<button class="chip small" class:active={view.adv.quality?.includes(q)} onclick={() => view.toggle('quality', q)}>{q[0].toUpperCase() + q.slice(1)}</button>{/each}
+      </div>
+      {/if}
+      {#if hasValue}
+      <div class="fg"><span class="fl">Value</span>
+        <input type="number" min="1" class="lv" placeholder="from" aria-label="Lowest value in gold" value={view.adv.valMin ?? ''} onchange={(e) => view.setAdv({ ...view.adv, valMin: num((e.target as HTMLInputElement).value) })} />
+        <span class="muted">to</span>
+        <input type="number" min="1" class="lv" placeholder="to" aria-label="Highest value in gold" value={view.adv.valMax ?? ''} onchange={(e) => view.setAdv({ ...view.adv, valMax: num((e.target as HTMLInputElement).value) })} />
+        <span class="muted">gold</span>
+      </div>
+      {/if}
       {#if statsHere.length}
       <div class="fg"><span class="fl" title="Shows items that have every stat you pick">Has stats</span>
         {#each statsHere as st (st.id)}<button class="chip small" class:active={view.adv.stat.includes(st.id)} onclick={() => view.toggle('stat', st.id)}>{st.label}</button>{/each}

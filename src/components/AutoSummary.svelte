@@ -3,6 +3,10 @@
   import { game } from '../lib/game.svelte';
   import { rarityName } from '../lib/types';
   import { autoS, closeSummary } from '../lib/auto.svelte';
+  import { itemGlyph } from '../lib/icons';
+  import ItemIcon from './ItemIcon.svelte';
+  /** v0.13.1: the icon of a dropped item, from its template. */
+  const glyph = (id: string, slot: string, name: string) => itemGlyph(game.itemBrief[id] ?? { slot, name }, game.weaponTypes);
 
   const s = $derived(autoS.showing!);
   const live = $derived(!s.ended_at);
@@ -10,12 +14,12 @@
   const RANK: Record<string, number> = { mythical: 7, legendary: 6, epic: 5, rare: 4, uncommon: 3, common: 2, trash: 1 };
   /** Same item + rarity + fate grouped, best first. */
   const items = $derived.by(() => {
-    const m = new Map<string, { name: string; rarity: string | null; salvaged: boolean; n: number }>();
+    const m = new Map<string, { id: string; slot: string; name: string; rarity: string | null; salvaged: boolean; n: number }>();
     for (const it of s.items) {
       const k = `${it.name}|${it.rarity}|${it.salvaged}`;
       const g = m.get(k);
       if (g) g.n++;
-      else m.set(k, { name: it.name, rarity: it.rarity, salvaged: it.salvaged, n: 1 });
+      else m.set(k, { id: it.id, slot: it.slot, name: it.name, rarity: it.rarity, salvaged: it.salvaged, n: 1 });
     }
     return [...m.values()].sort((a, b) => (RANK[b.rarity ?? ''] ?? 0) - (RANK[a.rarity ?? ''] ?? 0) || Number(a.salvaged) - Number(b.salvaged) || b.n - a.n);
   });
@@ -64,6 +68,7 @@
       <ul class="list">
         {#each items as it (it.name + it.rarity + it.salvaged)}
           <li class:salv={it.salvaged}>
+            <ItemIcon kind={glyph(it.id, it.slot, it.name)} rarity={it.rarity ?? 'trash'} size={24} />
             <span class={it.rarity ?? ''}>{it.name}</span>
             {#if it.rarity}<span class="muted small">{rarityName(it.rarity)}</span>{/if}
             {#if it.salvaged}<span class="tag small">dismantled</span>{/if}
@@ -86,7 +91,7 @@
   .stats b { font-size: 1.15rem; } .stats span { font-size: 0.75rem; color: var(--muted); }
   .gold { color: var(--accent); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
-  .list li { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.25rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+  .list li { display: flex; gap: 0.5rem; align-items: center; padding: 0.25rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
   .list li.salv > span:first-child { opacity: 0.65; }
   .list .n { margin-left: auto; font-variant-numeric: tabular-nums; }
   .tag { border: 1px solid var(--line); border-radius: 999px; padding: 0 0.4rem; color: var(--muted); }
