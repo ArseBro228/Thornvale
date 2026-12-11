@@ -1,0 +1,270 @@
+// v0.15.0: live PvP. One fight at a time: the server keeps the whole state, we poll it while the
+// ring is open (and nudge the other side over a realtime channel so they do not wait for the poll).
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import { game, refresh, toast } from './game.svelte';
+import type { ClassId } from './types';
+import type { PvpFight } from './social.svelte';
+
+export interface LiveFighter {
+  i: number;
+  name: string;
+  side: 'a' | 'b';
+  class: ClassId | null;
+  level: number;
+  hp: number;
+  max: number;
+  mana: number;
+  mmax: number;
+  shield: number;
+  guard: boolean;
+  stun: number;
+  steady: number;
+  weak: { p: number; t: number } | null;
+  dots: { name: string; d: number; t: number }[];
+  buffs: { k: 'atk' | 'crit' | 'ward'; name: string; t: number }[];
+  pets: { name: string; turns?: number }[];
+  out: 'ko' | 'yield' | null;
+  swings: number;
+  swings_total?: number;
+  reach: number;
+  dealt: number;
+  grip?: string | null;
+}
+
+export interface LiveKitItem {
+  id: string;
+  name: string;
+  category: string;
+  qty: number;
+  pool: 'heal' | 'mana' | 'other';
+  left: number;
+  heal_pct: number;
+  mana_pct: number;
+  atk_pct: number;
+  ward_pct: number;
+  crit_pct: number;
+  buff_turns: number;
+  bomb_mult: number;
+  bomb_type: string | null;
+}
+
+export interface LiveLogLine {
+  r: number;
+  s: 'a' | 'b' | 'info';
+  x: string;
+}
+
+export interface LiveFight {
+  id: number;
+  live: true;
+  status: 'active' | 'done';
+  kind: PvpFight['kind'];
+  stake: number;
+  winner: 'a' | 'b' | 'draw' | null;
+  round: number;
+  max_rounds: number;
+  duel: boolean;
+  dist: number;
+  actor: number | null;
+  turn_ends_at: string | null;
+  turn_secs: number;
+  heal_scale: number;
+  now: string;
+  seq: number;
+  rating: { a: number; b: number; a_now: number; b_now: number } | null;
+  side_a: string;
+  side_b: string;
+  fighters: LiveFighter[];
+  /** Missing when you are only watching. */
+  me: {
+    i: number;
+    skills: { id: string; cd: number; reach: boolean; mana_ok: boolean }[];
+    kit: LiveKitItem[];
+    fb: number;
+    move: number;
+    noatk: boolean;
+    afk: number;
+  } | null;
+  log: LiveLogLine[];
+  log_from: number;
+}
+
+export interface Ladder {
+  top: { name: string; level: number; class: ClassId | null; rating: number; wins: number; losses: number }[];
+  me: { rating: number; wins: number; losses: number } | null;
+}
+
+export const pvp = $state({
+  /** The fight on screen: mine, or one I am watching. Stays after it ends until closed. */
+  fight: null as LiveFight | null,
+  /** Challenges waiting: mine and those sent to me. */
+  challenges: [] as PvpFight[],
+  /** Local ms when `fight` was fetched and the server's clock then, for the turn timer. */
+  fetchedAt: 0,
+  acting: false,
+  ladder: null as Ladder | null,
+  ladderOpen: false,
+});
+
+function errText(e: unknown): string {
+  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
+  return String(e);
+}
+
+let channel: RealtimeChannel | null = null;
+let channelId = 0;
+function listen(id: number) {
+  if (channelId === id) return;
+  hangUp();
+  channelId = id;
+  channel = supabase
+    .channel(`pvp-${id}`, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'move' }, () => void loadFight(id))
+    .subscribe();
+}
+function hangUp() {
+  if (channel) void supabase.removeChannel(channel);
+  channel = null;
+  channelId = 0;
+}
+function nudge() {
+  if (channel) void channel.send({ type: 'broadcast', event: 'move', payload: {} });
+}
+
+function take(f: LiveFight | null) {
+  if (!f) return;
+  // Never step back to an older picture (a slow poll answered after our own move).
+  if (pvp.fight && pvp.fight.id === f.id && f.seq < pvp.fight.seq) return;
+  const ended = pvp.fight?.id === f.id && pvp.fight.status === 'active' && f.status === 'done';
+  pvp.fight = f;
+  pvp.fetchedAt = Date.now();
+  if (f.status === 'active') listen(f.id);
+  else hangUp();
+  if (ended || (f.status === 'done' && f.me)) void refresh();
+}
+
+let loading = false;
+export async function loadFight(id: number) {
+  if (loading) return;
+  loading = true;
+  try {
+    const { data, error } = await supabase.rpc('pvp_state', { p_id: id });
+    if (!error && data) take(data as LiveFight);
+  } finally {
+    loading = false;
+  }
+}
+
+/** Seconds left of the current turn, by the server's clock. */
+export function turnLeft(now = Date.now()): number {
+  const f = pvp.fight;
+  if (!f || f.status !== 'active' || !f.turn_ends_at) return 0;
+  const serverNow = new Date(f.now).getTime() + (now - pvp.fetchedAt);
+  return Math.max(0, Math.ceil((new Date(f.turn_ends_at).getTime() - serverNow) / 1000));
+}
+
+export async function pvpAct(action: string, target: number | null = null) {
+  const f = pvp.fight;
+  if (!f || pvp.acting) return;
+  pvp.acting = true;
+  try {
+    const { data, error } = await supabase.rpc('pvp_act', { p_id: f.id, p_action: action, p_target: target });
+    if (error) {
+      toast(errText(error), 'error');
+      void loadFight(f.id);
+      return;
+    }
+    take(data as LiveFight);
+    nudge();
+  } finally {
+    pvp.acting = false;
+  }
+}
+
+export function watchFight(id: number) {
+  void loadFight(id);
+}
+
+export function closeFight() {
+  if (pvp.fight?.status === 'active' && pvp.fight.me) return; // your own fight stays open
+  pvp.fight = null;
+  hangUp();
+}
+
+let pollBusy = false;
+async function poll() {
+  if (!game.me || pollBusy) return;
+  pollBusy = true;
+  try {
+    const f = pvp.fight;
+    if (f && f.status === 'active') {
+      await loadFight(f.id);
+      return;
+    }
+    const { data, error } = await supabase.rpc('pvp_poll');
+    if (error || !data) return;
+    const d = data as { fight: number | null; challenges: PvpFight[] };
+    pvp.challenges = d.challenges ?? [];
+    if (d.fight && (!pvp.fight || pvp.fight.id !== d.fight)) await loadFight(d.fight);
+  } finally {
+    pollBusy = false;
+  }
+}
+
+let timer: ReturnType<typeof setInterval> | null = null;
+let tick = 0;
+/** Starts the background watch (once, from App). In a fight it looks every 1.5 s, else every 6 s. */
+export function startPvpWatch(): () => void {
+  if (timer) return () => {};
+  void poll();
+  timer = setInterval(() => {
+    tick++;
+    if (document.visibilityState !== 'visible') return;
+    const inFight = pvp.fight?.status === 'active';
+    const waiting = pvp.challenges.length > 0;
+    if (inFight || (waiting && tick % 2 === 0) || tick % 4 === 0) void poll();
+  }, 1500);
+  const onVis = () => document.visibilityState === 'visible' && void poll();
+  document.addEventListener('visibilitychange', onVis);
+  return () => {
+    if (timer) clearInterval(timer);
+    timer = null;
+    document.removeEventListener('visibilitychange', onVis);
+    hangUp();
+  };
+}
+
+/** After sending, accepting or refusing a challenge elsewhere in the client. */
+export const pvpPollNow = () => poll();
+
+export async function acceptLive(id: number) {
+  if (pvp.acting) return;
+  pvp.acting = true;
+  try {
+    const { data, error } = await supabase.rpc('pvp_accept', { p_id: id });
+    if (error) {
+      toast(errText(error), 'error');
+      void poll();
+      return;
+    }
+    pvp.challenges = pvp.challenges.filter((c) => c.id !== id);
+    take(data as LiveFight);
+    void refresh();
+  } finally {
+    pvp.acting = false;
+  }
+}
+
+export async function refuseLive(id: number, mine: boolean) {
+  const { error } = await supabase.rpc(mine ? 'pvp_cancel' : 'pvp_decline', { p_id: id });
+  if (error) toast(errText(error), 'error');
+  pvp.challenges = pvp.challenges.filter((c) => c.id !== id);
+  void poll();
+}
+
+export async function openLadder() {
+  pvp.ladderOpen = true;
+  const { data, error } = await supabase.rpc('pvp_ladder');
+  if (!error && data) pvp.ladder = data as Ladder;
+}

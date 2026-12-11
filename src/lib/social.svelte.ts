@@ -3,6 +3,7 @@ import { trObj } from './i18n/index.svelte';
 import { supabase } from './supabase';
 import { game, refresh, refreshParty, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
+import { acceptLive, pvpPollNow } from './pvp.svelte';
 
 export interface HeroHere {
   id: string;
@@ -28,7 +29,9 @@ export interface PvpFight {
   id: number;
   kind: PvpKind;
   stake: number;
-  status: 'pending' | 'done' | 'declined' | 'cancelled' | 'expired';
+  status: 'pending' | 'active' | 'done' | 'declined' | 'cancelled' | 'expired';
+  /** v0.15.0: fought live, turn by turn (its log is shown in the ring, not here). */
+  live?: boolean;
   winner: 'a' | 'b' | 'draw' | null;
   rounds: number | null;
   challenger: string;
@@ -57,6 +60,9 @@ export interface Nearby {
   can_invite_guild: boolean;
   challenges: PvpFight[];
   recent: PvpFight[];
+  /** v0.15.0: live fights going on where you stand (yours included), and your duel rating. */
+  live?: { id: number; side_a: string; side_b: string; round: number; stake: number; mine: boolean }[];
+  rating?: number;
   /** v0.12.8: calls for help from fights in this area. */
   help?: HelpCall[];
 }
@@ -104,7 +110,7 @@ export async function loadNearby() {
       if (seenDone.has(f.id)) continue;
       seenDone.add(f.id);
       const wasMine = social.data.challenges.some((c) => c.id === f.id && c.mine);
-      if (wasMine) {
+      if (wasMine && !f.live) {
         social.viewing = f;
         void refresh();
       }
@@ -158,17 +164,23 @@ export async function answerGuild(g: GuildInvite, accept: boolean) {
     await Promise.all([loadGuild(), refresh()]);
   }
 }
-export const challenge = (h: HeroHere, stake: number) =>
-  call<number>('pvp_challenge', { p_target: h.id, p_stake: stake }, `Challenge sent to ${h.name}. They have 3 minutes to answer.`);
-export const cancelChallenge = (id: number) => call('pvp_cancel', { p_id: id });
-export const declineChallenge = (id: number) => call('pvp_decline', { p_id: id });
+export async function challenge(h: HeroHere, stake: number) {
+  const r = await call<number>('pvp_challenge', { p_target: h.id, p_stake: stake }, `Challenge sent to ${h.name}. They have 3 minutes to answer.`);
+  void pvpPollNow();
+  return r;
+}
+export async function cancelChallenge(id: number) {
+  await call('pvp_cancel', { p_id: id });
+  void pvpPollNow();
+}
+export async function declineChallenge(id: number) {
+  await call('pvp_decline', { p_id: id });
+  void pvpPollNow();
+}
+/** v0.15.0: accepting opens the live fight in the ring. */
 export async function acceptChallenge(id: number) {
-  const f = await call<PvpFight>('pvp_accept', { p_id: id });
-  if (f) {
-    seenDone.add(f.id);
-    social.viewing = f;
-    await refresh();
-  }
+  await acceptLive(id);
+  await loadNearby();
 }
 
 /** v0.12.8: ask everyone in this area to join my fight. */
