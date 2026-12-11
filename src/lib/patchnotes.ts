@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.0',
+    date: '2026-12-12',
+    title: "Cities built from scratch, a Junk Dealer in every city, walking routes",
+    changes: [
+      "Guild cities are now built from nothing. A new city is just a gate; every shop, workshop, the auction house, the Enhancement Center, the tavern and the rest is a building project with its own gold, materials and build time.",
+      "City works: an officer starts a building, then any member in the city brings gold from their purse or materials from their Resource Bag (officers can also pay from the treasury and storehouse). When everything is delivered, the builders need 10 to 45 minutes, and the building opens by itself. Up to 2 buildings go up at once in a city.",
+      "The specialised workshops and the Enhancement Center need the General Workshop first. A project can be called off before the builders start; what was delivered goes back to the guild.",
+      "Each city keeps its own progress. Hearthmoor stays fully built. Guild cities that already stood were cleared down to their gate, and what their guild paid for buildings went back to its treasury and storehouse. Hired trainers stayed.",
+      "Guild cities grow quarters like Hearthmoor: the city's plot is the Central Square, and the Shops, Workshops and Class Masters quarters appear inside its walls on the region map as soon as their first building stands.",
+      "Every city has its own Junk Dealer with his own hourly cart and his own auctions. In a guild city he has to be built first, and his cart leans towards finds for the land's level.",
+      "Walking inside a land: Walk here now takes the whole shortest path, stop after stop, without clicking each area, offline too. Or press 🧭 Plan my own route, tap the places to pass through, and Walk this route. The route is drawn on the map, the status line shows the stops left, and Stop at the next place ends it.",
+      "Admin: a City building tab to change what each building costs and how long it takes, and to restock any city's Junk Dealer; each guild city shows its projects with Deliver all, Finish now and Cancel + refund, and can start one.",
+      "Guide: City works, quarters, the Junk Dealer and walking routes are updated. All costs and times are first guesses.",
+    ],
+  },
+  {
     version: '0.16.9',
     date: '2026-12-12',
     title: "Drop details and journey segments",

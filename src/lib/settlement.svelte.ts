@@ -188,12 +188,19 @@ export const storeGive = (res: string, qty: number, member?: string | null) =>
   call<number>('guild_res_give_member', { p_res: res, p_qty: qty, ...(member ? { p_member: member } : {}) }, 'Handed out from the storehouse.');
 export const storeDonate = (res: string, qty: number) =>
   call<number>('guild_res_donate', { p_res: res, p_qty: qty }, 'Given to the guild storehouse.');
-export interface CityFacility {
-  id: string; name: string; kind: string; npc: string | null; blurb: string; leader: boolean;
-  cost: number; res: Record<string, number>; have: Record<string, number>;
-  inv_pop: number | null; inv_stab: number | null; built: boolean; invite_ok: boolean;
+export interface CityBuild {
+  paid: Record<string, number>; gold_paid: number; started_at: string; ends_at: string | null;
+  /** What the builders still need: `gold` and resource ids. Empty once everything is delivered. */
+  left: Record<string, number>; by: string | null;
 }
-export interface CityWorks { population: number; stability: number; treasury: number; facilities: CityFacility[] }
+export interface CityFacility {
+  id: string; name: string; kind: string; npc: string | null; area: string; blurb: string; leader: boolean;
+  cost: number; res: Record<string, number>; have: Record<string, number>; mine: Record<string, number>;
+  inv_pop: number | null; inv_stab: number | null; built: boolean; invite_ok: boolean;
+  /** v0.17.0: building time once everything is delivered, a building it needs first, and the project if one is under way. */
+  build_secs: number; needs: string | null; needs_ok: boolean; build: CityBuild | null;
+}
+export interface CityWorks { population: number; stability: number; treasury: number; max_builds: number; facilities: CityFacility[] }
 /** v0.7.8: what a guild city has and could add. */
 export async function cityWorks(id: number): Promise<CityWorks | null> {
   const { data, error } = await supabase.rpc('city_works', { p_id: id });
@@ -201,7 +208,15 @@ export async function cityWorks(id: number): Promise<CityWorks | null> {
   return data as CityWorks;
 }
 export const addFacility = (id: number, fac: string, invite: boolean) =>
-  call<string>('city_add_facility', { p_id: id, p_fac: fac, p_invite: invite }, invite ? 'They accepted and are on their way.' : 'Done. It stands in the city now.');
+  call<string>('city_add_facility', { p_id: id, p_fac: fac, p_invite: invite }, invite ? 'They accepted and are on their way.' : 'Hired. They are in the city now.');
+/** v0.17.0: city construction. An officer starts a project; members bring gold and materials; builders finish it. */
+export const buildStart = (id: number, fac: string) =>
+  call<string>('city_build_start', { p_id: id, p_fac: fac }, 'The ground is marked out. Now bring the materials.');
+export const buildGive = (id: number, fac: string, what: string, qty: number, from: 'bag' | 'store') =>
+  call<{ given: number; left: Record<string, number>; ends_at: string | null }>(
+    'city_build_give', { p_id: id, p_fac: fac, p_what: what, p_qty: qty, p_from: from });
+export const buildCancel = (id: number, fac: string) =>
+  call('city_build_cancel', { p_id: id, p_fac: fac }, 'Called off. What was delivered went to the treasury and storehouse.');
 /** The city of a land, if one stands there. */
 export const cityIn = (region: string | null | undefined) => settlementsIn(region).find((s) => s.type === 'city') ?? null;
 /** The city whose place this zone is. */

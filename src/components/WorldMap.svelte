@@ -3,7 +3,8 @@
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
-  import { game, planRoute, stopRoute } from '../lib/game.svelte';
+  import { game, planRoute, planWalk, stopRoute, stopWalk } from '../lib/game.svelte';
+  import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones } from '../lib/city.svelte';
   import { GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
@@ -15,7 +16,7 @@
   import { cells, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
-  import { areaLinks, areasOf, insidePoly, plotCells, splitLand, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, tick, type Snippet } from 'svelte';
@@ -417,8 +418,20 @@
     return m;
   });
   const stlOf = (x: AreaCell): Settlement | undefined => settle.data?.settlements.find((b) => b.id === x.area.settlement);
+  /** v0.17.0: the quarters of guild cities (shops, workshops, halls) appear inside the walls as they are built. */
+  const quarters = $derived.by(() => {
+    const m = new Map<string, AreaCell[]>();
+    for (const [land, cs] of plots) {
+      const qs = cs.flatMap((x) => {
+        const b = stlOf(x);
+        return b?.type === 'city' ? cityQuarters(x, city.spots, plotRadius(b.type, b.level)) : [];
+      });
+      if (qs.length) m.set(land, qs);
+    }
+    return m;
+  });
   const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b) });
-  const allAreas = $derived([...areaCells.values(), ...plots.values()].flat());
+  const allAreas = $derived([...areaCells.values(), ...plots.values(), ...quarters.values()].flat());
   /** The land shown in the region layer, or null for the world layer. */
   let focus = $state<string | null>(null);
   /** What the side panel shows: an area (by key) or the selected land. */
@@ -469,6 +482,25 @@
   const walkMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
   const focusPlots = $derived(focus ? (plots.get(focus) ?? []) : []);
+  const focusQuarters = $derived(focus ? (quarters.get(focus) ?? []) : []);
+  /** v0.17.0: where a place sits on the region map (its area marker, or its plot). */
+  const zoneAt = (zid: string): [number, number] | null => {
+    const x = [...focusCells, ...focusPlots].find((q) => q.area.zone.id === zid && q.area.type !== 'lair' && (!q.area.district || q.area.district === 'square'));
+    return x ? x.c : null;
+  };
+  const inLand = (zid: string) => game.zones.find((x) => x.id === zid)?.region === hereRegion;
+  /** The walk being planned by hand: the places it passes, in order, and the time. */
+  const walkDraft = $derived(walkPlan.on && walkPlan.dest ? routeThrough(c.location, [...walkPlan.vias, walkPlan.dest], game.paths, inLand) : null);
+  const walkDraftSecs = $derived(walkDraft ? Math.max(10 * walkDraft.zones.length, Math.round(walkDraft.total * walkMul)) : 0);
+  /** The walk under way: where you are going now and the stops after it. */
+  const walkNow = $derived(c.action === 'travel' && c.action_zone && inLand(c.action_zone) ? [c.action_zone, ...(c.walk_route ?? [])] : []);
+  const lineOf = (zs: string[]) => [c.location, ...zs].map(zoneAt).filter((q): q is [number, number] => !!q).map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+  const zoneName = (zid: string) => game.zones.find((x) => x.id === zid)?.name ?? zid;
+  async function goWalk() {
+    if (!walkDraft?.zones.length) return;
+    await planWalk(walkDraft.zones);
+    planEnd();
+  }
   const focusLinks = $derived(focusCells.length ? areaLinks([...focusCells, ...focusPlots], game.paths) : []);
   /** v0.15.1: the name on the region map; a gathering site drops its land's name ("Hearthmoor Vale Timberwood" -> "Timberwood"). */
   function shortName(x: (typeof focusCells)[number]): string {
@@ -514,6 +546,11 @@
     sheetOpen = true;
   }
   function pickArea(cell: AreaCell) {
+    // v0.17.0: while planning a walk, tapping a place adds it to the route (or takes it out).
+    if (walkPlan.on && cell.area.land === hereRegion && cell.area.type !== 'lair' && !cell.area.district) {
+      planToggle(cell.area.zone.id);
+      return;
+    }
     areaKey = cell.area.key;
     panel = 'area';
     sheetOpen = true;
@@ -835,7 +872,7 @@
               {@const b = stlOf(x)}
               {#if b}
                 {@const pr = plotRadius(b.type, b.level)}
-                {@const you = c.location === x.area.zone.id}
+                {@const you = myAreaKey === x.area.key}
                 <g class="plabel" class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="presentation">
                   {#if x.area.key === areaKey}<circle r={pr + 3 * k} class="pring" style="stroke-width:{2.5 * k}px" />{/if}
                   {#if you}
@@ -847,6 +884,30 @@
                   {/if}
                 </g>
               {/if}
+            {/each}
+            {#if focus === hereRegion && walkDraft?.zones.length}<polyline points={lineOf(walkDraft.zones)} class="walkroute draft" />{/if}
+            {#if focus === hereRegion && walkNow.length && !walkPlan.on}<polyline points={lineOf(walkNow)} class="walkroute" />{/if}
+            {#if focus === hereRegion && walkPlan.on}
+              {#each walkPlan.vias as v, i (v)}
+                {@const q = zoneAt(v)}
+                {#if q}<g class="via" transform="translate({q[0]} {q[1]})"><circle r={9 * k} /><text dy="0.36em" style="font-size:{10 * k}px">{i + 1}</text></g>{/if}
+              {/each}
+            {/if}
+            {#each focusQuarters as x (x.area.key)}
+              {@const p = focusPlots.find((q) => q.area.settlement === x.area.settlement)}
+              {@const you = myAreaKey === x.area.key}
+              {#if p}<line x1={p.c[0]} y1={p.c[1]} x2={x.c[0]} y2={x.c[1]} class="walk near" />{/if}
+              <g class="anode quarter" class:you class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})"
+                onclick={() => pickArea(x)} role="button" tabindex="0" aria-label={x.area.name}
+                onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
+                <circle r={15 * k} class="hit" />
+                {#if x.area.key === areaKey}<circle r={13 * k} class="ring" />{/if}
+                <circle r={10 * k} class="disc" style="stroke-width:{1.8 * k}px" />
+                <text dy="0.36em" style="font-size:{11.5 * k}px">{you ? '🧝' : areaIcon(x)}</text>
+                {#if x.area.key === areaKey}
+                  <text class="aname" y={-12 * k} style="text-anchor:middle;font-size:{11 * k}px;stroke-width:{3 * k}px">{x.area.name}</text>
+                {/if}
+              </g>
             {/each}
           {/if}
         </svg>
@@ -865,6 +926,34 @@
       </div>
       <div class="ov floats">
         {@render overlay?.()}
+  {#if walkPlan.on && walkPlan.dest}
+    <div class="panel route float">
+      <div class="spread">
+        <strong>🧭 Your route to {zoneName(walkPlan.dest)}</strong>
+        <button class="link small" onclick={planEnd}>Cancel</button>
+      </div>
+      <p class="small muted">Tap places on the map to pass through them, in the order you tap. Tap one again to take it out. Each leg takes the shortest path.</p>
+      {#if walkPlan.vias.length}
+        <ol class="small">
+          {#each walkPlan.vias as v (v)}<li>{zoneName(v)} <button class="link small" onclick={() => planToggle(v)} aria-label="Remove stop">✕</button></li>{/each}
+          <li><strong>{zoneName(walkPlan.dest)}</strong></li>
+        </ol>
+      {/if}
+      {#if walkDraft}
+        <p class="small">{walkDraft.zones.length} {walkDraft.zones.length === 1 ? 'stop' : 'stops'}: {walkDraft.zones.map(zoneName).join(' → ')} · about {fmt(walkDraftSecs)}</p>
+      {:else}
+        <p class="small bad">No known path links those places.</p>
+      {/if}
+      <div class="row">
+        <button class="primary" disabled={!walkDraft?.zones.length || !!c.action || game.busy} onclick={goWalk}>Walk this route</button>
+      </div>
+    </div>
+  {:else if walkNow.length > 1}
+    <div class="panel route float">
+      <div class="spread"><strong>🚶 Walking: {walkNow.map(zoneName).join(' → ')}</strong></div>
+      <div class="row"><button class="small" disabled={game.busy} onclick={stopWalk}>Stop at the next place</button></div>
+    </div>
+  {/if}
   {#if plan}
     <div class="panel route float">
       <div class="spread">
@@ -1159,6 +1248,11 @@
   .area-fill.on { fill-opacity: 0.34; }
   .walk { stroke: #4a3220; stroke-opacity: 0.85; stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
   .walk.near { stroke-dasharray: 1 4; stroke-opacity: 0.6; }
+  .walkroute { fill: none; stroke: #2f6fb0; stroke-width: 4; stroke-opacity: 0.9; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .walkroute.draft { stroke: #b0402f; stroke-dasharray: 9 6; }
+  .via { pointer-events: none; }
+  .via circle { fill: #b0402f; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .via text { fill: #fff; font-weight: 700; text-anchor: middle; }
   .walk.lane { stroke-dasharray: 1 5; stroke-opacity: 0.4; stroke-width: 1.8; }
   .walk-t { fill: #3b2a1a; text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #ead9b3; pointer-events: none; }
   .exit { cursor: pointer; }

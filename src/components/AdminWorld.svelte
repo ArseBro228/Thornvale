@@ -17,21 +17,29 @@
     members: { id: string; name: string; level: number; rank: string }[];
     storehouse: { id: string; name: string; qty: number }[];
     lands: { id: string; name: string }[];
-    settlements: { id: number; name: string; type: string; level: number; soldiers: number; region: string; region_name: string; facilities: string[] | null }[];
+    settlements: { id: number; name: string; type: string; level: number; soldiers: number; region: string; region_name: string; facilities: string[] | null; zone: string | null;
+      builds: { facility: string; name: string; left: Record<string, number>; ends_at: string | null; started_at: string }[] | null }[];
   }
   interface Land {
     id: string; name: string; min_level: number; owner_kind: string; owner_name: string | null; owner_ref: string | null;
     contestable: boolean; population: number | null; food: number | null; stability: number | null; settlements: number; siege: number | null;
   }
   interface Named { id: string; name: string }
+  interface Fac { id: string; name: string; leader: boolean; cost: number; res: Record<string, number>; build_secs: number; needs: string | null }
+  interface JunkCity { city: string; name: string; lots: number; bids: number }
 
-  let view = $state<'overview' | 'activity' | 'guilds' | 'lands'>('overview');
+  let view = $state<'overview' | 'activity' | 'guilds' | 'lands' | 'cities'>('overview');
   let overview = $state<Overview | null>(null);
   let guilds = $state<GuildRow[]>([]);
   let guild = $state<GuildView | null>(null);
   let lands = $state<Land[]>([]);
   let resources = $state<Named[]>([]);
   let facilities = $state<Named[]>([]);
+  // v0.17.0: building costs and every city's Junk Dealer.
+  let facs = $state<Fac[]>([]);
+  let facEdit = $state<Record<string, { cost: number; res: string; secs: number }>>({});
+  let junkCities = $state<JunkCity[]>([]);
+  let buildPick = $state<Record<number, string>>({});
   let announce = $state('');
   let gGold = $state(1000);
   let gRes = $state('');
@@ -72,8 +80,37 @@
     lands = (await adminCall<Land[]>('admin_lands')) ?? [];
     if (!guilds.length) await loadGuilds();
   }
+  async function loadCities() {
+    const [f, j] = await Promise.all([
+      supabase.from('city_facilities').select('id,name,leader,cost,res,build_secs,needs').order('sort'),
+      adminCall<JunkCity[]>('admin_junk_cities'),
+    ]);
+    facs = (f.data ?? []) as Fac[];
+    facEdit = Object.fromEntries(facs.map((x) => [x.id, { cost: x.cost, res: Object.entries(x.res).map(([k, n]) => `${k}:${n}`).join(', '), secs: x.build_secs }]));
+    junkCities = j ?? [];
+  }
+  function parseRes(t: string): Record<string, number> | null {
+    const out: Record<string, number> = {};
+    for (const part of t.split(',').map((x) => x.trim()).filter(Boolean)) {
+      const [k, n] = part.split(':').map((x) => x.trim());
+      if (!k || !Number.isFinite(Number(n))) return null;
+      out[k] = Math.max(0, Math.round(Number(n)));
+    }
+    return out;
+  }
+  async function saveFac(id: string) {
+    const e = facEdit[id];
+    const res = parseRes(e.res);
+    if (!res) { alert('Materials look like: plank_1:30, ingot_1:20'); return; }
+    if (await adminCall('admin_facility_cost', { p_fac: id, p_cost: e.cost, p_res: res, p_secs: e.secs }, 'Building cost saved.') !== null) await loadCities();
+  }
+  async function restock(cityId: string) {
+    if (await adminCall('admin_junk_restock', { p_city: cityId }, 'The cart is filled again.') !== null) await loadCities();
+  }
+  const leftText = (l: Record<string, number>) => Object.entries(l).map(([k, n]) => `${n.toLocaleString()} ${k === 'gold' ? 'gold' : (resources.find((r) => r.id === k)?.name ?? k)}`).join(', ');
   function show(v: typeof view) {
     view = v;
+    if (v === 'cities') void loadCities();
     if (v === 'overview') void loadOverview();
     if (v === 'guilds') void loadGuilds();
     if (v === 'lands') void loadLands();
@@ -100,6 +137,7 @@
     <button class:active={view === 'activity'} onclick={() => show('activity')}>Player activity</button>
     <button class:active={view === 'guilds'} onclick={() => show('guilds')}>Guilds and cities</button>
     <button class:active={view === 'lands'} onclick={() => show('lands')}>Lands</button>
+    <button class:active={view === 'cities'} onclick={() => show('cities')}>City building</button>
   </div>
 
   {#if view === 'activity'}
@@ -194,12 +232,57 @@
                   </button>
                 {/each}
               </div>
-              <p class="small muted">City buildings and trainers: click to add for free or remove.</p>
+              <p class="small muted">City buildings and trainers: click to add for free (skipping construction) or remove.</p>
+              <div class="stack small">
+                <strong>Under construction</strong>
+                {#each s.builds ?? [] as b (b.facility)}
+                  <div class="row">
+                    <span>🏗 {b.name}: {b.ends_at ? `builders at work until ${new Date(b.ends_at).toLocaleTimeString()}` : `still needs ${leftText(b.left) || 'nothing'}`}</span>
+                    {#if !b.ends_at}<button disabled={game.busy} onclick={() => act('admin_city_build', { p_id: s.id, p_fac: b.facility, p_op: 'deliver' }, 'Marked as delivered; the builders started.')}>Deliver all</button>{/if}
+                    <button disabled={game.busy} onclick={() => act('admin_city_build', { p_id: s.id, p_fac: b.facility, p_op: 'finish' }, `${b.name} finished.`)}>Finish now</button>
+                    <button class="bad" disabled={game.busy} onclick={() => act('admin_city_build', { p_id: s.id, p_fac: b.facility, p_op: 'cancel' }, 'Called off and refunded to the guild.')}>Cancel + refund</button>
+                  </div>
+                {:else}
+                  <span class="muted">Nothing.</span>
+                {/each}
+                <div class="row">
+                  <select bind:value={buildPick[s.id]}>
+                    {#each facilities.filter((f) => !(s.facilities ?? []).includes(f.id) && !(s.builds ?? []).some((b) => b.facility === f.id)) as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
+                  </select>
+                  <button disabled={game.busy || !buildPick[s.id]} onclick={() => act('admin_city_build', { p_id: s.id, p_fac: buildPick[s.id], p_op: 'start' }, 'Project started.')}>Start a project</button>
+                </div>
+              </div>
             {/if}
           </div>
         {/each}
       </div>
     {/if}
+  {:else if view === 'cities'}
+    <div class="tool stack">
+      <h3>Junk Dealers</h3>
+      <p class="small muted">Every city with a Junk Dealer has its own cart. Restock throws out this hour's lots nobody bid on and fills the cart again.</p>
+      {#each junkCities as j (j.city)}
+        <div class="row small"><strong>{j.name}</strong><span class="muted">{j.lots} lots this hour · {j.bids} open bids</span>
+          <button disabled={game.busy} onclick={() => restock(j.city)}>Restock</button></div>
+      {:else}<p class="small muted">No Junk Dealers.</p>{/each}
+    </div>
+    <div class="tool stack">
+      <h3>What city buildings cost</h3>
+      <p class="small muted">Gold, materials (as <code>id:amount</code>, for example <code>plank_1:30, ingot_1:20</code>) and seconds the builders need once everything is delivered. Trainers are hired for gold only. Projects under way follow the new numbers at once; what was already delivered stays delivered.</p>
+      {#each facs as f (f.id)}
+        {#if facEdit[f.id]}
+          <div class="row small">
+            <strong style="min-width:9rem">{f.name}</strong>
+            <label>Gold <input type="number" min="0" bind:value={facEdit[f.id].cost} style="width:6rem" /></label>
+            {#if !f.leader}
+              <label class="grow">Materials <input bind:value={facEdit[f.id].res} style="width:100%" /></label>
+              <label>Secs <input type="number" min="0" bind:value={facEdit[f.id].secs} style="width:5rem" /></label>
+            {/if}
+            <button disabled={game.busy} onclick={() => saveFac(f.id)}>Save</button>
+          </div>
+        {/if}
+      {/each}
+    </div>
   {:else}
     <input placeholder="Filter lands or owners" bind:value={landFilter} />
     <ul class="list">

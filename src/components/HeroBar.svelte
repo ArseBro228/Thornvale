@@ -100,10 +100,13 @@
     if (c.action === 'pvp') return pvp.fight?.siege ? { icon: '⚔', text: `The battle for ${pvp.fight.siege.land}`, detail: `round ${Math.min(pvp.fight.round, pvp.fight.max_rounds)}` } : { icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
     if (c.action === 'travel') {
       const more = c.route?.length ?? 0;
+      const walks = c.walk_route?.length ?? 0;
       if (segs && left > 0)
         return { icon: '🧭', text: `Travelling to ${destName}`, detail: `road ${segIdx + 1} of ${segs.length} · journey to ${regionName(segs[segs.length - 1].to)}`, time: `${fmt(tripLeft)} in all` };
       return left > 0
-        ? { icon: '🧭', text: `Travelling to ${destName}`, detail: more ? `then ${more} more ${more === 1 ? 'land' : 'lands'}` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
+        ? { icon: '🧭', text: `${walks ? 'Walking' : 'Travelling'} to ${destName}`,
+            detail: more ? `then ${more} more ${more === 1 ? 'land' : 'lands'}` : walks ? `then ${walks} more ${walks === 1 ? 'stop' : 'stops'}, to ${zoneName(c.walk_route![walks - 1])}` : undefined,
+            time: fmt(left), pct: pctOf(aStart, aEnd) }
         : { icon: '🧭', text: `Arriving at ${destName}…`, pct: 100 };
     }
     if (c.action === 'gather') {

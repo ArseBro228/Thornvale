@@ -127,17 +127,17 @@
     <div class="who">
       <span class="face" aria-hidden="true">🦝</span>
       <div>
-        <h2>Junk Dealer <span class="muted small">· {JUNK_DEALER.name}</span></h2>
+        <h2>Junk Dealer <span class="muted small">· {junk.city === 'hearthmoor' ? JUNK_DEALER.name : `a cousin of ${JUNK_DEALER.name}, in ${junk.city_name}`}</span></h2>
         <p class="small muted quote">“{JUNK_DEALER.hello}”</p>
       </div>
     </div>
-    <p class="small">He is the only one who buys your items and materials for ready gold (other heroes buy both at the auction house). Tap <strong>All details</strong> on a lot, or the name of a thing in your bag, to see its tier, every stat and what it needs. His cart changes every hour and everyone bids on the same cart. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
+    <p class="small">He is the only one who buys your items and materials for ready gold (other heroes buy both at the auction house). Tap <strong>All details</strong> on a lot, or the name of a thing in your bag, to see its tier, every stat and what it needs. His cart changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in {junk.city_name} bids on this one, and a dealer in a guild city leans towards finds for his land's level. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
     <p class="small warn">☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</p>
   </div>
 
   <div class="panel stack">
     <div class="spread">
-      <h3>On the cart</h3>
+      <h3>On the cart in {junk.city_name}</h3>
       <span class="clock small" title="New junk at the top of every hour; lots nobody bid on go away">🕰 new junk in <strong>{mmss(left)}</strong></span>
     </div>
     {#if junk.stock.length === 0}<p class="muted small">{junk.loading ? 'He is digging through the cart…' : 'The cart is empty.'}</p>{/if}

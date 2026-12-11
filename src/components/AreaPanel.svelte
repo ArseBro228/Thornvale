@@ -4,13 +4,14 @@
   // lies on the ground, and your journal.
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import ProfProgress from './ProfProgress.svelte';
-  import { game, gather, gatherStop, liveHp, loadBattles, partyFight, serverNow, startFight, travel } from '../lib/game.svelte';
+  import { game, gather, gatherStop, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
     AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
   import { city, districtOf, questsFor } from '../lib/city.svelte';
-  import { firstStep, monsterIcon, type Area } from '../lib/areas';
+  import { monsterIcon, shortestPath, type Area } from '../lib/areas';
+  import { planStart, walkPlan } from '../lib/walkplan.svelte';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import GroupAutoSetup from './GroupAutoSetup.svelte';
@@ -36,10 +37,13 @@
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
-  const step = $derived(
-    here || myLand !== area.land ? null : firstStep(c.location, z.id, game.paths, (id) => game.zones.find((x) => x.id === id)?.region === area.land),
+  // v0.17.0: the whole shortest walk, followed stop after stop without clicking each one.
+  const path = $derived(
+    here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => game.zones.find((x) => x.id === id)?.region === area.land),
   );
-  const stepName = $derived(step ? game.zones.find((x) => x.id === step.zone)?.name : null);
+  const pathSecs = $derived(path ? Math.max(10 * path.zones.length, Math.round(path.total * travelMul)) : 0);
+  const viaNames = $derived(path ? path.zones.slice(0, -1).map((id) => game.zones.find((x) => x.id === id)?.name ?? id) : []);
+  const walkingHere = $derived(c.action === 'travel' && (c.action_zone === z.id || (c.walk_route ?? []).at(-1) === z.id));
 
   type Tab = 'main' | 'here' | 'ground' | 'journal';
   let tab = $state<Tab>('main');
@@ -119,14 +123,18 @@
         <span class="chip">🏘 In town{mySpot ? `, at ${mySpot.name}` : ''}. Pick a building below to walk over.</span>
       {:else if myLand !== area.land}
         <span class="small muted">In another land. Travel there on the world map first.</span>
-      {:else if step}
-        <button class="primary small" disabled={busy} onclick={() => travel(step.zone)}>
-          🚶 {step.zone === z.id ? 'Walk here' : `Walk towards it, via ${stepName}`} · {fmtDur(Math.max(10, Math.round(step.total * travelMul)))}
+      {:else if walkingHere}
+        <span class="small good">🚶 On your way{(c.walk_route?.length ?? 0) ? ` · ${c.walk_route!.length} more ${c.walk_route!.length === 1 ? 'stop' : 'stops'} after this one` : ''}…</span>
+        {#if c.walk_route?.length}<button class="small" disabled={game.busy} onclick={stopWalk}>Stop at the next place</button>{/if}
+      {:else if path && path.zones.length}
+        <button class="primary small" disabled={busy} onclick={() => planWalk(path.zones)}
+          title={viaNames.length ? `Shortest way, via ${viaNames.join(', ')}` : ''}>
+          🚶 Walk here · {fmtDur(pathSecs)}{viaNames.length ? ` · via ${viaNames.length === 1 ? viaNames[0] : `${viaNames.length} places`}` : ''}
         </button>
+        {#if !walkPlan.on}<button class="small" disabled={busy} onclick={() => planStart(z.id)} title="Pick the places to pass through on the map">🧭 Plan my own route</button>{/if}
       {:else}
         <span class="small muted">No known path leads here from where you stand.</span>
       {/if}
-      {#if c.action === 'travel' && c.action_zone === z.id}<span class="small good">On your way…</span>{/if}
     </div>
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
     <div class="tabs" role="tablist">
@@ -145,7 +153,8 @@
         <SettlementInside id={area.settlement} {here} />
         {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
         {#if z.city}
-          {#if here}<City />{:else}<p class="small muted">Walk into the city to use its shops, workshops and trainers.</p>{/if}
+          {@const quartered = city.spots.some((sp) => sp.city === z.id && districtOf(sp) !== 'square')}
+          {#if here}<City area={quartered ? 'square' : undefined} />{:else}<p class="small muted">Walk into the city to use its shops, workshops and trainers{quartered ? '. Its quarters are marked inside the walls on the map' : ''}.</p>{/if}
         {/if}
       {:else if area.type === 'city'}
         {#if here}<City area={area.district} />{#if !me.battle}<Party />{/if}

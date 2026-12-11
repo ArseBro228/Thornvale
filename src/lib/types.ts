@@ -89,6 +89,8 @@ export interface Character {
   discovered: string[];
   /** v0.6.0: lands still to go on a planned route. */
   route?: string[];
+  /** v0.17.0: places inside the land still to walk to after the current one. */
+  walk_route?: string[];
   last_boss_hit: string | null;
   /** v0.13.4: skills recovering on the world boss: skill id -> ISO time it is ready again. */
   boss_cds?: Record<string, string> | null;

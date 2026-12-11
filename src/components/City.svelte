@@ -119,7 +119,7 @@
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
     : s.kind === 'master' ? (MASTER_NAME[(s.npc ?? '') as string] ?? null)
-    : s.kind === 'junk' ? 'Magpie Venn'
+    : s.kind === 'junk' ? (s.city === 'hearthmoor' ? 'Magpie Venn' : 'a cousin of Magpie Venn')
     : s.kind === 'tavern' ? __t('Marda Fenn')
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
