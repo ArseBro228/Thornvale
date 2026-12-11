@@ -22,7 +22,11 @@ export interface FieldUnit {
   fell: number;
 }
 export interface FieldRound { r: number; a: number; d: number; hp: number[]; log: string[] }
-export interface FieldBattle { winner: 'a' | 'd'; how: string; rounds: FieldRound[]; units: FieldUnit[]; a_max: number; d_max: number; soldiers: number; fought_at: string }
+export interface FieldBattle {
+  winner: 'a' | 'd'; how: string; rounds: FieldRound[]; units: FieldUnit[]; a_max: number; d_max: number; soldiers: number; fought_at: string;
+  /** v0.16.8: fought by hand in a live fight (pvp_id). While it runs only live, pvp_id and started_at are set. */
+  live?: boolean; pvp_id?: number; started_at?: string; log?: string[]; round?: number;
+}
 export interface FieldNow {
   attackers: { name: string; level: number }[];
   defenders: { name: string; level: number }[];
