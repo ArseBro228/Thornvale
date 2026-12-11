@@ -151,7 +151,7 @@
       <h2>Your first hour</h2>
       <ol>
         <li><strong>You arrive at the gate of Hearthmoor</strong> with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
-        <li><strong>Take a quest or two.</strong> In the city, Captain Brannoc at the Watch house and the bounty board pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most).</li>
+        <li><strong>Take a quest or two.</strong> In the city, Captain Brannoc at the Watch house and the bounty board pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>First steps</strong> card on the map ticks off your first goals as you reach them.</li>
         <li><strong>Walk out to Mossy Hollow</strong> (45 seconds from the city): open Hearthmoor Vale on the map, tap the area and press Walk here. Pick a monster and press Fight. Attack until it falls; press Defend when a ⚠ warning shows; use a Bandage (key B) when you are low.</li>
         <li><strong>Spend your points after every level.</strong> Hero tab, Stats: 5 attribute points a level. Skills tab: learn classless skills with skill points and gold, and put them in your skill slots.</li>
         <li><strong>Put on what drops.</strong> Hero tab, Gear &amp; bag: tap an item to see it against what you wear. A red ✕ means you cannot use it yet. Sell what you do not need to the Junk Dealer (Shops district) or dismantle it (🔨) for materials.</li>
@@ -352,6 +352,60 @@
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>How a turn is worked out, step by step</h2>
+      <p>This is the exact order the game follows. Every fight, by hand, on Auto-Battle or offline, uses the same rules.</p>
+      <h3>The order of one turn</h3>
+      <ol>
+        <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and any HP regeneration you have (at most 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
+        <li><strong>You act</strong> until your attacks run out, or you take an action that ends the turn (Defend, an item, Fall back, Skip).</li>
+        <li><strong>The monster's side.</strong> A monster with Regrowth heals 1% (not while it burns, bleeds or is poisoned). Your damage over time on the monster hurts it. Your companions and summons strike. Then the monster either <strong>steps closer</strong> (if you are out of its reach) or <strong>strikes</strong>. A stunned monster does nothing.</li>
+        <li>A new turn begins. A fight lasts at most <strong>40 turns</strong> (60 against a boss with two health bars); after that the monster gets away and nobody wins.</li>
+      </ol>
+      <h3>What happens to one of your hits</h3>
+      <ol>
+        <li><strong>Does it land?</strong> Only <em>Evasive</em> monsters dodge: 15% of the time, less your accuracy.</li>
+        <li><strong>Base damage</strong> is your attack (spell attack for magic), times the skill's share.</li>
+        <li><strong>Resistance or weak spot</strong> of the monster for that damage type. Armor piercing, penetration and spell penetration take away from its resistance first. No resistance can take more than 90%. <em>Adaptive hide</em> adds 8% per hit of the same type, up to 40%.</li>
+        <li><strong>Distance</strong>: long shot +15%, point blank -25% (bows).</li>
+        <li><strong>Luck</strong>: every hit rolls between 85% and 115%.</li>
+        <li><strong>Bonuses</strong>: first-strike perks on your opening hit, damage against bosses (at most +60%), Chilling roar on you (-25%).</li>
+        <li><strong>Critical hit</strong>: double damage, plus your critical damage bonus.</li>
+        <li><strong>Limits on the monster's side</strong>: <em>Unbreakable</em> caps the hit at 12% of its bar; a <em>Barrier</em> soaks damage before health does.</li>
+        <li><strong>After the hit</strong>: lifesteal heals you (at most 15% of the damage), <em>Retribution</em> throws back 15% of a hit above a tenth of its bar, <em>Thorned hide</em> returns 8% of a physical hit from inside its reach, and <em>Counter stance</em> answers at 150% of its attack.</li>
+      </ol>
+      <h3>What happens to one of the monster's blows</h3>
+      <ol>
+        <li><strong>Strength</strong>: its attack, times its Enrage bonus, times 0.75 if you weakened it, times the special attack's share (Crushing blow x2, Flurry three hits at 50%, Venom 70%, Sealing shriek 60%, Mana burn 80%, Stunning blow 120%).</li>
+        <li><strong>Who it goes for</strong>: about 30% of ordinary blows go to a companion, if one stands.</li>
+        <li><strong>Dodge</strong>: your dodge chance avoids the blow and everything it carries.</li>
+        <li><strong>Resistance</strong>: a physical blow is cut by your Physical Resistance (Sunder on you takes 30% of it away). An elemental blow is cut by the matching resistance, then loses a flat quarter of your armor.</li>
+        <li><strong>Block</strong> (shields): your block chance, up to 60% and 10% higher against blows from 2 steps or more, halves a physical blow.</li>
+        <li><strong>Defend</strong> halves it again. <strong>Shields from skills</strong> soak what is left before your HP does.</li>
+        <li><strong>After the blow</strong>: your thorns return a share of the damage (at most 30%), and <em>Devour</em> heals the monster for 40% of what got through.</li>
+      </ol>
+      <h3>Afflictions</h3>
+      <table><tbody>
+        <tr><th>Bleeding</th><td>25% of the monster's attack at the start of each of your turns, 3 turns</td></tr>
+        <tr><th>Burning</th><td>30% of its attack, 3 turns</td></tr>
+        <tr><th>Poison</th><td>18% of its attack per stack, up to 3 stacks, 4 turns</td></tr>
+        <tr><th>Sunder</th><td>30% less Physical Resistance, 3 turns</td></tr>
+        <tr><th>Chilling roar</th><td>Your damage is 25% lower (12% if you were defending)</td></tr>
+        <tr><th>Stun, seal, mana burn</th><td>Lose your next attack; no skills next turn; lose 20% of your mana. Defend makes them miss or halves them</td></tr>
+      </tbody></table>
+      <p><strong>Tenacity</strong> (from Resolve and some perks, up to 60%) gives that chance to shrug off a stun or seal and shortens what does land.</p>
+      <h3>How a fight ends</h3>
+      <ul>
+        <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level x 3, plus a random 0 to (level x 3 + 4). Bosses with two bars pay 50% more of both. Then loot is rolled.</li>
+        <li><strong>Level gap</strong>: a monster more than 2 levels below you gives 15% less XP for each further level (never below 10%). A monster above your level gives 8% more per level, up to +40%.</li>
+        <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
+        <li><strong>Flee</strong> works 50% of the time plus your dodge chance (at most 90%). A failed try costs the turn.</li>
+        <li><strong>Wear</strong>: after every fight each piece of gear you wear has a 10% chance to lose 1 durability.</li>
+        <li><strong>Ambush</strong> chance (level 3 and up): 4%, raised by how far below the ambusher's level you are and how wounded you are, never above 35%.</li>
+        <li><strong>Changing gear</strong> is allowed any time except in the middle of a fight, so you can swap weapons while travelling, gathering or between Auto-Battle fights.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Companions and summons</h2>
       <ul>
         <li><strong>Companions</strong> fight beside you in every fight: by hand, on auto-combat, offline and in parties. They appear under your health bar with their own HP bar.</li>
@@ -401,15 +455,55 @@
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Heroes here and PvP</h2>
+      <h2>Heroes here, trading and challenges</h2>
       <ul>
-        <li>The <strong>Heroes here</strong> list (the area panel's <strong>Here now</strong> tab) lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag and PvP record. Tap a hero for what you can do.</li>
+        <li>The <strong>Heroes here</strong> list (the area panel's <strong>Here now</strong> tab) lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag, PvP record and duel rating. Tap a hero for what you can do.</li>
         <li><strong>🤝 Trade</strong> (v0.13.1): swap items and gold with a hero standing in the same place. They get a request in the corner of the screen and press <strong>Open trade</strong>. Each side puts in up to 12 items from the bag (not worn or locked ones) and some gold, then presses <strong>Update offer</strong>. The other side sees your items with their requirements and can compare each with what they wear. When both press <strong>Accept</strong> on the same offer, the swap happens at once; any change clears both accepts, so nobody can be tricked by a last-second swap. Both of you must still be in the same place, have the gold and have room in the bag. A trade with no changes for 15 minutes closes by itself, and <strong>Call it off</strong> closes it any time.</li>
         <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild; the invite shows in their Heroes here panel for a day and they can join from anywhere.</li>
-        <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse.</li>
+        <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse. The challenge pops up at the top of their screen wherever they are in the game.</li>
         <li>You can put up a <strong>stake</strong>: everyone in the fight pays it, and the winners share the whole pot. A draw gives it back.</li>
-        <li>The fight is played out at once, round by round, with each hero's real attack, speed, double strikes, crits, dodge, lifesteal and resistances (spellcasters hit with their spell attack as arcane damage). After 40 rounds the side with more of its health left wins. You see the whole log when it ends.</li>
-        <li>Nobody dies in PvP and nothing is lost but the stake: the losers drop to 1 HP, and everyone keeps the HP they had left (it regrows as usual).</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>PvP: the ring (live, turn by turn)</h2>
+      <p>Since v0.15.0 a fight between heroes is played <strong>live</strong>. When a challenge is accepted the <strong>ring</strong> opens for everyone in it, and each hero takes their own turns while the others watch the same log.</p>
+      <h3>Turns and the clock</h3>
+      <ul>
+        <li>Heroes act one at a time, <strong>fastest first</strong> (by attack speed; ties are settled by chance). The order stays the same every round.</li>
+        <li>You have <strong>30 seconds</strong> for a turn. The clock at the top counts down; the card of the hero whose turn it is glows. When your turn begins the browser tab is renamed <strong>Your turn!</strong> and a phone buzzes briefly.</li>
+        <li>If your time runs out your hero <strong>fights on instinct</strong>: plain attacks, or a step forward when out of reach. <strong>Three missed turns in a row</strong> and you yield the fight. Closing the game does not pause the fight.</li>
+        <li>A fight lasts at most <strong>30 rounds</strong>. After that the side with the larger share of its health left wins; exactly equal is a draw.</li>
+        <li><strong>Yield</strong> gives up at once (your side loses if nobody else on it stands).</li>
+      </ul>
+      <h3>What you can do on your turn</h3>
+      <ul>
+        <li>The same actions as against monsters: <strong>Attack</strong> (as many as your attack speed gives), <strong>Skills</strong> from your loadout with their real mana costs and cooldowns, <strong>Defend</strong> (halves blows until your next turn), <strong>Items</strong> from your belt, <strong>Wait</strong>.</li>
+        <li><strong>Duels have distance</strong>: you start <strong>3 steps apart</strong>. Out of reach, Attack becomes <strong>Advance</strong>; <strong>Fall back</strong> opens the gap (once every 4 turns). Weapon reach, long shot and point blank work as against monsters. Fights with more than two heroes have no distance: everyone can reach everyone.</li>
+        <li>With more than one enemy, tap an enemy's card to choose your <strong>target</strong>; healing and guarding skills work on yourself, and party skills on your whole side.</li>
+        <li>On a keyboard: A attack or advance, D defend, 1-9 skills.</li>
+      </ul>
+      <h3>What is different from fighting monsters</h3>
+      <ul>
+        <li><strong>Everyone enters at full HP and mana</strong>, and <strong>leaves with exactly what they had before</strong>. Nothing in the ring touches your real health, and nobody dies. This replaces the old rule that left losers at 1 HP.</li>
+        <li><strong>Damage is scaled down</strong> so fights last several rounds: full damage at level 1, easing by 10% a level to <strong>45% from level 7</strong> on (by the attacker's level). <strong>Heals and shields work at 50%.</strong></li>
+        <li><strong>Dodge</strong> is capped at 50% and the attacker's accuracy takes away from it. <strong>Block</strong> halves a physical blow, <strong>Defend</strong> halves any blow, skill <strong>shields</strong> soak what is left.</li>
+        <li><strong>Resistances</strong> work as on your Hero tab, against the attacker's damage type. Armor piercing and penetration cut them.</li>
+        <li><strong>Stun</strong>: the target loses their next turn, then cannot be stunned for 2 turns. Tenacity gives a chance to resist it outright.</li>
+        <li><strong>Bleeds, burns and poison</strong> tick at the start of the victim's turn. Regeneration starts in round 2.</li>
+        <li><strong>Thorns and Crown of Thorns</strong> reflect, <strong>lifesteal</strong> heals, first-strike perks work on the opening hit.</li>
+        <li><strong>Class pets</strong> (wolves, Thornlings) and summons fight for their owner. <strong>Hired tavern companions stay out.</strong></li>
+        <li><strong>Belt items are really used up</strong>, within your belt's per-fight limits. Arrows and gear durability are <strong>not</strong> used up.</li>
+        <li>The <em>Brace</em> weapon property does not work in the ring.</li>
+      </ul>
+      <h3>Stakes, rating and the ladder</h3>
+      <ul>
+        <li>The <strong>stake</strong> is taken from everyone when the fight starts and the winners share the pot. A draw returns it.</li>
+        <li>Every hero has a <strong>duel rating</strong>, starting at 1,000. Only <strong>1v1 duels</strong> change it. A win over a higher-rated hero is worth more (up to 32 points a fight); fighting the same hero again within 24 hours is worth less each time, so a rating cannot be farmed with a friend.</li>
+        <li><strong>🏆 Duel ladder</strong> (link in Here now) shows the top 20 heroes by rating with their wins and losses.</li>
+        <li><strong>Watching</strong>: fights going on where you stand are listed in Here now with a 👁 Watch button. Finished fights can be reopened from the same list to read the log.</li>
+        <li><strong>Rematch</strong>: after a duel, either hero can press Rematch to send a new challenge with the same stake.</li>
+        <li>While you are in the ring you cannot travel, gather, start a hunt or change gear. A hero on Auto-Battle cannot be pulled into a fight.</li>
       </ul>
     </section>
 
@@ -699,6 +793,7 @@
       <h2>Settings, chat and the screen</h2>
       <ul>
         <li><strong>⚙ Settings</strong> (top right): language (English or Russian; newer texts are English only for now), your account (save a guest hero with an email and password, change the password, log out) and display options: a compact bag with one line per item, flavor text on or off, a question before selling or dismantling a single item, and hiding the chat panel on wide screens.</li>
+        <li><strong>New version</strong>: when an update is released while the game is open, a bar at the bottom of the screen offers <strong>Reload</strong>. Your hero is saved on the server at every step, so reloading loses nothing.</li>
         <li><strong>Top bar:</strong> name, level and class, gold (tap and hold for the exact sum), 🧪 Pouch, ? Guide and ⚙. Under it the HP and mana bar, the XP bar, and a status chip for whatever you are doing (walking, on the road, gathering, fighting, Auto-Battle) with its time. Tap the chip to go to the Adventure tab.</li>
         <li><strong>Tabs:</strong> Adventure (the map and everything on it), Quests, Hero (Gear &amp; bag, Stats, Materials), Skills (loadout, skill lists, Skill tree), Guild, Boss, and the version number, which opens the patch notes.</li>
         <li><strong>Chat channels:</strong> Global, Guild, Guild System Messages, Party and System. On a phone the chat is a button; on a wide screen it is a panel you can fold with ⟩.</li>

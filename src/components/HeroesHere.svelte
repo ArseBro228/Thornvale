@@ -7,6 +7,8 @@
     KIND_TEXT, acceptChallenge, answerGuild, cancelChallenge, challenge, declineChallenge, inviteGuild, inviteParty,
     social, watchNearby, type HeroHere,
   } from '../lib/social.svelte';
+  import { openLadder, pvp, watchFight } from '../lib/pvp.svelte';
+  import PvpLadder from './PvpLadder.svelte';
 
   const me = $derived(game.me!);
   const d = $derived(social.data);
@@ -29,7 +31,7 @@
 
   const left = (iso: string, _t: number) => Math.max(0, Math.round((new Date(iso).getTime() - serverNow()) / 1000));
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  const busy = (h: HeroHere) => (h.action === 'fight' ? 'fighting' : h.action === 'gather' ? 'gathering' : h.action === 'hunt' ? 'hunting' : h.action === 'walk' ? 'walking' : null);
+  const busy = (h: HeroHere) => (h.action === 'pvp' ? 'in the ring' : h.action === 'fight' ? 'fighting' : h.action === 'gather' ? 'gathering' : h.action === 'hunt' ? 'hunting' : h.action === 'walk' ? 'walking' : null);
 
   function pick(h: HeroHere) {
     picked = picked === h.id ? null : h.id;
@@ -40,11 +42,14 @@
   }
 </script>
 
-{#if d && (here.length || d.challenges.length || d.guild_invites.length)}
+{#if d}
   <div class="panel stack heroes">
     <div class="spread">
       <h3>Heroes here <span class="muted small">({here.length})</span></h3>
-      <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
+      <span class="row">
+        <button class="link small" onclick={openLadder} title="The best duellists of Thornvale">🏆 Duel ladder{d.rating != null ? ` · ${d.rating}` : ''}</button>
+        <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
+      </span>
     </div>
 
     {#each d.guild_invites as g (g.guild_id)}
@@ -69,6 +74,13 @@
           <button class="primary" disabled={game.busy || !!me.battle} onclick={() => acceptChallenge(f.id)}>Fight</button>
           <button disabled={game.busy} onclick={() => declineChallenge(f.id)}>Refuse</button>
         {/if}
+      </div>
+    {/each}
+
+    {#each (d.live ?? []).filter((l) => !l.mine) as l (l.id)}
+      <div class="note duel">
+        <span class="grow">⚔ <strong>{l.side_a}</strong> and <strong>{l.side_b}</strong> are fighting here{l.stake ? ` for ${l.stake.toLocaleString()} gold each` : ''}. <span class="muted small">Round {l.round}</span></span>
+        <button disabled={!!pvp.fight} onclick={() => watchFight(l.id)}>👁 Watch</button>
       </div>
     {/each}
 
@@ -104,7 +116,7 @@
                       ⚔ Challenge{party && party.members.length > 1 ? ' with party' : ''}
                     </button>
                   </div>
-                  <p class="muted small">Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. Nobody dies: the loser drops to 1 HP. Each side puts in the stake and the winners share it.</p>
+                  <p class="muted small">Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. Each hero puts in the stake and the winners share the pot.</p>
                 {/if}
               </div>
             {/if}
@@ -115,13 +127,15 @@
         <div class="recent small">
           <span class="muted">Your last fights:</span>
           {#each d.recent as f (f.id)}
-            <button class="link small" onclick={() => (social.viewing = f)}>{f.side_a} vs {f.side_b}</button>
+            <button class="link small" onclick={() => (f.live ? watchFight(f.id) : (social.viewing = f))}>{f.side_a} vs {f.side_b}</button>
           {/each}
         </div>
       {/if}
     {/if}
   </div>
 {/if}
+
+{#if pvp.ladderOpen}<PvpLadder />{/if}
 
 {#if social.viewing}
   {@const f = social.viewing}

@@ -1,0 +1,369 @@
+<script lang="ts">
+  // v0.15.0: the ring. A live, turn-by-turn fight between heroes: both sides, the distance
+  // between duellists, the turn clock, your actions, and the log as it is written.
+  import { game } from '../lib/game.svelte';
+  import { className, DMG_INFO, type DmgType, type Skill } from '../lib/types';
+  import { KIND_TEXT } from '../lib/social.svelte';
+  import {
+    pvp, pvpAct, closeFight, turnLeft, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
+  } from '../lib/pvp.svelte';
+  import DualMeter from './DualMeter.svelte';
+  import SkillIcon from './SkillIcon.svelte';
+
+  const f = $derived(pvp.fight);
+  const meI = $derived(f?.me?.i ?? null);
+  const mine = $derived(f && meI !== null ? f.fighters[meI] : null);
+  const mySide = $derived(mine?.side ?? 'a');
+  const watching = $derived(!!f && !f.me);
+  const active = $derived(f?.status === 'active');
+  const actor = $derived(f && f.actor !== null ? f.fighters[f.actor] : null);
+  const myTurn = $derived(!!active && !!mine && f!.actor === meI && !mine.out);
+  const left = $derived(f ? f.fighters.filter((x) => x.side === mySide) : []);
+  const right = $derived(f ? f.fighters.filter((x) => x.side !== mySide) : []);
+  const foes = $derived(right.filter((x) => !x.out));
+
+  let now = $state(Date.now());
+  $effect(() => {
+    const t = setInterval(() => (now = Date.now()), 250);
+    return () => clearInterval(t);
+  });
+  const secs = $derived(f ? turnLeft(now) : 0);
+
+  // The enemy you aim at (group fights). Falls back to the first one standing.
+  let aim = $state<number | null>(null);
+  const target = $derived(foes.find((x) => x.i === aim) ?? foes[0] ?? null);
+
+  let skillsOpen = $state(true);
+  let itemsOpen = $state(false);
+  let confirmYield = $state(false);
+  let logBox: HTMLOListElement | undefined = $state();
+  $effect(() => {
+    void f?.log.length;
+    void f?.seq;
+    if (logBox) logBox.scrollTop = logBox.scrollHeight;
+  });
+  // A new fight starts with fresh controls.
+  let lastId = 0;
+  $effect(() => {
+    if (f && f.id !== lastId) {
+      lastId = f.id;
+      aim = null;
+      confirmYield = false;
+      itemsOpen = false;
+      skillsOpen = true;
+    }
+  });
+
+  // v0.15.2: a turn is only 30 seconds, so make it hard to miss: the browser tab says so, and a
+  // phone gives a short buzz when your turn begins.
+  $effect(() => {
+    if (!myTurn) return;
+    const old = document.title;
+    document.title = '⚔ Your turn! · Thornvale';
+    if (document.hidden || matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(120);
+    return () => { document.title = old; };
+  });
+
+  const skillById = $derived(new Map(game.skills.map((s) => [s.id, s])));
+  const skills = $derived(
+    (f?.me?.skills ?? [])
+      .map((s) => ({ ...s, sk: skillById.get(s.id) }))
+      .filter((s): s is typeof s & { sk: Skill } => !!s.sk),
+  );
+  const kit = $derived(f?.me?.kit ?? []);
+  const dist = $derived(f?.dist ?? 0);
+  const inReach = $derived(!f?.duel || !mine || dist <= mine.reach);
+  const fbLeft = $derived(f && f.me ? Math.max(0, f.me.fb - f.round) : 0);
+
+  function skillWhy(s: (typeof skills)[number]): string {
+    if (s.cd > 0) return `Ready in ${s.cd} turn${s.cd === 1 ? '' : 's'}`;
+    if (!s.mana_ok) return `Needs ${s.sk.mana} mana`;
+    if (!s.reach) return 'Out of reach: advance first';
+    return '';
+  }
+  function itemText(k: LiveKitItem): string {
+    const bits: string[] = [];
+    if (k.heal_pct > 0) bits.push(`heals ${Math.round(k.heal_pct * 100 * (f?.heal_scale ?? 0.5))}% HP`);
+    if (k.mana_pct > 0) bits.push(`+${Math.round(k.mana_pct * 100)}% mana`);
+    if (k.atk_pct > 0) bits.push(`+${Math.round(k.atk_pct * 100)}% attack, ${k.buff_turns} turns`);
+    if (k.ward_pct > 0) bits.push(`+${Math.round(k.ward_pct * 100)}% resistances, ${k.buff_turns} turns`);
+    if (k.crit_pct > 0) bits.push(`+${Math.round(k.crit_pct * 100)}% crit, ${k.buff_turns} turns`);
+    if (k.bomb_mult > 0) bits.push(`${DMG_INFO[(k.bomb_type ?? 'fire') as DmgType]?.name ?? ''} blast`);
+    return bits.join(' · ');
+  }
+  const act = (a: string) => {
+    itemsOpen = false;
+    confirmYield = false;
+    void pvpAct(a, target?.i ?? null);
+  };
+
+  function onKey(e: KeyboardEvent) {
+    if (!f || !myTurn || pvp.acting) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'a') act('attack');
+    else if (k === 'd') act('guard');
+    else if (k >= '1' && k <= '9') {
+      const s = skills[Number(k) - 1];
+      if (s && !skillWhy(s)) act(`skill:${s.id}`);
+    } else return;
+    e.preventDefault();
+  }
+
+  const outcome = $derived.by(() => {
+    if (!f || f.status !== 'done') return null;
+    if (f.winner === 'draw') return { title: 'A draw', cls: '' };
+    if (watching) return { title: `${f.winner === 'a' ? f.side_a : f.side_b} won`, cls: '' };
+    return f.winner === mySide ? { title: 'Victory!', cls: 'win' } : { title: 'Defeat', cls: 'loss' };
+  });
+  const myRating = $derived(f?.rating && !watching ? (mySide === 'a' ? { d: f.rating.a, now: f.rating.a_now } : { d: f.rating.b, now: f.rating.b_now }) : null);
+
+  function chips(x: LiveFighter): { t: string; c: string; tip: string }[] {
+    const out: { t: string; c: string; tip: string }[] = [];
+    if (x.out === 'ko') return [{ t: 'fallen', c: 'danger', tip: '' }];
+    if (x.out === 'yield') return [{ t: 'yielded', c: 'danger', tip: '' }];
+    if (x.guard) out.push({ t: '🛡 defending', c: 'good', tip: 'Takes half damage until their next turn' });
+    if (x.stun > 0) out.push({ t: '💫 stunned', c: 'danger', tip: 'Loses the next turn' });
+    else if (x.steady > 0) out.push({ t: '✊ steady', c: 'state', tip: `Has just shaken off a stun and cannot be stunned for ${x.steady} more turn${x.steady === 1 ? '' : 's'}` });
+    if (x.weak) out.push({ t: `⬇ ${Math.round(x.weak.p * 100)}% weaker · ${x.weak.t}`, c: 'danger', tip: 'Deals less damage' });
+    for (const d of x.dots) out.push({ t: `☠ ${d.name} ${d.d}/turn · ${d.t}`, c: 'danger', tip: 'Damage at the start of each of their turns' });
+    for (const b of x.buffs) out.push({ t: `⬆ ${b.name} · ${Math.max(1, b.t + 1)}`, c: 'state', tip: b.k === 'atk' ? 'More attack' : b.k === 'crit' ? 'More critical hits' : 'More resistance to everything' });
+    for (const p of x.pets) out.push({ t: `🐾 ${p.name}${p.turns ? ` · ${p.turns}` : ''}`, c: '', tip: 'Strikes after its master\'s turn' });
+    return out;
+  }
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<!-- Challenges reach you wherever you are in the game. -->
+{#if !f || f.status !== 'active'}
+  {#each pvp.challenges.filter((c) => !c.mine) as c (c.id)}
+    <div class="callout" role="alert">
+      <span class="grow">
+        ⚔ <strong>{c.side_a}</strong> challenge{c.side_a.includes(',') ? '' : 's'} {c.side_b.includes(',') ? 'your party' : 'you'} to a live fight{#if c.stake}, <strong>{c.stake.toLocaleString()} gold</strong> each{/if}.
+        <span class="muted small">{Math.max(0, Math.round((new Date(c.expires_at).getTime() - (now + game.clockSkewMs)) / 1000))}s to answer</span>
+      </span>
+      <button class="primary" disabled={pvp.acting || !!game.me?.battle || !!game.me?.character.action} title={game.me?.battle || game.me?.character.action ? 'Finish what you are doing first' : ''} onclick={() => acceptLive(c.id)}>Fight</button>
+      <button disabled={pvp.acting} onclick={() => refuseLive(c.id, false)}>Refuse</button>
+    </div>
+  {/each}
+{/if}
+
+{#if f}
+  <div class="ring-backdrop" role="presentation">
+    <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true">
+      <div class="spread head">
+        <h2>⚔ {KIND_TEXT[f.kind]} <span class="muted small">{f.side_a} vs {f.side_b}</span></h2>
+        <span class="muted small">
+          {#if f.stake}<span class="gold">{f.stake.toLocaleString()} gold each</span> · {/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
+        </span>
+      </div>
+
+      {#if active && actor}
+        <div class="clock" class:mine={myTurn} class:low={secs <= 8}>
+          <span class="who">{myTurn ? 'Your turn' : `${actor.name}'s turn`}</span>
+          <span class="track"><span class="fill" style:width="{Math.max(0, Math.min(100, (secs / f.turn_secs) * 100))}%"></span></span>
+          <span class="secs">{secs}s</span>
+        </div>
+      {:else if outcome}
+        <div class="outcome {outcome.cls}">
+          <strong>{outcome.title}</strong>
+          {#if f.stake && f.winner !== 'draw' && !watching}
+            <span>{f.winner === mySide ? `You take the pot.` : `The stake of ${f.stake.toLocaleString()} gold is gone.`}</span>
+          {/if}
+          {#if myRating}<span class:good={myRating.d > 0} class:bad={myRating.d < 0}>Duel rating {myRating.d >= 0 ? '+' : ''}{myRating.d} → {myRating.now}</span>{/if}
+        </div>
+      {/if}
+
+      <div class="sides">
+        {#each [left, right] as group, gi (gi)}
+          <div class="side" class:enemy={gi === 1}>
+            {#each group as x (x.i)}
+              {@const isActor = active && f.actor === x.i}
+              {@const canAim = gi === 1 && myTurn && !x.out && foes.length > 1}
+              <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+              <div class="card" class:actor={isActor} class:out={!!x.out} class:aim={gi === 1 && target?.i === x.i && foes.length > 1 && active}
+                class:me={x.i === meI} role={canAim ? 'button' : undefined} tabindex={canAim ? 0 : undefined}
+                onclick={() => canAim && (aim = x.i)} onkeydown={(e) => canAim && e.key === 'Enter' && (aim = x.i)}>
+                <div class="spread small">
+                  <span class="nm"><strong>{x.name}</strong> <span class="muted">{className(x.class)} {x.level}</span></span>
+                  {#if isActor}
+                    <span class="pips" title="Attacks left this turn">{#each { length: x.swings_total ?? 1 } as _, i}<span class="pip" class:spent={i >= x.swings}></span>{/each}</span>
+                  {:else if f.status === 'done'}
+                    <span class="muted">{x.dealt.toLocaleString()} dealt</span>
+                  {/if}
+                </div>
+                <DualMeter hp={x.hp} maxHp={x.max} mana={x.mana} maxMana={x.mmax} shield={x.shield} ally={gi === 0 && x.i !== meI} labels={false} />
+                <div class="chips">
+                  {#each chips(x) as c (c.t)}<span class="chip {c.c}" title={c.tip}>{c.t}</span>{/each}
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/each}
+      </div>
+
+      {#if f.duel && active && mine && right[0]}
+        <div class="range" aria-label="Distance">
+          <div class="cells">
+            {#each { length: 9 } as _, i}
+              <span class="cell" class:me={i === 0} class:foe={i === dist} class:mine={i > 0 && i <= mine.reach && i < dist} class:theirs={i < dist && i >= dist - right[0].reach && i > 0}></span>
+            {/each}
+          </div>
+          <span class="small muted">
+            {dist} step{dist === 1 ? '' : 's'} apart · your reach {mine.reach}, theirs {right[0].reach}.
+            {inReach ? 'You can strike.' : 'Out of your reach: advance, or use a spell (reach 6).'}
+          </span>
+        </div>
+      {/if}
+
+      <ol class="log" bind:this={logBox} aria-live="polite">
+        {#each f.log as l, i (f.log_from + i)}
+          {#if l.r > 0 && (i === 0 || f.log[i - 1].r !== l.r)}<li class="rnd">Round {l.r}</li>{/if}
+          <li class={l.s === 'info' ? 'info' : l.s === mySide ? 'ours' : 'theirs'}>{l.x}</li>
+        {/each}
+      </ol>
+
+      {#if active && mine && !mine.out}
+        {#if myTurn}
+          <div class="actions">
+            <button class="primary big" disabled={pvp.acting} onclick={() => act('attack')}
+              title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>
+              {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}
+            </button>
+            <button disabled={pvp.acting} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend</button>
+            {#if f.duel}
+              <button disabled={pvp.acting || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
+            {/if}
+            <button class="drop" class:open={itemsOpen} disabled={pvp.acting || !kit.length} aria-expanded={itemsOpen} onclick={() => (itemsOpen = !itemsOpen)} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
+            <button disabled={pvp.acting} onclick={() => act('skip')} title="End your turn without acting">Wait</button>
+          </div>
+          {#if itemsOpen}
+            <div class="kit">
+              {#each kit as k (k.id)}
+                <button disabled={pvp.acting || k.left < 1} onclick={() => act(`use:${k.id}`)} title={k.left < 1 ? 'Your belt has no more uses of this kind in this fight' : ''}>
+                  <strong>{k.name}</strong> <span class="muted">×{k.qty}</span><br /><span class="small muted">{itemText(k)}{k.left < 1 ? ' · belt used up' : ''}</span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+          {#if skills.length}
+            <div class="skills">
+              {#each skills as s, n (s.id)}
+                {@const why = skillWhy(s)}
+                <button class="skill" disabled={pvp.acting || !!why} onclick={() => act(`skill:${s.id}`)} title="{s.sk.description}{why ? `\n${why}` : ''}">
+                  <SkillIcon skill={s.sk} size={30} dim={!!why} />
+                  <span class="sn">
+                    <span class="t">{s.sk.name}</span>
+                    <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`}</span>
+                  </span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+        {:else}
+          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.</span></p>
+        {/if}
+        <div class="foot">
+          {#if confirmYield}
+            <span class="small">Give up this fight{f.stake ? ` and your ${f.stake.toLocaleString()} gold` : ''}?</span>
+            <button class="danger" disabled={pvp.acting} onclick={() => act('yield')}>Yes, yield</button>
+            <button onclick={() => (confirmYield = false)}>Keep fighting</button>
+          {:else}
+            <button class="link small" onclick={() => (confirmYield = true)}>Yield</button>
+          {/if}
+        </div>
+      {:else if active}
+        <div class="foot">
+          <span class="small muted">{mine?.out ? 'You are out of this fight. Your side fights on.' : 'You are watching.'}</span>
+          {#if watching}<button onclick={closeFight}>Leave</button>{/if}
+        </div>
+      {:else}
+        <div class="foot">
+          <span class="small muted">Nobody is hurt for real: you leave the ring with the health and mana you came with.</span>
+          {#if f.me && f.fighters.length === 2}
+            <button disabled={pvp.acting} onclick={() => f && rematch(f)} title="Challenge the same hero again, with the same stake.">Rematch</button>
+          {/if}
+          <button class="primary" onclick={closeFight}>Close</button>
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .callout { position: fixed; left: 50%; top: 0.6rem; transform: translateX(-50%); z-index: 70; width: min(560px, calc(100vw - 1rem));
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 12px;
+    background: #2a1d17; border: 1px solid #a5523f; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55); }
+  .grow { flex: 1 1 14rem; }
+  .ring-backdrop { position: fixed; inset: 0; z-index: 66; background: rgba(8, 7, 5, 0.78); display: grid; place-items: center; padding: 0.8rem; }
+  .ring { width: min(820px, 100%); max-height: calc(100dvh - 1.6rem); overflow: auto; display: grid; gap: 0.6rem; border-color: #5a4630; }
+  .head h2 { margin: 0; }
+  .gold { color: var(--accent); }
+  .clock { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.12); }
+  .clock.mine { background: rgba(201, 161, 74, 0.16); }
+  .clock .who { font-weight: 600; }
+  .clock.mine .who { color: var(--accent); }
+  .clock .track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .clock .fill { display: block; height: 100%; background: #5b9bd5; transition: width 0.25s linear; }
+  .clock.mine .fill { background: var(--accent); }
+  .clock.low .fill { background: var(--bad); }
+  .clock .secs { font-variant-numeric: tabular-nums; min-width: 2.2rem; text-align: right; }
+  .clock.low .secs { color: var(--bad); }
+  .outcome { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.5rem 0.7rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+  .outcome strong { font-size: 1.25rem; }
+  .outcome.win { background: rgba(201, 161, 74, 0.16); } .outcome.win strong { color: var(--accent); }
+  .outcome.loss { background: rgba(208, 100, 79, 0.12); } .outcome.loss strong { color: var(--bad); }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .side { display: grid; gap: 0.4rem; align-content: start; }
+  .card { padding: 0.45rem 0.55rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); display: grid; gap: 0.3rem; min-width: 0; }
+  .side.enemy .card { border-color: #4a3029; }
+  .card.me { border-color: #5d6b45; }
+  .card.actor { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .card.aim { border-color: var(--bad); }
+  .card[role='button'] { cursor: pointer; }
+  .card.out { opacity: 0.5; }
+  .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pips { white-space: nowrap; }
+  .pip { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-left: 3px; }
+  .pip.spent { background: var(--line); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1.2rem; }
+  .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.02rem 0.45rem; font-size: 0.72rem; background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .chip.state { --c: var(--accent); } .chip.danger { --c: var(--bad); } .chip.good { --c: var(--good); }
+  .range { display: grid; gap: 0.25rem; justify-items: center; }
+  .cells { display: flex; gap: 3px; }
+  .cell { width: 26px; height: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); }
+  .cell.mine { background: color-mix(in srgb, var(--good) 40%, transparent); }
+  .cell.theirs { background: color-mix(in srgb, var(--bad) 40%, transparent); }
+  .cell.mine.theirs { background: linear-gradient(90deg, color-mix(in srgb, var(--good) 45%, transparent), color-mix(in srgb, var(--bad) 45%, transparent)); }
+  .cell.me { background: var(--good); } .cell.foe { background: var(--bad); }
+  .log { list-style: none; margin: 0; padding: 0.4rem 0.6rem; height: clamp(110px, 24vh, 230px); overflow: auto; background: var(--bg); border-radius: 8px; font-size: 0.9rem; }
+  .log li { padding: 0.1rem 0; }
+  .log .rnd { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
+  .log .theirs { color: #e0a090; } .log .info { color: var(--muted); font-style: italic; }
+  .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+  .actions .big { grid-column: 1 / -1; min-height: 50px; font-size: 1.1rem; }
+  .actions .drop.open { border-color: var(--accent); color: var(--accent); }
+  .kit, .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.4rem; }
+  .kit button { text-align: left; }
+  .skill { display: flex; align-items: center; gap: 0.5rem; text-align: left; padding: 0.35rem 0.5rem; min-height: 46px; }
+  .sn { display: grid; min-width: 0; line-height: 1.2; }
+  .sn .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .waiting { margin: 0; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.1); }
+  .foot { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .foot .muted { margin-right: auto; }
+  .danger { border-color: var(--bad); color: var(--bad); }
+  @media (max-width: 640px) {
+    .ring-backdrop { padding: 0; align-items: stretch; }
+    .ring { max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; padding: 0.6rem; grid-template-rows: auto auto auto auto 1fr auto; align-content: start; }
+    .sides { gap: 0.35rem; }
+    .card { padding: 0.35rem 0.4rem; }
+    .cell { width: 22px; }
+    .log { height: auto; min-height: 90px; }
+    .actions { grid-template-columns: 1fr 1fr; }
+    .kit, .skills { grid-template-columns: 1fr 1fr; }
+    .skill { min-height: 44px; }
+  }
+</style>

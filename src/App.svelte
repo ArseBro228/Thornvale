@@ -2,6 +2,9 @@
   import { onMount } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import TradeWindow from './components/TradeWindow.svelte';
+  import PvpArena from './components/PvpArena.svelte';
+  import NewVersion from './components/NewVersion.svelte';
+  import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
   import { game, initAuth, wandererOpen } from './lib/game.svelte';
   import { PATCH_NOTES } from './lib/patchnotes';
@@ -90,6 +93,11 @@
       questsLoaded = true;
       void loadCity();
     } else refreshQuests();
+  });
+  // v0.15.0: challenges and live fights are watched from every screen.
+  $effect(() => {
+    if (!game.me?.character.id) return;
+    return startPvpWatch();
   });
   // Guild roster and guild chat follow the signed-in hero (v0.4.4).
   let guildFor: string | null = null;
@@ -214,6 +222,8 @@
 
 {#if game.me}
   <TradeWindow />
+  <PvpArena />
+  <NewVersion />
 {/if}
 
 {#if notesOpen}

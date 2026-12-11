@@ -10,6 +10,48 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.15.2',
+    date: '2026-12-11',
+    title: "Second pass: new-version notice, rematches and a turn alert",
+    changes: [
+      "When a new version of Thornvale comes out while you have the game open, a small bar at the bottom says so and offers a Reload button. An old tab talking to a newer server was behind several \"it fixed itself\" bug reports.",
+      "The ring: after a duel both heroes get a Rematch button, which sends a new challenge with the same stake.",
+      "The ring: when your turn begins the browser tab's title changes to \"Your turn!\" and a phone gives a short buzz, so a 30 second turn is harder to miss while you read chat or look at another tab.",
+      "Guide: Your first hour mentions the First steps card; the PvP section covers rematches and the turn alert; Settings, chat and the screen covers the new-version bar.",
+    ],
+  },
+  {
+    version: '0.15.1',
+    date: '2026-12-11',
+    title: "Polish: clearer messages, tidier maps, first steps and the full combat rules",
+    changes: [
+      "You can change gear whenever you are not in the middle of a fight: while travelling, gathering or between Auto-Battle fights. Before, the game answered \"Finish your hunt first\" for all of these; it was the error players ran into most.",
+      "\"You are busy\" is gone. When something cannot be done the game now says what you are doing and what to do about it, for example \"You are on Auto-Battle. Stop it first\" or \"You are on the road\".",
+      "Fight another is only offered when the monster can really be fought again from where you stand. After an ambush or a fight you joined elsewhere, the button no longer leads to \"That monster is not here\".",
+      "Region maps: place names no longer print on top of each other. Mines, woods and glades drop the land's name from their label, and labels move aside when two would overlap.",
+      "New heroes get a small First steps card on the map: take a quest, win a fight, spend your points, join a class. Each step ticks itself off, and the card can be hidden.",
+      "Fight log wording: \"Your blow stuns the Thornrat\" and \"You close in on the Thornrat\" instead of a capital The in the middle of a sentence.",
+      "Guide, Combat: a new section, How a turn is worked out, step by step. It gives the exact order of a turn, everything that happens to one of your hits and to one of the monster's blows, every affliction with its numbers, and the rules for XP, gold, defeat, fleeing, gear wear and ambushes.",
+      "Guide, Combat: PvP has its own full section (turns and the clock, what differs from fighting monsters, stakes, rating and the ladder).",
+    ],
+  },
+  {
+    version: '0.15.0',
+    date: '2026-12-11',
+    title: "Live PvP: fight other heroes turn by turn",
+    changes: [
+      "Fights between heroes are now played live. When a challenge is accepted the ring opens for everyone in it and each hero takes their own turns: attack, skills from your loadout, defend, belt items, advance and fall back. Before, the whole fight was decided in an instant.",
+      "Heroes act fastest first. You have 30 seconds for a turn; if the time runs out your hero fights on instinct, and three missed turns in a row yield the fight. A fight lasts at most 30 rounds, then the side with more of its health left wins.",
+      "Everyone enters the ring at full HP and mana and leaves with exactly what they had before. Losing no longer drops you to 1 HP. Only the stake is at risk.",
+      "Duels have distance, like fights with monsters: you start 3 steps apart, and weapon reach, long shot and point blank all count. Fights with more than two heroes have no distance; tap an enemy's card to pick your target.",
+      "Damage is scaled down in the ring so a fight takes several rounds (45% from level 7), and heals and shields work at half strength. Stuns cost one turn and cannot be chained. Class pets and summons fight; hired tavern companions stay out. Belt items are really used up; arrows and durability are not.",
+      "A challenge now pops up at the top of the screen wherever you are in the game, with Accept and Refuse.",
+      "Duel rating and ladder: every hero starts at 1,000 and 1v1 duels move it. Beating a stronger hero is worth more, and repeated fights against the same hero within a day are worth less. The top 20 are on the Duel ladder (Here now tab).",
+      "Fights going on where you stand can be watched live from Here now, and finished ones reopened.",
+      "The numbers (turn time, damage scale, rating) are starting values and will be tuned from real fights.",
+    ],
+  },
+  {
     version: '0.14.9',
     date: '2026-12-11',
     title: "Back in the game at once after a night of Auto-Battle",
