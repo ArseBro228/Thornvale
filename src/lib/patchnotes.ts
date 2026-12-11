@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.14.8',
+    date: '2026-12-11',
+    title: "The guide is now a full reference",
+    changes: [
+      "Search the whole guide: type a word (toll, tenacity, saddlebags, auto-gather) and only the sections that mention it are shown, from every category. Each category also lists its sections under On this page.",
+      "New in Basics: How to use this guide, Your first hour (a step by step start), Levels, experience and rewards (the XP and gold formulas and what unlocks at each level), What keeps going while you are away, Settings, chat and the screen, Common questions, and Words the game uses.",
+      "Gathering & crafting is rewritten: The Resource Bag (how its size is worked out, what fills it, what happens when it is full), Gathering (chance, time and haul formulas with examples, tools, skill XP) and Auto-Gathering.",
+      "New category, Tables & numbers: the level table (XP, points, slots, base HP, soft cap for all 40 levels), every material by tier, gathering chance, time and units per hour, backpacks and mounts, weapon kinds, rarity and quality, every consumable, monster traits and special attacks, runes, proficiencies and guild buildings. The tables are read from the game's own data, so they stay right.",
+      "The guide window is wider, and the Item database from v0.14.7 sits in it as its own category.",
+      "Russian interface: the Russian guide stopped at v0.8.6, so the guide now opens in English with everything current, and a link at the top opens the old Russian text.",
+    ],
+  },
+  {
     version: '0.14.7',
     date: '2026-12-11',
     title: "Item database",
