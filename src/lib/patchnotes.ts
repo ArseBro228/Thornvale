@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.16.4',
+    date: '2026-12-11',
+    title: "Recipe details follow the rarity you pick",
+    changes: [
+      "Workshops: the details under a recipe now change with the Rarity picker. They show the picked rarity, the base stats at that rarity (+10% a step), how many random bonuses it rolls, and about what the Junk Dealer pays for one.",
+      "The comparison with what you wear uses the picked rarity too.",
+      "Guide: Aim for a rarity updated.",
+    ],
+  },
+  {
     version: '0.16.3',
     date: '2026-12-11',
     title: "Rarer work takes more",
