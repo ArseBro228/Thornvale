@@ -13,6 +13,7 @@
   import { firstStep, monsterIcon, type Area } from '../lib/areas';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
   import AutoSetup from './AutoSetup.svelte';
+  import GroupAutoSetup from './GroupAutoSetup.svelte';
   import MonsterInfo from './MonsterInfo.svelte';
   import HeroesHere from './HeroesHere.svelte';
   import FirstSteps from './FirstSteps.svelte';
@@ -88,6 +89,7 @@
   });
 
   let setup = $state<Monster | null>(null);
+  let gsetup = $state<Monster | null>(null);
   let info = $state<Monster | null>(null);
   const fight = (m: Monster) => { info = null; void startFight(m.id); };
 
@@ -221,6 +223,7 @@
               {#if m.kind !== 'aggressive'}
                 <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
                 {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
+                {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
                 {#if m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `${kills}/${AUTO_COMBAT_KILLS}`}</button>{/if}
               {/if}
               <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
@@ -270,6 +273,7 @@
 </div>
 
 {#if setup}<AutoSetup monster={setup} onclose={() => (setup = null)} />{/if}
+{#if gsetup}<GroupAutoSetup monster={gsetup} onclose={() => (gsetup = null)} />{/if}
 {#if info}
   {@const m = info}
   <MonsterInfo monster={m} onclose={() => (info = null)}
@@ -293,12 +297,13 @@
   .gfacts li > .muted:first-child { display: inline-block; min-width: 3.4rem; }
   .gbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .gbar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
-  .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.45rem 0.5rem; }
+  .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.45rem 0.5rem; flex-wrap: wrap; }
+  .mon .grow { min-width: 8.5rem; }
   .mon.boss { border-color: #6b4a20; }
   .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }
   .av { width: 36px; height: 36px; border-radius: 9px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 19px; flex: none; }
   .grow { flex: 1; min-width: 0; }
-  .acts { display: flex; gap: 0.3rem; flex: none; }
+  .acts { display: flex; gap: 0.3rem; flex: none; margin-left: auto; }
   .acts button { padding: 0.35rem 0.55rem; font-size: 0.85rem; }
   .acts .auto { border-color: #5b7d47; color: #b8e0a0; }
   .acts .auto.locked { border-color: var(--line); color: var(--muted); }

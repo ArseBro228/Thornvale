@@ -453,6 +453,25 @@
         <li>No party? Press 📣 <strong>Call for help</strong> in a fight and heroes in the same area can join it from Here now (see World &amp; travel, The map).</li>
       </ul>
     </section>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>Group Auto-Battle</h2>
+      <ul>
+        <li>A party can fight on its own. The <strong>leader</strong> presses <strong>👥⟳</strong> next to a regular monster (the leader needs Auto-Battle unlocked for it), picks how long the group rests and whether it keeps going after a defeat, and starts. Every party member who is in the same place, free and has HP joins.</li>
+        <li>From then on the group fights that monster again and again by the <strong>party fight rules</strong> above. Nobody needs to press anything, and it <strong>keeps running with everyone offline</strong>.</li>
+        <li>Each hero follows their own <strong>group role</strong>, set under "role and strategy" in the Party panel:
+          <ul>
+            <li><strong>⚔ Damage</strong>: uses the strongest skill that is ready, as in Auto-Battle.</li>
+            <li><strong>✚ Support</strong>: when anyone in the group is under your "heal and shield below" level, casts the strongest party heal that is ready, then a party shield. Shields the party before a heavy strike, keeps party blessings up, and fights the rest of the time. It needs skills that reach the party (Priest's Mend, for example).</li>
+            <li><strong>🛡 Defender</strong>: defends on the monster's heavy strikes and whenever an ally is under your "defend below" level. A defending hero draws the monster's strikes, so the others get room to breathe. It fights the rest of the time.</li>
+          </ul>
+        </li>
+        <li>Every role also has its own <strong>bandage level</strong> and a switch for <strong>mana potions</strong>. Changes count from the next fight. Untick "Join when my party leader starts" if you do not want to be pulled in.</li>
+        <li><strong>Rewards are the same for every role</strong>: full XP, 75% of the gold and your own roll for drops, with your auto-dismantle rules. The run panel shows what each member has earned, and each member gets their own Auto-Battle summary.</li>
+        <li>Between fights the group <strong>rests until everyone</strong> has the HP share the leader chose, then walks at the pace of its slowest member.</li>
+        <li>The run <strong>ends</strong> when the leader stops it, when fewer than two members are left, when the group is beaten (unless the leader ticked "keep going"), or when nobody of the group has opened the game for 12 hours. Any member can leave on their own; leaving the party leaves the run too.</li>
+        <li>While on a run you cannot travel, gather, craft or start another fight. Leave the run first. Ambushers do not join group fights.</li>
+      </ul>
+    </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Heroes here, trading and challenges</h2>

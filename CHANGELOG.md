@@ -2,6 +2,19 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.16.7 — Group Auto-Battle (2026-12-11)
+
+- Group Auto-Battle. A party leader presses 👥⟳ next to a regular monster and the whole party that is there and free keeps fighting it together, again and again, without anyone pressing anything. It runs with everyone offline too.
+- Every hero picks a group role in the Party panel. Damage hits as hard as it can. Support heals and shields the party when anyone drops under a level you set, keeps blessings up and fights the rest of the time. Defender defends on heavy strikes and when an ally is hurt, which draws the monster onto them.
+- Each hero also sets when to use their own bandage and whether to drink mana potions, and can switch off being pulled into a run.
+- Group fights use the party fight rules: +75% monster HP per extra hero, a second strike from 3 heroes. Everyone gets full XP, 75% of the gold and their own roll for drops, whatever their role. The run panel shows what each member has earned, and every member gets their own Auto-Battle summary.
+- Between fights the group rests until everyone is back at the percentage the leader chose. The run ends when the leader stops it, fewer than two members are left, the group is beaten (unless told to keep going), or nobody of the group has opened the game for 12 hours. Any member can leave the run on their own.
+- The status line under your name shows a running Group Auto-Battle with its countdown, and a notice tells you when it ends.
+- Fix: in party fights the reward of a win was worked out a moment after the win was written, so auto-dismantle rules and Auto-Battle summaries never saw it. Now drops from party fights follow your auto-dismantle rules.
+- Monster rows in the area panel wrap on narrow screens so the buttons no longer squeeze the name.
+- Guide: new section Group Auto-Battle under Combat.
+- Server migration 0114.
+
 ## v0.16.6 — Building plots and the battle for the land (2026-12-11)
 
 - Guild buildings are back on the map. Since the unified map they were left out of the region layer, so nobody could walk to them. Every building now has its own plot inside its land, on the World map and on the region map.

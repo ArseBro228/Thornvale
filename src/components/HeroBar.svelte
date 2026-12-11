@@ -66,6 +66,13 @@
       return { icon: '⚒', text: `Crafting ${j?.name ?? ''}`.trim(), detail: j ? `piece ${Math.min(j.n, done + 1)} of ${j.n}` : undefined, time: left > 0 ? fmt(left) : 'finishing…', pct: pctOf(aStart, aEnd) };
     }
     if (c.action === 'walk') return { icon: '🚶', text: 'Walking across town', time: U(left, 's'), pct: pctOf(aStart, aEnd) };
+    if (c.action === 'group') {
+      const run = game.party?.auto?.run;
+      const m = run?.monster_name;
+      return left > 0
+        ? { icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: run ? `${run.won}/${run.fights} won` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
+        : { icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: 'next fight…' };
+    }
     if (c.auto_monster) {
       const m = game.monsters.find((x) => x.id === c.auto_monster)?.name;
       return c.action === 'hunt' && left > 0
