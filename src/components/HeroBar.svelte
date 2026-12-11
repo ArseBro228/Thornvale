@@ -2,7 +2,7 @@
   import { pvp } from '../lib/pvp.svelte';
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { game, heroHp, liveMana } from '../lib/game.svelte';
-  import { className } from '../lib/types';
+  import { className, mountRoadMul } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
 
@@ -31,6 +31,62 @@
     if (z && here && z.region !== here.region) return game.regions.find((r) => r.id === z.region)?.name ?? z.name;
     return z?.name ?? '';
   });
+  // v0.16.9: a journey over several roads gets a bar cut into one segment per road, each with its own
+  // time, and the total left. The road you are on is timed by the server; the ones ahead are worked out
+  // from the road lengths like the map does; the ones behind are remembered in this browser.
+  const regionOf = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.region ?? null;
+  const regionName = (id: string | null) => game.regions.find((r) => r.id === id)?.name ?? '';
+  const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
+  const roadSecs = (a: string | null, b: string) => {
+    const r = game.roads.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b));
+    return Math.max(60, Math.round((r?.seconds ?? 0) * travelMul));
+  };
+  type Leg = { to: string; secs: number };
+  type Trip = { final: string; done: Leg[]; cur: string; curSecs: number };
+  const tripKey = $derived(`tv-journey-${c.id}`);
+  let trip = $state<Trip | null>(null);
+  const onRoad = $derived(c.action === 'travel' || ((c.route?.length ?? 0) > 0 && c.action === 'fight'));
+  $effect(() => {
+    if (!onRoad) {
+      if (!c.action && !(c.route?.length)) { trip = null; try { localStorage.removeItem(tripKey); } catch { /* private mode */ } }
+      return;
+    }
+    if (c.action !== 'travel') return;
+    const cur = regionOf(c.action_zone);
+    const from = regionOf(c.location);
+    if (!cur || cur === from) return;
+    const final = c.route?.length ? c.route[c.route.length - 1] : cur;
+    let t: Trip | null = trip;
+    if (!t) { try { t = JSON.parse(localStorage.getItem(tripKey) ?? 'null'); } catch { t = null; } }
+    const legSecs = Math.round(span / 1000);
+    if (!t || t.final !== final) t = { final, done: [], cur, curSecs: legSecs };
+    else if (t.cur !== cur) t = { final, done: [...t.done, { to: t.cur, secs: t.curSecs }], cur, curSecs: legSecs };
+    else t = { ...t, curSecs: Math.max(t.curSecs, legSecs) };
+    // The roads behind must end where you stand now, or they belong to another trip.
+    if (t.done.length && t.done[t.done.length - 1].to !== from) t = { ...t, done: [] };
+    if (JSON.stringify(t) !== JSON.stringify(trip)) {
+      trip = t;
+      try { localStorage.setItem(tripKey, JSON.stringify(t)); } catch { /* private mode */ }
+    }
+  });
+  type Seg = { to: string; name: string; secs: number; left: number; state: 'done' | 'now' | 'next' };
+  const segs = $derived.by<Seg[] | null>(() => {
+    if (c.action !== 'travel' || !trip) return null;
+    const cur = regionOf(c.action_zone);
+    if (cur !== trip.cur) return null;
+    const ahead = c.route ?? [];
+    const out: Seg[] = trip.done.map((l) => ({ to: l.to, name: regionName(l.to), secs: l.secs, left: 0, state: 'done' as const }));
+    out.push({ to: cur, name: regionName(cur), secs: Math.max(trip.curSecs, left), left, state: 'now' });
+    ahead.forEach((id, i) => {
+      const s = roadSecs(i ? ahead[i - 1] : cur, id);
+      out.push({ to: id, name: regionName(id), secs: s, left: s, state: 'next' });
+    });
+    return out.length > 1 ? out : null;
+  });
+  const segTotal = $derived(segs ? segs.reduce((a, x) => a + x.secs, 0) : 0);
+  const tripLeft = $derived(segs ? segs.reduce((a, x) => a + x.left, 0) : 0);
+  const segIdx = $derived(segs ? segs.findIndex((x) => x.state === 'now') : -1);
+
   // v0.16.1: one status line for every activity, on its own row so it never gets squeezed out:
   // what you do, a detail, the time left and a progress fill. Tap it to go to the Adventure tab.
   const snow = $derived(now + game.clockSkewMs);
@@ -44,6 +100,8 @@
     if (c.action === 'pvp') return pvp.fight?.siege ? { icon: '⚔', text: `The battle for ${pvp.fight.siege.land}`, detail: `round ${Math.min(pvp.fight.round, pvp.fight.max_rounds)}` } : { icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
     if (c.action === 'travel') {
       const more = c.route?.length ?? 0;
+      if (segs && left > 0)
+        return { icon: '🧭', text: `Travelling to ${destName}`, detail: `road ${segIdx + 1} of ${segs.length} · journey to ${regionName(segs[segs.length - 1].to)}`, time: `${fmt(tripLeft)} in all` };
       return left > 0
         ? { icon: '🧭', text: `Travelling to ${destName}`, detail: more ? `then ${more} more ${more === 1 ? 'land' : 'lands'}` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
         : { icon: '🧭', text: `Arriving at ${destName}…`, pct: 100 };
@@ -117,6 +175,17 @@
       <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted"> · {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}
     </button>
   {/if}
+  {#if segs && status}
+    <div class="legs small" role="group" aria-label="Journey: {segs.length} roads, {fmt(tripLeft)} left in all">
+      {#each segs as g, i (i)}
+        {@const fill = g.state === 'done' ? 100 : g.state === 'now' ? Math.max(0, Math.min(100, 100 - (g.left / Math.max(1, g.secs)) * 100)) : 0}
+        <div class="leg {g.state}" style="flex-grow:{Math.max(1, g.secs)};--p:{fill}%" title="Road {i + 1}: to {g.name} · {g.state === 'done' ? 'done' : g.state === 'now' ? `${fmt(g.left)} left` : `about ${fmt(g.secs)}`}">
+          <span class="ln">{i + 1}. {g.name}</span>
+          <span class="lt">{g.state === 'done' ? '✓' : g.state === 'now' ? fmt(g.left) : fmt(g.secs)}</span>
+        </div>
+      {/each}
+    </div>
+  {/if}
   {#if game.catchup}
     <div class="replay small" style="--p:{replayPct}%" role="status">
       <span class="rt">⏳ Replaying the fights from while you were away</span>
@@ -158,5 +227,18 @@
     border-radius: 999px; color: var(--accent); background: linear-gradient(to right, color-mix(in srgb, var(--accent) 28%, transparent) var(--p), transparent var(--p)); }
   .replay .rt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .replay .rp { flex: none; color: var(--text); font-variant-numeric: tabular-nums; }
+  /* v0.16.9: one segment per road of a long journey, as wide as its time. */
+  .legs { display: flex; gap: 3px; margin-top: 0.25rem; }
+  .leg { flex: 1 1 0; min-width: 2.2rem; display: flex; justify-content: space-between; align-items: center; gap: 0.3rem; padding: 0.05rem 0.4rem;
+    border: 1px solid var(--line); border-radius: 6px; font-size: 0.72rem; overflow: hidden; white-space: nowrap;
+    background: linear-gradient(to right, color-mix(in srgb, var(--accent) 30%, var(--panel-2)) var(--p), var(--panel-2) var(--p)); }
+  .leg .ln { overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--muted); }
+  .leg .lt { flex: none; font-variant-numeric: tabular-nums; }
+  .leg.done { opacity: 0.6; }
+  .leg.done .lt { color: var(--good, #6a6); }
+  .leg.now { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); }
+  .leg.now .ln { color: var(--accent); }
+  .leg.next .lt { color: var(--muted); }
+  @media (max-width: 480px) { .leg .ln { display: none; } .leg { justify-content: center; } }
   .gear { min-width: 34px; font-size: 1rem; }
 </style>

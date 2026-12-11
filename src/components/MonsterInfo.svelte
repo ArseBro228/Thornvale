@@ -4,6 +4,7 @@
   import { game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { monsterIcon } from '../lib/areas';
+  import ItemDetails from './ItemDetails.svelte';
   import { DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
@@ -13,11 +14,14 @@
   const zone = $derived(game.zones.find((z) => z.id === monster.zone_id));
   type Drop = { id: string; pct: number };
   let drops = $state<Drop[] | null>(null);
+  // v0.16.9: tap a drop to see the whole item, stats and all.
+  let open = $state<string | null>(null);
   const lootPct = $derived(Number(me.perk_effects?.loot_pct ?? 0));
 
   $effect(() => {
     const m = monster;
     drops = null;
+    open = null;
     void (async () => {
       if (m.kind === 'boss') {
         const { data } = await supabase.from('monster_loot').select('item_id').eq('monster_id', m.id);
@@ -111,18 +115,22 @@
         {:else}
           {#each drops as d (d.id)}
             {@const it = item(d.id)}
-            <tr>
-              <td>{it?.name ?? d.id} <span class="muted small">{it ? `${SLOT_LABEL[it.slot] ?? it.slot} · Tier ${itemTier(it)}` : ''}</span></td>
+            <tr class="drop" class:on={open === d.id} onclick={() => (open = open === d.id ? null : d.id)}>
+              <td><button class="link dn" aria-expanded={open === d.id} onclick={(e) => { e.stopPropagation(); open = open === d.id ? null : d.id; }}>{it?.name ?? d.id}</button>
+                <span class="muted small">{it ? `${SLOT_LABEL[it.slot] ?? it.slot} · Tier ${itemTier(it)}` : ''}</span> <span class="muted small caret">{open === d.id ? '▴' : '▾'}</span></td>
               <td class={it?.rarity ?? ''}>{rarityName(it?.rarity)}</td>
               <td class="n"><span class="pct" style="width:{Math.max(3, Math.min(60, d.pct * 2))}px"></span>{pct(d.pct)}</td>
             </tr>
+            {#if open === d.id}
+              <tr class="det"><td colspan="3"><ItemDetails itemId={d.id} head={true} /></td></tr>
+            {/if}
           {/each}
         {/if}
       </tbody>
     </table>
     <p class="small muted">
-      {#if monster.kind === 'boss'}A boss always drops one of these.
-      {:else}Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
+      {#if monster.kind === 'boss'}A boss always drops one of these. Tap an item to see everything about it.
+      {:else}Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
     </p>
     {#if onfight || onauto}
       <div class="row">
@@ -138,6 +146,12 @@
   .modal { width: min(640px, 100%); max-height: 90dvh; overflow-y: auto; }
   .head { display: flex; gap: 0.7rem; align-items: center; }
   .limit { margin: 0; }
+  .drop { cursor: pointer; }
+  .drop:hover td, .drop.on td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .dn { padding: 0; min-height: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; }
+  .dn:hover { color: var(--accent); }
+  .caret { font-size: 0.7rem; }
+  .det td { padding: 0.4rem 0.2rem 0.8rem; border-bottom: 1px solid var(--line); }
   .head h2 { margin: 0; }
   .lv { font-size: 0.9rem; font-weight: 400; }
   .av { width: 48px; height: 48px; border-radius: 10px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 26px; flex: none; }
