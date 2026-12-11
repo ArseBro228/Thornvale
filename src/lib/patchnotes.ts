@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.16.5',
+    date: '2026-12-11',
+    title: "Item quality",
+    changes: [
+      "Item quality is now something you can work on. Gear you craft rolls its make (Crude, Normal, Fine, Superior, Masterwork) with a quality bonus that moves chance from Crude and Normal to the better makes. Drops and shop goods keep the plain 15 / 50 / 25 / 9 / 1% chances.",
+      "The quality bonus adds up from four things: +1% for every profession level above the pattern (at most +30%), +4% per tier of the crafting tool you carry, +2% per upgrade level of that tool (at most +20%), and the new Master lesson Fine Finish (+6% a rank, 5 ranks). The cap is +150%.",
+      "Fine Finish is taught by the Masters of Smithing, Woodworking, Leatherworking, Tailoring, Gemcutting and Enchanting in the Profession Masters district.",
+      "Hero, Stats, Professions has a new Item quality panel: the plain chances, and for each craft your bonus split into its parts with the five chances it gives you.",
+      "Every gear recipe in a workshop shows its quality bonus and the chance of Fine or better; hover for the parts and all five chances.",
+      "Guide: a full Item quality section under Gathering and crafting (the formula, a table of chances, every source, how each Master lesson plays in, and the order of the rolls).",
+      "Server migration 0112.",
+    ],
+  },
+  {
     version: '0.16.4',
     date: '2026-12-11',
     title: "Recipe details follow the rarity you pick",

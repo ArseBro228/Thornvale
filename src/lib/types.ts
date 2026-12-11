@@ -471,6 +471,7 @@ export function trainingText(t: Training, rank: number): string {
     case 'craft_exc': return `+${tp(v)} chance of exceptional work`;
     case 'craft_save': return `${tp(v)} chance to keep the materials`;
     case 'craft_speed': return `crafting ${tp(v)} faster`;
+    case 'craft_quality': return `item quality +${tp(v)}`;
     default: return `${t.effect} +${tp(v)}`;
   }
 }
@@ -486,7 +487,26 @@ export interface GatherSheet {
   yield_avg: number; extra_chance: number; gem_chance?: number | null; per_hour: number; xp_find: number; xp_cap: number;
   speed_master?: number; extra_master?: number; xp_master?: number; tool?: { name?: string; tier?: number } | null;
 }
-export interface ProfSheet { gather: Record<GatherKind, GatherSheet>; res_cap: number; res_used: number; skin_chance: number; bonus: Record<string, Record<string, number>> }
+export interface ProfSheet { gather: Record<GatherKind, GatherSheet>; res_cap: number; res_used: number; skin_chance: number; bonus: Record<string, Record<string, number>>; quality?: Record<string, QualityParts> }
+/** v0.16.5: what a hero brings to a profession's item quality (craft_quality_parts() in 0112). */
+export interface QualityParts { level: number; train: number; tool_tier: number; tool: number; upgrade_lv: number; upgrade: number; base: number }
+export const QUALITIES = ['crude', 'normal', 'fine', 'superior', 'masterwork'] as const;
+export const QUALITY_LABEL: Record<string, string> = { crude: 'Crude', normal: 'Normal', fine: 'Fine', superior: 'Superior', masterwork: 'Masterwork' };
+export const QUALITY_MULT: Record<string, number> = { crude: 0.85, normal: 1, fine: 1.1, superior: 1.2, masterwork: 1.3 };
+/** The professions whose work has a quality (they make gear), with the crafting tool each one uses. */
+export const QUALITY_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'enchanting'];
+/** Mirrors quality_weights() in 0112: the five chances (crude .. masterwork) at a quality bonus q. */
+export function qualityChances(q: number): number[] {
+  const x = Math.min(1.5, Math.max(0, q || 0));
+  const w = [Math.max(0, 15 * (1 - x)), Math.max(0, 50 * (1 - x / 2)), 25 * (1 + x), 9 * (1 + 2 * x), 1 + 4 * x];
+  const t = w.reduce((a, c) => a + c, 0);
+  return w.map((v) => v / t);
+}
+/** Mirrors craft_quality_bonus() in 0112: the bonus for a pattern that asks for profession level `need`. */
+export const qualitySkill = (level: number, need: number) => Math.min(0.3, 0.01 * Math.max(0, level - need));
+export const craftQuality = (p: QualityParts | undefined, need: number) => (p ? Math.min(1.5, p.base + qualitySkill(p.level, need)) : 0);
+/** Average stat multiplier of a piece at a quality bonus. */
+export const qualityAvg = (q: number) => qualityChances(q).reduce((a, c, i) => a + c * QUALITY_MULT[QUALITIES[i]], 0);
 export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }
 export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
