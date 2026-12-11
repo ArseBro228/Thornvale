@@ -61,7 +61,7 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
     const extraTiers = TIER_NEED.map((n, i) => (lv >= n + 25 ? i + 1 : 0)).filter(Boolean);
     now.push(extraTiers.length ? `+1 to every haul in tier ${extraTiers.join(', ')} places (25 levels above their need)` : 'No extra haul yet (comes 25 levels above a tier\'s need)');
     if (id === 'herbalism') {
-      now.push(`+${pct(0.005 * lv)} extra-brew chance at the General Workshop (with Alchemy, up to 60%)`);
+      now.push(`+${pct(0.005 * lv)} extra-brew chance at the Herb Garden (with Alchemy, up to 60%)`);
       next.push('+0.5% extra-brew chance');
     }
     milestones = [

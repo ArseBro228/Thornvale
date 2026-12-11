@@ -69,7 +69,7 @@
   {:else if quests.length === 0}
     <div class="panel stack">
       <p class="small">You have no quests. The people of Hearthmoor always need something done: Captain Brannoc at the Watch house,
-        Old Mag in her herb garden, Sister Wren on the chapel steps, and the bounty board by the gate.</p>
+        Old Mag in her Herb Garden, Sister Wren on the chapel steps, and the bounty board by the gate.</p>
       <div class="row"><button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button></div>
     </div>
   {/if}

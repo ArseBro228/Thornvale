@@ -54,9 +54,10 @@ interface Quest { id: string; npc: string; title: string; min_level: number; rew
 export const itemdb = $state({ ready: false, loading: false, error: '', entries: [] as DbEntry[], byKey: {} as Record<string, DbEntry> });
 
 const SHOP: Record<string, string> = { weaponsmith: 'Weaponsmith', armorer: 'Armorer', fletcher: 'Fletcher', curios: 'Arcane curios', toolmaker: 'Toolmaker' };
-const STATION: Record<string, string> = { general: 'General Workshop', melee: 'Melee Workshop', ranged: 'Ranged Workshop', arcane: 'Arcane Workshop' };
+const STATION_ICON: Record<string, string> = { jewelry: '💍', alchemy: '⚗' };
+const STATION: Record<string, string> = { general: 'General Workshop', melee: 'Melee Workshop', ranged: 'Ranged Workshop', arcane: 'Arcane Workshop', jewelry: 'Jewelry Workshop', alchemy: 'Herb Garden (alchemy bench)' };
 const QUEST_NPC: Record<string, string> = {
-  board: 'the bounty board', captain: 'Captain Brannoc (Watch house)', mag: 'Old Mag (Herb garden)', wren: 'Sister Wren (Chapel steps)',
+  board: 'the bounty board', captain: 'Captain Brannoc (Watch house)', mag: 'Old Mag (Herb Garden)', wren: 'Sister Wren (Chapel steps)',
   warden: 'the Warden trainer', arcanist: 'the Arcanist trainer', ranger: 'the Ranger trainer', priest: 'the Priest trainer', monk: 'the Monk trainer',
 };
 const TOOL_USE: Record<string, string> = {
@@ -134,7 +135,7 @@ function inputsText(r: Recipe): string {
 function recipeLine(r: Recipe, ref: (k: string) => { key: string; label: string } | null): DbLine {
   const need = r.prof && (r.prof_level ?? 0) > 0 ? ` Needs ${PROF_LABEL[r.prof] ?? r.prof} ${r.prof_level}.` : r.prof ? ` Trains ${PROF_LABEL[r.prof] ?? r.prof}.` : '';
   return {
-    icon: '⚒', head: STATION[r.station ?? 'general'],
+    icon: STATION_ICON[r.station ?? ''] ?? '⚒', head: STATION[r.station ?? 'general'],
     text: `${r.name}${r.out_qty > 1 ? ` (makes ${r.out_qty})` : ''}: ${inputsText(r)}, ${n(r.gold)} gold.${need}`,
     refs: Object.keys(r.inputs).map((k) => ref('resource:' + k)).filter((x): x is { key: string; label: string } => !!x),
   };
@@ -342,7 +343,7 @@ function build(
     for (const rc of rin) (byStation[rc.station ?? 'general'] ??= []).push(rc);
     for (const [st, list] of Object.entries(byStation)) {
       uses.push({
-        icon: '⚒', head: `${STATION[st]} (${list.length} ${list.length === 1 ? 'recipe' : 'recipes'})`,
+        icon: STATION_ICON[st] ?? '⚒', head: `${STATION[st]} (${list.length} ${list.length === 1 ? 'recipe' : 'recipes'})`,
         text: list.length <= 3 ? list.map((rc) => `${rc.name} takes ${rc.inputs[r.id]}`).join('; ') + '.' : `Used in ${list.length} recipes here.`,
         more: list.length <= 3 ? undefined : list.map((rc) => `${rc.name}: ${inputsText(rc)}, ${n(rc.gold)} gold${rc.prof && rc.prof_level ? `, ${PROF_LABEL[rc.prof] ?? rc.prof} ${rc.prof_level}` : ''}`),
         refs: list.slice(0, 40).map(outRef).filter((x): x is { key: string; label: string } => !!x),
@@ -372,7 +373,7 @@ function build(
     const sources: DbLine[] = [];
     if (!c.brewed_only) sources.push({ icon: '🏪', head: 'Apothecary', text: `Sold for ${n(c.price)} gold${c.min_level > 1 ? ` from level ${c.min_level}` : ''} in Hearthmoor (Shops district) and in guild cities.` });
     for (const rc of recipesOut[`consumable:${c.id}`] ?? []) sources.push(recipeLine(rc, ref));
-    if (c.brewed_only) sources.push({ icon: '⚗', head: 'Brewed only', text: 'No shop sells it: only alchemists make it (General Workshop, Alchemy).' });
+    if (c.brewed_only) sources.push({ icon: '⚗', head: 'Brewed only', text: 'No shop sells it: only alchemists make it (the alchemy bench at the Herb Garden).' });
     for (const q of quests.filter((x) => x.reward_consumable === c.id)) sources.push({ icon: '📜', head: 'Quest reward', text: `${q.reward_qty} from "${q.title}" (${QUEST_NPC[q.npc] ?? q.npc}${q.repeatable ? ', repeatable' : ''}).` });
     if (c.id === 'bandage') sources.push({ icon: '🎁', head: 'Starting kit', text: 'Every new hero starts with 20.' });
     if (c.id === 'dewdrop_vial') sources.push({ icon: '🎁', head: 'Starting kit', text: 'Every new hero starts with 10.' });

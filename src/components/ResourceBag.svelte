@@ -77,7 +77,7 @@
         </div>
       </div>
     {/each}
-    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials. The four workshops turn them into tools, medicine and gear: General for materials, tools and alchemy, Melee, Ranged and Arcane for gear.</p>{/if}
+    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p>{/if}
   {/if}
 </div>
 
