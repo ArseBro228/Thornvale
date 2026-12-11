@@ -9,7 +9,7 @@
   import ProfProgress from './ProfProgress.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
-  import { craftAim, craftExc, craftFail, craftSecs, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
+  import { craftAim, craftAimCost, craftExc, craftFail, craftSecs, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
 
   let { npc = 'tilda', station: at = null }: { npc?: string | null; station?: Station | null } = $props();
 
@@ -93,8 +93,8 @@
   function canMake(r: Recipe) {
     if (!timed && lacks(r)) return 0;
     let n = Infinity;
-    for (const [k, v] of Object.entries(r.inputs)) n = Math.min(n, Math.floor(have(k) / v));
-    if (r.gold > 0) n = Math.min(n, Math.floor(me.character.gold / r.gold));
+    for (const [k, v] of Object.entries(r.inputs)) n = Math.min(n, Math.floor(have(k) / needOf(r, v)));
+    if (r.gold > 0) n = Math.min(n, Math.floor(me.character.gold / goldOf(r)));
     return Number.isFinite(n) ? n : 0;
   }
   // v0.16.1: Craft takes a quantity, and Craft max makes all that materials, gold and bag space allow.
@@ -113,6 +113,10 @@
   const aimChoices = (r: Recipe) => RARITY_ORDER.slice(Math.max(1, RARITY_ORDER.indexOf(baseRar(r)) + 1));
   const aimOf = (r: Recipe) => (canAim(r) && aimChoices(r).includes(aims[r.id]) ? aims[r.id] : '');
   const aimP = (r: Recipe, a: string) => craftAim(RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(baseRar(r)), plv(r) - (r.prof_level ?? 0));
+  /** v0.16.3: an aimed piece takes more of every material and a higher fee (x1.5 one step up, +0.5 a step). */
+  const costMul = (r: Recipe) => (aimOf(r) ? craftAimCost(RARITY_ORDER.indexOf(aimOf(r)) - RARITY_ORDER.indexOf(baseRar(r))) : 1);
+  const needOf = (r: Recipe, v: number) => Math.ceil(v * costMul(r));
+  const goldOf = (r: Recipe) => Math.ceil(r.gold * costMul(r));
   /** The chance that one piece does not come out, with the aim counted in. */
   const missP = (r: Recipe) => 1 - (1 - failP(r)) * (aimOf(r) ? aimP(r, aimOf(r)) : 1);
   const SLOT_ORDER = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
@@ -233,9 +237,10 @@
         <span class="small tier" title="Tier {r.tier}: level {TIER_LEVELS[r.tier - 1] ?? '30+'}">Tier {r.tier}</span>{#if r.out_kind === 'item' && (game.itemBrief[r.out_id]?.min_level ?? 1) > 1}<span class="small muted">{' '}· lv {game.itemBrief[r.out_id].min_level}</span>{/if}
         <div class="small inputs">
           {#each Object.entries(r.inputs) as [k, v] (k)}
-            <span class:bad={have(k) < v} class:good={have(k) >= v}>{v} × {resName(k)} <span class="muted">({have(k)})</span></span>
+            <span class:bad={have(k) < needOf(r, v)} class:good={have(k) >= needOf(r, v)}>{needOf(r, v)} × {resName(k)} <span class="muted">({have(k)})</span></span>
           {/each}
-          {#if r.gold}<span class:bad={me.character.gold < r.gold}>{r.gold.toLocaleString()} gold</span>{/if}
+          {#if r.gold}<span class:bad={me.character.gold < goldOf(r)}>{goldOf(r).toLocaleString()} gold</span>{/if}
+          {#if costMul(r) > 1}<span class="aimed" title="Aiming for {rarityName(aimOf(r))} takes more materials and a higher fee for every piece">×{costMul(r)} cost</span>{/if}
           {#if r.prof}<span class:bad={lacks(r)} class:muted={!lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${profLevel(me.profs?.[r.prof])})` : ''}</span>{/if}
         </div>
         {#if timed}
@@ -249,10 +254,10 @@
       </div>
       <div class="acts">
         {#if canAim(r)}
-          <label class="qty small" title="Aim for a rarity above the pattern's own. The higher you aim, the more pieces fail; a piece that comes out can still be rarer than the aim.">Rarity
+          <label class="qty small" title="Aim for a rarity above the pattern's own. The higher you aim, the more pieces fail and the more materials and gold each piece takes; a piece that comes out can still be rarer than the aim.">Rarity
             <select value={aimOf(r)} disabled={!!job} onchange={(e) => (aims[r.id] = (e.currentTarget as HTMLSelectElement).value)} aria-label="Rarity to aim for with {rName(r)}">
               <option value="">As it comes ({rarityName(baseRar(r))}+)</option>
-              {#each aimChoices(r) as a (a)}<option value={a}>{rarityName(a)} · {pc((1 - failP(r)) * aimP(r, a))} comes out</option>{/each}
+              {#each aimChoices(r) as a (a)}<option value={a}>{rarityName(a)} · {pc((1 - failP(r)) * aimP(r, a))} comes out · ×{craftAimCost(RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(baseRar(r)))} cost</option>{/each}
             </select>
           </label>
         {/if}
@@ -295,7 +300,7 @@
   .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }
   .acts { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
   .qty { display: inline-flex; align-items: center; gap: 0.2rem; }
-  .qty select { max-width: 13rem; padding: 0.3rem 0.35rem; }
+  .qty select { max-width: 16rem; padding: 0.3rem 0.35rem; }
   .aimed { color: #b58cff; }
   .qty input { width: 4.2rem; padding: 0.3rem 0.35rem; text-align: right; }
   .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }

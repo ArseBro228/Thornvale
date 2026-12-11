@@ -441,6 +441,8 @@ export const craftFail = (level: number, need: number, safe = 0) => (need <= lev
 export const craftExc = (level: number, need: number, exc = 0) => (need > level ? exc / 2 : Math.min(0.6, 0.02 + 0.01 * (level - need) + exc));
 /** Mirrors craft_aim_chance() in 0110: the chance that a piece aimed `steps` rarities up comes out at all. */
 export const craftAim = (steps: number, above: number) => (steps <= 0 ? 1 : Math.min(0.85, Math.pow(0.45, steps) * (1 + 0.02 * Math.max(0, above))));
+/** Mirrors craft_aim_cost() in 0111: materials and fee of an aimed piece, times this. */
+export const craftAimCost = (steps: number) => 1 + 0.5 * Math.max(0, steps);
 export const RARITY_ORDER = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
 export const craftSecs = (kind: string, tier: number, level: number, speed = 0) =>
   Math.max(3, Math.round(((kind === 'material' ? 4 + 2 * tier : kind === 'medicine' || kind === 'ammo' ? 6 + 3 * tier : 12 + 8 * tier) / (1 + 0.01 * level + speed)) * 10) / 10);

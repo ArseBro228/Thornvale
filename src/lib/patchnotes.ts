@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.16.3',
+    date: '2026-12-11',
+    title: "Rarer work takes more",
+    changes: [
+      "Aiming for a rarity at the bench now costs more: each aimed piece takes 1.5 times the pattern's materials and fee for one rarity step up, 2 times for two, and 0.5 more for every further step (up to 4 times).",
+      "The recipe row shows the raised amounts, and the Rarity picker the cost of every choice, as soon as you pick one. Craft max counts with the raised cost.",
+      "Guide: Aim for a rarity updated.",
+      "Server: migration 0111.",
+    ],
+  },
+  {
     version: '0.16.2',
     date: '2026-12-11',
     title: "Aim for a rarity at the bench",
