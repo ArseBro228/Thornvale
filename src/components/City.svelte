@@ -1,5 +1,6 @@
 <script lang="ts">
   import PlaceIcon from './PlaceIcon.svelte';
+  import FallenBoard from './FallenBoard.svelte';
   import { __t, U } from '../lib/i18n/index.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
@@ -18,6 +19,8 @@
     NPCS,
     TRAINERS,
     abandonQuest,
+    questGoal,
+    questPlace,
     acceptQuest,
     buyConsumable,
     city,
@@ -160,14 +163,11 @@
   const manaItem = $derived(cs?.shop.find((k) => k.id === cs?.belt_mana) ?? null);
   const manaQty = $derived(cs && cs.belt_mana ? (cs.pouch[cs.belt_mana] ?? 0) : 0);
   // ---- quests ----
-  const targetName = (q: Pick<Quest, 'kind' | 'target'>) =>
-    q.kind === 'kill'
-      ? (game.monsters.find((m) => m.id === q.target)?.name ?? q.target)
-      : (game.zones.find((z) => z.id === q.target)?.name ?? q.target);
-  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'>) =>
-    q.kind === 'kill'
-      ? q.need === 1 ? `Defeat ${targetName(q)}` : `Defeat ${q.need} × ${targetName(q)}`
-      : `Win ${q.need} fights in ${targetName(q)}`;
+  // v0.15.7: the goal and the place in the map's own words (land bounties, boss lairs, far lands).
+  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'>) => {
+    const where = questPlace(q);
+    return questGoal(q) + (where && q.kind !== 'land' ? ` · ${q.kind === 'kill' ? 'at' : 'in'} ${where}` : '');
+  };
   function rewards(q: Quest): string {
     const r = [`${q.reward_gold} gold`, `${q.reward_xp} XP`];
     if (q.reward_item) r.push(q.reward_item);
@@ -176,7 +176,14 @@
   }
   const activeCount = $derived(cs ? cs.quests.filter((q) => q.status === 'active' || q.status === 'ready').length : 0);
   const readyCount = $derived(cs ? cs.quests.filter((q) => q.status === 'ready').length : 0);
-  const byNpc = (npc: QuestNpc) => (cs ? cs.quests.filter((q) => q.npc === npc) : []);
+  // The board lists what you hold first, then Wanted notices and land bounties nearest your level.
+  const byNpc = (npc: QuestNpc) => {
+    const list = cs ? cs.quests.filter((q) => q.npc === npc) : [];
+    if (npc !== 'board') return list;
+    const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : 2);
+    return [...list].sort((x, y) => held(x) - held(y) || Math.abs(x.min_level - c.level) - Math.abs(y.min_level - c.level) || x.min_level - y.min_level);
+  };
+  let boardAll = $state(false);
   const waitText = (iso: string) => {
     const ms = new Date(iso).getTime() - Date.now();
     if (ms <= 0) return null;
@@ -454,7 +461,7 @@
         {#if list.length === 0}
           <p class="muted small">{npc === 'board' ? 'No bounties for your level right now.' : 'Nothing for you right now. Come back stronger.'}</p>
         {/if}
-        {#each list as q (q.id)}
+        {#each (npc === 'board' && !boardAll ? list.slice(0, 8) : list) as q (q.id)}
           {@const wait = q.available_at ? waitText(q.available_at) : null}
           <div class="quest" class:ready={q.status === 'ready'}>
             <div class="spread">
@@ -481,7 +488,11 @@
             </div>
           </div>
         {/each}
+        {#if npc === 'board' && list.length > 8}
+          <button class="link small" onclick={() => (boardAll = !boardAll)}>{boardAll ? 'Show the nearest 8' : `Show all ${list.length} notices`}</button>
+        {/if}
       </div>
+      {#if npc === 'board'}<FallenBoard />{/if}
     {/each}
     {#if spot?.station && game.recipes.some((r) => r.station === spot.station)}
       <Workshop npc={spot.npc} station={spot.station} />

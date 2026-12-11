@@ -10,6 +10,43 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.15.7',
+    date: '2026-12-11',
+    title: "Bounties for every land, Wanted notices, and the board of the fallen",
+    changes: [
+      "The Bounty Board covers the whole world: one repeatable bounty for every open land (win 15 fights anywhere in it) and a Wanted notice for the ruler boss of each of the 17 great lands. The old board only knew the 13 places of the first five lands; those bounties are retired (one you already hold can still be finished).",
+      "The board shows what is near your level (up to 2 above, 8 below), nearest first, with the rest behind Show all.",
+      "Board of the fallen, beside the Bounty Board: a hero beaten by a monster their quest asked for is posted with the monster and the place. A Bounty Board contract is lost with that fight and must be taken again; quests from people keep their progress.",
+      "Avenge the fallen: beat the monster that put another hero on the board within a day and the Watch pays you a purse (about three fights' gold at that monster's level). Both heroes are told.",
+      "Every quest now says where to go in the map's words: the place and its land, and the lair for a boss. Quest texts for places outside the Vale name their land. Quest rewards follow one formula tied to what a fight pays at the target's level; most pay more than before, boss quests much more.",
+      "Quest markers on the map and in fights understand land bounties.",
+      "Guide, Hearthmoor: quests, the Bounty Board and the board of the fallen.",
+    ],
+  },
+  {
+    version: '0.15.6',
+    date: '2026-12-11',
+    title: "Named gear rebuilt on the current curves",
+    changes: [
+      "The 142 named pieces that monsters, bosses and quests give were still on numbers from before the rebalance: a rare boss breastplate of level 17 had 24 armor where the plain shop plate of level 15 has 33. Each is now the plain value for its kind and level, +6% per rarity step (common +6%, uncommon +12%, rare +18%, epic +24%). Most got stronger; two that had copied a heavier piece's armor (a robe and a shield) came down to their own kind.",
+      "Their attributes now suit them: no more Strength on robes, Intellect on light armor or five attributes on one ring. Heavy armor carries Strength, Vitality and Resolve; medium Strength, Dexterity and Vitality; light Dexterity, Agility and Vitality; robes Intellect, Spirit and Resolve; weapons what they strike with. A piece keeps at most three, weighted by what it had, and rarer pieces carry more points.",
+      "Requirements of named gear match a plain piece of the same kind and level, and sale values follow one formula by level and rarity.",
+      "Gear you already own changes with its template, so check your hero. The plain sets, crafted jewelry, belts, backpacks, arrows, tools, horses and the Junk Dealer's oddities are untouched. All numbers are first guesses.",
+      "Guide, Gear: a new paragraph on named gear.",
+    ],
+  },
+  {
+    version: '0.15.5',
+    date: '2026-12-11',
+    title: "A more comfortable mannequin: the slot list stays beside the slot",
+    changes: [
+      "Hero, Gear & bag: the list of what fits a slot now opens beside the slot you tapped and follows you as you scroll. Before, it sat at the very top of the panel, so tapping a tool at the bottom opened a list you had to scroll up to find.",
+      "The eleven tool slots are small tiles in two rows instead of three tall rows, and the long explanation of tools is folded behind What do tools do?, so the whole mannequin is shorter.",
+      "On a phone the slot you tapped scrolls clear of the sheet that slides up, so you see the slot and the list together.",
+      "Guide, Gear: the mannequin section describes the new layout.",
+    ],
+  },
+  {
     version: '0.15.4',
     date: '2026-12-11',
     title: "Full item details, skill filters, the turn limit in view, materials at auction, and tiers",

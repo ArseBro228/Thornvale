@@ -36,6 +36,22 @@
   const isTool = (s: EquipSlot) => s.startsWith('tool_');
 
   let active = $state<EquipSlot | null>(null);
+  // v0.15.5: the list for a slot stays beside the slot you tapped. On a wide screen it follows the
+  // scroll (sticky); on a phone the sheet slides up and the tapped slot is scrolled clear of it.
+  let detailEl = $state<HTMLElement | null>(null);
+  function pick(s: EquipSlot, el: HTMLElement) {
+    active = active === s ? null : s;
+    if (!active) return;
+    requestAnimationFrame(() => {
+      if (detailEl) detailEl.scrollTop = 0;
+      if (window.matchMedia('(max-width: 720px)').matches) {
+        const r = el.getBoundingClientRect();
+        const sheetTop = window.innerHeight * 0.42;
+        if (r.bottom > sheetTop - 8 || r.top < 110) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    });
+  }
+  let toolsHelp = $state(false);
   const activeItem = $derived(active ? worn[active] : undefined);
   const titan = $derived(Boolean(me.gear?.titan));
   const grip = (e?: InventoryEntry) => (e ? handGrip(e.item, game.weaponTypes, titan) : null);
@@ -132,7 +148,7 @@
     class:ench={e?.enchanted}
     title={e ? `${LABEL[s]}: ${e.name ?? e.item.name}` : `${LABEL[s]}: empty`}
     aria-label={e ? `${LABEL[s]}: ${e.name ?? e.item.name}` : `${LABEL[s]}: empty`}
-    onclick={() => (active = active === s ? null : s)}
+    onclick={(ev) => pick(s, ev.currentTarget as HTMLElement)}
   >
     <span class="ic">
       {#if e}<ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={34} />
@@ -215,12 +231,12 @@
       </div>
     </div>
 
-    <h4>Tools</h4>
+    <h4 class="toolhead">Tools <button class="link small" onclick={() => (toolsHelp = !toolsHelp)} aria-expanded={toolsHelp}>{toolsHelp ? 'Hide' : 'What do tools do?'}</button></h4>
     <div class="line tools">{#each TOOLS as s (s)}{@render cell(s)}{/each}</div>
-    <p class="small muted">Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>
+    {#if toolsHelp}<p class="small muted">Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>{/if}
   </div>
 
-  <div class="detail" class:open={active}>
+  <div class="detail" class:open={active} bind:this={detailEl}>
     {#if !active}
       <p class="muted small hint">Tap a slot to see what you wear there and what in your bag fits it.</p>
     {:else}
@@ -315,6 +331,20 @@
   .cell.rare { color: var(--rare); } .cell.epic { color: var(--epic); } .cell.legendary { color: var(--legendary); }
   .cell.mythical { color: var(--mythical); }
   .detail { min-width: 0; }
+  /* Wide screens: the list follows the scroll, so it is beside the slot you tapped however low that slot is. */
+  @media (min-width: 721px) {
+    .detail { position: sticky; top: 3.4rem; align-self: start; max-height: calc(100dvh - 13.5rem); overflow-y: auto; overscroll-behavior: contain;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 0.5rem 0.75rem 0.6rem; }
+    .detail.open { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+    .detail .hint { margin: 0.4rem 0; }
+  }
+  .toolhead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .toolhead button { text-transform: none; letter-spacing: 0; }
+  /* Tools are small tiles: eleven of them fit in two rows instead of three tall ones. */
+  .tools { gap: 0.3rem; }
+  .tools :global(.cell) { width: 55px; min-height: 58px; padding: 0.25rem 0.1rem 0.2rem; gap: 0.1rem; }
+  .tools :global(.cell .nm) { font-size: 0.56rem; -webkit-line-clamp: 2; line-clamp: 2; }
+  .cell { scroll-margin-top: 4.2rem; }
   .hint { margin-top: 1.2rem; }
   .here { color: var(--accent); border: 0; font-size: 0.9rem; }
   .sub { margin-top: 0.8rem; }
