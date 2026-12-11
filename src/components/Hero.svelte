@@ -107,6 +107,7 @@
     if (t.def) parts.push(`${Math.round(t.def * q)} armor`);
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} slots`);
+    if (t.res_capacity) parts.push(`+${Math.round(t.res_capacity * q).toLocaleString()} res.`);
     if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% speed`);
     const nb = Object.keys(e.bonus ?? {}).length;
     if (nb) parts.push(`${nb} bonus${nb > 1 ? 'es' : ''}`);
@@ -156,6 +157,7 @@
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell damage`);
     if (t.slot === 'arrows') parts.push(`${e.durability ?? t.ammo ?? 0} arrows left${t.atk_type ? `, ${t.atk_type} damage` : ''}`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);
+    if (t.res_capacity) parts.push(`+${Math.round(t.res_capacity * q).toLocaleString()} resource capacity`);
     if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
     if (t.slot === 'belt') {
       const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);

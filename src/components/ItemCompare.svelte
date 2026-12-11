@@ -32,11 +32,12 @@
     { key: 'vit', label: STAT_NAMES.vit }, { key: 'speed', label: 'Attack speed' }, { key: 'hp_pct', label: 'Max HP', pct: true },
     { key: 'crit', label: 'Critical hit', pct: true }, { key: 'dodge', label: 'Dodge', pct: true }, { key: 'double', label: 'Double strike', pct: true },
     { key: 'lifesteal', label: 'Lifesteal', pct: true }, { key: 'spikes', label: 'Spikes', pct: true }, { key: 'capacity', label: 'Bag slots' },
+    { key: 'res_capacity', label: 'Resource capacity' },
   ];
   /** Numbers an item gives: base stats after quality, plus its rolled bonuses. */
   function nums(x: InventoryEntry): Record<string, number> {
     const t = x.item as unknown as Record<string, number>, q = x.quality_mult ?? 1, o: Record<string, number> = {};
-    for (const k of ['atk', 'def', 'str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve', 'capacity']) if (t[k]) o[k] = Math.round(Number(t[k]) * q);
+    for (const k of ['atk', 'def', 'str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve', 'capacity', 'res_capacity']) if (t[k]) o[k] = Math.round(Number(t[k]) * q);
     if (t.speed) o.speed = Number(t.speed);
     if (t.spell_power) o.spell_power = Number(t.spell_power);
     if (t.spikes) o.spikes = Number(t.spikes) * q;

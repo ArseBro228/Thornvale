@@ -161,6 +161,8 @@ export interface ItemTemplate {
   speed: number;
   /** Extra bag slots (backpacks and horses). */
   capacity?: number;
+  /** v0.14.6: extra Resource Bag room (backpacks and horses). */
+  res_capacity?: number;
   /** v0.5.7: weapon category (weapon_types.id), armor category, attribute requirements. */
   wtype?: string | null;
   armor_type?: ArmorType | null;
@@ -346,6 +348,8 @@ export interface MyState {
   /** v0.6.2: the Resource Bag (resource id -> count), its size, and gathering where you stand. */
   resources?: Record<string, number>;
   res_cap?: number;
+  /** v0.14.6: where the Resource Bag's size comes from. */
+  res_cap_parts?: { base: number; str: number; vit: number; pack: number; mount: number; total: number };
   /** v0.11.3: auto-dismantle rules. */
   auto_salvage?: AutoSalvage;
   /** v0.11.9: what weapon and armor proficiencies add now (fractions). */
@@ -1203,7 +1207,7 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>)
 export type MountTrack = 'gait' | 'bags' | 'barding';
 export const MOUNT_TRACKS: Record<MountTrack, { name: string; max: number; per: string; blurb: string }> = trObj({
   gait: { name: 'Gait', max: 10, per: '+10% travel speed', blurb: 'Longer strides on every road.' },
-  bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots', blurb: 'Bigger bags, better stitched.' },
+  bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots, +200 resource capacity', blurb: 'Bigger bags, better stitched.' },
   barding: { name: 'Barding', max: 5, per: '-10% road ambushes', blurb: 'Leather and steel on the horse, so beasts on the road think twice.' },
 });
 

@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.14.6 — Resource Bag size from your backpack and your hero (2026-12-11)
+
+- The Resource Bag is no longer a flat 10,000. Its size is 3,000 + 30 per point of Strength + 10 per point of Vitality + your worn backpack + your mount.
+- Every backpack now has a second number next to its bag slots: resource capacity, 200 per bag slot (from +800 on a Rope Satchel to +6,000 on a Thornhide Trekker's Pack). Quality and Smith upgrades raise it together with the bag slots.
+- Mounts carry resources too: 100 per bag slot (+900 for a Hill Pony, +3,300 for a Thornbred Charger), and every Saddlebags training level adds 200 more.
+- The Resource Bag panel on the Hero tab shows where your room comes from. Item cards, the comparison window and the Stables show resource capacity.
+- Nothing is taken away: if you hold more than your new size you keep it all, you just cannot add more until there is room.
+
 ## v0.14.5 — Auto-Gathering (2026-12-11)
 
 - Auto-Gather: a new button at every mine, timberwood and herb glade. Your hero keeps gathering until you press Stop or the Resource Bag is full, and carries on while you are away (the last 12 hours count, like Auto-Battle). Gather, ×10 and ×50 work as before.

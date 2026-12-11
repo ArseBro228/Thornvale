@@ -15,6 +15,14 @@
 alter table public.characters add column if not exists gather_auto boolean not null default false;
 alter table public.characters add column if not exists gather_run jsonb;
 
+-- The Resource Bag's size for one hero (v0.14.6 makes it depend on the backpack and stats).
+do $$ begin
+  if to_regprocedure('public.res_cap(uuid)') is null then
+    create function public.res_cap(cid uuid) returns int language sql stable as $f$ select public.res_cap() $f$;
+    revoke all on function public.res_cap(uuid) from public, anon, authenticated;
+  end if;
+end $$;
+
 create or replace function public.gather_speed(p_prof_level int, p_tool int) returns numeric language sql immutable as $$
   select 1 + 0.02 * greatest(0, least(100, coalesce(p_prof_level, 0))) + 0.10 * greatest(0, least(1000, coalesce(p_tool, 0)))
 $$;
@@ -72,7 +80,7 @@ begin
   if c.action is not null then raise exception 'You are busy'; end if;
   select * into z from public.zones where id = c.location;
   if z.gather is null then raise exception 'There is nothing to gather here'; end if;
-  if public.res_used(c.id) >= public.res_cap() then raise exception 'Your Resource Bag is full'; end if;
+  if public.res_used(c.id) >= public.res_cap(c.id) then raise exception 'Your Resource Bag is full'; end if;
   if public.current_hp(c.id) < 1 then raise exception 'You are too wounded. Rest a moment.'; end if;
   ends := public.gather_begin(c.id, now());
   update public.characters
@@ -119,7 +127,7 @@ begin
   rk := case z.gather when 'mine' then 'ore' when 'forest' then 'wood' else 'herb' end;
   select coalesce((select cp.xp from public.character_proficiencies cp where cp.character_id = cid and cp.prof_id = pr), 0) into xp0;
   xp := xp0;
-  free := greatest(0, public.res_cap() - public.res_used(cid));
+  free := greatest(0, public.res_cap(cid) - public.res_used(cid));
   left_n := case when c.gather_auto then null else coalesce(c.gather_left, 0) + 1 end;
   -- only the last 12 hours of a backlog count
   at := greatest(coalesce(c.action_started_at, now()), now() - public.offline_cap());
@@ -225,7 +233,11 @@ do $$ begin
     alter function public.get_my_state() rename to get_my_state_v0144;
   end if;
 end $$;
-create or replace function public.get_my_state() returns json
+-- (After 0098 has run, the same wrapper lives one step down the chain.)
+do $do$
+begin
+  execute format($f$
+create or replace function public.%I() returns json
 language plpgsql stable security definer set search_path = public as $$
 declare s jsonb; cid uuid; loc text;
 begin
@@ -236,7 +248,8 @@ begin
   s := s || jsonb_build_object('gather', (select public.gather_info(cid, z.gather, z.gather_tier)
                                             from public.zones z where z.id = loc and z.gather is not null));
   return s::json;
-end $$;
+end $$ $f$, case when to_regproc('public.get_my_state_v0145') is null then 'get_my_state' else 'get_my_state_v0145' end);
+end $do$;
 
 revoke all on function public.gather_info(uuid, text, int) from public, anon, authenticated;
 revoke all on function public.gather_finish(uuid) from public, anon, authenticated;

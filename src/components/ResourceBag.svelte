@@ -31,14 +31,22 @@
   const kinds = $derived([...new Set(held.map((x) => x.r.kind))] as ResourceKind[]);
   const atCurios = $derived(atJunk());
   let open = $state(true);
+  const parts = $derived(me.res_cap_parts ?? null);
+  const total = $derived(Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0));
+  const full = $derived(total >= (me.res_cap ?? 10000));
 </script>
 
 <div class="panel stack">
   <div class="spread">
-    <h3>Resource Bag <span class="muted small">· {used.toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></h3>
+    <h3>Resource Bag <span class="muted small">· {total.toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></h3>
     <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
   </div>
   {#if open}
+    {#if parts}
+      <p class="small muted">
+        {#if full}<span class="bad">Full: nothing more fits until you use or sell some. </span>{/if}Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.
+      </p>
+    {/if}
     {#if !held.length}
       <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides and gems from monsters, or dismantle gear from your bag (🔨).</p>
     {/if}
