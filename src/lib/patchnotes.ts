@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.14.9',
+    date: '2026-12-11',
+    title: "Back in the game at once after a night of Auto-Battle",
+    changes: [
+      "Logging in after a long night of Auto-Battle no longer leaves you staring at the loading screen. You are in the game after a few seconds, and the fights from while you were away are replayed in the background.",
+      "While that runs, a line under your name shows how far it has got and how many hours of fights are left. Your level, gold and loot grow as it catches up. You can open your bag, the guide or the chat meanwhile; whatever you do goes first.",
+      "The replay itself is about four times faster: a full 12 hours of quick fights now takes around a minute instead of several, and a typical night a few seconds.",
+      "Nothing about the fights changed: every fight still counts, with the same 12 hour limit.",
+      "Guide: What keeps going while you are away mentions the replay.",
+    ],
+  },
+  {
     version: '0.14.8',
     date: '2026-12-11',
     title: "The guide is now a full reference",

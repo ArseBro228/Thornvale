@@ -223,7 +223,7 @@
       <table>
         <tbody>
           <tr><th>Travel</th><td>Walks, long roads and whole planned routes finish on their own. A road ambush waits for you: the fight starts when you return.</td></tr>
-          <tr><th>Auto-Battle</th><td>Keeps fighting, resting and auto-dismantling. The last 12 hours count. It stops on a defeat unless you told it to keep going.</td></tr>
+          <tr><th>Auto-Battle</th><td>Keeps fighting, resting and auto-dismantling. The last 12 hours count. It stops on a defeat unless you told it to keep going. After a long night the fights are replayed while you already play: a line under your name shows the progress.</td></tr>
           <tr><th>Gathering</th><td>×10, ×50 and Auto-Gather keep going until they are done or the Resource Bag is full. The last 12 hours count.</td></tr>
           <tr><th>HP and mana</th><td>Refill by the clock: 2 minutes and 5 minutes from empty.</td></tr>
           <tr><th>Auctions</th><td>Your listings stay up for 48 hours and sell without you. Junk Dealer lots you lead are settled by the server every minute.</td></tr>

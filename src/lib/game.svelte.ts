@@ -54,6 +54,8 @@ export const game = $state({
   clockSkewMs: 0,
   // when `me` was fetched (local ms), for HP regen display
   fetchedAt: 0,
+  /** v0.14.9: offline auto-combat still being replayed: how far behind the hero was at most and is now (ms). */
+  catchup: null as { total: number; behind: number } | null,
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
   busy: false,
   guideOpen: false,
@@ -377,30 +379,84 @@ export async function reloadSkillContent() {
   if ((p.data ?? []).some((x: Perk) => x.class === 'wanderer')) toast("A hidden path opens before you: the Wanderer's Path. Look in Skills.");
 }
 
-/** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
-export async function refresh() {
-  let [{ data, error }, sp] = await Promise.all([supabase.rpc('sync'), supabase.rpc('get_skill_points')]);
-  // Older databases have no get_skill_points(); then skills cost gold only.
-  game.skillPoints = sp.error ? null : ((sp.data ?? null) as SkillPoints | null);
-  // v0.11.0: a long night of auto-combat is replayed in short chunks; keep
-  // asking until the server says the hero is caught up.
-  for (let i = 0; i < 40 && !error && (data as MyState | null)?.catching_up; i++) {
-    if (i === 0) toast('Catching up on auto-combat while you were away…');
-    ({ data, error } = await supabase.rpc('sync'));
-  }
-  if (error) {
-    toast(errText(error), 'error');
-    return;
-  }
-  const s = data as MyState | null;
+// v0.14.9: a long night of auto-combat is replayed by the server in short steps. The hero is on the
+// screen after the first step; the rest runs in the background with a progress line in the top bar.
+let replaying = false;
+let replayStep: Promise<void> | null = null;
+/** Actions waiting to go first: the replay pauses between steps while this is above zero. */
+let hold = 0;
+
+/** True while the background replay of offline auto-combat is running. */
+export const isReplaying = () => replaying;
+
+function applyState(s: MyState | null) {
   const prevBattle = game.me?.battle?.id;
   const wasOpen = wandererOpen();
   game.me = s;
   // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
   if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer')) void reloadSkillContent();
-  if (s?.battle?.ambush && s.battle.id !== prevBattle) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
+  if (s?.battle?.ambush && s.battle.id !== prevBattle && !s.catching_up) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   game.fetchedAt = Date.now();
   if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
+  // How far behind the hero's story still is, for the progress line.
+  const ends = s?.catching_up && s.character.action_ends_at ? new Date(s.character.action_ends_at).getTime() : 0;
+  if (s && ends) {
+    const behind = Math.max(0, new Date(s.server_time).getTime() - ends);
+    game.catchup = { total: Math.max(game.catchup?.total ?? 0, behind), behind };
+  } else {
+    game.catchup = null;
+  }
+}
+
+async function loadSkillPoints() {
+  const sp = await supabase.rpc('get_skill_points');
+  // Older databases have no get_skill_points(); then skills cost gold only.
+  game.skillPoints = sp.error ? null : ((sp.data ?? null) as SkillPoints | null);
+}
+
+async function replay() {
+  if (replaying) return;
+  replaying = true;
+  try {
+    while (game.session && game.me?.catching_up) {
+      if (hold > 0) {
+        await new Promise((r) => setTimeout(r, 100));
+        continue;
+      }
+      let failed = false;
+      replayStep = (async () => {
+        const { data, error } = await supabase.rpc('sync');
+        if (error) failed = true;
+        else applyState(data as MyState | null);
+      })();
+      await replayStep;
+      replayStep = null;
+      // A failed step is not shown: the ticker asks again shortly and the replay picks up where it stopped.
+      if (failed) break;
+    }
+  } finally {
+    replaying = false;
+    replayStep = null;
+    game.catchup = null;
+  }
+  if (game.session && game.me && !game.me.catching_up) void loadSkillPoints();
+}
+
+/** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
+export async function refresh() {
+  // The background replay is already asking the server; wait for its current step instead of asking twice.
+  if (replaying && hold === 0) {
+    if (replayStep) await replayStep;
+    return;
+  }
+  const [{ data, error }] = await Promise.all([supabase.rpc('sync'), loadSkillPoints()]);
+  if (error) {
+    toast(errText(error), 'error');
+    return;
+  }
+  const s = data as MyState | null;
+  applyState(s);
+  if (s?.catching_up) void replay();
 }
 
 async function checkAdmin() {
@@ -497,7 +553,10 @@ function stopRealtime() {
 
 export async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
   game.busy = true;
+  // v0.14.9: what the player does goes before the background replay of offline fights.
+  hold++;
   try {
+    if (replayStep) await replayStep;
     const { data, error } = await supabase.rpc(fn, args);
     if (error) {
       toast(errText(error), 'error');
@@ -506,6 +565,7 @@ export async function act<T>(fn: string, args?: Record<string, unknown>, reload 
     if (reload) await refresh();
     return data as T;
   } finally {
+    hold--;
     game.busy = false;
   }
 }
@@ -555,7 +615,7 @@ export async function fightAction(action: FightAction) {
 
 /** Called when a timer (travel or auto search) runs out; the server resolves what is due. */
 export async function catchUp() {
-  if (game.busy) return;
+  if (game.busy || replaying) return;
   game.busy = true;
   try {
     await refresh();
