@@ -5,8 +5,9 @@
 import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
+import { plotPolys, plotRadius } from './plots';
 
-export type AreaType = 'hunt' | 'lair' | 'gather' | 'city';
+export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement';
 export interface Area {
   /** Unique key: the zone id, or `<zone>:lair` for a boss lair. */
   key: string;
@@ -18,6 +19,8 @@ export interface Area {
   monsters: Monster[];
   /** v0.12.7: a city is split into its districts. */
   district?: District;
+  /** v0.16.6: a guild building (its id); the area is the building's own plot. */
+  settlement?: number;
 }
 export interface AreaCell {
   area: Area;
@@ -52,6 +55,41 @@ export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spot
     }
   }
   return out;
+}
+
+/**
+ * v0.16.6: the plots of a land's guild buildings as areas. Each stands on the spot its guild chose and
+ * has its own outline (lib/plots.ts), drawn over the land's other areas.
+ */
+export function plotCells(
+  landId: string, landPoly: Pt[], zones: Zone[],
+  buildings: { id: number; region: string; type: string; level?: number; name: string; zone?: string | null; x: number; y: number }[], step: number,
+  avoid: Pt[] = [],
+): AreaCell[] {
+  const mine = buildings.filter((b) => b.region === landId && b.zone && zones.some((z) => z.id === b.zone));
+  if (!mine.length) return [];
+  // A plot that would sit on top of an area's marker is drawn a little to the side of it.
+  const sites = mine.map((b) => {
+    let x = b.x * step, y = b.y * step;
+    const R = plotRadius(b.type, b.level ?? 1);
+    for (let pass = 0; pass < 3; pass++)
+      for (const q of avoid) {
+        const d = Math.hypot(x - q[0], y - q[1]), need = R + 17;
+        if (d >= need) continue;
+        const ux = d > 0.01 ? (x - q[0]) / d : 1, uy = d > 0.01 ? (y - q[1]) / d : 0;
+        const nx = q[0] + ux * need, ny = q[1] + uy * need;
+        if (insidePoly([nx, ny], landPoly)) { x = nx; y = ny; }
+      }
+    return { id: b.id, type: b.type, level: b.level ?? 1, x, y };
+  });
+  const polys = plotPolys(sites, landPoly);
+  return mine.map((b) => {
+    const zone = zones.find((z) => z.id === b.zone)!;
+    return {
+      area: { key: zone.id, zone, land: landId, name: b.name, type: 'settlement' as const, level: zone.min_level, monsters: [], settlement: b.id },
+      poly: polys.get(b.id) ?? [], d: '', c: [sites.find((q) => q.id === b.id)!.x, sites.find((q) => q.id === b.id)!.y] as Pt,
+    };
+  }).filter((x) => x.poly.length >= 3);
 }
 
 export function centroid(p: Pt[]): Pt {

@@ -8,12 +8,14 @@
   import { GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
-  import { settle, typeOf } from '../lib/settlement.svelte';
+  import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
+  import SettlementArt from './SettlementArt.svelte';
+  import { plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
-  import { areaLinks, areasOf, insidePoly, splitLand, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, insidePoly, plotCells, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, tick, type Snippet } from 'svelte';
@@ -402,7 +404,21 @@
     }
     return m;
   });
-  const allAreas = $derived([...areaCells.values()].flat());
+  /** v0.16.6: every guild building's own plot, by land. A plot is an area you can walk to and enter. */
+  const plots = $derived.by(() => {
+    const m = new Map<string, AreaCell[]>();
+    const list = settle.data?.settlements ?? [];
+    if (!list.length) return m;
+    for (const t of territories) {
+      if (t.r.water || !t.r.open || !list.some((b) => b.region === t.r.id)) continue;
+      const cs = plotCells(t.r.id, t.poly, game.zones, list, STEP, [...(areaCells.get(t.r.id) ?? []).map((x) => x.c), [t.r.x * STEP, t.r.y * STEP]]);
+      if (cs.length) m.set(t.r.id, cs);
+    }
+    return m;
+  });
+  const stlOf = (x: AreaCell): Settlement | undefined => settle.data?.settlements.find((b) => b.id === x.area.settlement);
+  const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b) });
+  const allAreas = $derived([...areaCells.values(), ...plots.values()].flat());
   /** The land shown in the region layer, or null for the world layer. */
   let focus = $state<string | null>(null);
   /** What the side panel shows: an area (by key) or the selected land. */
@@ -452,7 +468,8 @@
   const k = $derived(1 / zoom);
   const walkMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
-  const focusLinks = $derived(focusCells.length ? areaLinks(focusCells, game.paths) : []);
+  const focusPlots = $derived(focus ? (plots.get(focus) ?? []) : []);
+  const focusLinks = $derived(focusCells.length ? areaLinks([...focusCells, ...focusPlots], game.paths) : []);
   /** v0.15.1: the name on the region map; a gathering site drops its land's name ("Hearthmoor Vale Timberwood" -> "Timberwood"). */
   function shortName(x: (typeof focusCells)[number]): string {
     const land = byId[x.area.land]?.name;
@@ -547,9 +564,9 @@
     return { from: best.c, at: [best.c[0] + dx * f, best.c[1] + dy * f] };
   }
   const areaIcon = (x: AreaCell) =>
-    x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
+    x.area.type === 'settlement' ? (typeOf(stlOf(x)?.type ?? '')?.icon ?? '🏗') : x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
   const areaFill = (x: AreaCell) =>
-    x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
+    x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
   const isYou = (x: AreaCell) =>
     x.area.district ? x.area.key === myAreaKey : x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
 
@@ -621,18 +638,8 @@
               <path d={rm.d} class="line" />
             </g>
           {/each}
-          <!-- Small markers drawn inside lands (settlements, strategic points: a later update). Map pixels = land x,y × STEP. -->
+          <!-- Siege markers. Guild buildings are drawn on their own plots further down (v0.16.6). -->
           <g class="markers">
-            {#each settle.data?.settlements ?? [] as st (st.id)}
-              {@const ty = typeOf(st.type)}
-              <g class="settle-mark" class:rest={!!st.rest_until && new Date(st.rest_until).getTime() > Date.now()} class:strategic={ty?.kind === 'strategic'}
-                transform="translate({st.x * STEP} {st.y * STEP})" style="--g:{st.color}"
-                onclick={() => pickLand(st.region)} role="presentation">
-                <title>{st.name} ({ty?.name}) · {st.guild_tag}</title>
-                {#if ty?.kind === 'strategic'}<rect x="-10" y="-10" width="20" height="20" rx="4" />{:else}<circle r="10" />{/if}
-                <text dy="0.36em">{ty?.icon}</text>
-              </g>
-            {/each}
             {#each game.regions.filter((r) => activeSiege(r.id)) as r (r.id)}
               {@const sg = activeSiege(r.id)!}
               <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
@@ -677,6 +684,18 @@
                   onclick={() => pickArea(x)} role="presentation">
                   <title>{x.area.name}</title>
                   <circle r="8" style="fill:{areaFill(x)}" /><text dy="0.36em">{areaIcon(x)}</text>
+                </g>
+              {/if}
+            {/each}
+          {/each}
+          <!-- v0.16.6: guild buildings on their plots -->
+          {#each [...plots.entries()].filter(([id]) => !fogged(byId[id])) as [id, ps] (id)}
+            {#each ps as x (x.area.key)}
+              {@const b = stlOf(x)}
+              {#if b}
+                <g class="plot" transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="presentation">
+                  <title>{b.name} ({typeOf(b.type)?.name}, level {b.level ?? 1}) · {b.guild_tag}</title>
+                  <SettlementArt info={plotInfo(b)} poly={x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]])} R={plotRadius(b.type, b.level)} />
                 </g>
               {/if}
             {/each}
@@ -750,6 +769,15 @@
                 {#each town.gates as g, i (i)}<rect x={g[0] - 3.2} y={g[1] - 3.2} width="6.4" height="6.4" rx="1" class="gate" />{/each}
               </g>
             {/if}
+            {#each focusPlots as x (x.area.key)}
+              {@const b = stlOf(x)}
+              {#if b}
+                <g class="plot" class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="button" tabindex="0"
+                  aria-label="{b.name}, {typeOf(b.type)?.name}" onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
+                  <SettlementArt info={plotInfo(b)} poly={x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]])} R={plotRadius(b.type, b.level)} />
+                </g>
+              {/if}
+            {/each}
             {#each edges.filter((e) => e.a.id === focus || e.b.id === focus) as e (e.road.a + e.road.b)}
               {@const to = e.a.id === focus ? e.b : e.a}
               {@const ex = exitOf(to)}
@@ -764,7 +792,10 @@
               {/if}
             {/each}
             {#each focusLinks as l, i (i)}
-              {#if l.s > 0}
+              {@const toPlot = l.a.area.type === 'settlement' ? l.a : l.b.area.type === 'settlement' ? l.b : null}
+              {#if toPlot && toPlot.area.key !== areaKey}
+                <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk lane" />
+              {:else if l.s > 0}
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk" />
                 <text class="walk-t" x={(l.a.c[0] + l.b.c[0]) / 2} y={(l.a.c[1] + l.b.c[1]) / 2 - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
                   {fmt(Math.max(10, Math.round(l.s * walkMul)))}
@@ -799,6 +830,23 @@
                   </text>
                 {/if}
               </g>
+            {/each}
+            {#each focusPlots as x (x.area.key)}
+              {@const b = stlOf(x)}
+              {#if b}
+                {@const pr = plotRadius(b.type, b.level)}
+                {@const you = c.location === x.area.zone.id}
+                <g class="plabel" class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="presentation">
+                  {#if x.area.key === areaKey}<circle r={pr + 3 * k} class="pring" style="stroke-width:{2.5 * k}px" />{/if}
+                  {#if you}
+                    <circle r={11 * k} class="pyou" style="stroke-width:{2 * k}px" /><text dy="0.36em" style="font-size:{14 * k}px">🧝</text>
+                  {/if}
+                  <text class="aname pname" y={pr + 11 * k} style="text-anchor:middle;font-size:{(x.area.key === areaKey ? 13 : 11) * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.icon} {b.name}</text>
+                  {#if !narrow && x.area.key === areaKey}
+                    <text class="asub" y={pr + 25 * k} style="text-anchor:middle;font-size:{10.5 * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.name} · level {b.level ?? 1} · {b.guild_tag}{b.soldiers ? ` · 🛡 ${b.soldiers}` : ''}</text>
+                  {/if}
+                </g>
+              {/if}
             {/each}
           {/if}
         </svg>
@@ -874,7 +922,7 @@
       {/if}
       {#if sel.open && areaCells.get(sel.id)}
         <div class="area-chips">
-          {#each areaCells.get(sel.id)! as x (x.area.key)}
+          {#each [...areaCells.get(sel.id)!, ...(plots.get(sel.id) ?? [])] as x (x.area.key)}
             <button class="chip" onclick={() => pickArea(x)}>{areaIcon(x)} {x.area.name}</button>
           {/each}
         </div>
@@ -942,6 +990,12 @@
 
 
 <style>
+  .plot { cursor: pointer; outline: none; }
+  .plot.on { filter: drop-shadow(0 0 2px #f6d365); }
+  .plabel { cursor: pointer; }
+  .plabel text { pointer-events: none; text-anchor: middle; }
+  .pring { fill: none; stroke: #c9a14a; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+  .pyou { fill: #c9a14a; stroke: #3a2a12; }
   .settle-mark { cursor: pointer; }
   svg.picking { cursor: crosshair; }
   .ghost circle { fill: #f3e6c4; stroke: #9b2d14; stroke-width: 2.5; stroke-dasharray: 4 3; }
@@ -1105,6 +1159,7 @@
   .area-fill.on { fill-opacity: 0.34; }
   .walk { stroke: #4a3220; stroke-opacity: 0.85; stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
   .walk.near { stroke-dasharray: 1 4; stroke-opacity: 0.6; }
+  .walk.lane { stroke-dasharray: 1 5; stroke-opacity: 0.4; stroke-width: 1.8; }
   .walk-t { fill: #3b2a1a; text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #ead9b3; pointer-events: none; }
   .exit { cursor: pointer; }
   .exit circle { fill: #7a3b12; }

@@ -16,6 +16,7 @@
     strike,
   } from '../lib/siege.svelte';
   import type { Region } from '../lib/types';
+  import SiegeBattle from './SiegeBattle.svelte';
 
   let { land, compact = false }: { land: Region; compact?: boolean } = $props();
 
@@ -78,7 +79,7 @@
   function doDeclare() {
     if (!d) return;
     const who = land.owner_name ?? 'its holders';
-    if (confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The assault opens in 12 hours and lasts 2. Your guild needs ${d.min_members}+ members.`))
+    if (confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The assault opens in 12 hours and lasts 2. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
       void declareSiege(land);
   }
 </script>
@@ -89,7 +90,7 @@
       <div class="spread">
         <strong>⚔ Siege of {land.name}</strong>
         <span class="small {ph === 'assault' ? 'bad' : 'muted'}">
-          {ph === 'warning' ? `assault opens in ${countdown(s.starts_at, now)}` : ph === 'assault' ? `${countdown(s.ends_at, now)} left` : 'ending…'}
+          {ph === 'warning' ? `assault opens in ${countdown(s.starts_at, now)}` : ph === 'assault' ? `${countdown(s.ends_at, now)} left` : ph === 'muster' ? `battle in ${countdown(s.battle_at!, now)}` : s.breached_at ? 'the battle is being fought…' : 'ending…'}
         </span>
       </div>
       <p class="small">
@@ -97,8 +98,33 @@
         <strong>{s.defender_name ?? 'no one'}</strong>.
         {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })} and lasts 2 hours.{/if}
       </p>
-      <div class="spread small"><span>Garrison</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
+      <div class="spread small"><span>{s.breached_at ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
       <div class="gbar"><div style="width:{pct}%"></div></div>
+      {#if s.defender_kind === 'guild' && s.field}
+        {@const f = s.field}
+        <div class="field small" class:hot={!!s.breached_at}>
+          <div class="spread"><strong>{s.breached_at ? '⚔ The battle for the land' : 'If the walls fall: the battle for the land'}</strong>
+            {#if ph === 'muster'}<span class="bad">{countdown(s.battle_at!, now)}</span>{/if}</div>
+          <div class="sides">
+            <div>
+              <div class="muted">Besiegers on the field</div>
+              <div>{f.attackers.length ? f.attackers.map((h) => `${h.name} (${h.level})`).join(', ') : 'nobody yet'}</div>
+            </div>
+            <div>
+              <div class="muted">Defenders on the field</div>
+              <div>{f.defenders.length ? f.defenders.map((h) => `${h.name} (${h.level})`).join(', ') : 'no heroes'}</div>
+              <div>🛡 Regional garrison: <strong>{f.soldiers}</strong> {f.soldiers === 1 ? 'soldier' : 'soldiers'}{f.companies.length ? ` from ${f.companies.map((c) => `${c.icon} ${c.name} (${c.soldiers})`).join(', ')}` : ''}</div>
+            </div>
+          </div>
+          <p class="muted">
+            {#if s.breached_at}Everyone of both guilds standing in {land.name} when the countdown ends fights, online or not. No more soldiers can be hired.
+            {:else}When the garrison bar is broken, both guilds get {Math.round((d.muster_secs ?? 300) / 60)} minutes to gather in {land.name}. Then the besiegers there fight the defenders there and every soldier stationed in the land's buildings. The winner holds the land.{/if}
+          </p>
+          {#if mySide && s.breached_at}
+            <p class={inLand ? 'good' : 'warn'}>{inLand ? 'You are in the land: you will fight.' : `Travel to ${land.name} before the countdown ends to fight.`}</p>
+          {/if}
+        </div>
+      {/if}
 
       {#if mySide}
         {#if ph === 'assault'}
@@ -137,13 +163,17 @@
           {past.status === 'won' ? `${past.attacker_name} took ${land.name} in a siege` : `${past.attacker_name}'s siege of ${land.name} failed`}
           {past.resolved_at ? ` ${ago(past.resolved_at)} ago` : ''}.
         </p>
+        {#if past.battle}<SiegeBattle siege={past} landName={land.name} />{/if}
+      {/if}
+      {#if holdsIt && d.garrisons?.[land.id]}
+        <p class="small">🛡 Regional garrison: <strong>{d.garrisons[land.id].soldiers}</strong> soldiers in {d.garrisons[land.id].buildings} {d.garrisons[land.id].buildings === 1 ? 'building' : 'buildings'}. If the walls ever fall, they all fight for the land beside you.</p>
       {/if}
       {#if !land.contestable}
         <p class="small muted">{land.id === 'hearthmoor_vale' ? 'The Watch will not give up the Vale. It cannot be besieged.' : 'This land cannot be besieged.'}</p>
       {:else if holdsIt}
         <p class="small good">Your guild holds {land.name}. Other guilds can besiege it; you will get 12 hours of warning.</p>
       {:else}
-        <p class="small muted">A guild can besiege this land: declare, wait 12 hours, then break its garrison within 2 hours.</p>
+        <p class="small muted">A guild can besiege this land: declare, wait 12 hours, then break its garrison within 2 hours.{land.owner_kind === 'guild' ? ` Then comes the battle for the land against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}.` : ''}</p>
         <div class="row">
           <button disabled={!!declareBlock || busy} onclick={doDeclare}>⚔ Declare a siege ({d.cost.toLocaleString()}g)</button>
           {#if declareBlock}<span class="small muted">{declareBlock}.</span>{/if}
@@ -161,6 +191,11 @@
   .gbar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .gbar > div { height: 100%; background: linear-gradient(90deg, #8a6d3b, #c9a14a); transition: width 0.4s ease; }
   .hands > div { margin-top: 0.2rem; }
+  .field { border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.55rem; background: rgba(0, 0, 0, 0.15); }
+  .field.hot { border-color: var(--a); }
+  .field > * + * { margin-top: 0.3rem; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .field p { margin: 0; }
   .warn { color: var(--accent); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
 </style>

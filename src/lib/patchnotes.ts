@@ -10,6 +10,25 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.16.6',
+    date: '2026-12-11',
+    title: "Building plots and the battle for the land",
+    changes: [
+      "Guild buildings are back on the map. Since the unified map they were left out of the region layer, so nobody could walk to them. Every building now has its own plot inside its land, on the World map and on the region map.",
+      "Each kind of building is drawn as what it is: farms with fields around a farmhouse and barn, walled cities with towers, gates and streets, castles with a moat and a keep, villages around a well, mines with a pit and spoil heaps, sawmills by a stream, gardens with flower beds, camps inside a palisade, archer towers. Plots grow with the building's level, and improvements show on the drawing.",
+      "Tap a plot to open the building. Its panel shows the view from inside with its parts named, what it gives the land, a Walk here button, and everything you could do before: collect, upgrade, improve, garrison, set city laws, or raid it.",
+      "Guild cities open their shops, workshops and trainers from the city's own plot.",
+      "Sieges: the battle for the land. When the walls of a guild's land fall, the land is no longer lost at once. After 5 minutes of muster, every member of the besieging guild standing in the land fights every member of the holding guild there plus the regional garrison: the soldiers of every building in the whole land. The winner holds the land.",
+      "The battle is fought in rounds on the server, online or not. Castles raise the soldiers' HP and Archer Towers their damage. Fallen heroes get up at 1 HP; soldiers that fall are gone. If the besiegers win, the old garrisons are scattered.",
+      "The land's panel shows the muster countdown and who stands on the field, and afterwards a battle report with a round by round replay. Lands with soldiers show their regional garrison before any siege.",
+      "Lands of the world's rulers still fall as soon as their garrison breaks.",
+      "Guilds now hold up to 30 members (was 20), and a guild of one can declare a siege (it took 3).",
+      "Admins: a Next stage button on a running siege (open the assault, break the walls, or fight the battle now).",
+      "Guide: Guilds now covers building plots and the battle for the land in full. Battle numbers are first guesses and will be tuned.",
+      "Server migration 0113.",
+    ],
+  },
+  {
     version: '0.16.5',
     date: '2026-12-11',
     title: "Item quality",

@@ -13,6 +13,23 @@ export interface SiegeHand {
   times: number;
 }
 
+/** v0.16.6: the battle for the land, fought after the walls fall. */
+export interface FieldUnit {
+  name: string; side: 'a' | 'd'; kind: 'hero' | 'company'; level: number;
+  /** Soldiers in a company at the start, and how many are left (1/0 for a hero). */
+  men: number; left: number; max: number; hp: number; dealt: number;
+  /** The round it fell in, or 0. */
+  fell: number;
+}
+export interface FieldRound { r: number; a: number; d: number; hp: number[]; log: string[] }
+export interface FieldBattle { winner: 'a' | 'd'; how: string; rounds: FieldRound[]; units: FieldUnit[]; a_max: number; d_max: number; soldiers: number; fought_at: string }
+export interface FieldNow {
+  attackers: { name: string; level: number }[];
+  defenders: { name: string; level: number }[];
+  companies: { id: number; name: string; type: string; icon: string; soldiers: number }[];
+  soldiers: number;
+}
+
 export interface Siege {
   id: number;
   region: string;
@@ -32,6 +49,11 @@ export interface Siege {
   resolved_at: string | null;
   attackers: SiegeHand[];
   defenders: SiegeHand[];
+  /** v0.16.6: when the walls fell, when the battle is fought, its report, and who stands on the field now. */
+  breached_at?: string | null;
+  battle_at?: string | null;
+  battle?: FieldBattle | null;
+  field?: FieldNow | null;
 }
 
 export interface SiegeState {
@@ -42,6 +64,10 @@ export interface SiegeState {
   window_secs: number;
   truce_secs: number;
   cooldown_secs: number;
+  muster_secs?: number;
+  frontage?: number;
+  /** Soldiers stationed in each guild land: they join the battle for it. */
+  garrisons?: Record<string, { soldiers: number; buildings: number }>;
   my_guild: string | null;
   my_rank: 'leader' | 'officer' | 'member' | null;
   my_last: string | null;
@@ -116,8 +142,9 @@ export const recentSiege = (region: string | null | undefined) =>
 
 export const serverMs = () => Date.now() + siege.skew;
 
-export function phase(s: Siege, now = serverMs()): 'warning' | 'assault' | 'over' {
+export function phase(s: Siege, now = serverMs()): 'warning' | 'assault' | 'muster' | 'over' {
   if (s.status !== 'pending') return 'over';
+  if (s.breached_at) return s.battle_at && now < new Date(s.battle_at).getTime() ? 'muster' : 'over';
   if (now < new Date(s.starts_at).getTime()) return 'warning';
   if (now < new Date(s.ends_at).getTime()) return 'assault';
   return 'over';
@@ -153,9 +180,11 @@ export async function cancelSiege() {
   if (await call('siege_cancel')) toast('The siege is called off.');
 }
 export async function strike() {
-  const r = await call<{ side: 'attack' | 'defend'; amount: number; crit: boolean; taken: number; won: boolean }>('siege_strike');
+  const r = await call<{ side: 'attack' | 'defend'; amount: number; crit: boolean; taken: number; won: boolean; battle?: boolean }>('siege_strike');
   if (!r) return;
-  if (r.won) {
+  if (r.battle) {
+    toast('The walls are down! The battle for the land begins in a few minutes. Stay in the land to fight.');
+  } else if (r.won) {
     toast('The garrison breaks! The land is yours.');
     await reloadLands();
   } else if (r.side === 'attack') {

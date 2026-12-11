@@ -20,6 +20,8 @@
   import Party from './Party.svelte';
   import City from './City.svelte';
   import BattleLog from './BattleLog.svelte';
+  import SettlementInside from './SettlementInside.svelte';
+  import SettlementsPanel from './SettlementsPanel.svelte';
 
   let { area, onclose, phone = false }: { area: Area; onclose?: () => void; phone?: boolean } = $props();
 
@@ -96,7 +98,7 @@
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
     return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
   };
-  const mainLabel = $derived(area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : 'Monsters');
+  const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : 'Monsters');
 </script>
 
 <div class="area-panel" class:phone>
@@ -106,7 +108,7 @@
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
     </div>
     <div class="small muted sub">
-      {land?.name ?? ''}{area.type === 'city' ? ` · ${z.name}` : ` · Lv ${area.level}+`}{area.type !== 'city' && z.description ? ` · ${z.description}` : ''}
+      {land?.name ?? ''}{area.type === 'settlement' ? '' : area.type === 'city' ? ` · ${z.name}` : ` · Lv ${area.level}+`}{area.type !== 'city' && area.type !== 'settlement' && z.description ? ` · ${z.description}` : ''}
     </div>
     <div class="where">
       {#if inDistrict}
@@ -137,7 +139,13 @@
     {#if tab === 'main'}
       <FirstSteps />
       {#if here && !me.battle && area.type !== 'city'}<Party />{/if}
-      {#if area.type === 'city'}
+      {#if area.type === 'settlement' && area.settlement != null}
+        <SettlementInside id={area.settlement} {here} />
+        {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
+        {#if z.city}
+          {#if here}<City />{:else}<p class="small muted">Walk into the city to use its shops, workshops and trainers.</p>{/if}
+        {/if}
+      {:else if area.type === 'city'}
         {#if here}<City area={area.district} />{#if !me.battle}<Party />{/if}
         {:else}
           <p class="small muted">Walk into the city to use its buildings{area.district ? ':' : '.'}</p>

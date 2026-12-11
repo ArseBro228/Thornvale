@@ -226,7 +226,8 @@
                 <button disabled={game.busy} onclick={() => act('admin_land_economy', { p_region: l.id, p_pop: eco.pop, p_food: eco.food, p_stab: eco.stab }, 'Economy set.')}>Save</button>
               </div>
               {#if l.siege}
-                <div><button class="bad" disabled={game.busy} onclick={() => confirm('Call off this siege?') && act('admin_siege_cancel', { p_id: l.siege }, 'Siege cancelled.')}>Cancel siege</button></div>
+                <div class="row"><button class="bad" disabled={game.busy} onclick={() => confirm('Call off this siege?') && act('admin_siege_cancel', { p_id: l.siege }, 'Siege cancelled.')}>Cancel siege</button>
+                  <button disabled={game.busy} title="Warning: opens the assault now. Assault: breaks the walls now. Muster: fights the battle now." onclick={() => confirm('Move this siege on to its next stage now?') && act('admin_siege_step', { p_id: l.siege }, 'Siege moved on a stage.')}>⏭ Next stage</button></div>
               {/if}
             </div>
           {/if}
