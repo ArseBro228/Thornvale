@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.15.8 — Monster packs and 38 new monsters (2026-12-11)
+
+- Monster packs: wolves, vermin, bandits, the risen dead and flocks may answer when you attack one of them (level 4 and up). Helpers arrive over the first turns, strike from your flank at 35% strength and step up one by one when the monster in front falls. Each pays 60% of its XP and gold on top and adds 10 turns to the limit.
+- Pack leaders always bring their pack, and it flanks at 60% while the leader stands.
+- Nine new monster traits: Pack leader, Frenzy, Shell, Phasing, Death burst, Splitter, Caller, Coward and Hoarder. Two new special attacks: Hex and Snatch (steals gold until you win).
+- 38 new monsters, one for every hunting ground of the 17 great lands, each built around the new traits. About 160 existing monsters now hunt in packs and about 60 gained a trait that fits their name.
+- The fight screen lists the pack with arrival turns, the monster list marks pack monsters with a paw, and the monster card explains the odds. Auto-Battle and party fights follow the same rules.
+- Guide: new section Monster packs, new traits and attacks, turn limits.
+
 ## v0.15.7 — Bounties for every land, Wanted notices, and the board of the fallen (2026-12-11)
 
 - The Bounty Board covers the whole world: one repeatable bounty for every open land (win 15 fights anywhere in it) and a Wanted notice for the ruler boss of each of the 17 great lands. The old board only knew the 13 places of the first five lands; those bounties are retired (one you already hold can still be finished).

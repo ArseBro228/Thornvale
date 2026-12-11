@@ -4,7 +4,7 @@
   import { game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { monsterIcon } from '../lib/areas';
-  import { DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, type Monster } from '../lib/types';
+  import { DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -37,6 +37,10 @@
   const item = (id: string) => game.itemBrief[id];
   // v0.13.5: traits, special attacks and the second bar.
   const traits = $derived((monster.traits ?? []).map((id) => game.monsterTraits[id]).filter(Boolean));
+  // v0.15.8: packs and the hoarder's short stay.
+  const leader = $derived((monster.traits ?? []).includes('pack_leader'));
+  const hoarder = $derived((monster.traits ?? []).includes('hoarder'));
+  const packs = $derived(!!monster.pack && (monster.pack_max ?? 0) > 0 && monster.level >= PACK.minLevel && monster.kind !== 'boss' && !monster.phase2);
   const moves = $derived((monster.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
   const p2 = $derived(monster.phase2 ?? null);
   const p2Traits = $derived((p2?.traits ?? []).filter((id) => !(monster.traits ?? []).includes(id)).map((id) => game.monsterTraits[id]).filter(Boolean));
@@ -62,7 +66,7 @@
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
     </div>
-    <p class="small limit">⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 60 turns, not 40.' : ''}</span></p>
+    <p class="small limit">⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 60 turns, not 40.' : ''}</span></p>
     {#if monster.dmg_type || resistList(monster.resist).length}
       <div class="chips">
         {#if monster.dmg_type}<span class="chip" style="color:{DMG_INFO[monster.dmg_type].color}">{DMG_INFO[monster.dmg_type].icon} deals {DMG_INFO[monster.dmg_type].name.toLowerCase()}</span>{/if}
@@ -70,6 +74,12 @@
           <span class="chip {r.v < 0 ? 'wk' : 'rs'}">{DMG_INFO[r.type].icon} {r.v < 0 ? 'weak to' : 'resists'} {DMG_INFO[r.type].name.toLowerCase()} {Math.round(Math.abs(r.v) * 100)}%</span>
         {/each}
       </div>
+    {/if}
+    {#if packs}
+      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong>
+        <span class="muted">{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call.
+        They arrive over the first turns, hit you from the flank at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength while they wait, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls.
+        Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</span></p>
     {/if}
     {#if traits.length || moves.length || p2}
       <div class="kit">

@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.15.8',
+    date: '2026-12-11',
+    title: "Monster packs and 38 new monsters",
+    changes: [
+      "Monster packs: wolves, vermin, bandits, the risen dead and flocks may answer when you attack one of them (level 4 and up). Helpers arrive over the first turns, strike from your flank at 35% strength and step up one by one when the monster in front falls. Each pays 60% of its XP and gold on top and adds 10 turns to the limit.",
+      "Pack leaders always bring their pack, and it flanks at 60% while the leader stands.",
+      "Nine new monster traits: Pack leader, Frenzy, Shell, Phasing, Death burst, Splitter, Caller, Coward and Hoarder. Two new special attacks: Hex and Snatch (steals gold until you win).",
+      "38 new monsters, one for every hunting ground of the 17 great lands, each built around the new traits. About 160 existing monsters now hunt in packs and about 60 gained a trait that fits their name.",
+      "The fight screen lists the pack with arrival turns, the monster list marks pack monsters with a paw, and the monster card explains the odds. Auto-Battle and party fights follow the same rules.",
+      "Guide: new section Monster packs, new traits and attacks, turn limits.",
+    ],
+  },
+  {
     version: '0.15.7',
     date: '2026-12-11',
     title: "Bounties for every land, Wanted notices, and the board of the fallen",
