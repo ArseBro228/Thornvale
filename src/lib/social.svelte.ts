@@ -23,7 +23,7 @@ export interface HeroHere {
   pvp_losses: number;
 }
 
-export type PvpKind = '1v1' | 'party_v_one' | 'party_v_party';
+export type PvpKind = '1v1' | 'party_v_one' | 'party_v_party' | 'siege';
 
 export interface PvpFight {
   id: number;
@@ -91,6 +91,7 @@ export const KIND_TEXT: Record<PvpKind, string> = trObj({
   '1v1': 'Duel',
   party_v_one: 'Party vs one',
   party_v_party: 'Party vs party',
+  siege: 'Battle for the land',
 });
 
 function errText(e: unknown): string {

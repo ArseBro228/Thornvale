@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.16.8',
+    date: '2026-12-12',
+    title: "The battle for the land, played by hand",
+    changes: [
+      "The battle for the land after the walls fall is now a live battle played by hand, built on the PvP ring. Every hero of both guilds in the land takes part, turn by turn.",
+      "On your turn you pick your target (tap an enemy card), then attack, use skills and belt items, defend or wait. Turns are 60 seconds in a siege (30 in the ring).",
+      "The regional garrison fights beside the defenders: each building with soldiers is a company with the HP of all its soldiers. Companies act at once, played by the server, and strike with as many soldiers as can reach.",
+      "Heroes who are away when the battle begins, or miss three turns in a row, fight on instinct (healing when low, best skill on the weakest foe) until they press Take command. Anyone can hand over with Fight on instinct.",
+      "Heroes on Auto-Battle, Group Auto-Battle or gathering in the land are called to the field when the battle starts.",
+      "Anyone standing in the land can watch the battle from the siege panel. The report keeps everyone's final state and the whole fight log.",
+      "30 rounds, then the side in better shape takes it. A draw means the defenders hold. As in the ring, nobody is hurt for real.",
+      "Guide: the battle for the land is rewritten.",
+      "Server migration 0115.",
+    ],
+  },
+  {
     version: '0.16.7',
     date: '2026-12-11',
     title: "Group Auto-Battle",

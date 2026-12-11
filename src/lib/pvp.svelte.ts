@@ -31,6 +31,15 @@ export interface LiveFighter {
   reach: number;
   dealt: number;
   grip?: string | null;
+  /** v0.16.8 battle for the land: played by the server (a garrison company, or a hero on instinct). */
+  ai?: boolean;
+  /** A hero who was away when the battle began or missed three turns. */
+  away?: boolean;
+  /** A garrison company: its building, soldiers at the start and HP per soldier. */
+  company?: number | null;
+  icon?: string | null;
+  men?: number | null;
+  shp?: number | null;
 }
 
 export interface LiveKitItem {
@@ -89,6 +98,8 @@ export interface LiveFight {
   } | null;
   log: LiveLogLine[];
   log_from: number;
+  /** v0.16.8: set when this is the battle for a land after a siege. Side a = besiegers, b = defenders. */
+  siege?: { id: number; region: string; land: string; attacker: string; attacker_tag: string; defender: string | null } | null;
 }
 
 export interface Ladder {

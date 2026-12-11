@@ -30,6 +30,8 @@
   };
   const sideUnits = (side: 'a' | 'd') => b.units.map((u, i) => ({ u, i })).filter((x) => x.u.side === side);
   const lines = $derived(shown > 0 ? (b.rounds[shown - 1]?.log ?? []) : []);
+  // v0.16.8: a battle that was fought by hand keeps its final state and the log.
+  const liveSide = (side: 'a' | 'd') => (b.units ?? []).filter((u) => u.side === side);
 </script>
 
 <div class="report small" style="--a:{siege.attacker_color}">
@@ -38,7 +40,29 @@
     <span class={b.winner === 'a' ? 'bad' : 'good'}>{b.winner === 'a' ? `${siege.attacker_name} won` : `${siege.defender_name ?? 'The defenders'} held`}</span>
   </div>
   <p class="muted">{b.how}</p>
-  {#if last > 0}
+  {#if b.live && b.units?.length}
+    <div class="sides">
+      {#each ['a', 'd'] as const as side (side)}
+        <div class="side">
+          <strong>{side === 'a' ? `${siege.attacker_tag} besiegers` : 'Defenders'}</strong>
+          {#each liveSide(side) as u, i (i)}
+            <div class="unit" class:down={u.left <= 0}>
+              <div class="spread">
+                <span>{u.kind === 'company' ? '🛡' : '🧝'} {u.name}{u.kind === 'hero' ? ` (${u.level})` : ''}</span>
+                <span class="muted">{u.kind === 'company' ? `${u.left}/${u.men}` : u.left > 0 ? Math.round(u.hp).toLocaleString() : 'down'}</span>
+              </div>
+              <div class="bar"><i class={side} style="width:{pct(u.hp, u.max)}%"></i></div>
+            </div>
+          {/each}
+        </div>
+      {/each}
+    </div>
+    <p class="muted">Most damage: {[...b.units].sort((x, y) => y.dealt - x.dealt).slice(0, 3).map((u) => `${u.name} ${Math.round(u.dealt).toLocaleString()}`).join(' · ')}.
+      {#if b.soldiers}The regional garrison brought {b.soldiers} soldiers; {b.units.filter((u) => u.kind === 'company').reduce((n, u) => n + u.left, 0)} were left standing.{/if}</p>
+    {#if b.log?.length}
+      <details><summary class="muted">The whole fight ({b.round} rounds)</summary><ul class="log scroll">{#each b.log as l, i (i)}<li>{l}</li>{/each}</ul></details>
+    {/if}
+  {:else if last > 0}
     <div class="ctl">
       <button class="tiny" onclick={play} disabled={playing}>▶ Replay</button>
       <input type="range" min="0" max={last} value={shown} oninput={(e) => { playing = false; at = Number((e.target as HTMLInputElement).value); }} aria-label="Round" />
@@ -84,6 +108,7 @@
   .bar i.d { background: #6f9b56; }
   .unit.down { opacity: 0.45; }
   .log { margin: 0; padding-left: 1.1rem; }
+  .log.scroll { max-height: 260px; overflow-y: auto; }
   button.tiny { min-height: 28px; padding: 0.15rem 0.5rem; font-size: 0.8rem; }
   @media (max-width: 520px) { .sides { grid-template-columns: 1fr; } }
 </style>

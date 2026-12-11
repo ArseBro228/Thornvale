@@ -115,9 +115,18 @@
   const outcome = $derived.by(() => {
     if (!f || f.status !== 'done') return null;
     if (f.winner === 'draw') return { title: 'A draw', cls: '' };
+    if (f.siege) {
+      const held = f.winner !== 'a';
+      const t = held ? `${f.siege.defender ?? 'The defenders'} hold ${f.siege.land}` : `${f.siege.attacker} takes ${f.siege.land}`;
+      if (watching) return { title: t, cls: '' };
+      return { title: t, cls: (f.winner === mySide || (held && mySide === 'b')) ? 'win' : 'loss' };
+    }
     if (watching) return { title: `${f.winner === 'a' ? f.side_a : f.side_b} won`, cls: '' };
     return f.winner === mySide ? { title: 'Victory!', cls: 'win' } : { title: 'Defeat', cls: 'loss' };
   });
+  const siege = $derived(f?.siege ?? null);
+  const sideName = (s: 'a' | 'b') => (siege ? (s === 'a' ? `${siege.attacker} (besiegers)` : `${siege.defender ?? 'Defenders'} (defenders)`) : s === 'a' ? f?.side_a : f?.side_b);
+  const men = (x: LiveFighter) => Math.min(x.men ?? 1, Math.ceil(x.hp / Math.max(1, x.shp ?? 1)));
   const myRating = $derived(f?.rating && !watching ? (mySide === 'a' ? { d: f.rating.a, now: f.rating.a_now } : { d: f.rating.b, now: f.rating.b_now }) : null);
 
   function chips(x: LiveFighter): { t: string; c: string; tip: string }[] {
@@ -155,7 +164,7 @@
   <div class="ring-backdrop" role="presentation">
     <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true">
       <div class="spread head">
-        <h2>⚔ {KIND_TEXT[f.kind]} <span class="muted small">{f.side_a} vs {f.side_b}</span></h2>
+        <h2>⚔ {siege ? `The battle for ${siege.land}` : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
         <span class="muted small">
           {#if f.stake}<span class="gold">{f.stake.toLocaleString()} gold each</span> · {/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
         </span>
@@ -177,9 +186,16 @@
         </div>
       {/if}
 
-      <div class="sides">
+      {#if siege && mine?.ai && active && !mine.out}
+        <div class="instinct small">
+          <span>{mine.away ? 'You were away, so your hero fights on instinct.' : 'Your hero fights on instinct.'}</span>
+          <button class="primary" disabled={pvp.acting} onclick={() => act('control')}>Take command</button>
+        </div>
+      {/if}
+      <div class="sides" class:big={f.fighters.length > 4}>
         {#each [left, right] as group, gi (gi)}
           <div class="side" class:enemy={gi === 1}>
+            {#if siege}<div class="sidename small muted">{sideName(group[0]?.side ?? (gi === 0 ? mySide : mySide === 'a' ? 'b' : 'a'))}</div>{/if}
             {#each group as x (x.i)}
               {@const isActor = active && f.actor === x.i}
               {@const canAim = gi === 1 && myTurn && !x.out && foes.length > 1}
@@ -188,7 +204,7 @@
                 class:me={x.i === meI} role={canAim ? 'button' : undefined} tabindex={canAim ? 0 : undefined}
                 onclick={() => canAim && (aim = x.i)} onkeydown={(e) => canAim && e.key === 'Enter' && (aim = x.i)}>
                 <div class="spread small">
-                  <span class="nm"><strong>{x.name}</strong> <span class="muted">{className(x.class)} {x.level}</span></span>
+                  <span class="nm">{#if x.company}<span title="Garrison company, fights on its own">{x.icon ?? '🛡'}</span> {/if}<strong>{x.name}</strong> <span class="muted">{x.company ? `${men(x)}/${x.men} soldiers` : `${className(x.class)} ${x.level}`}</span>{#if x.ai && !x.company}<span class="muted" title="Played by the server until they take command">&nbsp;· on instinct</span>{/if}</span>
                   {#if isActor}
                     <span class="pips" title="Attacks left this turn">{#each { length: x.swings_total ?? 1 } as _, i}<span class="pip" class:spent={i >= x.swings}></span>{/each}</span>
                   {:else if f.status === 'done'}
@@ -196,6 +212,7 @@
                   {/if}
                 </div>
                 <DualMeter hp={x.hp} maxHp={x.max} mana={x.mana} maxMana={x.mmax} shield={x.shield} ally={gi === 0 && x.i !== meI} labels={false} />
+                {#if canAim}<span class="aimhint small muted">{target?.i === x.i ? '◎ your target' : 'tap to aim'}</span>{/if}
                 <div class="chips">
                   {#each chips(x) as c (c.t)}<span class="chip {c.c}" title={c.tip}>{c.t}</span>{/each}
                 </div>
@@ -264,7 +281,7 @@
             </div>
           {/if}
         {:else}
-          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.</span></p>
+          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">{siege ? `Each hero has ${f.turn_secs} seconds. A hero who lets the clock run out fights on instinct; after three missed turns in a row the hero keeps fighting on instinct until they take command again. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</span></p>
         {/if}
         <div class="foot">
           {#if confirmYield}
@@ -272,7 +289,8 @@
             <button class="danger" disabled={pvp.acting} onclick={() => act('yield')}>Yes, yield</button>
             <button onclick={() => (confirmYield = false)}>Keep fighting</button>
           {:else}
-            <button class="link small" onclick={() => (confirmYield = true)}>Yield</button>
+            {#if siege && !mine.ai}<button class="link small" disabled={pvp.acting} onclick={() => act('instinct')} title="The server plays your hero until you take command again">Fight on instinct</button>{/if}
+            <button class="link small" onclick={() => (confirmYield = true)}>{siege ? 'Leave the field' : 'Yield'}</button>
           {/if}
         </div>
       {:else if active}
@@ -282,7 +300,7 @@
         </div>
       {:else}
         <div class="foot">
-          <span class="small muted">Nobody is hurt for real: you leave the ring with the health and mana you came with.</span>
+          <span class="small muted">{siege ? 'The land panel keeps the report of this battle. Nobody is hurt for real: you leave the field with the health and mana you came with.' : 'Nobody is hurt for real: you leave the ring with the health and mana you came with.'}</span>
           {#if f.me && f.fighters.length === 2}
             <button disabled={pvp.acting} onclick={() => f && rematch(f)} title="Challenge the same hero again, with the same stake.">Rematch</button>
           {/if}
@@ -317,6 +335,11 @@
   .outcome.win { background: rgba(201, 161, 74, 0.16); } .outcome.win strong { color: var(--accent); }
   .outcome.loss { background: rgba(208, 100, 79, 0.12); } .outcome.loss strong { color: var(--bad); }
   .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .sides.big { max-height: 42vh; overflow-y: auto; }
+  .sidename { font-weight: 600; }
+  .aimhint { justify-self: end; }
+  .instinct { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(201, 161, 74, 0.12); border: 1px solid rgba(201, 161, 74, 0.4); }
+  .instinct span { flex: 1; }
   .side { display: grid; gap: 0.4rem; align-content: start; }
   .card { padding: 0.45rem 0.55rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); display: grid; gap: 0.3rem; min-width: 0; }
   .side.enemy .card { border-color: #4a3029; }

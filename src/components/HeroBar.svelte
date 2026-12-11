@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pvp } from '../lib/pvp.svelte';
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { game, heroHp, liveMana } from '../lib/game.svelte';
   import { className } from '../lib/types';
@@ -40,7 +41,7 @@
   type Status = { icon: string; text: string; detail?: string; time?: string; pct?: number };
   const status = $derived.by<Status | null>(() => {
     if (me.battle?.status === 'active') return { icon: '⚔', text: `Fighting ${me.battle.monster_name}`, detail: `turn ${me.battle.turn}` };
-    if (c.action === 'pvp') return { icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
+    if (c.action === 'pvp') return pvp.fight?.siege ? { icon: '⚔', text: `The battle for ${pvp.fight.siege.land}`, detail: `round ${Math.min(pvp.fight.round, pvp.fight.max_rounds)}` } : { icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
     if (c.action === 'travel') {
       const more = c.route?.length ?? 0;
       return left > 0
