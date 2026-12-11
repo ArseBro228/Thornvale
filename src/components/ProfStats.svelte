@@ -1,0 +1,95 @@
+<script lang="ts">
+  // v0.15.9: the profession side of the Stats panel: Auto-Gathering efficiency and what the Masters taught you.
+  import { onMount } from 'svelte';
+  import { supabase } from '../lib/supabase';
+  import { game } from '../lib/game.svelte';
+  import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, type GatherKind, type ProfSheet } from '../lib/types';
+
+  const me = $derived(game.me!);
+  let sheet = $state<ProfSheet | null>(null);
+  let missing = $state(false);
+  async function load() {
+    const { data, error } = await supabase.rpc('profession_sheet');
+    if (error) missing = true; else sheet = data as ProfSheet;
+  }
+  onMount(load);
+  // Re-read when a rank is bought or a tool changes.
+  let seen = '';
+  $effect(() => {
+    const key = JSON.stringify(me.trainings ?? {}) + me.inventory.filter((e) => e.equipped).map((e) => e.id).join(',');
+    if (seen && key !== seen) void load();
+    seen = key;
+  });
+  const KINDS: GatherKind[] = ['mine', 'forest', 'herbs'];
+  const pct = (v: number | undefined) => `${Math.round((v ?? 0) * 1000) / 10}%`;
+  const xp = (id: string) => me.profs?.[id] ?? 0;
+  const CRAFTS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'alchemy', 'enchanting', 'runecrafting'];
+  const b = (prof: string, eff: string) => sheet?.bonus?.[prof]?.[eff] ?? 0;
+</script>
+
+<div class="panel stack">
+  <h3>Auto-Gathering efficiency</h3>
+  {#if missing}
+    <p class="small muted">These numbers open with the next server update.</p>
+  {:else if !sheet}
+    <p class="small muted">Counting…</p>
+  {:else}
+    <p class="small muted">What an hour of gathering brings at the best tier your skill opens, with the tool you carry. Auto-Gathering keeps going while you are away (up to 12 hours) until the Resource Bag is full.</p>
+    <div class="gs">
+      {#each KINDS as k (k)}
+        {@const g = sheet.gather[k]}
+        {@const p = GATHER_PROF[k]}
+        <div class="g">
+          <div class="spread"><strong>{GATHER_INFO[k].icon} {PROF_LABEL[p]} {g.prof_level}</strong><span class="small muted">tier {g.tier} places</span></div>
+          <div class="big">{g.per_hour.toLocaleString()} <span class="small muted">units an hour</span></div>
+          <div class="rows small">
+            <div><span>Time per attempt</span><b>{g.secs}s</b></div>
+            <div><span>Chance to find</span><b>{pct(g.chance)}</b></div>
+            <div><span>Units per find</span><b>{g.yield_avg}</b></div>
+            <div><span>Extra unit chance</span><b>{pct(g.extra_chance + (g.extra_master ?? 0))}</b></div>
+            {#if g.gem_chance}<div><span>Gem with a find</span><b>{pct(g.gem_chance)}</b></div>{/if}
+            <div><span>XP per find</span><b>{Math.round(g.xp_find * (1 + (g.xp_master ?? 0)))}</b></div>
+          </div>
+          <p class="small muted">Speed: base {g.base_secs}s, {PROF_LABEL[p]} +{pct(g.speed_prof)}, tool{g.tool?.name ? ` (${g.tool.name})` : ''} +{pct(g.speed_tool)}{(g.speed_master ?? 0) > 0 ? `, Master +${pct(g.speed_master)}` : ''}. Never faster than 4s.</p>
+        </div>
+      {/each}
+    </div>
+    <div class="rows small wide">
+      <div title="Strength, Vitality, your backpack and your mount set it"><span>Resource Bag</span><b>{sheet.res_used.toLocaleString()} / {sheet.res_cap.toLocaleString()}</b></div>
+      <div title="Skinning level, your skinning knife and the Master Skinner raise it. Only beasts that deal physical or poison damage leave a hide."><span>Hide from a kill (Skinning {profLevel(xp('skinning'))})</span><b>{pct(sheet.skin_chance)}</b></div>
+    </div>
+  {/if}
+</div>
+
+<div class="panel stack">
+  <h3>Crafting</h3>
+  <p class="small muted">Levels come from making things. Each craft has a Master in the Hall of Masters who sells lasting perks.</p>
+  <div class="crafts">
+    {#each CRAFTS as p (p)}
+      {@const lv = profLevel(xp(p))}
+      <div class="c">
+        <div class="spread small"><strong>{PROF_LABEL[p]} {lv}</strong>{#if lv < 100}<span class="muted">{xp(p) - profXpFor(lv)}/{profXpFor(lv + 1) - profXpFor(lv)} XP</span>{/if}</div>
+        <div class="meter"><div style="width:{lv >= 100 ? 100 : ((xp(p) - profXpFor(lv)) / Math.max(1, profXpFor(lv + 1) - profXpFor(lv))) * 100}%"></div></div>
+        <div class="small muted">
+          {#if sheet && sheet.bonus?.[p]}
+            {[b(p, 'craft_safe') ? `failures −${pct(b(p, 'craft_safe'))}` : '', b(p, 'craft_exc') ? `exceptional +${pct(b(p, 'craft_exc'))}` : '',
+              b(p, 'craft_save') ? `materials kept ${pct(b(p, 'craft_save'))}` : '', b(p, 'craft_speed') ? `speed +${pct(b(p, 'craft_speed'))}` : '',
+              b(p, 'prof_xp') ? `XP +${pct(b(p, 'prof_xp'))}` : ''].filter(Boolean).join(' · ')}
+          {:else}No Master perks yet.{/if}
+        </div>
+      </div>
+    {/each}
+  </div>
+</div>
+
+<style>
+  .gs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; }
+  .g, .c { border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; }
+  .big { font-size: 1.35rem; font-weight: 600; }
+  .rows { display: grid; grid-template-columns: 1fr; gap: 0.15rem; }
+  .rows.wide { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.2rem 1.2rem; }
+  .rows div { display: flex; justify-content: space-between; gap: 0.6rem; border-bottom: 1px dotted var(--border); }
+  .crafts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.5rem; }
+  .meter { height: 5px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .meter div { height: 100%; background: var(--good); }
+</style>

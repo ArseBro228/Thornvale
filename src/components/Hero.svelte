@@ -15,6 +15,7 @@
   import { dropItem } from '../lib/ground.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
+  import ProfStats from './ProfStats.svelte';
   import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -171,6 +172,10 @@
     Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
   const broken = (e: InventoryEntry) => e.durability !== null && e.durability <= 0;
   const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
+  // v0.15.9: Stats has a combat side and a profession side.
+  let statTab = $state<'combat' | 'prof'>((localStorage.getItem('tv-stat-tab') as 'combat') || 'combat');
+  $effect(() => localStorage.setItem('tv-stat-tab', statTab));
+  const sh = $derived(me.sheet);
 </script>
 
 <div class="stack">
@@ -182,6 +187,11 @@
   </div>
 
   {#if view === 'stats'}
+  <div class="views sub" role="tablist" aria-label="Stats">
+    <button role="tab" class:active={statTab === 'combat'} onclick={() => (statTab = 'combat')}>⚔ Combat</button>
+    <button role="tab" class:active={statTab === 'prof'} onclick={() => (statTab = 'prof')}>⛏ Professions</button>
+  </div>
+  {#if statTab === 'combat'}
   <div class="panel stack">
     <div class="spread">
       <h2>{c.name}</h2>
@@ -232,7 +242,8 @@
         <div><span>Mana</span><b>{me.max_mana}</b></div>
         <div><span>Armor</span><b>{me.stats.def}</b></div>
         <div title="Chance to halve a physical blow, with a shield in hand"><span>Block</span><b>{p1(me.stats.block)}</b></div>
-        <div><span>Crit</span><b>{p1(me.stats.crit)}</b></div>
+        <div><span>Crit chance</span><b>{p1(me.stats.crit)}</b></div>
+        <div title="A critical hit deals this many times the damage of a normal one (base ×2.00, more from the skill tree, masteries, enchantments and your Class Master)"><span>Crit damage</span><b>×{(sh?.crit_mult ?? 2 + (me.perk_effects?.crit_dmg ?? 0)).toFixed(2)}</b></div>
         <div title="Takes from the chance that an evasive monster slips your hit"><span>Accuracy</span><b>{p1(me.stats.acc)}</b></div>
         <div><span>Dodge</span><b>{p1(me.stats.dodge)}</b></div>
         <div><span>Attack speed</span><b>{me.stats.speed.toFixed(2)}</b></div>
@@ -243,8 +254,17 @@
         <div title="Health back each turn of a fight"><span>HP recovery</span><b>{p1(me.stats.regen)}/turn</b></div>
         <div title="Mana back each turn of a fight"><span>Mana recovery</span><b>{p1(me.stats.mregen)}/turn</b></div>
         <div title="Makes your own healing and shield skills stronger"><span>Healing power</span><b>+{p1(me.stats.heal_pow)}</b></div>
+        {#if sh}
+          <div title="Added to the damage of magic abilities, on top of Spell attack"><span>Spell damage</span><b>+{p1(sh.spell_dmg)}</b></div>
+          <div title="Added to the damage of physical skills"><span>Skill damage</span><b>+{p1(sh.skill_dmg)}</b></div>
+          <div title="Shortens the cooldown of magic abilities. Global reduction is already counted in."><span>Magic cooldowns</span><b>−{p1(Math.min(0.5, sh.cdr + sh.cdr_magic))}</b></div>
+          <div title="Shortens the cooldown of physical skills. Global reduction is already counted in."><span>Skill cooldowns</span><b>−{p1(Math.min(0.5, sh.cdr + sh.cdr_skill))}</b></div>
+          <div title="Shortens every cooldown, magic and skill alike"><span>Global cooldowns</span><b>−{p1(sh.cdr)}</b></div>
+        {/if}
+        <div title="How much sooner Auto-Battle finds the next monster (also your walking speed). At most 40%."><span>Auto-Battle speed</span><b>+{p1(Math.min(0.4, me.perk_effects?.hunt_speed ?? 0))}</b></div>
         <div><span>Kills</span><b>{c.kills}</b></div>
       </div>
+      {#if sh}<p class="small muted">Cooldown reduction tops out at 50% and never takes a cooldown below 1 turn; a part of a turn is rolled each time (a 4-turn skill at −10% comes back in 3 turns 4 times out of 10). Spell and skill damage, cooldowns and Auto-Battle speed are trained at your Class Master in the Hall of Masters.</p>{/if}
     {:else}
       <p class="small muted">
         Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
@@ -289,7 +309,10 @@
     <p class="muted small">Per-monster records are on the Adventure tab. Counted from v0.1.3.</p>
   </div>
 
+  {:else}
+  <ProfStats />
   <Proficiencies />
+  {/if}
   {/if}
 
   {#snippet itemInfo(e: InventoryEntry)}
@@ -429,6 +452,7 @@
   .bad { color: var(--bad); margin: 0; }
   .views { display: flex; flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
   @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; } }
+  .views.sub { position: static; padding-top: 0; }
   .views button { position: relative; flex: 1 1 auto; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
   .views button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }

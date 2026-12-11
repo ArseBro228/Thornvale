@@ -3,6 +3,7 @@
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
   // lies on the ground, and your journal.
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
+  import ProfProgress from './ProfProgress.svelte';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, serverNow, startFight, travel } from '../lib/game.svelte';
   import {
     AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
@@ -171,6 +172,7 @@
             <div class="spread"><span class="small">{c.gather_auto ? 'Auto-gathering' : 'Gathering'}{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
             <div class="gbar"><i style:width="{Math.min(100, Math.max(0, 100 - (left / secs) * 100))}%"></i></div>
             {#if run && run.tries > 0}<p class="small muted">So far: {runHaul(run) || 'nothing yet'} · {run.hits} of {run.tries} tries found something.</p>{/if}
+            <ProfProgress prof={GATHER_PROF[z.gather]} gained={run?.xp ?? 0} />
             <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
             {#if c.gather_auto}<p class="small muted">Keeps going while you are away (the last 12 hours count) until the Resource Bag is full.</p>{/if}
           {:else}

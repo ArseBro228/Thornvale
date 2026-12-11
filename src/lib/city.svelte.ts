@@ -30,7 +30,7 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk';
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master';
   npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | null;
   /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
   station?: Station | null;

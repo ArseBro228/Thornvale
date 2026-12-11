@@ -584,6 +584,11 @@
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>Crafting, dismantling, enchanting and runes</h2>
       <ul>
+        <li><strong>Try anything</strong> (v0.16.0): a pattern's profession level is no longer a lock. Below it, each piece fails with a chance of <strong>25% + 7% for every missing level</strong> (at most 95%). A failed material or brew is simply lost; a failed item is ruined half the time and comes out as <em>Junk</em> (crude, no bonuses) the other half. Materials and gold are spent either way. A failure still teaches a third of the XP, and a success above your level teaches half as much again. The button reads <em>Attempt</em> and the row shows the odds.</li>
+        <li><strong>Exceptional work</strong>: at or above the asked level each piece has <strong>2% + 1% for every level above</strong> (at most 60%) to come out exceptional. Materials, brews and arrows: double the amount. Items: at least Superior quality, and five tries at a rarity above the pattern's own.</li>
+        <li><strong>Crafting takes time</strong>: materials 4 + 2 seconds per tier, brews and arrows 6 + 3 per tier, items 12 + 8 per tier, made 1% faster per profession level, never under 3 seconds a piece. Up to 20 pieces in one job. Everything is checked when you start; materials are used and results rolled when the job ends, also while you are away. <em>Stop</em> makes the pieces already finished and costs nothing for the rest. You stay at the bench while you work.</li>
+        <li>The bench shows the job's progress bar, the piece you are on, and your <strong>profession level with its XP bar</strong>; the same bar shows while you gather. Afterwards it says how many came out, failed or were exceptional.</li>
+        <li>The profession <strong>Masters</strong> sell perks for all of this (fewer failures, more exceptional work, materials kept, faster work): see Hero and build, Masters and training.</li>
         <li><strong>Crafting tools</strong> (v0.12.2): skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's crafting fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
         <li><strong>Dismantle</strong> (🔨, from your bag, anywhere outside a fight): take apart gear you don't need into materials for your Resource Bag: metal, wood, leather or cloth by the kind of item, gems from jewelry, essence from artifacts, of the item's tier. Bigger, rarer, better and upgraded pieces give more, and enchanted ones also give essence. Tick several items to dismantle them at once. Worn and locked items are never touched. Dismantling gives materials only: it does not raise any proficiency.</li>
         <li><strong>Auto-dismantle</strong> (Hero tab, under the bag): loot that matches one of your rules is taken apart the moment it drops. A rule can match rarity, quality, slot, weapon type, armor kind, level range, value, bonuses, worse-than-worn and more (up to 12 rules). Protections always win: keep enchanted items, anything from a chosen rarity up, and anything better than what you wear. <strong>Preview</strong> shows what in your bag a rule would take.</li>
@@ -623,6 +628,24 @@
             <li><strong>Sockets:</strong> junk gear has none, common and uncommon 1, rare 2, epic and better 3 (weapons, armour, shields, jewellery, artifacts, belts). Setting a rune is free; taking it out costs 10 gold per rank. If the item is sold or broken, its runes come back to your pouch.</li>
           </ul></li>
       </ul>
+    </section>
+
+    <section data-tab="hero" class:off={tab !== 'hero'}>
+      <h2>Masters and training</h2>
+      <p>Since v0.15.9 the <strong>Hall of Masters</strong> in Hearthmoor sells lasting training. Walk to a Master, pick a lesson and pay: every lesson has ranks, each rank costs gold (the price grows 1.8 times per rank) and needs a level.</p>
+      <ul>
+        <li><strong>Class Masters</strong> (your class trainer). <em>Class drills</em>, 5 ranks each: Mastery Focus (all your mastery bonuses +4% a rank; drawbacks do not grow), Signature Drills (spell damage for Arcanists and Priests, skill damage for the others, +2%), Practised Forms (magic or skill cooldowns −2%), Battle Tempo (all cooldowns −1%, from level 20), Killing Edge (critical damage +4%), Hard Lessons (health +1%), Field Routine (Auto-Battle speed +1%). <em>Subclass</em>: one lesson for each subclass, open only to it (for example Guardian armor +2%, Elementalist spell damage +3%, Stalker skill cooldowns −3%). <em>Mastery studies</em>: three ranks for each of your class's four general masteries, +10% to that mastery's bonuses a rank.</li>
+        <li>Class lessons need hero levels (the first rank from level 5 to 20, each further rank 4 to 6 levels later). They work only while you are of that class and subclass; switch away and they sleep until you return.</li>
+        <li><strong>Profession Masters</strong>, one for each gathering and crafting profession. Gathering: <em>Swift Hands</em> (attempts 4% faster a rank), <em>Rich Finds</em> (3% a rank for one more unit; for Skinning, +3% hide chance), <em>Keen Study</em> (+5% profession XP). Crafting: <em>Steady Hands</em> (failure chance cut by 8% a rank), <em>Masterwork</em> (+2% exceptional chance), <em>Thrift</em> (3% a rank to keep the materials), <em>Quick Work</em> (6% faster), <em>Keen Study</em>. Ranks need the profession's own level (the first at 1 to 10, then every 8 to 10 levels).</li>
+        <li>What you hold is shown at each Master and on <strong>Hero, Stats</strong>.</li>
+      </ul>
+      <h3>The Stats panel</h3>
+      <ul>
+        <li><strong>Combat</strong> tab: the sheet now also shows <em>Crit damage</em> (×2.00 before bonuses), <em>Spell damage</em> and <em>Skill damage</em> (added to magic abilities and to physical skills), <em>Magic</em>, <em>Skill</em> and <em>Global cooldowns</em>, and <em>Auto-Battle speed</em> (at most 40%).</li>
+        <li><strong>Cooldown reduction</strong>: global plus the kind's own, at most 50%. A cooldown never drops below 1 turn; a part of a turn is rolled each time, so a 4-turn skill at −10% comes back in 3 turns 4 times out of 10. Support skills use the better of your magic and skill reductions. Cooldown reduction does not apply in the PvP ring yet.</li>
+        <li><strong>Professions</strong> tab: <em>Auto-Gathering efficiency</em> (units an hour for mining, woodcutting and herbalism at the best tier your skill opens, with time per attempt, find chance, haul and XP, and where the speed comes from), your Resource Bag, hide chance, every crafting level and the Master perks you hold.</li>
+      </ul>
+      <p class="small muted">Every number here is a first guess and may be tuned.</p>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>

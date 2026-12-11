@@ -5,7 +5,7 @@ import { catchUp, game, refresh, serverNow } from './game.svelte';
 import { junk, loadCity, loadJunk } from './city.svelte';
 import { loadTrade, trade } from './trade.svelte';
 
-const TIMED = new Set(['travel', 'hunt', 'gather', 'walk']);
+const TIMED = new Set(['travel', 'hunt', 'gather', 'walk', 'craft']);
 let timer: ReturnType<typeof setInterval> | null = null;
 let lastAsked = 0;
 let askedAt = 0;
