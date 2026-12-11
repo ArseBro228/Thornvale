@@ -3,7 +3,7 @@
   // at the Workshop, then pick which kind to shoot.
   import { game, setArrows } from '../lib/game.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { DMG_INFO, type DmgType } from '../lib/types';
+  import { DMG_INFO, itemTier, type DmgType } from '../lib/types';
 
   let { compact = false }: { compact?: boolean } = $props();
   const me = $derived(game.me!);
@@ -45,7 +45,7 @@
         <ItemIcon kind="arrows" rarity={a.t.rarity} size={26} />
         <div class="grow">
           <span class={a.t.rarity}>{a.t.name.replace(/^Quiver of /, '')}</span>
-          <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · lv {a.t.min_level}</span>
+          <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · Tier {itemTier(a.t)} · lv {a.t.min_level}</span>
           {#if low}<span class="small bad"> · needs level {a.t.min_level}</span>{/if}
         </div>
         <strong class="qty">{a.qty.toLocaleString()}</strong>

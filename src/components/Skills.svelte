@@ -27,37 +27,37 @@
 
   const groups = $derived([
     c.class
-      ? { title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
-      : { title: 'Classless skills', chooser: false,
+      ? { cat: 'class', title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
+      : { cat: 'class', title: 'Classless skills', chooser: false,
           note: 'Tricks of the open road that only heroes without a class can use. Taking a class later clears them and gives their skill points back. A trainer in the Hearthmoor class hall can start you on a class.',
           list: game.skills.filter((s) => s.scope === 'classless') },
     ...(!c.class && wandererOpen()
-      ? [{ title: "Wanderer's Path skills", chooser: false,
+      ? [{ cat: 'class', title: "Wanderer's Path skills", chooser: false,
            note: 'You walked far enough without a master to find your own way. These open only to classless heroes of level 25 and up.',
            list: game.skills.filter((s) => s.scope === 'wanderer') }]
       : []),
     ...(c.class && ladder && role ? [{
-      title: `${role.name} skills (your subclass)`, chooser: false,
+      cat: 'role', title: `${role.name} skills (your subclass)`, chooser: false,
       note: `${role.role}. ${role.blurb} On your sheet: ${roleEffects(role).map((e) => e.text).join(', ')}.`,
       list: game.skills.filter((s) => s.scope === 'role' && s.role === c.role).sort((a, b) => a.min_level - b.min_level),
     }] : []),
     ...(c.class ? [{
-      title: sub ? `${__t(sub.name)} skills (your specialization)` : 'Specialist skills',
+      cat: 'spec', title: sub ? `${__t(sub.name)} skills (your specialization)` : 'Specialist skills',
       note: sub ? null : 'Specializations open once you have a class.',
       chooser: !sub && !!c.class,
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
     }] : []),
     ...(sub2
-      ? [{ title: `${__t(sub2.name)} skills (your second specialization)`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass2) }]
+      ? [{ cat: 'spec', title: `${__t(sub2.name)} skills (your second specialization)`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass2) }]
       : sub && !ladder
-        ? [{ title: 'Second specialization', chooser: false, list: [],
+        ? [{ cat: 'spec', title: 'Second specialization', chooser: false, list: [],
              note: c.level >= secondAt ? 'You can add a second specialization now: pick it on the Skill tree tab.' : `At level ${secondAt} you can add a second specialization and learn its skills too.` }]
         : []),
     ...(resting.length
-      ? [{ title: 'Skills waiting for you', chooser: false, list: resting,
+      ? [{ cat: 'resting', title: 'Skills waiting for you', chooser: false, list: resting,
            note: 'You learned these for a specialization you switched away from. They stay yours: switch back at your class trainer to use them again.' }]
       : []),
-    { title: 'Universal skills', chooser: false, note: 'Any class can learn these.', list: game.skills.filter((s) => s.scope === 'universal') },
+    { cat: 'universal', title: 'General skills', chooser: false, note: 'Universal skills: any hero can learn these, whatever the class.', list: game.skills.filter((s) => s.scope === 'universal') },
   ]);
 
   // v0.14.4: the loadout. One tile per slot, so the whole set of equipped skills is in view at once.
@@ -83,6 +83,33 @@
     return 'locked';
   }
   const kindLabel = { physical: 'Physical', magic: 'Magic', support: 'Support' } as const;
+
+  // v0.15.4: quick filters. Category (General, Class, Subclass, Specialization), type and state.
+  type Cat = 'all' | 'universal' | 'class' | 'role' | 'spec' | 'resting';
+  type Kind = 'all' | 'physical' | 'magic' | 'support';
+  type Have = 'all' | 'equipped' | 'learned' | 'can' | 'locked';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('tv-skill-filter') ?? '{}') as { cat?: Cat; kind?: Kind; have?: Have }; } catch { return {}; } })();
+  let cat = $state<Cat>(saved.cat ?? 'all');
+  let kind = $state<Kind>(saved.kind ?? 'all');
+  let have = $state<Have>(saved.have ?? 'all');
+  $effect(() => localStorage.setItem('tv-skill-filter', JSON.stringify({ cat, kind, have })));
+  const CAT_LABEL = $derived<Record<Cat, string>>({
+    all: 'All', universal: 'General', class: c.class ? `Class (${className(c.class)})` : 'Classless',
+    role: role ? `Subclass (${role.name})` : 'Subclass', spec: 'Specialization', resting: 'Waiting',
+  });
+  const HAVE_LABEL: Record<Have, string> = { all: 'Any state', equipped: 'Equipped', learned: 'Learned, not equipped', can: 'Can learn now', locked: 'Level too low' };
+  const cats = $derived((['all', 'universal', 'class', 'role', 'spec', 'resting'] as Cat[]).filter((k) => k === 'all' || groups.some((g) => g.cat === k)));
+  const passes = (s: Skill) => (kind === 'all' || s.kind === kind) && (have === 'all' || stateOf(s) === have);
+  const narrowed = $derived(kind !== 'all' || have !== 'all');
+  const catCount = (k: Cat) => groups.filter((g) => k === 'all' || g.cat === k).reduce((a, g) => a + g.list.filter(passes).length, 0);
+  // A category that is gone (a class change, say) falls back to All.
+  const catNow = $derived<Cat>(cats.includes(cat) ? cat : 'all');
+  const shownGroups = $derived(
+    groups.filter((g) => catNow === 'all' || g.cat === catNow)
+      .map((g) => ({ ...g, list: g.list.filter(passes) }))
+      .filter((g) => !narrowed || g.list.length > 0),
+  );
+  const shownCount = $derived(shownGroups.reduce((a, g) => a + g.list.length, 0));
 </script>
 
 <div class="stack">
@@ -158,7 +185,26 @@
       {/if}
     </div>
 
-    {#each groups as g (g.title)}
+    <div class="panel filt">
+      <div class="chiprow" role="radiogroup" aria-label="Skill category">
+        {#each cats as k (k)}
+          <button class="chip" class:on={catNow === k} role="radio" aria-checked={catNow === k} onclick={() => (cat = k)}>{CAT_LABEL[k]} <span class="n">{catCount(k)}</span></button>
+        {/each}
+      </div>
+      <div class="chiprow" role="radiogroup" aria-label="Skill type">
+        {#each ['all', 'physical', 'magic', 'support'] as k (k)}
+          <button class="chip small" class:on={kind === k} role="radio" aria-checked={kind === k} onclick={() => (kind = k as Kind)}>{k === 'all' ? 'Any type' : kindLabel[k as Exclude<Kind, 'all'>]}</button>
+        {/each}
+        <span class="sep" aria-hidden="true"></span>
+        {#each ['all', 'equipped', 'learned', 'can', 'locked'] as k (k)}
+          <button class="chip small" class:on={have === k} role="radio" aria-checked={have === k} onclick={() => (have = k as Have)}>{HAVE_LABEL[k as Have]}</button>
+        {/each}
+        {#if catNow !== 'all' || narrowed}<button class="link small" onclick={() => { cat = 'all'; kind = 'all'; have = 'all'; }}>Show everything</button>{/if}
+      </div>
+      {#if narrowed && shownCount === 0}<p class="small muted">No skill matches these filters.</p>{/if}
+    </div>
+
+    {#each shownGroups as g (g.title)}
       {#if g.chooser}
         <SpecChooser />
       {:else}
@@ -229,6 +275,18 @@
     .tile { min-height: 2.9rem; }
     .tile.locked { display: none; }
     .loadout { position: static; }
+  }
+  .filt { display: flex; flex-direction: column; gap: 0.4rem; }
+  .filt p { margin: 0; }
+  .chiprow { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+  .chip { border-radius: 999px; padding: 0.15rem 0.7rem; min-height: 34px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+  .chip.small { min-height: 30px; font-size: 0.8rem; padding: 0.1rem 0.6rem; }
+  .chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
+  .chip .n { color: var(--muted); font-size: 0.75rem; }
+  .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.2rem; }
+  @media (max-width: 600px) {
+    .chiprow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -0.25rem; padding: 0 0.25rem 0.15rem; }
+    .chiprow > * { flex: 0 0 auto; }
   }
   .skill { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .skill.on strong { color: var(--accent); }

@@ -2,7 +2,7 @@
   // v0.11.4: items lying on the ground here. Anyone in this place can pick them up.
   import { supabase } from '../lib/supabase';
   import { game, refresh, serverNow, toast } from '../lib/game.svelte';
-  import { rarityName } from '../lib/types';
+  import { itemTier, rarityName } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { ground, loadGround } from '../lib/ground.svelte';
@@ -42,7 +42,7 @@
         {#if t}<ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={g.rarity ?? t.rarity} size={26} />{/if}
         <div class="grow">
           <span class={g.rarity ?? ''} class:ench={g.enchanted}>{g.enchanted ? '✦ ' : ''}{g.name}</span>
-          <span class="muted small">{rarityName(g.rarity ?? 'common')}{t ? ` · lv ${t.min_level}` : ''} · {g.mine ? 'you dropped it' : `dropped by ${g.dropper ?? 'someone'}`} · crumbles in {left(g.expires_at)}</span>
+          <span class="muted small">{rarityName(g.rarity ?? 'common')}{t ? ` · Tier ${itemTier(t)} · lv ${t.min_level}` : ''} · {g.mine ? 'you dropped it' : `dropped by ${g.dropper ?? 'someone'}`} · crumbles in {left(g.expires_at)}</span>
         </div>
         <button disabled={busy || game.busy} onclick={() => pick(g.id)}>Pick up</button>
       </div>

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { buyMount, city, loadMounts, trainMount } from '../lib/city.svelte';
-  import { MOUNT_ROAD_MULT, MOUNT_TRACKS, type Mount, type MountTrack } from '../lib/types';
+  import { MOUNT_ROAD_MULT, MOUNT_TRACKS, levelTier, type Mount, type MountTrack } from '../lib/types';
 
   onMount(() => void loadMounts());
 
@@ -67,7 +67,7 @@
       <span class="icon" aria-hidden="true">🐎</span>
       <div class="grow">
         <strong>{m.name}</strong>
-        <span class="muted small">{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>
+        <span class="muted small">Tier {levelTier(m.min_level)} · {locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>
         <div class="small">{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots · +{(m.bag * 100).toLocaleString()} resource capacity</div>
         {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
         {#if riding?.id === m.id}<div class="good small">You ride this one.</div>

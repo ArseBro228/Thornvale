@@ -326,7 +326,7 @@ async function loadContent() {
     supabase.from('monsters').select('*').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('sort'),
-    supabase.from('item_templates').select('id, name, slot, wtype, armor_type, tool_kind, spikes, min_level, rarity'),
+    supabase.from('item_templates').select('id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity'),
     supabase.from('zone_paths').select('*'),
     supabase.from('skills').select('*').order('sort'),
   ]);
@@ -878,6 +878,21 @@ export function atJunk(): boolean {
   const c = game.me?.character;
   if (!c || c.action) return false;
   return !!c.city_spot?.endsWith('_junk') && !!game.zones.find((z) => z.id === c.location)?.city;
+}
+
+/** v0.15.4: the whole template of one item (game.itemBrief holds only the columns lists need). Cached. */
+const fullItems = new Map<string, Promise<ItemTemplate | null>>();
+export function fullItem(id: string): Promise<ItemTemplate | null> {
+  let p = fullItems.get(id);
+  if (!p) {
+    p = (async () => {
+      const { data, error } = await supabase.from('item_templates').select('*').eq('id', id).maybeSingle();
+      if (error || !data) { fullItems.delete(id); return null; }
+      return data as ItemTemplate;
+    })();
+    fullItems.set(id, p);
+  }
+  return p;
 }
 
 /** v0.14.7: open the guide's item database, optionally with a search. */

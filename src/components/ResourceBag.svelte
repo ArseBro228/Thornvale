@@ -3,7 +3,7 @@
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold to the Junk Dealer (v0.9.2).
   import { atJunk, game, openItemDb, sellResource } from '../lib/game.svelte';
-  import { RESOURCE_KIND, type ResourceKind } from '../lib/types';
+  import { RESOURCE_KIND, tierFull, type ResourceKind } from '../lib/types';
 
   const me = $derived(game.me!);
   // v0.9.9: grouped by resource type, with sorting, a tier filter and search.
@@ -65,9 +65,9 @@
         <span class="small muted label">{RESOURCE_KIND[k]}</span>
         <div class="items">
           {#each held.filter((x) => x.r.kind === k) as x (x.id)}
-            <span class="res" title="Tier {x.r.tier} · {x.r.value} gold each">
+            <span class="res" title="{tierFull(x.r.tier)} · {x.r.value} gold each at the Junk Dealer">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
-              {x.r.name} <strong>{x.n}</strong>
+              {x.r.name} <span class="muted small t">T{x.r.tier}</span> <strong>{x.n}</strong>
               {#if atCurios}
                 <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1</button>
                 {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={() => { if (confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
@@ -77,7 +77,8 @@
         </div>
       </div>
     {/each}
-    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p>{/if}
+    {#if held.length}<p class="small muted">T1 to T7 is a material's tier: tier 1 comes from lands of level 1-4, tier 7 from level 30 and up, and gear of a tier is made from materials of that tier.</p>{/if}
+    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials, and the auction house sells them to other heroes. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p>{/if}
   {/if}
 </div>
 

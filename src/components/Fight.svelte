@@ -5,7 +5,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { equippedSkills, fightAction, game, heroHp, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState } from '../lib/types';
+  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -112,6 +112,9 @@
   const traits = $derived((ms.traits ?? []).map((id) => game.monsterTraits[id]).filter(Boolean));
   const moves = $derived((ms.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
   const phases = $derived(ms.phases ?? 1);
+  // v0.15.4: the monster leaves when the last turn is over; say so from the first turn.
+  const turnMax = $derived(turnLimit(phases));
+  const turnsLeft = $derived(Math.max(0, turnMax - turnNow));
   const phase = $derived(ms.phase ?? 1);
   const every = $derived(ms.every ?? 0);
   const nextMove = $derived(active && ms.next && !ms.rising ? game.monsterMoves[ms.next] : undefined);
@@ -163,10 +166,16 @@
       {/if}
     </h2>
     <span class="muted small">
-      {battle.mode === 'auto' ? 'Auto fight · ' : ''}{party ? 'Party fight · ' : ''}Turn {turnNow}
+      {battle.mode === 'auto' ? 'Auto fight · ' : ''}{party ? 'Party fight · ' : ''}<span class="turns" class:soon={active && turnsLeft <= 10} class:last={active && turnsLeft <= 3}
+        title="A fight lasts at most {turnMax} turns. After turn {turnMax} the monster loses interest and slinks away: no reward, no penalty.">⏳ Turn {Math.min(turnNow, turnMax)} of {turnMax}</span>
     </span>
   </div>
 
+  {#if active && turnsLeft <= 10}
+    <p class="small banner warn" class:hurry={turnsLeft <= 3}>⏳ {turnsLeft === 0 ? `Last turn: ${battle.monster_name} slinks away after it, and you get nothing.` : `${battle.monster_name} is losing interest: it slinks away in ${turnsLeft} more turn${turnsLeft === 1 ? '' : 's'}, and you get nothing.`}</p>
+  {:else if active && turnNow <= 1}
+    <p class="small muted limit">⏳ You have <strong>{turnMax} turns</strong> to win{phases > 1 ? ' (a boss with two health bars stays longer)' : ''}. After that the monster loses interest and slinks away: no reward, no penalty.</p>
+  {/if}
   {#if battle.ambush && active}
     <p class="bad small banner">Ambush! It struck first. Fight, or try to flee.</p>
   {/if}
@@ -389,7 +398,7 @@
       {:else if battle.status === 'lost'}
         <strong>Defeat.</strong> You lost {-battle.gold} gold and need to rest.
       {:else}
-        <strong>The fight ends</strong> without a winner.
+        <strong>The fight ends</strong> without a winner.{#if battle.turn > turnMax} The {turnMax} turns ran out and {battle.monster_name} slunk away. Hit harder or bring a faster build next time.{/if}
       {/if}
       <div class="muted small">
         Dealt {battle.dmg_dealt} · Taken {battle.dmg_taken} · Best hit {battle.best_hit} · Crits {battle.crits}
@@ -467,6 +476,10 @@
   .pip.spent { background: var(--line); }
   .hint { margin: 0; }
   .banner { margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(208, 100, 79, 0.12); }
+  .turns.soon { color: var(--accent); font-weight: 600; }
+  .turns.last { color: var(--bad); }
+  .banner.warn.hurry { color: var(--bad); background: rgba(208, 100, 79, 0.14); }
+  .limit { margin: 0; }
   .banner.warn { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
   .banner.wait { color: var(--text); background: rgba(91, 155, 213, 0.12); display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
   .result { background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem; }

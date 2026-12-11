@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.15.4',
+    date: '2026-12-11',
+    title: "Full item details, skill filters, the turn limit in view, materials at auction, and tiers",
+    changes: [
+      "Every lot on the Junk Dealer's cart, everything you sell him and every workshop recipe now opens into a full details panel: tap All details on a lot, or the name of an item or recipe. It shows the tier, rarity, slot, weapon or armor type and what that type does, every stat and bonus, each requirement ticked or crossed for your hero (level, Strength, Dexterity, Agility, Intellect, proficiency), a comparison with what you wear, durability, a known curse, what it dismantles into, the Junk Dealer's price and a link to the Item database. Materials and brews have the same panel.",
+      "Skills menu: a row of buttons filters the list by category (All, General, Class, Subclass, Specialization, Waiting), each with a count. A second row narrows by type (Physical, Magic, Support) and by state (Equipped, Learned, Can learn now, Level too low). Your choice is remembered. Universal skills are now headed General skills.",
+      "The turn limit is shown before and during a fight. A monster stays for 40 turns (60 for a boss with two health bars); if you have not won by then it loses interest and slinks away with no reward and no penalty. The monster list and the monster's Info card say how many turns you get, the fight shows Turn 7 of 40 with a reminder on the first turn, and a warning counts down the last 10 turns. A fight that ran out of turns now says so.",
+      "Materials can be sold at the auction house. The Buy, Sell and My listings tabs each have an Items side and a Materials side. Pick a material from your Resource Bag, say how many and the price for one; buyers can take any part of the stack, so one listing can sell to many heroes. The fees are the same as for items: 2% of the whole stack when you list it and a 5% cut of each sale. Listings last 48 hours, and what is left comes back to your Resource Bag when you collect it. You can have 10 material listings up, apart from your 10 item listings.",
+      "Every item and material shows its Tier. An item's tier comes from its level: tier 1 is level 1-4, tier 2 is 5-9, then 10-14, 15-19, 20-24, 25-29, and tier 7 is level 30 and up. Tools show their own tool tier. You will see it in your bag and on worn gear, in shops, at the Stables, at the auction house, on the Junk Dealer's cart, in workshops, in the Resource Bag (T1 to T7 beside each material), on ground drops, in a monster's drop list and in the Item database.",
+      "Guide: Basics, Combat, Hero & build, Gear, Gathering & crafting and Hearthmoor cover the details panel, the skill filters, the turn limit, material auctions and tiers.",
+    ],
+  },
+  {
     version: '0.15.3',
     date: '2026-12-11',
     title: "A Jewelry Workshop, and alchemy at the Herb Garden",
