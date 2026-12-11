@@ -14,6 +14,7 @@
   import AutoSetup from './AutoSetup.svelte';
   import MonsterInfo from './MonsterInfo.svelte';
   import HeroesHere from './HeroesHere.svelte';
+  import FirstSteps from './FirstSteps.svelte';
   import Ground from './Ground.svelte';
   import Party from './Party.svelte';
   import City from './City.svelte';
@@ -133,6 +134,7 @@
 
   <div class="pb stack">
     {#if tab === 'main'}
+      <FirstSteps />
       {#if here && !me.battle && area.type !== 'city'}<Party />{/if}
       {#if area.type === 'city'}
         {#if here}<City area={area.district} />{#if !me.battle}<Party />{/if}
@@ -236,7 +238,6 @@
         </div>
       {/if}
       <HeroesHere />
-      {#if !hereCount}<p class="small muted">Nobody else is here right now.</p>{/if}
     {:else if tab === 'ground'}
       <Ground />
     {:else}

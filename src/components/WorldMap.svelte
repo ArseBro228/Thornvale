@@ -453,6 +453,39 @@
   const walkMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
   const focusLinks = $derived(focusCells.length ? areaLinks(focusCells, game.paths) : []);
+  /** v0.15.1: the name on the region map; a gathering site drops its land's name ("Hearthmoor Vale Timberwood" -> "Timberwood"). */
+  function shortName(x: (typeof focusCells)[number]): string {
+    const land = byId[x.area.land]?.name;
+    const n = x.area.name;
+    return x.area.type === 'gather' && land && n.startsWith(land + ' ') ? n.slice(land.length + 1) : n;
+  }
+  /**
+   * v0.15.1: labels that would run into each other are put above their node instead of below.
+   * Greedy, top to bottom; sizes are estimated from the text length.
+   */
+  const labelPos = $derived.by(() => {
+    const pos = new Map<string, 'b' | 'a' | 'r' | 'l'>();
+    const kk = k, rr = (narrow ? 15 : 19) * kk, ch = (narrow ? 6.8 : 7.8) * kk, lh = (narrow ? 16 : 31) * kk;
+    type Box = { x0: number; x1: number; y0: number; y1: number };
+    const placed: Box[] = [];
+    const discs: Box[] = focusCells.map((x) => ({ x0: x.c[0] - rr, x1: x.c[0] + rr, y0: x.c[1] - rr, y1: x.c[1] + rr }));
+    const hit = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    const box = (x: (typeof focusCells)[number], at: 'b' | 'a' | 'r' | 'l'): Box => {
+      const w = Math.max(shortName(x).length, narrow ? 0 : 13) * ch;
+      if (at === 'r') return { x0: x.c[0] + rr + 5 * kk, x1: x.c[0] + rr + 5 * kk + w, y0: x.c[1] - lh / 2, y1: x.c[1] + lh / 2 };
+      if (at === 'l') return { x0: x.c[0] - rr - 5 * kk - w, x1: x.c[0] - rr - 5 * kk, y0: x.c[1] - lh / 2, y1: x.c[1] + lh / 2 };
+      const y0 = at === 'a' ? x.c[1] - rr - lh - 4 * kk : x.c[1] + rr + 3 * kk;
+      return { x0: x.c[0] - w / 2, x1: x.c[0] + w / 2, y0, y1: y0 + lh };
+    };
+    for (const x of [...focusCells].sort((a, b) => a.c[1] - b.c[1])) {
+      const own = discs[focusCells.indexOf(x)];
+      const clash = (b: Box) => placed.some((q) => hit(b, q)) || discs.some((d) => d !== own && hit(b, d));
+      const at = (['b', 'a', 'r', 'l'] as const).find((o) => !clash(box(x, o))) ?? 'b';
+      pos.set(x.area.key, at);
+      placed.push(box(x, at));
+    }
+    return pos;
+  });
   /** v0.13.0: a city's districts drawn as a walled town (paving, houses, walls, towers, gates). */
   const town = $derived(focusCells.length ? townLook(focusCells, focusLinks) : null);
   const wallD = $derived(town ? town.walls.map(([a, b]) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`).join('') : '');
@@ -744,6 +777,9 @@
               {@const you = isYou(x)}
               {@const known = c.discovered.includes(x.area.zone.id)}
               {@const rr = (narrow ? 15 : 19) * k}
+              {@const lp = labelPos.get(x.area.key) ?? 'b'}
+              {@const lx = lp === 'r' ? rr + 6 * k : lp === 'l' ? -rr - 6 * k : 0}
+              {@const la = lp === 'r' ? 'start' : lp === 'l' ? 'end' : 'middle'}
               <g class="anode" class:you class:on={x.area.key === areaKey} class:unknown={!known} transform="translate({x.c[0]} {x.c[1]})"
                 onclick={() => pickArea(x)} role="button" tabindex="0" aria-label={x.area.name}
                 onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
@@ -756,9 +792,9 @@
                   <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 9 ? 36 : 30) * k} height={17 * k} />
                     <text class="badge-t" x={5 * k} y={4 * k} style="font-size:{11 * k}px">👥{hereCount}</text></g>
                 {/if}
-                <text class="aname" y={rr + 16 * k} style="font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{x.area.name}</text>
+                <text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>
                 {#if !narrow}
-                  <text class="asub" y={rr + 30 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
+                  <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
                     {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : 'city') : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}` : `Lv ${x.area.level}${x.area.monsters.length ? ` · ${x.area.monsters.length} ${x.area.type === 'lair' ? (x.area.monsters.length > 1 ? 'bosses' : 'boss') : 'monsters'}` : ''}`}
                   </text>
                 {/if}

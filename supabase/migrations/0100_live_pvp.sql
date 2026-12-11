@@ -931,7 +931,7 @@ begin
   -- The quicker hero moves first, every round.
   select jsonb_agg(e.ord - 1 order by public.pvp_fn(e.f, 'speed') desc, random()) into ord
     from jsonb_array_elements(f) with ordinality e(f, ord);
-  if duel then d := 4; end if;
+  if duel then d := 3; end if;
   update public.characters set action = 'pvp', action_zone = p.location, action_ends_at = null, action_started_at = now()
    where id = any(a) or id = any(b);
   -- Old challenges of anyone in this fight are void.
