@@ -361,7 +361,7 @@ export interface MyState {
     kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean };
     /** v0.14.5 (missing on older servers) */
     base_secs?: number; prof_level?: number; speed_prof?: number; speed_tool?: number; yield_avg?: number;
-    extra_chance?: number; gem_chance?: number | null; per_hour?: number;
+    extra_chance?: number; gem_chance?: number | null; per_hour?: number; xp_find?: number; xp_cap?: number;
   } | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;

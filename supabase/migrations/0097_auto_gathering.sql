@@ -9,8 +9,26 @@
 -- * Yield: every tier of the worn tool adds a 12% chance of one more unit on a find (on top of the
 --   bonus for a tool better than the place, and the +1 at 25 levels over the tier's need). In a mine
 --   the gem chance is 15% + 1% per pickaxe tier.
+-- * Five new herb glades, so every material can be gathered at every tier: Hearthmoor Vale (which now
+--   has a mine, a timberwood and a glade), Hollin Farm, the Withered Reach, Hoarfrost Fjord and the
+--   Iceworm Holes (tier 6 herbs grew nowhere before).
+-- * Skill XP: a find gives 4 XP per tier while your skill is under the place's teaching limit
+--   (15, 20, 30, 40, 50, 60 for tiers 1-6, none for tier 7), then 1 XP like a miss.
 -- * A whole run is worked out in one go (a night of gathering no longer takes several logins to
 --   catch up) and ends with one summary line. characters.gather_run keeps the running totals.
+
+-- Every kind of material can be gathered at every tier. Hearthmoor Vale was meant to have all three
+-- kinds of place but had no herb glade, tier 1 herbs grew in one land only, and tier 6 herbs nowhere.
+insert into public.zones (id, name, description, min_level, hunt_seconds, sort, city, region, gather, gather_tier)
+select 'g_herbs_' || r.id, regexp_replace(r.name, '^The ', '') || ' Herb Glade',
+       'Herbs grow thick here between the thorns. Bring a sickle.', r.min_level, 60, 3003, false, r.id, 'herbs', public.level_tier(r.min_level)
+  from public.regions r
+ where r.id in ('hearthmoor_vale', 'hollin_farm', 'withered_reach', 'hoarfrost_fjord', 'iceworm_holes') and r.open and r.entry is not null
+on conflict (id) do nothing;
+insert into public.zone_paths (a, b, seconds)
+select r.entry, z.id, 75 from public.zones z join public.regions r on r.id = z.region
+ where z.gather is not null and z.id like 'g_herbs_%'
+   and not exists (select 1 from public.zone_paths p where (p.a = r.entry and p.b = z.id) or (p.b = r.entry and p.a = z.id));
 
 alter table public.characters add column if not exists gather_auto boolean not null default false;
 alter table public.characters add column if not exists gather_run jsonb;
@@ -38,6 +56,16 @@ create or replace function public.gather_gem_chance(p_tool int) returns numeric 
   select least(0.5, 0.15 + 0.01 * greatest(0, coalesce(p_tool, 0)))
 $$;
 
+-- Skill XP for one find. A place teaches in full until your skill is 10 levels past what the next
+-- tier's tools ask for (15, 20, 30, 40, 50, 60; tier 7 never stops teaching); after that every try
+-- gives 1 XP, so a night of Auto-Gather in the first mine does not make a master.
+create or replace function public.gather_xp_cap(p_tier int) returns int language sql immutable as $$
+  select case when p_tier >= 7 then 100 else public.prof_need(p_tier + 1) + 10 end
+$$;
+create or replace function public.gather_xp(p_tier int, p_prof_level int) returns int language sql immutable as $$
+  select case when p_prof_level < public.gather_xp_cap(p_tier) then 4 * p_tier else 1 end
+$$;
+
 -- What the panel shows for a place: time, chance, average haul and the per-hour rate.
 create or replace function public.gather_info(cid uuid, p_gather text, p_tier int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -54,7 +82,7 @@ begin
     'prof_level', pl, 'speed_prof', 0.02 * pl, 'speed_tool', 0.10 * greatest(0, tt),
     'yield_avg', round(avg, 2), 'extra_chance', public.gather_tool_extra(tt),
     'gem_chance', case when p_gather = 'mine' then public.gather_gem_chance(tt) end,
-    'per_hour', round(3600 / secs * p * avg));
+    'per_hour', round(3600 / secs * p * avg), 'xp_find', public.gather_xp(p_tier, pl), 'xp_cap', public.gather_xp_cap(p_tier));
 end $$;
 
 create or replace function public.gather_begin(cid uuid, p_at timestamptz) returns timestamptz
@@ -146,7 +174,7 @@ begin
       n := least(n, free);
       main := main + n; free := free - n; hits := hits + 1;
       if z.gather = 'mine' and free > 0 and random() < public.gather_gem_chance(tt) then gems := gems + 1; free := free - 1; end if;
-      xp := least(public.prof_xp_for(100), xp + 4 * tier);
+      xp := least(public.prof_xp_for(100), xp + public.gather_xp(tier, pl));
     else
       xp := least(public.prof_xp_for(100), xp + 1);
     end if;

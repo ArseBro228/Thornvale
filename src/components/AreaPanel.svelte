@@ -158,8 +158,9 @@
               <ul class="gfacts small">
                 <li><span class="muted">Speed</span> {g.base_secs} s ÷ {(1 + (g.speed_prof ?? 0) + (g.speed_tool ?? 0)).toFixed(2)}
                   <span class="muted">(skill +{Math.round((g.speed_prof ?? 0) * 100)}%, tool +{Math.round((g.speed_tool ?? 0) * 100)}%)</span></li>
-                <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance} <span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance} <span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
+                <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance}&nbsp;<span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance} <span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
                 <li><span class="muted">Rate</span> <strong>≈ {(g.per_hour ?? 0).toLocaleString()}</strong> an hour</li>
+                {#if g.xp_find != null}<li><span class="muted">Skill</span> {g.xp_find} XP a find{#if g.xp_find <= 1 && (g.xp_cap ?? 100) < 100} <span class="muted">(this place teaches in full only up to {PROF_LABEL[GATHER_PROF[z.gather]]} {g.xp_cap}: move on to a higher tier)</span>{/if}</li>{/if}
               </ul>
             {/if}
           {/if}
