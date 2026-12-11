@@ -9,7 +9,8 @@
   import ProfProgress from './ProfProgress.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
-  import { craftAim, craftAimCost, craftExc, craftFail, craftSecs, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
+  import { craftAim, craftAimCost, craftExc, craftFail, craftQuality, craftSecs, qualityChances, QUALITIES, QUALITY_LABEL, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type ProfSheet, type Recipe, type Station } from '../lib/types';
+  import { supabase } from '../lib/supabase';
 
   let { npc = 'tilda', station: at = null }: { npc?: string | null; station?: Station | null } = $props();
 
@@ -118,6 +119,23 @@
   const needOf = (r: Recipe, v: number) => Math.ceil(v * costMul(r));
   const goldOf = (r: Recipe) => Math.ceil(r.gold * costMul(r));
   /** The chance that one piece does not come out, with the aim counted in. */
+  // v0.16.5: the quality bonus of a piece, from the profession sheet (skill, crafting tool, its upgrades, Fine Finish).
+  let qsheet = $state<ProfSheet['quality'] | null>(null);
+  let qseen = '';
+  $effect(() => {
+    const key = JSON.stringify(me.trainings ?? {}) + me.inventory.filter((e) => e.equipped).map((e) => `${e.id}+${e.upgrade ?? 0}`).join(',');
+    if (key === qseen) return;
+    qseen = key;
+    void supabase.rpc('profession_sheet').then(({ data }) => { qsheet = (data as ProfSheet | null)?.quality ?? null; });
+  });
+  const hasQ = (r: Recipe) => r.out_kind === 'item' && r.kind !== 'ammo' && !!r.prof && !!qsheet?.[r.prof] && game.itemBrief[r.out_id]?.slot !== 'tome';
+  const qOf = (r: Recipe) => craftQuality(qsheet?.[r.prof ?? ''], r.prof_level ?? 0);
+  const qTip = (r: Recipe) => {
+    const p = qsheet![r.prof!], c = qualityChances(qOf(r));
+    const skill = Math.min(0.3, 0.01 * Math.max(0, p.level - (r.prof_level ?? 0)));
+    return `Quality bonus ${pc(qOf(r))}: skill above the pattern +${pc(skill)}, crafting tool (tier ${p.tool_tier}) +${pc(p.tool)}, its upgrades (+${p.upgrade_lv}) +${pc(p.upgrade)}, Fine Finish +${pc(p.train)}. `
+      + `A piece that comes out: ${QUALITIES.map((k, i) => `${QUALITY_LABEL[k]} ${pc(c[i])}`).join(', ')}. Exceptional work is at least Superior.`;
+  };
   const missP = (r: Recipe) => 1 - (1 - failP(r)) * (aimOf(r) ? aimP(r, aimOf(r)) : 1);
   const SLOT_ORDER = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
   const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
@@ -248,6 +266,7 @@
             <span class="muted">⏱ {dur(secsOf(r))} a piece</span>
             {#if missP(r) > 0}<span class="bad" title="{failP(r) > 0 ? 'Below the level the pattern asks for: 25% + 7% for every missing level, at most 95%. ' : ''}{aimOf(r) ? `Aiming for ${rarityName(aimOf(r))}: each step above the pattern's rarity multiplies the chance to come out by 45% (a little better for every level you are above the pattern). ` : ''}A failed piece spends its materials.">✗ {pc(missP(r))} fails</span>{/if}
             {#if aimOf(r)}<span class="aimed" title="A piece that comes out is at least {rarityName(aimOf(r))}, and can still roll rarer">◆ at least {rarityName(aimOf(r))}</span>{/if}
+            {#if hasQ(r)}<span class="qual" title={qTip(r)}>◈ quality +{pc(qOf(r))} · {pc(qualityChances(qOf(r))[2] + qualityChances(qOf(r))[3] + qualityChances(qOf(r))[4])} Fine or better</span>{/if}
             {#if excP(r) > 0}<span class="good" title={r.out_kind === 'item' && r.kind !== 'ammo' ? 'Exceptional: at least Superior quality and five tries at a higher rarity' : 'Exceptional: double the amount'}>★ {pc(excP(r))} exceptional</span>{/if}
           </div>
         {/if}
@@ -302,6 +321,7 @@
   .qty { display: inline-flex; align-items: center; gap: 0.2rem; }
   .qty select { max-width: 16rem; padding: 0.3rem 0.35rem; }
   .aimed { color: #b58cff; }
+  .qual { color: #6fb7d9; cursor: help; }
   .qty input { width: 4.2rem; padding: 0.3rem 0.35rem; text-align: right; }
   .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }
   .tier { color: var(--accent); }

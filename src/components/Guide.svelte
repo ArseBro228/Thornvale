@@ -631,6 +631,77 @@
           </ul></li>
       </ul>
     </section>
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>Item quality</h2>
+      <p>Every weapon, piece of armor, shield, piece of jewelry, backpack, belt and tool has a <strong>quality</strong> (its make) besides its rarity. The two are separate rolls. Rarity decides the random bonuses and sockets; quality scales the item's <strong>base numbers</strong>: damage, armor, block, bag slots, tool strength and so on, and its sale value with them. Quality is written in front of the item's name and never changes after the item is made.</p>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Quality</th><th>Crude</th><th>Normal</th><th>Fine</th><th>Superior</th><th>Masterwork</th></tr></thead>
+          <tbody>
+            <tr><th>Base stats and value</th><td>−15%</td><td>as listed</td><td>+10%</td><td>+20%</td><td>+30%</td></tr>
+            <tr><th>Drops, shops, the Junk Dealer</th><td>15%</td><td>50%</td><td>25%</td><td>9%</td><td>1%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Quality stacks with everything else by multiplying</strong>: a Superior (+20%) Rare piece two rarity steps above its pattern (+20%) upgraded to +3 at the Enhancement Center (+24%) has about 1.2 × 1.2 × 1.24 = 1.79 times the listed base numbers. Random bonus attributes are not scaled by quality.</li>
+        <li><strong>Found gear</strong> (monster drops, chests, shop carts, quest rewards) always rolls the plain chances in the table. Nothing changes them. The only way to push quality is to <strong>craft</strong> the piece yourself.</li>
+        <li><strong>Crafted gear rolls with your quality bonus</strong> (v0.16.5). The bonus is a percentage from 0% to 150%, written <em>q</em> below. It reweights the five chances:
+          <ul>
+            <li>Crude: 15 × (1 − q), so it is gone at +100%</li>
+            <li>Normal: 50 × (1 − q/2)</li>
+            <li>Fine: 25 × (1 + q)</li>
+            <li>Superior: 9 × (1 + 2q)</li>
+            <li>Masterwork: 1 × (1 + 4q)</li>
+          </ul>
+          The five weights are then shared out again so they add up to 100%.
+        </li>
+      </ul>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Quality bonus</th><th>Crude</th><th>Normal</th><th>Fine</th><th>Superior</th><th>Masterwork</th><th>Average stats</th></tr></thead>
+          <tbody>
+            <tr><th>+0% (plain)</th><td>15%</td><td>50%</td><td>25%</td><td>9%</td><td>1%</td><td>+2.3%</td></tr>
+            <tr><th>+25%</th><td>11.1%</td><td>43.0%</td><td>30.7%</td><td>13.3%</td><td>2.0%</td><td>+4.7%</td></tr>
+            <tr><th>+50%</th><td>7.2%</td><td>36.2%</td><td>36.2%</td><td>17.4%</td><td>2.9%</td><td>+6.9%</td></tr>
+            <tr><th>+75%</th><td>3.6%</td><td>29.7%</td><td>41.6%</td><td>21.4%</td><td>3.8%</td><td>+9.0%</td></tr>
+            <tr><th>+100%</th><td>0%</td><td>23.4%</td><td>46.7%</td><td>25.2%</td><td>4.7%</td><td>+11.1%</td></tr>
+            <tr><th>+150% (cap)</th><td>0%</td><td>10.6%</td><td>53.0%</td><td>30.5%</td><td>5.9%</td><td>+13.2%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>What raises your quality bonus</h3>
+      <p>Four things add up, each counted for the profession that makes the piece (Smithing, Woodworking, Leatherworking, Tailoring, Gemcutting or Enchanting):</p>
+      <ul>
+        <li><strong>Skill above the pattern</strong>: +1% for every profession level you are above the level the pattern asks for, at most <strong>+30%</strong>. A Smith of level 40 working a level 25 pattern gets +15%; working a level 40 pattern, nothing. Easy patterns come out better; a pattern above your skill gets nothing here and can fail as well.</li>
+        <li><strong>The crafting tool</strong> you carry in its tool slot (smithing hammer, carpenter's saw, tanner's knife, tailor's needle, gem chisel, enchanting rod): <strong>+4% per tier</strong>, so +4% for a tier 1 tool and +28% for a tier 7 one. This is on top of what the tool already does for the craft.</li>
+        <li><strong>Upgrades of that tool</strong> at the Enhancement Center: <strong>+2% per upgrade level</strong>, at most <strong>+20%</strong> (a +10 tool). Upgrades are unlimited for the tool's own numbers, but quality stops counting at +10.</li>
+        <li><strong>Training from the Master</strong>: the lesson <em>Fine Finish</em>, taught by the Master of each of the six item-making crafts in the Profession Masters district of Hearthmoor. <strong>+6% a rank, 5 ranks, +30%</strong> in all. The first rank needs profession level 10 and each further rank 12 levels more (10, 22, 34, 46, 58). It costs 300 gold for the first rank and 1.8 times more for each next one (300, 540, 972, 1,750, 3,149). A lesson counts only for its own craft: the Master Smith's Fine Finish does nothing for a ring you cut as a Gemcutter.</li>
+        <li>All four together reach +108% today (30 + 28 + 20 + 30); the bonus itself is capped at <strong>+150%</strong>.</li>
+      </ul>
+      <h3>How the Masters shape a crafted piece</h3>
+      <ul>
+        <li><em>Fine Finish</em> raises the quality bonus, as above. It is the only lesson that changes the five quality chances directly.</li>
+        <li><em>Masterwork</em> (the lesson; +2% a rank) raises the chance of <strong>exceptional work</strong>. An exceptional item is <strong>at least Superior</strong>: a Crude, Normal or Fine roll is lifted to Superior, and a Masterwork roll stays Masterwork. It also tries five times for a higher rarity. So exceptional work is the surest road to Superior, and Fine Finish the road to Masterwork-quality rolls.</li>
+        <li><em>Steady Hands</em> cuts failures. A failed item never rolls quality at all: half the time it is ruined, half the time it is left as Junk, which is Crude with only 60% of the base numbers and no bonuses.</li>
+        <li><em>Thrift</em> (keep the materials) and <em>Quick Work</em> (speed) do not touch quality, but they make each try cheaper and faster, and quality is a matter of tries.</li>
+      </ul>
+      <h3>The order of the rolls for one crafted piece</h3>
+      <ol>
+        <li><strong>Failure</strong>, when you are below the pattern's level (25% + 7% a missing level, less with Steady Hands). A failure ends here.</li>
+        <li><strong>Aim</strong>, when you picked a higher rarity: the piece comes out with the chance the picker shows, or it is an ordinary failure. Aiming changes rarity and cost only; the quality chances are the same for an aimed and a plain piece.</li>
+        <li><strong>Quality</strong>, with your quality bonus for this pattern.</li>
+        <li><strong>Rarity</strong>, starting from the pattern's own rarity or the one you aimed for, with the usual upward steps.</li>
+        <li><strong>Exceptional work</strong> (2% + 1% a level above the pattern, at most 60%, plus the Masterwork lesson): quality lifted to at least Superior, five tries at a rarer piece.</li>
+      </ol>
+      <h3>Where you see it</h3>
+      <ul>
+        <li><strong>Hero, Stats, Professions, Item quality</strong>: the plain chances, and for each of the six crafts your bonus split into Master, tool, tool upgrades and skill, the five chances you get on a pattern of your own level and on an easy one, and the average stat gain.</li>
+        <li><strong>In a workshop</strong> every gear recipe shows <em>◈ quality +N%</em> and the chance of Fine or better for that very pattern (your skill above it counted in). Hover or tap and hold for the parts and all five chances.</li>
+        <li><strong>At a Master</strong>, Fine Finish shows its rank, the next rank's price and what it gives.</li>
+      </ul>
+      <p class="small muted">Arrows, materials and brews have no quality, so Alchemy and Runecrafting have no quality bonus. All the numbers here are a first setting and may be tuned.</p>
+    </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>Masters and training</h2>
@@ -638,7 +709,7 @@
       <ul>
         <li><strong>Class Masters</strong> (your class trainer). <em>Class drills</em>, 5 ranks each: Mastery Focus (all your mastery bonuses +4% a rank; drawbacks do not grow), Signature Drills (spell damage for Arcanists and Priests, skill damage for the others, +2%), Practised Forms (magic or skill cooldowns −2%), Battle Tempo (all cooldowns −1%, from level 20), Killing Edge (critical damage +4%), Hard Lessons (health +1%), Field Routine (Auto-Battle speed +1%). <em>Subclass</em>: one lesson for each subclass, open only to it (for example Guardian armor +2%, Elementalist spell damage +3%, Stalker skill cooldowns −3%). <em>Mastery studies</em>: three ranks for each of your class's four general masteries, +10% to that mastery's bonuses a rank.</li>
         <li>Class lessons need hero levels (the first rank from level 5 to 20, each further rank 4 to 6 levels later). They work only while you are of that class and subclass; switch away and they sleep until you return.</li>
-        <li><strong>Profession Masters</strong>, one for each gathering and crafting profession. Gathering: <em>Swift Hands</em> (attempts 4% faster a rank), <em>Rich Finds</em> (3% a rank for one more unit; for Skinning, +3% hide chance), <em>Keen Study</em> (+5% profession XP). Crafting: <em>Steady Hands</em> (failure chance cut by 8% a rank), <em>Masterwork</em> (+2% exceptional chance), <em>Thrift</em> (3% a rank to keep the materials), <em>Quick Work</em> (6% faster), <em>Keen Study</em>. Ranks need the profession's own level (the first at 1 to 10, then every 8 to 10 levels).</li>
+        <li><strong>Profession Masters</strong>, one for each gathering and crafting profession. Gathering: <em>Swift Hands</em> (attempts 4% faster a rank), <em>Rich Finds</em> (3% a rank for one more unit; for Skinning, +3% hide chance), <em>Keen Study</em> (+5% profession XP). Crafting: <em>Steady Hands</em> (failure chance cut by 8% a rank), <em>Masterwork</em> (+2% exceptional chance), <em>Thrift</em> (3% a rank to keep the materials), <em>Quick Work</em> (6% faster), <em>Keen Study</em>, and for the six crafts that make gear <em>Fine Finish</em> (+6% item quality bonus a rank, see Gathering and crafting, Item quality). Ranks need the profession's own level (the first at 1 to 10, then every 8 to 10 levels).</li>
         <li>What you hold is shown at each Master and on <strong>Hero, Stats</strong>.</li>
       </ul>
       <h3>The Stats panel</h3>
@@ -752,7 +823,7 @@
         <li>Bonus attributes by rarity: Junk none, Common sometimes 1, Uncommon 1, Rare 1–2, Epic 2, Legendary 3 (25% stronger), Mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li>Bonus stats on gear count the same as stat points, so a Strength ring helps a Warden's attack.</li>
-        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes.</li>
+        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes. Gear you craft yourself can roll better quality more often: see Gathering and crafting, Item quality.</li>
         <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
         <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (at the Enhancement Center in a city) for gold.</li>
         <li>The <strong>Enhancement Center</strong> (the old Smithy) <strong>upgrades</strong> gear with no upper limit (shown after its name, like "Rusty Sword +2"). Each level adds 8% to the item's base stats, on top of its quality and rarity. Each level costs about 1.5 times more than the last and more again as the item gets better: an item worth 100 gold costs about 120 for +1, 4,000 for +5, 80,000 for +10 and millions past +20.</li>

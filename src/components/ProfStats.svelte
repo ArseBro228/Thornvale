@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { game } from '../lib/game.svelte';
-  import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, type GatherKind, type ProfSheet } from '../lib/types';
+  import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, qualityAvg, qualityChances, QUALITIES, QUALITY_LABEL, QUALITY_MULT, QUALITY_PROFS, type GatherKind, type ProfSheet } from '../lib/types';
 
   const me = $derived(game.me!);
   let sheet = $state<ProfSheet | null>(null);
@@ -16,7 +16,7 @@
   // Re-read when a rank is bought or a tool changes.
   let seen = '';
   $effect(() => {
-    const key = JSON.stringify(me.trainings ?? {}) + me.inventory.filter((e) => e.equipped).map((e) => e.id).join(',');
+    const key = JSON.stringify(me.trainings ?? {}) + me.inventory.filter((e) => e.equipped).map((e) => `${e.id}+${e.upgrade ?? 0}`).join(',');
     if (seen && key !== seen) void load();
     seen = key;
   });
@@ -25,6 +25,10 @@
   const xp = (id: string) => me.profs?.[id] ?? 0;
   const CRAFTS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'alchemy', 'enchanting', 'runecrafting'];
   const b = (prof: string, eff: string) => sheet?.bonus?.[prof]?.[eff] ?? 0;
+  // v0.16.5: item quality. The bonus for a pattern of your own level, and for one 30 levels below (the most skill can add).
+  const TOOL: Record<string, string> = { smithing: 'hammer', woodworking: 'saw', leatherworking: 'knife', tailoring: 'needle', gemcutting: 'chisel', enchanting: 'enchanting rod' };
+  const PLAIN = qualityChances(0);
+  const sign = (v: number) => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 1000) / 10}%`;
 </script>
 
 <div class="panel stack">
@@ -82,7 +86,62 @@
   </div>
 </div>
 
+<div class="panel stack">
+  <h3>Item quality</h3>
+  <p class="small muted">Every piece of gear has a make that scales its base numbers. Drops and shop goods roll the plain chances. What you craft rolls with your <strong>quality bonus</strong>: it moves chance away from Crude and Normal to the better makes. The Guide (Gathering and crafting, Item quality) has the whole rule.</p>
+  <div class="qt-wrap">
+    <table class="qt small">
+      <thead><tr><th>Make</th>{#each QUALITIES as k (k)}<th>{QUALITY_LABEL[k]}</th>{/each}<th title="Average base stats of a piece">Average</th></tr></thead>
+      <tbody>
+        <tr><th>Base stats</th>{#each QUALITIES as k (k)}<td>{sign(QUALITY_MULT[k] - 1)}</td>{/each}<td></td></tr>
+        <tr><th>Drops and shops</th>{#each PLAIN as c, i (i)}<td>{pct(c)}</td>{/each}<td>{sign(qualityAvg(0) - 1)}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {#if missing}
+    <p class="small muted">Your own quality numbers open with the next server update.</p>
+  {:else if !sheet}
+    <p class="small muted">Counting…</p>
+  {:else if !sheet.quality}
+    <p class="small muted">Your own quality numbers open with the next server update.</p>
+  {:else}
+    <div class="gs">
+      {#each QUALITY_PROFS as p (p)}
+        {@const q = sheet.quality[p]}
+        {#if q}
+          {@const c = qualityChances(q.base)}
+          {@const top = Math.min(1.5, q.base + 0.3)}
+          {@const one = qualityChances(top)}
+          <div class="g">
+            <div class="spread"><strong>{PROF_LABEL[p]} {q.level}</strong><span class="small muted">quality bonus</span></div>
+            <div class="big">+{pct(q.base)} <span class="small muted">on a pattern of your level</span></div>
+            <div class="rows small">
+              <div title="Fine Finish, taught by this craft's Master: +6% a rank, 5 ranks"><span>Master: Fine Finish</span><b>+{pct(q.train)}</b></div>
+              <div title="+4% for each tier of the {TOOL[p]} you carry in its tool slot"><span>Tool ({q.tool_tier ? `tier ${q.tool_tier} ${TOOL[p]}` : `no ${TOOL[p]}`})</span><b>+{pct(q.tool)}</b></div>
+              <div title="+2% for each upgrade level of that tool at the Enhancement Center, at most +20%"><span>Tool upgrades (+{q.upgrade_lv})</span><b>+{pct(q.upgrade)}</b></div>
+              <div title="+1% for every profession level you are above the pattern you work, at most +30%. A pattern 30 levels below your skill gets all of it."><span>Skill above the pattern</span><b>+0% to +30%</b></div>
+            </div>
+            <div class="chances small">
+              {#each QUALITIES as k, i (k)}<div class:dim={c[i] < 0.0005}><span>{QUALITY_LABEL[k]}</span><b>{pct(c[i])}</b></div>{/each}
+            </div>
+            <p class="small muted">Average base stats {sign(qualityAvg(q.base) - 1)}. On a pattern 30 or more levels below your skill the bonus is +{pct(top)}: {QUALITIES.map((k, i) => `${QUALITY_LABEL[k]} ${pct(one[i])}`).join(', ')}. Exceptional work is always at least Superior.</p>
+          </div>
+        {/if}
+      {/each}
+    </div>
+    <p class="small muted">The whole bonus is capped at +150%. Alchemy and Runecrafting make no gear, so they have no quality.</p>
+  {/if}
+</div>
+
 <style>
+  .qt-wrap { overflow-x: auto; }
+  .qt { border-collapse: collapse; width: 100%; }
+  .qt th, .qt td { border-bottom: 1px dotted var(--border); padding: 0.2rem 0.5rem; text-align: right; white-space: nowrap; }
+  .qt th:first-child { text-align: left; }
+  .chances { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; text-align: center; }
+  .chances div { border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.1rem; display: flex; flex-direction: column; min-width: 0; font-size: 0.72rem; overflow: hidden; }
+  .chances b { font-size: 0.85rem; }
+  .chances .dim { opacity: 0.45; }
   .gs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; }
   .g, .c { border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; }
   .big { font-size: 1.35rem; font-weight: 600; }
