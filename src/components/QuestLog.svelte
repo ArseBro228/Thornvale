@@ -11,6 +11,8 @@
     questGoal,
     questRewards,
     questWhere,
+    questPlace,
+    questHere,
     type Quest,
     type TrainerNpc,
   } from '../lib/city.svelte';
@@ -35,7 +37,7 @@
   };
   const rewardText = (q: Quest) =>
     questRewards(q, isInitiation(q) ? `a ${CLASSES[q.npc as TrainerNpc].name}` : undefined);
-  const hereToo = (q: Quest) => questWhere(q) === here?.name;
+  const hereToo = (q: Quest) => questHere(q, here?.id);
 
   function abandon(q: Quest) {
     const msg = q.repeatable && !isInitiation(q)
@@ -85,7 +87,7 @@
 </div>
 
 {#snippet questCard(q: Quest)}
-  {@const where = questWhere(q)}
+  {@const where = questPlace(q)}
   {@const spot = handInAt(q)}
   <div class="panel quest" class:ready={q.status === 'ready'}>
     <div class="spread">
@@ -94,7 +96,7 @@
     </div>
     <p class="small muted"><em>“{q.intro}”</em></p>
     <div class="small">
-      {questGoal(q)}{#if where && q.kind === 'kill'}<span class="muted">{' '}in {where}</span>{/if}
+      {questGoal(q)}{#if where && q.kind !== 'land'}<span class="muted">{' '}· {q.kind === 'kill' ? 'at' : 'in'} {where}</span>{/if}
       {#if q.status === 'active' && hereToo(q)}<span class="good">{' '}· you are here</span>{/if}
     </div>
     <div class="track"><div style="width:{(q.progress / q.need) * 100}%"></div></div>

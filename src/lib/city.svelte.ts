@@ -46,7 +46,7 @@ export interface Initiation {
   npc: TrainerNpc;
   title: string;
   intro: string;
-  kind: 'kill' | 'zone';
+  kind: 'kill' | 'zone' | 'land';
   target: string;
   need: number;
   reward_gold: number;
@@ -75,7 +75,7 @@ export interface Quest {
   title: string;
   intro: string;
   min_level: number;
-  kind: 'kill' | 'zone';
+  kind: 'kill' | 'zone' | 'land';
   target: string;
   need: number;
   repeatable: boolean;
@@ -395,10 +395,16 @@ export function myQuests(): Quest[] {
   return city.state ? city.state.quests.filter((q) => q.status === 'active' || q.status === 'ready') : [];
 }
 
-/** Quests still counting kills that this monster advances (kill quests for it, or win-in-zone quests for its zone). */
+/** The land a place lies in. */
+const landOfZone = (zid: string | undefined) => game.zones.find((z) => z.id === zid)?.region;
+
+/** Quests still counting kills that this monster advances (kill quests for it, win-in-place quests for its place, bounties for its land). */
 export function questsFor(m: { id: string; zone_id: string }): Quest[] {
+  const land = landOfZone(m.zone_id);
   return myQuests().filter(
-    (q) => q.status === 'active' && ((q.kind === 'kill' && q.target === m.id) || (q.kind === 'zone' && q.target === m.zone_id)),
+    (q) =>
+      q.status === 'active' &&
+      ((q.kind === 'kill' && q.target === m.id) || (q.kind === 'zone' && q.target === m.zone_id) || (q.kind === 'land' && q.target === land)),
   );
 }
 
@@ -408,7 +414,11 @@ export function questZones(monsters: { id: string; zone_id: string }[]): Set<str
   for (const q of myQuests()) {
     if (q.status !== 'active') continue;
     if (q.kind === 'zone') out.add(q.target);
-    else {
+    else if (q.kind === 'land') {
+      // v0.15.7: a land bounty counts in every hunting place of that land.
+      const zs = new Set(game.zones.filter((z) => z.region === q.target).map((z) => z.id));
+      for (const m of monsters) if (zs.has(m.zone_id)) out.add(m.zone_id);
+    } else {
       const m = monsters.find((x) => x.id === q.target);
       if (m) out.add(m.zone_id);
     }
@@ -436,8 +446,12 @@ export function refreshQuests() {
   }, wait);
 }
 
-/** "Defeat 6 × Thornrat" / "Win 10 fights in Mossy Hollow". */
+/** "Defeat 6 × Thornrat" / "Win 10 fights in Mossy Hollow" / "Win 15 fights anywhere in the Gloomwood". */
 export function questGoal(q: Pick<Quest, 'kind' | 'need' | 'target'>): string {
+  if (q.kind === 'land') {
+    const land = game.regions.find((r) => r.id === q.target)?.name ?? q.target;
+    return `Win ${q.need} fights anywhere in ${land.replace(/^The /, 'the ')}`;
+  }
   const name =
     q.kind === 'kill'
       ? (game.monsters.find((m) => m.id === q.target)?.name ?? q.target)
@@ -446,10 +460,47 @@ export function questGoal(q: Pick<Quest, 'kind' | 'need' | 'target'>): string {
   return q.need === 1 ? `Defeat ${name}` : `Defeat ${q.need} × ${name}`;
 }
 
-/** Where to go to advance a quest. */
+/** The place (zone) a quest sends you to; null for a land bounty. Used for "you are here". */
 export function questWhere(q: Pick<Quest, 'kind' | 'target'>): string | null {
+  if (q.kind === 'land') return null;
   const zid = q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id;
   return game.zones.find((z) => z.id === zid)?.name ?? null;
+}
+
+/** v0.15.7: where to go, in words the map uses: the lair for a boss, and the land when it is not where you are. */
+export function questPlace(q: Pick<Quest, 'kind' | 'target'>): string | null {
+  if (q.kind === 'land') return game.regions.find((r) => r.id === q.target)?.name ?? null;
+  const mon = q.kind === 'kill' ? game.monsters.find((m) => m.id === q.target) : undefined;
+  const zid = q.kind === 'zone' ? q.target : mon?.zone_id;
+  const z = game.zones.find((x) => x.id === zid);
+  if (!z) return null;
+  const land = game.regions.find((r) => r.id === z.region)?.name;
+  if (q.kind === 'zone') return land ?? null; // the goal already names the place
+  const spot = mon?.kind === 'boss' ? `its lair in ${z.name}` : z.name;
+  return land ? `${spot}, ${land}` : spot;
+}
+
+/** Is the hero standing where this quest counts? */
+export function questHere(q: Pick<Quest, 'kind' | 'target'>, zoneId: string | undefined): boolean {
+  if (!zoneId) return false;
+  if (q.kind === 'land') return landOfZone(zoneId) === q.target;
+  const zid = q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id;
+  return zid === zoneId;
+}
+
+// v0.15.7: the board of the fallen (heroes beaten by a monster one of their quests asked for).
+export interface Fallen {
+  id: number; hero: string; level: number; quest: string; board: boolean;
+  monster_id: string; monster: string; monster_level: number; place: string | null; land: string | null;
+  purse: number; at: string; avenged_by: string | null; avenged_at: string | null; open: boolean; mine: boolean;
+}
+export const fallen = $state({ list: [] as Fallen[], loaded: false, missing: false });
+export async function loadFallen() {
+  const { data, error } = await supabase.rpc('fallen_board');
+  if (error) { fallen.missing = true; fallen.loaded = true; return; }
+  fallen.list = (data ?? []) as Fallen[];
+  fallen.missing = false;
+  fallen.loaded = true;
 }
 
 export function questRewards(q: Quest, cls?: string): string {
