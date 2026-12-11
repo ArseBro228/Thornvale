@@ -5,10 +5,11 @@
   // v0.10.7: four workshops, each with its own trade (Arsen's update 6, point 12).
   // Enchanting and runes moved to the Enhancement Center (the old Smithy).
   // v0.15.3: jewelry has a workshop of its own, and alchemy is done at the Herb Garden.
-  import { craft, game } from '../lib/game.svelte';
+  import { act, craft, game, serverNow } from '../lib/game.svelte';
+  import ProfProgress from './ProfProgress.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
-  import { PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
+  import { craftExc, craftFail, craftSecs, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
 
   let { npc = 'tilda', station: at = null }: { npc?: string | null; station?: Station | null } = $props();
 
@@ -71,8 +72,26 @@
 
   /** How many times the recipe can be made from the Resource Bag and purse. */
   const lacks = (r: Recipe) => !!r.prof && profLevel(me.profs?.[r.prof]) < (r.prof_level ?? 0);
+  // v0.16.0: anything may be attempted; below the asked level the work mostly fails. Jobs take time.
+  const timed = $derived(me.character.craft_job !== undefined);
+  const tb = (prof: string | null | undefined, eff: string) =>
+    !prof ? 0 : game.trainings.filter((t) => t.kind === 'prof' && t.master === prof && t.effect === eff).reduce((a, t) => a + t.per_rank * (me.trainings?.[t.id] ?? 0), 0);
+  const plv = (r: Recipe) => (r.prof ? profLevel(me.profs?.[r.prof]) : 0);
+  const failP = (r: Recipe) => (r.prof ? craftFail(plv(r), r.prof_level ?? 0, tb(r.prof, 'craft_safe')) : 0);
+  const excP = (r: Recipe) => (r.prof ? craftExc(plv(r), r.prof_level ?? 0, tb(r.prof, 'craft_exc')) : 0);
+  const secsOf = (r: Recipe) => craftSecs(r.kind, r.tier, plv(r), tb(r.prof, 'craft_speed'));
+  const pc = (v: number) => `${Math.round(v * 100)}%`;
+  const dur = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.round(s * 10) / 10}s`);
+  let now = $state(serverNow());
+  $effect(() => { const t = setInterval(() => (now = serverNow()), 500); return () => clearInterval(t); });
+  const job = $derived(me.character.action === 'craft' ? me.character.craft_job ?? null : null);
+  const jobStart = $derived(job && me.character.action_started_at ? new Date(me.character.action_started_at).getTime() : 0);
+  const jobEnd = $derived(job && me.character.action_ends_at ? new Date(me.character.action_ends_at).getTime() : 0);
+  const jobDone = $derived(job ? Math.min(job.n, Math.floor((now - jobStart) / 1000 / Math.max(1, job.secs))) : 0);
+  const jobLeft = $derived(Math.max(0, (jobEnd - now) / 1000));
+  const last = $derived(me.character.craft_last ?? null);
   function canMake(r: Recipe) {
-    if (lacks(r)) return 0;
+    if (!timed && lacks(r)) return 0;
     let n = Infinity;
     for (const [k, v] of Object.entries(r.inputs)) n = Math.min(n, Math.floor(have(k) / v));
     if (r.gold > 0) n = Math.min(n, Math.floor(me.character.gold / r.gold));
@@ -136,6 +155,24 @@
   <p class="small muted"><em>"{S.quote}"</em>
     Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}.</p>
   <p class="small muted">Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p>
+  {#if job}
+    <div class="job stack">
+      <div class="spread"><strong>⚒ Making {job.name}</strong><span>{jobLeft > 0 ? dur(jobLeft) + ' left' : 'finishing…'}</span></div>
+      <div class="jbar"><i style:width="{jobEnd > jobStart ? Math.min(100, ((now - jobStart) / (jobEnd - jobStart)) * 100) : 100}%"></i></div>
+      <div class="spread small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
+        <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
+      {#if job.prof}<ProfProgress prof={job.prof} />{/if}
+    </div>
+  {:else if last}
+    <div class="job stack" class:failed={!!last.error || ((last.ok ?? 0) === 0 && (last.failed ?? 0) > 0)}>
+      {#if last.error}
+        <div><strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span></div>
+      {:else}
+        <div><strong>{last.name}</strong>: {last.ok} of {last.n} came out{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk} <span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
+      {/if}
+      {#if last.prof}<ProfProgress prof={last.prof} />{/if}
+    </div>
+  {/if}
   {#if kinds.length > 1}
   <div class="subnav">
     {#each kinds as k (k)}
@@ -183,10 +220,17 @@
           {#if r.gold}<span class:bad={me.character.gold < r.gold}>{r.gold.toLocaleString()} gold</span>{/if}
           {#if r.prof}<span class:bad={lacks(r)} class:muted={!lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${profLevel(me.profs?.[r.prof])})` : ''}</span>{/if}
         </div>
+        {#if timed}
+          <div class="small odds">
+            <span class="muted">⏱ {dur(secsOf(r))} a piece</span>
+            {#if failP(r) > 0}<span class="bad" title="Below the level the pattern asks for: 25% + 7% for every missing level, at most 95%. A failed piece spends its materials.">✗ {pc(failP(r))} fails</span>{/if}
+            {#if excP(r) > 0}<span class="good" title={r.out_kind === 'item' && r.kind !== 'ammo' ? 'Exceptional: at least Superior quality and five tries at a higher rarity' : 'Exceptional: double the amount'}>★ {pc(excP(r))} exceptional</span>{/if}
+          </div>
+        {/if}
       </div>
       <div class="acts">
-        <button class="primary" disabled={game.busy || n < 1} onclick={() => craft(r.id, 1)}>Make</button>
-        {#if n > 1}<button disabled={game.busy} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
+        <button class="primary" disabled={game.busy || n < 1 || !!job} onclick={() => craft(r.id, 1)}>{failP(r) > 0 ? 'Attempt' : 'Make'}</button>
+        {#if n > 1}<button disabled={game.busy || !!job} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
       </div>
       {#if openRecipe === r.id}
         <div class="full">
@@ -215,4 +259,9 @@
   .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }
   .tier { color: var(--accent); }
   .full { flex-basis: 100%; }
+  .job { border: 1px solid var(--accent, #c9a14a); border-radius: 8px; padding: 0.55rem 0.7rem; background: var(--panel-2); }
+  .job.failed { border-color: var(--danger, #c0564b); }
+  .jbar { height: 9px; border-radius: 5px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+  .jbar i { display: block; height: 100%; background: var(--good); transition: width 0.5s linear; }
+  .odds { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin-top: 0.15rem; }
 </style>

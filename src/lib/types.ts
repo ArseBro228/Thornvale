@@ -71,12 +71,15 @@ export interface Character {
   spirit: number;
   resolve: number;
   stat_points: number;
-  action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | null;
+  action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | 'pvp' | 'craft' | null;
   /** v0.6.2: gathering attempts still to go after this one. */
   gather_left?: number | null;
   /** v0.14.5: Auto-Gather is on, and the totals of the running (or last) gathering run. */
   gather_auto?: boolean;
   gather_run?: GatherRun | null;
+  /** v0.16.0: the job at the bench, and how the last one came out. */
+  craft_job?: { recipe: string; name: string; n: number; secs: number; prof: string | null; spot?: string } | null;
+  craft_last?: { recipe: string; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string } | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -355,6 +358,9 @@ export interface MyState {
   auto_salvage?: AutoSalvage;
   /** v0.11.9: what weapon and armor proficiencies add now (fractions). */
   prof_combat?: { atk_pct: number; spell_pct: number; def_pct: number };
+  /** v0.15.9 */
+  sheet?: Sheet;
+  trainings?: Record<string, number>;
   /** v0.6.3: proficiency XP by id. */
   profs?: Record<string, number>;
   gather?: {
@@ -424,6 +430,58 @@ export type Station = 'general' | 'melee' | 'ranged' | 'arcane' | 'jewelry' | 'a
 
 // --- Proficiencies (v0.6.3) ------------------------------------------------------------------
 export type ProfKind = 'gathering' | 'crafting' | 'weapon' | 'armor';
+/** v0.15.9: what a Master teaches (class trainers and the profession Masters share one catalog). */
+export interface Training {
+  id: string; master: string; kind: 'class' | 'prof'; name: string; blurb: string; effect: string;
+  per_rank: number; max_rank: number; cost: number; req_level: number; req_step: number;
+  role: string | null; mastery: string | null; sort: number;
+}
+/** Mirror craft_fail_chance(), craft_exc_chance() and craft_secs() in 0108. */
+export const craftFail = (level: number, need: number, safe = 0) => (need <= level ? 0 : Math.min(0.95, 0.25 + 0.07 * (need - level)) * (1 - Math.min(0.4, Math.max(0, safe))));
+export const craftExc = (level: number, need: number, exc = 0) => (need > level ? exc / 2 : Math.min(0.6, 0.02 + 0.01 * (level - need) + exc));
+export const craftSecs = (kind: string, tier: number, level: number, speed = 0) =>
+  Math.max(3, Math.round(((kind === 'material' ? 4 + 2 * tier : kind === 'medicine' || kind === 'ammo' ? 6 + 3 * tier : 12 + 8 * tier) / (1 + 0.01 * level + speed)) * 10) / 10);
+/** Mirrors training_cost() in 0107. */
+export const trainingCost = (base: number, rank: number) => Math.round(base * Math.pow(1.8, Math.max(0, rank - 1)));
+const tp = (v: number) => `${Math.round(v * 1000) / 10}%`;
+/** What a training gives at a rank, in words. */
+export function trainingText(t: Training, rank: number): string {
+  const v = t.per_rank * rank;
+  switch (t.effect) {
+    case 'mastery': return `all mastery bonuses +${tp(v)}`;
+    case 'mastery_one': return `this mastery's bonuses +${tp(v)}`;
+    case 'spell_dmg': return `spell damage +${tp(v)}`;
+    case 'skill_dmg': return `skill damage +${tp(v)}`;
+    case 'cdr': return `all cooldowns −${tp(v)}`;
+    case 'cdr_magic': return `magic cooldowns −${tp(v)}`;
+    case 'cdr_skill': return `skill cooldowns −${tp(v)}`;
+    case 'crit_dmg': return `critical damage +${tp(v)}`;
+    case 'hp_pct': return `max health +${tp(v)}`;
+    case 'def_pct': return `armor +${tp(v)}`;
+    case 'hunt_speed': return `Auto-Battle search and walking ${tp(v)} faster`;
+    case 'gather_speed': return `gathering ${tp(v)} faster`;
+    case 'gather_extra': return t.master === 'skinning' ? `+${tp(v)} chance of a hide` : `${tp(v)} chance of +1 unit per find`;
+    case 'prof_xp': return `+${tp(v)} profession XP`;
+    case 'craft_safe': return `failure chance cut by ${tp(v)}`;
+    case 'craft_exc': return `+${tp(v)} chance of exceptional work`;
+    case 'craft_save': return `${tp(v)} chance to keep the materials`;
+    case 'craft_speed': return `crafting ${tp(v)} faster`;
+    default: return `${t.effect} +${tp(v)}`;
+  }
+}
+export const MASTER_NAME: Record<string, string> = {
+  mining: 'Dorn Blackseam', woodcutting: 'Elka Ashbough', herbalism: 'Fennick Greenthumb', skinning: 'Hale Rawhide',
+  smithing: 'Hedda Ironvow', woodworking: 'Tobin Fairgrain', leatherworking: 'Marta Stitchwell', tailoring: 'Ines Silkmere',
+  gemcutting: 'Oswin Facet', enchanting: 'Velra Glimmerquill', alchemy: 'Piet Coppervat', runecrafting: 'Runa Stonescript',
+};
+/** v0.15.9: the stats outside the classic sheet (absent on an older server). */
+export interface Sheet { crit_mult: number; spell_dmg: number; skill_dmg: number; cdr: number; cdr_magic: number; cdr_skill: number; auto_speed: number }
+export interface GatherSheet {
+  kind: GatherKind; tier: number; secs: number; base_secs: number; chance: number; prof_level: number; speed_prof: number; speed_tool: number;
+  yield_avg: number; extra_chance: number; gem_chance?: number | null; per_hour: number; xp_find: number; xp_cap: number;
+  speed_master?: number; extra_master?: number; xp_master?: number; tool?: { name?: string; tier?: number } | null;
+}
+export interface ProfSheet { gather: Record<GatherKind, GatherSheet>; res_cap: number; res_used: number; skin_chance: number; bonus: Record<string, Record<string, number>> }
 export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }
 export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',

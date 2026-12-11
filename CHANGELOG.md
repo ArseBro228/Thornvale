@@ -2,6 +2,23 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.16.0 — Crafting rework (2026-12-11)
+
+- Any pattern can be attempted at any level. Below the asked level each piece fails with 25% + 7% per missing level (at most 95%); a failed item is ruined or comes out as Junk.
+- Exceptional work at or above the level: 2% + 1% per level above. Double amount for materials and brews, at least Superior quality and five tries at a higher rarity for items.
+- Crafting takes time, a few seconds to about a minute a piece, faster with skill. The bench shows a progress bar and a Stop button.
+- Your profession level and XP bar are shown while you craft and while you gather.
+- Master perks apply: fewer failures, more exceptional work, materials kept, faster work.
+- Guide: crafting section rewritten for the new rules.
+
+## v0.15.9 — Masters, training and new stats (2026-12-11)
+
+- Class Masters: every class trainer now sells training in ranks. Mastery Focus, spell or skill damage, cooldowns, critical damage, health, Auto-Battle speed, one lesson for each subclass and a study for each general mastery.
+- Hall of Masters: a Master for each of the 12 gathering and crafting professions, with lasting perks bought for gold at profession levels.
+- New stats on the sheet: Crit damage, Spell damage, Skill damage, Magic, Skill and Global cooldown reduction, Auto-Battle speed.
+- Stats has two tabs: Combat and Professions. Professions shows Auto-Gathering efficiency (units an hour and where the speed comes from), hide chance, crafting levels and Master perks.
+- Guide: Masters and training, the Stats panel.
+
 ## v0.15.8 — Monster packs and 38 new monsters (2026-12-11)
 
 - Monster packs: wolves, vermin, bandits, the risen dead and flocks may answer when you attack one of them (level 4 and up). Helpers arrive over the first turns, strike from your flank at 35% strength and step up one by one when the monster in front falls. Each pays 60% of its XP and gold on top and adds 10 turns to the limit.

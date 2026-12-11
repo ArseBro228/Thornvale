@@ -51,6 +51,8 @@
   import JunkDealer from './JunkDealer.svelte';
   import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
+  import Trainings from './Trainings.svelte';
+  import { MASTER_NAME, PROF_LABEL, profLevel, profXpFor } from '../lib/types';
   import Enchanting from './Enchanting.svelte';
   import Runes from './Runes.svelte';
   import CityWorks from './CityWorks.svelte';
@@ -112,10 +114,11 @@
   const EC_TABS = [{ id: 'upgrade', label: '⚒ Upgrades & repairs' }, { id: 'enchant', label: '✧ Enchanting' }, { id: 'runes', label: 'ᚱ Runes' }] as const;
   let ecTab = $state<(typeof EC_TABS)[number]['id']>((localStorage.getItem('tv-ec-tab') as 'upgrade') || 'upgrade');
   $effect(() => localStorage.setItem('tv-ec-tab', ecTab));
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
+    : s.kind === 'master' ? (MASTER_NAME[(s.npc ?? '') as string] ?? null)
     : s.kind === 'junk' ? 'Magpie Venn'
     : s.kind === 'tavern' ? __t('Marda Fenn')
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
@@ -342,7 +345,8 @@
       <p class="muted small"><em>{t.blurb}</em></p>
       <p class="small">{CLASSES[trainer].blurb}</p>
       {#if mine}
-        <p class="small good">You are {aClass(trainer)}. Your trainer can undo your training, for a price.</p>
+        <p class="small good">You are {aClass(trainer)}. Your trainer can undo your training, for a price, and teaches the drills below.</p>
+        <Trainings master={trainer} kind="class" />
       {:else if initiation}
         {@const q = initiation}
         {@const switching = !!c.class}
@@ -449,6 +453,17 @@
     <Workshop npc={spot?.npc} station={spot?.station} />
   {:else if shown === 'junk'}
     <JunkDealer />
+  {:else if shown === 'master' && spot?.npc}
+    {@const pid = spot.npc as string}
+    {@const lv = profLevel(game.me?.profs?.[pid])}
+    {@const xp = game.me?.profs?.[pid] ?? 0}
+    <div class="panel stack">
+      <div class="spread"><h3>{MASTER_NAME[pid] ?? spot.name}</h3><span class="muted small">{spot.name}</span></div>
+      {#if spot.blurb}<p class="muted small"><em>{spot.blurb}</em></p>{/if}
+      <div class="small">Your {PROF_LABEL[pid] ?? pid}: <strong>level {lv}</strong>{#if lv < 100} <span class="muted">· {(xp - profXpFor(lv)).toLocaleString()} / {(profXpFor(lv + 1) - profXpFor(lv)).toLocaleString()} XP to level {lv + 1}</span>{/if}</div>
+      {#if lv < 100}<div class="bar thin"><div style="width:{Math.min(100, ((xp - profXpFor(lv)) / (profXpFor(lv + 1) - profXpFor(lv))) * 100)}%;background:var(--good)"></div></div>{/if}
+      <Trainings master={pid} kind="prof" />
+    </div>
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
     <Shop npc={spot.npc as ShopNpc} title={__t(spot.name)} />
   {:else if shown === 'quests'}

@@ -15,6 +15,7 @@ import type {
   Monster,
   MonsterMove,
   MonsterTrait,
+  Training,
   MyState,
   Skill,
   ZonePath,
@@ -71,6 +72,7 @@ export const game = $state({
   /** v0.5.7 weapon categories by id (empty on older servers). */
   weaponTypes: {} as Record<string, WeaponType>,
   monsterTraits: {} as Record<string, MonsterTrait>,
+  trainings: [] as Training[],
   monsterMoves: {} as Record<string, MonsterMove>,
   /** v0.9.8: arrow kinds for the quiver. */
   arrowTypes: {} as Record<string, ItemTemplate>,
@@ -341,6 +343,9 @@ async function loadContent() {
   const [mt, mm] = await Promise.all([supabase.from('monster_traits').select('*').order('sort'), supabase.from('monster_moves').select('*').order('sort')]);
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
   game.monsterMoves = Object.fromEntries(((mm.data ?? []) as MonsterMove[]).map((t) => [t.id, t]));
+  // v0.15.9: what the Masters teach (empty on an older server).
+  const tr = await supabase.from('trainings').select('*').order('sort');
+  game.trainings = (tr.data ?? []) as Training[];
   const [res, rc] = await Promise.all([supabase.from('resources').select('*').order('sort'), supabase.from('recipes').select('*').order('sort')]);
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
