@@ -200,7 +200,7 @@
         <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30 and 380,000 at level 39. The whole road to level 40 is about 4.4 million XP. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
-        <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 40 turns (60 against a boss with two health bars) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 40 turns</strong> before you start, the fight shows <strong>Turn 7 of 40</strong>, and a warning counts down the last 10 turns.</li>
+        <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 40 turns (60 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 40 turns</strong> before you start, the fight shows <strong>Turn 7 of 40</strong>, and a warning counts down the last 10 turns.</li>
       </ul>
       <table>
         <tbody>
@@ -644,8 +644,25 @@
         <li>Other attacks leave something behind: bleeding, burning and poison hurt at the start of your turns (poison stacks to 3), Sunder tears 30% off your physical resistance, Chilling roar cuts your damage by 25%. What ails you is shown under your own bar with the turns left.</li>
         <li>Some monsters heal instead of hitting (Lick wounds, Draining bite) or raise a Barrier that soaks your next hits.</li>
         <li><strong>Traits</strong> are always on. <em>Unbreakable</em>: no single hit takes more than 12% of its bar, so one huge blow no longer ends a boss. <em>Retribution</em>: a hit above 10% of its bar is partly thrown back at you. <em>Adaptive hide</em>: repeating one damage type builds resistance to it, switch types to clear it. <em>Devour</em>: it heals from the damage it deals, so dodging, defending and shields starve it. <em>Regrowth</em>: it heals every turn unless it burns, bleeds or is poisoned. <em>Thorned hide</em>: physical hits within its reach hurt you back. <em>Tenacity</em>: stuns work once every 4 turns. <em>Evasive</em>: 15% of your hits miss. <em>Enrage</em>: late in the fight it hits harder every turn.</li>
+        <li><strong>Newer traits (v0.15.8)</strong>. <em>Frenzy</em>: up to 50% harder hits as its health runs out. <em>Shell</em>: your first hit each turn does only 40%, so second swings and fast weapons matter. <em>Phasing</em>: every third turn physical blows pass through it (announced as the turn begins); magic still lands. <em>Death burst</em>: it takes 15% of your maximum health with it when it dies, but never your last point. <em>Splitter</em>: it dies into two lesser ones (40% health, 60% strength). <em>Caller</em>: below half health it calls one more monster of the place, once. <em>Coward</em>: below a quarter of its health it may bolt (35% a turn) and you get nothing; a stunned coward cannot run. <em>Hoarder</em>: triple gold, but it is gone after turn 12.</li>
+        <li><strong>Hex</strong> (a weaker hit) makes you take 20% more damage for 3 turns. <strong>Snatch</strong> takes gold from your purse unless you Defend; win and it is yours again, lose or let it run and it is gone.</li>
         <li>Auto fights and offline fights handle all of this on their own: your hero saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed. Ordinary monsters never use the announced attacks; those belong to bosses.</li>
       </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>Monster packs</h2>
+      <p>Since v0.15.8 many monsters do not fight alone. Wolves and jackals, rats and beetles, bandits, the risen dead and flocks of imps or crows belong to a <strong>pack</strong>: attack one and others of its family from the same place may answer. The monster list marks them with 🐾 and the ⓘ card gives the odds and the size.</p>
+      <ul>
+        <li><strong>When</strong>: never below level 4. Most packs answer in 35 to 40% of fights with 1 or 2 helpers (swarms up to 3). A <strong>pack leader</strong> always brings at least two, drawn from whoever lives beside it.</li>
+        <li><strong>Arrival</strong>: the fight says at once how many are near. They reach you over the first turns (about turn 2 to 3, then 4 to 5, then 6 to 7), and the fight screen lists each one with the turn it arrives.</li>
+        <li><strong>Flanking</strong>: a helper that has arrived strikes you every turn at <strong>35%</strong> of its strength (60% while a pack leader stands in front of you). Dodge, Defend, shields and armor all work on these blows, and they wait while the monster in front is still out of reach of you.</li>
+        <li><strong>One at a time</strong>: your blows go to the monster in front. When it falls the next helper steps up with <strong>60%</strong> of its health; stuns, weakening and damage over time start fresh on it, and it uses its own traits and special attacks.</li>
+        <li><strong>Reward</strong>: the win counts as one fight with the monster you attacked (quests, records, loot). Each helper adds 60% of its own XP and gold on top. The turn limit grows by 10 turns per helper.</li>
+        <li><strong>Tactics</strong>: kill the one in front quickly, above all a leader; Defend on the turns the whole pack is on you; splitters and callers add to the queue mid-fight.</li>
+        <li><strong>Auto-Battle and party fights</strong> use the same rules. In a party each arrived helper picks one hero a turn. Auto-Battle fights the pack to the end, so check your flee and heal settings before you leave a hero among wolves. Cowards and hoarders do not run from a party.</li>
+      </ul>
+      <p class="small muted">Every number here is a first guess and may be tuned.</p>
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
@@ -837,7 +854,7 @@
           <tr><th>Land, area</th><td>The world is made of lands. A land is split into areas: hunting grounds, boss lairs, gathering places, and in some lands a city.</td></tr>
           <tr><th>Province, realm</th><td>A province is a small land with one place. A realm is all the lands one ruler or guild holds.</td></tr>
           <tr><th>Tier</th><td>A step of 5 levels that items, materials, tools, recipes and gathering places follow: tier 1 is levels 1-4, tier 2 is 5-9, up to tier 7 for 30 and above. Every item and material shows its tier.</td></tr>
-          <tr><th>Turn limit</th><td>A monster stays for 40 turns (60 for a boss with two health bars). After that it slinks away: no reward, no penalty.</td></tr>
+          <tr><th>Turn limit</th><td>A monster stays for 40 turns (60 for a boss with two health bars, +10 for each pack helper, 12 for a hoarder). After that it slinks away: no reward, no penalty.</td></tr>
           <tr><th>Bag</th><td>Your item bag: gear, tools, horses. Counted in slots.</td></tr>
           <tr><th>Resource Bag</th><td>A separate store for materials, counted in units (Hero tab, Materials).</td></tr>
           <tr><th>Pouch, belt, quiver</th><td>Consumables live in the pouch, arrows in the quiver; neither takes bag slots. The belt limits how many consumables you use per fight and carry.</td></tr>

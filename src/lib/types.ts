@@ -446,7 +446,11 @@ export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
  *  Mirrors battle_begin_turn() and party_round() in 0089. */
-export const turnLimit = (phases?: number | null) => ((phases ?? 1) > 1 ? 60 : 40);
+export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) => (hoarder ? 12 : (phases ?? 1) > 1 ? 60 : 40) + PACK_TURNS * packN;
+/** v0.15.8 monster packs. Mirrors pack_turns(), pack_flank(), pack_flank_led(), pack_helper_hp(), pack_helper_pay() in 0106. */
+export const PACK_TURNS = 10;
+export const PACK = { flank: 0.35, flankLed: 0.6, hp: 0.6, pay: 0.6, minLevel: 4 };
+export const PACK_NAME: Record<string, string> = { canine: 'hunting pack', vermin: 'swarm', outlaw: 'gang', undead: 'risen host', flock: 'flock', band: 'band' };
 /** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0044. */
 export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30].filter((x) => lv >= x).length;
 /** An item's tier comes from its level (tier 1 = lv 1-4, tier 7 = lv 30+). Tools carry their own tier. */
@@ -514,8 +518,13 @@ export interface Monster {
   moves?: string[];
   move_every?: number;
   phase2?: MonsterPhase2 | null;
+  /** v0.15.8: pack family, how many may answer its call, and how often they do (0-1). */
+  pack?: string | null;
+  pack_max?: number;
+  pack_chance?: number;
 }
 
+export interface PackMember { name: string; level: number; hp: number; atk: number; dtype?: DmgType; arrive?: number; in?: boolean }
 export interface MonsterTrait { id: string; name: string; blurb: string; sort: number }
 export interface MonsterMove { id: string; name: string; blurb: string; warned: boolean; sort: number }
 export interface MonsterPhase2 { hp?: number; atk?: number; every?: number; moves?: string[]; traits?: string[]; text?: string }
@@ -535,6 +544,13 @@ export interface MState {
   rage?: number;
   barrier?: number;
   adapt?: { t: string; n: number };
+  /** v0.15.8: helpers still waiting (in = already at your flank), how many came in all, the one
+   *  that stepped up, the monster you attacked, gold snatched so far. */
+  pack?: PackMember[];
+  pack_n?: number;
+  cur?: { name: string; level: number };
+  main?: { name: string; level: number };
+  stolen?: number;
   atk?: number;
   p2?: MonsterPhase2;
 }
@@ -548,6 +564,8 @@ export interface HState {
   enfeeble_p?: number;
   silence?: number;
   daze?: number;
+  /** v0.15.8: hexed, you take 20% more damage. */
+  hex?: number;
   /** v0.13.9: the turn Fall back is ready again; whether the first advance (a charge) is spent. */
   fb?: number;
   charged?: boolean;

@@ -5,7 +5,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { equippedSkills, fightAction, game, heroHp, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState } from '../lib/types';
+  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -113,7 +113,9 @@
   const moves = $derived((ms.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
   const phases = $derived(ms.phases ?? 1);
   // v0.15.4: the monster leaves when the last turn is over; say so from the first turn.
-  const turnMax = $derived(turnLimit(phases));
+  const pack = $derived(active ? (ms.pack ?? []) : []);
+  const packLed = $derived((ms.traits ?? []).includes('pack_leader'));
+  const turnMax = $derived(turnLimit(phases, ms.pack_n ?? 0, !pf && (ms.traits ?? []).includes('hoarder')));
   const turnsLeft = $derived(Math.max(0, turnMax - turnNow));
   const phase = $derived(ms.phase ?? 1);
   const every = $derived(ms.every ?? 0);
@@ -207,8 +209,17 @@
       {#if active && (ms.barrier ?? 0) > 0}<span class="chip state" title="Soaks your hits until it breaks">🛡 barrier {Math.round(ms.barrier ?? 0).toLocaleString()}</span>{/if}
       {#if active && ms.counter}<span class="chip danger" title="Every blow landed within its reach is answered at 150% this turn">↩ counter stance</span>{/if}
       {#if active && (ms.rage ?? 0) > 0}<span class="chip danger" title="It hits harder every turn">🔥 enraged +{pct(ms.rage)}%</span>{/if}
+      {#if active && (ms.stolen ?? 0) > 0}<span class="chip danger" title="Win the fight to get it back">💰 it holds {ms.stolen} of your gold</span>{/if}
       {#if active && ms.adapt && ms.adapt.n > 0}<span class="chip state" title="Switch damage type to clear it">{DMG_INFO[ms.adapt.t as DmgType]?.icon ?? ''} hardened +{Math.min(40, ms.adapt.n * 8)}%</span>{/if}
     </div>
+    {#if pack.length}
+      <div class="pack small" title="Helpers strike from your flank while they wait and step up one by one when the monster in front of you falls">
+        <span class="muted">{ms.main ? 'Still to come' : 'Its pack'} ({pack.length}):</span>
+        {#each pack as p, i (i)}
+          <span class="pm" class:in={p.in}>{p.name} <span class="muted">lv {p.level}</span> · {p.in ? `at your flank, ${Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% hits` : `arrives turn ${p.arrive ?? '?'}`}</span>
+        {/each}
+      </div>
+    {/if}
     {#if hasKit}
       <div class="kitline small">
         <button class="link" aria-expanded={kitOpen} onclick={() => (kitOpen = !kitOpen)}>
@@ -256,12 +267,13 @@
     </div>
   {/if}
 
-  {#if active && (hs.bleed || hs.burn || hs.poison || hs.sunder || hs.enfeeble || silenced || dazed)}
+  {#if active && (hs.bleed || hs.burn || hs.poison || hs.sunder || hs.enfeeble || hs.hex || silenced || dazed)}
     <div class="chips small ails" aria-label="What ails you">
       {#if hs.bleed}<span class="chip danger" title="Damage at the start of each turn">🩸 bleeding {hs.bleed.d}/turn · {hs.bleed.t}</span>{/if}
       {#if hs.burn}<span class="chip danger" title="Damage at the start of each turn">🔥 burning {hs.burn.d}/turn · {hs.burn.t}</span>{/if}
       {#if hs.poison}<span class="chip danger" title="Damage at the start of each turn. Stacks up to 3 times.">☠ poisoned{(hs.poison.n ?? 1) > 1 ? ` ×${hs.poison.n}` : ''} {hs.poison.d}/turn · {hs.poison.t}</span>{/if}
       {#if hs.sunder}<span class="chip danger" title="30% less physical resistance">⛓ armor torn · {hs.sunder}</span>{/if}
+      {#if hs.hex}<span class="chip danger" title="You take 20% more damage from everything">☠ hexed · {hs.hex - 1}</span>{/if}
       {#if hs.enfeeble}<span class="chip danger" title="You deal less damage">❄ you deal {pct(hs.enfeeble_p ?? 0.25)}% less · {hs.enfeeble}</span>{/if}
       {#if silenced}<span class="chip danger" title="No skills this turn">🤐 skills sealed · {hs.silence}</span>{/if}
       {#if dazed}<span class="chip danger" title="No attack or skill this turn: Defend, wait or use your belt">💫 dazed · {hs.daze}</span>{/if}
@@ -444,6 +456,9 @@
   .kitline .link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; background: none; border: 0; padding: 0; min-height: 0; text-align: left; color: var(--text); font-size: inherit; cursor: pointer; }
   .trait { border: 1px solid #8a5a20; color: #e8973a; border-radius: 4px; padding: 0 0.4rem; }
   .kitinfo { display: grid; gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
+  .pack { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: center; margin: 0.35rem 0; }
+  .pack .pm { border: 1px solid var(--border); border-radius: 999px; padding: 0.05rem 0.5rem; }
+  .pack .pm.in { border-color: var(--danger, #c0564b); }
   .rot { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
   .mv { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4rem; }
   .mv.nx { border-color: var(--accent); color: var(--accent); }
