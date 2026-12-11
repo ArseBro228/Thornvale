@@ -3,12 +3,16 @@
   // "How to play" guide. Numbers here mirror the server rules in
   // supabase/migrations (char_stats, battle_act, attack_boss):
   // keep them in sync when balance changes.
-  import { AUTO_COMBAT_KILLS } from '../lib/types';
-  let { onclose }: { onclose: () => void } = $props();
+  import { AUTO_COMBAT_KILLS, RESOURCE_KIND, TIER_LEVELS, consumableText, type ResourceKind } from '../lib/types';
+  import { game } from '../lib/game.svelte';
+  import { guideData, loadGuideData } from '../lib/guidedata.svelte';
+  import ItemDb from './ItemDb.svelte';
+  let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
   // The guide is split into categories; one is shown at a time.
   const TABS = [
     { id: 'basics', label: 'Basics', icon: '📖' },
+    { id: 'db', label: 'Item database', icon: '🔎' },
     { id: 'hero', label: 'Hero & build', icon: '🧙' },
     { id: 'combat', label: 'Combat', icon: '⚔' },
     { id: 'gear', label: 'Gear', icon: '🛡' },
@@ -16,20 +20,83 @@
     { id: 'craft', label: 'Gathering & crafting', icon: '⛏' },
     { id: 'city', label: 'Hearthmoor', icon: '🏰' },
     { id: 'guilds', label: 'Guilds', icon: '⚑' },
+    { id: 'tables', label: 'Tables & numbers', icon: '🔢' },
   ] as const;
   type Tab = (typeof TABS)[number]['id'];
-  let tab = $state<Tab>((localStorage.getItem('tv-guide-tab') as Tab) || 'basics');
+  const saved = localStorage.getItem('tv-guide-tab') as Tab | null;
+  let tab = $state<Tab>((game.guideAsk?.tab as Tab) || (saved && TABS.some((t) => t.id === saved) ? saved : 'basics'));
+  const dbQuery = game.guideAsk?.q ?? '';
+  game.guideAsk = null;
   let modal: HTMLDivElement | undefined = $state();
   function pick(id: Tab) {
     tab = id;
+    gq = '';
     localStorage.setItem('tv-guide-tab', id);
     modal?.scrollTo({ top: 0 });
+  }
+
+  // v0.14.8: search the whole guide, and a list of what is on the page.
+  let gq = $state('');
+  let toc = $state<{ id: string; label: string; tab: string }[]>([]);
+  const searching = $derived(gq.trim().length >= 2);
+  function scan() {
+    if (!modal) return;
+    const words = searching ? gq.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const out: { id: string; label: string; tab: string }[] = [];
+    modal.querySelectorAll('section').forEach((sec, i) => {
+      const hit = words.length > 0 && words.every((w) => (sec.textContent ?? '').toLowerCase().includes(w));
+      sec.classList.toggle('hit', hit);
+      const h = sec.querySelector('h2');
+      if (h && (words.length ? hit : !sec.classList.contains('off'))) {
+        if (!h.id) h.id = 'guide-h-' + i;
+        out.push({ id: h.id, label: h.textContent ?? '', tab: TABS.find((t) => t.id === sec.dataset.tab)?.label ?? '' });
+      }
+    });
+    toc = out;
+  }
+  $effect(() => {
+    void tab; void gq; void guideData.ready;
+    const t = setTimeout(scan, 0);
+    return () => clearTimeout(t);
+  });
+  function jump(id: string) {
+    document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  $effect(() => {
+    if (tab === 'tables' || searching) void loadGuideData();
+  });
+
+  // --- Numbers for the Tables tab (mirrors of server rules; see the migration named beside each) ---
+  const LEVELS = Array.from({ length: 40 }, (_, i) => i + 1);
+  /** xp_to_next() in 0001: 40 x level^2.5 + 100. */
+  const xpToNext = (lv: number) => Math.round(40 * Math.pow(lv, 2.5) + 100);
+  const xpTotal = (lv: number) => LEVELS.filter((l) => l < lv).reduce((a, l) => a + xpToNext(l), 0);
+  const TIERS = [1, 2, 3, 4, 5, 6, 7];
+  const PROF_NEED = [0, 5, 10, 20, 30, 40, 50];
+  const RES_KINDS: ResourceKind[] = ['ore', 'ingot', 'wood', 'plank', 'herb', 'hide', 'leather', 'gem', 'cutgem', 'essence'];
+  const resName = (kind: string, tier: number) => game.resources[`${kind}_${tier}`]?.name ?? '';
+  /** gather_chance() in 0044, before the skill bonus. */
+  const gatherChance = (tool: number, tier: number) => Math.min(0.95, Math.max(0.05, 0.3 + 0.2 * (tool - tier) + (tool > 0 ? 0.25 : 0)));
+  /** gather_time() in 0097. */
+  const gatherTime = (tier: number, skill: number, tool: number) => Math.max(4, Math.round(((20 + 5 * tier) / (1 + 0.02 * skill + 0.1 * tool)) * 10) / 10);
+  const gatherAvg = (tier: number, skill: number, tool: number) => 1 + Math.max(0, tool - tier) / 2 + (skill >= PROF_NEED[tier - 1] + 25 ? 1 : 0) + Math.min(0.9, 0.12 * tool);
+  const gatherHour = (tier: number, skill: number, tool: number) =>
+    Math.round((3600 / gatherTime(tier, skill, tool)) * Math.min(0.97, gatherChance(tool, tier) + 0.004 * skill) * gatherAvg(tier, skill, tool));
+  const pc = (x: number) => `${Math.round(Number(x) * 100)}%`;
+  const SCALE: Record<string, string> = { str: 'Strength', dex: 'Dexterity', int: 'Intellect' };
+  const wtypes = $derived(Object.values(game.weaponTypes).sort((a, b) => ((a as unknown as { sort?: number }).sort ?? 0) - ((b as unknown as { sort?: number }).sort ?? 0)));
+  const packs = $derived(Object.values(game.itemBrief).filter((t) => t.slot === 'backpack').sort((a, b) => a.min_level - b.min_level || a.name.localeCompare(b.name)));
+  function conEffect(c: (typeof guideData.consumables)[number]): string {
+    if (Number(c.heal_pct) > 0 || Number(c.mana_pct) > 0)
+      return [Number(c.heal_pct) > 0 ? `heals ${pc(c.heal_pct)} HP` : '', Number(c.mana_pct) > 0 ? `restores ${pc(c.mana_pct)} mana` : ''].filter(Boolean).join(', ');
+    return consumableText(c as unknown as Parameters<typeof consumableText>[0]);
   }
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
   <div
     class="panel modal"
+    class:searching
     bind:this={modal}
     role="dialog"
     aria-label="How to play"
@@ -41,6 +108,9 @@
       <h1>How to play</h1>
       <button onclick={onclose} aria-label="Close guide">✕</button>
     </div>
+    {#if ruNote}
+      <p class="small runote">Русская версия руководства устарела (v0.8.6), поэтому здесь показано полное руководство на английском. <button class="link small" onclick={onru}>Открыть старую русскую версию</button></p>
+    {/if}
     <div class="tabs" role="tablist" aria-label="Guide categories">
       {#each TABS as t (t.id)}
         <button role="tab" aria-selected={tab === t.id} class:on={tab === t.id} onclick={() => pick(t.id)}>
@@ -48,8 +118,53 @@
         </button>
       {/each}
     </div>
+    <div class="find">
+      <input type="search" placeholder="Search the whole guide: thorns, toll, auto-gather, tenacity…" bind:value={gq} aria-label="Search the guide" />
+      {#if searching}<span class="small muted">{toc.length} {toc.length === 1 ? 'section' : 'sections'} found in all categories</span>{/if}
+    </div>
+    {#if toc.length > 1 || searching}
+      <nav class="toc" aria-label="On this page">
+        <span class="small muted">{searching ? 'Found in:' : 'On this page:'}</span>
+        {#each toc as t (t.id)}<button class="link small" onclick={() => jump(t.id)}>{t.label}{searching && t.tab ? ` (${t.tab})` : ''}</button>{/each}
+        {#if searching && !toc.length}<span class="small">Nothing in the guide matches. For an item or material, try the Item database tab.</span>{/if}
+      </nav>
+    {/if}
 
-    <section class:off={tab !== 'basics'}>
+    {#if tab === 'db' && !searching}
+      <section data-tab="db">
+        <h2>Item database</h2>
+        <ItemDb query={dbQuery} />
+      </section>
+    {/if}
+
+    <section data-tab="basics" class:off={tab !== 'basics'}>
+      <h2>How to use this guide</h2>
+      <ul>
+        <li>The guide is a full reference: every rule of the game is written down here with its numbers. Pick a <strong>category</strong> with the buttons at the top; <strong>On this page</strong> lists the sections of that category and jumps to them.</li>
+        <li><strong>Search</strong> looks through every category at once and shows only the sections that mention all your words. Try "toll", "tenacity", "auto-gather" or "saddlebags".</li>
+        <li><strong>🔎 Item database</strong> answers "where do I get this?" and "what is this for?" for every item, material and consumable. <strong>🔢 Tables &amp; numbers</strong> holds the level table, materials by tier, gathering odds, weapon kinds, consumables, mounts, runes and guild buildings, read from the game's own data.</li>
+        <li>In a hurry? Read <strong>Your first hour</strong> below and come back when a question comes up.</li>
+      </ul>
+    </section>
+
+    <section data-tab="basics" class:off={tab !== 'basics'}>
+      <h2>Your first hour</h2>
+      <ol>
+        <li><strong>You arrive at the gate of Hearthmoor</strong> with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
+        <li><strong>Take a quest or two.</strong> In the city, Captain Brannoc at the Watch house and the bounty board pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most).</li>
+        <li><strong>Walk out to Mossy Hollow</strong> (45 seconds from the city): open Hearthmoor Vale on the map, tap the area and press Walk here. Pick a monster and press Fight. Attack until it falls; press Defend when a ⚠ warning shows; use a Bandage (key B) when you are low.</li>
+        <li><strong>Spend your points after every level.</strong> Hero tab, Stats: 5 attribute points a level. Skills tab: learn classless skills with skill points and gold, and put them in your skill slots.</li>
+        <li><strong>Put on what drops.</strong> Hero tab, Gear &amp; bag: tap an item to see it against what you wear. A red ✕ means you cannot use it yet. Sell what you do not need to the Junk Dealer (Shops district) or dismantle it (🔨) for materials.</li>
+        <li><strong>Level 3:</strong> the Boss tab opens. Strike the Briar King every 30 seconds for a share of his reward.</li>
+        <li><strong>Level 5: choose a class.</strong> Walk to the Trainers district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5 too.</li>
+        <li><strong>Let the hero work for you.</strong> After {AUTO_COMBAT_KILLS} wins against one kind of monster, ⟳ Auto-Battle fights it for you, offline too. At a mine, timberwood or herb glade, ∞ Auto-Gather fills your Resource Bag the same way. Buy a Copper Pickaxe, Woodaxe or Sickle from the Toolmaker first.</li>
+        <li><strong>Make things.</strong> The four workshops turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. Crafting costs far less gold than the shops.</li>
+        <li><strong>Later:</strong> a subclass at level 10 and a guild (founding one costs 500 gold), a specialization at level 20, a horse from the Stables when you can afford one, and the long roads to other lands whenever you dare.</li>
+      </ol>
+    </section>
+
+
+    <section data-tab="basics" class:off={tab !== 'basics'}>
       <h2>The basics</h2>
       <ul>
         <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
@@ -66,7 +181,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'basics'}>
+    <section data-tab="basics" class:off={tab !== 'basics'}>
       <h2>Your health and mana bar</h2>
       <ul>
         <li>The bar at the top of the screen holds both: <strong class="hp">HP</strong> is the green left half and <strong class="mana">mana</strong> is the blue right half.</li>
@@ -76,7 +191,50 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'hero'}>
+    <section data-tab="basics" class:off={tab !== 'basics'}>
+      <h2>Levels, experience and rewards</h2>
+      <ul>
+        <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
+        <li><strong>Level gap:</strong> a monster up to 2 levels below you gives full XP. Each level further below takes 15% off, down to 10%. Each level above you adds 8%, up to +40%.</li>
+        <li><strong>Gold for a win</strong> is between 3 and 6 gold per monster level (3 × level, plus a random 0 to 3 × level + 3), times the same kind multiplier, times gold bonuses. In a party every winner gets full XP and 75% of the gold.</li>
+        <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30 and 380,000 at level 39. The whole road to level 40 is about 4.4 million XP. The level table is under Tables &amp; numbers.</li>
+        <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
+        <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
+        <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 40 turns (60 against a boss with two health bars) ends the same way: the monster loses interest and slinks away, with no reward and no penalty.</li>
+      </ul>
+      <table>
+        <tbody>
+          <tr><th>Level 1</th><td>2 skill slots. Classless skills. Gathering, crafting, quests, parties, trading.</td></tr>
+          <tr><th>Level 3</th><td>The Briar King (Boss tab). Ambushers start to hunt you.</td></tr>
+          <tr><th>Level 5</th><td>Class (trainer's initiation quest). Auction house. 3rd skill slot. First horse (Hill Pony).</td></tr>
+          <tr><th>Level 8</th><td>Monsters from this level on have traits and special attacks.</td></tr>
+          <tr><th>Level 10</th><td>Subclass and its 4 skills (10, 13, 16, 19). First mastery slot. Found a guild. Targeted enchanting needs Enchanting 10.</td></tr>
+          <tr><th>Level 20</th><td>Specialization: 8 skills (20, 22, 24, 27, 30, 33, 36, 40) and its capstone in the tree.</td></tr>
+          <tr><th>Level 25</th><td>Second mastery slot. A second hired companion at your side. The last nodes of the general tree branches.</td></tr>
+          <tr><th>Level 35</th><td>Apex nodes of the skill tree.</td></tr>
+          <tr><th>Level 40</th><td>The level cap. Third mastery slot, 10 skill slots, 48 passive points, 24 skill points.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="basics" class:off={tab !== 'basics'}>
+      <h2>What keeps going while you are away</h2>
+      <p class="small muted">You can close the game at any time. When you come back, the server works out what happened and the Journal tells you.</p>
+      <table>
+        <tbody>
+          <tr><th>Travel</th><td>Walks, long roads and whole planned routes finish on their own. A road ambush waits for you: the fight starts when you return.</td></tr>
+          <tr><th>Auto-Battle</th><td>Keeps fighting, resting and auto-dismantling. The last 12 hours count. It stops on a defeat unless you told it to keep going.</td></tr>
+          <tr><th>Gathering</th><td>×10, ×50 and Auto-Gather keep going until they are done or the Resource Bag is full. The last 12 hours count.</td></tr>
+          <tr><th>HP and mana</th><td>Refill by the clock: 2 minutes and 5 minutes from empty.</td></tr>
+          <tr><th>Auctions</th><td>Your listings stay up for 48 hours and sell without you. Junk Dealer lots you lead are settled by the server every minute.</td></tr>
+          <tr><th>Guild lands</th><td>Buildings make gold and goods for up to 3 days without a visit. Sieges run on their own clock: 12 hours of warning, 2 hours of assault.</td></tr>
+          <tr><th>Timers</th><td>Boss returns (30 minutes), bounty board (20 hours), the Junk Dealer's cart (every hour) and raided buildings (6 hours) all run by the clock.</td></tr>
+          <tr><th>Does not go on</th><td>Manual fights, party fights and trades wait for you. A party fight's turn timer plays your turn on instinct if you do not act.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>Attributes</h2>
       <p class="muted small">You gain 5 points a level and spend them on the Hero tab's Stats view with the + buttons. Each attribute is shown as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". The ⚔ mark shows which attribute your weapon in hand strikes with.</p>
       <table>
@@ -99,7 +257,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'hero'}>
+    <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>Suggested builds</h2>
       <ul>
         <li><strong>Warden:</strong> Strength first, then Vitality, and some Resolve so spells and poison do not go straight through your armor.</li>
@@ -111,7 +269,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'hero'}>
+    <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>Skill tree and specializations</h2>
       <ul>
         <li>Every class has one large <strong>passive skill tree</strong> on the Skills tab: 131 nodes and 301 ranks. You get <strong>1 passive point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40), so you fill about a sixth of it. Choose what matters most first.</li>
@@ -151,7 +309,7 @@
       </table>
     </section>
 
-    <section class:off={tab !== 'hero'}>
+    <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>Masteries</h2>
       <ul>
         <li><strong>Masteries</strong> are the strongest perks in the game. Each gives two or three big bonuses at once (for example +20% attack and +10% max HP), and a few ask for something in return (Glass Cannon: +45% magic damage, but less armor and HP).</li>
@@ -161,7 +319,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Fighting</h2>
       <ul>
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.008 per point), some gear and "attack speed" perks raise it, up to 2.5.</li>
@@ -193,7 +351,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Companions and summons</h2>
       <ul>
         <li><strong>Companions</strong> fight beside you in every fight: by hand, on auto-combat, offline and in parties. They appear under your health bar with their own HP bar.</li>
@@ -217,7 +375,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Damage types and resistances</h2>
       <ul>
         <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
@@ -228,7 +386,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Parties</h2>
       <ul>
         <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
@@ -242,7 +400,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Heroes here and PvP</h2>
       <ul>
         <li>The <strong>Heroes here</strong> list (the area panel's <strong>Here now</strong> tab) lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag and PvP record. Tap a hero for what you can do.</li>
@@ -255,7 +413,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'world'}>
+    <section data-tab="world" class:off={tab !== 'world'}>
       <h2>The map</h2>
       <ul>
         <li>The Adventure tab <strong>is</strong> the map, and everything starts from it. It has two layers: the <strong>world map</strong> with every land, and a land's <strong>region map</strong>. The trail at the top left (World › land › area) shows where you are looking; tap a step to go back up.</li>
@@ -268,7 +426,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'world'}>
+    <section data-tab="world" class:off={tab !== 'world'}>
       <h2>Travel</h2>
       <ul>
         <li>Travel has two scales. The world is made of <strong>lands</strong> laid out in rings around Hearthmoor Vale (level 1): the further from Hearthmoor you go, in any direction, the more dangerous it gets. Easy lands (levels 3 to 14) lie close by, middle lands (15 to 27) in the next ring, and the hardest (29 to 39) all around the edge of the map. Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds one or more <strong>places</strong>. The map is big: drag it to look around, zoom with ＋/－, the mouse wheel or two fingers, and press Whole map to see everything.</li>
@@ -283,16 +441,55 @@
         <li>The World map is big: drag or scroll it to explore, and press ⌂ Where am I to find your land again. Further lands are more dangerous. Two more are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.</li>
         <li>Each place shows a level: below it, monsters there will be much stronger than you, but nothing stops you going. You can close the game while you travel; you arrive anyway. Skill tree bonuses to travel speed shorten long roads too, down to at least 1 minute.</li>
         <li><strong>Horses</strong> (Stables in Hearthmoor, worn in the Mount slot) make all travel faster: city walks, paths and long roads. A horse's bonus is real speed: <strong>+400%</strong> means five times as fast, so a journey takes a fifth of the time. Hill Pony (level 5) +75%, Vale Cob (12) +150%, Fen Courser (20) +250%, Thornbred Charger (30) +400%. On the <strong>long roads between lands</strong> a horse counts <strong>five times</strong> its bonus: a road takes about 6 to 13 minutes on a Hill Pony, 3.5 to 7 on a Vale Cob, 2 to 4.5 on a Fen Courser and 1.5 to 3 on a Thornbred. This stacks with skill tree travel bonuses; long roads still take at least 1 minute and paths at least 10 seconds.</li>
-        <li><strong>Horse training</strong>: Hobb at the Stables trains the horse in your Mount slot. <strong>Gait</strong> (+10% travel speed per level, 10 levels), <strong>Saddlebags</strong> (+2 bag slots, 5 levels) and <strong>Barding</strong> (10% fewer road ambushes per level, 5 levels). Each level costs more; training stays with that horse when you sell or trade it. On long roads Gait counts five times too (+50% per level).</li>
+        <li><strong>Horse training</strong>: Hobb at the Stables trains the horse in your Mount slot. <strong>Gait</strong> (+10% travel speed per level, 10 levels), <strong>Saddlebags</strong> (+2 bag slots and +200 resource capacity, 5 levels) and <strong>Barding</strong> (10% fewer road ambushes per level, 5 levels). Each level costs more; training stays with that horse when you sell or trade it. On long roads Gait counts five times too (+50% per level).</li>
       </ul>
     </section>
 
-    <section class:off={tab !== 'craft'}>
-      <h2>Gathering and crafting</h2>
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>The Resource Bag</h2>
       <ul>
-        <li>Materials go in the <strong>Resource Bag</strong> (Hero tab), apart from your item bag. It holds 10,000.</li>
-        <li><strong>Gathering places</strong> lie in every land: ⛏ mines (ore, sometimes gems), 🌲 timberwoods (logs) and 🌿 herb glades (herbs). They are marked on the World map and reached by a short path from the land's entry. Their tier follows the land's level: 1 (lv 1-4), 2 (5-9), 3 (10-14), 4 (15-19), 5 (20-24), 6 (25-29), 7 (30+).</li>
-        <li>Press Gather (or ×10, ×50: it goes on while you are away). Each try takes 20 s + 5 s per tier. Bring the right <strong>tool</strong>: a pickaxe, woodaxe or sickle of the place's tier or better. Better tools mean better odds and bigger hauls; the wrong tool counts as two tiers lower; bare hands are a long shot, but anyone may try anywhere. Tools must be <strong>worn</strong>: the Hero tab has a <strong>Tools</strong> row with a slot for every tool, and only worn tools work (they take no bag room). They need Strength (pickaxe, woodaxe) or Agility (sickle).</li>
+        <li>Materials never go in your item bag. Ore, logs, herbs, hides, gems, ingots, planks, leather, cut gems and essence are kept in the <strong>Resource Bag</strong> (Hero tab, Materials), counted in units: 50 Copper Ore take 50 units.</li>
+        <li><strong>Its size</strong> = 3,000 + 30 per point of Strength + 10 per point of Vitality + your worn backpack + your mount. Strength and Vitality count as shown on the Hero tab, gear included. The panel shows where your room comes from.</li>
+        <li><strong>Backpacks</strong> carry two numbers: bag slots and resource capacity, 200 units per bag slot. A Rope Satchel (4 slots) adds 800, a Buckled Haversack (12) adds 2,400, a Thornhide Trekker's Pack (30) adds 6,000. Quality and Smith upgrades raise both numbers together. The table of every backpack is under Tables &amp; numbers.</li>
+        <li><strong>Mounts</strong> carry 100 units per saddlebag slot: Hill Pony +900, Vale Cob +1,500, Fen Courser +2,200, Thornbred Charger +3,300. Every Saddlebags training level adds 200 more (and 2 bag slots).</li>
+        <li><strong>What fills it:</strong> gathering, hides, gems and essence from monsters, dismantled gear, materials you craft, goods a guild officer hands you, and half the goods of a building you raid.</li>
+        <li><strong>When it is full:</strong> gathering stops, material drops from monsters are lost, and dismantling, Junk Dealer material lots and guild hand-outs are refused until there is room. Taking off a backpack never deletes anything: you keep what you hold and simply cannot add more.</li>
+        <li><strong>Making room:</strong> craft with it, sell materials to the Junk Dealer (each has a fixed price), or give them to your guild's storehouse. Materials cannot be traded hand to hand or listed at the auction house.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>Gathering</h2>
+      <ul>
+        <li><strong>Where:</strong> every land has gathering areas: ⛏ mines (ore, and gems now and then), 🌲 timberwoods (logs) and 🌿 herb glades (herbs). Most lands have two of the three; Hearthmoor Vale has all three. They are areas on the land's region map, a short walk from where the road arrives. The Item database lists every place for each material.</li>
+        <li><strong>Tier:</strong> a place gives materials of its land's tier: tier 1 in lands of level 1-4, 2 (5-9), 3 (10-14), 4 (15-19), 5 (20-24), 6 (25-29), 7 (30 and above).</li>
+        <li><strong>Tools:</strong> a pickaxe for mines, a woodaxe for timber, a sickle for herbs, in seven tiers (Copper, Iron, Silver, Blackiron, Starsilver, Emberite, Thornheart). A tool only works while worn in its own slot (Hero tab, Tools row); worn tools take no bag room, and you cannot swap them while you are gathering. Tier 2 and better tools need the matching skill (5, 10, 20, 30, 40, 50) and Strength (pickaxe 6 per tier above the first, woodaxe 5) or Agility (sickle 5). The Toolmaker sells tiers 1 and 2; the rest are made at the General Workshop.</li>
+        <li><strong>Chance to find something on a try:</strong> 30% with a bare hand's worth of luck, +25% for holding any tool of the right kind, +20% for each tier the tool is above the place (−20% for each tier below), +0.4% per level of the skill. Never below 5% or above 97%. So bare hands at a tier 1 place find something 10% of the time, a same-tier tool 55%, one tier better 75%, two tiers better 95%.</li>
+        <li><strong>Time for a try:</strong> (20 seconds + 5 per tier of the place) ÷ (1 + 2% per level of the skill + 10% per tier of the tool), never under 4 seconds. A tier 1 place takes 25 s with bare hands and no skill; with a Copper tool and skill 10 it takes 19.2 s; with skill 50 and a tier 4 tool, 10.4 s.</li>
+        <li><strong>Haul on a find:</strong> 1 unit, plus up to 1 more for each tier your tool is above the place, plus 1 once your skill is 25 levels above the tier's need (25, 30, 35, 45, 55, 65, 75), plus a 12% chance per tool tier of one more. In a mine each find also has a 15% chance (+1% per pickaxe tier) of a gem of the same tier.</li>
+        <li><strong>So tools count three times:</strong> a better chance, faster tries and bigger hauls. Skill counts three times too: chance, speed and the extra unit.</li>
+        <li><strong>Skill:</strong> Mining, Woodcutting and Herbalism grow as you gather: 4 XP per tier on a find, 1 XP on a miss. A place only teaches in full up to a point: tier 1 until skill 15, tier 2 until 20, then 30, 40, 50 and 60 for tiers 3 to 6; past that every try there gives 1 XP, so move on to richer ground to keep learning. Tier 7 places always teach in full. Level L needs 5 × L × L XP in all (level 10: 500, level 25: 3,125, level 50: 12,500, level 100: 50,000). Every herb you gather also teaches a little Alchemy. Hides are not gathered: beasts leave them, more often with Skinning and a skinning knife.</li>
+        <li><strong>The panel</strong> at a gathering area shows your own numbers for that place: chance, seconds per try with the skill and tool bonuses, the average haul and about how much you will bring home in an hour.</li>
+        <li><strong>Gather</strong> makes one try. <strong>×10</strong> and <strong>×50</strong> queue that many. All of them need you to stand in the area, with at least 1 HP, not on Auto-Battle and with room in the Resource Bag.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>Auto-Gathering</h2>
+      <ul>
+        <li><strong>∞ Auto-Gather</strong> works at every mine, timberwood and herb glade. Your hero keeps making tries until you press Stop or the Resource Bag is full.</li>
+        <li><strong>It runs while you are away.</strong> Close the game and come back: every try that fit in the time is worked out at once. Only the last 12 hours count, the same limit as Auto-Battle.</li>
+        <li><strong>It gets faster as it goes:</strong> skill XP from the run counts at once, so a long session speeds up and finds more as your level rises (up to the place's teaching limit, see Gathering).</li>
+        <li><strong>While it runs</strong> the panel shows a progress bar for the current try and the haul so far, and the top bar shows "Auto-gathering" from every tab. You can use the other tabs, chat and manage your bag, but you cannot walk, travel, fight or change tools without stopping first.</li>
+        <li><strong>When it ends</strong> the Journal gets one line with the whole haul and how many tries found something, and the panel keeps "Last run" for that place. Stopping by hand banks every finished try first; only the try in progress is lost.</li>
+        <li><strong>What to expect in an hour</strong> (the panel shows your real number): tier 1 with a Copper tool and skill 10, about 120 units; tier 3 with a Silver tool and skill 20, about 150; tier 5 with a Starsilver tool and skill 40, about 210; tier 7 with a Thornheart tool and skill 75, about 500. The full table is under Tables &amp; numbers.</li>
+        <li><strong>Getting the most out of a night:</strong> empty the Resource Bag first, wear your biggest backpack and your mount, use the best tool you can, and gather one tier below your tool when you want speed and volume rather than the newest material.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>Crafting, dismantling, enchanting and runes</h2>
+      <ul>
         <li><strong>Crafting tools</strong> (v0.12.2): skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's Workshop fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
         <li><strong>Dismantle</strong> (🔨, from your bag, anywhere outside a fight): take apart gear you don't need into materials for your Resource Bag: metal, wood, leather or cloth by the kind of item, gems from jewelry, essence from artifacts, of the item's tier. Bigger, rarer, better and upgraded pieces give more, and enchanted ones also give essence. Tick several items to dismantle them at once. Worn and locked items are never touched. Dismantling gives materials only: it does not raise any proficiency.</li>
         <li><strong>Auto-dismantle</strong> (Hero tab, under the bag): loot that matches one of your rules is taken apart the moment it drops. A rule can match rarity, quality, slot, weapon type, armor kind, level range, value, bonuses, worse-than-worn and more (up to 12 rules). Protections always win: keep enchanted items, anything from a chosen rarity up, and anything better than what you wear. <strong>Preview</strong> shows what in your bag a rule would take.</li>
@@ -332,17 +529,17 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'hero'}>
+    <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>Proficiencies</h2>
       <ul>
         <li>22 passive skills from 0 to 100 that grow with use (Hero tab). <strong>Weapons</strong> (blades, blunt, polearms, bows, quarterstaves, magic staves, wands, grimoires) grow when you win holding them; <strong>armor</strong> (robes, light, medium, heavy) when you win wearing it; <strong>gathering</strong> (mining, woodcutting, herbalism, skinning) when you gather or skin; <strong>crafting</strong> (smithing, woodworking, leatherworking, tailoring, alchemy, gemcutting) at the Workshop. Stronger monsters and higher tiers teach more.</li>
         <li>They are <strong>requirements</strong>: weapons, armor and tools of tier 2 need 5, tier 3 needs 10, then 20, 30, 40 and 50. Workshop patterns need the same (materials a bit less). Accessories, shields and arrows need none. Gear you wore when this came in set your starting proficiency.</li>
-        <li>Gathering proficiency adds 0.4% to every try per level, and 25 levels above a tier's need adds one more to each haul. Skinning makes monsters leave hides more often.</li>
+        <li>Gathering proficiency adds 0.4% to the chance of every try and 2% gathering speed per level, and 25 levels above a tier's need adds one more to each haul (see Gathering &amp; crafting, Gathering). Skinning makes monsters leave hides more often (+0.3% per level).</li>
         <li>Tap any proficiency on the Hero tab to see what its level gives you <strong>now</strong>, what the next level adds, and the milestones ahead (new tiers, extra hauls, enchant lines and so on). Weapon and armor proficiencies also add a <strong>combat bonus</strong> (v0.11.9): every weapon proficiency level gives +0.5% attack with that weapon (wands, staves and grimoires: +0.5% spell damage too; two weapons use the average), and every armor proficiency level gives +0.4% armor on the pieces of that kind (shields count as heavy). <strong>Unarmed</strong> covers fighting with bare fists, brass knuckles and spiked gauntlets.</li>
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Monster traits and special attacks</h2>
       <p>From level 8 monsters stop trading plain blows. Open a monster's ⓘ card on the map, or tap the line of traits under its health bar in a fight, to read exactly what it does.</p>
       <ul>
@@ -355,7 +552,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Bosses and ambushers</h2>
       <ul>
         <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, carry several traits and use a special attack every 3rd turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
@@ -365,7 +562,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Auto-combat</h2>
       <ul>
         <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
@@ -376,7 +573,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'gear'}>
+    <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>Gear</h2>
       <ul>
         <li><strong>Icons</strong>: every item shows an icon for its kind on a tile coloured by its rarity, so a green tile is uncommon, blue rare, purple epic and orange legendary. Skills have painted icons coloured by damage type; a gold rim marks specialization and tome skills.</li>
@@ -402,7 +599,7 @@
         <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith, Armorer, Fletcher (bows and arrows) and Arcane curios (wands, staves, grimoires), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
         <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
-        <li><strong>Travel</strong>: backpack (bag space) and mount (a horse from the Stables: faster travel and saddlebag slots).</li>
+        <li><strong>Travel</strong>: backpack (bag slots and Resource Bag room) and mount (a horse from the Stables: faster travel, saddlebag slots and Resource Bag room).</li>
         <li>A belt has <strong>two quick slots</strong>: medicine (bandages, salves, tonics) and mana (mana potions), used by keys B and M and by auto-combat. In a fight the <strong>Items</strong> panel lets you use anything you carry.</li>
         <li><strong>Other consumables</strong> from the Apothecary: Whetstone Oil (+20% attack for 3 turns), Warding Charm (+15% to all resistances), Hawkeye Drops (+12% crit), Berserker Brew (+40% attack, +5% crit), and flasks you throw for elemental damage (Firepot, Frost Flask, Stormglass). A buff of the same kind replaces the old one.</li>
         <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at every second level (+2, +4, +6...). Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
@@ -423,7 +620,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'city'}>
+    <section data-tab="city" class:off={tab !== 'city'}>
       <h2>Hearthmoor, the Starting City</h2>
       <ul>
         <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
@@ -434,7 +631,7 @@
         <li><strong>Townsfolk:</strong> most places in the city have someone to talk to. Walk there and choose <strong>Talk</strong> to ask about their lives and the valley's past. Some questions only open after others, or once you are a higher level. A 💬 on a place means someone there has something new to say. Talking is free and changes nothing but what you know.</li>
         <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics, and mana potions from Dewdrop Vials (level 1) up to Wellspring Essence (level 35), and combat items (oils, charms, flasks). The strongest brews are made only by alchemists. They sit in your pouch (no bag space). Put one medicine and one mana potion on your <strong>belt</strong>: that is what you use in fights. Your belt item sets how many you can use per fight and how many of each you can carry (see Gear). Every hero starts with 20 Bandages and 10 Dewdrop Vials.</li>
         <li><strong>Enhancement Center</strong> (Crafts): everything that makes gear you already own better, in three tabs: <strong>Upgrades &amp; repairs</strong> (no limit but rising prices; repairs are only done here; lifting known curses), <strong>Enchanting</strong> and <strong>Runes</strong>.</li>
-        <li><strong>Stables</strong> (Shops district): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
+        <li><strong>Stables</strong> (Shops district): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33) and room to your Resource Bag (+900, +1,500, +2,200, +3,300). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
         <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Hired companions).</li>
         <li><strong>Junk Dealer</strong> (Magpie Venn, Shops): the <strong>only place to sell</strong> items and materials for gold, in Hearthmoor or at a guild city's junk stall. Tick several items to sell them at once, or sell all trash. His cart of odd things (3 strange curios, 2 pawned finds, one of them a high-end piece, a crafted piece, a tool, a bundle of brews and one of materials) changes every hour, the same cart for everyone, and <strong>everything on it is auctioned</strong> (v0.12.4): the first bid must meet the starting price (much higher for high-level pieces), each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong> the top bidder wins. Your gold is held while you lead and comes back if you are outbid; you get what you win even while away: ended auctions are settled by the server every minute, whether or not anyone has the game open. Lots nobody bid on leave at the top of the hour. <strong>Buyer beware</strong>: a curio has about a 35% chance and a find about 25% to carry a <strong>hidden curse</strong> (lower attributes, a harmful passive, or worse). A curse shows itself only after your first fight wearing the item. Lift it at the Enhancement Center for five times the item's value (at least 200 gold).</li>
         <li><strong>Auction house</strong> (from level 5): you can look at listings from anywhere, but listing, buying and taking back happen at the auction house. Sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings. Cards are tinted by rarity, filter by slot, and compare a weapon or armor to what you wear (green = better). <strong>Filters</strong> (v0.13.1) narrow the listings by rarity, level, price, weapon or armor type, and only what you can wear, can afford or is Thornblessed; sort by price, level or best rarity. Every listing shows its <strong>requirements</strong> (level, attributes, proficiency) ticked ✓ or ✗ for your hero, and <strong>⇄ Compare with what I wear</strong> lines it up stat by stat against your worn item in that slot.</li>
@@ -442,7 +639,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'guilds'}>
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
       <h2>Guilds</h2>
       <ul>
         <li>A <strong>guild</strong> is a company of adventurers. Hearthmoor's <strong>Guild hall</strong> is where you found one or ask to join one: walk there first.</li>
@@ -475,7 +672,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'hero'}>
+    <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>Classes and the class hall</h2>
       <ul>
         <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. Classless heroes can handle the first few levels of monsters, enough to reach level 5.</li>
@@ -486,7 +683,7 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'combat'}>
+    <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>The Briar King (world boss)</h2>
       <ul>
         <li>Every player fights the same boss. Open the World boss tab from <strong>level 3</strong>.</li>
@@ -498,7 +695,63 @@
       </ul>
     </section>
 
-    <section class:off={tab !== 'basics'}>
+    <section data-tab="basics" class:off={tab !== 'basics'}>
+      <h2>Settings, chat and the screen</h2>
+      <ul>
+        <li><strong>⚙ Settings</strong> (top right): language (English or Russian; newer texts are English only for now), your account (save a guest hero with an email and password, change the password, log out) and display options: a compact bag with one line per item, flavor text on or off, a question before selling or dismantling a single item, and hiding the chat panel on wide screens.</li>
+        <li><strong>Top bar:</strong> name, level and class, gold (tap and hold for the exact sum), 🧪 Pouch, ? Guide and ⚙. Under it the HP and mana bar, the XP bar, and a status chip for whatever you are doing (walking, on the road, gathering, fighting, Auto-Battle) with its time. Tap the chip to go to the Adventure tab.</li>
+        <li><strong>Tabs:</strong> Adventure (the map and everything on it), Quests, Hero (Gear &amp; bag, Stats, Materials), Skills (loadout, skill lists, Skill tree), Guild, Boss, and the version number, which opens the patch notes.</li>
+        <li><strong>Chat channels:</strong> Global, Guild, Guild System Messages, Party and System. On a phone the chat is a button; on a wide screen it is a panel you can fold with ⟩.</li>
+        <li><strong>Phones:</strong> everything works on a phone. Area panels are sheets you drag up and down, the skill tree has a bar under it for the node you picked, and the fight window fills the screen.</li>
+        <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the consumables pouch, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits.</li>
+      </ul>
+    </section>
+
+    <section data-tab="basics" class:off={tab !== 'basics'}>
+      <h2>Common questions</h2>
+      <table class="where">
+        <tbody>
+          <tr><th>Where do I get a certain item or material?</th><td>Guide, 🔎 Item database: search its name. Every source is listed, with places, monsters, chances, recipes and prices.</td></tr>
+          <tr><th>Why can't I equip this?</th><td>It needs a level, an attribute (Strength, Dexterity, Agility or Intellect) or a proficiency you do not have yet. The item's details mark what is missing in red.</td></tr>
+          <tr><th>My bag is full.</th><td>Loot is left behind when the item bag is full. Sell at the Junk Dealer, dismantle (🔨), turn on auto-dismantle, wear a bigger backpack, ride a horse, or raise Strength (1 slot per 5).</td></tr>
+          <tr><th>My Resource Bag is full.</th><td>Gathering stops and material drops are lost while it is full. Craft with what you hold, sell materials to the Junk Dealer, give them to your guild's storehouse, or get more room: Strength, Vitality, a better backpack, a mount.</td></tr>
+          <tr><th>Why did Auto-Battle stop?</th><td>A defeat stops it unless "keep going" is ticked in its setup. It also ends when you stop it or switch to another monster. The summary window says which.</td></tr>
+          <tr><th>Why can't I gather?</th><td>You must stand in the gathering area, not be on Auto-Battle or travelling, have at least 1 HP, and have room in the Resource Bag. No tool is needed, but bare hands rarely find anything.</td></tr>
+          <tr><th>My bow hits for very little.</th><td>An empty quiver (60% damage, reach 1), or the monster stands next to you (point blank, 25% less). Buy arrows at the Fletcher; fall back (R) to open the distance.</td></tr>
+          <tr><th>A skill button is grey.</th><td>Not enough mana, still recovering, out of reach (physical skills need your weapon's reach), or your skills were sealed by a monster's shriek for a turn.</td></tr>
+          <tr><th>I keep losing to a boss.</th><td>Read its ⓘ card: traits, attack order and weak spot. Defend on ⚠ turns, bring the damage type it is weak to, raise Resolve against its afflictions, fill your belt, and bring a party or call for help.</td></tr>
+          <tr><th>How do I earn gold?</th><td>Fights and quests, selling loot and materials, the auction house, crafting for other players, the Briar King, and a guild's lands.</td></tr>
+          <tr><th>Can I change my build?</th><td>Yes. Your class trainer resets attributes (25 gold per level) and the skill tree (25 per level), and switches subclass or specialization (10 per level each). A new class costs 1,000 gold per level.</td></tr>
+          <tr><th>Is anything lost for good?</th><td>Gold on a defeat (10%), a PvP stake, an item left on the ground for 30 minutes, and materials that did not fit. Never XP, levels or worn gear.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="basics" class:off={tab !== 'basics'}>
+      <h2>Words the game uses</h2>
+      <table>
+        <tbody>
+          <tr><th>Land, area</th><td>The world is made of lands. A land is split into areas: hunting grounds, boss lairs, gathering places, and in some lands a city.</td></tr>
+          <tr><th>Province, realm</th><td>A province is a small land with one place. A realm is all the lands one ruler or guild holds.</td></tr>
+          <tr><th>Tier</th><td>A step of 5 levels that materials, tools, recipes and gathering places follow: tier 1 is levels 1-4, tier 2 is 5-9, up to tier 7 for 30 and above.</td></tr>
+          <tr><th>Bag</th><td>Your item bag: gear, tools, horses. Counted in slots.</td></tr>
+          <tr><th>Resource Bag</th><td>A separate store for materials, counted in units (Hero tab, Materials).</td></tr>
+          <tr><th>Pouch, belt, quiver</th><td>Consumables live in the pouch, arrows in the quiver; neither takes bag slots. The belt limits how many consumables you use per fight and carry.</td></tr>
+          <tr><th>Proficiency</th><td>A skill from 0 to 100 that grows with use: weapons, armor, gathering and crafting trades.</td></tr>
+          <tr><th>Rarity, quality</th><td>Two separate rolls on every drop. Rarity (Junk to Mythical) sets bonus attributes and sockets; quality (crude to masterwork) scales the base numbers.</td></tr>
+          <tr><th>Thornblessed</th><td>A very rare blessing on a drop: better quality, one rarity higher and an extra doubled bonus.</td></tr>
+          <tr><th>Essence</th><td>Magical material left by magical monsters, used for enchanting, runes, arcane gear and some brews.</td></tr>
+          <tr><th>Ambusher</th><td>A rare monster that attacks you instead of waiting to be hunted.</td></tr>
+          <tr><th>Trait, special attack</th><td>What makes a monster more than a bag of HP: standing traits and attacks that come on a fixed beat.</td></tr>
+          <tr><th>Subclass, specialization, mastery</th><td>Your role at level 10, your family of skills at level 20, and up to three strong perks you wear from levels 10, 25 and 40.</td></tr>
+          <tr><th>Reach</th><td>How many steps away a weapon or monster can strike.</td></tr>
+          <tr><th>Tenacity</th><td>Your resistance to afflictions: bleeding, burning, poison, seals and dazes.</td></tr>
+          <tr><th>Storehouse, treasury</th><td>A guild's shared materials and gold.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="basics" class:off={tab !== 'basics'}>
       <h2>Where to find what</h2>
       <table class="small where">
         <tbody>
@@ -517,12 +770,14 @@
           <tr><th>Other heroes, parties, PvP, calls for help</th><td>The area panel's Here now tab, and the Party panel</td></tr>
           <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
           <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area</td></tr>
+          <tr><th>Where an item or material comes from, and what it is for</th><td>🔎 Item database (this guide, or the link on your Resource Bag)</td></tr>
+          <tr><th>Exact numbers: levels, tiers, gathering, weapons, consumables</th><td>🔢 Tables &amp; numbers (this guide)</td></tr>
           <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>
         </tbody>
       </table>
     </section>
 
-    <section class:off={tab !== 'basics'}>
+    <section data-tab="basics" class:off={tab !== 'basics'}>
       <h2>Your account</h2>
       <ul class="small">
         <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
@@ -534,19 +789,261 @@
       </ul>
     </section>
 
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Level table</h2>
+      <p class="small muted">XP needed for the next level, XP earned in all, and what a hero of that level has to spend. Base HP is before Vitality and class bonuses.</p>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Level</th><th class="n">XP to next</th><th class="n">XP in all</th><th class="n">Attribute points</th><th class="n">Passive points</th><th class="n">Skill points</th><th class="n">Skill slots</th><th class="n">Base HP</th><th class="n">Attribute soft cap</th></tr></thead>
+          <tbody>
+            {#each LEVELS as lv (lv)}
+              <tr><th>{lv}</th><td class="n">{lv < 40 ? xpToNext(lv).toLocaleString() : 'cap'}</td><td class="n">{xpTotal(lv).toLocaleString()}</td><td class="n">{(lv - 1) * 5}</td>
+                <td class="n">{lv + Math.floor(lv / 5)}</td><td class="n">{Math.floor(lv / 2) + Math.floor(lv / 10)}</td><td class="n">{Math.min(10, 2 + Math.floor(lv / 5))}</td>
+                <td class="n">{40 + 8 * lv}</td><td class="n">{20 + 4 * lv}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Tiers and materials</h2>
+      <p class="small muted">Everything gathered, dropped and crafted follows the same seven tiers. Proficiency is what tools, weapons, armor and recipes of that tier ask for.</p>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Tier</th>{#each TIERS as t (t)}<th>{t}</th>{/each}</tr></thead>
+          <tbody>
+            <tr><th>Land and monster level</th>{#each TIERS as t (t)}<td>{TIER_LEVELS[t - 1]}</td>{/each}</tr>
+            <tr><th>Proficiency needed</th>{#each TIERS as t (t)}<td>{PROF_NEED[t - 1]}</td>{/each}</tr>
+            <tr><th>Tool metal</th>{#each ['Copper', 'Iron', 'Silver', 'Blackiron', 'Starsilver', 'Emberite', 'Thornheart'] as m (m)}<td>{m}</td>{/each}</tr>
+            {#each RES_KINDS as k (k)}
+              <tr><th>{RESOURCE_KIND[k]}</th>{#each TIERS as t (t)}<td>{resName(k, t)}</td>{/each}</tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>Ore, logs and herbs are gathered. Hides come from monsters that deal physical or poison damage (35%, more with Skinning). Gems come from mines and from monsters that deal elemental or magical damage (25%). Essence comes from magical monsters (always) and now and then from the rest (15%).</li>
+        <li>Ingots, planks, leather and cut gems are made at the General Workshop from ore, logs, hides and gems of the same tier. Essence is fused up a tier (3 into 1) or split down (1 into 2) at the Arcane Workshop, and 3 herbs can be turned into 1 of the next tier.</li>
+        <li>A monster's materials follow its own level, not the land's.</li>
+      </ul>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Gathering numbers</h2>
+      <h3>Chance to find something on a try (before the skill's +0.4% per level)</h3>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Tool tier ↓ / place tier →</th>{#each TIERS as t (t)}<th class="n">{t}</th>{/each}</tr></thead>
+          <tbody>
+            {#each [0, ...TIERS] as tool (tool)}
+              <tr><th>{tool === 0 ? 'Bare hands' : `Tier ${tool}`}</th>{#each TIERS as t (t)}<td class="n">{pc(gatherChance(tool, t))}</td>{/each}</tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <h3>Seconds for one try</h3>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Place tier</th><th class="n">Base</th><th class="n">Same-tier tool, skill at the tier's need</th><th class="n">Same-tier tool, skill 25 above</th><th class="n">Same-tier tool, skill 100</th></tr></thead>
+          <tbody>
+            {#each TIERS as t (t)}
+              <tr><th>{t}</th><td class="n">{20 + 5 * t}</td><td class="n">{gatherTime(t, PROF_NEED[t - 1], t)}</td><td class="n">{gatherTime(t, PROF_NEED[t - 1] + 25, t)}</td><td class="n">{gatherTime(t, 100, t)}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <h3>Units an hour with Auto-Gather (average)</h3>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Place tier</th><th class="n">Bare hands, skill at need</th><th class="n">Tool one tier below</th><th class="n">Same-tier tool</th><th class="n">Same-tier tool, skill 25 above</th><th class="n">Tool one tier above</th><th class="n">Thornheart tool, skill 100</th></tr></thead>
+          <tbody>
+            {#each TIERS as t (t)}
+              <tr><th>{t}</th><td class="n">{gatherHour(t, PROF_NEED[t - 1], 0)}</td><td class="n">{t > 1 ? gatherHour(t, PROF_NEED[t - 1], t - 1) : '-'}</td><td class="n">{gatherHour(t, PROF_NEED[t - 1], t)}</td>
+                <td class="n">{gatherHour(t, PROF_NEED[t - 1] + 25, t)}</td><td class="n">{t < 7 ? gatherHour(t, PROF_NEED[t], t + 1) : '-'}</td><td class="n">{gatherHour(t, 100, 7)}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">"Skill at need" means the skill a tool of that tier asks for (0, 5, 10, 20, 30, 40, 50). Mines add gems on top: 15% of finds, +1% per pickaxe tier.</p>
+      <h3>Proficiency XP</h3>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Level</th>{#each [5, 10, 20, 30, 40, 50, 60, 75, 100] as l (l)}<th class="n">{l}</th>{/each}</tr></thead>
+          <tbody><tr><th>XP in all</th>{#each [5, 10, 20, 30, 40, 50, 60, 75, 100] as l (l)}<td class="n">{(5 * l * l).toLocaleString()}</td>{/each}</tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Backpacks and mounts</h2>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Backpack</th><th class="n">Level</th><th class="n">Bag slots</th><th class="n">Resource capacity</th></tr></thead>
+          <tbody>
+            {#each packs as p (p.id)}
+              <tr><th>{p.name}</th><td class="n">{p.min_level}</td><td class="n">+{p.capacity ?? 0}</td><td class="n">+{(p.res_capacity ?? (p.capacity ?? 0) * 200).toLocaleString()}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Base numbers: quality (crude −15% to masterwork +30%), a higher rarity and Smith upgrades (+8% a level) raise both. Hide Satchel to Thornhide Trekker's Pack are made at the General Workshop; the others drop from monsters or turn up on the Junk Dealer's cart (see the Item database).</p>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Mount</th><th class="n">Level</th><th class="n">Price</th><th class="n">Travel speed</th><th class="n">On long roads</th><th class="n">Bag slots</th><th class="n">Resource capacity</th></tr></thead>
+          <tbody>
+            {#each guideData.mounts as m (m.id)}
+              <tr><th>{m.name}</th><td class="n">{m.min_level}</td><td class="n">{m.price.toLocaleString()}</td><td class="n">+{pc(m.speed)}</td><td class="n">+{pc(m.speed * 5)}</td><td class="n">+{m.bag}</td><td class="n">+{(m.bag * 100).toLocaleString()}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Training at the Stables: Gait +10% speed a level (10 levels), Saddlebags +2 bag slots and +200 resource capacity a level (5 levels), Barding 10% fewer road ambushes a level (5 levels).</p>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Weapon kinds</h2>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Kind</th><th>Hands</th><th class="n">Reach</th><th>Strikes with</th><th class="n">Speed</th><th>What it adds</th></tr></thead>
+          <tbody>
+            {#each wtypes as w (w.id)}
+              <tr><th>{w.name}</th><td>{w.hands}</td><td class="n">{w.offensive ? w.reach : '-'}</td><td>{SCALE[(w as unknown as { scale?: string }).scale ?? 'str'] ?? ''}</td><td class="n">{w.offensive ? `×${Number(w.speed_mult).toFixed(2)}` : '-'}</td>
+                <td>{[Number(w.crit) ? `+${pc(w.crit)} crit` : '', Number(w.dbl) ? `+${pc(w.dbl)} double strike` : '', Number(w.dodge) ? `+${pc(w.dodge)} dodge` : '', Number(w.pierce) ? `ignores ${pc(w.pierce)} of physical resistance` : '',
+                  Number(w.stun) ? `${pc(w.stun)} stun` : '', Number(w.far) ? `long shot +${pc(w.far ?? 0)}` : '', Number(w.near) ? `point blank −${pc(w.near ?? 0)}` : '', Number(w.brace) ? `brace strike ${pc(w.brace ?? 0)}` : '',
+                  Number(w.opening) ? `opens ${w.opening} ${w.opening === 1 ? 'step' : 'steps'} further` : '', Number(w.parting) ? `parting shot ${pc(w.parting ?? 0)}` : '', w.magic ? 'spell damage' : '', !w.offensive ? 'no basic attack' : ''].filter(Boolean).join(', ') || 'plain damage'}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Armor kinds: robes +2% spell damage a piece; light +0.6% dodge a piece; medium +1% max HP a piece; heavy 35% more armor, slower attacks, less dodge, and one step less when closing in with 4 or more pieces.</p>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Rarity and quality</h2>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Rarity</th><th>Bonus attributes</th><th class="n">Rune sockets</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><th class="trash">Junk</th><td>none</td><td class="n">0</td><td>25% weaker than usual when a drop rolls down to it. Shop gear is Junk.</td></tr>
+            <tr><th>Common</th><td>sometimes 1</td><td class="n">1</td><td></td></tr>
+            <tr><th class="uncommon">Uncommon</th><td>1</td><td class="n">1</td><td></td></tr>
+            <tr><th class="rare">Rare</th><td>1-2</td><td class="n">2</td><td>Dismantles into essence too. Announced in chat.</td></tr>
+            <tr><th class="epic">Epic</th><td>2</td><td class="n">3</td><td>Dismantles into a cut gem too. Belts: +1 use per fight.</td></tr>
+            <tr><th class="legendary">Legendary</th><td>3, each 25% stronger</td><td class="n">3</td><td>Announced to the whole valley.</td></tr>
+            <tr><th class="mythical">Mythical</th><td>4, each 50% stronger</td><td class="n">3</td><td>8% of legendary rolls.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">A drop is one tier above its item's usual rarity about 5% of the time (+10% stats per tier above), and reaches Epic or Legendary that way only 1.5% of the time.</p>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Quality</th><th>Crude</th><th>Normal</th><th>Fine</th><th>Superior</th><th>Masterwork</th></tr></thead>
+          <tbody><tr><th>Base stats</th><td>−15%</td><td>as listed</td><td>+10%</td><td>+20%</td><td>+30%</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Consumables</h2>
+      {#if !guideData.ready}<p class="muted small">Loading…</p>{/if}
+      <div class="scroll">
+        <table class="grid wrapc">
+          <thead><tr><th>Name</th><th>Belt pool</th><th class="n">Level</th><th class="n">Apothecary</th><th>Effect</th></tr></thead>
+          <tbody>
+            {#each guideData.consumables as c (c.id)}
+              <tr><th>{c.name}</th><td>{c.slot === 'heal' ? 'healing' : c.slot}</td><td class="n">{c.min_level}</td><td class="n">{c.brewed_only ? 'brewed only' : `${c.price.toLocaleString()} g`}</td><td>{conEffect(c)}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Every one of them can be brewed at the General Workshop (Alchemy). Recipes and materials are in the Item database.</p>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Monster traits and special attacks</h2>
+      <table>
+        <tbody>
+          {#each Object.values(game.monsterTraits) as t (t.id)}<tr><th>{t.name}</th><td>{t.blurb}</td></tr>{/each}
+        </tbody>
+      </table>
+      <h3>Special attacks</h3>
+      <table>
+        <tbody>
+          {#each Object.values(game.monsterMoves) as m (m.id)}<tr><th>{m.warned ? '⚠ ' : ''}{m.name}</th><td>{m.blurb}</td></tr>{/each}
+        </tbody>
+      </table>
+      <p class="small muted">⚠ marks attacks that are announced at the start of the turn, so you can Defend. Only bosses use those.</p>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Runes</h2>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Rune</th><th>Stat</th><th class="n">Rank I gives</th></tr></thead>
+          <tbody>
+            {#each guideData.runes as r (r.id)}
+              <tr><th>{r.glyph} {r.name}</th><td>{r.blurb}</td><td class="n">{Number(r.base) < 1 ? `${(Number(r.base) * 100).toFixed(1).replace(/\.0$/, '')}%` : `+${r.base}`}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Each rank is about 2.2 times the one before (three runes of a rank combine into one of the next, up to rank X), and every refine level adds 10% of the rune's value.</p>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Proficiencies</h2>
+      <table>
+        <tbody>
+          {#each game.proficiencies as p (p.id)}<tr><th>{p.name}</th><td><span class="muted">{p.kind}</span> · {p.blurb}</td></tr>{/each}
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="tables" class:off={tab !== 'tables'}>
+      <h2>Guild buildings</h2>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Building</th><th class="n">Cost</th><th class="n">Per land</th><th class="n">Houses</th><th class="n">Workers</th><th class="n">Gold / h</th><th class="n">Food / h</th><th>Goods / h</th></tr></thead>
+          <tbody>
+            {#each guideData.buildings as b (b.id)}
+              <tr><th>{b.icon} {b.name}</th><td class="n">{Number(b.cost).toLocaleString()}</td><td class="n">{b.max_per_land}</td><td class="n">{b.housing || '-'}</td><td class="n">{b.workers || '-'}</td>
+                <td class="n">{Number(b.gold_hour) || '-'}</td><td class="n">{Number(b.food_hour) || '-'}</td><td>{b.res_kind ? `${b.res_hour} ${RESOURCE_KIND[b.res_kind as ResourceKind]?.toLowerCase() ?? b.res_kind} of the land's tier` : '-'}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Numbers at level 1 with every job filled; each building level adds 50%, and stability multiplies output by 0.5 to 1.5. A land holds 8 buildings in all.</p>
+    </section>
+
+
     <button class="primary" onclick={onclose}>Got it</button>
   </div>
 </div>
 
 <style>
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
+  .modal { max-width: 860px; width: 100%; max-height: 88vh; overflow: auto; }
   .head { position: sticky; top: -1rem; background: var(--panel); padding-top: 0.25rem; }
   .head button { min-height: 34px; padding: 0 0.7rem; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
   .tabs button { min-height: 32px; padding: 0 0.6rem; font-size: 0.88rem; border-radius: 999px; }
   .tabs button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
   section.off { display: none; }
+  .runote { margin: 0.3rem 0 0; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; }
+  .searching section { display: none; }
+  .searching :global(section.hit) { display: block; }
+  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
+  .find input { flex: 1 1 16rem; min-width: 0; }
+  .toc { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; align-items: baseline; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+  section :global(h2) { scroll-margin-top: 7.5rem; }
+  .scroll { overflow-x: auto; }
+  .grid th, .grid td { padding: 0.25rem 0.6rem 0.25rem 0; white-space: nowrap; font-size: 0.88rem; }
+  .grid thead th { color: var(--muted, #a89f8c); font-weight: 400; border-bottom: 1px solid var(--line); }
+  .grid td.n, .grid th.n { text-align: right; }
+  .wrapc td { white-space: normal; }
+  ol { padding-left: 1.3rem; margin: 0.3rem 0; }
+  h3 { margin: 0.9rem 0 0.2rem; }
   section { margin: 1rem 0; }
   ul { padding-left: 1.2rem; margin: 0.3rem 0; }
   li { margin: 0.25rem 0; }

@@ -57,6 +57,8 @@ export const game = $state({
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
   busy: false,
   guideOpen: false,
+  /** v0.14.7: open the guide on a tab, with a search already typed (the item database). */
+  guideAsk: null as { tab: string; q: string } | null,
   /** v0.8.4: the consumables pouch window. */
   pouchOpen: false,
   // the fight that just ended, shown until the player moves on
@@ -816,4 +818,10 @@ export function atJunk(): boolean {
   const c = game.me?.character;
   if (!c || c.action) return false;
   return !!c.city_spot?.endsWith('_junk') && !!game.zones.find((z) => z.id === c.location)?.city;
+}
+
+/** v0.14.7: open the guide's item database, optionally with a search. */
+export function openItemDb(q = '') {
+  game.guideAsk = { tab: 'db', q };
+  game.guideOpen = true;
 }

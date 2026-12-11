@@ -74,6 +74,9 @@ export interface Character {
   action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | null;
   /** v0.6.2: gathering attempts still to go after this one. */
   gather_left?: number | null;
+  /** v0.14.5: Auto-Gather is on, and the totals of the running (or last) gathering run. */
+  gather_auto?: boolean;
+  gather_run?: GatherRun | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -158,6 +161,8 @@ export interface ItemTemplate {
   speed: number;
   /** Extra bag slots (backpacks and horses). */
   capacity?: number;
+  /** v0.14.6: extra Resource Bag room (backpacks and horses). */
+  res_capacity?: number;
   /** v0.5.7: weapon category (weapon_types.id), armor category, attribute requirements. */
   wtype?: string | null;
   armor_type?: ArmorType | null;
@@ -174,6 +179,7 @@ export interface ItemTemplate {
   mount_speed?: number;
   /** Tools only (v0.6.2): pick, axe or sickle. */
   tool_kind?: string | null;
+  tool_tier?: number | null;
   /** v0.9.7: shields only, share of damage taken reflected back (Spikes). */
   spikes?: number;
   /** Belts only: consumables usable per fight, and how many of each the pouch holds. */
@@ -343,13 +349,20 @@ export interface MyState {
   /** v0.6.2: the Resource Bag (resource id -> count), its size, and gathering where you stand. */
   resources?: Record<string, number>;
   res_cap?: number;
+  /** v0.14.6: where the Resource Bag's size comes from. */
+  res_cap_parts?: { base: number; str: number; vit: number; pack: number; mount: number; total: number };
   /** v0.11.3: auto-dismantle rules. */
   auto_salvage?: AutoSalvage;
   /** v0.11.9: what weapon and armor proficiencies add now (fractions). */
   prof_combat?: { atk_pct: number; spell_pct: number; def_pct: number };
   /** v0.6.3: proficiency XP by id. */
   profs?: Record<string, number>;
-  gather?: { kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean } } | null;
+  gather?: {
+    kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean };
+    /** v0.14.5 (missing on older servers) */
+    base_secs?: number; prof_level?: number; speed_prof?: number; speed_tool?: number; yield_avg?: number;
+    extra_chance?: number; gem_chance?: number | null; per_hour?: number; xp_find?: number; xp_cap?: number;
+  } | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
   /** Current mana with out-of-fight regen (v0.4.0+; older databases: missing = full). */
@@ -385,6 +398,10 @@ export interface Zone {
 
 // --- Resources and crafting (v0.6.2) ---------------------------------------------------------
 export type GatherKind = 'mine' | 'forest' | 'herbs';
+export interface GatherRun {
+  zone: string; place: string; started: string; auto: boolean; tries: number; hits: number; xp: number;
+  res: Record<string, number>; ended?: string; why?: 'done' | 'full' | 'stop';
+}
 export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence';
 export interface Resource { id: string; name: string; kind: ResourceKind; tier: number; value: number; sort: number }
 export interface Recipe {
@@ -1191,7 +1208,7 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>)
 export type MountTrack = 'gait' | 'bags' | 'barding';
 export const MOUNT_TRACKS: Record<MountTrack, { name: string; max: number; per: string; blurb: string }> = trObj({
   gait: { name: 'Gait', max: 10, per: '+10% travel speed', blurb: 'Longer strides on every road.' },
-  bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots', blurb: 'Bigger bags, better stitched.' },
+  bags: { name: 'Saddlebags', max: 5, per: '+2 bag slots, +200 resource capacity', blurb: 'Bigger bags, better stitched.' },
   barding: { name: 'Barding', max: 5, per: '-10% road ambushes', blurb: 'Leather and steel on the horse, so beasts on the road think twice.' },
 });
 

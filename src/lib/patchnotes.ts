@@ -10,6 +10,57 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.14.8',
+    date: '2026-12-11',
+    title: "The guide is now a full reference",
+    changes: [
+      "Search the whole guide: type a word (toll, tenacity, saddlebags, auto-gather) and only the sections that mention it are shown, from every category. Each category also lists its sections under On this page.",
+      "New in Basics: How to use this guide, Your first hour (a step by step start), Levels, experience and rewards (the XP and gold formulas and what unlocks at each level), What keeps going while you are away, Settings, chat and the screen, Common questions, and Words the game uses.",
+      "Gathering & crafting is rewritten: The Resource Bag (how its size is worked out, what fills it, what happens when it is full), Gathering (chance, time and haul formulas with examples, tools, skill XP) and Auto-Gathering.",
+      "New category, Tables & numbers: the level table (XP, points, slots, base HP, soft cap for all 40 levels), every material by tier, gathering chance, time and units per hour, backpacks and mounts, weapon kinds, rarity and quality, every consumable, monster traits and special attacks, runes, proficiencies and guild buildings. The tables are read from the game's own data, so they stay right.",
+      "The guide window is wider, and the Item database from v0.14.7 sits in it as its own category.",
+      "Russian interface: the Russian guide stopped at v0.8.6, so the guide now opens in English with everything current, and a link at the top opens the old Russian text.",
+    ],
+  },
+  {
+    version: '0.14.7',
+    date: '2026-12-11',
+    title: "Item database",
+    changes: [
+      "New: the item database, in the Guide (the 🔎 Item database tab, or the link on your Resource Bag). It lists every item, material and consumable in the game, more than 700 entries, with a search.",
+      "Where to get it: every entry lists all its sources. Gathering places by name and land, the monsters and bosses that drop it with the chance, the workshop recipe with its materials, gold and skill, the shop and price, quest rewards, dismantling, guild buildings and the Junk Dealer's cart.",
+      "What it is for: every recipe a material goes into (by workshop), enchanting and rune costs, city works, what a tool does, what a piece of gear breaks down into, and what it sells for.",
+      "Everything is linked: tap a material in a recipe to open its own entry, and tap a recipe's result from the material. Back takes you the way you came.",
+      "Filters: by kind (materials, weapons, armor, jewelry, bags and mounts, tools, arrows, consumables), by tier, and by source (crafted, sold, boss drop, monster drop, quest reward, gathered).",
+      "The database is built from the same tables the game rolls on, so it stays right when content changes.",
+    ],
+  },
+  {
+    version: '0.14.6',
+    date: '2026-12-11',
+    title: "Resource Bag size from your backpack and your hero",
+    changes: [
+      "The Resource Bag is no longer a flat 10,000. Its size is 3,000 + 30 per point of Strength + 10 per point of Vitality + your worn backpack + your mount.",
+      "Every backpack now has a second number next to its bag slots: resource capacity, 200 per bag slot (from +800 on a Rope Satchel to +6,000 on a Thornhide Trekker's Pack). Quality and Smith upgrades raise it together with the bag slots.",
+      "Mounts carry resources too: 100 per bag slot (+900 for a Hill Pony, +3,300 for a Thornbred Charger), and every Saddlebags training level adds 200 more.",
+      "The Resource Bag panel on the Hero tab shows where your room comes from. Item cards, the comparison window and the Stables show resource capacity.",
+      "Nothing is taken away: if you hold more than your new size you keep it all, you just cannot add more until there is room.",
+    ],
+  },
+  {
+    version: '0.14.5',
+    date: '2026-12-11',
+    title: "Auto-Gathering",
+    changes: [
+      "Auto-Gather: a new button at every mine, timberwood and herb glade. Your hero keeps gathering until you press Stop or the Resource Bag is full, and carries on while you are away (the last 12 hours count, like Auto-Battle). Gather, ×10 and ×50 work as before.",
+      "Your gathering skill now makes you faster: every level of Mining, Woodcutting or Herbalism adds 2% gathering speed at its kind of place. Since a hero can now gather all night, a place teaches in full only up to a point (skill 15 at tier 1, then 20, 30, 40, 50, 60; tier 7 has no limit); past it every try gives 1 XP, so higher skill means moving to richer ground.",
+      "Tools matter twice: every tier of the worn pickaxe, woodaxe or sickle adds 10% gathering speed and a 12% chance of one more unit on every find. A pickaxe also adds 1% gem chance per tier in a mine (15% without).",
+      "The gathering panel shows the numbers for the place you stand in: chance, seconds per try with the skill and tool bonuses, the average haul and how much you can expect per hour.",
+      "While you gather you see a progress bar and the running haul. A run ends with one line in the journal (what you gathered, in how many tries) instead of one line per try, and the panel keeps the last run.",
+      "A long night of gathering is now worked out in one go when you come back, so there is no slow catching up.",
+    ],
+  },
+  {
     version: '0.14.4',
     date: '2026-12-10',
     title: "Skill slots: your loadout at a glance",

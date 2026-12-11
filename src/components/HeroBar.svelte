@@ -38,7 +38,7 @@
   const status = $derived(
     me.battle?.status === 'active' ? { icon: '⚔', text: `Fighting ${me.battle.monster_name}`, time: '' }
     : c.action === 'travel' ? { icon: '🧭', text: left > 0 ? `To ${destName}` : `Arriving at ${destName}…`, time: left > 0 ? fmt(left) : '' }
-    : c.action === 'gather' ? { icon: '⛏', text: `Gathering${c.gather_left ? ` (+${c.gather_left})` : ''}`, time: fmt(left) }
+    : c.action === 'gather' ? (c.gather_auto ? { icon: '⛏', text: 'Auto-gathering', time: '' } : { icon: '⛏', text: `Gathering${c.gather_left ? ` (+${c.gather_left})` : ''}`, time: fmt(left) })
     : c.action === 'walk' ? { icon: '🚶', text: 'Walking', time: U(left, 's') }
     : c.auto_monster ? { icon: '⟳', text: c.action === 'hunt' ? (left > 0 ? 'Auto-combat · resting' : 'Auto-combat · next fight…') : 'Auto-combat', time: c.action === 'hunt' && left > 0 ? fmt(left) : '' }
     : null,

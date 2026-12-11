@@ -217,7 +217,7 @@
 
     <h4>Tools</h4>
     <div class="line tools">{#each TOOLS as s (s)}{@render cell(s)}{/each}</div>
-    <p class="small muted">Only worn tools work, and they take no bag room. Gathering tools set your chance; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>
+    <p class="small muted">Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>
   </div>
 
   <div class="detail" class:open={active}>

@@ -5,7 +5,7 @@
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, serverNow, startFight, travel } from '../lib/game.svelte';
   import {
-    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, xpGap,
+    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
   import { city, districtOf, questsFor } from '../lib/city.svelte';
@@ -49,7 +49,18 @@
     return () => clearInterval(t);
   });
   const endsAt = $derived(c.action === 'gather' && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
-  const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
+  const startedAt = $derived(c.action === 'gather' && c.action_started_at ? new Date(c.action_started_at).getTime() : 0);
+  // v0.14.5: between syncs an Auto-Gather run keeps cycling, so the countdown loops with it.
+  const left = $derived.by(() => {
+    if (!endsAt) return 0;
+    const span = Math.max(1000, endsAt - startedAt);
+    if (now <= endsAt || !(c.gather_auto || c.gather_left)) return Math.max(0, Math.ceil((endsAt - now) / 1000));
+    return Math.ceil((span - ((now - endsAt) % span)) / 1000);
+  });
+  const run = $derived(c.gather_run ?? null);
+  function runHaul(r: GatherRun): string {
+    return Object.entries(r.res ?? {}).map(([id, n]) => `${n.toLocaleString()} × ${game.resources[id]?.name ?? id}`).join(', ');
+  }
 
   function xpTag(level: number) {
     const g = xpGap(c.level, level);
@@ -143,16 +154,35 @@
             <p class="small">With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
               <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each.
               <span class="muted">{PROF_LABEL[GATHER_PROF[z.gather]]} {profLevel(me.profs?.[GATHER_PROF[z.gather]])}.</span></p>
+            {#if g.base_secs != null}
+              <ul class="gfacts small">
+                <li><span class="muted">Speed</span> {g.base_secs} s ÷ {(1 + (g.speed_prof ?? 0) + (g.speed_tool ?? 0)).toFixed(2)}
+                  <span class="muted">(skill +{Math.round((g.speed_prof ?? 0) * 100)}%, tool +{Math.round((g.speed_tool ?? 0) * 100)}%)</span></li>
+                <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance}&nbsp;<span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance} <span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
+                <li><span class="muted">Rate</span> <strong>≈ {(g.per_hour ?? 0).toLocaleString()}</strong> an hour</li>
+                {#if g.xp_find != null}<li><span class="muted">Skill</span> {g.xp_find} XP a find{#if g.xp_find <= 1 && (g.xp_cap ?? 100) < 100} <span class="muted">(this place teaches in full only up to {PROF_LABEL[GATHER_PROF[z.gather]]} {g.xp_cap}: move on to a higher tier)</span>{/if}</li>{/if}
+              </ul>
+            {/if}
           {/if}
           {#if here && c.action === 'gather'}
-            <div class="spread"><span class="small">Gathering{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
+            {@const secs = Math.max(1, (endsAt - startedAt) / 1000)}
+            <div class="spread"><span class="small">{c.gather_auto ? 'Auto-gathering' : 'Gathering'}{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
+            <div class="gbar"><i style:width="{Math.min(100, Math.max(0, 100 - (left / secs) * 100))}%"></i></div>
+            {#if run && run.tries > 0}<p class="small muted">So far: {runHaul(run) || 'nothing yet'} · {run.hits} of {run.tries} tries found something.</p>{/if}
             <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
+            {#if c.gather_auto}<p class="small muted">Keeps going while you are away (the last 12 hours count) until the Resource Bag is full.</p>{/if}
           {:else}
             <div class="row">
               <button class="primary" disabled={busy || !here} onclick={() => gather(1)}>{gi.icon} Gather</button>
               <button disabled={busy || !here} onclick={() => gather(10)}>×10</button>
               <button disabled={busy || !here} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
+              {#if !g || g.base_secs != null}
+                <button disabled={busy || !here} onclick={() => gather(0)} title="Gathers until you stop or the Resource Bag is full, offline too">∞ Auto-Gather</button>
+              {/if}
             </div>
+            {#if here && run?.ended && run.zone === z.id && run.tries > 0}
+              <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : ''}.</p>
+            {/if}
           {/if}
         </div>
       {:else}
@@ -246,6 +276,10 @@
   .tabs button.on { color: var(--accent); border-color: var(--accent); }
   .tabs button:disabled { opacity: 0.4; }
   .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+  .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+  .gfacts li > .muted:first-child { display: inline-block; min-width: 3.4rem; }
+  .gbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .gbar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
   .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.45rem 0.5rem; }
   .mon.boss { border-color: #6b4a20; }
   .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }

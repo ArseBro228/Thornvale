@@ -68,7 +68,7 @@
       <div class="grow">
         <strong>{m.name}</strong>
         <span class="muted small">{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>
-        <div class="small">{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots</div>
+        <div class="small">{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots · +{(m.bag * 100).toLocaleString()} resource capacity</div>
         {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
         {#if riding?.id === m.id}<div class="good small">You ride this one.</div>
         {:else if have}<div class="muted small">You have {have === 1 ? 'one' : have} in your bag.</div>{/if}

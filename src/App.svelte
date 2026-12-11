@@ -35,6 +35,7 @@
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
+  let guideOldRu = $state(false);
   let perksView = $state<'skills' | 'perks'>('skills');
   // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.
   const treeView = $derived(tab === 'perks' && perksView === 'perks');
@@ -228,10 +229,11 @@
 {/if}
 
 {#if game.guideOpen}
-  {#if i18n.lang === 'ru'}
-    <GuideRu onclose={() => (game.guideOpen = false)} />
+  <!-- v0.14.8: the Russian guide stopped at v0.8.6, so Russian players get the full English one, with a way to the old text. -->
+  {#if i18n.lang === 'ru' && guideOldRu}
+    <GuideRu onclose={() => { game.guideOpen = false; guideOldRu = false; }} />
   {:else}
-    <Guide onclose={() => (game.guideOpen = false)} />
+    <Guide onclose={() => (game.guideOpen = false)} ruNote={i18n.lang === 'ru'} onru={() => (guideOldRu = true)} />
   {/if}
 {/if}
 

@@ -96,6 +96,7 @@
     for (const [k, n] of [['str', 'Str'], ['agi', 'Agi'], ['intellect', 'Int'], ['vit', 'Vit']] as const) if (t[k]) p.push(`+${t[k]} ${n}`);
     if (t.speed) p.push(`${t.speed > 0 ? '+' : ''}${t.speed} speed`);
     if (t.capacity) p.push(`+${t.capacity} bag`);
+    if (t.res_capacity) p.push(`+${t.res_capacity} res.`);
     if (t.mount_speed) p.push(`+${Math.round(t.mount_speed * 100)}% travel`);
     if (t.belt_uses) p.push(`${t.belt_uses} uses/fight`);
     if (t.spikes) p.push(`Spikes ${Math.round(t.spikes * 1000) / 10}%`);
