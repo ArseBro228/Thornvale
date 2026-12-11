@@ -25,6 +25,9 @@ async function tick() {
   // ask again after 1.5 s, 3 s, 6 s, 10 s and then every 15 s, instead of waiting for the minute poll.
   if (ends !== lastAsked) tries = 0;
   const wait = [0, 1500, 3000, 6000, 10000][tries] ?? 15000;
+  // v0.14.5: a gathering run is worked out in one go on the server, so there is no need to ask after
+  // every attempt: every 20 s is plenty (the panel's countdown loops on its own meanwhile).
+  if (c.action === 'gather' && (c.gather_auto || (c.gather_left ?? 0) > 0) && now - askedAt < 20_000) return;
   if (ends && now >= ends + 300 && now - askedAt >= wait) {
     if (lastAsked === ends) tries++;
     lastAsked = ends;

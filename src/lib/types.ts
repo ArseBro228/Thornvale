@@ -74,6 +74,9 @@ export interface Character {
   action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | null;
   /** v0.6.2: gathering attempts still to go after this one. */
   gather_left?: number | null;
+  /** v0.14.5: Auto-Gather is on, and the totals of the running (or last) gathering run. */
+  gather_auto?: boolean;
+  gather_run?: GatherRun | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -349,7 +352,12 @@ export interface MyState {
   prof_combat?: { atk_pct: number; spell_pct: number; def_pct: number };
   /** v0.6.3: proficiency XP by id. */
   profs?: Record<string, number>;
-  gather?: { kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean } } | null;
+  gather?: {
+    kind: GatherKind; tier: number; secs: number; chance: number; tool: { name: string; tier: number; right: boolean };
+    /** v0.14.5 (missing on older servers) */
+    base_secs?: number; prof_level?: number; speed_prof?: number; speed_tool?: number; yield_avg?: number;
+    extra_chance?: number; gem_chance?: number | null; per_hour?: number;
+  } | null;
   /** Skills; missing on databases older than v0.2.1. */
   max_mana?: number;
   /** Current mana with out-of-fight regen (v0.4.0+; older databases: missing = full). */
@@ -385,6 +393,10 @@ export interface Zone {
 
 // --- Resources and crafting (v0.6.2) ---------------------------------------------------------
 export type GatherKind = 'mine' | 'forest' | 'herbs';
+export interface GatherRun {
+  zone: string; place: string; started: string; auto: boolean; tries: number; hits: number; xp: number;
+  res: Record<string, number>; ended?: string; why?: 'done' | 'full' | 'stop';
+}
 export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence';
 export interface Resource { id: string; name: string; kind: ResourceKind; tier: number; value: number; sort: number }
 export interface Recipe {

@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.14.5',
+    date: '2026-12-11',
+    title: "Auto-Gathering",
+    changes: [
+      "Auto-Gather: a new button at every mine, timberwood and herb glade. Your hero keeps gathering until you press Stop or the Resource Bag is full, and carries on while you are away (the last 12 hours count, like Auto-Battle). Gather, ×10 and ×50 work as before.",
+      "Your gathering skill now makes you faster: every level of Mining, Woodcutting or Herbalism adds 2% gathering speed at its kind of place.",
+      "Tools matter twice: every tier of the worn pickaxe, woodaxe or sickle adds 10% gathering speed and a 12% chance of one more unit on every find. A pickaxe also adds 1% gem chance per tier in a mine (15% without).",
+      "The gathering panel shows the numbers for the place you stand in: chance, seconds per try with the skill and tool bonuses, the average haul and how much you can expect per hour.",
+      "While you gather you see a progress bar and the running haul. A run ends with one line in the journal (what you gathered, in how many tries) instead of one line per try, and the panel keeps the last run.",
+      "A long night of gathering is now worked out in one go when you come back, so there is no slow catching up.",
+    ],
+  },
+  {
     version: '0.14.4',
     date: '2026-12-10',
     title: "Skill slots: your loadout at a glance",
