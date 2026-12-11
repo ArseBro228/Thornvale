@@ -1,0 +1,184 @@
+<!-- i18n:skip -->
+<script lang="ts">
+  // v0.15.4: one panel with everything about an item, a material or a consumable: tier, every stat,
+  // every requirement (ticked or crossed for your hero), what the weapon or armor type does, value,
+  // durability, known curses and the flavor line. Used wherever a shop row has no room for it all:
+  // the Junk Dealer's cart and sell list, every workshop bench, the auction house.
+  import ItemCompare from './ItemCompare.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import { city } from '../lib/city.svelte';
+  import { fullItem, game, openItemDb } from '../lib/game.svelte';
+  import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
+  import { baseStatList, bonusList, curseList } from '../lib/itemtext';
+  import {
+    ARMOR_INFO, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, consumableText, itemTier, levelTier, rarityName, tierFull,
+    type InventoryEntry, type ItemTemplate,
+  } from '../lib/types';
+
+  let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, head = true }: {
+    /** A plain template (shop stock, a recipe's result, a lot on the cart). */
+    item?: ItemTemplate | null;
+    /** Or just its id: the whole template is fetched (lists keep only a few columns). */
+    itemId?: string | null;
+    /** A real rolled copy (your bag, an auction lot). Wins over `item`. */
+    entry?: InventoryEntry | null;
+    /** A material id. */
+    resource?: string | null;
+    /** A consumable id. */
+    consumable?: string | null;
+    /** How many come in the bundle (materials and consumables). */
+    qty?: number;
+    /** Offer the comparison with what the hero wears. */
+    compare?: boolean;
+    /** Draw the icon and name row (off when the caller's row already shows them). */
+    head?: boolean;
+  } = $props();
+
+  const me = $derived(game.me!);
+  let fetched = $state<ItemTemplate | null>(null);
+  let failed = $state(false);
+  $effect(() => {
+    const id = itemId;
+    fetched = null;
+    failed = false;
+    if (id && !entry && !item) void fullItem(id).then((x) => { if (itemId === id) { fetched = x; failed = !x; } });
+  });
+  const t = $derived(entry?.item ?? item ?? fetched);
+  /** The template as a plain, unrolled copy, so the same wording works for both. */
+  const e = $derived<InventoryEntry | null>(
+    entry ?? (t ? ({ id: -1, equipped: false, item: t, name: t.name, quality: 'normal', quality_mult: 1, rarity: t.rarity, bonus: {}, durability: null, max_durability: null, enchanted: false, locked: false, value: t.value } as unknown as InventoryEntry) : null),
+  );
+  const rar = $derived(e ? (e.rarity ?? e.item.rarity) : 'common');
+  const wt = $derived(t?.wtype ? game.weaponTypes[t.wtype] : null);
+  const pc = (x: number, d = 0) => `${(x * 100).toFixed(d).replace(/\.0+$/, '')}%`;
+  /** What the weapon type does, as short facts. */
+  const wfacts = $derived.by(() => {
+    if (!wt) return [] as string[];
+    const f: string[] = [wt.hands === 2 ? 'Two hands' : 'One hand', `reach ${wt.reach} ${wt.reach === 1 ? 'step' : 'steps'}`];
+    if (wt.speed_mult && wt.speed_mult !== 1) f.push(`attack speed ×${wt.speed_mult}`);
+    if (wt.crit) f.push(`+${pc(wt.crit, 1)} crit`);
+    if (wt.dbl) f.push(`+${pc(wt.dbl, 1)} double strike`);
+    if (wt.dodge) f.push(`${wt.dodge > 0 ? '+' : '−'}${pc(Math.abs(wt.dodge), 1)} dodge`);
+    if (wt.pierce) f.push(`ignores ${pc(wt.pierce)} of armor`);
+    if (wt.stun) f.push(`${pc(wt.stun, 1)} stun chance`);
+    if (wt.far) f.push(`long shot +${pc(wt.far)}`);
+    if (wt.near) f.push(`point blank −${pc(Math.abs(wt.near))}`);
+    if (wt.brace) f.push(`brace strike +${pc(wt.brace)}`);
+    if (wt.magic) f.push('casts with spell attack');
+    return f;
+  });
+  const tool = $derived(t?.slot === 'tool' && t.tool_kind ? TOOL_INFO[t.tool_kind] : null);
+  let cmp = $state(false);
+  const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'tool'].includes(t.slot) && !entry?.equipped);
+
+  const res = $derived(resource ? game.resources[resource] : null);
+  const held = $derived(resource ? (me.resources?.[resource] ?? 0) : 0);
+  const usedIn = $derived(resource ? game.recipes.filter((r) => r.inputs[resource!]) : []);
+  const madeBy = $derived(resource ? game.recipes.filter((r) => r.out_kind === 'resource' && r.out_id === resource) : []);
+  const con = $derived(consumable ? city.state?.shop.find((k) => k.id === consumable) ?? null : null);
+  const conPool = $derived(con?.slot === 'mana' ? 'mana' : con?.slot === 'other' ? 'other' : 'healing');
+</script>
+
+<div class="det">
+  {#if e && t}
+    {#if head}
+      <div class="hd">
+        <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={rar} size={36} />
+        <div><strong class={rar}>{e.enchanted ? '✦ ' : ''}{e.name ?? t.name}</strong></div>
+      </div>
+    {/if}
+    <div class="tags small">
+      <span class="tag tier" title="An item's tier comes from its level">{t.tool_tier ? `Tier ${t.tool_tier}` : tierFull(itemTier(t))}</span>
+      <span class="tag {rar}">{rarityName(rar)}</span>
+      <span class="tag">{SLOT_LABEL[t.slot] ?? t.slot}</span>
+      {#if wt}<span class="tag">{wt.name}</span>{/if}
+      {#if t.armor_type}<span class="tag">{ARMOR_INFO[t.armor_type].name}</span>{/if}
+      <span class="tag">Item level {t.min_level}</span>
+      {#if entry && entry.quality && entry.quality !== 'normal'}<span class="tag">{entry.quality} make</span>{/if}
+      {#if (entry?.upgrade ?? 0) > 0}<span class="tag">Upgraded +{entry!.upgrade}</span>{/if}
+    </div>
+    {#if baseStatList(e).length || bonusList(e).length}
+      <div class="chips">
+        {#each baseStatList(e) as s (s)}<span class="st" class:neg={s.startsWith('−') || s.startsWith('-')}>{s}</span>{/each}
+        {#each bonusList(e) as b (b)}<span class="st bonus">{b}</span>{/each}
+      </div>
+    {/if}
+    {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power))} spell damage</div>{/if}
+    {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${t.atk_type} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
+    {#if wt}
+      <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
+    {/if}
+    {#if t.armor_type}<div class="small"><span class="muted">{ARMOR_INFO[t.armor_type].name}:</span> {ARMOR_INFO[t.armor_type].perk}.</div>{/if}
+    {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({tool.prof}). A tool of tier {t.tool_tier ?? 1} is made for tier {t.tool_tier ?? 1} work (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
+    {#if t.slot === 'tome'}<div class="small">Spent when you learn one of the strongest skills.</div>{/if}
+    {#if t.slot !== 'tome' && t.slot !== 'arrows'}
+      <ItemCompare {e} compare={cmp && canCompare} />
+      {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
+    {/if}
+    {#if entry?.curse}<div class="small cursed">☠ {entry.curse.name}: {curseList(entry).join(', ')}.</div>{/if}
+    {#if entry?.max_durability && t.slot !== 'arrows'}
+      <div class="small" class:bad={(entry.durability ?? 1) <= 0}>Durability {entry.durability}/{entry.max_durability}{(entry.durability ?? 1) <= 0 ? ' · broken, gives nothing until repaired' : ''}</div>
+    {/if}
+    {#if entry && Object.keys(entry.salvage ?? {}).length}
+      <div class="small muted">🔨 Dismantles into {Object.entries(entry.salvage!).map(([k, v]) => `${v} × ${game.resources[k]?.name ?? k}`).join(', ')}.</div>
+    {/if}
+    <div class="small muted">
+      {#if t.slot !== 'tome'}The Junk Dealer pays {(e.value ?? t.value ?? 0).toLocaleString()} gold{entry ? '' : ' for a plain one'}.{' '}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}
+    </div>
+    {#if t.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
+    <button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>
+  {:else if itemId}
+    <span class="small muted">{failed ? 'The details could not be loaded. Try again in a moment.' : 'Looking it up…'}</span>
+  {:else if res}
+    {#if head}
+      <div class="hd">
+        <ItemIcon kind={RESOURCE_GLYPH[res.kind] ?? 'ore'} tint={RESOURCE_TINT[res.kind]} size={36} />
+        <div><strong>{qty > 1 ? `${qty.toLocaleString()} × ` : ''}{res.name}</strong></div>
+      </div>
+    {/if}
+    <div class="tags small">
+      <span class="tag tier">{tierFull(res.tier)}</span>
+      <span class="tag">{RESOURCE_KIND[res.kind] ?? res.kind}</span>
+      <span class="tag">Material</span>
+    </div>
+    <div class="small">Found in lands of level {TIER_LEVELS[res.tier - 1] ?? '30+'} and used for gear of that level. Kept in the Resource Bag: you hold <strong>{held.toLocaleString()}</strong>.</div>
+    <div class="small">The Junk Dealer pays {res.value.toLocaleString()} gold each{qty > 1 ? ` (${(qty * res.value).toLocaleString()} for ${qty.toLocaleString()})` : ''}. Materials can also be listed at the auction house.</div>
+    {#if madeBy.length}<div class="small muted">Made by: {madeBy.slice(0, 3).map((r) => r.name).join(', ')}.</div>{/if}
+    {#if usedIn.length}
+      <div class="small muted">Used in {usedIn.length} {usedIn.length === 1 ? 'recipe' : 'recipes'}: {usedIn.slice(0, 6).map((r) => r.name).join(', ')}{usedIn.length > 6 ? ` and ${usedIn.length - 6} more` : ''}.</div>
+    {/if}
+    <button class="link small" onclick={() => openItemDb(res.name)}>🔎 Where it comes from (Item database)</button>
+  {:else if consumable}
+    {#if head}
+      <div class="hd">
+        <ItemIcon kind={conPool === 'mana' ? 'potion' : 'bandage'} tint={conPool === 'mana' ? '#6aa8e8' : '#e07a7a'} size={36} />
+        <div><strong>{qty > 1 ? `${qty.toLocaleString()} × ` : ''}{con?.name ?? consumable}</strong></div>
+      </div>
+    {/if}
+    {#if con}
+      <div class="tags small">
+        <span class="tag tier">{tierFull(levelTier(Math.max(1, con.min_level)))}</span>
+        <span class="tag">Consumable</span>
+        <span class="tag">Level {con.min_level}</span>
+      </div>
+      <div class="small"><strong>{consumableText(con as Parameters<typeof consumableText>[0])}</strong>. Using it in a fight ends your turn and counts against your belt's {conPool} uses for that fight.</div>
+      <div class="small muted">Kept in the consumables pouch (no bag space).{con.price ? ` The Apothecary's price is ${con.price.toLocaleString()} gold.` : ''}</div>
+      {#if con.flavor}<div class="small muted"><em>{con.flavor}</em></div>{/if}
+    {/if}
+    <button class="link small" onclick={() => openItemDb(con?.name ?? '')}>🔎 Where it comes from (Item database)</button>
+  {/if}
+</div>
+
+<style>
+  .det { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); min-width: 0; width: 100%; box-sizing: border-box; }
+  .hd { display: flex; gap: 0.5rem; align-items: center; }
+  .tags, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .tag { padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; white-space: nowrap; }
+  .tag.tier { border-color: var(--accent); color: var(--accent); font-weight: 600; text-transform: none; }
+  .st { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+  .st.neg { color: var(--bad); }
+  .st.bonus { color: var(--accent); }
+  .cursed { color: #e58a77; }
+  .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); }
+  .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
+</style>

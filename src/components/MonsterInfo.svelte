@@ -4,7 +4,7 @@
   import { game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { monsterIcon } from '../lib/areas';
-  import { DMG_INFO, rarityName, resistList, SLOT_LABEL, type Monster } from '../lib/types';
+  import { DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -62,6 +62,7 @@
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
     </div>
+    <p class="small limit">⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 60 turns, not 40.' : ''}</span></p>
     {#if monster.dmg_type || resistList(monster.resist).length}
       <div class="chips">
         {#if monster.dmg_type}<span class="chip" style="color:{DMG_INFO[monster.dmg_type].color}">{DMG_INFO[monster.dmg_type].icon} deals {DMG_INFO[monster.dmg_type].name.toLowerCase()}</span>{/if}
@@ -101,7 +102,7 @@
           {#each drops as d (d.id)}
             {@const it = item(d.id)}
             <tr>
-              <td>{it?.name ?? d.id} <span class="muted small">{it ? (SLOT_LABEL[it.slot] ?? it.slot) : ''}</span></td>
+              <td>{it?.name ?? d.id} <span class="muted small">{it ? `${SLOT_LABEL[it.slot] ?? it.slot} · Tier ${itemTier(it)}` : ''}</span></td>
               <td class={it?.rarity ?? ''}>{rarityName(it?.rarity)}</td>
               <td class="n"><span class="pct" style="width:{Math.max(3, Math.min(60, d.pct * 2))}px"></span>{pct(d.pct)}</td>
             </tr>
@@ -126,6 +127,7 @@
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 30; padding: 1rem; }
   .modal { width: min(640px, 100%); max-height: 90dvh; overflow-y: auto; }
   .head { display: flex; gap: 0.7rem; align-items: center; }
+  .limit { margin: 0; }
   .head h2 { margin: 0; }
   .lv { font-size: 0.9rem; font-weight: 400; }
   .av { width: 48px; height: 48px; border-radius: 10px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 26px; flex: none; }

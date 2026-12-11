@@ -51,7 +51,7 @@
   import Enchanting from './Enchanting.svelte';
   import Runes from './Runes.svelte';
   import CityWorks from './CityWorks.svelte';
-  import { CLASSES, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, itemTier, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
   let { area }: { area?: District } = $props();
@@ -195,7 +195,7 @@
 {#snippet itemInfo(e: InventoryEntry)}
   <div class="grow">
     <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
+    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot} · Tier {itemTier(e.item)}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
     {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
     {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}</div>{/if}

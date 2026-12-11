@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
 import {
-  GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, rarityName,
+  GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, rarityName,
   type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
 } from './types';
 
@@ -74,8 +74,7 @@ const TOOL_USE: Record<string, string> = {
   rod: 'Worn in its tool slot: Enchanting work at the Arcane Workshop costs 4% less gold per tier, with a 3% chance per tier of one extra essence.',
 };
 
-/** Mirrors level_tier() in 0044. */
-export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30].filter((x) => lv >= x).length;
+export { levelTier };
 const MAGICAL = new Set(['arcane', 'fire', 'frost', 'lightning', 'shadow']);
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d).replace(/\.0+$/, '')}%`;
 const n = (x: number) => Math.round(x).toLocaleString();
@@ -293,7 +292,7 @@ function build(
     }
     if (t.slot !== 'tome') uses.push({ icon: '💰', head: 'Sell it', text: `Base value ${n(t.value)} gold at the Junk Dealer (a drop's rarity, quality and upgrades change it), or list it at the auction house.` });
 
-    const sub = [wt ? wt.name : t.slot === 'tool' ? 'Tool' : (SLOT_LABEL[t.slot] ?? t.slot), t.armor_type ? { robe: 'robe', light: 'light armor', medium: 'medium armor', heavy: 'heavy armor' }[t.armor_type] : '', t.tool_tier ? `tier ${t.tool_tier}` : `lv ${t.min_level}`, rarityName(t.rarity)].filter(Boolean).join(' · ');
+    const sub = [wt ? wt.name : t.slot === 'tool' ? 'Tool' : (SLOT_LABEL[t.slot] ?? t.slot), t.armor_type ? { robe: 'robe', light: 'light armor', medium: 'medium armor', heavy: 'heavy armor' }[t.armor_type] : '', t.tool_tier ? `Tier ${t.tool_tier}` : `Tier ${levelTier(t.min_level)} · lv ${t.min_level}`, rarityName(t.rarity)].filter(Boolean).join(' · ');
     entries.push({
       key: 'item:' + t.id, kind: 'item', group: groupOf(t), id: t.id, name: t.name, sub, level: t.min_level, tier: t.tool_tier ?? levelTier(t.min_level),
       rarity: t.rarity, glyph: glyphOf(t), facts: req.length && t.slot !== 'tool' ? [...facts, `Needs ${req.join(', ')}`] : facts, flavor: t.flavor, sources, uses,
@@ -335,7 +334,7 @@ function build(
       sources.push({ icon: '🏘', head: `Guild ${st.name.toLowerCase()}`, text: `A guild's ${st.name} in a land of level ${lv} makes about ${st.res_hour} an hour for the guild storehouse. Officers hand storehouse goods out to members; raiders carry off half.` });
     }
     if (r.kind === 'gem' && stypes.some((s) => s.res_kind === 'ore')) sources.push({ icon: '🏘', head: 'Guild mine', text: `A guild's Mine in a land of level ${lv} turns up a gem now and then.` });
-    sources.push({ icon: '🎪', head: 'Other players and the Junk Dealer', text: 'The Junk Dealer\'s hourly cart has one bundle of materials (by auction). Guild mates can share through the guild storehouse.' });
+    sources.push({ icon: '🎪', head: 'Other players and the Junk Dealer', text: 'The auction house has a Materials side (from level 5): heroes list stacks at a price for one, and you buy as many as you want. The Junk Dealer\'s hourly cart has one bundle of materials (by auction). Guild mates can share through the guild storehouse.' });
 
     const uses: DbLine[] = [];
     const rin = (recipesIn[r.id] ?? []).slice().sort((a, b) => a.sort - b.sort);
@@ -358,10 +357,10 @@ function build(
       if (r.tier === 1) uses.push({ icon: 'ᚱ', head: 'Runes', text: 'Inscribing a rank I rune takes 1 (with 4 Faint Motes and 40 gold).' });
     }
     for (const f of facs.filter((x) => x.res?.[r.id])) uses.push({ icon: '🏗', head: 'City works', text: `A guild city's ${f.name.toLowerCase()} takes ${f.res[r.id]} from the guild storehouse.` });
-    uses.push({ icon: '💰', head: 'Sell or share', text: `The Junk Dealer pays ${n(r.value)} gold each. You can also give it to your guild's storehouse.` });
+    uses.push({ icon: '💰', head: 'Sell or share', text: `The Junk Dealer pays ${n(r.value)} gold each. Other heroes may pay more: list a stack on the Materials side of the auction house. You can also give it to your guild's storehouse.` });
 
     entries.push({
-      key: 'resource:' + r.id, kind: 'resource', group: 'material', id: r.id, name: r.name, sub: `${RESOURCE_KIND[r.kind] ?? r.kind} · tier ${r.tier} · lands of level ${lv}`,
+      key: 'resource:' + r.id, kind: 'resource', group: 'material', id: r.id, name: r.name, sub: `${RESOURCE_KIND[r.kind] ?? r.kind} · Tier ${r.tier} · lands of level ${lv}`,
       level: [1, 5, 10, 15, 20, 25, 30][r.tier - 1] ?? 1, tier: r.tier, rarity: 'common', glyph: 'res:' + r.kind, facts: [`Worth ${n(r.value)} gold`, 'Kept in the Resource Bag'],
       sources, uses, search: `${r.name} ${RESOURCE_KIND[r.kind] ?? ''} ${r.kind} material resource tier ${r.tier}`.toLowerCase(),
     });
@@ -386,7 +385,7 @@ function build(
         + (c.slot === 'other' ? '' : ` Put it in your belt's ${c.slot === 'heal' ? 'medicine' : 'mana'} quick slot and key ${c.slot === 'heal' ? 'B' : 'M'} and Auto-Battle use it.`),
     }];
     entries.push({
-      key: 'consumable:' + c.id, kind: 'consumable', group: 'consumable', id: c.id, name: c.name, sub: `${CAT[c.category] ?? 'Consumable'} · lv ${c.min_level}`,
+      key: 'consumable:' + c.id, kind: 'consumable', group: 'consumable', id: c.id, name: c.name, sub: `${CAT[c.category] ?? 'Consumable'} · Tier ${levelTier(c.min_level)} · lv ${c.min_level}`,
       level: c.min_level, tier: levelTier(c.min_level), rarity: 'common', glyph: 'con:' + (c.bomb_mult ? 'bomb' : c.category), facts: [effect, 'Kept in the consumables pouch (no bag space)'],
       flavor: c.flavor, sources, uses, search: `${c.name} ${CAT[c.category] ?? ''} consumable potion`.toLowerCase(),
     });

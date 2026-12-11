@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // v0.10.7: four workshops, each with its own trade (Arsen's update 6, point 12).
@@ -61,6 +62,8 @@
   });
   function pick(k: Kind) { picked = k; localStorage.setItem(`tv-workshop-${station}`, k); }
 
+  // v0.15.4: what a recipe makes, in full, under its row.
+  let openRecipe = $state<string | null>(null);
   let tier = $state<number | 0>(0);
   let group = $state('');
   const extraPct = $derived(Math.min(60, 0.5 * profLevel(me.profs?.herbalism) + 0.25 * profLevel(me.profs?.alchemy)).toFixed(1).replace(/\.0$/, ''));
@@ -140,7 +143,7 @@
     {/each}
   </div>
   {/if}
-  <p class="small muted">{KIND_BLURB[`${station}:${tab}`] ?? ''}</p>
+  <p class="small muted">{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes: tier, stats and what you need to wear it.</p>
   {#if tab === 'medicine'}
     <p class="small">Extra brew chance: <strong>{extraPct}%</strong> <span class="muted">(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {profLevel(me.profs?.alchemy)} × 0.25%, max 60%)</span></p>
   {/if}
@@ -171,7 +174,8 @@
     <div class="recipe">
       <ItemIcon kind={oi.kind} tint={oi.tint} size={32} />
       <div class="grow">
-        <strong>{outName(r)}</strong> <span class="small muted">tier {r.tier}</span>
+        <button class="link name" title="Show all details" aria-expanded={openRecipe === r.id} onclick={() => (openRecipe = openRecipe === r.id ? null : r.id)}><strong>{outName(r)}</strong> <span class="muted">{openRecipe === r.id ? '▴' : '▾'}</span></button>
+        <span class="small tier" title="Tier {r.tier}: level {TIER_LEVELS[r.tier - 1] ?? '30+'}">Tier {r.tier}</span>{#if r.out_kind === 'item' && (game.itemBrief[r.out_id]?.min_level ?? 1) > 1}<span class="small muted">{' '}· lv {game.itemBrief[r.out_id].min_level}</span>{/if}
         <div class="small inputs">
           {#each Object.entries(r.inputs) as [k, v] (k)}
             <span class:bad={have(k) < v} class:good={have(k) >= v}>{v} × {resName(k)} <span class="muted">({have(k)})</span></span>
@@ -184,6 +188,13 @@
         <button class="primary" disabled={game.busy || n < 1} onclick={() => craft(r.id, 1)}>Make</button>
         {#if n > 1}<button disabled={game.busy} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
       </div>
+      {#if openRecipe === r.id}
+        <div class="full">
+          {#if r.out_kind === 'item'}<ItemDetails itemId={r.out_id} head={false} />
+          {:else if r.out_kind === 'resource'}<ItemDetails resource={r.out_id} qty={r.out_qty} head={false} />
+          {:else if r.out_kind === 'consumable'}<ItemDetails consumable={r.out_id} qty={r.out_qty} head={false} />{/if}
+        </div>
+      {/if}
     </div>
   {/each}
   {/each}
@@ -201,4 +212,7 @@
   .grow { flex: 1; min-width: 12rem; }
   .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }
   .acts { display: flex; gap: 0.4rem; }
+  .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }
+  .tier { color: var(--accent); }
+  .full { flex-basis: 100%; }
 </style>

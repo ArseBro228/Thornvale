@@ -6,12 +6,13 @@
   // listings, item cards tinted by rarity, slot chips with icons, quick prices and a clear payout.
   import ItemIcon from './ItemIcon.svelte';
   import ItemCompare from './ItemCompare.svelte';
+  import MaterialMarket from './MaterialMarket.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { game, serverNow } from '../lib/game.svelte';
-  import { auctionCut, auctionFee, browse, buyListing, cancelListing, city, listItem, type Listing } from '../lib/city.svelte';
+  import { auctionCut, auctionFee, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
   import { baseStatList, bonusList } from '../lib/itemtext';
-  import { ARMOR_INFO, SLOTS, SLOT_LABEL, rarityName, type InventoryEntry, type Slot } from '../lib/types';
+  import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, tierFull, rarityName, type InventoryEntry, type Slot } from '../lib/types';
   import type { AhFilters } from '../lib/city.svelte';
 
   const me = $derived(game.me!);
@@ -22,6 +23,12 @@
   type Tab = 'buy' | 'sell' | 'mine';
   let tab = $state<Tab>((localStorage.getItem('tv-ah-tab') as Tab) || 'buy');
   $effect(() => localStorage.setItem('tv-ah-tab', tab));
+  // v0.15.4: the house trades materials too. Each tab has an Items side and a Materials side.
+  type What = 'items' | 'mats';
+  let what = $state<What>((localStorage.getItem('tv-ah-what') as What) || 'items');
+  $effect(() => localStorage.setItem('tv-ah-what', what));
+  const matOpen = $derived(matMarket.mine.filter((l) => l.status === 'open').length);
+  const matWaiting = $derived(matMarket.mine.filter((l) => l.status === 'open' && l.expired).length);
 
   let search = $state('');
   let slot = $state('');
@@ -91,6 +98,7 @@
     if (open && !browsed) {
       browsed = true;
       doBrowse(0);
+      void loadMyMats();
     }
   });
   function pickSlot(s: string) {
@@ -153,6 +161,7 @@
       <span class="meta">
         <span class="rtag {r}">{rarityName(r)}</span>
         {SLOT_LABEL[e.item.slot] ?? e.item.slot}
+        · <span class="tier" title={tierFull(itemTier(e.item))}>Tier {itemTier(e.item)}</span>
         {#if e.item.min_level > 1}<span class:bad={e.item.min_level > c.level}> · lv {e.item.min_level}</span>{/if}
       </span>
     </div>
@@ -177,13 +186,14 @@
       <span class="seal" aria-hidden="true">⚖</span>
       <div>
         <h2>Auction house</h2>
-        <p class="muted small">Adventurers trade their finds here. Listings last 48 hours.</p>
+        <p class="muted small">Adventurers trade their finds and their materials here. Listings last 48 hours.</p>
       </div>
     </div>
     <div class="pills">
       <span class="pill gold">◉ {gold.toLocaleString()}g</span>
       {#if open}
-        <span class="pill">{openListings}/{cs.auction_max_listings} listed</span>
+        <span class="pill">{openListings}/{cs.auction_max_listings} items listed</span>
+        {#if matMarket.ready}<span class="pill">{matOpen}/{matMarket.max} materials listed</span>{/if}
         {#if soldListings}<span class="pill good">{soldListings} sold</span>{/if}
       {/if}
     </div>
@@ -192,17 +202,26 @@
         <button role="tab" aria-selected={tab === 'buy'} class:on={tab === 'buy'} onclick={() => (tab = 'buy')}>🛒 Buy</button>
         <button role="tab" aria-selected={tab === 'sell'} class:on={tab === 'sell'} onclick={() => (tab = 'sell')}>🏷 Sell</button>
         <button role="tab" aria-selected={tab === 'mine'} class:on={tab === 'mine'} onclick={() => (tab = 'mine')}>
-          📦 My listings{#if waiting}<span class="badge">{waiting}</span>{/if}
+          📦 My listings{#if waiting + matWaiting}<span class="badge">{waiting + matWaiting}</span>{/if}
         </button>
       </div>
     {/if}
   </div>
+  {#if open}
+    <div class="what" role="radiogroup" aria-label="What to trade">
+      <button class="chip" class:on={what === 'items'} role="radio" aria-checked={what === 'items'} onclick={() => (what = 'items')}>⚔ Items{#if tab === 'mine' && waiting}<span class="badge">{waiting}</span>{/if}</button>
+      <button class="chip" class:on={what === 'mats'} role="radio" aria-checked={what === 'mats'} onclick={() => (what = 'mats')}>⛏ Materials{#if tab === 'mine' && matWaiting}<span class="badge">{matWaiting}</span>{/if}</button>
+      <span class="small muted">{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag.' : 'Gear, tools and tomes from your bag.'}</span>
+    </div>
+  {/if}
 
   {#if !open}
     <div class="panel locked">
       <span class="lock" aria-hidden="true">🔒</span>
       <p>The auction house opens to you at <strong>level {cs.auction_level}</strong>. You are level {c.level}.</p>
     </div>
+  {:else if what === 'mats'}
+    <MaterialMarket {tab} />
   {:else if tab === 'buy'}
     <div class="panel stack">
       <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
@@ -381,6 +400,7 @@
   .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; position: relative; padding: 0.5rem 0.8rem; }
   .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
   .badge { margin-left: 0.35rem; font-size: 0.7rem; background: var(--accent); color: #1a1408; border-radius: 999px; padding: 0 0.4rem; }
+  .what { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
   .locked { display: flex; gap: 0.7rem; align-items: center; }
   .locked p { margin: 0; }
   .lock { font-size: 1.6rem; }

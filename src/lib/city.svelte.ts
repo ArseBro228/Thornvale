@@ -312,6 +312,75 @@ export async function browse(q = lastQuery) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// v0.15.4: materials on the auction house (0103). A listing is a stack of one material at a price
+// per unit; buyers take any part of it.
+// ---------------------------------------------------------------------------
+export interface MatListing {
+  id: number;
+  resource_id: string;
+  name: string;
+  kind: string;
+  tier: number;
+  /** What the Junk Dealer pays for one. */
+  value: number;
+  qty: number;
+  qty_start: number;
+  unit_price: number;
+  /** Gold paid out to the seller so far, after the cut. */
+  earned: number;
+  seller: string;
+  mine: boolean;
+  status: 'open' | 'sold' | 'returned';
+  created_at: string;
+  expires_at: string;
+  closed_at: string | null;
+  expired: boolean;
+}
+export interface MatQuery { search: string; kind: string; tier: number; sort: string; page: number }
+export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, ready: true });
+let lastMatQuery: MatQuery = { search: '', kind: '', tier: 0, sort: 'cheap', page: 0 };
+export async function browseMats(q: MatQuery = lastMatQuery) {
+  lastMatQuery = q;
+  matMarket.browsing = true;
+  try {
+    const { data, error } = await supabase.rpc('auction_browse_resources', {
+      p_search: q.search || null, p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page,
+    });
+    if (error) {
+      // An older server (before migration 0103) has no material market yet.
+      if (/auction_browse_resources|schema cache|does not exist/i.test(error.message)) matMarket.ready = false;
+      else toast(errText(error), 'error');
+    } else {
+      matMarket.ready = true;
+      matMarket.listings = (data ?? []) as MatListing[];
+    }
+  } finally {
+    matMarket.browsing = false;
+  }
+}
+export async function loadMyMats() {
+  const { data, error } = await supabase.rpc('auction_my_resources');
+  if (error || !data) return;
+  matMarket.mine = (data.listings ?? []) as MatListing[];
+  matMarket.max = data.max ?? 10;
+}
+export async function listMaterial(id: string, qty: number, unitPrice: number) {
+  const ok = await call('auction_list_resource', { p_res: id, p_qty: qty, p_unit_price: unitPrice }, 'Listed on the auction house.');
+  await Promise.all([loadMyMats(), browseMats()]);
+  return ok;
+}
+export async function buyMaterial(id: number, qty: number) {
+  const ok = await call('auction_buy_resource', { p_listing: id, p_qty: qty }, 'Bought. It is in your Resource Bag.');
+  await browseMats();
+  return ok;
+}
+export async function cancelMaterial(id: number) {
+  const ok = await call('auction_cancel_resource', { p_listing: id }, 'Back in your Resource Bag.');
+  await Promise.all([loadMyMats(), browseMats()]);
+  return ok;
+}
+
 /** Auction listing fee and cut, same as the server. */
 export const auctionFee = (price: number) => Math.max(1, Math.ceil(price * 0.02));
 export const auctionCut = (price: number) => Math.ceil(price * 0.05);

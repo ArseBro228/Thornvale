@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.9.2: the Junk Dealer: the only buyer for items and materials, and an odd hourly stock.
+  import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
@@ -10,7 +11,7 @@
   import { JUNK_DEALER, bidJunk, junk, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { prefs } from '../lib/prefs.svelte';
-  import { SLOT_LABEL, rarityName, type InventoryEntry, type ItemTemplate } from '../lib/types';
+  import { SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
   const me = $derived(game.me!);
@@ -50,6 +51,9 @@
       }
     }
   });
+  // v0.15.4: the full details of a lot, or of a thing in your bag, open under its row.
+  let openLot = $state<string | null>(null);
+  let openSell = $state<number | null>(null);
   let amounts = $state<Record<string, number>>({});
   const amountOf = (o: JunkOffer) => Math.max(o.min_bid, amounts[lotKey(o)] ?? 0);
   async function bid(o: JunkOffer) {
@@ -127,7 +131,7 @@
         <p class="small muted quote">“{JUNK_DEALER.hello}”</p>
       </div>
     </div>
-    <p class="small">He is the only one who buys your items and materials. His cart changes every hour and everyone bids on the same cart. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
+    <p class="small">He is the only one who buys your items and materials for ready gold (other heroes buy both at the auction house). Tap <strong>All details</strong> on a lot, or the name of a thing in your bag, to see its tier, every stat and what it needs. His cart changes every hour and everyone bids on the same cart. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
     <p class="small warn">☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</p>
   </div>
 
@@ -149,7 +153,9 @@
             <div class="ttl">
               <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
               {#if o.item}
-                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
+                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot} · Tier {itemTier(o.item)}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
+              {:else if o.kind === 'resource' && game.resources[o.ref]}
+                <span class="meta">Material · Tier {game.resources[o.ref].tier}</span>
               {/if}
             </div>
           </div>
@@ -157,6 +163,12 @@
             <div class="chips">{#each stats(o.item) as s (s)}<span class="st" class:neg={s.startsWith('-') || s.startsWith('−')}>{s}</span>{/each}</div>
           {/if}
           {#if o.flavor}<p class="flavor small">{o.flavor}</p>{/if}
+          <button class="link small more" aria-expanded={openLot === lotKey(o)} onclick={() => (openLot = openLot === lotKey(o) ? null : lotKey(o))}>{openLot === lotKey(o) ? 'Hide details ▴' : 'All details ▾'}</button>
+          {#if openLot === lotKey(o)}
+            {#if o.item}<ItemDetails item={o.item as ItemTemplate} head={false} />
+            {:else if o.kind === 'resource'}<ItemDetails resource={o.ref} qty={o.qty} head={false} />
+            {:else}<ItemDetails consumable={o.ref} qty={o.qty} head={false} />{/if}
+          {/if}
           <footer>
             <div class="price">
               {#if o.bid != null}
@@ -210,10 +222,11 @@
           <div class="line" class:on={picked.has(e.id)}>
             <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
             <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
-            <span class="ln {e.rarity ?? e.item.rarity}">{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name}</span>
-            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span>
+            <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name} <span class="muted">{openSell === e.id ? '▴' : '▾'}</span></button>
+            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot} · T{itemTier(e.item)}</span>
             <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>
           </div>
+          {#if openSell === e.id}<div class="lined"><ItemDetails entry={e} head={false} /></div>{/if}
         {/each}
         {/each}
       </div>
@@ -236,7 +249,7 @@
           {#each matsShown as x (x.id)}
             <span class="mat">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
-              {x.r.name} <strong>{x.n}</strong>
+              {x.r.name} <span class="muted small">T{x.r.tier}</span> <strong>{x.n}</strong>
               <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1 ({x.r.value}g)</button>
               {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={() => { if (confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
             </span>
@@ -285,7 +298,10 @@
   .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }
   .line.on { background: rgba(201, 161, 74, 0.08); }
-  .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rc); }
+  .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rc); text-align: left; text-decoration: none; }
+  .line button.ln { min-height: 30px; padding: 0; }
+  .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .more { align-self: flex-start; }
   .line button { min-height: 30px; padding: 0 0.6rem; }
   .mats { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
   .mat { display: inline-flex; align-items: center; gap: 0.3rem; }

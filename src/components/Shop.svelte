@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
-  import { ARMOR_INFO, STAT_NAMES, categoryText, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
+  import { ARMOR_INFO, STAT_NAMES, categoryText, itemTier, tierFull, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
   let { npc, title }: { npc: ShopNpc; title: string } = $props();
   onMount(() => void loadShops());
@@ -73,7 +73,7 @@
         <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={t.rarity} size={34} />
         <div class="grow">
           <span class={t.rarity}>{t.name}</span>
-          <span class="muted small">lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
+          <span class="muted small"><span class="tier" title={tierFull(itemTier(t))}>Tier {itemTier(t)}</span> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
           <div class="small cat">{categoryText(t, game.weaponTypes)}</div>
           <div class="small muted">{stats(t)}</div>
           {#if miss.length}<div class="small bad">You need {miss.join(' and ')} to equip it.</div>{/if}

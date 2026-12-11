@@ -444,6 +444,15 @@ export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
   ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence',
 });
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
+/** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
+ *  Mirrors battle_begin_turn() and party_round() in 0089. */
+export const turnLimit = (phases?: number | null) => ((phases ?? 1) > 1 ? 60 : 40);
+/** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0044. */
+export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30].filter((x) => lv >= x).length;
+/** An item's tier comes from its level (tier 1 = lv 1-4, tier 7 = lv 30+). Tools carry their own tier. */
+export const itemTier = (t: { min_level?: number | null; tool_tier?: number | null }) => t.tool_tier ?? levelTier(Math.max(1, t.min_level ?? 1));
+/** "Tier 3 (lv 10-14)". */
+export const tierFull = (tier: number) => `Tier ${tier} (lv ${TIER_LEVELS[tier - 1] ?? '30+'})`;
 
 /** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */
 export interface Region {

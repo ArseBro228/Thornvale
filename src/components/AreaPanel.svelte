@@ -5,7 +5,7 @@
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, serverNow, startFight, travel } from '../lib/game.svelte';
   import {
-    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, xpGap, type GatherRun,
+    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
   import { city, districtOf, questsFor } from '../lib/city.svelte';
@@ -202,6 +202,7 @@
                 {:else if m.kind === 'boss'}Boss{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
                 {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < AUTO_COMBAT_KILLS ? ` · auto at ${AUTO_COMBAT_KILLS}` : ''}
                 {:else}Never fought{/if}
+                {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1)}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1)} turns</span>{/if}
               </div>
               {#each qs as q (q.id)}<div class="small qline">📜 {q.title} · {q.progress}/{q.need}</div>{/each}
             </div>
