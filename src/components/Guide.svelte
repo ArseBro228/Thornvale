@@ -4,11 +4,14 @@
   // supabase/migrations (char_stats, battle_act, attack_boss):
   // keep them in sync when balance changes.
   import { AUTO_COMBAT_KILLS } from '../lib/types';
+  import { game } from '../lib/game.svelte';
+  import ItemDb from './ItemDb.svelte';
   let { onclose }: { onclose: () => void } = $props();
 
   // The guide is split into categories; one is shown at a time.
   const TABS = [
     { id: 'basics', label: 'Basics', icon: '📖' },
+    { id: 'db', label: 'Item database', icon: '🔎' },
     { id: 'hero', label: 'Hero & build', icon: '🧙' },
     { id: 'combat', label: 'Combat', icon: '⚔' },
     { id: 'gear', label: 'Gear', icon: '🛡' },
@@ -18,7 +21,10 @@
     { id: 'guilds', label: 'Guilds', icon: '⚑' },
   ] as const;
   type Tab = (typeof TABS)[number]['id'];
-  let tab = $state<Tab>((localStorage.getItem('tv-guide-tab') as Tab) || 'basics');
+  const saved = localStorage.getItem('tv-guide-tab') as Tab | null;
+  let tab = $state<Tab>((game.guideAsk?.tab as Tab) || (saved && TABS.some((t) => t.id === saved) ? saved : 'basics'));
+  const dbQuery = game.guideAsk?.q ?? '';
+  game.guideAsk = null;
   let modal: HTMLDivElement | undefined = $state();
   function pick(id: Tab) {
     tab = id;
@@ -48,6 +54,13 @@
         </button>
       {/each}
     </div>
+
+    {#if tab === 'db'}
+      <section>
+        <h2>Item database</h2>
+        <ItemDb query={dbQuery} />
+      </section>
+    {/if}
 
     <section class:off={tab !== 'basics'}>
       <h2>The basics</h2>
@@ -540,7 +553,7 @@
 
 <style>
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
+  .modal { max-width: 860px; width: 100%; max-height: 88vh; overflow: auto; }
   .head { position: sticky; top: -1rem; background: var(--panel); padding-top: 0.25rem; }
   .head button { min-height: 34px; padding: 0 0.7rem; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }

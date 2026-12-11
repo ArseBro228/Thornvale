@@ -2,7 +2,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold to the Junk Dealer (v0.9.2).
-  import { atJunk, game, sellResource } from '../lib/game.svelte';
+  import { atJunk, game, openItemDb, sellResource } from '../lib/game.svelte';
   import { RESOURCE_KIND, type ResourceKind } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -39,7 +39,8 @@
 <div class="panel stack">
   <div class="spread">
     <h3>Resource Bag <span class="muted small">· {total.toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></h3>
-    <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
+    <span class="row"><button class="link small" onclick={() => openItemDb()} title="Where every material comes from and what it is for">🔎 Item database</button>
+      <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button></span>
   </div>
   {#if open}
     {#if parts}

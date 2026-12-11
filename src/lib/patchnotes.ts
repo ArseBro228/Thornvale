@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.14.7',
+    date: '2026-12-11',
+    title: "Item database",
+    changes: [
+      "New: the item database, in the Guide (the 🔎 Item database tab, or the link on your Resource Bag). It lists every item, material and consumable in the game, more than 700 entries, with a search.",
+      "Where to get it: every entry lists all its sources. Gathering places by name and land, the monsters and bosses that drop it with the chance, the workshop recipe with its materials, gold and skill, the shop and price, quest rewards, dismantling, guild buildings and the Junk Dealer's cart.",
+      "What it is for: every recipe a material goes into (by workshop), enchanting and rune costs, city works, what a tool does, what a piece of gear breaks down into, and what it sells for.",
+      "Everything is linked: tap a material in a recipe to open its own entry, and tap a recipe's result from the material. Back takes you the way you came.",
+      "Filters: by kind (materials, weapons, armor, jewelry, bags and mounts, tools, arrows, consumables), by tier, and by source (crafted, sold, boss drop, monster drop, quest reward, gathered).",
+      "The database is built from the same tables the game rolls on, so it stays right when content changes.",
+    ],
+  },
+  {
     version: '0.14.6',
     date: '2026-12-11',
     title: "Resource Bag size from your backpack and your hero",

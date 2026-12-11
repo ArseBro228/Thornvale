@@ -179,6 +179,7 @@ export interface ItemTemplate {
   mount_speed?: number;
   /** Tools only (v0.6.2): pick, axe or sickle. */
   tool_kind?: string | null;
+  tool_tier?: number | null;
   /** v0.9.7: shields only, share of damage taken reflected back (Spikes). */
   spikes?: number;
   /** Belts only: consumables usable per fight, and how many of each the pouch holds. */
