@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.16.9 — Drop details and journey segments (2026-12-12)
+
+- Monster info: tap any item in the Possible drops list to open its full details right there: tier, every stat, requirements, what its weapon or armor type does, value, and a comparison with what you wear. Tap it again to close.
+- Long journeys: when you travel over several roads, the status line now shows a bar cut into one segment per road, each as wide as its road takes. Each segment shows its own time: ✓ for roads already behind you, a live countdown for the road you are on, and about how long for the roads ahead.
+- The status line also says which road you are on (for example road 2 of 4), where the journey ends, and the time left for the whole journey. On a phone the segments show only their times.
+- Guide: the status line and the monster drop list are updated.
+
 ## v0.16.8 — The battle for the land, played by hand (2026-12-12)
 
 - The battle for the land after the walls fall is now a live battle played by hand, built on the PvP ring. Every hero of both guilds in the land takes part, turn by turn.
