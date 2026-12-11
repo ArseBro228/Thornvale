@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.16.2 — Aim for a rarity at the bench (2026-12-11)
+
+- Workshops: every gear recipe has a Rarity picker. Aim above the pattern's own rarity and each piece that comes out is at least that rare, but fewer come out: 45% for one step up, 20% for two, 9% for three, 4% for four, 2% for five, a little better for every profession level above the pattern.
+- A piece that comes out can still roll rarer than the aim, and exceptional work tries five times for it. A piece that does not come out is an ordinary failure (materials spent, sometimes Junk left).
+- The picker lists the chance for every rarity; the job panel, the result line and the finish notice show the aim and how many pieces beat it.
+- Guide: Aim for a rarity (Gathering and crafting).
+- Server: migration 0110 (craft_start with an aim, rarity floor while rolling an aimed piece).
+
 ## v0.16.1 — Two wings of the Hall, craft any quantity, and a status line that never hides (2026-12-11)
 
 - The Hall of Masters is split into two districts on the Hearthmoor map: Class Masters (the five class trainers) and Profession Masters (the twelve gathering and crafting Masters).

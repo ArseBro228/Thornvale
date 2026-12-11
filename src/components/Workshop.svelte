@@ -9,7 +9,7 @@
   import ProfProgress from './ProfProgress.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
-  import { craftExc, craftFail, craftSecs, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
+  import { craftAim, craftExc, craftFail, craftSecs, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
 
   let { npc = 'tilda', station: at = null }: { npc?: string | null; station?: Station | null } = $props();
 
@@ -106,6 +106,15 @@
   let qty = $state<Record<string, number>>({});
   const qtyOf = (r: Recipe) => Math.max(1, Math.min(Math.max(1, maxOf(r)), qty[r.id] ?? 1));
   function setQty(r: Recipe, v: number) { qty[r.id] = Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1; }
+  // v0.16.2: aim for a rarity above the pattern's own; each step up makes the piece less likely to come out.
+  let aims = $state<Record<string, string>>({});
+  const baseRar = (r: Recipe) => game.itemBrief[r.out_id]?.rarity ?? 'common';
+  const canAim = (r: Recipe) => timed && r.out_kind === 'item' && r.kind !== 'ammo' && game.itemBrief[r.out_id]?.slot !== 'tome';
+  const aimChoices = (r: Recipe) => RARITY_ORDER.slice(Math.max(1, RARITY_ORDER.indexOf(baseRar(r)) + 1));
+  const aimOf = (r: Recipe) => (canAim(r) && aimChoices(r).includes(aims[r.id]) ? aims[r.id] : '');
+  const aimP = (r: Recipe, a: string) => craftAim(RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(baseRar(r)), plv(r) - (r.prof_level ?? 0));
+  /** The chance that one piece does not come out, with the aim counted in. */
+  const missP = (r: Recipe) => 1 - (1 - failP(r)) * (aimOf(r) ? aimP(r, aimOf(r)) : 1);
   const SLOT_ORDER = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
   const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
   /** Group of a recipe inside its tab: weapon type, armor category + slot, resource kind, or tier. */
@@ -166,7 +175,7 @@
   <p class="small muted">Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p>
   {#if job}
     <div class="job stack">
-      <div class="spread"><strong>⚒ Making {job.name}</strong><span>{jobLeft > 0 ? dur(jobLeft) + ' left' : 'finishing…'}</span></div>
+      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim} <span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}</strong><span>{jobLeft > 0 ? dur(jobLeft) + ' left' : 'finishing…'}</span></div>
       <div class="jbar"><i style:width="{jobEnd > jobStart ? Math.min(100, ((now - jobStart) / (jobEnd - jobStart)) * 100) : 100}%"></i></div>
       <div class="spread small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
         <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
@@ -177,7 +186,7 @@
       {#if last.error}
         <div><strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span></div>
       {:else}
-        <div><strong>{last.name}</strong>: {last.ok} of {last.n} came out{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk} <span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
+        <div><strong>{last.name}</strong>{#if last.aim} <span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk} <span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
       {/if}
       {#if last.prof}<ProfProgress prof={last.prof} />{/if}
     </div>
@@ -232,12 +241,21 @@
         {#if timed}
           <div class="small odds">
             <span class="muted">⏱ {dur(secsOf(r))} a piece</span>
-            {#if failP(r) > 0}<span class="bad" title="Below the level the pattern asks for: 25% + 7% for every missing level, at most 95%. A failed piece spends its materials.">✗ {pc(failP(r))} fails</span>{/if}
+            {#if missP(r) > 0}<span class="bad" title="{failP(r) > 0 ? 'Below the level the pattern asks for: 25% + 7% for every missing level, at most 95%. ' : ''}{aimOf(r) ? `Aiming for ${rarityName(aimOf(r))}: each step above the pattern's rarity multiplies the chance to come out by 45% (a little better for every level you are above the pattern). ` : ''}A failed piece spends its materials.">✗ {pc(missP(r))} fails</span>{/if}
+            {#if aimOf(r)}<span class="aimed" title="A piece that comes out is at least {rarityName(aimOf(r))}, and can still roll rarer">◆ at least {rarityName(aimOf(r))}</span>{/if}
             {#if excP(r) > 0}<span class="good" title={r.out_kind === 'item' && r.kind !== 'ammo' ? 'Exceptional: at least Superior quality and five tries at a higher rarity' : 'Exceptional: double the amount'}>★ {pc(excP(r))} exceptional</span>{/if}
           </div>
         {/if}
       </div>
       <div class="acts">
+        {#if canAim(r)}
+          <label class="qty small" title="Aim for a rarity above the pattern's own. The higher you aim, the more pieces fail; a piece that comes out can still be rarer than the aim.">Rarity
+            <select value={aimOf(r)} disabled={!!job} onchange={(e) => (aims[r.id] = (e.currentTarget as HTMLSelectElement).value)} aria-label="Rarity to aim for with {rName(r)}">
+              <option value="">As it comes ({rarityName(baseRar(r))}+)</option>
+              {#each aimChoices(r) as a (a)}<option value={a}>{rarityName(a)} · {pc((1 - failP(r)) * aimP(r, a))} comes out</option>{/each}
+            </select>
+          </label>
+        {/if}
         {#if timed}
           {@const cap = maxOf(r)}
           {@const q = qtyOf(r)}
@@ -245,8 +263,8 @@
             <input type="number" inputmode="numeric" min="1" max={Math.max(1, cap)} value={q} disabled={!!job || cap < 1}
               oninput={(e) => setQty(r, +(e.currentTarget as HTMLInputElement).value)} aria-label="Quantity of {rName(r)}" />
           </label>
-          <button class="primary" disabled={game.busy || cap < 1 || !!job} title="{q} {q === 1 ? 'piece' : 'pieces'} · about {dur(secsOf(r) * q)}" onclick={() => craft(r.id, q)}>{failP(r) > 0 ? 'Attempt' : 'Craft'}</button>
-          <button disabled={game.busy || cap < 1 || !!job} title={cap < 1 ? 'You lack the materials' : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''} allow: ${cap} · about ${dur(secsOf(r) * cap)}`} onclick={() => craft(r.id, cap)}>Craft max{cap > 0 ? ` (${cap})` : ''}</button>
+          <button class="primary" disabled={game.busy || cap < 1 || !!job} title="{q} {q === 1 ? 'piece' : 'pieces'} · about {dur(secsOf(r) * q)}" onclick={() => craft(r.id, q, aimOf(r) || null)}>{missP(r) > 0 ? 'Attempt' : 'Craft'}</button>
+          <button disabled={game.busy || cap < 1 || !!job} title={cap < 1 ? 'You lack the materials' : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''} allow: ${cap} · about ${dur(secsOf(r) * cap)}`} onclick={() => craft(r.id, cap, aimOf(r) || null)}>Craft max{cap > 0 ? ` (${cap})` : ''}</button>
         {:else}
           <button class="primary" disabled={game.busy || n < 1 || !!job} onclick={() => craft(r.id, 1)}>Make</button>
           {#if n > 1}<button disabled={game.busy || !!job} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
@@ -277,6 +295,8 @@
   .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }
   .acts { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
   .qty { display: inline-flex; align-items: center; gap: 0.2rem; }
+  .qty select { max-width: 13rem; padding: 0.3rem 0.35rem; }
+  .aimed { color: #b58cff; }
   .qty input { width: 4.2rem; padding: 0.3rem 0.35rem; text-align: right; }
   .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }
   .tier { color: var(--accent); }

@@ -78,8 +78,8 @@ export interface Character {
   gather_auto?: boolean;
   gather_run?: GatherRun | null;
   /** v0.16.0: the job at the bench, and how the last one came out. */
-  craft_job?: { recipe: string; name: string; n: number; secs: number; prof: string | null; spot?: string } | null;
-  craft_last?: { recipe: string; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string } | null;
+  craft_job?: { recipe: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null } | null;
+  craft_last?: { recipe: string; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number } | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -439,6 +439,9 @@ export interface Training {
 /** Mirror craft_fail_chance(), craft_exc_chance() and craft_secs() in 0108. */
 export const craftFail = (level: number, need: number, safe = 0) => (need <= level ? 0 : Math.min(0.95, 0.25 + 0.07 * (need - level)) * (1 - Math.min(0.4, Math.max(0, safe))));
 export const craftExc = (level: number, need: number, exc = 0) => (need > level ? exc / 2 : Math.min(0.6, 0.02 + 0.01 * (level - need) + exc));
+/** Mirrors craft_aim_chance() in 0110: the chance that a piece aimed `steps` rarities up comes out at all. */
+export const craftAim = (steps: number, above: number) => (steps <= 0 ? 1 : Math.min(0.85, Math.pow(0.45, steps) * (1 + 0.02 * Math.max(0, above))));
+export const RARITY_ORDER = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
 export const craftSecs = (kind: string, tier: number, level: number, speed = 0) =>
   Math.max(3, Math.round(((kind === 'material' ? 4 + 2 * tier : kind === 'medicine' || kind === 'ammo' ? 6 + 3 * tier : 12 + 8 * tier) / (1 + 0.01 * level + speed)) * 10) / 10);
 /** Mirrors training_cost() in 0107. */

@@ -720,7 +720,9 @@ export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, 
 // v0.6.2: gathering and crafting
 export const gather = (times = 1) => act('gather', { p_times: times });
 export const gatherStop = () => act('gather_stop');
-export const craft = (recipe: string, times = 1) => act('craft', { p_recipe: recipe, p_times: times });
+/** v0.16.2: with an aim (a rarity above the pattern's own) the job goes through craft_start(). */
+export const craft = (recipe: string, times = 1, aim: string | null = null) =>
+  aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
 export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
 export async function repair(id: number | null = null) {
   const cost = await act<number>('repair_items', id === null ? {} : { p_inventory_id: id });

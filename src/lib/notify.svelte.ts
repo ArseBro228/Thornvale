@@ -35,6 +35,7 @@ export function noticeChanges(
     if (cl.error) notify('⚒', `${cl.name}: the work came to nothing. ${cl.error}`, 'bad');
     else {
       const parts = [`${cl.ok ?? 0} of ${cl.n} made`];
+      if (cl.up) parts.push(`◆ ${cl.up} rarer than the aim`);
       if (cl.exc) parts.push(`★ ${cl.exc} exceptional`);
       if (cl.failed) parts.push(`${cl.failed} failed`);
       if (cl.saved) parts.push(`materials kept for ${cl.saved}`);

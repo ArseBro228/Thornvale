@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.16.2',
+    date: '2026-12-11',
+    title: "Aim for a rarity at the bench",
+    changes: [
+      "Workshops: every gear recipe has a Rarity picker. Aim above the pattern's own rarity and each piece that comes out is at least that rare, but fewer come out: 45% for one step up, 20% for two, 9% for three, 4% for four, 2% for five, a little better for every profession level above the pattern.",
+      "A piece that comes out can still roll rarer than the aim, and exceptional work tries five times for it. A piece that does not come out is an ordinary failure (materials spent, sometimes Junk left).",
+      "The picker lists the chance for every rarity; the job panel, the result line and the finish notice show the aim and how many pieces beat it.",
+      "Guide: Aim for a rarity (Gathering and crafting).",
+      "Server: migration 0110 (craft_start with an aim, rarity floor while rolling an aimed piece).",
+    ],
+  },
+  {
     version: '0.16.1',
     date: '2026-12-11',
     title: "Two wings of the Hall, craft any quantity, and a status line that never hides",
