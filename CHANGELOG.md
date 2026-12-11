@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.16.4 — Recipe details follow the rarity you pick (2026-12-11)
+
+- Workshops: the details under a recipe now change with the Rarity picker. They show the picked rarity, the base stats at that rarity (+10% a step), how many random bonuses it rolls, and about what the Junk Dealer pays for one.
+- The comparison with what you wear uses the picked rarity too.
+- Guide: Aim for a rarity updated.
+
 ## v0.16.3 — Rarer work takes more (2026-12-11)
 
 - Aiming for a rarity at the bench now costs more: each aimed piece takes 1.5 times the pattern's materials and fee for one rarity step up, 2 times for two, and 0.5 more for every further step (up to 4 times).

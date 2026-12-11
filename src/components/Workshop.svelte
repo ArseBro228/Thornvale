@@ -277,7 +277,7 @@
       </div>
       {#if openRecipe === r.id}
         <div class="full">
-          {#if r.out_kind === 'item'}<ItemDetails itemId={r.out_id} head={false} />
+          {#if r.out_kind === 'item'}<ItemDetails itemId={r.out_id} head={false} rarity={aimOf(r) || null} />
           {:else if r.out_kind === 'resource'}<ItemDetails resource={r.out_id} qty={r.out_qty} head={false} />
           {:else if r.out_kind === 'consumable'}<ItemDetails consumable={r.out_id} qty={r.out_qty} head={false} />{/if}
         </div>

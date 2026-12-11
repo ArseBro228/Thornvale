@@ -11,11 +11,11 @@
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
   import { baseStatList, bonusList, curseList } from '../lib/itemtext';
   import {
-    ARMOR_INFO, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, consumableText, itemTier, levelTier, rarityName, tierFull,
+    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, consumableText, itemTier, levelTier, rarityName, tierFull,
     type InventoryEntry, type ItemTemplate,
   } from '../lib/types';
 
-  let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, head = true }: {
+  let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, head = true, rarity = null }: {
     /** A plain template (shop stock, a recipe's result, a lot on the cart). */
     item?: ItemTemplate | null;
     /** Or just its id: the whole template is fetched (lists keep only a few columns). */
@@ -32,6 +32,8 @@
     compare?: boolean;
     /** Draw the icon and name row (off when the caller's row already shows them). */
     head?: boolean;
+    /** v0.16.4: preview a template as it comes out at this rarity (the Workshop's Rarity picker). */
+    rarity?: string | null;
   } = $props();
 
   const me = $derived(game.me!);
@@ -45,8 +47,16 @@
   });
   const t = $derived(entry?.item ?? item ?? fetched);
   /** The template as a plain, unrolled copy, so the same wording works for both. */
+  // v0.16.4: the picked rarity, when it is above the template's own. Mirrors roll_item(): +10% base stats
+  // a step (rarity_stat_mult) and a number of random bonuses by rarity; inv_value(): x1.5 a step, +25% a bonus.
+  const steps = $derived(!entry && t && rarity ? Math.max(0, RARITY_ORDER.indexOf(rarity) - Math.max(0, RARITY_ORDER.indexOf(t.rarity))) : 0);
+  const aimed = $derived(steps > 0 ? rarity! : null);
+  const BONUSES: Record<string, [number, number]> = { common: [0, 1], uncommon: [1, 1], rare: [1, 2], epic: [2, 2], legendary: [3, 3], mythical: [4, 4] };
+  const nb = $derived(aimed ? (BONUSES[aimed] ?? [0, 0]) : [0, 0]);
+  const qm = $derived(1 + 0.1 * steps);
+  const aimValue = (n: number) => Math.max(1, Math.round((t?.value ?? 0) * qm * (1 + 0.25 * n) * Math.pow(1.5, steps)));
   const e = $derived<InventoryEntry | null>(
-    entry ?? (t ? ({ id: -1, equipped: false, item: t, name: t.name, quality: 'normal', quality_mult: 1, rarity: t.rarity, bonus: {}, durability: null, max_durability: null, enchanted: false, locked: false, value: t.value } as unknown as InventoryEntry) : null),
+    entry ?? (t ? ({ id: -1, equipped: false, item: t, name: t.name, quality: 'normal', quality_mult: qm, rarity: aimed ?? t.rarity, bonus: {}, durability: null, max_durability: null, enchanted: false, locked: false, value: aimed ? aimValue(nb[0]) : t.value } as unknown as InventoryEntry) : null),
   );
   const rar = $derived(e ? (e.rarity ?? e.item.rarity) : 'common');
   const wt = $derived(t?.wtype ? game.weaponTypes[t.wtype] : null);
@@ -103,6 +113,11 @@
         {#each bonusList(e) as b (b)}<span class="st bonus">{b}</span>{/each}
       </div>
     {/if}
+    {#if aimed}
+      <div class="small aimnote">
+        ◆ As <strong class={aimed}>{rarityName(aimed)}</strong> ({steps} {steps === 1 ? 'step' : 'steps'} above the pattern's {rarityName(t.rarity)}): base stats <strong>+{steps * 10}%</strong> (shown above, at normal make){#if nb[1] > 0}, plus <strong>{nb[0] === nb[1] ? nb[0] : `${nb[0]} to ${nb[1]}`} random {nb[1] === 1 ? 'bonus' : 'bonuses'}</strong> rolled when it is made{#if aimed === 'legendary'}{' '}(25% stronger than usual){:else if aimed === 'mythical'}{' '}(50% stronger than usual){/if}{/if}.{#if aimed !== 'mythical'}{' '}It can still come out rarer.{/if}
+      </div>
+    {/if}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power))} spell damage</div>{/if}
     {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${t.atk_type} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
     {#if wt}
@@ -123,7 +138,7 @@
       <div class="small muted">🔨 Dismantles into {Object.entries(entry.salvage!).map(([k, v]) => `${v} × ${game.resources[k]?.name ?? k}`).join(', ')}.</div>
     {/if}
     <div class="small muted">
-      {#if t.slot !== 'tome'}The Junk Dealer pays {(e.value ?? t.value ?? 0).toLocaleString()} gold{entry ? '' : ' for a plain one'}.{' '}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}
+      {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a plain one: {(t.value ?? 0).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}The Junk Dealer pays {(e.value ?? t.value ?? 0).toLocaleString()} gold{entry ? '' : ' for a plain one'}.{' '}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
     </div>
     {#if t.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
     <button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>
@@ -181,4 +196,5 @@
   .cursed { color: #e58a77; }
   .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); }
   .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
+  .aimnote { border-left: 2px solid #b58cff; padding-left: 0.5rem; }
 </style>
