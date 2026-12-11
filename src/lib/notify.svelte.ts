@@ -60,6 +60,11 @@ export function noticeChanges(
     notify('⟳', 'Auto-Battle has stopped.', 'warn');
   }
 
+  // Group Auto-Battle ended without you stopping it.
+  if (!byUser && a.action === 'group' && b.action !== 'group') {
+    notify('👥', 'Group Auto-Battle has ended. The Party panel shows why and what everyone got.', 'warn');
+  }
+
   if (b.level > a.level) notify('⬆', `Level ${b.level}! You have ${b.stat_points} attribute ${b.stat_points === 1 ? 'point' : 'points'} to spend.`);
 
   for (const [prof, xp] of Object.entries(next.profs ?? {})) {

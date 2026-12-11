@@ -31,7 +31,7 @@
 
   const left = (iso: string, _t: number) => Math.max(0, Math.round((new Date(iso).getTime() - serverNow()) / 1000));
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  const busy = (h: HeroHere) => (h.action === 'pvp' ? 'in the ring' : h.action === 'fight' ? 'fighting' : h.action === 'gather' ? 'gathering' : h.action === 'hunt' ? 'hunting' : h.action === 'walk' ? 'walking' : null);
+  const busy = (h: HeroHere) => (h.action === 'pvp' ? 'in the ring' : h.action === 'fight' ? 'fighting' : h.action === 'gather' ? 'gathering' : h.action === 'hunt' ? 'hunting' : h.action === 'group' ? 'hunting in a group' : h.action === 'walk' ? 'walking' : null);
 
   function pick(h: HeroHere) {
     picked = picked === h.id ? null : h.id;

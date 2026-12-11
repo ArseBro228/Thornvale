@@ -71,7 +71,9 @@ export interface Character {
   spirit: number;
   resolve: number;
   stat_points: number;
-  action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | 'pvp' | 'craft' | null;
+  action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | 'pvp' | 'craft' | 'group' | null;
+  /** v0.16.7: the Group Auto-Battle run this hero is on. */
+  group_auto?: number | null;
   /** v0.6.2: gathering attempts still to go after this one. */
   gather_left?: number | null;
   /** v0.14.5: Auto-Gather is on, and the totals of the running (or last) gathering run. */
@@ -1164,8 +1166,40 @@ export interface PartyState {
   party: { id: number; leader_id: string; members: PartyMember[]; invited: string[] } | null;
   invites: { party_id: number; from: string; size: number; created_at: string }[];
   fight: PartyFight | null;
+  /** v0.16.7 Group Auto-Battle: my strategy and my party's run (running, or ended in the last 15 minutes). */
+  auto?: { style: GroupStyle; run: GroupRun | null } | null;
   server_time: string;
 }
+
+/** Mirrors default_group_style() / set_group_style() on the server (migration 0114). */
+export type GroupRole = 'damage' | 'support' | 'tank';
+export interface GroupStyle {
+  role: GroupRole;
+  heal_ally_below: number;
+  guard_ally_below: number;
+  bandage_below: number;
+  potions: boolean;
+  join: boolean;
+}
+export const DEFAULT_GROUP_STYLE: GroupStyle = { role: 'damage', heal_ally_below: 60, guard_ally_below: 40, bandage_below: 40, potions: true, join: true };
+export const GROUP_ROLES: { id: GroupRole; icon: string; name: string; text: string }[] = [
+  { id: 'damage', icon: '⚔', name: 'Damage', text: 'Hits as hard as possible with the best skill that is ready.' },
+  { id: 'support', icon: '✚', name: 'Support', text: 'Heals and shields the party when someone is hurt, keeps blessings up, fights the rest of the time. Needs skills that reach the party.' },
+  { id: 'tank', icon: '🛡', name: 'Defender', text: 'Defends on heavy strikes and when an ally is hurt, which draws the monster onto this hero. Fights the rest of the time.' },
+];
+export interface GroupRunMember {
+  id: string; name: string; class: ClassId | null; level: number; role: GroupRole; active: boolean;
+  hp: number; max_hp: number; fights: number; won: number; xp: number; gold: number; items: number; end_reason: string | null;
+}
+export interface GroupRun {
+  id: number; leader_id: string; monster_id: string; monster_name: string; zone_id: string;
+  status: 'active' | 'ended'; end_reason: string | null; keep_going: boolean; rest_at: number;
+  next_at: string; started_at: string; ended_at: string | null; fights: number; won: number; lost: number;
+  members: GroupRunMember[]; last_log: BattleLine[] | null; last_status: string | null;
+}
+export const GROUP_END: Record<string, string> = {
+  defeat: 'the group was beaten', stopped: 'stopped by the leader', left: 'left', alone: 'too few members left', offline: 'nobody came back for 12 hours',
+};
 
 /** A horse from the Hearthmoor stables (v0.5.3). */
 export interface Mount {

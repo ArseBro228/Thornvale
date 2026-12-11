@@ -846,6 +846,16 @@ export const partyAccept = (id: number) => partyAct('party_accept', { p_party: i
 export const partyDecline = (id: number) => partyAct('party_decline', { p_party: id });
 export const partyLeave = () => partyAct('party_leave', {}, 'You left the party.');
 export const partyKick = (id: string) => partyAct('party_kick', { p_char: id });
+/** v0.16.7 Group Auto-Battle (migration 0114). */
+export const groupAutoStart = (monster: string, opts: { rest_at: number; keep_going: boolean }) =>
+  partyAct('party_auto_start', { p_monster: monster, p_opts: opts }, 'Group Auto-Battle started.');
+export const groupAutoStop = () => partyAct('party_auto_stop', {});
+export async function setGroupStyle(style: Record<string, unknown>): Promise<boolean> {
+  const { error } = await supabase.rpc('set_group_style', { p_style: style });
+  if (error) { toast(errText(error), 'error'); return false; }
+  await refreshParty();
+  return true;
+}
 export async function partyFight(monster: string) {
   game.lastBattle = null;
   await partyAct('party_start_fight', { p_monster: monster });

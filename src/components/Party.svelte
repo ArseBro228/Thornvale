@@ -2,6 +2,7 @@
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
   import { PARTY_MAX, className } from '../lib/types';
   import Meter from './Meter.svelte';
+  import GroupAuto from './GroupAuto.svelte';
 
   const me = $derived(game.me!);
   const st = $derived(game.party);
@@ -21,6 +22,7 @@
 
   function where(m: { location: string; action: string | null; auto: boolean }): string {
     if (m.location !== me.character.location) return zoneName(m.location);
+    if (m.action === 'group') return 'on group auto';
     if (m.action === 'fight') return 'fighting';
     if (m.action === 'travel') return 'travelling';
     if (m.action === 'walk') return 'in town';
@@ -70,7 +72,9 @@
       <p class="muted small">
         {#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if}
         The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold.
+        {#if leader}<strong>👥⟳</strong> next to a regular monster starts Group Auto-Battle: the party keeps fighting it by itself, each hero in their own role.{/if}
       </p>
+      <GroupAuto />
     {/if}
 
     {#if (party && leader && !full) || (!party && open)}
@@ -83,6 +87,8 @@
 
     {#if party}
       <div class="row"><button class="small" disabled={game.busy} onclick={partyLeave}>Leave party</button></div>
+    {:else if st.auto?.run}
+      <GroupAuto />
     {/if}
   </div>
 {/if}
