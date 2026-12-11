@@ -43,6 +43,9 @@
     : c.auto_monster ? { icon: '⟳', text: c.action === 'hunt' ? (left > 0 ? 'Auto-combat · resting' : 'Auto-combat · next fight…') : 'Auto-combat', time: c.action === 'hunt' && left > 0 ? fmt(left) : '' }
     : null,
   );
+  // v0.14.9: offline auto-combat still being replayed in the background.
+  const replayPct = $derived(game.catchup ? Math.max(1, Math.min(99, Math.round((1 - game.catchup.behind / Math.max(1, game.catchup.total)) * 100))) : 0);
+  const replayLeft = $derived(game.catchup ? fmtDur(Math.ceil(game.catchup.behind / 60000) * 60) : '');
   /** 1,234 below 100k, then 123k and 1.2M, so a rich purse fits a phone. */
   const goldText = $derived(
     c.gold < 100_000 ? c.gold.toLocaleString() : c.gold < 1_000_000 ? `${Math.floor(c.gold / 1000)}k` : `${(c.gold / 1_000_000).toFixed(1)}M`,
@@ -66,6 +69,12 @@
       <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>
   </div>
+  {#if game.catchup}
+    <div class="replay small" style="--p:{replayPct}%" role="status">
+      <span class="rt">⏳ Replaying the fights from while you were away</span>
+      <span class="rp">{replayPct}% · {replayLeft} left</span>
+    </div>
+  {/if}
   <!-- v0.12.1: labels sit inside the bars; out of a fight the bars are slimmer (the fight has its own). -->
   <div class="meters" class:slim={!fight}>
     <DualMeter hp={hpNow.hp} maxHp={hpNow.max} {mana} {maxMana} label="HP" floaters={false} size={fight ? 'md' : 'xs'} />
@@ -94,5 +103,9 @@
   @media (max-width: 860px) { .admin-btn { display: inline-block; } }
   @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } .lbl { display: none; } .guide { min-width: 34px; } }
   .right { flex: none; }
+  .replay { display: flex; justify-content: space-between; gap: 0.6rem; margin-top: 0.3rem; padding: 0.15rem 0.6rem; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+    border-radius: 999px; color: var(--accent); background: linear-gradient(to right, color-mix(in srgb, var(--accent) 28%, transparent) var(--p), transparent var(--p)); }
+  .replay .rt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .replay .rp { flex: none; color: var(--text); font-variant-numeric: tabular-nums; }
   .gear { min-width: 34px; font-size: 1rem; }
 </style>

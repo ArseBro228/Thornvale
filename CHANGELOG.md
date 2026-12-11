@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.14.9 — Back in the game at once after a night of Auto-Battle (2026-12-11)
+
+- Logging in after a long night of Auto-Battle no longer leaves you staring at the loading screen. You are in the game after a few seconds, and the fights from while you were away are replayed in the background.
+- While that runs, a line under your name shows how far it has got and how many hours of fights are left. Your level, gold and loot grow as it catches up. You can open your bag, the guide or the chat meanwhile; whatever you do goes first.
+- The replay itself is about four times faster: a full 12 hours of quick fights now takes around a minute instead of several, and a typical night a few seconds.
+- Nothing about the fights changed: every fight still counts, with the same 12 hour limit.
+- Guide: What keeps going while you are away mentions the replay.
+
 ## v0.14.8 — The guide is now a full reference (2026-12-11)
 
 - Search the whole guide: type a word (toll, tenacity, saddlebags, auto-gather) and only the sections that mention it are shown, from every category. Each category also lists its sections under On this page.
