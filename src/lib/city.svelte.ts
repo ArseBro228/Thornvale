@@ -536,7 +536,7 @@ export interface JunkOffer {
   item: import('./types').ItemTemplate | null;
   flavor: string | null;
 }
-export const junk = $state({ stock: [] as JunkOffer[], next_at: null as string | null, loading: false });
+export const junk = $state({ stock: [] as JunkOffer[], next_at: null as string | null, loading: false, city: 'hearthmoor', city_name: 'Hearthmoor' });
 export async function loadJunk() {
   junk.loading = true;
   try {
@@ -544,6 +544,9 @@ export async function loadJunk() {
     if (!error && data) {
       junk.stock = (data.stock ?? []) as JunkOffer[];
       junk.next_at = data.next_at;
+      // v0.17.0: every city's dealer has his own cart.
+      junk.city = data.city ?? 'hearthmoor';
+      junk.city_name = data.city_name ?? 'Hearthmoor';
     }
   } finally {
     junk.loading = false;

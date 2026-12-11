@@ -92,6 +92,26 @@ export function plotCells(
   }).filter((x) => x.poly.length >= 3);
 }
 
+/**
+ * v0.17.0: the quarters of a guild city. Its plot is the Central Square (the gate and whatever stands
+ * around it); every other district appears as a quarter inside the walls once a building of it is built.
+ */
+export function cityQuarters(plot: AreaCell, spots: CitySpot[], R: number): AreaCell[] {
+  const z = plot.area.zone;
+  const here = spots.filter((sp) => sp.city === z.id);
+  const ds = DISTRICTS.filter((d) => d.id !== 'square' && here.some((sp) => districtOf(sp) === d.id));
+  // Fixed seats so a quarter never jumps when another one is built: shops left, workshops right, halls above.
+  const seat: Record<District, number> = { square: 0, market: 200, crafts: -20, hall: 250, masters: 290 };
+  return ds.map((d) => {
+    const a = (seat[d.id] * Math.PI) / 180, r = R * 0.62;
+    const c: Pt = [plot.c[0] + Math.cos(a) * r, plot.c[1] + Math.sin(a) * r];
+    return {
+      area: { key: `${z.id}:${d.id}`, zone: z, land: plot.area.land, name: d.name, type: 'city' as const, level: z.min_level, monsters: [], district: d.id, settlement: plot.area.settlement },
+      poly: [], d: '', c,
+    };
+  });
+}
+
 export function centroid(p: Pt[]): Pt {
   let x = 0, y = 0;
   for (const q of p) { x += q[0]; y += q[1]; }
@@ -173,6 +193,45 @@ export function firstStep(from: string, to: string, paths: ZonePath[], allowed: 
       }
     }
   }
+}
+
+/** v0.17.0: the whole shortest walk from one place to another inside a land: the places after `from`, and the seconds. */
+export function shortestPath(from: string, to: string, paths: ZonePath[], allowed: (zid: string) => boolean): { zones: string[]; total: number } | null {
+  if (from === to) return { zones: [], total: 0 };
+  const dist = new Map<string, number>([[from, 0]]), prev = new Map<string, string>(), done = new Set<string>();
+  while (true) {
+    let u: string | null = null, best = Infinity;
+    for (const [k, d] of dist) if (!done.has(k) && d < best) [u, best] = [k, d];
+    if (u === null) return null;
+    if (u === to) {
+      const zones: string[] = [];
+      for (let v: string | undefined = to; v && v !== from; v = prev.get(v)) zones.unshift(v);
+      return { zones, total: best };
+    }
+    done.add(u);
+    for (const p of paths) {
+      const v = p.a === u ? p.b : p.b === u ? p.a : null;
+      if (!v || done.has(v) || !allowed(v)) continue;
+      if (best + p.seconds < (dist.get(v) ?? Infinity)) {
+        dist.set(v, best + p.seconds);
+        prev.set(v, u);
+      }
+    }
+  }
+}
+
+/** v0.17.0: a walk through chosen stops in order, each leg the shortest one. Null if a stop can't be reached. */
+export function routeThrough(from: string, stops: string[], paths: ZonePath[], allowed: (zid: string) => boolean): { zones: string[]; total: number } | null {
+  const zones: string[] = [];
+  let total = 0, cur = from;
+  for (const s of stops) {
+    const leg = shortestPath(cur, s, paths, allowed);
+    if (!leg) return null;
+    zones.push(...leg.zones);
+    total += leg.total;
+    cur = s;
+  }
+  return { zones, total };
 }
 
 const ICONS: [RegExp, string][] = [

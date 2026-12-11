@@ -643,6 +643,9 @@ export const cancelTravel = () => act('cancel_travel');
 export const planRoute = (regions: string[]) => act('plan_route', { p_regions: regions });
 export const stopRoute = () => act('stop_route');
 export const continueRoute = () => act('continue_route');
+/** v0.17.0: walk a list of places inside the land, one after another (shortest path or a chosen route). */
+export const planWalk = (zones: string[]) => act('plan_walk', { p_zones: zones });
+export const stopWalk = () => act('stop_walk');
 
 export const setAutoStyle = (monster: string, style: AutoStyle) =>
   act('set_auto_style', { p_monster: monster, p_style: style });
