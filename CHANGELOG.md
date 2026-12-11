@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.16.1 — Two wings of the Hall, craft any quantity, and a status line that never hides (2026-12-11)
+
+- The Hall of Masters is split into two districts on the Hearthmoor map: Class Masters (the five class trainers) and Profession Masters (the twelve gathering and crafting Masters).
+- Workshops: every recipe has a quantity box and two buttons. Craft makes the number you typed; Craft max makes everything your materials, gold and free bag slots allow, up to 500 pieces in one job (was 20). Hover for the total time.
+- Status line: what you are doing now has its own row under your name, the same for every activity, with a detail, the time left and a progress fill. Auto-gathering shows the place, the countdown of the current try and what you found; crafting shows the item and which piece of how many; travel shows how many lands follow; Auto-Battle names the monster.
+- Notices at the top of the screen when something ends on its own: a crafting job (made, exceptional, failed), a gathering run (the haul, or a full bag), arriving after a road, Auto-Battle stopping, a new level, a new profession level, a full bag. Tap to dismiss.
+- Red tags beside your name warn while your bag or Resource Bag is full.
+- Guide updated: status line and notices, the two wings of the Hall, craft quantities.
+- Server: migration 0109 (a crafting job holds up to 500 pieces).
+
 ## v0.16.0 — Crafting rework (2026-12-11)
 
 - Any pattern can be attempted at any level. Below the asked level each piece fails with 25% + 7% per missing level (at most 95%); a failed item is ruined or comes out as Junk.
