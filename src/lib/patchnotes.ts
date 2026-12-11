@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.15.2',
+    date: '2026-12-11',
+    title: "Second pass: new-version notice, rematches and a turn alert",
+    changes: [
+      "When a new version of Thornvale comes out while you have the game open, a small bar at the bottom says so and offers a Reload button. An old tab talking to a newer server was behind several \"it fixed itself\" bug reports.",
+      "The ring: after a duel both heroes get a Rematch button, which sends a new challenge with the same stake.",
+      "The ring: when your turn begins the browser tab's title changes to \"Your turn!\" and a phone gives a short buzz, so a 30 second turn is harder to miss while you read chat or look at another tab.",
+      "Guide: Your first hour mentions the First steps card; the PvP section covers rematches and the turn alert; Settings, chat and the screen covers the new-version bar.",
+    ],
+  },
+  {
     version: '0.15.1',
     date: '2026-12-11',
     title: "Polish: clearer messages, tidier maps, first steps and the full combat rules",

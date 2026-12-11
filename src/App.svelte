@@ -3,6 +3,7 @@
   import { startTicker } from './lib/ticker.svelte';
   import TradeWindow from './components/TradeWindow.svelte';
   import PvpArena from './components/PvpArena.svelte';
+  import NewVersion from './components/NewVersion.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
   import { game, initAuth, wandererOpen } from './lib/game.svelte';
@@ -222,6 +223,7 @@
 {#if game.me}
   <TradeWindow />
   <PvpArena />
+  <NewVersion />
 {/if}
 
 {#if notesOpen}

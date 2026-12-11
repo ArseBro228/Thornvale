@@ -5,7 +5,7 @@
   import { className, DMG_INFO, type DmgType, type Skill } from '../lib/types';
   import { KIND_TEXT } from '../lib/social.svelte';
   import {
-    pvp, pvpAct, closeFight, turnLeft, acceptLive, refuseLive, type LiveFighter, type LiveKitItem,
+    pvp, pvpAct, closeFight, turnLeft, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
   import DualMeter from './DualMeter.svelte';
   import SkillIcon from './SkillIcon.svelte';
@@ -52,6 +52,16 @@
       itemsOpen = false;
       skillsOpen = true;
     }
+  });
+
+  // v0.15.2: a turn is only 30 seconds, so make it hard to miss: the browser tab says so, and a
+  // phone gives a short buzz when your turn begins.
+  $effect(() => {
+    if (!myTurn) return;
+    const old = document.title;
+    document.title = '⚔ Your turn! · Thornvale';
+    if (document.hidden || matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(120);
+    return () => { document.title = old; };
   });
 
   const skillById = $derived(new Map(game.skills.map((s) => [s.id, s])));
@@ -273,6 +283,9 @@
       {:else}
         <div class="foot">
           <span class="small muted">Nobody is hurt for real: you leave the ring with the health and mana you came with.</span>
+          {#if f.me && f.fighters.length === 2}
+            <button disabled={pvp.acting} onclick={() => f && rematch(f)} title="Challenge the same hero again, with the same stake.">Rematch</button>
+          {/if}
           <button class="primary" onclick={closeFight}>Close</button>
         </div>
       {/if}

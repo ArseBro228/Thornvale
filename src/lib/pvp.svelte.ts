@@ -8,6 +8,7 @@ import type { PvpFight } from './social.svelte';
 
 export interface LiveFighter {
   i: number;
+  id?: string;
   name: string;
   side: 'a' | 'b';
   class: ClassId | null;
@@ -251,6 +252,24 @@ export async function acceptLive(id: number) {
     pvp.challenges = pvp.challenges.filter((c) => c.id !== id);
     take(data as LiveFight);
     void refresh();
+  } finally {
+    pvp.acting = false;
+  }
+}
+
+/** v0.15.2: ask the hero you just fought for another round, with the same stake. */
+export async function rematch(f: LiveFight) {
+  const foe = f.fighters.find((x) => x.i !== f.me?.i);
+  if (!foe?.id || pvp.acting) return;
+  pvp.acting = true;
+  try {
+    const { error } = await supabase.rpc('pvp_challenge', { p_target: foe.id, p_stake: f.stake });
+    if (error) toast(errText(error), 'error');
+    else {
+      toast(`Challenge sent to ${foe.name}. They have 3 minutes to answer.`, 'ok');
+      closeFight();
+    }
+    void poll();
   } finally {
     pvp.acting = false;
   }

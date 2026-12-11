@@ -471,7 +471,7 @@
       <h3>Turns and the clock</h3>
       <ul>
         <li>Heroes act one at a time, <strong>fastest first</strong> (by attack speed; ties are settled by chance). The order stays the same every round.</li>
-        <li>You have <strong>30 seconds</strong> for a turn. The clock at the top counts down; the card of the hero whose turn it is glows.</li>
+        <li>You have <strong>30 seconds</strong> for a turn. The clock at the top counts down; the card of the hero whose turn it is glows. When your turn begins the browser tab is renamed <strong>Your turn!</strong> and a phone buzzes briefly.</li>
         <li>If your time runs out your hero <strong>fights on instinct</strong>: plain attacks, or a step forward when out of reach. <strong>Three missed turns in a row</strong> and you yield the fight. Closing the game does not pause the fight.</li>
         <li>A fight lasts at most <strong>30 rounds</strong>. After that the side with the larger share of its health left wins; exactly equal is a draw.</li>
         <li><strong>Yield</strong> gives up at once (your side loses if nobody else on it stands).</li>
@@ -502,6 +502,7 @@
         <li>Every hero has a <strong>duel rating</strong>, starting at 1,000. Only <strong>1v1 duels</strong> change it. A win over a higher-rated hero is worth more (up to 32 points a fight); fighting the same hero again within 24 hours is worth less each time, so a rating cannot be farmed with a friend.</li>
         <li><strong>🏆 Duel ladder</strong> (link in Here now) shows the top 20 heroes by rating with their wins and losses.</li>
         <li><strong>Watching</strong>: fights going on where you stand are listed in Here now with a 👁 Watch button. Finished fights can be reopened from the same list to read the log.</li>
+        <li><strong>Rematch</strong>: after a duel, either hero can press Rematch to send a new challenge with the same stake.</li>
         <li>While you are in the ring you cannot travel, gather, start a hunt or change gear. A hero on Auto-Battle cannot be pulled into a fight.</li>
       </ul>
     </section>
@@ -792,6 +793,7 @@
       <h2>Settings, chat and the screen</h2>
       <ul>
         <li><strong>⚙ Settings</strong> (top right): language (English or Russian; newer texts are English only for now), your account (save a guest hero with an email and password, change the password, log out) and display options: a compact bag with one line per item, flavor text on or off, a question before selling or dismantling a single item, and hiding the chat panel on wide screens.</li>
+        <li><strong>New version</strong>: when an update is released while the game is open, a bar at the bottom of the screen offers <strong>Reload</strong>. Your hero is saved on the server at every step, so reloading loses nothing.</li>
         <li><strong>Top bar:</strong> name, level and class, gold (tap and hold for the exact sum), 🧪 Pouch, ? Guide and ⚙. Under it the HP and mana bar, the XP bar, and a status chip for whatever you are doing (walking, on the road, gathering, fighting, Auto-Battle) with its time. Tap the chip to go to the Adventure tab.</li>
         <li><strong>Tabs:</strong> Adventure (the map and everything on it), Quests, Hero (Gear &amp; bag, Stats, Materials), Skills (loadout, skill lists, Skill tree), Guild, Boss, and the version number, which opens the patch notes.</li>
         <li><strong>Chat channels:</strong> Global, Guild, Guild System Messages, Party and System. On a phone the chat is a button; on a wide screen it is a panel you can fold with ⟩.</li>

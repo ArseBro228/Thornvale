@@ -830,7 +830,7 @@ begin
     'dist', (p.state ->> 'dist')::int, 'actor', (p.state ->> 'actor')::int, 'turn_ends_at', p.turn_ends_at,
     'turn_secs', public.pvp_turn_secs(), 'heal_scale', public.pvp_heal_scale(), 'now', now(), 'seq', p.seq, 'rating', p.state -> 'rating',
     'side_a', public.pvp_names(p.side_a), 'side_b', public.pvp_names(p.side_b),
-    'fighters', (select jsonb_agg(jsonb_build_object('i', e.ord - 1, 'name', e.f -> 'name', 'side', e.f -> 'side', 'class', e.f -> 'class',
+    'fighters', (select jsonb_agg(jsonb_build_object('i', e.ord - 1, 'id', e.f -> 'id', 'name', e.f -> 'name', 'side', e.f -> 'side', 'class', e.f -> 'class',
         'level', e.f -> 'level', 'hp', e.f -> 'hp', 'max', e.f -> 'max', 'mana', e.f -> 'mana', 'mmax', e.f -> 'mmax',
         'shield', e.f -> 'shield', 'guard', e.f -> 'guard', 'stun', e.f -> 'stun', 'steady', e.f -> 'steady', 'weak', e.f -> 'weak',
         'dots', (select coalesce(jsonb_agg(jsonb_build_object('name', d -> 'name', 'd', d -> 'd', 't', d -> 't')), '[]'::jsonb) from jsonb_array_elements(e.f -> 'dots') d),
