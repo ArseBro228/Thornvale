@@ -158,7 +158,7 @@
         <li><strong>Level 3:</strong> the Boss tab opens. Strike the Briar King every 30 seconds for a share of his reward.</li>
         <li><strong>Level 5: choose a class.</strong> Walk to the Trainers district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5 too.</li>
         <li><strong>Let the hero work for you.</strong> After {AUTO_COMBAT_KILLS} wins against one kind of monster, ⟳ Auto-Battle fights it for you, offline too. At a mine, timberwood or herb glade, ∞ Auto-Gather fills your Resource Bag the same way. Buy a Copper Pickaxe, Woodaxe or Sickle from the Toolmaker first.</li>
-        <li><strong>Make things.</strong> The four workshops turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. Crafting costs far less gold than the shops.</li>
+        <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. Crafting costs far less gold than the shops.</li>
         <li><strong>Later:</strong> a subclass at level 10 and a guild (founding one costs 500 gold), a specialization at level 20, a horse from the Stables when you can afford one, and the long roads to other lands whenever you dare.</li>
       </ol>
     </section>
@@ -584,7 +584,7 @@
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>Crafting, dismantling, enchanting and runes</h2>
       <ul>
-        <li><strong>Crafting tools</strong> (v0.12.2): skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's Workshop fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
+        <li><strong>Crafting tools</strong> (v0.12.2): skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's crafting fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
         <li><strong>Dismantle</strong> (🔨, from your bag, anywhere outside a fight): take apart gear you don't need into materials for your Resource Bag: metal, wood, leather or cloth by the kind of item, gems from jewelry, essence from artifacts, of the item's tier. Bigger, rarer, better and upgraded pieces give more, and enchanted ones also give essence. Tick several items to dismantle them at once. Worn and locked items are never touched. Dismantling gives materials only: it does not raise any proficiency.</li>
         <li><strong>Auto-dismantle</strong> (Hero tab, under the bag): loot that matches one of your rules is taken apart the moment it drops. A rule can match rarity, quality, slot, weapon type, armor kind, level range, value, bonuses, worse-than-worn and more (up to 12 rules). Protections always win: keep enchanted items, anything from a chosen rarity up, and anything better than what you wear. <strong>Preview</strong> shows what in your bag a rule would take.</li>
         <li><strong>Monsters</strong> leave materials too: beasts and brutes (physical, poison) hides, elemental and magic ones gems, of their level's tier.</li>
@@ -603,15 +603,17 @@
             <li>Your <strong>Enchanting</strong> level raises every roll (+1% per level, up to double), gives a 2nd line at 25 and a 3rd at 60. A new enchant replaces the old one. Enchantments show in purple on the item and count like any other bonus.</li>
             <li><strong>Disenchant</strong> gear you don't need (not worn, not locked) into essence of its tier: more for rarer and enchanted pieces.</li>
           </ul></li>
-        <li>Hearthmoor and every guild city have <strong>four workshops</strong>, each with its own trade:
+        <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
           <ul>
-            <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; alchemy; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
+            <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
             <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, arrows and light armor.</li>
-            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, robes, fusing or splitting essence, and <strong>Jewelry</strong>: rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting.</li>
+            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, robes, and fusing or splitting essence.</li>
+            <li><strong>Jewelry Workshop</strong> (Linnea Goldwright, since v0.15.3): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
+            <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe. Since v0.15.3 alchemy is no longer done at the General Workshop.</li>
           </ul>
           Recipes are grouped by weapon type, armor category and slot, with a Type and Tier filter. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
-        <li><strong>Alchemy</strong> (General Workshop, ⚗ Alchemy tab): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
+        <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
         <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (max 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
         <li><strong>Runes</strong> (Enhancement Center, ᚱ Runes tab): sixteen runes, each for one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance, and since v0.14.0 Kenaz Dexterity, Mannaz Spirit, Tiwaz Resolve, Gebo Accuracy, Isa Tenacity, Wunjo Healing power).
           <ul>
@@ -718,7 +720,7 @@
       <h2>Hearthmoor, the Starting City</h2>
       <ul>
         <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
-        <li>On the Vale's region map Hearthmoor is four areas, its <strong>districts</strong>: <strong>Central Square</strong> ⛲ (the gate, the bounty board, the guild hall, the tavern and townsfolk), <strong>Shops</strong> 🏪, <strong>Workshops</strong> ⚒ (the four workshops, the Enhancement Center and the herb garden) and <strong>Trainers</strong> 🏛 (the class hall). Tap a district for its banner and a tile for every building in it, with who works there and the walk time. The district you stand in opens by default. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item, trade at the auction house.</li>
+        <li>On the Vale's region map Hearthmoor is four areas, its <strong>districts</strong>: <strong>Central Square</strong> ⛲ (the gate, the bounty board, the guild hall, the tavern and townsfolk), <strong>Shops</strong> 🏪, <strong>Workshops</strong> ⚒ (the five workshops, the Herb Garden with its alchemy bench, and the Enhancement Center) and <strong>Trainers</strong> 🏛 (the class hall). Tap a district for its banner and a tile for every building in it, with who works there and the walk time. The district you stand in opens by default. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item (jewelry at the Jewelry Workshop, brews at the Herb Garden), trade at the auction house.</li>
         <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town: the paths and the World map are under the city.</li>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). The bounty board has repeatable bounties near your level, once every 20 hours. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Quest log:</strong> the Quests tab lists every quest you carry, from anywhere: what to beat, where, your progress and who to hand it in to. You can carry 6 at once, class initiations included, and a finished quest keeps its slot until you hand it in. Monsters that count toward a quest are marked with 📜 on the Adventure tab (for "win fights in a place" quests, every monster there).</li>
@@ -760,7 +762,7 @@
         <li><strong>Levels and improvements:</strong> there is no top level. Officers standing at a building raise its level from the treasury (each level costs more than the last); each level adds 50% output and stash, 50% more soldiers and tougher guards. Each building also has two <strong>improvements</strong> (for example Hunters and Palisade on a camp, Granary and Irrigation on a farm) that officers buy one step at a time, also with no cap.</li>
         <li><strong>Garrisons:</strong> officers hire soldiers for each building. Each soldier makes its guards 60% tougher and costs 60 gold a day from the treasury; if it can't pay, soldiers leave. Castles and Archer Towers in the land make every garrison there stronger.</li>
         <li><strong>Raids:</strong> anyone outside the owning guild can raid a building at any time. Travel to it and press Raid to fight its garrison (or its settlers, if it has none). Win and you take half its gold and half its goods into your Resource Bag; an Archer Tower or Castle is burned instead. A raided building recovers for 6 hours: no raids, no output and no bonus until then.</li>
-        <li><strong>Cities:</strong> a city is a second town in the land with its own apothecary, Enhancement Center, weapon and armour shops, fletcher, curio shop, auction house and the four workshops. Its officers (or the <strong>governor</strong> they name) set its <strong>laws</strong>: a road toll for travellers entering the land (up to 1,000 gold; high tolls lower stability), and taxes on shop purchases, auction buys and crafting there (up to 25% each), and whether outsiders may use the city at all. Guild members pay no toll or tax. Taxes fill the city's treasury, which is collected like any stash; the governor can be given a share.</li>
+        <li><strong>Cities:</strong> a city is a second town in the land with its own apothecary, Enhancement Center, weapon and armour shops, fletcher, curio shop, auction house, the five workshops and a Herb Garden for alchemy. Its officers (or the <strong>governor</strong> they name) set its <strong>laws</strong>: a road toll for travellers entering the land (up to 1,000 gold; high tolls lower stability), and taxes on shop purchases, auction buys and crafting there (up to 25% each), and whether outsiders may use the city at all. Guild members pay no toll or tax. Taxes fill the city's treasury, which is collected like any stash; the governor can be given a share.</li>
         <li><strong>City works:</strong> a new city can grow into a full town like Hearthmoor. At its gate, officers open <strong>🏗 City works</strong> to build a <strong>bounty board</strong> (3,000 gold, 20 planks), <strong>stables</strong> (8,000 gold, 60 planks, 20 ingots) a <strong>guild hall</strong> (6,000 gold, 80 planks, 30 ingots) and a <strong>tavern</strong> (4,000 gold, 40 planks) from the treasury and storehouse, and to bring in the three <strong>class trainers</strong> as faction leaders: hire each for 12,000 gold, or invite them for free once the land has 120 people and stability 60. Everything they offer works just as in Hearthmoor.</li>
         <li>If another guild takes the land, the buildings become theirs. If the land goes back to its old ruler, they burn.</li>
       </ul>
@@ -850,7 +852,7 @@
       <h2>Where to find what</h2>
       <table class="small where">
         <tbody>
-          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the General Workshop (Alchemy)</td></tr>
+          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Herb Garden (Alchemy)</td></tr>
           <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the top bar, or key P</td></tr>
           <tr><th>Weapons, armor, arrows</th><td>Shops, monster drops, the auction house, or craft them at the Melee, Ranged or Arcane Workshop</td></tr>
           <tr><th>Repairs, upgrades, enchanting, runes, lifting curses</th><td>Enhancement Center</td></tr>
@@ -858,7 +860,9 @@
           <tr><th>Classes, specializations, resets</th><td>Class hall trainers</td></tr>
           <tr><th>Horses and horse training</th><td>Stables</td></tr>
           <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>
-          <tr><th>Materials, tools, alchemy</th><td>General Workshop (Tilda Brandt)</td></tr>
+          <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
+          <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
+          <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
           <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
           <tr><th>Quests</th><td>Townsfolk with 📜, the bounty board; your Quests tab lists them all</td></tr>
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
@@ -919,7 +923,7 @@
       </div>
       <ul>
         <li>Ore, logs and herbs are gathered. Hides come from monsters that deal physical or poison damage (35%, more with Skinning). Gems come from mines and from monsters that deal elemental or magical damage (25%). Essence comes from magical monsters (always) and now and then from the rest (15%).</li>
-        <li>Ingots, planks, leather and cut gems are made at the General Workshop from ore, logs, hides and gems of the same tier. Essence is fused up a tier (3 into 1) or split down (1 into 2) at the Arcane Workshop, and 3 herbs can be turned into 1 of the next tier.</li>
+        <li>Ingots, planks, leather and cut gems are made at the General Workshop from ore, logs, hides and gems of the same tier. Essence is fused up a tier (3 into 1) or split down (1 into 2) at the Arcane Workshop, and 3 herbs can be turned into 1 of the next tier at the Herb Garden.</li>
         <li>A monster's materials follow its own level, not the land's.</li>
       </ul>
     </section>
@@ -1052,7 +1056,7 @@
           </tbody>
         </table>
       </div>
-      <p class="small muted">Every one of them can be brewed at the General Workshop (Alchemy). Recipes and materials are in the Item database.</p>
+      <p class="small muted">Every one of them can be brewed at the Herb Garden (Alchemy). Recipes and materials are in the Item database.</p>
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>

@@ -6,6 +6,8 @@
     workshop: ['M5 21h17c0 2 2 3 5 3v1H9', 'M12 25l1 3M20 25l-1 3', 'M8 4l7 7M6 6l4-4 3 3-4 4z', 'M17 15l8-8 2 2-8 8z'],
     melee: ['M5 21h17c0 2 2 3 5 3v1H9', 'M12 25l1 3M20 25l-1 3', 'M24 3h3v3L15 18l-3-3z', 'M10 13l7 7M9 17l3 3'],
     ranged: ['M4 22h24M7 22v6M25 22v6', 'M9 3c9 2 13 7 13 9s-4 7-13 9', 'M9 3v18', 'M5 12h19l-3-2M24 12l-3 2'],
+    // jewelry: the same bench with a gem ring on it
+    jewelry: ['M4 22h24M7 22v6M25 22v6', 'M16 10a5.5 5.5 0 110 11 5.5 5.5 0 010-11z', 'M13 5h6l2 2.5-5 3.5-5-3.5z', 'M11 7.5h10', 'M25 13l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z'],
     arcane: ['M7 16h18l-2 9c0 2-2 3-4 3h-6c-2 0-4-1-4-3z', 'M5 16h22', 'M12 12c0-2 2-3 2-5M18 12c0-2-2-3-2-5', 'M23 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'],
     enhance: ['M5 19h17c0 2 2 3 5 3v1H9', 'M12 23l1 5M20 23l-1 5M10 28h12', 'M15 3l1.5 4 4 1.5-4 1.5L15 14l-1.5-4-4-1.5 4-1.5z', 'M24 6l.8 2 2 .8-2 .8L24 12l-.8-2.4-2-.8 2-.8z'],
     tools: ['M5 10c5-5 12-6 16-3-4-1-8 0-11 3z', 'M13 8l-7 20', 'M18 16l9 9-3 3-9-9z', 'M20 18l-2 2M22 20l-2 2M24 22l-2 2'],
@@ -25,7 +27,8 @@
     tavern: ['M7 9h13v17c0 1-1 2-2 2H9c-1 0-2-1-2-2z', 'M20 12h3c2 0 3 1 3 3v3c0 2-1 3-3 3h-3', 'M7 9c0-3 3-4 6-3 2-2 6-1 7 3', 'M11 14v9M16 14v9'],
     watch: ['M10 28V10h12v18', 'M8 10V5h3v2h3V5h4v2h3V5h3v5', 'M14 28v-6a2 2 0 014 0v6', 'M15 13h2v3h-2z'],
     chapel: ['M16 3v5M13.5 5.5h5', 'M10 14l6-6 6 6v14H10z', 'M14 28v-5a2 2 0 014 0v5', 'M16 13v3'],
-    herbs: ['M16 28V12', 'M16 18c-6 0-9-4-9-9 6 0 9 4 9 9z', 'M16 14c5 0 8-3 8-8-5 0-8 3-8 8z', 'M10 28h12'],
+    // the garden's sprout, and the alchemy flask that brews what grows there
+    herbs: ['M11 28V13', 'M11 19c-5 0-7-3-7-8 5 0 7 3 7 8z', 'M11 15c4 0 7-3 7-8-4 0-7 3-7 8z', 'M6 28h9', 'M20 12h6M21 12v5l-4 8c-1 2 0 3 2 3h8c2 0 3-1 2-3l-4-8v-5', 'M19 23h8'],
     // trainers
     warden: ['M16 4l10 3v8c0 7-5 11-10 13-5-2-10-6-10-13V7z', 'M16 9v14M11 14h10'],
     arcanist: ['M11 29L21 9', 'M22.5 3a3.5 3.5 0 110 7 3.5 3.5 0 010-7z', 'M7 10l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'],
@@ -35,7 +38,7 @@
     trainer: ['M4 12l12-6 12 6-12 6z', 'M9 15v6c3 3 11 3 14 0v-6', 'M28 12v7']
   };
   const BY_SPOT: Record<string, string> = {
-    hm_workshop: 'workshop', hm_workshop_melee: 'melee', hm_workshop_ranged: 'ranged', hm_workshop_arcane: 'arcane', hm_smithy: 'enhance', hm_tools: 'tools',
+    hm_workshop: 'workshop', hm_workshop_melee: 'melee', hm_workshop_ranged: 'ranged', hm_workshop_arcane: 'arcane', hm_workshop_jewelry: 'jewelry', hm_smithy: 'enhance', hm_tools: 'tools',
     hm_weapons: 'weapons', hm_armorer: 'armor', hm_fletcher: 'fletcher', hm_curios: 'curios', hm_apothecary: 'apothecary', hm_market: 'auction',
     hm_stable: 'stable', hm_junk: 'junk', hm_gate: 'gate', hm_board: 'board', hm_guildhall: 'guild', hm_tavern: 'tavern', hm_watch: 'watch',
     hm_chapel: 'chapel', hm_herbs: 'herbs', hm_warden: 'warden', hm_arcanist: 'arcanist', hm_ranger: 'ranger', hm_priest: 'priest', hm_monk: 'monk'
@@ -45,12 +48,12 @@
     quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer'
   };
   const BY_NPC: Record<string, string> = {
-    tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
+    tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
     warden: 'warden', arcanist: 'arcanist', ranger: 'ranger', priest: 'priest', monk: 'monk'
   };
   /** Colour family per district, so a place's tile says where it belongs. */
   const TINT: Record<string, string> = {
-    workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
+    workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
     weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8',
     warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', trainer: '#a99cf0'
   };

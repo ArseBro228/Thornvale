@@ -4,7 +4,7 @@
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
 import { trData } from './i18n/index.svelte';
-import type { InventoryEntry, Mount, ShopItem } from './types';
+import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 
 export interface Consumable {
   id: string;
@@ -31,7 +31,9 @@ export interface CitySpot {
   city: string;
   name: string;
   kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk';
-  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | null;
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | null;
+  /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
+  station?: Station | null;
   area: 'town' | 'class_hall' | 'market';
   x: number;
   y: number;
@@ -141,7 +143,7 @@ export type District = 'square' | 'market' | 'crafts' | 'hall';
 export const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
   { id: 'square', name: 'Central Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
   { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
-  { id: 'crafts', name: 'Workshops', icon: '⚒', blurb: 'Four workshops (Melee, Ranged, Arcane and General), the Enhancement Center for upgrades, enchanting and runes, and the herb garden.' },
+  { id: 'crafts', name: 'Workshops', icon: '⚒', blurb: 'Five workshops (Melee, Ranged, Arcane, Jewelry and General), the Herb Garden for alchemy, and the Enhancement Center for upgrades, enchanting and runes.' },
   { id: 'hall', name: 'Trainers', icon: '🏛', blurb: 'The class hall: trainers for every class, specializations and resets.' },
 ];
 export const districtOf = (s: CitySpot): District =>

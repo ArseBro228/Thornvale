@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.15.3',
+    date: '2026-12-11',
+    title: "A Jewelry Workshop, and alchemy at the Herb Garden",
+    changes: [
+      "Hearthmoor has a fifth workshop: the Jewelry Workshop, in the Workshops district next to the Arcane Workshop. Linnea Goldwright makes every ring, pendant and artifact there. The Arcane Workshop no longer makes jewelry; it keeps staves, wands, grimoires, robes and essence.",
+      "Alchemy moved to the Herb Garden. Old Mag's garden now has an alchemy bench under her quests: every salve, draught, mana potion, oil, charm and flask is brewed there, and herbs are transmuted there. The General Workshop keeps materials, tools, backpacks and belts.",
+      "Nothing else about the recipes changed: the same materials, gold, proficiency levels, tool bonuses and extra-brew chance. Only the place you stand in is different, and the game tells you where to walk if you try at the wrong bench.",
+      "Guild cities get a Jewelry Workshop and a Herb Garden with an alchemy bench too.",
+      "The Jewelry Workshop has its own icon (a bench with a gem ring), and the Herb Garden's icon gained a flask.",
+      "Guide (Gathering & crafting, Hearthmoor, Where to find things) and the Item database now name the Jewelry Workshop and the Herb Garden as the place for each recipe.",
+    ],
+  },
+  {
     version: '0.15.2',
     date: '2026-12-11',
     title: "Second pass: new-version notice, rematches and a turn alert",

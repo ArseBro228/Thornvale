@@ -112,7 +112,7 @@
   type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
-    s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
+    s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
     : s.kind === 'junk' ? 'Magpie Venn'
     : s.kind === 'tavern' ? __t('Marda Fenn')
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
@@ -439,7 +439,7 @@
   {:else if shown === 'tavern'}
     <Tavern title={spot ? __t(spot.name) : 'Tavern'} />
   {:else if shown === 'craft'}
-    <Workshop npc={spot?.npc} />
+    <Workshop npc={spot?.npc} station={spot?.station} />
   {:else if shown === 'junk'}
     <JunkDealer />
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
@@ -483,6 +483,9 @@
         {/each}
       </div>
     {/each}
+    {#if spot?.station && game.recipes.some((r) => r.station === spot.station)}
+      <Workshop npc={spot.npc} station={spot.station} />
+    {/if}
   {:else if shown === 'apothecary'}
     <div class="panel">
       <h3>Your belt</h3>
@@ -543,7 +546,7 @@
           </div>
         </div>
       {/each}
-      <p class="small muted">Stronger salves, draughts and flasks are brewed by alchemists at the General Workshop, never sold here.</p>
+      <p class="small muted">Stronger salves, draughts and flasks are brewed by alchemists at the Herb Garden, never sold here.</p>
     </div>
   {:else if shown === 'smith'}
     <div class="subnav ec">

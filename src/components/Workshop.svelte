@@ -3,12 +3,13 @@
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // v0.10.7: four workshops, each with its own trade (Arsen's update 6, point 12).
   // Enchanting and runes moved to the Enhancement Center (the old Smithy).
+  // v0.15.3: jewelry has a workshop of its own, and alchemy is done at the Herb Garden.
   import { craft, game } from '../lib/game.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
   import { PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station } from '../lib/types';
 
-  let { npc = 'tilda' }: { npc?: string | null } = $props();
+  let { npc = 'tilda', station: at = null }: { npc?: string | null; station?: Station | null } = $props();
 
   const me = $derived(game.me!);
   const have = (id: string) => me.resources?.[id] ?? 0;
@@ -20,7 +21,8 @@
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
     'general:gear': 'Backpacks and belts, made by Leatherworking. Crafted pieces roll quality and rarity, so a good pack carries more.',
     'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.',
-    'general:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
+    'alchemy:material': 'Transmute three herbs of a tier into one of the next.',
+    'alchemy:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
     'melee:weapon': 'Swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets. Crafted pieces roll quality and rarity, so they can beat the shop.',
     'melee:armor': 'Heavy and medium armor and every shield, spiked ones too, with a rolled quality and rarity.',
     'ranged:weapon': 'Bows of every tier, with a rolled quality and rarity.',
@@ -28,21 +30,25 @@
     'ranged:ammo': 'Arrows, from planks and a little metal for the heads. They go straight to your quiver.',
     'arcane:weapon': 'Staves, wands and grimoires, with a rolled quality and rarity.',
     'arcane:armor': 'Robes and the rest of a caster\'s wardrobe.',
-    'arcane:jewelry': 'Rings and pendants (Gemcutting) and artifacts (Enchanting), with a rolled quality and rarity.',
+    'jewelry:jewelry': 'Rings and pendants (Gemcutting) and artifacts (Enchanting), with a rolled quality and rarity.',
     'arcane:material': 'Fuse three essences into one of the next tier, or split one into two of the tier below.',
   };
   const STATIONS: Record<Station, { name: string; who: string; quote: string; kinds: Kind[] }> = {
-    general: { name: 'General Workshop', who: 'Tilda Brandt', kinds: ['material', 'tool', 'medicine', 'gear'],
+    general: { name: 'General Workshop', who: 'Tilda Brandt', kinds: ['material', 'tool', 'gear'],
       quote: 'Bring me the stuff, pay for the coal, and use my benches. Peaceful work only: weapons are next door.' },
     melee: { name: 'Melee Workshop', who: 'Brann Ironhand', kinds: ['weapon', 'armor'],
       quote: 'Steel for people who like to stand close. Ingots in, edges out.' },
     ranged: { name: 'Ranged Workshop', who: 'Ysolde Quill', kinds: ['weapon', 'ammo', 'armor'],
       quote: 'A good bow is light, a good arrow is straight, and a good archer is somewhere else when the swinging starts.' },
-    arcane: { name: 'Arcane Workshop', who: 'Orrin Vael', kinds: ['weapon', 'armor', 'jewelry', 'material'],
+    arcane: { name: 'Arcane Workshop', who: 'Orrin Vael', kinds: ['weapon', 'armor', 'material'],
       quote: 'Mind the essence. It remembers who spilled it.' },
+    jewelry: { name: 'Jewelry Workshop', who: 'Linnea Goldwright', kinds: ['jewelry'],
+      quote: 'Small work, steady hands. Bring ingots and cut gems, and do not breathe on the bench.' },
+    alchemy: { name: 'Herb Garden', who: 'Alchemy bench', kinds: ['medicine', 'material'],
+      quote: 'Pick it, dry it, boil it, bottle it. Mind the kettle, and do not step on the beds.' },
   };
-  const NPC_STATION: Record<string, Station> = { tilda: 'general', brann: 'melee', ysolde: 'ranged', orrin: 'arcane' };
-  const station = $derived<Station>(NPC_STATION[npc ?? 'tilda'] ?? 'general');
+  const NPC_STATION: Record<string, Station> = { tilda: 'general', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'alchemy' };
+  const station = $derived<Station>(at ?? NPC_STATION[npc ?? 'tilda'] ?? 'general');
   const S = $derived(STATIONS[station]);
   const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station));
   const kinds = $derived(S.kinds.filter((k) => mine.some((r) => r.kind === k)));
@@ -123,7 +129,7 @@
 </script>
 
 <div class="panel stack">
-  <h2>{S.name} <span class="muted small">· {S.who}</span></h2>
+  <h2>{station === 'alchemy' ? '⚗ Alchemy' : S.name} <span class="muted small">· {station === 'alchemy' && npc === 'mag' ? 'Old Mag\'s bench' : S.who}</span></h2>
   <p class="small muted"><em>"{S.quote}"</em>
     Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}.</p>
   <p class="small muted">Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p>

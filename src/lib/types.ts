@@ -420,7 +420,7 @@ export interface Recipe {
   /** v0.10.7: which workshop makes it. */
   station?: Station;
 }
-export type Station = 'general' | 'melee' | 'ranged' | 'arcane';
+export type Station = 'general' | 'melee' | 'ranged' | 'arcane' | 'jewelry' | 'alchemy';
 
 // --- Proficiencies (v0.6.3) ------------------------------------------------------------------
 export type ProfKind = 'gathering' | 'crafting' | 'weapon' | 'armor';
