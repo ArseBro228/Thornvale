@@ -25,11 +25,13 @@
   import { guild as guildState } from '../lib/guild.svelte';
   import type { Region } from '../lib/types';
 
-  let { land, compact = false }: { land: Region; compact?: boolean } = $props();
+  // v0.16.6: `only` shows one building in full (the panel of its own area on the map).
+  let { land, compact = false, only = null }: { land: Region; compact?: boolean; only?: number | null } = $props();
 
   const c = $derived(game.me!.character);
   const d = $derived(settle.data);
-  const list = $derived(settlementsIn(land.id));
+  const all = $derived(settlementsIn(land.id));
+  const list = $derived(only == null ? all : all.filter((s) => s.id === only));
   const myGuild = $derived(guild.mine?.guild?.id ?? null);
   const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
   const holds = $derived(land.owner_kind === 'guild' && !!myGuild && land.owner_ref === myGuild);
@@ -64,7 +66,7 @@
   const canBuild = (id: string) => {
     const t = typeOf(id);
     if (!t || !d) return false;
-    return list.length < d.max_per_land && list.filter((s) => s.type === id).length < t.max_per_land;
+    return all.length < d.max_per_land && all.filter((s) => s.type === id).length < t.max_per_land;
   };
   const spot = $derived(settle.picking === land.id ? settle.spot : null);
   async function doBuild() {
@@ -113,14 +115,16 @@
 
 {#if d && !settle.missing && land.open && (list.length || (!compact && holds))}
   <div class="settle" class:compact>
+    {#if only == null}
     <div class="spread">
       <strong>Settlements{compact ? ` in ${land.name}` : ''}</strong>
       <span class="small muted">{list.length}/{d.max_per_land}</span>
     </div>
+    {/if}
     {#if !list.length}
       <p class="small muted">Your guild has built nothing here yet.</p>
     {/if}
-    {#if eco && list.length}
+    {#if eco && list.length && only == null}
       <div class="eco small">
         <span title="People living here / housing">👥 {eco.population}/{eco.housing}</span>
         <span title="Food in the granary, made and eaten per hour" class:bad={eco.food < 1 && eco.food_hour < eco.eats}>🌾 {eco.food} (+{eco.food_hour}{__t('/h')}, −{eco.eats}{__t('/h')})</span>
@@ -232,11 +236,11 @@
         </div>
       </div>
     {/each}
-    {#if !compact && list.some((s) => s.guild_id !== myGuild) && !inLand}
+    {#if !compact && only == null && list.some((s) => s.guild_id !== myGuild) && !inLand}
       <p class="small muted">Every building is a place in {land.name}: travel there to raid it. Anyone outside the owning guild can raid at any time; settlements recover for 6 hours after a raid.</p>
     {/if}
 
-    {#if holds && officer && !compact}
+    {#if holds && officer && !compact && only == null}
       {#if building}
         <div class="build stack">
           <div class="spread"><strong class="small">Build in {land.name}</strong><span class="small">Treasury <strong class="gold">{treasury.toLocaleString()}</strong></span></div>

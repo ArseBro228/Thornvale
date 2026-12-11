@@ -23,7 +23,7 @@ export function valleyOutline(x0: number, y0: number, x1: number, y1: number, r:
 }
 
 /** Keeps the part of a convex polygon on the side of the line where (p - m)·n <= 0. */
-function clip(poly: Pt[], m: Pt, n: Pt): Pt[] {
+export function clip(poly: Pt[], m: Pt, n: Pt): Pt[] {
   const side = (p: Pt) => (p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1];
   const out: Pt[] = [];
   for (let i = 0; i < poly.length; i++) {
