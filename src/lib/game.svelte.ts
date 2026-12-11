@@ -1,5 +1,6 @@
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { noticeChanges } from './notify.svelte';
 import type {
   ItemTemplate,
   Mastery,
@@ -397,7 +398,13 @@ export const isReplaying = () => replaying;
 function applyState(s: MyState | null) {
   const prevBattle = game.me?.battle?.id;
   const wasOpen = wandererOpen();
+  const before = game.me;
   game.me = s;
+  // v0.16.1: tell the player what ended on its own since the last look.
+  if (!replaying) noticeChanges(before, s, {
+    zone: (id) => game.zones.find((z) => z.id === id)?.name ?? '',
+    resource: (id) => game.resources[id]?.name ?? id,
+  }, hold > 0);
   // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
   if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer')) void reloadSkillContent();
   if (s?.battle?.ambush && s.battle.id !== prevBattle && !s.catching_up) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');

@@ -1,0 +1,76 @@
+// v0.16.1: notices at the top of the screen when something you started ends on its own: a crafting
+// job, a gathering run, a road, Auto-Battle, a level. Worked out from the difference between two
+// states, so it works whatever tab is open and after coming back to the game.
+import { PROF_LABEL, profLevel, type MyState } from './types';
+
+export interface Notice { id: number; icon: string; text: string; kind: 'ok' | 'warn' | 'bad' }
+export const notices = $state<{ list: Notice[] }>({ list: [] });
+let seq = 0;
+
+export function notify(icon: string, text: string, kind: Notice['kind'] = 'ok', ms = 8000) {
+  const id = ++seq;
+  notices.list = [...notices.list.slice(-3), { id, icon, text, kind }];
+  setTimeout(() => dismiss(id), ms);
+}
+export function dismiss(id: number) {
+  notices.list = notices.list.filter((n) => n.id !== id);
+}
+
+const resUsed = (s: MyState) => Object.values(s.resources ?? {}).reduce((a, b) => a + b, 0);
+
+/** Compares the state before and after a refresh and tells the player what ended meanwhile. */
+export function noticeChanges(
+  prev: MyState | null,
+  next: MyState | null,
+  names: { zone: (id: string | null) => string; resource: (id: string) => string },
+  /** The refresh follows something the player just pressed (Stop and the like need no notice). */
+  byUser = false,
+) {
+  if (!prev || !next || prev.character.id !== next.character.id || next.catching_up || prev.catching_up) return;
+  const a = prev.character, b = next.character;
+
+  // Crafting job over.
+  const cl = b.craft_last;
+  if (cl && cl.at !== a.craft_last?.at) {
+    if (cl.error) notify('⚒', `${cl.name}: the work came to nothing. ${cl.error}`, 'bad');
+    else {
+      const parts = [`${cl.ok ?? 0} of ${cl.n} made`];
+      if (cl.exc) parts.push(`★ ${cl.exc} exceptional`);
+      if (cl.failed) parts.push(`${cl.failed} failed`);
+      if (cl.saved) parts.push(`materials kept for ${cl.saved}`);
+      notify('⚒', `${cl.name}: ${parts.join(', ')}.`, (cl.ok ?? 0) === 0 && (cl.failed ?? 0) > 0 ? 'bad' : cl.failed ? 'warn' : 'ok');
+    }
+  }
+
+  // Gathering run over (your own Stop needs no notice).
+  const run = b.gather_run;
+  if (a.action === 'gather' && b.action !== 'gather' && run?.ended && run.why !== 'stop') {
+    const haul = Object.entries(run.res ?? {}).map(([id, n]) => `${n.toLocaleString()} × ${names.resource(id)}`).join(', ');
+    notify('⛏', `Gathering ${run.why === 'full' ? 'stopped: your Resource Bag is full' : 'finished'}. ${haul ? `Haul: ${haul}.` : 'Nothing found.'}`, run.why === 'full' ? 'warn' : 'ok');
+  }
+
+  // Arrived (a walk across town is too small to announce).
+  if (a.action === 'travel' && b.location !== a.location && b.action !== 'travel') {
+    notify('🧭', `You arrived at ${names.zone(b.location) || 'your destination'}.`);
+  }
+
+  // Auto-Battle ended without you stopping it.
+  if (!byUser && a.auto_monster && !b.auto_monster && next.battle?.status !== 'active') {
+    notify('⟳', 'Auto-Battle has stopped.', 'warn');
+  }
+
+  if (b.level > a.level) notify('⬆', `Level ${b.level}! You have ${b.stat_points} attribute ${b.stat_points === 1 ? 'point' : 'points'} to spend.`);
+
+  for (const [prof, xp] of Object.entries(next.profs ?? {})) {
+    const was = profLevel(prev.profs?.[prof]), now = profLevel(xp);
+    if (now > was) notify('🎓', `${PROF_LABEL[prof] ?? prof} reached level ${now}.`);
+  }
+
+  const cap = next.res_cap ?? 0;
+  if (cap > 0 && resUsed(next) >= cap && resUsed(prev) < (prev.res_cap ?? cap) && !(run?.why === 'full' && a.action === 'gather')) {
+    notify('📦', 'Your Resource Bag is full.', 'warn');
+  }
+  if (next.bag && prev.bag && next.bag.used >= next.bag.capacity && prev.bag.used < prev.bag.capacity) {
+    notify('🎒', 'Your bag is full. New drops will be left behind or dismantled.', 'warn');
+  }
+}

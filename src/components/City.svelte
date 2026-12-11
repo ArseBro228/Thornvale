@@ -90,7 +90,7 @@
   const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
   const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
   /** v0.13.1: line icons per district (PlaceIcon keys). */
-  const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer' };
+  const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master' };
   let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
@@ -646,7 +646,7 @@
   .quest.ready strong { color: var(--good); }
   .area { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
   @media (max-width: 600px) { .intro { display: none; } }
-  .districts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; margin-top: 0.6rem; }
+  .districts { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: 0.35rem; margin-top: 0.6rem; }
   .district { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding: 0.4rem 0.2rem; position: relative; min-width: 0; }
   .district.open { border-color: var(--accent); color: var(--accent); background: var(--panel-2); }
   .dicon { font-size: 1.25rem; line-height: 1; }
@@ -663,7 +663,7 @@
   .sname { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
   /* v0.12.7: a district of the city as an area on the unified map */
   .district-card { border-radius: 12px; padding: 0.7rem; border: 1px solid var(--line); background: linear-gradient(160deg, var(--dc, #3a3020) 0%, var(--panel) 70%); }
-  .d-square { --dc: #4a3c22; } .d-market { --dc: #24403a; } .d-crafts { --dc: #4a2f22; } .d-hall { --dc: #2f2c4a; }
+  .d-square { --dc: #4a3c22; } .d-market { --dc: #24403a; } .d-crafts { --dc: #4a2f22; } .d-hall { --dc: #2f2c4a; } .d-masters { --dc: #23404a; }
   .dhead { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; }
   .dbig { display: grid; place-items: center; flex: none; }
   .dtitle { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.03em; }

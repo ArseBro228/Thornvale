@@ -81,7 +81,7 @@
   const excP = (r: Recipe) => (r.prof ? craftExc(plv(r), r.prof_level ?? 0, tb(r.prof, 'craft_exc')) : 0);
   const secsOf = (r: Recipe) => craftSecs(r.kind, r.tier, plv(r), tb(r.prof, 'craft_speed'));
   const pc = (v: number) => `${Math.round(v * 100)}%`;
-  const dur = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.round(s * 10) / 10}s`);
+  const dur = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.round(s * 10) / 10}s`);
   let now = $state(serverNow());
   $effect(() => { const t = setInterval(() => (now = serverNow()), 500); return () => clearInterval(t); });
   const job = $derived(me.character.action === 'craft' ? me.character.craft_job ?? null : null);
@@ -97,6 +97,15 @@
     if (r.gold > 0) n = Math.min(n, Math.floor(me.character.gold / r.gold));
     return Number.isFinite(n) ? n : 0;
   }
+  // v0.16.1: Craft takes a quantity, and Craft max makes all that materials, gold and bag space allow.
+  /** Mirrors craft_batch_max() (0109); an older server quietly makes 20 at most. */
+  const BATCH_MAX = 500;
+  const bagBound = (r: Recipe) => r.out_kind === 'item' && r.kind !== 'ammo';
+  const bagFree = $derived(me.bag ? Math.max(0, me.bag.capacity - me.bag.used) : Infinity);
+  const maxOf = (r: Recipe) => Math.max(0, Math.min(BATCH_MAX, canMake(r), bagBound(r) ? bagFree : Infinity));
+  let qty = $state<Record<string, number>>({});
+  const qtyOf = (r: Recipe) => Math.max(1, Math.min(Math.max(1, maxOf(r)), qty[r.id] ?? 1));
+  function setQty(r: Recipe, v: number) { qty[r.id] = Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1; }
   const SLOT_ORDER = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
   const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
   /** Group of a recipe inside its tab: weapon type, armor category + slot, resource kind, or tier. */
@@ -229,8 +238,19 @@
         {/if}
       </div>
       <div class="acts">
-        <button class="primary" disabled={game.busy || n < 1 || !!job} onclick={() => craft(r.id, 1)}>{failP(r) > 0 ? 'Attempt' : 'Make'}</button>
-        {#if n > 1}<button disabled={game.busy || !!job} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
+        {#if timed}
+          {@const cap = maxOf(r)}
+          {@const q = qtyOf(r)}
+          <label class="qty small" title="How many to make in one job">×
+            <input type="number" inputmode="numeric" min="1" max={Math.max(1, cap)} value={q} disabled={!!job || cap < 1}
+              oninput={(e) => setQty(r, +(e.currentTarget as HTMLInputElement).value)} aria-label="Quantity of {rName(r)}" />
+          </label>
+          <button class="primary" disabled={game.busy || cap < 1 || !!job} title="{q} {q === 1 ? 'piece' : 'pieces'} · about {dur(secsOf(r) * q)}" onclick={() => craft(r.id, q)}>{failP(r) > 0 ? 'Attempt' : 'Craft'}</button>
+          <button disabled={game.busy || cap < 1 || !!job} title={cap < 1 ? 'You lack the materials' : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''} allow: ${cap} · about ${dur(secsOf(r) * cap)}`} onclick={() => craft(r.id, cap)}>Craft max{cap > 0 ? ` (${cap})` : ''}</button>
+        {:else}
+          <button class="primary" disabled={game.busy || n < 1 || !!job} onclick={() => craft(r.id, 1)}>Make</button>
+          {#if n > 1}<button disabled={game.busy || !!job} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
+        {/if}
       </div>
       {#if openRecipe === r.id}
         <div class="full">
@@ -255,7 +275,9 @@
   .recipe { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 12rem; }
   .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }
-  .acts { display: flex; gap: 0.4rem; }
+  .acts { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+  .qty { display: inline-flex; align-items: center; gap: 0.2rem; }
+  .qty input { width: 4.2rem; padding: 0.3rem 0.35rem; text-align: right; }
   .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }
   .tier { color: var(--accent); }
   .full { flex-basis: 100%; }

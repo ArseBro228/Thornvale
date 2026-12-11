@@ -63,7 +63,7 @@
 
 <div class="panel stack">
   <h3>Crafting</h3>
-  <p class="small muted">Levels come from making things. Each craft has a Master in the Hall of Masters who sells lasting perks.</p>
+  <p class="small muted">Levels come from making things. Each craft has a Master in the Profession Masters district of Hearthmoor who sells lasting perks.</p>
   <div class="crafts">
     {#each CRAFTS as p (p)}
       {@const lv = profLevel(xp(p))}

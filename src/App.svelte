@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
+  import { dismiss, notices } from './lib/notify.svelte';
   import TradeWindow from './components/TradeWindow.svelte';
   import PvpArena from './components/PvpArena.svelte';
   import NewVersion from './components/NewVersion.svelte';
@@ -247,6 +248,15 @@
   {/if}
 {/if}
 
+{#if notices.list.length && game.me}
+  <!-- v0.16.1: what ended on its own, at the top of the screen; tap to dismiss. -->
+  <div class="notices" role="status" aria-live="polite">
+    {#each notices.list as n (n.id)}
+      <button class="notice {n.kind}" onclick={() => dismiss(n.id)} title="Dismiss"><span class="ni">{n.icon}</span><span>{n.text}</span></button>
+    {/each}
+  </div>
+{/if}
+
 {#if game.toast}
   <div class="toast {game.toast.kind}" role="status">{game.toast.text}</div>
 {/if}
@@ -312,6 +322,12 @@
     .layout.wide { max-width: none; grid-template-areas: 'header' 'main' 'nav'; grid-template-rows: auto minmax(0, 1fr) auto; }
   }
 
+  .notices { position: fixed; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; gap: 0.35rem; width: min(34rem, 94vw); pointer-events: none; }
+  .notice { pointer-events: auto; display: flex; gap: 0.5rem; align-items: flex-start; text-align: left; padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--good); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); font-size: 0.88rem; min-height: 0; animation: notice-in 0.25s ease-out; }
+  .notice.warn { border-color: var(--accent); }
+  .notice.bad { border-color: var(--bad); }
+  .notice .ni { flex: none; }
+  @keyframes notice-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
   .toast {
     position: fixed;
     left: 50%;

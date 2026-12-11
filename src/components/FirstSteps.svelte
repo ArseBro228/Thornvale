@@ -30,7 +30,7 @@
     {
       done: !!c.class,
       title: 'Join a class',
-      how: 'In the Trainers district of Hearthmoor five trainers take recruits. Take the initiation quest of the one you like, finish it and you get the class, its weapon and its first skills.',
+      how: 'In the Class Masters district of Hearthmoor five trainers take recruits. Take the initiation quest of the one you like, finish it and you get the class, its weapon and its first skills.',
     },
   ]);
   const doneCount = $derived(steps.filter((s) => s.done).length);

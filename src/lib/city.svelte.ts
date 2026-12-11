@@ -139,15 +139,18 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
 };
 
 // v0.6.4 city redesign: four districts. v0.12.7: each one is its own area on the unified map.
-export type District = 'square' | 'market' | 'crafts' | 'hall';
+// v0.16.1: the Hall of Masters is two districts, Class Masters and Profession Masters.
+export type District = 'square' | 'market' | 'crafts' | 'hall' | 'masters';
 export const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
   { id: 'square', name: 'Central Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
   { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
   { id: 'crafts', name: 'Workshops', icon: '⚒', blurb: 'Five workshops (Melee, Ranged, Arcane, Jewelry and General), the Herb Garden for alchemy, and the Enhancement Center for upgrades, enchanting and runes.' },
-  { id: 'hall', name: 'Trainers', icon: '🏛', blurb: 'The class hall: trainers for every class, specializations and resets.' },
+  { id: 'hall', name: 'Class Masters', icon: '🏛', blurb: 'The class wing of the Hall of Masters: a Master for every class. Initiation, subclass and specialization, resets, and lasting class training.' },
+  { id: 'masters', name: 'Profession Masters', icon: '🎓', blurb: 'The craft wing of the Hall of Masters: a Master for each of the 12 gathering and crafting professions, selling lasting perks.' },
 ];
 export const districtOf = (s: CitySpot): District =>
-  s.area === 'class_hall' ? 'hall'
+  s.kind === 'master' ? 'masters'
+  : s.area === 'class_hall' ? 'hall'
   : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'stable' ? 'market'
   : s.kind === 'smith' || s.kind === 'craft' || s.id === 'hm_herbs' ? 'crafts'
   : 'square';
