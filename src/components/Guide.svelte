@@ -288,11 +288,11 @@
           <tr><th>Level 3</th><td>The Briar King (Boss tab). Ambushers start to hunt you.</td></tr>
           <tr><th>Level 5</th><td>Class (trainer's initiation quest). Auction house. 3rd skill slot. First horse (Hill Pony).</td></tr>
           <tr><th>Level 8</th><td>Monsters from this level on have traits and special attacks.</td></tr>
-          <tr><th>Level 10</th><td>Subclass and its 4 skills (10, 13, 16, 19). First mastery slot. Found a guild. Targeted enchanting needs Enchanting 10.</td></tr>
+          <tr><th>Level 10</th><td>Subclass and its 4 skills (10, 13, 16, 19). Your subclass branch opens. Found a guild. Targeted enchanting needs Enchanting 10.</td></tr>
           <tr><th>Level 20</th><td>Specialization: 8 skills (20, 22, 24, 27, 30, 33, 36, 40) and its capstone in the tree.</td></tr>
-          <tr><th>Level 25</th><td>Second mastery slot. A second hired companion at your side. The last nodes of the general tree branches.</td></tr>
+          <tr><th>Level 25</th><td>A second hired companion at your side. The last nodes of the general tree branches.</td></tr>
           <tr><th>Level 35</th><td>Apex nodes of the skill tree.</td></tr>
-          <tr><th>Level 40</th><td>The level cap. Third mastery slot, 10 skill slots, 48 passive points, 24 skill points.</td></tr>
+          <tr><th>Level 40</th><td>The level cap. 10 skill slots, 48 passive points, 11 branch points, 24 skill points.</td></tr>
         </tbody>
       </table>
     </section>
@@ -351,7 +351,7 @@
           <tr><th>Essence</th><td>Magical material left by magical monsters, used for enchanting, runes, arcane gear and some brews.</td></tr>
           <tr><th>Ambusher</th><td>A rare monster that attacks you instead of waiting to be hunted.</td></tr>
           <tr><th>Trait, special attack</th><td>What makes a monster more than a bag of HP: standing traits and attacks that come on a fixed beat.</td></tr>
-          <tr><th>Subclass, specialization, mastery</th><td>Your role at level 10, your family of skills at level 20, and up to three strong perks you wear from levels 10, 25 and 40.</td></tr>
+          <tr><th>Subclass, specialization, mastery</th><td>Your role at level 10, your family of skills at level 20, and the subclass branch where your masteries now grow.</td></tr>
           <tr><th>Reach</th><td>How many steps away a weapon or monster can strike.</td></tr>
           <tr><th>Tenacity</th><td>Your resistance to afflictions: bleeding, burning, poison, seals and dazes.</td></tr>
           <tr><th>Storehouse, treasury</th><td>A guild's shared materials and gold.</td></tr>
@@ -540,25 +540,37 @@
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>🌳 The skill tree</h2>
+      <h2>🌳 The Thornweb (passive tree)</h2>
       <ul>
-        <li>Every class has one large <strong>passive skill tree</strong> on the Skills tab: 131 nodes and 301 ranks. You get <strong>1 passive point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40), so you fill about a sixth of it. Choose what matters most first.</li>
-        <li><strong>Moving around the tree</strong>: drag to pan, use the mouse wheel, pinch or the − / + buttons to zoom (Shift+wheel scrolls), and ⛶ Full screen for a big view. <strong>Fit</strong> shows the whole tree, <strong>Centre</strong> jumps to the middle, ★ jumps to your specialization's branch and ◉ to the node you picked. Keys: + and − zoom, arrows move, 0 fits, Esc closes full screen. </li>
-        <li><strong>One screen for everything</strong>: the tree is on the left and a panel is on the right (under the tree on a phone). <strong>Tap a node</strong> and the panel shows what it does at every rank, what it needs, and the button to learn it or rank it up. Below that, <strong>Your effects</strong> adds up everything you have from the tree, your masteries and curses, grouped into offense, defense and rewards. Tap an effect to light up the nodes that give it. Then come the bonuses of your subclass and your <strong>masteries</strong>, which you put on and take off right there.</li>
-        <li>Start with the root in the middle. After that you can take any node that touches one you already own, so the tree grows outward in the directions you choose. Use − and + to zoom.</li>
-        <li>The tree has <strong>15 branches</strong>: ten belong to your class's ten <strong>specializations</strong> (five for each subclass; the names of your own subclass are bright) and five are general branches between them (for example more attack, more armor, resistances, or more gold and XP). Neighbouring branches are linked near the centre, so you can cross over. Nodes give attack, armor, HP, crits, dodge, life steal, thorns and more; the newest ones give <strong>block</strong>, <strong>tenacity</strong>, <strong>accuracy</strong>, <strong>armor and spell pierce</strong>, <strong>HP or mana every turn</strong> and <strong>damage to bosses</strong> (which counts against every boss, not only the world boss, up to +60%).</li>
-        <li>Each specialization branch ends in a <strong>capstone</strong> (diamond, level 20) and an <strong>apex</strong> (big diamond with a halo, level 35). Both need that specialization. Crown of Thorns is open to every Warden. Notable nodes (larger circles) give more per rank, and the last node of each general branch needs level 25.</li>
-        <li>Passive bonuses some classes lean on: <strong>healing power</strong> (more healing and bigger shields from your skills), <strong>unarmed</strong> (more attack with no weapon in hand) and <strong>staff</strong> (more attack with a quarterstaff).</li>
+        <li>Since v0.18.6 every class shares <strong>one huge passive tree, the Thornweb</strong>: about 550 nodes on the Skills tab. Each class has its <strong>own starting crest</strong> on the outer ring (clockwise from the top: Warden, Druid, Necromancer, Arcanist, Priest, Bard, Ranger, Monk). You begin there and can only take nodes that touch one you already own, so you grow outward wherever you like, even deep into another class's ground.</li>
+        <li>You get <strong>1 point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40). Every node has one rank.</li>
+        <li><strong>Kinds of node</strong>: small <em>travel</em> nodes give +4 to an attribute; <em>minor</em> nodes a small bonus; larger <em>notables</em> a big one; <strong>diamond Sigil nodes</strong> in the mixed areas between two classes; and <strong>octagon keystones</strong> on the far ring, very strong with a real drawback (for example much more spell damage but less health).</li>
+        <li>Around each class start sit four home clusters of that class. Between neighbours are bridge clusters that mix both, and a ring of general clusters runs around the centre (gold and XP, health, resistances...).</li>
+        <li><strong>Tags</strong>: every node carries tags in four families: style (melee, ranged, spell, summon...), element (physical, fire, frost, lightning, poison, shadow, arcane), defence and utility. Use <strong>Find and filter</strong> to search by name or light up a tag.</li>
+        <li><strong>Plan a route</strong>: tap any node and the shortest path from what you own is drawn dashed in green. <strong>Learn the route</strong> spends all its points at once.</li>
+        <li>New effects: <strong>attributes</strong> (strength, agility, intellect...), <strong>damage by element</strong> (+% fire damage and so on), <strong>melee</strong> and <strong>ranged damage</strong> (ranged means a weapon that reaches 3 or more), and <strong>more mana</strong>. <strong>Your effects</strong> in the side panel adds up everything you own; tap an effect to light up its nodes.</li>
+        <li><strong>Refunds</strong>: take back a single node at your own class trainer, if nothing you still own would be cut off from your start. It costs 10 gold a level (first guess). A full reset is at your trainer as before.</li>
+        <li>When the Thornweb came in every hero got all tree points and masteries back, and <strong>resets and refunds are free for the first week</strong> (the date shows on the tree).</li>
       </ul>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>💠 Masteries</h2>
+      <h2>◆ Skill tags, sockets and Sigils</h2>
       <ul>
-        <li><strong>Masteries</strong> are the strongest perks in the game. Each gives two or three big bonuses at once (for example +20% attack and +10% max HP), and a few ask for something in return (Glass Cannon: +45% magic damage, but less armor and HP).</li>
-        <li>You can wear <strong>up to 3 at once</strong>. Slots open at levels <strong>10</strong>, <strong>25</strong> and <strong>40</strong>.</li>
-        <li>Each class has 24: 4 open to the whole class and 2 for each of its ten specializations (they need that specialization).</li>
-        <li>Put them on and take them off for free in the panel beside the <strong>Skill tree</strong> (Skills tab), whenever you are not fighting. Their bonuses add to your tree's and show in "Your effects" in the same panel.</li>
+        <li>Every skill has <strong>tags</strong>, the same as the Thornweb's: its style (Melee, Ranged, Spell, Summon, Song, Party), its damage type and what it does (Life, Recovery, Block, Mana, Crit...). Tree nodes that raise melee, ranged or a damage type make the matching skills stronger; an equipped skill's card shows how much your tree adds.</li>
+        <li><strong>Sockets</strong>: every skill has 1 socket from level 10, 2 from level 20 and 3 from level 35. Tap a skill in your loadout on the Skills tab to fill them. Changes are free whenever you are not fighting.</li>
+        <li><strong>Sigils</strong> go into sockets and change how the skill works. You unlock each one by taking its diamond ◆ node on the Thornweb (they sit in the mixed areas between two classes). Each fits only some skills, a skill holds a Sigil once, and only one <em>Brand</em> (a Sigil that changes the damage type) per skill.</li>
+        <li>The 16 Sigils: <em>Bulwark</em> (also shields you for 8% of max health), <em>Rot</em> (damage skills leave the foe rotting for 3 turns; summons deal poison and are 15% stronger), <em>Hex</em> (weakens the foe 10% for 2 turns, or 2 turns longer), <em>Overcharge</em> (+35% power, +50% mana cost), <em>Chorus</em> (healing, shields and buffs reach your party, buffs last a turn longer), <em>Split</em> (twice the hits at 60% each), <em>Swift</em> (cooldown 1 shorter, 15% less power), <em>Leech</em> (10% of the damage back as health), <em>Echo</em> (one more strike at 40%, cooldown 1 longer), <em>Mending</em> (heals 20% more and shields 5%), and the Brands <em>Stone</em>, <em>Venom</em>, <em>Arcana</em> (physical, poison, arcane), <em>Frost</em> (frost and a chill), <em>Ember</em> (fire and a burn) and <em>Storm</em> (lightning and a stun, cooldown 2 longer).</li>
+        <li>Give back a Sigil's node and the Sigil stops working until you take the node again. Numbers are first guesses.</li>
+      </ul>
+    </section>
+
+    <section data-tab="hero" class:off={tab !== 'hero'}>
+      <h2>🌿 Your subclass branch</h2>
+      <ul>
+        <li>At level 10, when you take your subclass, a smaller tree of its own opens: the <strong>branch</strong> tab beside the Thornweb. It has its <strong>own points</strong>: 1 at level 10 and 1 more every 3 levels (11 by level 40).</li>
+        <li>The trunk holds your subclass's core bonuses and its general masteries. At level 20 it <strong>forks into five twigs</strong>, one for each specialization; you can only grow the twig of the specialization you chose. Each twig has that specialization's two masteries, its capstone (level 20) and its apex (level 35).</li>
+        <li>Masteries are no longer worn in slots: they are nodes on your branch (each at half its old strength, since a full branch holds six where you used to wear three), and they stay yours as long as you keep the subclass and specialization. Change specialization and the nodes of the old twig are given back.</li>
       </ul>
     </section>
 
@@ -566,7 +578,7 @@
       <h2>🎓 Masters and training</h2>
       <p>The <strong>Hall of Masters</strong> in Hearthmoor sells lasting training. It has two wings, each a district of its own on the city map: <strong>Class Masters</strong> and <strong>Profession Masters</strong>. Walk to a Master, pick a lesson and pay: every lesson has ranks, each rank costs gold (the price grows 1.8 times per rank) and needs a level.</p>
       <ul>
-        <li><strong>Class Masters</strong> (your class trainer). <em>Class drills</em>, 5 ranks each: Mastery Focus (all your mastery bonuses +4% a rank; drawbacks do not grow), Signature Drills (spell damage for Arcanists and Priests, skill damage for the others, +2%), Practised Forms (magic or skill cooldowns −2%), Battle Tempo (all cooldowns −1%, from level 20), Killing Edge (critical damage +4%), Hard Lessons (health +1%), Field Routine (Auto-Battle speed +1%). <em>Subclass</em>: one lesson for each subclass, open only to it (for example Guardian armor +2%, Elementalist spell damage +3%, Stalker skill cooldowns −3%). <em>Mastery studies</em>: three ranks for each of your class's four general masteries, +10% to that mastery's bonuses a rank.</li>
+        <li><strong>Class Masters</strong> (your class trainer). <em>Class drills</em>, 5 ranks each: Mastery Focus (all your mastery bonuses +4% a rank; drawbacks do not grow), Signature Drills (spell damage for Arcanists and Priests, skill damage for the others, +2%), Practised Forms (magic or skill cooldowns −2%), Battle Tempo (all cooldowns −1%, from level 20), Killing Edge (critical damage +4%), Hard Lessons (health +1%), Field Routine (Auto-Battle speed +1%). <em>Subclass</em>: one lesson for each subclass, open only to it (for example Guardian armor +2%, Elementalist spell damage +3%, Stalker skill cooldowns −3%). <em>Mastery studies</em>: three ranks for each of your class's four general masteries (now nodes on your subclass branch), +10% to that mastery's bonuses a rank.</li>
         <li>Class lessons need hero levels (the first rank from level 5 to 20, each further rank 4 to 6 levels later). They work only while you are of that class and subclass; switch away and they sleep until you return.</li>
         <li><strong>Profession Masters</strong>, one for each gathering and crafting profession. Gathering: <em>Swift Hands</em> (attempts 4% faster a rank), <em>Rich Finds</em> (3% a rank for one more unit; for Skinning, +3% hide chance), <em>Keen Study</em> (+5% profession XP). Crafting: <em>Steady Hands</em> (failure chance cut by 8% a rank), <em>Masterwork</em> (+2% exceptional chance), <em>Thrift</em> (3% a rank to keep the materials), <em>Quick Work</em> (6% faster), <em>Keen Study</em>, and for the six crafts that make gear <em>Fine Finish</em> (+6% item quality bonus a rank, see Gathering and crafting, Item quality). Ranks need the profession's own level (the first at 1 to 10, then every 8 to 10 levels).</li>
         <li>What you hold is shown at each Master and on <strong>Hero, Stats</strong>.</li>

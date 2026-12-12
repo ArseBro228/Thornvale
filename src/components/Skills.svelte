@@ -2,8 +2,8 @@
   import SkillFacts from './SkillFacts.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
-  import { equipSkill, game, learnSkill, skillOpen, wandererOpen } from '../lib/game.svelte';
-  import { DMG_INFO, className, type Skill, roleEffects } from '../lib/types';
+  import { effSkill, equipSkill, game, learnSkill, setSkillSigils, skillOpen, wandererOpen } from '../lib/game.svelte';
+  import { DMG_INFO, className, type Skill, roleEffects, WEB_TAGS, perkFx, sigilFits, socketLevel, treeBonusFor, SIGIL_BRANDS } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
 
   const me = $derived(game.me!);
@@ -71,8 +71,37 @@
   let help = $state(false);
   const pickedSkill = $derived(equipped.find((s) => s.id === picked) ?? null);
   const fighting = $derived(c.action === 'fight');
-  function tileLine(s: Skill) {
+  function tileLine(s0: Skill) {
+    const s = effSkill(s0);
     return `${s.mana ? `${s.mana} mana` : 'no mana'} · cd ${s.cooldown - 1}`;
+  }
+
+  // v0.18.7: tags, sockets and Sigils.
+  const sockets = $derived(me.sockets ?? 0);
+  const owned = $derived(me.sigils_owned ?? []);
+  const sigOf = (id: string) => me.skill_sigils?.[id] ?? [];
+  const sigil = (id: string) => game.sigils.find((g) => g.id === id);
+  const treeFx = $derived.by(() => {
+    const t: Record<string, number> = {};
+    for (const p of game.perks)
+      if ((p.class === 'web' || p.class === 'branch') && (me.perks[p.id] ?? 0) > 0)
+        for (const [k, v] of perkFx(p)) t[k] = (t[k] ?? 0) + v;
+    return t;
+  });
+  let sockPick = $state<number | null>(null);
+  $effect(() => { void picked; sockPick = null; });
+  /** Sigils you could put in socket i of this skill (owned, fitting, not already in it, one Brand). */
+  function choices(s: Skill, i: number) {
+    const cur = sigOf(s.id);
+    const otherBrand = cur.some((g, j) => j !== i && SIGIL_BRANDS.includes(g));
+    return game.sigils.filter((g) => owned.includes(g.id) && sigilFits(g.id, s) && !cur.some((x, j) => j !== i && x === g.id)
+      && !(otherBrand && g.brand));
+  }
+  function putSigil(s: Skill, i: number, g: string | null) {
+    const cur = [...sigOf(s.id)];
+    if (g) cur[i] = g; else cur.splice(i, 1);
+    sockPick = null;
+    void setSkillSigils(s.id, cur.filter(Boolean).slice(0, sockets));
   }
   const typeColor = (s: Skill) => (s.kind === 'support' ? '#8fd1a0' : DMG_INFO[s.dmg_type ?? 'physical'].color);
 
@@ -111,6 +140,47 @@
   );
   const shownCount = $derived(shownGroups.reduce((a, g) => a + g.list.length, 0));
 </script>
+
+{#snippet tagRow(s: Skill)}
+  {#if s.tags?.length}
+    <div class="tags">{#each s.tags as t (t)}<span class="ttag" style="--t:{WEB_TAGS[t]?.color ?? '#a39a89'}">{t}</span>{/each}</div>
+  {/if}
+{/snippet}
+
+{#snippet treeLine(s: Skill)}
+  {@const tb = treeBonusFor(effSkill(s), treeFx)}
+  {#if tb.parts.length}<div class="small muted">From your tree: {tb.pct > 0 ? '+' : ''}{Math.round(tb.pct * 100)}% damage ({tb.parts.join(', ')}).</div>{/if}
+{/snippet}
+
+{#snippet socketRow(s: Skill)}
+  <div class="socks">
+    <span class="small muted">Sockets</span>
+    {#each [0, 1, 2] as i (i)}
+      {@const g = sigOf(s.id)[i]}
+      {#if i >= sockets}
+        <span class="sock off" title="Opens at level {socketLevel(i + 1)}">◇ level {socketLevel(i + 1)}</span>
+      {:else if g}
+        <button class="sock on" disabled={game.busy || fighting} title={sigil(g)?.description} onclick={() => putSigil(s, i, null)}>◆ {sigil(g)?.name ?? g} <span class="muted">✕</span></button>
+      {:else if i === sigOf(s.id).length}
+        <button class="sock" class:sel={sockPick === i} disabled={game.busy || fighting} onclick={() => (sockPick = sockPick === i ? null : i)}>◇ empty</button>
+      {:else}
+        <span class="sock off">◇ empty</span>
+      {/if}
+    {/each}
+  </div>
+  {#if sockPick !== null}
+    {@const ch = choices(s, sockPick)}
+    <div class="sigpick">
+      {#if ch.length === 0}
+        <p class="small muted">{owned.length ? 'None of your Sigils fits this skill.' : 'You have no Sigils yet.'} Sigils are unlocked on the diamond ◆ nodes of the Thornweb (Skill tree tab), in the mixed areas between two classes.</p>
+      {:else}
+        {#each ch as g (g.id)}
+          <button class="sigopt" onclick={() => putSigil(s, sockPick!, g.id)}><strong>◆ {g.name}</strong><span class="small muted">{g.description}</span></button>
+        {/each}
+      {/if}
+    </div>
+  {/if}
+{/snippet}
 
 <div class="stack">
   {#if me.skill_slots === undefined}
@@ -153,7 +223,10 @@
           <div class="grow">
             <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span></div>
             <div class="small">{__t(pickedSkill.description)}</div>
-            <SkillFacts skill={pickedSkill} />
+            {@render tagRow(pickedSkill)}
+            <SkillFacts skill={effSkill(pickedSkill)} />
+            {@render treeLine(pickedSkill)}
+            {@render socketRow(pickedSkill)}
           </div>
           <button disabled={game.busy || fighting} onclick={() => { const id = pickedSkill.id; picked = null; void equipSkill(id, false); }}>Unequip</button>
         </div>
@@ -180,6 +253,7 @@
         Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers {Math.round((me.stats.mregen ?? 0.05) * 1000) / 10}% each turn in a fight (more with Spirit) and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
         Magic skills strike with your spell attack (<strong>{me.stats.matk ?? me.stats.atk}</strong>, from Intellect), other damaging skills with your attack (<strong>{me.stats.atk}</strong>). Skill tree bonuses to skill and spell damage add up to at most +100%. Each skill has a damage type
         (⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow, ✦ arcane): aim for a monster's weak spot.
+        <br />Every skill has <strong>tags</strong> (Melee, Spell, Fire, Summon...), the same as the Thornweb's, and tree nodes with a matching damage tag make it stronger. From level 10 a skill has a <strong>socket</strong> (2 at level 20, 3 at 35): put a <strong>Sigil</strong> in it to change how the skill works. Sigils are unlocked on the tree's diamond nodes and each fits only some skills. Changing them is free outside a fight.
         {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}
       </p>
       {/if}
@@ -223,7 +297,9 @@
                 </span>
               </div>
               <div class="small">{__t(s.description)}</div>
-              <SkillFacts skill={s} />
+              {@render tagRow(s)}
+              <SkillFacts skill={st === 'equipped' || st === 'learned' ? effSkill(s) : s} />
+              {#if sigOf(s.id).length}<div class="small sigline">◆ {sigOf(s.id).map((g) => sigil(g)?.name ?? g).join(' · ')}</div>{/if}
             </div>
             <div class="row">
               {#if st === 'equipped'}
@@ -296,4 +372,16 @@
   .full { color: var(--accent); }
   .pts { font-weight: 600; }
   .party { color: #8fd1a0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.2rem 0; }
+  .ttag { font-size: 0.7rem; border: 1px solid var(--t); color: var(--t); border-radius: 999px; padding: 0 0.45rem; }
+  .socks { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.35rem; }
+  .sock { font-size: 0.8rem; border-radius: 8px; border: 1px dashed var(--line); background: var(--panel); color: var(--muted); padding: 0.15rem 0.55rem; min-height: 30px; }
+  .sock.on { border: 1px solid #7fd1c7; color: #7fd1c7; }
+  .sock.sel { outline: 2px solid var(--accent); }
+  .sock.off { opacity: 0.55; display: inline-flex; align-items: center; }
+  .sigpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.35rem; margin-top: 0.35rem; }
+  .sigpick p { grid-column: 1 / -1; margin: 0; }
+  .sigopt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0.1rem; border: 1px solid #7fd1c7; border-radius: 8px; background: var(--panel); color: var(--text); padding: 0.35rem 0.5rem; }
+  .sigopt strong { color: #7fd1c7; }
+  .sigline { color: #7fd1c7; }
 </style>

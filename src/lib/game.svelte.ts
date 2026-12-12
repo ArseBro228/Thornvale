@@ -3,9 +3,11 @@ import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { noticeChanges } from './notify.svelte';
+import { applySigils } from './types';
 import type {
   ItemTemplate,
   Mastery,
+  Sigil,
   AutoStyle,
   Proficiency,
   Recipe,
@@ -49,6 +51,7 @@ export const game = $state({
   roles: [] as ClassRole[],
   perks: [] as Perk[],
   masteries: [] as Mastery[],
+  sigils: [] as Sigil[],
   skillPoints: null as SkillPoints | null,
   chat: [] as ChatMessage[],
   boss: null as WorldBoss | null,
@@ -339,16 +342,26 @@ async function itemBriefs(): Promise<{ data: ItemTemplate[] }> {
   }
 }
 
+/** v0.18.7: perks and skills are close to the server's 1,000-row page, so read them page by page. */
+async function allRows<T>(table: string): Promise<{ data: T[] }> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data } = await supabase.from(table).select('*').order('sort').order('id').range(from, from + 999);
+    out.push(...((data ?? []) as T[]));
+    if (!data || data.length < 1000) return { data: out };
+  }
+}
+
 async function loadContent() {
   const [z, m, s, p, items, paths, sk] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
     supabase.from('monsters').select('*').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
-    supabase.from('perks').select('*').order('sort'),
+    allRows<Perk>('perks'),
     // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
     itemBriefs(),
     supabase.from('zone_paths').select('*'),
-    supabase.from('skills').select('*').order('sort'),
+    allRows<Skill>('skills'),
   ]);
   // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.
   const [rg, rd] = await Promise.all([
@@ -387,13 +400,16 @@ async function loadContent() {
   // v0.8.8: masteries (older servers have none).
   const ms = await supabase.from('masteries').select('*').order('sort');
   game.masteries = (ms.data ?? []) as Mastery[];
+  // v0.18.7: Sigils (none on an older server).
+  const sg = await supabase.from('sigils').select('*').order('sort');
+  game.sigils = (sg.data ?? []) as Sigil[];
 }
 
 /** v0.9.3: refetch skills, passives and masteries (the Wanderer's Path appears at level 25). */
 export async function reloadSkillContent() {
   const [p, sk, ms] = await Promise.all([
-    supabase.from('perks').select('*').order('sort'),
-    supabase.from('skills').select('*').order('sort'),
+    allRows<Perk>('perks'),
+    allRows<Skill>('skills'),
     supabase.from('masteries').select('*').order('sort'),
   ]);
   if (p.data) game.perks = p.data as Perk[];
@@ -425,7 +441,7 @@ function applyState(s: MyState | null) {
     resource: (id) => game.resources[id]?.name ?? id,
   }, hold > 0);
   // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
-  if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer')) void reloadSkillContent();
+  if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer' || p.req_start === 'wanderer')) void reloadSkillContent();
   if (s?.battle?.ambush && s.battle.id !== prevBattle && !s.catching_up) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   game.fetchedAt = Date.now();
   if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
@@ -733,11 +749,20 @@ export function equippedSkills(level = game.me?.character.level ?? 1): Skill[] {
     mine ? mine[s.id] === true && skillOpen(s) && s.min_level <= level
          : s.class === me.character.class && s.min_level <= level && (s.scope ?? 'class') === 'class');
   const rank = (s: Skill) => (s.scope === 'universal' ? 1 : 0);
-  return list.sort((a, b) => rank(a) - rank(b) || a.min_level - b.min_level || a.sort - b.sort);
+  // v0.18.7: as fights see them, with their Sigils (mana, cooldown and damage type can change).
+  return list.sort((a, b) => rank(a) - rank(b) || a.min_level - b.min_level || a.sort - b.sort).map(effSkill);
 }
 
 export const learnSkill = (id: string) => act('learn_skill', { p_skill: id });
 export const equipSkill = (id: string, on: boolean) => act('equip_skill', { p_skill: id, p_equip: on });
+/** v0.18.7: the whole list of Sigils in a skill's sockets. */
+export const setSkillSigils = (id: string, sigils: string[]) => act('set_skill_sigils', { p_skill: id, p_sigils: sigils });
+/** v0.18.7: the skill as your fights see it, with the Sigils in its sockets. */
+export function effSkill(s: Skill): Skill {
+  const me = game.me;
+  if (!me) return s;
+  return applySigils(s, me.skill_sigils?.[s.id] ?? [], me.sigils_owned ?? [], me.character.level);
+}
 export const lockItem = (id: number, locked: boolean) => act('lock_item', { p_inventory_id: id, p_locked: locked });
 export async function sellMany(ids: number[]) {
   const r = await act<{ count: number; gold: number }>('sell_items', { p_ids: ids });
@@ -925,6 +950,27 @@ export async function switchRole(id: string) {
   if ((await act<number>('trainer_switch_role', { p_role: id })) !== null) toast('Subclass changed. Choose a specialization again on the Skills tab.');
 }
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
+/** v0.18.6: learn a whole route of nodes in order (the cheapest path to a far node). Stops at the first refusal. */
+export async function learnRoute(ids: string[]) {
+  game.busy = true;
+  hold++;
+  try {
+    if (replayStep) await replayStep;
+    for (const id of ids) {
+      const { error } = await supabase.rpc('learn_perk', { p_perk: id });
+      if (error) {
+        toast(errText(error), 'error');
+        break;
+      }
+    }
+    await refresh();
+  } finally {
+    hold--;
+    game.busy = false;
+  }
+}
+/** v0.18.6: give one node back at your class trainer. */
+export const refundPerk = (id: string) => act<number>('refund_perk', { p_perk: id });
 // v0.8.8: masteries, second specialization, switching at the trainer.
 export const setMastery = (id: string, on: boolean) => act('set_mastery', { p_mastery: id, p_on: on });
 export const chooseSecondSpec = (id: string) => act('choose_second_spec', { p_subclass: id });
