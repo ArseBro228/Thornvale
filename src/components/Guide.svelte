@@ -570,7 +570,7 @@
       <ul>
         <li>At level 10, when you take your subclass, a smaller tree of its own opens: the <strong>branch</strong> tab beside the Thornweb. It has its <strong>own points</strong>: 1 at level 10 and 1 more every 3 levels (11 by level 40).</li>
         <li>The trunk holds your subclass's core bonuses and its general masteries. At level 20 it <strong>forks into five twigs</strong>, one for each specialization; you can only grow the twig of the specialization you chose. Each twig has that specialization's two masteries, its capstone (level 20) and its apex (level 35).</li>
-        <li>Masteries are no longer worn in slots: they are nodes on your branch, and they stay yours as long as you keep the subclass and specialization. Change specialization and the nodes of the old twig are given back.</li>
+        <li>Masteries are no longer worn in slots: they are nodes on your branch (each at half its old strength, since a full branch holds six where you used to wear three), and they stay yours as long as you keep the subclass and specialization. Change specialization and the nodes of the old twig are given back.</li>
       </ul>
     </section>
 

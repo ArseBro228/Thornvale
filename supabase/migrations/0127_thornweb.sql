@@ -629,6 +629,12 @@ insert into web_new (id, class, branch, tier, sort, kind, name, flavor, effect, 
 --    apex (35). Built from the old trees (perks_legacy) and the masteries table.
 -- ---------------------------------------------------------------------------
 create temp table branch_new (like public.perks) on commit drop;
+-- Masteries were worn 3 at a time (2 by level 30); a full branch holds 6 of them, so on the branch each
+-- gives half its old numbers (drawbacks too). That keeps a level 40 hero at about 3 masteries' worth.
+create or replace function pg_temp.half(j jsonb) returns jsonb language sql immutable as $f$
+  select coalesce(jsonb_object_agg(k, case when jsonb_typeof(v) = 'number' then to_jsonb(round((v::text)::numeric * 0.5, 4)) else v end), '{}'::jsonb)
+    from jsonb_each(j) e(k, v)
+$f$;
 do $$
 declare r record; s record; cm text[]; cmx jsonb[]; cmn text[]; cmf text[]; m record; k record;
         rid text; t1 text; t2 text; t3 text; i int; j int; ang numeric; prev text; fx jsonb; srt int := 0;
@@ -643,11 +649,11 @@ begin
     t1 := 'b_' || rid || '_t1'; t2 := 'b_' || rid || '_t2'; t3 := 'b_' || rid || '_fork';
     insert into branch_new (id, class, branch, tier, sort, kind, name, flavor, effect, per_rank, max_rank, x, y, links, req_level, req_role, tags, fx, mastery) values
       (t1, 'branch', r.name, 1, srt + 1, 'minor', r.name, null, 'multi', 0, 1, 0, -70, array['b_' || rid || '_root'], 10, rid, '{}', '{"hp_pct": 0.04, "skill_pct": 0.03}', null),
-      (t2, 'branch', r.name, 1, srt + 2, 'notable', cmn[1], cmf[1], 'multi', 0, 1, 0, -140, array[t1], 10, rid, '{}', cmx[1], cm[1]),
+      (t2, 'branch', r.name, 1, srt + 2, 'notable', cmn[1], cmf[1], 'multi', 0, 1, 0, -140, array[t1], 10, rid, '{}', pg_temp.half(cmx[1]), cm[1]),
       (t3, 'branch', r.name, 1, srt + 3, 'minor', r.name, null, 'multi', 0, 1, 0, fork_y, array[t2], 10, rid, '{}', '{"skill_pct": 0.04, "res_all": 0.02}', null),
-      ('b_' || rid || '_' || cm[2], 'branch', r.name, 1, srt + 4, 'notable', cmn[2], cmf[2], 'multi', 0, 1, -110, -50, array[t1], 10, rid, '{}', cmx[2], cm[2]),
-      ('b_' || rid || '_' || cm[3], 'branch', r.name, 1, srt + 5, 'notable', cmn[3], cmf[3], 'multi', 0, 1, 110, -120, array[t2], 15, rid, '{}', cmx[3], cm[3]),
-      ('b_' || rid || '_' || cm[4], 'branch', r.name, 1, srt + 6, 'notable', cmn[4], cmf[4], 'multi', 0, 1, -110, -160, array[t2], 25, rid, '{}', cmx[4], cm[4]);
+      ('b_' || rid || '_' || cm[2], 'branch', r.name, 1, srt + 4, 'notable', cmn[2], cmf[2], 'multi', 0, 1, -110, -50, array[t1], 10, rid, '{}', pg_temp.half(cmx[2]), cm[2]),
+      ('b_' || rid || '_' || cm[3], 'branch', r.name, 1, srt + 5, 'notable', cmn[3], cmf[3], 'multi', 0, 1, 110, -120, array[t2], 15, rid, '{}', pg_temp.half(cmx[3]), cm[3]),
+      ('b_' || rid || '_' || cm[4], 'branch', r.name, 1, srt + 6, 'notable', cmn[4], cmf[4], 'multi', 0, 1, -110, -160, array[t2], 25, rid, '{}', pg_temp.half(cmx[4]), cm[4]);
     -- Nodes the old tree gave a whole subclass (Dread Command for the Bonelord).
     j := 0;
     for k in select * from public.perks_legacy where req_role = rid order by req_level, id loop
@@ -682,7 +688,7 @@ begin
         insert into branch_new (id, class, subclass_id, branch, tier, sort, kind, name, flavor, effect, per_rank, max_rank, x, y, links, req_level, req_role, req_subclass, tags, fx, mastery)
         values ('b_' || m.id, 'branch', s.id, s.name, 1, srt + j, 'notable', m.name, m.flavor, 'multi', 0, 1,
                 round(cos(ang) * (80 + 70 * j) * 1.3), round(fork_y + sin(ang) * (80 + 70 * j)), array[prev], case when j = 1 then 20 else 25 end,
-                rid, s.id, '{}', m.effects, m.id);
+                rid, s.id, '{}', pg_temp.half(m.effects), m.id);
         prev := 'b_' || m.id;
       end loop;
       -- apex
