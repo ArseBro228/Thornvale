@@ -1,3 +1,4 @@
+import { joinPartyFight, logLength, withFullLog } from './logjoin';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { noticeChanges } from './notify.svelte';
@@ -605,12 +606,15 @@ export async function fightAction(action: FightAction) {
   if (game.busy || !game.me?.battle) return;
   game.busy = true;
   try {
-    const { data, error } = await supabase.rpc('fight_action', { p_action: action });
+    // v0.17.7: say how many log lines we have; the answer then carries only the new ones.
+    const prev = game.me.battle;
+    const { data, error } = await supabase.rpc('fight_action', { p_action: action, p_since: logLength(prev), p_battle: prev.id });
     if (error) {
       toast(errText(error), 'error');
       return;
     }
-    const b = data as Battle;
+    // Always glues on: the server cuts at exactly the length we sent, and only for this battle.
+    const b = withFullLog(prev, data as Battle) ?? (data as Battle);
     if (b.group_id) void refreshParty();
     if (b.status === 'active') {
       game.me.battle = b;
@@ -796,13 +800,23 @@ let partyMissing = false;
 /** Fetches party, invites and the party fight, and keeps `me.battle` in step with it. */
 export async function refreshParty() {
   if (partyMissing || !game.me) return;
-  const { data, error } = await supabase.rpc('party_state');
+  // v0.17.7: name the party fight we show and how many of its log lines we have, so the poll
+  // carries only the new lines. If they cannot be glued on, ask once more in full.
+  const had = game.party?.fight ?? null;
+  const since = had ? { p_fight: had.id, p_since: logLength(had) } : {};
+  let { data, error } = await supabase.rpc('party_state', since);
+  let p = data as PartyState | null;
+  const joined = !error && p?.fight ? joinPartyFight(had, p.fight, game.me?.battle) : undefined;
+  if (p && joined) p.fight = joined;
+  else if (joined === null) {
+    ({ data, error } = await supabase.rpc('party_state'));
+    p = data as PartyState | null;
+  }
   if (error) {
     // Databases older than v0.2.5 have no parties.
     if (/party_state|function/i.test(error.message)) partyMissing = true;
     return;
   }
-  const p = data as PartyState | null;
   game.party = p;
   const f = p?.fight;
   const mine = game.me?.battle;

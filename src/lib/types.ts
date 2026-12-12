@@ -742,6 +742,15 @@ export interface Battle {
   stunned: boolean;
   hero: Record<string, number | string | Resists | GearInfo | null>;
   log: BattleLine[];
+  /**
+   * v0.17.7: set when the server sent only the new log lines. `log` then holds the lines from this
+   * index on; logjoin.ts glues them onto the lines the client already has.
+   */
+  log_from?: number;
+  /** v0.17.7 party poll: your own battle row came without its log (the fight shows the shared one). */
+  log_omitted?: boolean;
+  /** v0.17.7 party poll: your own battle's log is the same as the party fight's log. */
+  log_shared?: boolean;
   hits: number;
   crits: number;
   dmg_dealt: number;
@@ -1218,6 +1227,8 @@ export interface PartyFight {
   turn_ends_at: string;
   ended_at: string | null;
   log: BattleLine[];
+  /** v0.17.7: `log` holds only the lines from this index on (see logjoin.ts). */
+  log_from?: number;
   heroes: PartyHero[];
   mine: Battle | null;
 }

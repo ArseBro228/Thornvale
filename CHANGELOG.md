@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.17.7 — Lighter fight updates and server tests (2026-12-12)
+
+- Fights send less data: each action now answers with only the new lines of the fight log instead of the whole log again, and the party fight check every 2 seconds does the same (it also no longer sends your own copy of the log while the fight runs). In a 40-action fight that is about 40% less data, more in longer boss fights.
+- Behind the scenes: the game now has automated server tests that play fights through the same calls the game uses, so combat and party changes can be checked before they reach you.
+
 ## v0.17.6 — Summons rework (2026-12-12)
 
 - Summons now have their own HP (a share of your max HP set by the creature) and armor, and monsters can hit them. A summon at 0 HP is smashed.

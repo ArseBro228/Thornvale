@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.7',
+    date: '2026-12-12',
+    title: "Lighter fight updates and server tests",
+    changes: [
+      "Fights send less data: each action now answers with only the new lines of the fight log instead of the whole log again, and the party fight check every 2 seconds does the same (it also no longer sends your own copy of the log while the fight runs). In a 40-action fight that is about 40% less data, more in longer boss fights.",
+      "Behind the scenes: the game now has automated server tests that play fights through the same calls the game uses, so combat and party changes can be checked before they reach you.",
+    ],
+  },
+  {
     version: '0.17.6',
     date: '2026-12-12',
     title: "Summons rework",

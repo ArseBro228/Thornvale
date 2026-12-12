@@ -1,0 +1,98 @@
+// Shared helpers for server tests. Each test runs inside one transaction that is rolled back at the end,
+// so tests never see each other's heroes and the database stays clean.
+//
+// The game's API is the set of Postgres functions the client calls with supabase.rpc(...). A test calls
+// the very same functions, as a signed-in player, the way PostgREST does: role `authenticated` and the
+// player's id in request.jwt.claim.sub (what auth.uid() reads).
+import { after, before, beforeEach, afterEach } from 'node:test';
+import pg from 'pg';
+
+/** The database connection for this test file. */
+export const db = new pg.Client({ connectionString: process.env.TEST_DB_URL });
+
+/**
+ * Hooks for a test file: one connection, a fresh transaction per test, fixed random seed so fights
+ * play out the same way every run.
+ */
+export function useDb(seed = 0.42) {
+  before(async () => {
+    if (!process.env.TEST_DB_URL) throw new Error('Run these with `npm run test:db`.');
+    await db.connect();
+  });
+  after(() => db.end());
+  beforeEach(async () => {
+    await db.query('begin');
+    await db.query('select setseed($1)', [seed]);
+  });
+  afterEach(() => db.query('rollback'));
+}
+
+/** Runs SQL as the database owner (for arranging a test: moving a hero, giving gold...). */
+export async function sql(text, params = []) {
+  await db.query('set local role postgres');
+  return (await db.query(text, params)).rows;
+}
+
+/** An error raised by a game function, with the message the player would see. */
+export class GameError extends Error {}
+
+/** A signed-in player. `call` runs an RPC as that player and returns its JSON result. */
+export class Player {
+  constructor(userId) {
+    this.userId = userId;
+    this.heroId = null;
+  }
+
+  /** Makes a new account (and a hero, when a name is given). */
+  static async create(name) {
+    const [{ id }] = await sql('insert into auth.users (id) values (gen_random_uuid()) returning id');
+    const p = new Player(id);
+    if (name) p.heroId = await p.call('create_character', { p_name: name, p_class: null });
+    return p;
+  }
+
+  /** Calls public.<fn>(name => value, ...) as this player. Throws GameError with the game's message. */
+  async call(fn, args = {}) {
+    const names = Object.keys(args);
+    const list = names.map((n, i) => `${n} => $${i + 1}`).join(', ');
+    await db.query('savepoint rpc');
+    try {
+      await db.query('set local role authenticated');
+      await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [this.userId]);
+      const r = await db.query(`select public.${fn}(${list}) as r`, names.map((n) => args[n]));
+      await db.query('release savepoint rpc');
+      return r.rows[0].r;
+    } catch (e) {
+      await db.query('rollback to savepoint rpc');
+      throw new GameError(e.message);
+    } finally {
+      await db.query('set local role postgres');
+    }
+  }
+
+  /** Puts the hero somewhere directly (skips walking and travel timers). */
+  async moveTo(zone) {
+    await sql(`update public.characters set location = $2, action = null, action_ends_at = null,
+                 discovered = array(select distinct unnest(discovered || array[$2::text]))
+               where id = $1`, [this.heroId, zone]);
+  }
+
+  async hero() {
+    return (await sql('select * from public.characters where id = $1', [this.heroId]))[0];
+  }
+}
+
+/**
+ * Plays a fight to the end by pressing `action` every turn.
+ * `extra(steps)` adds arguments to each call (e.g. the log position). Returns the final battle and every
+ * response on the way. Stops after `maxTurns` so a broken fight fails instead of hanging.
+ */
+export async function playFight(player, action = 'attack', maxTurns = 300, extra = () => ({})) {
+  const steps = [];
+  for (let i = 0; i < maxTurns; i++) {
+    const b = await player.call('fight_action', { p_action: action, ...extra(steps) });
+    steps.push(b);
+    if (b.status !== 'active') return { battle: b, steps };
+  }
+  throw new Error(`Fight still going after ${maxTurns} actions`);
+}

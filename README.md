@@ -49,12 +49,28 @@ npm run dev                  # http://localhost:5173
 
 Optional fully-local backend (needs Docker): `npx supabase start`, then use the URL and anon key it prints.
 
+## Tests
+
+Server tests play the game through the same RPCs the client calls, with no UI, against a throwaway
+copy of the database:
+
+```bash
+npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
+npm run test:db -- fight # only test files whose name contains "fight"
+KEEP_DB=1 npm run test:db   # keep the database for faster re-runs (only new migrations are applied)
+npm test                 # client unit tests in tests/unit (no Docker)
+```
+
+A test makes players with `Player.create('Name')`, calls RPCs with `player.call('start_fight', { p_monster: 'thornrat' })`
+and checks the JSON that comes back (see `tests/db/helpers.mjs`). Each test runs in a transaction that is
+rolled back, and the random seed is fixed, so fights play out the same way every run.
+
 ## Releasing an update
 
 1. Work on a branch, open a pull request. Cloudflare builds a preview link for it.
 2. Bump `version` in `package.json`, add an entry to `src/lib/patchnotes.ts` and `CHANGELOG.md`.
-3. If the database changed, add a new numbered file in `supabase/migrations/` and run it in the SQL Editor
-   before merging.
+3. If the database changed, add a new numbered file in `supabase/migrations/`, run `npm run test:db`, and run
+   the file in the SQL Editor before merging.
 4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
 
 ## Translations (English and Russian)
