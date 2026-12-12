@@ -106,3 +106,16 @@ test('a fight carries the web damage bonuses and still plays', async () => {
   const { battle } = await playFight(p);
   assert.ok(battle.status !== 'active');
 });
+
+test('a hero can still pick a subclass at 10 and a specialization at 20', async () => {
+  const p = await Player.create('Pathfinder');
+  await sql(`update public.characters set class = 'warden', level = 10 where id = $1`, [p.heroId]);
+  await p.call('choose_role', { p_role: 'guardian' });
+  await assert.rejects(p.call('choose_subclass', { p_subclass: 'bulwark' }), /20/);
+  await sql(`update public.characters set level = 20 where id = $1`, [p.heroId]);
+  await p.call('choose_subclass', { p_subclass: 'bulwark' });
+  const h = await p.hero();
+  assert.equal(h.role, 'guardian');
+  assert.equal(h.subclass, 'bulwark');
+  await p.call('learn_perk', { p_perk: 'b_guardian_t1' });
+});

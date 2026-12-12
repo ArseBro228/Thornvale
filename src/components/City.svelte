@@ -401,12 +401,23 @@
         {#if mine}
           <div class="item">
             <div class="grow">
-              <strong>Reset skill tree, masteries and specializations</strong>
+              <strong>Reset passive tree and specialization</strong>
               <div class="small muted">All {town?.tree_spent ?? 0} passive point{town?.tree_spent === 1 ? '' : 's'} back, and you can pick a new specialization.</div>
             </div>
             <button disabled={game.busy || (!town?.tree_spent && !c.subclass) || gold < (town?.reset_tree_cost ?? 0)}
               onclick={() => { if (confirm(`Reset your skill tree and specialization for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
           </div>
+          {#if !c.role || !c.subclass}
+            <div class="item">
+              <div class="grow">
+                <strong>{!c.role ? 'Choose your subclass' : 'Choose your specialization'}</strong>
+                <div class="small muted">{!c.role
+                  ? `You pick it yourself, for free, from level ${game.me?.role_level ?? 10}: open the Skills tab and then Skill tree (or the Skills list). You are level ${c.level}.`
+                  : `You pick it yourself, for free, from level ${game.me?.spec_level ?? 20}: open the Skills tab and then Skill tree (or the Skills list). You are level ${c.level}.`}
+                  Here you can change it later for gold.</div>
+              </div>
+            </div>
+          {/if}
           {#if c.role && game.roles.length}
             {@const curRole = game.roles.find((x) => x.id === c.role)}
             <div class="item">

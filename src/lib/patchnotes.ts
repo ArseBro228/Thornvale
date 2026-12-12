@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.18.8',
+    date: '2026-12-12',
+    title: "Subclass picker is back on the Skill tree",
+    changes: [
+      "Fixed: since the Thornweb update the Skill tree no longer showed the subclass picker, so heroes at level 10 had nowhere obvious to choose one. The picker is back at the top of the Skill tree (and in the Skills list) until you have a subclass and, from level 20, a specialization. Choosing is free.",
+      "Your class trainer now says where to choose your subclass or specialization if you have not yet, and still lets you change them later for gold.",
+    ],
+  },
+  {
     version: '0.18.7',
     date: '2026-12-12',
     title: "Skill rework: tags, sockets and Sigils",
