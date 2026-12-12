@@ -8,6 +8,15 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Titan's Grip (wield two two-handed weapons) now has its own node on the shared tree, past Heavy Hand on the Warden's far side, so every class can take it from level 20. Warbringers keep theirs. Crown of Thorns was already open to all.
 - The rules work in hunts, Auto-Battle, the PvP ring and land battles. All numbers are first guesses.
 
+## v0.19.0 — No more stat caps (2026-12-12)
+
+- No more hard caps on any stat. Crit, dodge, block, lifesteal, thorns, tenacity, resistances, attack speed, double strike, accuracy, penetration, regeneration, cooldown cut, boss damage, tree bonuses, weaken, Auto-Battle speed, summon modifiers, gathering and crafting chances: each works exactly as before up to its old limit (its knee), then keeps growing, more slowly.
+- Chances that must never reach 100% (dodge, block, tenacity, resistances, cooldown cut, weaken, travel speed) creep toward it past the knee: dodge 60% before the curve shows as 53%, 100% as 68%, 200% as 82%. Amounts with no natural ceiling (lifesteal, thorns, boss damage, speed, tree bonuses, penetration) keep growing forever: lifesteal 50% gives 33%, 100% gives 43%, 200% gives 54%.
+- Critical hits count half past 50%. Past 100% the rest becomes a chance of a Devastating crit: the crit applies again at half strength. Double strike counts half past 35%, and past 100% it becomes a chance of triple strikes and more.
+- Unbreakable bosses no longer throw away damage past 12% of their bar: a quarter of the rest now gets through.
+- The PvP ring uses the same curves in place of its own tighter caps. Admin test items of any size stay safe: the only limits left keep numbers small enough for the database.
+- Guide: new 'Stats past their knee' section in the Combat tab; every 'at most' in the guide and on the Hero sheet is updated.
+
 ## v0.18.9 — Where masteries live now (2026-12-12)
 
 - Masteries are no longer chosen or worn in slots. Each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab next to the Thornweb): learn the node with a branch point and it works all the time. The node's panel now says it is a mastery.

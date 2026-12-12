@@ -1,6 +1,7 @@
 <script lang="ts">
   import { allocate, atJunk, dismantle, equip, game, lockItem, resText, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
+  import { softUp } from '../lib/softcap';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -267,11 +268,11 @@
         {#if sh}
           <div title="Added to the damage of magic abilities, on top of Spell attack"><span>Spell damage</span><b>+{p1(sh.spell_dmg)}</b></div>
           <div title="Added to the damage of physical skills"><span>Skill damage</span><b>+{p1(sh.skill_dmg)}</b></div>
-          <div title="Shortens the cooldown of magic abilities. Global reduction is already counted in."><span>Magic cooldowns</span><b>−{p1(Math.min(0.5, sh.cdr + sh.cdr_magic))}</b></div>
-          <div title="Shortens the cooldown of physical skills. Global reduction is already counted in."><span>Skill cooldowns</span><b>−{p1(Math.min(0.5, sh.cdr + sh.cdr_skill))}</b></div>
-          <div title="Shortens every cooldown, magic and skill alike"><span>Global cooldowns</span><b>−{p1(sh.cdr)}</b></div>
+          <div title="Shortens the cooldown of magic abilities. Global reduction is already counted in."><span>Magic cooldowns</span><b>−{p1(softUp(sh.cdr + sh.cdr_magic, 0.5))}</b></div>
+          <div title="Shortens the cooldown of physical skills. Global reduction is already counted in."><span>Skill cooldowns</span><b>−{p1(softUp(sh.cdr + sh.cdr_skill, 0.5))}</b></div>
+          <div title="Shortens every cooldown, magic and skill alike"><span>Global cooldowns</span><b>−{p1(softUp(sh.cdr, 0.5))}</b></div>
         {/if}
-        <div title="How much sooner Auto-Battle finds the next monster (also your walking speed). At most 40%."><span>Auto-Battle speed</span><b>+{p1(Math.min(0.4, me.perk_effects?.hunt_speed ?? 0))}</b></div>
+        <div title="How much sooner Auto-Battle finds the next monster (also your walking speed). Past 40% it grows more slowly."><span>Auto-Battle speed</span><b>+{p1(me.perk_effects?.hunt_speed ?? 0)}</b></div>
         <div><span>Kills</span><b>{c.kills}</b></div>
       </div>
       {#if sh}<p class="small muted">Cooldown reduction tops out at 50% and never takes a cooldown below 1 turn; a part of a turn is rolled each time (a 4-turn skill at −10% comes back in 3 turns 4 times out of 10). Spell and skill damage, cooldowns and Auto-Battle speed are trained at your Class Master in the Hall of Masters.</p>{/if}
@@ -306,7 +307,7 @@
           </div>
         {/each}
       </div>
-      <p class="muted small">Resistances: <strong>Physical</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × level), up to 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear can add more, max 75%.</p>
+      <p class="muted small">Resistances: <strong>Physical</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × level), slower past 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear can add more; past 75% it rises slowly and never reaches 100%.</p>
     {/if}
   </div>
 

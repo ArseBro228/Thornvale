@@ -516,14 +516,14 @@
           <tr><th>Intellect</th><td><strong>Spell attack</strong> (+1.5 per point): what magic skills strike with, and the attack of staves, wands and grimoires. Nothing else: it no longer gives mana, magic resistance or a second damage multiplier.</td></tr>
           <tr><th>Spirit</th><td>+4 max mana per point, faster mana recovery in a fight (5% a turn plus 0.05% per point, up to 15%) and healing power: your own healing and shield skills are 0.4% stronger per point (up to double).</td></tr>
           <tr><th>Vitality</th><td>+10 max HP per point, +1 armor for every 2 points, health recovery in a fight (0.01% of max HP per point each turn, up to 3%) and poison resistance.</td></tr>
-          <tr><th>Resolve</th><td><strong>Magic resistance</strong> (fire, frost, lightning, shadow, arcane: 30 Resolve = 17%, 75 = 33%, 150 = 50%, at most 60% from Resolve) and <strong>tenacity</strong> (up to 60%): bleeding, burning, poison and roars on you are that much weaker, and it is your chance to shake off a seal or a daze.</td></tr>
+          <tr><th>Resolve</th><td><strong>Magic resistance</strong> (fire, frost, lightning, shadow, arcane: 30 Resolve = 17%, 75 = 33%, 150 = 50%, past 60% it keeps rising more slowly) and <strong>tenacity</strong> (slower past 60%, never 100%): bleeding, burning, poison and roars on you are that much weaker, and it is your chance to shake off a seal or a daze.</td></tr>
         </tbody>
       </table>
       <ul>
         <li><strong>One damage rule for everyone:</strong> attack = weapon + 1.5 × the weapon's attribute + your level. Spell attack = weapon (in full for a staff, wand or grimoire, half otherwise) + 1.5 × Intellect + level. A skill hits for its percentage of the matching attack.</li>
-        <li><strong>Skill tree bonuses</strong> to skill and spell damage add up to at most +100%.</li>
+        <li><strong>Skill tree bonuses</strong> to skill and spell damage keep adding up; past +100% each extra point counts for less.</li>
         <li><strong>Soft cap:</strong> an attribute above 20 + 4 per level (132 at level 28, gear included) counts at half value past that point. Spreading points pays better than stacking one.</li>
-        <li>Lifesteal is capped at 15% and thorns at 30%.</li>
+        <li><strong>No hard caps.</strong> No stat stops at a limit. Every stat works exactly as listed up to its <em>knee</em> and keeps growing past it, just more slowly. See <em>Stats past their knee</em> in the Combat tab.</li>
         <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (Warden 20 + 6 per level; Monk, Druid and Bard 10 + 3; Priest 10 + 2; Necromancer 5 + 1).</li>
       </ul>
     </section>
@@ -587,7 +587,7 @@
       <h3>The Stats panel</h3>
       <ul>
         <li><strong>Combat</strong> tab: the sheet now also shows <em>Crit damage</em> (×2.00 before bonuses), <em>Spell damage</em> and <em>Skill damage</em> (added to magic abilities and to physical skills), <em>Magic</em>, <em>Skill</em> and <em>Global cooldowns</em>, and <em>Auto-Battle speed</em> (at most 40%).</li>
-        <li><strong>Cooldown reduction</strong>: global plus the kind's own, at most 50%. A cooldown never drops below 1 turn; a part of a turn is rolled each time, so a 4-turn skill at −10% comes back in 3 turns 4 times out of 10. Support skills use the better of your magic and skill reductions. Cooldown reduction does not apply in the PvP ring yet.</li>
+        <li><strong>Cooldown reduction</strong>: global plus the kind's own; past 50% it grows more slowly and never reaches 100%. A cooldown never drops below 1 turn; a part of a turn is rolled each time, so a 4-turn skill at −10% comes back in 3 turns 4 times out of 10. Support skills use the better of your magic and skill reductions. Cooldown reduction does not apply in the PvP ring yet.</li>
         <li><strong>Professions</strong> tab: <em>Auto-Gathering efficiency</em> (units an hour for mining, woodcutting and herbalism at the best tier your skill opens, with time per attempt, find chance, haul and XP, and where the speed comes from), your Resource Bag, hide chance, every crafting level and the Master perks you hold.</li>
       </ul>
       <p class="small muted">Every number here is a first guess and may be tuned.</p>
@@ -606,14 +606,27 @@
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>⚔ Fighting</h2>
       <ul>
-        <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.006 per point), some gear and "attack speed" perks raise it, up to 2.5.</li>
+        <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.006 per point), some gear and "attack speed" perks raise it; past 2.5 it keeps rising more slowly.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
-        <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
+        <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses; past 35% each point counts half, and past 100% the rest is a chance of a <strong>triple strike</strong> (and more).</li>
         <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus a class bonus: 25 for Priests, 20 for Arcanists and Necromancers, 15 for Druids and Bards, 10 for Monks. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn (more with Spirit); between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. Picking a skill or item from the list does. The <strong>skills list stays open</strong> between turns, and between fights, until you close it (key S).</li>
         <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
         <li>On a keyboard: A attack, R fall back, S skills (then 1-9, 0), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>📈 Stats past their knee</h2>
+      <p>No stat has a hard cap. Each one works exactly as listed up to its <strong>knee</strong>. Past the knee it keeps growing, just more slowly, so stacking one stat always pays a little more but never breaks the game.</p>
+      <ul>
+        <li><strong>Chances that never reach 100%</strong> (dodge from 35%, block from 40%, tenacity from 60%, resistances from 75%, cooldown cut from 50%, Auto-Battle and walking speed from 40%, weaken from 50%): past the knee they creep toward 100% but never get there. Dodge 60% before the curve shows as 53%, 100% as 68%, 200% as 82%.</li>
+        <li><strong>Amounts with no ceiling</strong> (lifesteal from 15%, thorns from 30%, boss damage from +60%, tree skill and spell bonus from +100%, attack speed from 2.5, accuracy and penetration from 30%, HP regeneration from 3% a turn): they keep growing forever, slower and slower. Lifesteal 50% before the curve gives 33%, 100% gives 43%, 200% gives 54%.</li>
+        <li><strong>Critical hits</strong>: past 50% each point counts half. Past 100% every crit lands, and the rest is a chance of a <strong>Devastating crit</strong>: the crit applies again at half strength (×1.5 plus half your crit damage). At 250% you always get one and have a half chance of a second.</li>
+        <li><strong>Double strike</strong>: past 35% each point counts half. Past 100% the rest is a chance of a <strong>triple strike</strong>, then a fourth, and so on.</li>
+        <li>The same curves work in the PvP ring, where dodge (after the attacker's accuracy) slows past 50%.</li>
+        <li><strong>Monsters still push back</strong>: <em>Unbreakable</em> bosses blunt huge hits, <em>Devour</em> heals them from your damage, <em>Evasive</em> monsters slip blows, and <em>Retribution</em> throws back a share of big hits.</li>
       </ul>
     </section>
 
@@ -644,7 +657,7 @@
       <p>This is the exact order the game follows. Every fight, by hand, on Auto-Battle or offline, uses the same rules.</p>
       <h3>The order of one turn</h3>
       <ol>
-        <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and any HP regeneration you have (at most 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
+        <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and any HP regeneration you have (slower past 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
         <li><strong>You act</strong> until your attacks run out, or you take an action that ends the turn (Defend, an item, Fall back, Skip).</li>
         <li><strong>The monster's side.</strong> A monster with Regrowth heals 1% (not while it burns, bleeds or is poisoned). Your damage over time on the monster hurts it. Your companions and summons strike. Then the monster either <strong>steps closer</strong> (if you are out of its reach) or <strong>strikes</strong>. A stunned monster does nothing.</li>
         <li>A new turn begins. A fight lasts at most <strong>40 turns</strong> (60 against a boss with two health bars); after that the monster gets away and nobody wins. The count is at the top of the fight (Turn 7 of 40) and on the monster's Info card before you start; in the last 10 turns a banner says how many are left, and it turns red for the last 3.</li>
@@ -656,10 +669,10 @@
         <li><strong>Resistance or weak spot</strong> of the monster for that damage type. Armor piercing, penetration and spell penetration take away from its resistance first. No resistance can take more than 90%. <em>Adaptive hide</em> adds 8% per hit of the same type, up to 40%.</li>
         <li><strong>Distance</strong>: long shot +15%, point blank -25% (bows).</li>
         <li><strong>Luck</strong>: every hit rolls between 85% and 115%.</li>
-        <li><strong>Bonuses</strong>: first-strike perks on your opening hit, damage against bosses (at most +60%), Chilling roar on you (-25%).</li>
+        <li><strong>Bonuses</strong>: first-strike perks on your opening hit, damage against bosses (slower past +60%), Chilling roar on you (-25%).</li>
         <li><strong>Critical hit</strong>: double damage, plus your critical damage bonus.</li>
-        <li><strong>Limits on the monster's side</strong>: <em>Unbreakable</em> caps the hit at 12% of its bar; a <em>Barrier</em> soaks damage before health does.</li>
-        <li><strong>After the hit</strong>: lifesteal heals you (at most 15% of the damage), <em>Retribution</em> throws back 15% of a hit above a tenth of its bar, <em>Thorned hide</em> returns 8% of a physical hit from inside its reach, and <em>Counter stance</em> answers at 150% of its attack.</li>
+        <li><strong>Limits on the monster's side</strong>: <em>Unbreakable</em> blunts a hit past 12% of its bar: only a quarter of the rest gets through; a <em>Barrier</em> soaks damage before health does.</li>
+        <li><strong>After the hit</strong>: lifesteal heals you (a share of the damage, slower past 15%), <em>Retribution</em> throws back 15% of a hit above a tenth of its bar, <em>Thorned hide</em> returns 8% of a physical hit from inside its reach, and <em>Counter stance</em> answers at 150% of its attack.</li>
       </ol>
       <h3>What happens to one of the monster's blows</h3>
       <ol>
@@ -667,9 +680,9 @@
         <li><strong>Who it goes for</strong>: about 30% of ordinary blows go to a companion, if one stands. With summons out, about a third of blows go to a summon (more with several summons, a taunting one or while you Defend, at most half; half as often for crushing blows, a bit less for bosses). Special attacks other than Flurry always come at you.</li>
         <li><strong>Dodge</strong>: your dodge chance avoids the blow and everything it carries.</li>
         <li><strong>Resistance</strong>: a physical blow is cut by your Physical Resistance (Sunder on you takes 30% of it away). An elemental blow is cut by the matching resistance, then loses a flat quarter of your armor.</li>
-        <li><strong>Block</strong> (shields): your block chance, up to 60% and 10% higher against blows from 2 steps or more, halves a physical blow.</li>
+        <li><strong>Block</strong> (shields): your block chance (slower past 60%, never 100%), 10% higher against blows from 2 steps or more, halves a physical blow.</li>
         <li><strong>Defend</strong> halves it again. <strong>Shields from skills</strong> soak what is left before your HP does.</li>
-        <li><strong>After the blow</strong>: your thorns return a share of the damage (at most 30%), and <em>Devour</em> heals the monster for 40% of what got through.</li>
+        <li><strong>After the blow</strong>: your thorns return a share of the damage (slower past 30%), and <em>Devour</em> heals the monster for 40% of what got through.</li>
       </ol>
       <h3>Afflictions</h3>
       <table><tbody>
@@ -680,13 +693,13 @@
         <tr><th>Chilling roar</th><td>Your damage is 25% lower (12% if you were defending)</td></tr>
         <tr><th>Stun, seal, mana burn</th><td>Lose your next attack; no skills next turn; lose 20% of your mana. Defend makes them miss or halves them</td></tr>
       </tbody></table>
-      <p><strong>Tenacity</strong> (from Resolve and some perks, up to 60%) gives that chance to shrug off a stun or seal and shortens what does land.</p>
+      <p><strong>Tenacity</strong> (from Resolve and some perks, slower past 60%) gives that chance to shrug off a stun or seal and shortens what does land.</p>
       <h3>How a fight ends</h3>
       <ul>
         <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level x 3, plus a random 0 to (level x 3 + 4). Bosses with two bars pay 50% more of both. Then loot is rolled: the place's items and the monster's own piece together, at most one item (see Gear, Where gear drops).</li>
         <li><strong>Level gap</strong>: a monster more than 2 levels below you gives 15% less XP for each further level (never below 10%). A monster above your level gives 8% more per level, up to +40%.</li>
         <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
-        <li><strong>Flee</strong> works 50% of the time plus your dodge chance (at most 90%). A failed try costs the turn.</li>
+        <li><strong>Flee</strong> works 50% of the time plus your dodge chance (slower past 90%). A failed try costs the turn.</li>
         <li><strong>Wear</strong>: after every fight each piece of gear you wear has a 10% chance to lose 1 durability.</li>
         <li><strong>Ambush</strong> chance (level 3 and up): 4%, raised by how far below the ambusher's level you are and how wounded you are, never above 35%.</li>
         <li><strong>Changing gear</strong> is allowed any time except in the middle of a fight, so you can swap weapons while travelling, gathering or between Auto-Battle fights.</li>
@@ -699,7 +712,7 @@
         <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
         <li>Each monster deals one type of damage and has its own <strong>resistances</strong> and <strong>weak spots</strong>, listed under its name. Fire creatures fear frost, plants and briars burn, the dead shrug off poison but come apart under arcane light, stone and steel turn blades but conduct lightning, and spirits are hard to hit with steel.</li>
         <li>A weak spot adds the shown share to your damage (weak 30% = +30%); a resistance takes it away. The log marks hits as <em>weak spot!</em> or <em>resisted</em>. Auto-combat and the Skills shortcut take this into account.</li>
-        <li><strong>Your resistances</strong> are on the Hero tab. <strong>Physical resistance</strong> comes from your armor (gear armor, Vitality, Strength and armor perks): armor ÷ (armor + 40 + 8 × your level), up to 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
+        <li><strong>Your resistances</strong> are on the Hero tab. <strong>Physical resistance</strong> comes from your armor (gear armor, Vitality, Strength and armor perks): armor ÷ (armor + 40 + 8 × your level), slower past 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Past 75% each keeps rising slowly but never reaches 100%.</li>
         <li><strong>Physical</strong> blows (and the Briar King's) are reduced by your Physical Resistance. <strong>Elemental</strong> blows are softened by the matching resistance and a quarter of your armor.</li>
       </ul>
     </section>
@@ -759,7 +772,7 @@
         <li><strong>Reach</strong>: each summon has its own reach (Bone Archers 4, wraiths 3, Fly Swarms 2, most others 1, shown as ↔ under it). A summon that cannot reach the monster spends its first turn closing in; once it is at the monster it can <strong>hold it up</strong> (20%, 30% for a taunting summon), so the monster does not step closer that turn.</li>
         <li><strong>Taunt</strong> (🛡 under the summon): big bodies (Risen Corpse, Grave Knights, Abominations, Bone Giants, Flesh Golems, the Colossus) draw blows 2.5 times as often as other summons and make the monster turn on summons more often.</li>
         <li><strong>Necromancers have no starting companion.</strong> Their power is their summons. The Bonelord path gives summons +20% damage (the pet stat), and the Bonelord's <strong>Dread Command</strong> notable (Legion branch, level 25, 2 ranks) gives summons 20% of your spell damage bonus per rank as extra damage, HP and armor.</li>
-        <li><strong>Summon and companion modifiers</strong> (shown with ☠ on items): <em>summon damage</em>, <em>summon HP</em>, <em>summon armor</em>, <em>summon lifesteal</em> (heals you from summon hits, at most 25%) and <em>summon taunt</em> (more blows go to your summons, at most +30%) work on summons only; <em>companion damage</em> and <em>companion HP</em> work on every companion and every summon. Scythes carry summon damage and summon HP as their main stat (a little spell power on top). <strong>Bonebound</strong> grimoires carry summon modifiers, <strong>Spiritcaller</strong> totems companion modifiers. They also roll as bonus lines on these weapons, and enchanting can add them to scythes, totems, summoning grimoires and jewellery.</li>
+        <li><strong>Summon and companion modifiers</strong> (shown with ☠ on items): <em>summon damage</em>, <em>summon HP</em>, <em>summon armor</em>, <em>summon lifesteal</em> (heals you from summon hits, slower past 25%) and <em>summon taunt</em> (more blows go to your summons, slower past +30%) work on summons only; <em>companion damage</em> and <em>companion HP</em> work on every companion and every summon. Scythes carry summon damage and summon HP as their main stat (a little spell power on top). <strong>Bonebound</strong> grimoires carry summon modifiers, <strong>Spiritcaller</strong> totems companion modifiers. They also roll as bonus lines on these weapons, and enchanting can add them to scythes, totems, summoning grimoires and jewellery.</li>
         <li>Summons fight as before in the PvP ring and in party fights.</li>
         <li>In party fights each hero's card shows their companions, and the log names whose wolf bit.</li>
       </ul>
@@ -865,7 +878,7 @@
       <ul>
         <li><strong>Everyone enters at full HP and mana</strong>, and <strong>leaves with exactly what they had before</strong>. Nothing in the ring touches your real health, and nobody dies. This replaces the old rule that left losers at 1 HP.</li>
         <li><strong>Damage is scaled down</strong> so fights last several rounds: full damage at level 1, easing by 10% a level to <strong>45% from level 7</strong> on (by the attacker's level). <strong>Heals and shields work at 50%.</strong></li>
-        <li><strong>Dodge</strong> is capped at 50% and the attacker's accuracy takes away from it. <strong>Block</strong> halves a physical blow, <strong>Defend</strong> halves any blow, skill <strong>shields</strong> soak what is left.</li>
+        <li><strong>Dodge</strong>: the attacker's accuracy takes away from it, and past 50% it grows more slowly. <strong>Block</strong> halves a physical blow, <strong>Defend</strong> halves any blow, skill <strong>shields</strong> soak what is left.</li>
         <li><strong>Resistances</strong> work as on your Hero tab, against the attacker's damage type. Armor piercing and penetration cut them.</li>
         <li><strong>Stun</strong>: the target loses their next turn, then cannot be stunned for 2 turns. Tenacity gives a chance to resist it outright.</li>
         <li><strong>Bleeds, burns and poison</strong> tick at the start of the victim's turn. Regeneration starts in round 2.</li>
@@ -1073,7 +1086,7 @@
           </ul>
           Recipes are grouped by weapon type, armor category and slot, with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
         <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
-        <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (max 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
+        <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (slower past 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
       </ul>
     </section>
 

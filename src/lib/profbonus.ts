@@ -1,3 +1,4 @@
+import { softUp } from './softcap';
 // v0.9.6: what each proficiency level gives, in numbers. Mirrors the server formulas:
 // 0045 (gathering, skinning, tier needs), 0051 (enchanting), 0052 (alchemy), 0053 (runes).
 // Keep in step with those functions when they change.
@@ -100,7 +101,7 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
     if (id === 'runecrafting') {
       const rank = Math.min(10, Math.floor(lv / 8) + 1);
       now.push(`Runes up to rank ${rank}`);
-      now.push(`Refining costs ${pct(Math.min(0.4, 0.005 * lv))} less gold (0.5% a level, up to 40%)`);
+      now.push(`Refining costs ${pct(softUp(0.005 * lv, 0.4))} less gold (0.5% a level, slower past 40%)`);
       if (lv < 80) next.push('-0.5% refining gold');
       milestones = Array.from({ length: 9 }, (_, i) => ({ level: (i + 1) * 8, text: `Rank ${i + 2} runes` }));
       milestones.push({ level: 80, text: 'Refining discount reaches its 40% cap' });

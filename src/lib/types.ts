@@ -1,3 +1,4 @@
+import { softLog, softUp } from './softcap';
 import { __t, trObj } from './i18n/index.svelte';
 export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 export type Slot =
@@ -474,10 +475,10 @@ export interface Training {
   role: string | null; mastery: string | null; sort: number;
 }
 /** Mirror craft_fail_chance(), craft_exc_chance() and craft_secs() in 0108. */
-export const craftFail = (level: number, need: number, safe = 0) => (need <= level ? 0 : Math.min(0.95, 0.25 + 0.07 * (need - level)) * (1 - Math.min(0.4, Math.max(0, safe))));
-export const craftExc = (level: number, need: number, exc = 0) => (need > level ? exc / 2 : Math.min(0.6, 0.02 + 0.01 * (level - need) + exc));
+export const craftFail = (level: number, need: number, safe = 0) => (need <= level ? 0 : Math.min(0.95, 0.25 + 0.07 * (need - level)) * (1 - softUp(Math.max(0, safe), 0.4)));
+export const craftExc = (level: number, need: number, exc = 0) => (need > level ? exc / 2 : softUp(0.02 + 0.01 * (level - need) + exc, 0.6));
 /** Mirrors craft_aim_chance() in 0110: the chance that a piece aimed `steps` rarities up comes out at all. */
-export const craftAim = (steps: number, above: number) => (steps <= 0 ? 1 : Math.min(0.85, Math.pow(0.45, steps) * (1 + 0.02 * Math.max(0, above))));
+export const craftAim = (steps: number, above: number) => (steps <= 0 ? 1 : softUp(Math.pow(0.45, steps) * (1 + 0.02 * Math.max(0, above)), 0.85));
 /** Mirrors craft_aim_cost() in 0111: materials and fee of an aimed piece, times this. */
 export const craftAimCost = (steps: number) => 1 + 0.5 * Math.max(0, steps);
 export const RARITY_ORDER = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
@@ -540,8 +541,8 @@ export function qualityChances(q: number): number[] {
   return w.map((v) => v / t);
 }
 /** Mirrors craft_quality_bonus() in 0112: the bonus for a pattern that asks for profession level `need`. */
-export const qualitySkill = (level: number, need: number) => Math.min(0.3, 0.01 * Math.max(0, level - need));
-export const craftQuality = (p: QualityParts | undefined, need: number) => (p ? Math.min(1.5, p.base + qualitySkill(p.level, need)) : 0);
+export const qualitySkill = (level: number, need: number) => softLog(0.01 * Math.max(0, level - need), 0.3);
+export const craftQuality = (p: QualityParts | undefined, need: number) => (p ? softLog(p.base + qualitySkill(p.level, need), 1.5) : 0);
 /** Average stat multiplier of a piece at a quality bonus. */
 export const qualityAvg = (q: number) => qualityChances(q).reduce((a, c, i) => a + c * QUALITY_MULT[QUALITIES[i]], 0);
 export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }

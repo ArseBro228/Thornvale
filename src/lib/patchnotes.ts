@@ -20,6 +20,19 @@ export const PATCH_NOTES: PatchNote[] = [
     ],
   },
   {
+    version: '0.19.0',
+    date: '2026-12-12',
+    title: "No more stat caps",
+    changes: [
+      "No more hard caps on any stat. Crit, dodge, block, lifesteal, thorns, tenacity, resistances, attack speed, double strike, accuracy, penetration, regeneration, cooldown cut, boss damage, tree bonuses, weaken, Auto-Battle speed, summon modifiers, gathering and crafting chances: each works exactly as before up to its old limit (its knee), then keeps growing, more slowly.",
+      "Chances that must never reach 100% (dodge, block, tenacity, resistances, cooldown cut, weaken, travel speed) creep toward it past the knee: dodge 60% before the curve shows as 53%, 100% as 68%, 200% as 82%. Amounts with no natural ceiling (lifesteal, thorns, boss damage, speed, tree bonuses, penetration) keep growing forever: lifesteal 50% gives 33%, 100% gives 43%, 200% gives 54%.",
+      "Critical hits count half past 50%. Past 100% the rest becomes a chance of a Devastating crit: the crit applies again at half strength. Double strike counts half past 35%, and past 100% it becomes a chance of triple strikes and more.",
+      "Unbreakable bosses no longer throw away damage past 12% of their bar: a quarter of the rest now gets through.",
+      "The PvP ring uses the same curves in place of its own tighter caps. Admin test items of any size stay safe: the only limits left keep numbers small enough for the database.",
+      "Guide: new 'Stats past their knee' section in the Combat tab; every 'at most' in the guide and on the Hero sheet is updated.",
+    ],
+  },
+  {
     version: '0.18.9',
     date: '2026-12-12',
     title: "Where masteries live now",
