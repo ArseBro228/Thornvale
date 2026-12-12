@@ -189,6 +189,7 @@
   let fightHidden = $state(false);
   $effect(() => {
     void me.battle?.id;
+    void game.fightShow; // v0.18.2: the status line brings the fight back
     fightHidden = false;
   });
   // v0.12.8: Call for help (once per fight; others in the area can join from "Here now").

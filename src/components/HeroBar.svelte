@@ -5,6 +5,7 @@
   import { className, mountRoadMul } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
+  import ActivityWindow from './ActivityWindow.svelte';
 
   let { adminActive = false, onsettings }: { adminActive?: boolean; onsettings?: () => void } = $props();
 
@@ -94,20 +95,21 @@
   const aEnd = $derived(c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
   const span = $derived(Math.max(1000, aEnd - aStart));
   const pctOf = (from: number, to: number) => Math.max(0, Math.min(100, ((snow - from) / Math.max(1, to - from)) * 100));
-  type Status = { icon: string; text: string; detail?: string; time?: string; pct?: number };
+  type Kind = 'fight' | 'pvp' | 'travel' | 'walk' | 'gather' | 'craft' | 'group' | 'auto';
+  type Status = { kind: Kind; icon: string; text: string; detail?: string; time?: string; pct?: number };
   const status = $derived.by<Status | null>(() => {
-    if (me.battle?.status === 'active') return { icon: '⚔', text: `Fighting ${me.battle.monster_name}`, detail: `turn ${me.battle.turn}` };
-    if (c.action === 'pvp') return pvp.fight?.siege ? { icon: '⚔', text: `The battle for ${pvp.fight.siege.land}`, detail: `round ${Math.min(pvp.fight.round, pvp.fight.max_rounds)}` } : { icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
+    if (me.battle?.status === 'active') return { kind: 'fight', icon: '⚔', text: `Fighting ${me.battle.monster_name}`, detail: `turn ${me.battle.turn}` };
+    if (c.action === 'pvp') return pvp.fight?.siege ? { kind: 'pvp', icon: '⚔', text: `The battle for ${pvp.fight.siege.land}`, detail: `round ${Math.min(pvp.fight.round, pvp.fight.max_rounds)}` } : { kind: 'pvp', icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
     if (c.action === 'travel') {
       const more = c.route?.length ?? 0;
       const walks = c.walk_route?.length ?? 0;
       if (segs && left > 0)
-        return { icon: '🧭', text: `Travelling to ${destName}`, detail: `road ${segIdx + 1} of ${segs.length} · journey to ${regionName(segs[segs.length - 1].to)}`, time: `${fmt(tripLeft)} in all` };
+        return { kind: 'travel', icon: '🧭', text: `Travelling to ${destName}`, detail: `road ${segIdx + 1} of ${segs.length} · journey to ${regionName(segs[segs.length - 1].to)}`, time: `${fmt(tripLeft)} in all` };
       return left > 0
-        ? { icon: '🧭', text: `${walks ? 'Walking' : 'Travelling'} to ${destName}`,
+        ? { kind: 'travel', icon: '🧭', text: `${walks ? 'Walking' : 'Travelling'} to ${destName}`,
             detail: more ? `then ${more} more ${more === 1 ? 'land' : 'lands'}` : walks ? `then ${walks} more ${walks === 1 ? 'stop' : 'stops'}, to ${zoneName(c.walk_route![walks - 1])}` : undefined,
             time: fmt(left), pct: pctOf(aStart, aEnd) }
-        : { icon: '🧭', text: `Arriving at ${destName}…`, pct: 100 };
+        : { kind: 'travel', icon: '🧭', text: `Arriving at ${destName}…`, pct: 100 };
     }
     if (c.action === 'gather') {
       const run = c.gather_run;
@@ -117,7 +119,7 @@
       const loops = !!(c.gather_auto || c.gather_left);
       const l = !aEnd ? 0 : snow <= aEnd || !loops ? Math.max(0, Math.ceil((aEnd - snow) / 1000)) : Math.ceil((span - ((snow - aEnd) % span)) / 1000);
       return {
-        icon: '⛏', text: `${c.gather_auto ? 'Auto-gathering' : 'Gathering'}${place ? ` at ${place}` : ''}`,
+        kind: 'gather', icon: '⛏', text: `${c.gather_auto ? 'Auto-gathering' : 'Gathering'}${place ? ` at ${place}` : ''}`,
         detail: [c.gather_auto ? '' : c.gather_left ? `${c.gather_left} more after this` : '', found ? `${found.toLocaleString()} found` : ''].filter(Boolean).join(' · ') || undefined,
         time: fmt(l), pct: Math.max(0, Math.min(100, 100 - ((l * 1000) / span) * 100)),
       };
@@ -125,33 +127,50 @@
     if (c.action === 'craft') {
       const j = c.craft_job;
       const done = j ? Math.min(j.n, Math.floor((snow - aStart) / 1000 / Math.max(1, j.secs))) : 0;
-      return { icon: '⚒', text: `Crafting ${j?.name ?? ''}`.trim(), detail: j ? `piece ${Math.min(j.n, done + 1)} of ${j.n}` : undefined, time: left > 0 ? fmt(left) : 'finishing…', pct: pctOf(aStart, aEnd) };
+      return { kind: 'craft', icon: '⚒', text: `Crafting ${j?.name ?? ''}`.trim(), detail: j ? `piece ${Math.min(j.n, done + 1)} of ${j.n}` : undefined, time: left > 0 ? fmt(left) : 'finishing…', pct: pctOf(aStart, aEnd) };
     }
-    if (c.action === 'walk') return { icon: '🚶', text: 'Walking across town', time: U(left, 's'), pct: pctOf(aStart, aEnd) };
+    if (c.action === 'walk') return { kind: 'walk', icon: '🚶', text: 'Walking across town', time: U(left, 's'), pct: pctOf(aStart, aEnd) };
     if (c.action === 'group') {
       const run = game.party?.auto?.run;
       const m = run?.monster_name;
       return left > 0
-        ? { icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: run ? `${run.won}/${run.fights} won` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
-        : { icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: 'next fight…' };
+        ? { kind: 'group', icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: run ? `${run.won}/${run.fights} won` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
+        : { kind: 'group', icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: 'next fight…' };
     }
     if (c.auto_monster) {
       const m = game.monsters.find((x) => x.id === c.auto_monster)?.name;
       return c.action === 'hunt' && left > 0
-        ? { icon: '⟳', text: 'Auto-Battle · resting', detail: m ? `next: ${m}` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
-        : { icon: '⟳', text: `Auto-Battle${m ? ` · ${m}` : ''}`, detail: c.action === 'hunt' ? 'next fight…' : undefined };
+        ? { kind: 'auto', icon: '⟳', text: 'Auto-Battle · resting', detail: m ? `next: ${m}` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
+        : { kind: 'auto', icon: '⟳', text: `Auto-Battle${m ? ` · ${m}` : ''}`, detail: c.action === 'hunt' ? 'next fight…' : undefined };
     }
     return null;
   });
   // Things that quietly block you, as small warnings beside your name.
   const resUsed = $derived(Object.values(me.resources ?? {}).reduce((x, y) => x + y, 0));
   const warns = $derived([
-    ...(me.bag && me.bag.used >= me.bag.capacity ? [{ icon: '🎒', text: 'Bag full', title: 'Your bag is full: sell, dismantle or store something' }] : []),
-    ...(me.res_cap && resUsed >= me.res_cap ? [{ icon: '📦', text: 'Resources full', title: 'Your Resource Bag is full: gathering stops until you craft, sell or carry more' }] : []),
+    ...(me.bag && me.bag.used >= me.bag.capacity ? [{ icon: '🎒', text: 'Bag full', title: 'Your bag is full: sell, dismantle or store something. Tap to open your bag.', view: 'gear' }] : []),
+    ...(me.res_cap && resUsed >= me.res_cap ? [{ icon: '📦', text: 'Resources full', title: 'Your Resource Bag is full: gathering stops until you craft, sell or carry more. Tap to open it.', view: 'materials' }] : []),
   ]);
   // v0.14.9: offline auto-combat still being replayed in the background.
   const replayPct = $derived(game.catchup ? Math.max(1, Math.min(99, Math.round((1 - game.catchup.behind / Math.max(1, game.catchup.total)) * 100))) : 0);
   const replayLeft = $derived(game.catchup ? fmtDur(Math.ceil(game.catchup.behind / 60000) * 60) : '');
+  // v0.18.2: tapping the status line opens the window of that process. A fight and the ring are windows
+  // already: the fight comes back if it was hidden, and the ring is always on screen.
+  type WinKind = 'travel' | 'walk' | 'gather' | 'craft' | 'group' | 'auto' | 'catchup';
+  let winKind = $state<WinKind | null>(null);
+  $effect(() => { if (!game.activityOpen) winKind = null; });
+  function openStatus() {
+    if (!status) return;
+    if (status.kind === 'fight') { game.wantTab = 'adventure'; game.fightShow++; return; }
+    if (status.kind === 'pvp') return;
+    winKind = status.kind;
+    game.activityOpen = true;
+  }
+  function openReplay() { winKind = 'catchup'; game.activityOpen = true; }
+  function closeWin() { game.activityOpen = false; }
+  const statusTitle = $derived(
+    !status ? '' : status.kind === 'fight' ? 'Back to the fight' : status.kind === 'pvp' ? 'The fight is on screen' : 'Open: progress, details and what you can do',
+  );
   /** 1,234 below 100k, then 123k and 1.2M, so a rich purse fits a phone. */
   const goldText = $derived(
     c.gold < 100_000 ? c.gold.toLocaleString() : c.gold < 1_000_000 ? `${Math.floor(c.gold / 1000)}k` : `${(c.gold / 1_000_000).toFixed(1)}M`,
@@ -163,7 +182,7 @@
     <span class="who">
       <strong>{c.name}</strong>
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
-      {#each warns as w (w.text)}<span class="warn small" title={w.title}>{w.icon} {w.text}</span>{/each}
+      {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon} {w.text}</button>{/each}
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
@@ -174,8 +193,8 @@
     </span>
   </div>
   {#if status}
-    <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={() => (game.wantTab = 'adventure')} title="Go to the Adventure tab" aria-live="off">
-      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted"> · {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}
+    <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
+      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted"> · {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
     </button>
   {/if}
   {#if segs && status}
@@ -190,10 +209,14 @@
     </div>
   {/if}
   {#if game.catchup}
-    <div class="replay small" style="--p:{replayPct}%" role="status">
+    <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
       <span class="rt">⏳ Replaying the fights from while you were away</span>
       <span class="rp">{replayPct}% · {replayLeft} left</span>
-    </div>
+    </button>
+  {/if}
+  {#if game.activityOpen && winKind}
+    <ActivityWindow kind={winKind} head={status && status.kind === winKind ? status : null} segs={winKind === 'travel' ? segs : null} {tripLeft}
+      replay={game.catchup ? { pct: replayPct, left: replayLeft } : null} onclose={closeWin} />
   {/if}
   <!-- v0.12.1: labels sit inside the bars; out of a fight the bars are slimmer (the fight has its own). -->
   <div class="meters" class:slim={!fight}>
@@ -216,6 +239,10 @@
   .status .st { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .status .st strong { color: var(--accent); font-weight: 600; }
   .status .tm { flex: none; font-variant-numeric: tabular-nums; color: var(--text); }
+  .status .open { flex: none; color: var(--accent); font-size: 1rem; line-height: 1; margin-left: 0.1rem; }
+  .status:hover { border-color: var(--accent); }
+  button.warn { min-height: 0; background: transparent; font: inherit; cursor: pointer; }
+  button.warn:hover { background: color-mix(in srgb, var(--bad) 15%, transparent); }
   .warn { color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--line)); border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
   @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } }
   .right { display: flex; align-items: center; gap: 0.6rem; }
@@ -226,6 +253,7 @@
   @media (max-width: 860px) { .admin-btn { display: inline-block; } }
   @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } .lbl { display: none; } .guide { min-width: 34px; } }
   .right { flex: none; }
+  button.replay { width: 100%; min-height: 0; font: inherit; text-align: left; cursor: pointer; }
   .replay { display: flex; justify-content: space-between; gap: 0.6rem; margin-top: 0.3rem; padding: 0.15rem 0.6rem; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
     border-radius: 999px; color: var(--accent); background: linear-gradient(to right, color-mix(in srgb, var(--accent) 28%, transparent) var(--p), transparent var(--p)); }
   .replay .rt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

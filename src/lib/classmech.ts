@@ -123,7 +123,7 @@ export const NEW_ROLE_MECH: Record<string, MechInfo> = {
   bonelord: { name: 'Legion', icon: '🦴', short: 'Up to 3 raised dead at once; Souls feed them.',
     long: 'Up to three of your raised dead fight at once (other Necromancers: two); raising a fourth crumbles the oldest. Raising one spends all your Souls on it: +15% power and +1 turn per Soul. Your raised dead hit 15% harder.' },
   plaguebringer: { name: 'Blight', icon: '☣', short: 'Spells stack Blight that rots the foe every turn.',
-    long: 'Blight skills add a stack of Blight to the foe (up to 6): at the end of each of your turns it takes poison damage from every stack, and the stacks fade after 4 turns without a fresh one. Blight at work also gathers Souls. You deal 8% more damage and pierce 5% of spell resistance, with 5% less health.' },
+    long: 'Blight skills add a stack of Blight to the foe (up to 6): at the end of each of your turns it takes poison damage from every stack, and the stacks fade after 4 turns without a fresh one. Blight at work also gathers Souls. You deal 20% more damage and pierce 5% of spell resistance, with 5% less health.' },
   wildshaper: { name: 'Beast shapes', icon: '🐻', short: 'Bear to hold, Wolf to tear.',
     long: 'Wildshaper skills shift you into Bear form (shifting gives a shield of 15% of your max HP) or Wolf form (your next hit is a critical hit). More health and damage, less mana recovery.' },
   grovewarden: { name: 'Grove', icon: '🌳', short: 'Tree form, healing over time, roots.',
