@@ -425,7 +425,7 @@ function applyState(s: MyState | null) {
     resource: (id) => game.resources[id]?.name ?? id,
   }, hold > 0);
   // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
-  if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer')) void reloadSkillContent();
+  if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer' || p.req_start === 'wanderer')) void reloadSkillContent();
   if (s?.battle?.ambush && s.battle.id !== prevBattle && !s.catching_up) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   game.fetchedAt = Date.now();
   if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
@@ -925,6 +925,27 @@ export async function switchRole(id: string) {
   if ((await act<number>('trainer_switch_role', { p_role: id })) !== null) toast('Subclass changed. Choose a specialization again on the Skills tab.');
 }
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
+/** v0.18.6: learn a whole route of nodes in order (the cheapest path to a far node). Stops at the first refusal. */
+export async function learnRoute(ids: string[]) {
+  game.busy = true;
+  hold++;
+  try {
+    if (replayStep) await replayStep;
+    for (const id of ids) {
+      const { error } = await supabase.rpc('learn_perk', { p_perk: id });
+      if (error) {
+        toast(errText(error), 'error');
+        break;
+      }
+    }
+    await refresh();
+  } finally {
+    hold--;
+    game.busy = false;
+  }
+}
+/** v0.18.6: give one node back at your class trainer. */
+export const refundPerk = (id: string) => act<number>('refund_perk', { p_perk: id });
 // v0.8.8: masteries, second specialization, switching at the trainer.
 export const setMastery = (id: string, on: boolean) => act('set_mastery', { p_mastery: id, p_on: on });
 export const chooseSecondSpec = (id: string) => act('choose_second_spec', { p_subclass: id });

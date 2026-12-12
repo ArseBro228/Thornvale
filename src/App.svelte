@@ -130,7 +130,7 @@
     if (!c.class) return wandererOpen() && (me.perk_points > 0 || (me.masteries?.length ?? 0) < (me.mastery_slots ?? 0));
     // v0.13.8: a subclass waits at level 10 and a specialization at level 20 (older servers: 5 and a second at 25).
     const ladder = me.spec_level !== undefined;
-    return me.perk_points > 0 || (ladder ? (c.level >= (me.role_level ?? 10) && !c.role) || (c.level >= (me.spec_level ?? 20) && !!c.role && !c.subclass) : c.level >= 5 && !c.subclass) ||
+    return me.perk_points > 0 || (me.branch_points ?? 0) > 0 || (ladder ? (c.level >= (me.role_level ?? 10) && !c.role) || (c.level >= (me.spec_level ?? 20) && !!c.role && !c.subclass) : c.level >= 5 && !c.subclass) ||
       (me.masteries?.length ?? 0) < (me.mastery_slots ?? 0) ||
       (!ladder && !!c.subclass && !c.subclass2 && c.level >= (me.second_spec_level ?? 25));
   });

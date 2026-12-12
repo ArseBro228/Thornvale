@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.18.6',
+    date: '2026-12-12',
+    title: "The Thornweb: one shared passive tree",
+    changes: [
+      "The class trees are gone. Every class now shares one huge passive tree, the Thornweb: about 550 nodes on the Skills tab. Each class starts at its own crest on the outer ring and grows outward from there, into its own clusters, the mixed areas between neighbouring classes, or the general clusters around the centre.",
+      "Node kinds: travel nodes (+4 to an attribute), minor nodes, larger notables, diamond Sigil nodes in the mixed areas, and 8 octagon keystones on the far ring that are very strong but cost you something. Every node has one rank. Points are unchanged: 1 a level plus 1 every 5 levels (48 at level 40).",
+      "Every node carries tags (melee, ranged, spell, summon, the seven damage types, defence and utility). Find and filter lights up nodes by name or tag. Tap any node to see the shortest route to it, then Learn the route spends all its points at once.",
+      "New passive effects: attributes, damage by element (+% fire, frost, poison...), melee and ranged damage, and more mana. They work in hunts, Auto-Battle and the PvP ring.",
+      "Subclass branch: at level 10 your subclass opens a smaller tree of its own with its own points (1 at level 10, then 1 every 3 levels, 11 at 40). At level 20 it forks into five twigs, one per specialization, holding that specialization's masteries, capstone and apex. Masteries are no longer worn in slots: they are nodes on your branch.",
+      "Take back a single node at your class trainer (10 gold a level) as long as the rest stays connected to your start. Every hero got all tree points and masteries back, and resets and refunds are free for the next 7 days. All numbers are first guesses and will be tuned.",
+    ],
+  },
+  {
     version: '0.18.5',
     date: '2026-12-12',
     title: "XP and gold in monster info",

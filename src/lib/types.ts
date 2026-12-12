@@ -340,6 +340,12 @@ export interface MyState {
   hp: number;
   xp_to_next: number;
   perk_points: number;
+  /** v0.18.6 (Thornweb): subclass branch points left / total, your web start, refund price, free week. */
+  branch_points?: number;
+  branch_total?: number;
+  web_start?: string | null;
+  node_refund_cost?: number;
+  free_respec_until?: string | null;
   perks: Record<string, number>;
   perk_effects: Record<string, number>;
   /** v0.8.8: masteries worn, open mastery slots, second specialization level, trainer switch price. */
@@ -997,7 +1003,11 @@ export type PerkEffect =
   // v0.14.2: the v0.13.6 stats can come from the tree and masteries too
   | 'block' | 'tenacity' | 'acc' | 'pen' | 'spen' | 'regen' | 'mregen'
   // v0.17.6
-  | 'summon_scale' | 'summon_dmg' | 'summon_hp' | 'summon_def' | 'summon_leech' | 'summon_taunt' | 'ally_dmg' | 'ally_hp';
+  | 'summon_scale' | 'summon_dmg' | 'summon_hp' | 'summon_def' | 'summon_leech' | 'summon_taunt' | 'ally_dmg' | 'ally_hp'
+  // v0.18.6 (the Thornweb): attributes, damage by type, melee or ranged, max mana
+  | 'a_str' | 'a_agi' | 'a_int' | 'a_vit' | 'a_dex' | 'a_spi' | 'a_res'
+  | 'dmg_physical' | 'dmg_fire' | 'dmg_frost' | 'dmg_lightning' | 'dmg_poison' | 'dmg_shadow' | 'dmg_arcane'
+  | 'melee_pct' | 'ranged_pct' | 'mana_pct';
 
 /** v0.8.8: one colour per specialization, in the class's order (tree branches, choosers, masteries). */
 export const SPEC_COLORS = ['#d0644f', '#e0a04a', '#c9c65a', '#7fb069', '#4fc1b0', '#5b9bd5', '#7d84e0', '#b07fd8', '#d87fb5', '#b98a6a'];
@@ -1009,11 +1019,15 @@ export const EFFECT_GLYPH: Record<PerkEffect, string> = {
   heal_power: '✚', unarmed: '✊', staff: '⚚',
   block: '▣', tenacity: '⚓', acc: '◉', pen: '➹', spen: '✴', regen: '✙', mregen: '☄',
   summon_scale: '☠', summon_dmg: '☠', summon_hp: '☠', summon_def: '☠', summon_leech: '☠', summon_taunt: '☠', ally_dmg: '✿', ally_hp: '✿',
+  a_str: 'S', a_agi: 'A', a_int: 'I', a_vit: 'V', a_dex: 'D', a_spi: 'Sp', a_res: 'R',
+  dmg_physical: '⚔', dmg_fire: '🔥', dmg_frost: '❄', dmg_lightning: '⚡', dmg_poison: '☣', dmg_shadow: '☾', dmg_arcane: '✦',
+  melee_pct: '⚔', ranged_pct: '➶', mana_pct: '☄',
 };
 /** v0.14.3: how the Skill tree's effects panel groups what you have. */
 export const EFFECT_GROUPS: { title: string; keys: PerkEffect[] }[] = [
-  { title: 'Offense', keys: ['atk_pct', 'skill_pct', 'spell_pct', 'unarmed', 'staff', 'crit', 'crit_dmg', 'first_strike', 'double_strike', 'acc', 'pen', 'spen', 'boss_pct', 'pet'] },
-  { title: 'Defense and sustain', keys: ['hp_pct', 'def_pct', 'res_all', 'dodge', 'block', 'tenacity', 'weaken', 'thorns', 'lifesteal', 'regen', 'heal_power', 'mregen'] },
+  { title: 'Attributes', keys: ['a_str', 'a_dex', 'a_agi', 'a_int', 'a_spi', 'a_vit', 'a_res'] },
+  { title: 'Offense', keys: ['atk_pct', 'melee_pct', 'ranged_pct', 'dmg_physical', 'dmg_fire', 'dmg_frost', 'dmg_lightning', 'dmg_poison', 'dmg_shadow', 'dmg_arcane', 'skill_pct', 'spell_pct', 'unarmed', 'staff', 'crit', 'crit_dmg', 'first_strike', 'double_strike', 'acc', 'pen', 'spen', 'boss_pct', 'pet'] },
+  { title: 'Defense and sustain', keys: ['hp_pct', 'def_pct', 'res_all', 'dodge', 'block', 'tenacity', 'weaken', 'thorns', 'lifesteal', 'regen', 'heal_power', 'mregen', 'mana_pct'] },
   { title: 'Summons and companions', keys: ['summon_scale', 'summon_dmg', 'summon_hp', 'summon_def', 'summon_leech', 'summon_taunt', 'ally_dmg', 'ally_hp'] },
   { title: 'Rewards and travel', keys: ['xp_pct', 'gold_pct', 'loot_pct', 'hunt_speed'] },
 ];
@@ -1032,14 +1046,16 @@ export interface Mastery {
 
 export interface Perk {
   id: string;
-  class: ClassId | 'wanderer';
+  /** v0.18.6: 'web' = the shared tree, 'branch' = a subclass branch (older trees were per class). */
+  class: ClassId | 'wanderer' | 'web' | 'branch';
   /** Path branch this node belongs to (null for the root and general branches). */
   subclass_id: string | null;
   /** General branch name (null on path branches). */
   branch: string | null;
   tier: number;
   sort: number;
-  kind: 'root' | 'minor' | 'notable' | 'keystone';
+  /** v0.18.6: start (a class crest in the web, a subclass root in a branch), travel (+attribute), sigil. */
+  kind: 'root' | 'minor' | 'notable' | 'keystone' | 'start' | 'travel' | 'sigil';
   name: string;
   flavor: string | null;
   effect: PerkEffect;
@@ -1056,7 +1072,42 @@ export interface Perk {
   req_level: number;
   /** Plain rule text shown under the bonus (v0.3.7+, e.g. Crown of Thorns). */
   rule?: string | null;
+  /** v0.18.6 (Thornweb): every effect of the node (effect is then 'multi'). */
+  fx?: Partial<Record<PerkEffect, number>> | null;
+  tags?: string[];
+  /** A web start: whose crest it is ('wanderer' = the Crossroads). */
+  start_class?: string | null;
+  /** A Sigil node: the Sigil it unlocks for skill sockets. */
+  sigil?: string | null;
+  /** Only heroes who start here may take it. */
+  req_start?: string | null;
+  /** A branch node made from this mastery. */
+  mastery?: string | null;
 }
+
+/** v0.18.6: a node's effects as a list (old nodes have one effect, web nodes a few). */
+export function perkFx(p: Perk): [PerkEffect, number][] {
+  if (p.fx) return Object.entries(p.fx).filter(([, v]) => v) as [PerkEffect, number][];
+  return (p.effect as string) === 'multi' ? [] : [[p.effect, p.per_rank]];
+}
+
+/** v0.18.6: the web's tags and their colours (same families as the skill tags). */
+export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Element' | 'Defence' | 'Utility' }> = {
+  Melee: { color: '#d0644f', family: 'Style' }, Ranged: { color: '#7fb069', family: 'Style' }, Spell: { color: '#5b9bd5', family: 'Style' },
+  Summon: { color: '#cfc6ad', family: 'Style' }, Song: { color: '#e0c25a', family: 'Style' },
+  Physical: { color: '#d8d2c4', family: 'Element' }, Fire: { color: '#e8814a', family: 'Element' }, Frost: { color: '#8fd0ef', family: 'Element' },
+  Lightning: { color: '#f0d461', family: 'Element' }, Poison: { color: '#8cc06a', family: 'Element' }, Shadow: { color: '#a88bd6', family: 'Element' },
+  Arcane: { color: '#d98ad8', family: 'Element' },
+  Life: { color: '#e06b7a', family: 'Defence' }, Armor: { color: '#b0a28a', family: 'Defence' }, Dodge: { color: '#6fc1b5', family: 'Defence' },
+  Block: { color: '#8a9bb0', family: 'Defence' }, Resist: { color: '#9b8bd0', family: 'Defence' }, Recovery: { color: '#7fc98f', family: 'Defence' },
+  Mana: { color: '#6f9be8', family: 'Utility' }, Crit: { color: '#f2a65a', family: 'Utility' }, Party: { color: '#f0b4d0', family: 'Utility' },
+  Wealth: { color: '#e8c66a', family: 'Utility' },
+};
+/** v0.18.6: each class's colour on the web (crest ring, start label). */
+export const CLASS_COLORS: Record<string, string> = {
+  warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
+  ranger: '#7fb069', monk: '#e8973a', wanderer: '#cfc6ad',
+};
 
 export interface SkillPoints {
   total: number;
@@ -1116,6 +1167,18 @@ export function describeEffect(effect: PerkEffect, v: number, cls?: string | nul
     case 'spen': return __t('ignore {0} of magic resistance', [pct(v)]);
     case 'regen': return __t('recover {0} of max HP every turn', [pct(v)]);
     case 'mregen': return __t('recover +{0} of max mana every turn', [pct(v)]);
+    case 'a_str': return `+${Math.round(v)} Strength`;
+    case 'a_agi': return `+${Math.round(v)} Agility`;
+    case 'a_int': return `+${Math.round(v)} Intellect`;
+    case 'a_vit': return `+${Math.round(v)} Vitality`;
+    case 'a_dex': return `+${Math.round(v)} Dexterity`;
+    case 'a_spi': return `+${Math.round(v)} Spirit`;
+    case 'a_res': return `+${Math.round(v)} Resolve`;
+    case 'dmg_physical': case 'dmg_fire': case 'dmg_frost': case 'dmg_lightning': case 'dmg_poison': case 'dmg_shadow': case 'dmg_arcane':
+      return `+${pct(v)} ${effect.slice(4)} damage`;
+    case 'melee_pct': return `+${pct(v)} damage with melee weapons`;
+    case 'ranged_pct': return `+${pct(v)} damage with ranged weapons (reach 3+)`;
+    case 'mana_pct': return `+${pct(v)} max mana`;
   }
 }
 

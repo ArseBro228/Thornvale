@@ -25,8 +25,8 @@
 
   const skillsOf = (id: string) =>
     game.skills.filter((s) => s.scope === 'subclass' && s.subclass === id).sort((a, b) => a.min_level - b.min_level);
-  const keystonesOf = (id: string) => game.perks.filter((p) => p.kind === 'keystone' && p.subclass_id === id).sort((a, b) => a.req_level - b.req_level);
-  const masteriesOf = (id: string) => game.masteries.filter((m) => m.subclass === id);
+  // v0.18.6: the specialization's twig on the subclass branch (capstone, its masteries, apex).
+  const keystonesOf = (id: string) => game.perks.filter((p) => p.subclass_id === id && (p.kind === 'keystone' || p.kind === 'notable')).sort((a, b) => a.req_level - b.req_level || a.sort - b.sort);
   let open = $state<string | null>(null);
 </script>
 
@@ -56,7 +56,6 @@
     {#each specs as s (s.id)}
       {@const sk = skillsOf(s.id)}
       {@const ks = keystonesOf(s.id)}
-      {@const ms = masteriesOf(s.id)}
       <div class="spec" style="--c:{colorOf(s.id)}">
         <strong>{__t(s.name)} skills</strong>
         <p class="small muted">{__t(s.description)}</p>
@@ -73,8 +72,7 @@
           {open === s.id ? 'Show less' : `All ${sk.length} skills, capstones and masteries`}
         </button>
         {#if open === s.id}
-          {#if ks.length}<p class="small muted">Tree: {ks.map((k) => `${k.name} (level ${k.req_level})`).join(', ')}.</p>{/if}
-          {#if ms.length}<p class="small muted">Masteries: {ms.map((m) => m.name).join(', ')}.</p>{/if}
+          {#if ks.length}<p class="small muted">Subclass branch twig: {ks.map((k) => `${k.name} (level ${k.req_level})`).join(', ')}.</p>{/if}
         {/if}
         {#if ready}
           <button class="primary small" disabled={game.busy} onclick={() => (second ? chooseSecondSpec(s.id) : chooseSubclass(s.id))}>Specialize in {__t(s.name)}</button>
