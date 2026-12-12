@@ -3,6 +3,8 @@
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
   import TradeWindow from './components/TradeWindow.svelte';
+  import AutoDismantleSheet from './components/AutoDismantleSheet.svelte';
+  import { salv } from './lib/autosalv.svelte';
   import PvpArena from './components/PvpArena.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
@@ -247,6 +249,8 @@
     <Guide onclose={() => (game.guideOpen = false)} ruNote={i18n.lang === 'ru'} onru={() => (guideOldRu = true)} />
   {/if}
 {/if}
+
+{#if salv.open && game.me}<AutoDismantleSheet />{/if}
 
 {#if notices.list.length && game.me}
   <!-- v0.16.1: what ended on its own, at the top of the screen; tap to dismiss. -->

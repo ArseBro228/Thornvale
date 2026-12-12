@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.1 — Auto-dismantle redesign (2026-12-12)
+
+- Auto-dismantle, redesigned. It now lives in a 🔨 strip at the top of your bag that shows at a glance whether it is on and what it takes. Tap it to open the settings.
+- Simple mode: one choice, "dismantle new drops up to" Junk, Common, Uncommon or Rare, plus two optional limits (only plain items; only items 5+ levels below you). Picking a level the first time also switches auto-dismantle on.
+- Rules mode, for full control: every rule reads as a sentence ("Dismantle Uncommon or worse that are 5+ levels below me"), shows how many bag items it takes, and is built from a list of conditions instead of walls of buttons. A rule must name its rarities, or you pick "Any rarity" on purpose.
+- "Never dismantle" protections are shorter and clearer, and bonuses you want to keep are picked from a grouped list instead of 47 buttons.
+- Your bag right now: the settings show every item in your bag with what would happen to it (dismantled by which rule, or kept and why), live as you change things. Lock an item from there, or dismantle exactly the listed items at once.
+- Every change saves at once with an Undo for a few seconds. No more Save button, and nothing is saved behind your back when you leave the tab. A rule you are editing goes live when you press Save rule.
+- When your bag is full and auto-dismantle is off, the bag offers to turn it on, and the Auto-Battle summary links straight to the settings.
+
 ## v0.18.0 — Clearer trade notices, safer bag dismantle (2026-12-12)
 
 - Trading: when a bag is too full for the trade, the reason now shows in red inside the trade window instead of behind it. Each side also gets a warning in the window as soon as their own bag can't hold what they would receive, with how many slots to free.
