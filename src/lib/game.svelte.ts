@@ -98,7 +98,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
   game.toast = { text, kind };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (game.toast = null), 3500);
+  toastTimer = setTimeout(() => (game.toast = null), kind === 'error' ? 6000 : 3500); // errors stay longer (v0.18.0)
 }
 
 

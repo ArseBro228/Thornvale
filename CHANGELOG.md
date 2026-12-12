@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.0 — Clearer trade notices (2026-12-12)
+
+- Trading: when a bag is too full for the trade, the reason now shows in red inside the trade window instead of behind it. Each side also gets a warning in the window as soon as their own bag can't hold what they would receive, with how many slots to free.
+- Error and status messages now always appear above open windows (trade, duel ring, setups, the full skill tree), errors stay on screen a little longer, and you can tap one to close it.
+- Necromancer tree: the companion bonus nodes now just say "+X damage dealt by your summons" (Necromancers have no companion). Other classes read "(summons: +X damage)" instead of "(a Necromancer's summons: ...)".
+
 ## v0.17.9 — Lighter Auto-Battle catch-up (2026-12-12)
 
 - Fix: Auto-Battle could overload the server. When you come back after a long time away, the game replays the fights your hero had while you were gone. It did that in big batches back to back, and on our small server that could use up memory and slow everyone down until requests failed. Batches are now half as long, the game pauses briefly between them, and after a failed batch it waits 10 seconds instead of asking again at once.

@@ -400,7 +400,7 @@
           <div class="quick" style="--c:{color(sel)}">
             <div class="grow">
               <strong class="name">{sel.name}</strong> <span class="small muted">{r}/{sel.max_rank}</span>
-              <div class="small">{describeEffect(sel.effect, sel.per_rank)}{sel.max_rank > 1 ? ' per rank' : ''}{why && why !== 'Maxed' ? ` · ${why}` : ''}</div>
+              <div class="small">{describeEffect(sel.effect, sel.per_rank, tc)}{sel.max_rank > 1 ? ' per rank' : ''}{why && why !== 'Maxed' ? ` · ${why}` : ''}</div>
             </div>
             <button class="primary" disabled={!!why || game.busy} onclick={() => learnPerk(sel.id)}>{why === 'Maxed' ? 'Maxed' : r > 0 ? 'Rank up' : 'Learn'}</button>
           </div>
@@ -446,11 +446,11 @@
             </div>
             <span class="rk">{r}/{sel.max_rank}</span>
           </div>
-          <p class="small">{describeEffect(sel.effect, sel.per_rank)}{sel.max_rank > 1 ? ' per rank' : ''}.</p>
+          <p class="small">{describeEffect(sel.effect, sel.per_rank, tc)}{sel.max_rank > 1 ? ' per rank' : ''}.</p>
           {#if sel.max_rank > 1}
             <div class="ranks-table small" aria-label="Bonus at each rank">
               {#each Array.from({ length: sel.max_rank }, (_, i) => i + 1) as k (k)}
-                <span class:have={k <= r} class:nextr={k === r + 1}><b>{k}</b> {describeEffect(sel.effect, sel.per_rank * k)}</span>
+                <span class:have={k <= r} class:nextr={k === r + 1}><b>{k}</b> {describeEffect(sel.effect, sel.per_rank * k, tc)}</span>
               {/each}
             </div>
           {/if}
@@ -480,7 +480,7 @@
                 <li>
                   <button class="fx" class:on={hl === eff} class:bad={v < 0} onclick={() => (hl = hl === eff ? null : eff)} title="Show these nodes in the tree">
                     <span class="g">{GLYPH[eff] ?? '•'}</span>
-                    <span class="grow">{describeEffect(eff, v)}</span>
+                    <span class="grow">{describeEffect(eff, v, tc)}</span>
                     <span class="src muted">{sourceText(eff)}</span>
                   </button>
                 </li>

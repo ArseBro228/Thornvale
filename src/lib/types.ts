@@ -1070,9 +1070,9 @@ export const BOSS_COOLDOWN_MIN = 30;
 export const OFFLINE_HOURS = 12;
 export const BANDAGES_PER_FIGHT = 2;
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
-export function describeEffect(effect: PerkEffect, v: number): string {
+export function describeEffect(effect: PerkEffect, v: number, cls?: string | null): string {
   // A drawback (some masteries have one): the same words with a minus.
-  if (v < 0) return describeEffect(effect, -v).replace(/^\+/, '−').replace(/^(?=[^−])/, '−');
+  if (v < 0) return describeEffect(effect, -v, cls).replace(/^\+/, '−').replace(/^(?=[^−])/, '−');
   switch (effect) {
     case 'skill_pct': return __t('+{0} damage with all skills', [pct(v)]);
     case 'spell_pct': return __t('+{0} damage with magic skills', [pct(v)]);
@@ -1088,7 +1088,10 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'double_strike': return __t('+{0} attack speed', [Math.round(v * 100) / 100]);
     case 'thorns': return __t('reflect {0} of the damage you take', [pct(v)]);
     case 'weaken': return __t('enemies deal {0} less damage', [pct(v)]);
-    case 'pet': return __t('your companion hits for +{0} of your attack every turn (a Necromancer\'s summons: +{1} damage)', [pct(v), pct(v * 0.2)]);
+    // v0.18.0: a Necromancer has no companion, so their pet bonus only speaks of summons.
+    case 'pet': return cls === 'necromancer'
+      ? __t('+{0} damage dealt by your summons', [pct(v * 0.2)])
+      : __t('your companion hits for +{0} of your attack every turn (summons: +{1} damage)', [pct(v), pct(v * 0.2)]);
     case 'summon_scale': return __t('your summons gain {0} of your spell damage bonus as damage, health and armor', [pct(v)]);
     case 'summon_dmg': return __t('+{0} damage dealt by your summons', [pct(v)]);
     case 'summon_hp': return __t('+{0} health for your summons', [pct(v)]);

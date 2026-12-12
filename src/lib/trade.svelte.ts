@@ -25,6 +25,8 @@ export const trade = $state({
   current: null as Trade | null,
   offers: [] as TradeOffer[],
   open: false,
+  /** v0.18.0: the last refusal (e.g. a full bag), shown inside the trade window where it can't be missed. */
+  error: null as string | null,
 });
 
 let lastDone = 0;
@@ -35,6 +37,8 @@ export async function loadTrade() {
   if (error || !data) return;
   const before = trade.current;
   trade.current = data.trade as Trade | null;
+  // Any change to the offer makes an old refusal stale.
+  if (before?.updated_at !== trade.current?.updated_at) trade.error = null;
   trade.offers = (data.offers ?? []) as TradeOffer[];
   const r = data.recent as { id: number; status: string; other: string } | null;
   if (r && r.id !== lastDone && before && before.id === r.id) {
@@ -43,6 +47,7 @@ export async function loadTrade() {
     if (r.status === 'done') await refresh();
   }
   if (trade.current) trade.open = true;
+  else trade.error = null;
 }
 
 async function call(fn: string, args: Record<string, unknown>): Promise<Trade | null | undefined> {
@@ -50,9 +55,13 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Trade | 
   try {
     const { data, error } = await supabase.rpc(fn, args);
     if (error) {
-      toast(errText(error), 'error');
+      const text = errText(error);
+      // The trade window covers the screen, so the reason also shows inside it.
+      if (trade.current && trade.open) trade.error = text;
+      else toast(text, 'error');
       return undefined;
     }
+    trade.error = null;
     return data as Trade | null;
   } finally {
     game.busy = false;

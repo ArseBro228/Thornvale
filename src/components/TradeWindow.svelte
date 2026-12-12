@@ -44,6 +44,12 @@
     const i = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(i);
   });
+  // v0.18.0: will my bag hold what I get? (the server checks both bags when the second side accepts)
+  const free = $derived(t && me?.bag?.capacity ? me.bag.capacity - me.bag.used + t.my_items.length : Infinity);
+  const room = $derived(t ? t.their_items.length - free : 0);
+  const errLine = (e: string) =>
+    e.replace(/\.?$/, '.') + (/bag is too full/i.test(e) ? ' Both bags need room for the items coming in; free some slots and accept again.' : '');
+  const s = (n: number) => (n === 1 ? '' : 's');
   const left = $derived(t ? Math.max(0, Math.round((new Date(t.expires_at).getTime() - now) / 1000)) : 0);
 </script>
 
@@ -123,6 +129,19 @@
           </section>
         </div>
       {/if}
+      {#if t.joined && room > 0}
+        <div class="alert warn" role="alert">
+          <span class="ai">🎒</span>
+          <span><strong>Your bag is too full for this trade.</strong> You would get {t.their_items.length} item{s(t.their_items.length)} but have only {Math.max(0, free)} free slot{s(free)} after giving yours. Free {room} more slot{s(room)} (sell, dismantle or drop items), or ask {t.other.name} to offer fewer items.</span>
+        </div>
+      {/if}
+      {#if trade.error}
+        <div class="alert bad" role="alert">
+          <span class="ai">⚠</span>
+          <span><strong>The trade did not go through.</strong> {errLine(trade.error)}</span>
+          <button class="link small" onclick={() => (trade.error = null)} aria-label="Dismiss">✕</button>
+        </div>
+      {/if}
       <div class="row end">
         <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
         {#if t.joined}
@@ -139,6 +158,11 @@
   .offers { position: fixed; right: 1rem; bottom: 1rem; z-index: 70; display: flex; flex-direction: column; gap: 0.5rem; max-width: min(360px, calc(100vw - 2rem)); }
   .offer { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
   .pill { position: fixed; right: 1rem; bottom: 1rem; z-index: 70; border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+  .alert { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.8rem; border-radius: 10px; border: 2px solid var(--accent); background: rgba(201, 161, 74, 0.12); animation: alert-in 0.25s ease-out; }
+  .alert.bad { border-color: var(--bad); background: rgba(200, 80, 60, 0.14); color: #f3d6cf; }
+  .alert .ai { flex: none; font-size: 1.2rem; line-height: 1.2; }
+  .alert .link { margin-left: auto; flex: none; }
+  @keyframes alert-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 65; display: flex; align-items: center; justify-content: center; padding: 0.6rem; }
   .win { width: min(980px, 100%); max-height: 92vh; overflow-y: auto; margin: 0; }
   h2 { margin: 0; font-size: 1.15rem; } h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
