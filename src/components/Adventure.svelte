@@ -103,7 +103,7 @@
       .filter((e) => e.zone && sameLand(e.zone.id))
       .sort((x, y) => x.zone.sort - y.zone.sort),
   );
-  const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
+  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   // --- Two scales (v0.4.1): the land you are in, and the world map above it ---
   const land = $derived(game.regions.find((r) => r.id === here?.region));
   const sameLand = (zoneId: string) => !land || game.zones.find((z) => z.id === zoneId)?.region === land.id;

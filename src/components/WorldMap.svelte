@@ -30,7 +30,7 @@
   const zoneRegion = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.region ?? null;
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
-  const travelMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
+  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   // Only a long road to another land counts; walking between areas of this land does not.
   const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
@@ -490,7 +490,7 @@
   });
   const pickedArea = $derived(allAreas.find((x) => x.area.key === areaKey) ?? null);
   const k = $derived(1 / zoom);
-  const walkMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
+  const walkMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
   const focusPlots = $derived(focus ? (plots.get(focus) ?? []) : []);
   const focusQuarters = $derived(focus ? (quarters.get(focus) ?? []) : []);
