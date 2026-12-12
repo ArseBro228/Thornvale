@@ -10,6 +10,7 @@ import { itemGlyph } from './icons';
 import {
   GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, rarityName,
   type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
+  modsText,
 } from './types';
 
 export type DbKind = 'item' | 'resource' | 'consumable';
@@ -209,6 +210,7 @@ function build(
     if (t.atk) facts.push(`${t.atk} attack`);
     if (t.def) facts.push(`${t.def} armor`);
     for (const s of STATS) if ((t as unknown as Record<string, number>)[s]) facts.push(`+${(t as unknown as Record<string, number>)[s]} ${STAT_NAMES[s]}`);
+    facts.push(...modsText(t.mods));
     if (t.spell_power) facts.push(`+${pct(Number(t.spell_power))} spell damage`);
     if (t.spikes) facts.push(`Spikes ${pct(Number(t.spikes), 1)}`);
     if (t.speed) facts.push(`${Number(t.speed) > 0 ? '+' : ''}${t.speed} attack speed`);

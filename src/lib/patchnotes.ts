@@ -10,6 +10,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.6',
+    date: '2026-12-12',
+    title: "Summons rework",
+    changes: [
+      "Summons now have their own HP (a share of your max HP set by the creature) and armor, and monsters can hit them. A summon at 0 HP is smashed.",
+      "Monsters turn on your summons about a third of the time (more with several summons, a taunting one or while you Defend, at most half). Special attacks other than Flurry still come at you.",
+      "Each summon has its own reach: Bone Archers 4, wraiths 3, Fly Swarms 2, most others 1. A summon out of reach closes in first, and an engaged summon can hold the monster up.",
+      "Big summons (Grave Knights, Abominations, Bone Giants, Flesh Golems...) taunt: they draw blows more often.",
+      "Necromancers no longer start with a stray companion. The Bonelord path's pet bonus now works on summons (+20% damage).",
+      "New Bonelord notable Dread Command (Legion branch, level 25, 2 ranks): summons gain 20% of your spell damage bonus per rank as damage, HP and armor.",
+      "New modifiers: summon damage, summon HP, summon armor, summon lifesteal, summon taunt (summons only), companion damage and companion HP (every companion and summon).",
+      "Scythes' main stat is now summon damage and summon HP (spell power halved). New Bonebound grimoires (summon modifiers) and Spiritcaller totems (companion modifiers) at the shops.",
+      "Summon and companion modifiers roll as bonus lines on scythes, summoning grimoires and totems, and can be enchanted on them and on jewellery.",
+      "Plaguebringer path damage bonus raised from 8% to 20%.",
+      "Summons show an HP bar, their reach and a taunt mark under your health bar.",
+    ],
+  },
+  {
     version: '0.17.5',
     date: '2026-12-12',
     title: "Auto-dismantle switch saves at once",

@@ -178,6 +178,8 @@ export interface ItemTemplate {
   req_int?: number;
   /** Spell damage bonus as a fraction (wands, staves, grimoires). */
   spell_power?: number;
+  /** v0.17.6: fixed modifiers (summon and companion stats), e.g. { summon_dmg: 0.12 }. */
+  mods?: Record<string, number>;
   /** Damage type of arrows (null = physical). */
   atk_type?: string | null;
   /** Arrows in a new quiver. */
@@ -201,9 +203,11 @@ export type BonusKey =
   // v0.14.0: more enchantment lines
   | 'mana' | 'acc' | 'pen' | 'spen' | 'block' | 'tenacity' | 'regen' | 'mregen' | 'heal_pow' | 'crit_dmg' | 'first_strike' | 'thorns'
   | 'boss_pct' | 'xp_pct' | 'gold_pct' | 'loot_pct' | 'pet'
+  // v0.17.6: summons and companions
+  | 'summon_dmg' | 'summon_hp' | 'summon_def' | 'summon_leech' | 'summon_taunt' | 'ally_dmg' | 'ally_hp'
   | 'res_fire' | 'res_frost' | 'res_lightning' | 'res_poison' | 'res_shadow' | 'res_arcane' | 'res_magic';
 
-export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Resistances' | 'Fortune';
+export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Resistances' | 'Fortune' | 'Summons';
 /** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
  *  `int` = whole numbers, `flat` = a plain decimal (attack speed); everything else is a share shown as a percent. */
 export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; text: string; int?: boolean; flat?: boolean }> = {
@@ -247,8 +251,25 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   gold_pct: { label: 'Gold', group: 'Fortune', text: '+{0} gold from fights' },
   loot_pct: { label: 'Loot', group: 'Fortune', text: '+{0} chance of loot' },
   pet: { label: 'Companion power', group: 'Fortune', text: 'your companion hits for +{0} of your attack' },
+  summon_dmg: { label: 'Summon damage', group: 'Summons', text: '+{0} damage dealt by your summons' },
+  summon_hp: { label: 'Summon health', group: 'Summons', text: '+{0} health for your summons' },
+  summon_def: { label: 'Summon armor', group: 'Summons', text: '+{0} armor for your summons' },
+  summon_leech: { label: 'Summon drain', group: 'Summons', text: 'you heal {0} of the damage your summons deal' },
+  summon_taunt: { label: 'Summon taunt', group: 'Summons', text: '+{0} chance foes strike your summons instead of you' },
+  ally_dmg: { label: 'Companion damage', group: 'Summons', text: '+{0} damage dealt by all your companions and summons' },
+  ally_hp: { label: 'Companion health', group: 'Summons', text: '+{0} health for all your companions and summons' },
 };
-export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Resistances', 'Fortune'];
+export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Resistances', 'Fortune', 'Summons'];
+/** v0.17.6: the summon and companion modifiers (fixed on some weapons, rolled, enchanted). */
+export const MINION_KEYS = ['summon_dmg', 'summon_hp', 'summon_def', 'summon_leech', 'summon_taunt', 'ally_dmg', 'ally_hp'] as const;
+/** "+12% summon damage, +15% summon health" for an item template's fixed modifiers, scaled by quality. */
+export function modsText(mods: Record<string, number> | null | undefined, q = 1): string[] {
+  return Object.entries(mods ?? {}).filter(([, v]) => Number(v)).map(([k, v]) => {
+    const info = BONUS_INFO[k as BonusKey];
+    const val = `${Math.round(Number(v) * q * 1000) / 10}%`;
+    return info ? info.text.replace('{0}', val) : `+${val} ${k}`;
+  });
+}
 
 /** One rolled copy of an item. */
 export interface InventoryEntry {
@@ -961,7 +982,9 @@ export type PerkEffect =
   // v0.9.4 (Priest and Monk)
   | 'heal_power' | 'unarmed' | 'staff'
   // v0.14.2: the v0.13.6 stats can come from the tree and masteries too
-  | 'block' | 'tenacity' | 'acc' | 'pen' | 'spen' | 'regen' | 'mregen';
+  | 'block' | 'tenacity' | 'acc' | 'pen' | 'spen' | 'regen' | 'mregen'
+  // v0.17.6
+  | 'summon_scale' | 'summon_dmg' | 'summon_hp' | 'summon_def' | 'summon_leech' | 'summon_taunt' | 'ally_dmg' | 'ally_hp';
 
 /** v0.8.8: one colour per specialization, in the class's order (tree branches, choosers, masteries). */
 export const SPEC_COLORS = ['#d0644f', '#e0a04a', '#c9c65a', '#7fb069', '#4fc1b0', '#5b9bd5', '#7d84e0', '#b07fd8', '#d87fb5', '#b98a6a'];
@@ -972,11 +995,13 @@ export const EFFECT_GLYPH: Record<PerkEffect, string> = {
   loot_pct: '◆', boss_pct: '♛', hunt_speed: '➤', skill_pct: '✧', spell_pct: '✺', res_all: '◈',
   heal_power: '✚', unarmed: '✊', staff: '⚚',
   block: '▣', tenacity: '⚓', acc: '◉', pen: '➹', spen: '✴', regen: '✙', mregen: '☄',
+  summon_scale: '☠', summon_dmg: '☠', summon_hp: '☠', summon_def: '☠', summon_leech: '☠', summon_taunt: '☠', ally_dmg: '✿', ally_hp: '✿',
 };
 /** v0.14.3: how the Skill tree's effects panel groups what you have. */
 export const EFFECT_GROUPS: { title: string; keys: PerkEffect[] }[] = [
   { title: 'Offense', keys: ['atk_pct', 'skill_pct', 'spell_pct', 'unarmed', 'staff', 'crit', 'crit_dmg', 'first_strike', 'double_strike', 'acc', 'pen', 'spen', 'boss_pct', 'pet'] },
   { title: 'Defense and sustain', keys: ['hp_pct', 'def_pct', 'res_all', 'dodge', 'block', 'tenacity', 'weaken', 'thorns', 'lifesteal', 'regen', 'heal_power', 'mregen'] },
+  { title: 'Summons and companions', keys: ['summon_scale', 'summon_dmg', 'summon_hp', 'summon_def', 'summon_leech', 'summon_taunt', 'ally_dmg', 'ally_hp'] },
   { title: 'Rewards and travel', keys: ['xp_pct', 'gold_pct', 'loot_pct', 'hunt_speed'] },
 ];
 
@@ -1013,6 +1038,8 @@ export interface Perk {
   /** Neighbours toward the root. A node can be learned when it touches an owned node. */
   links: string[];
   req_subclass: string | null;
+  /** v0.17.6: needs this path (class role), e.g. Dread Command needs the Bonelord path. */
+  req_role?: string | null;
   req_level: number;
   /** Plain rule text shown under the bonus (v0.3.7+, e.g. Crown of Thorns). */
   rule?: string | null;
@@ -1049,7 +1076,15 @@ export function describeEffect(effect: PerkEffect, v: number): string {
     case 'double_strike': return __t('+{0} attack speed', [Math.round(v * 100) / 100]);
     case 'thorns': return __t('reflect {0} of the damage you take', [pct(v)]);
     case 'weaken': return __t('enemies deal {0} less damage', [pct(v)]);
-    case 'pet': return __t('your companion hits for +{0} of your attack every turn', [pct(v)]);
+    case 'pet': return __t('your companion hits for +{0} of your attack every turn (a Necromancer\'s summons: +{1} damage)', [pct(v), pct(v * 0.2)]);
+    case 'summon_scale': return __t('your summons gain {0} of your spell damage bonus as damage, health and armor', [pct(v)]);
+    case 'summon_dmg': return __t('+{0} damage dealt by your summons', [pct(v)]);
+    case 'summon_hp': return __t('+{0} health for your summons', [pct(v)]);
+    case 'summon_def': return __t('+{0} armor for your summons', [pct(v)]);
+    case 'summon_leech': return __t('you heal {0} of the damage your summons deal', [pct(v)]);
+    case 'summon_taunt': return __t('+{0} chance foes strike your summons instead of you', [pct(v)]);
+    case 'ally_dmg': return __t('+{0} damage dealt by all your companions and summons', [pct(v)]);
+    case 'ally_hp': return __t('+{0} health for all your companions and summons', [pct(v)]);
     case 'xp_pct': return __t('+{0} XP from fights', [pct(v)]);
     case 'gold_pct': return __t('+{0} gold from fights', [pct(v)]);
     case 'loot_pct': return __t('+{0} chance to find gear', [pct(v)]);
@@ -1134,6 +1169,11 @@ export interface Pet {
   max_hp?: number;
   turns?: number;
   max_turns?: number;
+  /** v0.17.6 summons: armor, attack range in steps, draws the foe's blows, already at the foe's side. */
+  def?: number;
+  reach?: number;
+  taunt?: boolean;
+  eng?: boolean;
 }
 
 export interface PartyHero {

@@ -33,6 +33,8 @@
     { key: 'crit', label: 'Critical hit', pct: true }, { key: 'dodge', label: 'Dodge', pct: true }, { key: 'double', label: 'Double strike', pct: true },
     { key: 'lifesteal', label: 'Lifesteal', pct: true }, { key: 'spikes', label: 'Spikes', pct: true }, { key: 'capacity', label: 'Bag slots' },
     { key: 'res_capacity', label: 'Resource capacity' },
+    { key: 'summon_dmg', label: 'Summon damage', pct: true }, { key: 'summon_hp', label: 'Summon health', pct: true },
+    { key: 'ally_dmg', label: 'Companion damage', pct: true }, { key: 'ally_hp', label: 'Companion health', pct: true },
   ];
   /** Numbers an item gives: base stats after quality, plus its rolled bonuses. */
   function nums(x: InventoryEntry): Record<string, number> {
@@ -40,6 +42,7 @@
     for (const k of ['atk', 'def', 'str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve', 'capacity', 'res_capacity']) if (t[k]) o[k] = Math.round(Number(t[k]) * q);
     if (t.speed) o.speed = Number(t.speed);
     if (t.spell_power) o.spell_power = Number(t.spell_power);
+    for (const [k, v] of Object.entries((x.item.mods ?? {}) as Record<string, number>)) o[k] = Number(v) * q;
     if (t.spikes) o.spikes = Number(t.spikes) * q;
     for (const [k, v] of Object.entries(x.bonus ?? {})) o[k] = (o[k] ?? 0) + Number(v);
     return o;

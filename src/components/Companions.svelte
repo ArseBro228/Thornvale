@@ -1,29 +1,39 @@
 <script lang="ts">
   /**
-   * Companions and summons fighting beside a hero. Companions have their own HP bar
-   * (same style as the hero's bar) and sit out the rest of a fight once they fall;
-   * summons have no HP and show how many turns they have left.
+   * Companions and summons fighting beside a hero. Both have their own HP bar (same style as the
+   * hero's bar). Companions sit out the rest of a fight once they fall; summons (v0.17.6) also
+   * show how many turns they have left and their reach, and crumble when destroyed.
    */
   import type { Pet } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
 
   let { pets = [], compact = false }: { pets?: Pet[]; compact?: boolean } = $props();
   const down = (p: Pet) => p.kind !== 'summon' && (p.hp ?? 0) <= 0;
+  const hasHp = (p: Pet) => typeof p.hp === 'number' && (p.max_hp ?? 0) > 0;
+  function tip(p: Pet): string {
+    const bits = [`${p.name}: hits for ${Math.round(p.power * 100)}% of your attack every turn`];
+    if (hasHp(p)) bits.push(`${p.hp}/${p.max_hp} HP${p.def ? `, ${p.def} armor` : ''}`);
+    if (p.reach) bits.push(`reach ${p.reach}${p.eng ? ' (at the foe\'s side)' : ''}`);
+    if (p.taunt) bits.push('draws the foe\'s blows');
+    bits.push(p.kind === 'summon' ? 'Foes often strike it instead of you; destroyed, it is gone for this fight' : 'The monster sometimes attacks it instead of you');
+    return bits.join('. ') + '.';
+  }
 </script>
 
 {#if pets.length}
   <div class="pets" class:compact>
-    {#each pets as p (p.id)}
-      <div class="pet" class:down={down(p)} class:summon={p.kind === 'summon'} title="{p.name}: hits for {Math.round(p.power * 100)}% of your attack every turn{p.kind === 'summon' ? '' : '. The monster sometimes attacks it instead of you.'}">
+    {#each pets as p, i (p.id + ':' + i)}
+      <div class="pet" class:down={down(p)} class:summon={p.kind === 'summon'} title={tip(p)}>
         <span class="icon" aria-hidden="true">{p.icon}</span>
         <div class="body">
           <div class="head small">
             <span class="nm">{p.name}</span>
             <span class="muted tag">
-              {#if p.kind === 'summon'}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{:else if down(p)}down until next fight{:else if !compact}{Math.round(p.power * 100)}% atk{/if}
+              {#if p.kind === 'summon'}{#if p.taunt}🛡 {/if}{#if p.reach && !compact}↔{p.reach} · {/if}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{:else if down(p)}down until next fight{:else if !compact}{Math.round(p.power * 100)}% atk{/if}
             </span>
           </div>
           {#if p.kind === 'summon'}
+            {#if hasHp(p)}<DualMeter hp={p.hp ?? 0} maxHp={p.max_hp ?? 1} ally size={compact ? 'sm' : 'md'} labels={false} />{/if}
             <div class="turns" aria-label="{p.turns} turns left">
               {#each { length: p.max_turns ?? p.turns ?? 0 } as _, i}<span class="t" class:gone={i >= (p.turns ?? 0)}></span>{/each}
             </div>
