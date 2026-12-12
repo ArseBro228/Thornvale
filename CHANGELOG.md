@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.17.3 — Balance pass across all eight classes (2026-12-12)
+
+- We simulated every one of the 80 specializations at level 30 against normal monsters and three bosses, and every subclass against every other in the PvP ring, then tuned the outliers. All numbers are still first guesses and will move with your feedback.
+- Fragile burst specializations now survive bosses: the first mastery of the Starcaller, Prismatist, Ironshot, Sharpshooter, Spellfletcher, Exorcist, Inquisitor, Shadow Palm, Thunder Leg, Tiger Claw, Iron Fist, Venomfang, Shadowstalker, Headhunter, Windrunner, Blademaster, Giantslayer, Jester, Enchanter, Dissonant, Hearthsinger, Warchanter and Bladesinger adds 6-10% max HP and 4-6% lifesteal. Several of them used to win almost no solo boss fight; now every specialization wins about half or more.
+- Stalker: damage +4% → +10%, max HP 0 → +6%. It was the weakest subclass in normal fights and in duels.
+- Emberwright: Wildfire Soul critical damage +40% → +25%. It was the strongest specialization both against monsters and in the ring.
+- PvP ring toughness factors: Stalkers 150% → 200% of their health, Shepherds 130% → 160%, Sages 130% → 150%, Bonelords 190% → 260%, Plaguebringers 160% → 190%, Elementalists 100% → 80%, Skalds 130% → 115%.
+- Result: the duel win rates of the 16 subclasses went from a spread of 80% to 21% down to 66% to 39%. Every specialization now wins 79-100% of normal fights.
+
 ## v0.17.2 — Three new classes: the Necromancer, the Druid and the Bard (2026-12-12)
 
 - Three new classes join the class hall in Hearthmoor, each with its own mentor and an initiation quest from level 5: Vesna Hollowmere teaches the Necromancer, Old Briar the Druid and Lark Fennimore the Bard. Guild cities can hire all three trainers.

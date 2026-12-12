@@ -283,7 +283,7 @@
         <li>A <strong>subclass</strong> is your role. Each class has two, and each changes your stat sheet for good and for ill and opens <strong>4 skills</strong> of its own (levels 10, 13, 16 and 19):
           <strong>Warden</strong>: Guardian (tank: +20% armor, +15% max HP, +10% block, +10% tenacity, +25% damage with a shield in hand) or Warlord (melee damage: +18% damage, +5% crit, −10% armor).
           <strong>Arcanist</strong>: Elementalist (burst: +12% damage, +10% spell pierce, −5% max HP) or Occultist (curses and control: +4% damage, +10% tenacity, +2% mana a turn, +15% healing, +5% max HP).
-          <strong>Ranger</strong>: Marksman (ranged damage: +10% damage, +10% accuracy, +5% crit, −5% dodge) or Stalker (skirmisher: +8% dodge, +15% speed, +5% double strike, +4% damage, −5% max HP).
+          <strong>Ranger</strong>: Marksman (ranged damage: +10% damage, +10% accuracy, +5% crit, −5% dodge) or Stalker (skirmisher: +8% dodge, +15% speed, +5% double strike, +10% damage, +6% max HP).
           <strong>Priest</strong>: Shepherd (healer: +30% healing, +10% max HP, +2% mana a turn, −15% damage) or Purifier (holy damage: +12% damage, +10% spell pierce, −15% healing).
           <strong>Monk</strong>: Striker (fast damage: +10% damage, +15% speed, +5% crit, −10% armor) or Sage (support: +10% max HP, +10% armor, +10% tenacity, +20% healing, −10% damage).</li>
         <li>A <strong>specialization</strong> is the family of skills you master inside your subclass: every subclass has <strong>five</strong> to choose from, each with its own way to fight (the table below lists all fifty, and the picker on the Skill tree shows their skills). Each has <strong>8 specialist skills</strong> (levels 20, 22, 24, 27, 30, 33, 36 and 40), its capstone and apex in the tree, and 2 masteries. A hero follows <strong>one</strong> specialization; the old second specialization is gone.</li>
@@ -328,7 +328,7 @@
           <tr><th>{m.icon} {m.name}<br /><span class="muted small">{id[0].toUpperCase() + id.slice(1)}</span></th><td>{m.long}</td></tr>
         {/each}
       </tbody></table>
-      <p class="small muted">In the PvP ring, subclasses also get a toughness factor so that tanks do not win every duel by outlasting: Guardians fight with 60% of their health, Stalkers with 150%, Shepherds, Purifiers and Sages with 130%. Grit's riposte deals 40% of its usual damage there.</p>
+      <p class="small muted">In the PvP ring, subclasses also get a toughness factor so that tanks do not win every duel by outlasting: Guardians fight with 60% of their health, Elementalists with 80%, Purifiers with 130%, Sages with 150%, Shepherds with 160% and Stalkers with 200%. Grit's riposte deals 40% of its usual damage there.</p>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
@@ -344,7 +344,7 @@
       </tbody></table>
       <p><strong>Weapons.</strong> Scythe: two-handed, cuts with your spell attack (Intellect), +4% crit, reach 2, braces against a foe that steps in. Totem: one-handed, strikes with your spell attack and adds spell damage, +2% dodge, reach 2, the other hand stays free. Lute: two-handed, hits with Dexterity from 4 steps (so a Bard stands in the back row of a party), +2% crit, +3% double strike, a parting chord when you fall back. Each has its own weapon proficiency. Every tier can also be crafted: scythes (Smithing) and totems (Woodworking) at the Arcane Workshop, lutes (Woodworking) at the Ranged Workshop.</p>
       <p><strong>Class headgear.</strong> The Armorer also sells a head piece for each new class, levels 1 to 30, that any hero may wear: the Necromancer's <em>bone circlet</em> (robe; Intellect and Resolve), the Druid's <em>antler crown</em> (medium armor; Intellect and Vitality) and the Bard's <em>feathered hat</em> (light armor; Dexterity and Spirit). They are crafted too: circlets by Tailoring at the Arcane Workshop, crowns by Leatherworking at the Melee Workshop, hats by Leatherworking at the Ranged Workshop.</p>
-      <p class="small muted">In the PvP ring the frail new subclasses get the same toughness factor as other fragile ones: Bonelords fight with 190% of their health, Plaguebringers 160%, Tricksters 150% and Skalds 130%, while Wildshapers (80%) and Grovewardens (90%) get less, like Guardians. On instinct (land battles, missed turns) a hero now starts songs, raises the dead and takes a beast shape by themselves.</p>
+      <p class="small muted">In the PvP ring the frail new subclasses get the same toughness factor as other fragile ones: Bonelords fight with 260% of their health, Plaguebringers 190%, Tricksters 150% and Skalds 115%, while Wildshapers (80%) and Grovewardens (90%) get less, like Guardians. On instinct (land battles, missed turns) a hero now starts songs, raises the dead and takes a beast shape by themselves.</p>
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
