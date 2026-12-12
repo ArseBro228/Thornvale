@@ -346,6 +346,12 @@ export interface MyState {
   web_start?: string | null;
   node_refund_cost?: number;
   free_respec_until?: string | null;
+  /** v0.18.7: sockets every skill has at your level (1 at 10, 2 at 20, 3 at 35). */
+  sockets?: number;
+  /** v0.18.7: Sigils unlocked on the Thornweb's diamond nodes. */
+  sigils_owned?: string[];
+  /** v0.18.7: skill id -> the Sigils in its sockets, in order. */
+  skill_sigils?: Record<string, string[]>;
   perks: Record<string, number>;
   perk_effects: Record<string, number>;
   /** v0.8.8: masteries worn, open mastery slots, second specialization level, trainer switch price. */
@@ -866,6 +872,97 @@ export interface Skill {
   drain_pct?: number;
   shield_pct?: number;
   summon?: string | null;
+  /** v0.18.7: the same tags as the Thornweb (Melee, Spell, Fire, Summon...). */
+  tags?: string[];
+  /** v0.17.1: class mechanic hooks (song, hot, form...). */
+  fx?: Record<string, unknown>;
+}
+
+/** v0.18.7: a skill modifier, unlocked on a diamond Sigil node of the Thornweb. */
+export interface Sigil {
+  id: string;
+  name: string;
+  fits: string;
+  description: string;
+  /** Changes the damage type: one per skill. */
+  brand: boolean;
+  sort: number;
+}
+export const SIGIL_BRANDS = ['stone', 'venom', 'frost', 'arcana', 'storm', 'ember'];
+export function socketLevel(n: number): number {
+  return n <= 1 ? 10 : n === 2 ? 20 : 35;
+}
+export function socketsAt(level: number): number {
+  return level >= 35 ? 3 : level >= 20 ? 2 : level >= 10 ? 1 : 0;
+}
+/** Mirrors sigil_fits() on the server. */
+export function sigilFits(g: string, s: Skill): boolean {
+  const t = s.tags ?? [], has = (...x: string[]) => x.some((y) => t.includes(y));
+  const mult = s.mult ?? 0, dmg = mult > 0 && !s.summon;
+  switch (g) {
+    case 'bulwark': return has('Melee', 'Block', 'Armor');
+    case 'rot': return !!s.summon || (mult > 0 && has('Poison'));
+    case 'hex': return dmg && has('Shadow', 'Spell');
+    case 'overcharge': return s.kind === 'magic';
+    case 'chorus': return !!s.buff_k || (s.heal_pct ?? 0) > 0 || (s.shield_pct ?? 0) > 0 || has('Song');
+    case 'split': return dmg && has('Melee', 'Ranged');
+    case 'swift': return s.cooldown >= 2;
+    case 'leech': return dmg && has('Melee', 'Shadow');
+    case 'mending': return (s.heal_pct ?? 0) > 0 || (s.shield_pct ?? 0) > 0;
+    case 'stone': case 'venom': case 'frost': case 'arcana': case 'storm': case 'ember': case 'echo': return dmg;
+    default: return false;
+  }
+}
+const r4 = (v: number) => Math.round(v * 10000) / 10000;
+/** Mirrors skill_sigiled() on the server: the skill as a fight sees it. */
+export function applySigils(s: Skill, sig: string[], owned: string[], level: number): Skill {
+  if (!sig.length) return s;
+  const r: Skill = { ...s };
+  let n = 0, branded = false;
+  for (const g of sig) {
+    if (n >= socketsAt(level)) break;
+    n++;
+    if (!owned.includes(g) || !sigilFits(g, s)) continue;
+    if (SIGIL_BRANDS.includes(g)) { if (branded) continue; branded = true; }
+    const m = r.mult ?? 0, hp = r.heal_pct ?? 0, sh = r.shield_pct ?? 0;
+    switch (g) {
+      case 'bulwark': r.shield_pct = sh + 0.08; break;
+      case 'rot':
+        if (r.summon) { r.dmg_type = 'poison'; r.dot_pct = r4((r.dot_pct ?? 0) * 1.15); }
+        else { r.dot_pct = Math.max(r.dot_pct ?? 0, 0.2); r.dot_turns = Math.max(r.dot_turns ?? 0, 3); }
+        break;
+      case 'hex':
+        if ((r.weak_turns ?? 0) > 0) r.weak_turns = (r.weak_turns ?? 0) + 2; else { r.weak_pct = 0.1; r.weak_turns = 2; }
+        break;
+      case 'overcharge': r.mult = r4(m * 1.35); r.heal_pct = r4(hp * 1.35); r.shield_pct = r4(sh * 1.35); r.mana = Math.ceil(Math.max(r.mana, 10) * 1.5); break;
+      case 'chorus': r.party = true; if (r.buff_k) r.buff_turns = (r.buff_turns ?? 0) + 1; break;
+      case 'split': r.hits = Math.max(r.hits ?? 1, 1) * 2; r.mult = r4(m * 0.6); break;
+      case 'swift': r.cooldown = Math.max(1, r.cooldown - 1); r.mult = r4(m * 0.85); r.heal_pct = r4(hp * 0.85); r.shield_pct = r4(sh * 0.85); r.dot_pct = r4((r.dot_pct ?? 0) * 0.85); break;
+      case 'leech': r.drain_pct = (r.drain_pct ?? 0) + 0.1; break;
+      case 'stone': r.dmg_type = 'physical'; break;
+      case 'venom': r.dmg_type = 'poison'; break;
+      case 'arcana': r.dmg_type = 'arcane'; break;
+      case 'frost': r.dmg_type = 'frost'; if (!(r.weak_turns ?? 0)) { r.weak_pct = 0.1; r.weak_turns = 2; } break;
+      case 'storm': r.dmg_type = 'lightning'; r.stun = true; r.cooldown += 2; break;
+      case 'ember': r.dmg_type = 'fire'; if (!(r.dot_turns ?? 0)) { r.dot_pct = 0.15; r.dot_turns = 2; } break;
+      case 'echo': { const h = Math.max(r.hits ?? 1, 1); r.mult = r4((m * (h + 0.4)) / (h + 1)); r.hits = h + 1; r.cooldown += 1; break; }
+      case 'mending': r.heal_pct = r4(hp * 1.2); r.shield_pct = sh + 0.05; break;
+    }
+  }
+  return r;
+}
+/** v0.18.7: what your owned Thornweb nodes add to a skill with these tags (damage only). */
+export function treeBonusFor(s: Skill, fx: Partial<Record<string, number>>): { pct: number; parts: string[] } {
+  const parts: string[] = [];
+  let pct = 0;
+  const add = (k: string, label: string) => { const v = fx[k] ?? 0; if (v) { pct += v; parts.push(`${label} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`); } };
+  if ((s.mult ?? 0) <= 0 && !s.summon) return { pct, parts };
+  const t = s.tags ?? [];
+  if (t.includes('Melee')) add('melee_pct', 'Melee');
+  if (t.includes('Ranged')) add('ranged_pct', 'Ranged');
+  add(`dmg_${s.dmg_type ?? 'physical'}`, (s.dmg_type ?? 'physical').replace(/^./, (c) => c.toUpperCase()));
+  add(s.kind === 'magic' ? 'spell_pct' : 'skill_pct', s.kind === 'magic' ? 'Spell damage' : 'Skill damage');
+  return { pct, parts };
 }
 
 export interface ChatMessage {

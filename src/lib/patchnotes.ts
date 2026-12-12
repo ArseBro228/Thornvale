@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.18.7',
+    date: '2026-12-12',
+    title: "Skill rework: tags, sockets and Sigils",
+    changes: [
+      "Every skill now has tags, the same as the Thornweb's (Melee, Ranged, Spell, Summon, Song, Party, the seven damage types, Life, Block...). They show on every skill, and tree nodes with a matching damage tag make it stronger: an equipped skill's card shows how much your tree adds.",
+      "Sockets: every skill has 1 socket from level 10, 2 from level 20 and 3 from level 35. Tap a skill in your loadout to fill them. Changing them is free outside a fight.",
+      "16 Sigils change how a skill works: Split (twice the hits at 60% each), Echo (one more strike), Swift (shorter cooldown), Leech (health back), Bulwark (a shield), Overcharge (+35% power, +50% mana), Chorus (reaches your party), Hex, Rot, Mending, and six Brands that change the damage type (Stone, Venom, Frost, Arcana, Storm, Ember; one per skill). Each fits only some skills. You unlock them on the diamond Sigil nodes of the Thornweb, in the mixed areas between two classes.",
+      "Sigils work in hunts, Auto-Battle, the PvP ring and land battles. A Sigil whose tree node you give back simply stops working until you take the node again.",
+      "Cleanup: 41 damage skills that hit much softer than others of their level and cooldown were raised to a fair floor. No skill was removed or weakened. All numbers are first guesses and will be tuned.",
+    ],
+  },
+  {
     version: '0.18.6',
     date: '2026-12-12',
     title: "The Thornweb: one shared passive tree",

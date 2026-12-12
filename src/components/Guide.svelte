@@ -555,6 +555,17 @@
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
+      <h2>◆ Skill tags, sockets and Sigils</h2>
+      <ul>
+        <li>Every skill has <strong>tags</strong>, the same as the Thornweb's: its style (Melee, Ranged, Spell, Summon, Song, Party), its damage type and what it does (Life, Recovery, Block, Mana, Crit...). Tree nodes that raise melee, ranged or a damage type make the matching skills stronger; an equipped skill's card shows how much your tree adds.</li>
+        <li><strong>Sockets</strong>: every skill has 1 socket from level 10, 2 from level 20 and 3 from level 35. Tap a skill in your loadout on the Skills tab to fill them. Changes are free whenever you are not fighting.</li>
+        <li><strong>Sigils</strong> go into sockets and change how the skill works. You unlock each one by taking its diamond ◆ node on the Thornweb (they sit in the mixed areas between two classes). Each fits only some skills, a skill holds a Sigil once, and only one <em>Brand</em> (a Sigil that changes the damage type) per skill.</li>
+        <li>The 16 Sigils: <em>Bulwark</em> (also shields you for 8% of max health), <em>Rot</em> (damage skills leave the foe rotting for 3 turns; summons deal poison and are 15% stronger), <em>Hex</em> (weakens the foe 10% for 2 turns, or 2 turns longer), <em>Overcharge</em> (+35% power, +50% mana cost), <em>Chorus</em> (healing, shields and buffs reach your party, buffs last a turn longer), <em>Split</em> (twice the hits at 60% each), <em>Swift</em> (cooldown 1 shorter, 15% less power), <em>Leech</em> (10% of the damage back as health), <em>Echo</em> (one more strike at 40%, cooldown 1 longer), <em>Mending</em> (heals 20% more and shields 5%), and the Brands <em>Stone</em>, <em>Venom</em>, <em>Arcana</em> (physical, poison, arcane), <em>Frost</em> (frost and a chill), <em>Ember</em> (fire and a burn) and <em>Storm</em> (lightning and a stun, cooldown 2 longer).</li>
+        <li>Give back a Sigil's node and the Sigil stops working until you take the node again. Numbers are first guesses.</li>
+      </ul>
+    </section>
+
+    <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>🌿 Your subclass branch</h2>
       <ul>
         <li>At level 10, when you take your subclass, a smaller tree of its own opens: the <strong>branch</strong> tab beside the Thornweb. It has its <strong>own points</strong>: 1 at level 10 and 1 more every 3 levels (11 by level 40).</li>
