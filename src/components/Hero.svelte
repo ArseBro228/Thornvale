@@ -12,6 +12,7 @@
   import { ItemView } from '../lib/itemview.svelte';
   import ResourceBag from './ResourceBag.svelte';
   import AutoDismantle from './AutoDismantle.svelte';
+  import { openSalvage } from '../lib/autosalv.svelte';
   import { dropItem } from '../lib/ground.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
@@ -359,9 +360,13 @@
         {/if}
       </div>
     </div>
+    <AutoDismantle />
+    {#if bagFull && !me.auto_salvage?.on}
+      <p class="small bad">Your bag is full: new loot is left behind. <button class="link small" onclick={openSalvage}>Turn on auto-dismantle</button> so junk never needs a slot.</p>
+    {/if}
     {#if bagInfo.capacity}
       <p class="muted small">
-        {bagFull ? 'Your bag is full: new loot is left behind until you make room. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.
+        {bagFull && me.auto_salvage?.on ? 'Your bag is full: drops your auto-dismantle rules don\'t take are left behind. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.
       </p>
     {/if}
     {#if !canSell && bag.length}
@@ -436,7 +441,6 @@
     {/each}
     {/each}
   </div>
-  <AutoDismantle />
   {/if}
 
   {#if view === 'materials'}<ResourceBag />{/if}

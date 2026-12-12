@@ -3,6 +3,8 @@
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
   import TradeWindow from './components/TradeWindow.svelte';
+  import AutoDismantleSheet from './components/AutoDismantleSheet.svelte';
+  import { salv } from './lib/autosalv.svelte';
   import PvpArena from './components/PvpArena.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
@@ -248,6 +250,8 @@
   {/if}
 {/if}
 
+{#if salv.open && game.me}<AutoDismantleSheet />{/if}
+
 {#if notices.list.length && game.me}
   <!-- v0.16.1: what ended on its own, at the top of the screen; tap to dismiss. -->
   <div class="notices" role="status" aria-live="polite">
@@ -258,7 +262,7 @@
 {/if}
 
 {#if game.toast}
-  <div class="toast {game.toast.kind}" role="status">{game.toast.text}</div>
+  <button class="toast {game.toast.kind}" role={game.toast.kind === 'error' ? 'alert' : 'status'} onclick={() => (game.toast = null)} title="Dismiss">{game.toast.kind === 'error' ? '⚠ ' : ''}{game.toast.text}</button>
 {/if}
 
 <style>
@@ -322,7 +326,7 @@
     .layout.wide { max-width: none; grid-template-areas: 'header' 'main' 'nav'; grid-template-rows: auto minmax(0, 1fr) auto; }
   }
 
-  .notices { position: fixed; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; gap: 0.35rem; width: min(34rem, 94vw); pointer-events: none; }
+  .notices { position: fixed; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 0.35rem; width: min(34rem, 94vw); pointer-events: none; }
   .notice { pointer-events: auto; display: flex; gap: 0.5rem; align-items: flex-start; text-align: left; padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--good); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); font-size: 0.88rem; min-height: 0; animation: notice-in 0.25s ease-out; }
   .notice.warn { border-color: var(--accent); }
   .notice.bad { border-color: var(--bad); }
@@ -337,8 +341,11 @@
     border: 1px solid var(--accent);
     padding: 0.6rem 1rem;
     border-radius: 10px;
-    z-index: 30;
+    /* v0.18.0: above every popup (trade, ring, setups, the full tree), so a refusal is never hidden. */
+    z-index: 200;
     max-width: 90vw;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    min-height: 0; text-align: center; color: inherit; font-size: 0.95rem;
   }
-  .toast.error { border-color: var(--bad); color: #f3c2b8; }
+  .toast.error { border: 2px solid var(--bad); color: #f3c2b8; font-weight: 600; }
 </style>

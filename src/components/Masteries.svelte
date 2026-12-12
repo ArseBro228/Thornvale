@@ -53,7 +53,7 @@
     </div>
     <ul class="small">
       {#each effects(m) as [k, v] (k)}
-        <li class:bad={v < 0}><span class="g">{EFFECT_GLYPH[k] ?? '•'}</span> {describeEffect(k, v)}</li>
+        <li class:bad={v < 0}><span class="g">{EFFECT_GLYPH[k] ?? '•'}</span> {describeEffect(k, v, tc)}</li>
       {/each}
     </ul>
     {#if m.flavor && !compact}<p class="small muted"><em>{m.flavor}</em></p>{/if}

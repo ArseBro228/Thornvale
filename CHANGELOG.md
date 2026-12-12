@@ -2,6 +2,24 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.1 — Auto-dismantle redesign (2026-12-12)
+
+- Auto-dismantle, redesigned. It now lives in a 🔨 strip at the top of your bag that shows at a glance whether it is on and what it takes. Tap it to open the settings.
+- Simple mode: one choice, "dismantle new drops up to" Junk, Common, Uncommon or Rare, plus two optional limits (only plain items; only items 5+ levels below you). Picking a level the first time also switches auto-dismantle on.
+- Rules mode, for full control: every rule reads as a sentence ("Dismantle Uncommon or worse that are 5+ levels below me"), shows how many bag items it takes, and is built from a list of conditions instead of walls of buttons. A rule must name its rarities, or you pick "Any rarity" on purpose.
+- "Never dismantle" protections are shorter and clearer, and bonuses you want to keep are picked from a grouped list instead of 47 buttons.
+- Your bag right now: the settings show every item in your bag with what would happen to it (dismantled by which rule, or kept and why), live as you change things. Lock an item from there, or dismantle exactly the listed items at once.
+- Every change saves at once with an Undo for a few seconds. No more Save button, and nothing is saved behind your back when you leave the tab. A rule you are editing goes live when you press Save rule.
+- When your bag is full and auto-dismantle is off, the bag offers to turn it on, and the Auto-Battle summary links straight to the settings.
+
+## v0.18.0 — Clearer trade notices, safer bag dismantle (2026-12-12)
+
+- Trading: when a bag is too full for the trade, the reason now shows in red inside the trade window instead of behind it. Each side also gets a warning in the window as soon as their own bag can't hold what they would receive, with how many slots to free.
+- Error and status messages now always appear above open windows (trade, duel ring, setups, the full skill tree), errors stay on screen a little longer, and you can tap one to close it.
+- Auto-dismantle: "Check my bag" now clears as soon as you change a rule, and "Dismantle these N now" takes apart exactly the items in the list (it used to run your saved rules again, which could take more or fewer items than shown).
+- Auto-dismantle: a rule with no rarity picked now shows a red warning, because it can take items of any rarity up to your rarity protection.
+- Necromancer tree: the companion bonus nodes now just say "+X damage dealt by your summons" (Necromancers have no companion). Other classes read "(summons: +X damage)" instead of "(a Necromancer's summons: ...)".
+
 ## v0.17.9 — Lighter Auto-Battle catch-up (2026-12-12)
 
 - Fix: Auto-Battle could overload the server. When you come back after a long time away, the game replays the fights your hero had while you were gone. It did that in big batches back to back, and on our small server that could use up memory and slow everyone down until requests failed. Batches are now half as long, the game pauses briefly between them, and after a failed batch it waits 10 seconds instead of asking again at once.

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fmtDur } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
+  import { openSalvage } from '../lib/autosalv.svelte';
   import { rarityName } from '../lib/types';
   import { autoS, closeSummary } from '../lib/auto.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -91,7 +92,7 @@
         <button class="fchip dis" class:on={show === 'dismantled'} onclick={() => (show = 'dismantled')}>🔨 Dismantled {nFate.dismantled}</button>
         {#if nFate.left}<button class="fchip left" class:on={show === 'left'} onclick={() => (show = 'left')}>✕ Left behind {nFate.left}</button>{/if}
       </div>
-      {#if offHint}<p class="small hint">Nothing was dismantled because {offHint === 'no rules' ? 'you have no dismantle rules yet' : 'auto-dismantle is switched off'}. Set it up under Hero, 🔨 Auto-dismantle.</p>{/if}
+      {#if offHint}<p class="small hint">Nothing was dismantled because {offHint === 'no rules' ? 'you have no dismantle rules yet' : 'auto-dismantle is switched off'}. <button class="link small" onclick={openSalvage}>Set up auto-dismantle</button></p>{/if}
       {#if nFate.left}<p class="small hint">Your bag was full, so {nFate.left} item{nFate.left === 1 ? '' : 's'} that no rule dismantles stayed on the ground.</p>{/if}
     {/if}
     {#if items.length}
