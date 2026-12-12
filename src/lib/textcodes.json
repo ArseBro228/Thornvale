@@ -5,10 +5,6 @@
    "kind": "err",
    "text": "Admins only"
   },
-  "e_all_mastery_slots_are": {
-   "kind": "err",
-   "text": "All {0} mastery slots are in use. Take one off first"
-  },
   "e_all_skill_slots_are": {
    "kind": "err",
    "text": "All {0} skill slots are full. Unequip a skill first"
@@ -489,10 +485,6 @@
    "kind": "err",
    "text": "Finish what you are doing first"
   },
-  "e_first_mastery_slot_opens": {
-   "kind": "err",
-   "text": "Your first mastery slot opens at level 10"
-  },
   "e_founding_guild_costs_gold": {
    "kind": "err",
    "text": "Founding a guild costs {0} gold"
@@ -753,6 +745,10 @@
    "kind": "err",
    "text": "Make room in your Resource Bag first"
   },
+  "e_masteries_on_branch": {
+   "kind": "err",
+   "text": "Masteries now grow on your subclass branch of the Skill tree"
+  },
   "e_messages_are_1_280": {
    "kind": "err",
    "text": "Messages are 1-280 characters"
@@ -836,6 +832,10 @@
   "e_needs_specialization": {
    "kind": "err",
    "text": "{0} needs the {1} specialization"
+  },
+  "e_no_branch_points_left": {
+   "kind": "err",
+   "text": "No subclass points left"
   },
   "e_no_hero": {
    "kind": "err",
@@ -936,6 +936,10 @@
   "e_nobody_strike": {
    "kind": "err",
    "text": "Nobody to strike"
+  },
+  "e_node_not_owned": {
+   "kind": "err",
+   "text": "You do not have that node"
   },
   "e_not_back_yet": {
    "kind": "err",
@@ -1125,6 +1129,10 @@
    "kind": "err",
    "text": "Path {0} - {1} crosses from {2} to {3}. Lands are joined only by region_roads (the world map)"
   },
+  "e_perk_is_start": {
+   "kind": "err",
+   "text": "That is a starting point: it is yours or it is not"
+  },
   "e_pick_amount": {
    "kind": "err",
    "text": "Pick an amount"
@@ -1216,6 +1224,14 @@
   "e_refining_costs_gold": {
    "kind": "err",
    "text": "Refining costs {0} gold"
+  },
+  "e_refund_costs_gold": {
+   "kind": "err",
+   "text": "Refunding a node costs {0} gold"
+  },
+  "e_refund_cuts_off": {
+   "kind": "err",
+   "text": "Refunding {0} would cut off other nodes. Refund the ones beyond it first"
   },
   "e_repairing_costs_gold": {
    "kind": "err",
@@ -1468,10 +1484,6 @@
   "e_that_lot_gone_he": {
    "kind": "err",
    "text": "That lot is gone. He gets new junk at the top of the hour"
-  },
-  "e_that_mastery_not_for": {
-   "kind": "err",
-   "text": "That mastery is not for your class"
   },
   "e_that_monster_not_here": {
    "kind": "err",
