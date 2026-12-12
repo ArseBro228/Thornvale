@@ -2,6 +2,26 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.17.1 — A signature mechanic for every subclass (2026-12-12)
+
+- Every subclass now has a signature mechanic of its own, shown as a chip above your actions in a fight and under each fighter in the PvP ring. It works the same by hand, on Auto-Battle, in parties and in the ring.
+- Guardian, Grit: blows you take (even on your shield) build Grit, Defend builds 2. Each Grit cuts damage taken by 3% and answers every blow with a riposte; at 3+ your next damaging skill spends it for more damage and a shield.
+- Warlord, Momentum: every attack that lands adds +4% damage, up to 5 stacks; executions and big finishers cash it in, but one heavy blow (over 12% of your health) breaks it.
+- Elementalist, Reactions: switching element between damage spells sets off a reaction (+30% damage plus burn, chill, stun or mana back). Repeating an element does nothing.
+- Occultist, Hex: spells, curses, stuns and summons lay Hexes that make all your hits land harder; an execution spends them for a huge blow.
+- Marksman, Aim: ending a turn at range (or in a party) builds Aim; your next skill spends it for more damage and critical chance. Getting hit costs Aim.
+- Stalker, Opening: every dodge or block gives an Opening; your next hit is a critical strike, 15% harder.
+- Shepherd, Grace: overhealing becomes a shield for you and your allies, and every heal or shield also smites the foe (Atonement). Healers can finally win fights alone.
+- Purifier, Zeal: every damaging skill builds Zeal; at 4 it bursts into a free Purge that also heals you.
+- Striker, Chi: basic hits and dodges build Chi; your next skill spends it, and at 5 Chi it starts with a perfect strike.
+- Sage, Harmony: alternating support and attack makes each one 40% stronger, and support after an attack gives back mana.
+- Subclass stat packages were evened out to make room for the mechanics: Guardians deal 10% more damage, Shepherds 10% more (still -5%), Sages lose their -10% damage, Warlords lose their -10% defense, Stalkers their -5% health.
+- Auto-Battle now Defends against an announced heavy blow when it has no guard skill and little shield, and it knows how to use every mechanic (when to spend Grit, Aim or Chi, when to switch element, alternating for Harmony).
+- PvP ring: Guardians fight with 60% of their health, Stalkers with 150%, Shepherds, Purifiers and Sages with 130%, so tanks no longer win almost every duel by outlasting. Grit's riposte deals 40% of its usual damage there.
+- Balance check at level 30 (all 50 specializations): normal fights now take 2 to 18 turns, where tanks and healers used to need up to 36. Duel win rates of the 10 subclasses now spread from 75% to 14% (before: 85% to 9%); Stalkers still lose the most duels and the frailest specs still struggle with bosses. All numbers are first guesses, and the next updates add the Necromancer, Druid and Bard.
+- Guide: a new Subclass mechanics section (Hero & build), and the subclass picker shows each mechanic.
+
+
 ## v0.17.0 — Cities built from scratch, a Junk Dealer in every city, walking routes (2026-12-12)
 
 - Guild cities are now built from nothing. A new city is just a gate; every shop, workshop, the auction house, the Enhancement Center, the tavern and the rest is a building project with its own gold, materials and build time.

@@ -7,6 +7,7 @@
   import { game } from '../lib/game.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
+  import { ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
   // The guide is split into categories; one is shown at a time.
@@ -317,6 +318,17 @@
         <li>Each class has 24: 4 open to the whole class and 2 for each of its ten specializations (they need that specialization).</li>
         <li>Put them on and take them off for free in the panel beside the <strong>Skill tree</strong> (Skills tab), whenever you are not fighting. Their bonuses add to your tree's and show in "Your effects" in the same panel.</li>
       </ul>
+    </section>
+
+    <section data-tab="hero" class:off={tab !== 'hero'}>
+      <h2>Subclass mechanics (v0.17.1)</h2>
+      <p>Every subclass has a signature mechanic of its own on top of its skills. It works the same way by hand, on Auto-Battle, in parties and in the PvP ring, and its state shows as a chip above your actions in a fight (and under each fighter in the ring). Numbers are first guesses and may be tuned.</p>
+      <table><tbody>
+        {#each Object.entries(ROLE_MECH) as [id, m] (id)}
+          <tr><th>{m.icon} {m.name}<br /><span class="muted small">{id[0].toUpperCase() + id.slice(1)}</span></th><td>{m.long}</td></tr>
+        {/each}
+      </tbody></table>
+      <p class="small muted">In the PvP ring, subclasses also get a toughness factor so that tanks do not win every duel by outlasting: Guardians fight with 60% of their health, Stalkers with 150%, Shepherds, Purifiers and Sages with 130%. Grit's riposte deals 40% of its usual damage there.</p>
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>

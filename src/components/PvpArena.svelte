@@ -4,6 +4,7 @@
   import { game } from '../lib/game.svelte';
   import { className, DMG_INFO, type DmgType, type Skill } from '../lib/types';
   import { KIND_TEXT } from '../lib/social.svelte';
+  import { mechChips } from '../lib/classmech';
   import {
     pvp, pvpAct, closeFight, turnLeft, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
@@ -133,6 +134,7 @@
     const out: { t: string; c: string; tip: string }[] = [];
     if (x.out === 'ko') return [{ t: 'fallen', c: 'danger', tip: '' }];
     if (x.out === 'yield') return [{ t: 'yielded', c: 'danger', tip: '' }];
+    for (const m of mechChips(x.cm, x.role, f?.round ?? 0)) out.push({ t: `${m.icon} ${m.text}`, c: 'state', tip: m.title });
     if (x.guard) out.push({ t: '🛡 defending', c: 'good', tip: 'Takes half damage until their next turn' });
     if (x.stun > 0) out.push({ t: '💫 stunned', c: 'danger', tip: 'Loses the next turn' });
     else if (x.steady > 0) out.push({ t: '✊ steady', c: 'state', tip: `Has just shaken off a stun and cannot be stunned for ${x.steady} more turn${x.steady === 1 ? '' : 's'}` });

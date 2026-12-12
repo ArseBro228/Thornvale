@@ -656,6 +656,8 @@ export interface HState {
   /** v0.13.9: the turn Fall back is ready again; whether the first advance (a charge) is spent. */
   fb?: number;
   charged?: boolean;
+  /** v0.17.1: the hero's signature mechanic (Grit, Chi, Aim, songs, forms...). */
+  cm?: import('./classmech').ClassMech;
 }
 
 export interface ZonePath {
