@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { BattleLine } from '../lib/types';
+  import { logLine } from '../lib/logtext.svelte';
 
   let {
     lines,
@@ -19,7 +20,7 @@
   function tag(l: BattleLine): string {
     if (!l.n || l.w === 'monster') return '';
     const n = names[l.n];
-    return n && !l.x.includes(n) ? n : '';
+    return n && !logLine(l).includes(n) ? n : '';
   }
 </script>
 
@@ -27,7 +28,7 @@
   {#each lines as l, i (i)}
     {#if i === 0 || lines[i - 1].t !== l.t}<li class="turn">{l.t === 0 ? 'Ambush' : `Turn ${l.t}`}</li>{/if}
     {@const who = tag(l)}
-    <li class={l.w} class:ally={!!l.n && l.n !== me && l.w === 'hero'}>{#if who}<span class="who">{who}</span>{/if}{l.x}</li>
+    <li class={l.w} class:ally={!!l.n && l.n !== me && l.w === 'hero'}>{#if who}<span class="who">{who}</span>{/if}{logLine(l)}</li>
   {/each}
 </ol>
 

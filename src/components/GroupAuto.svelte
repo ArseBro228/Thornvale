@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { logLine } from '../lib/logtext.svelte';
   // v0.16.7 Group Auto-Battle: my role and strategy, and the party's run (status, shares, last fight).
   import { game, groupAutoStop, serverNow, setGroupStyle } from '../lib/game.svelte';
   import { DEFAULT_GROUP_STYLE, GROUP_END, GROUP_ROLES, className, type GroupStyle } from '../lib/types';
@@ -68,7 +69,7 @@
         </div>
         {#if showLog && run.last_log}
           <div class="log small">
-            {#each run.last_log as l, i (i)}<div class={l.w}>{l.x}</div>{/each}
+            {#each run.last_log as l, i (i)}<div class={l.w}>{logLine(l)}</div>{/each}
           </div>
         {/if}
       </div>

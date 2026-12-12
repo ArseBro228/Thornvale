@@ -1,4 +1,5 @@
 import { trObj } from './i18n/index.svelte';
+import { errText } from './logtext.svelte';
 // v0.8.1: companions hired at taverns. They fight beside the hero as separate units (battles.pets).
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
@@ -65,7 +66,7 @@ async function call(fn: string, args: Record<string, unknown>, ok: string) {
   try {
     const { data, error } = await supabase.rpc(fn, args);
     if (error) {
-      toast(error.message, 'error');
+      toast(errText(error), 'error');
       return null;
     }
     toast(typeof data === 'string' ? ok.replace('{}', data) : ok);

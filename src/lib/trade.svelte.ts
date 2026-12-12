@@ -1,5 +1,6 @@
 // v0.13.1: trading between two heroes standing in the same place (see 0085).
 import { supabase } from './supabase';
+import { errText } from './logtext.svelte';
 import { game, refresh, toast } from './game.svelte';
 import type { InventoryEntry } from './types';
 
@@ -26,7 +27,6 @@ export const trade = $state({
   open: false,
 });
 
-const errText = (e: unknown) => (e && typeof e === 'object' && 'message' in e ? String((e as { message: string }).message) : String(e));
 let lastDone = 0;
 
 export async function loadTrade() {

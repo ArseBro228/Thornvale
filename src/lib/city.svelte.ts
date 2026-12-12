@@ -2,6 +2,7 @@
 // Since v0.3.5 a city is a place on the travel map and you walk between its spots before using them.
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { supabase } from './supabase';
+import { errText } from './logtext.svelte';
 import { game, refresh, toast } from './game.svelte';
 import { trData } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
@@ -177,10 +178,6 @@ export const city = $state({
   browsing: false,
 });
 
-function errText(e: unknown): string {
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
-  return String(e);
-}
 
 export async function loadCity() {
   const [{ data, error }] = await Promise.all([supabase.rpc('get_city_state'), loadTown()]);

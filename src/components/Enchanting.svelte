@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errText } from '../lib/logtext.svelte';
   import { trObj } from '../lib/i18n/index.svelte';
   // Enchanting table at the Workshop (v0.7.4).
   import ItemIcon from './ItemIcon.svelte';
@@ -75,7 +76,7 @@
     game.busy = true;
     try {
       const { data, error } = await supabase.rpc(fn, args);
-      if (error) return toast(error.message, 'error');
+      if (error) return toast(errText(error), 'error');
       toast(ok(data));
       await Promise.all([load(), refresh()]);
     } finally {

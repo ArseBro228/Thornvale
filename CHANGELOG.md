@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.17.8 — Fight log and errors as codes (2026-12-12)
+
+- Behind the scenes: every fight log line and every error message from the server now comes with a code and its numbers, and your game turns that into text. Nothing looks different today, but it lets the fight log and error messages be translated (Russian later) and lets automated tests check fights by their numbers instead of reading sentences.
+- About 94% of the lines in a typical fight have a code (the rest are a few class-mechanic and effect-summary lines that still come as plain text), and all 689 error messages do.
+
 ## v0.17.7 — Lighter fight updates and server tests (2026-12-12)
 
 - Fights send less data: each action now answers with only the new lines of the fight log instead of the whole log again, and the party fight check every 2 seconds does the same (it also no longer sends your own copy of the log while the fight runs). In a 40-action fight that is about 40% less data, more in longer boss fights.

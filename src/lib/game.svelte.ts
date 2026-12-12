@@ -1,4 +1,5 @@
 import { joinPartyFight, logLength, withFullLog } from './logjoin';
+import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { noticeChanges } from './notify.svelte';
@@ -100,10 +101,6 @@ export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
   toastTimer = setTimeout(() => (game.toast = null), 3500);
 }
 
-function errText(e: unknown): string {
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
-  return String(e);
-}
 
 export function serverNow(): number {
   return Date.now() + game.clockSkewMs;
