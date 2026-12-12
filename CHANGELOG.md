@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.17.5 — Auto-dismantle switch saves at once (2026-12-12)
+
+- Auto-dismantle fix: the "Auto-dismantle new loot" switch only took effect after you pressed Save at the bottom of the panel, so leaving the tab quietly switched it back off. The switch now saves the moment you tick it, and it also sits in the panel's title so you can flip it without opening Set up.
+- Unsaved rule changes are no longer lost either: if you leave the Hero tab with edits you haven't saved, they are saved for you.
+
 ## v0.17.4 — Auto-dismantle fix and selling in bulk (2026-12-12)
 
 - Auto-dismantle fix: the "keep items better than what I wear" protection (on by default) kept almost every drop. It counted plate for a robe wearer, swords for a scythe wielder, gear whose stats you don't have yet, and every copy of the same upgrade. Now it only protects gear you could put on now, a weapon of the kind you already fight with, and only the best copy of it in your bag (two for rings). Everything else goes to your rules as intended, also when you press Dismantle now.
