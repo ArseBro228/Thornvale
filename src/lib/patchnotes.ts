@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.9',
+    date: '2026-12-12',
+    title: "Lighter Auto-Battle catch-up",
+    changes: [
+      "Fix: Auto-Battle could overload the server. When you come back after a long time away, the game replays the fights your hero had while you were gone. It did that in big batches back to back, and on our small server that could use up memory and slow everyone down until requests failed. Batches are now half as long, the game pauses briefly between them, and after a failed batch it waits 10 seconds instead of asking again at once.",
+    ],
+  },
+  {
     version: '0.17.8',
     date: '2026-12-12',
     title: "Fight log and errors as codes",

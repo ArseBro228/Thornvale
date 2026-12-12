@@ -32,6 +32,8 @@ for (const cls of [null, 'warden', 'necromancer', 'ranger', 'druid', 'bard']) {
     const ms = Date.now() - t0;
     const s = (await sql(`select fights, won, lost from public.auto_sessions where character_id = $1 order by id desc limit 1`, [p.heroId]))[0];
     console.log(`${cls ?? 'classless'}: ${s.fights} fights in ${ms} ms (${Math.round(ms / Math.max(1, s.fights))} ms each)`);
+    // v0.17.9: one catch-up batch stays well under the 8 s request limit.
+    assert.ok(ms < 3000, `sync took ${ms} ms`);
     assert.ok(s.fights > 0, `no fights resolved: ${JSON.stringify(r).slice(0, 300)}`);
   });
 }
