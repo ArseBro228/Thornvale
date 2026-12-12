@@ -237,6 +237,10 @@
    "kind": "err",
    "text": "Bad settings"
   },
+  "e_bad_translation_row": {
+   "kind": "err",
+   "text": "Bad translation row"
+  },
   "e_bag_full": {
    "kind": "err",
    "text": "Your bag is full"
@@ -453,6 +457,10 @@
    "kind": "err",
    "text": "You don't have that much gold"
   },
+  "e_english_source_language": {
+   "kind": "err",
+   "text": "English is the source language"
+  },
   "e_enhancement_center_asks_gold": {
    "kind": "err",
    "text": "The Enhancement Center asks {0} gold for the work"
@@ -504,6 +512,10 @@
   "e_give_at_least_1": {
    "kind": "err",
    "text": "Give at least 1 gold"
+  },
+  "e_give_language_name": {
+   "kind": "err",
+   "text": "Give the language a name (up to 40 letters)"
   },
   "e_go_bring_materials": {
    "kind": "err",
@@ -692,6 +704,10 @@
   "e_land_holds_at_most_2": {
    "kind": "err",
    "text": "A land holds at most {0} × {1}"
+  },
+  "e_language_code_look_like": {
+   "kind": "err",
+   "text": "Language code must look like de, pt-br or uk"
   },
   "e_leave_guild_first": {
    "kind": "err",
@@ -1289,6 +1305,10 @@
    "kind": "err",
    "text": "{0} is sealed. No one can get through yet"
   },
+  "e_send_up_20000_translations": {
+   "kind": "err",
+   "text": "Send up to 20000 translations at once"
+  },
   "e_set_price_from_1": {
    "kind": "err",
    "text": "Set a price from 1 to 100,000,000 gold"
@@ -1732,6 +1752,10 @@
   "e_unknown_land": {
    "kind": "err",
    "text": "Unknown land"
+  },
+  "e_unknown_language": {
+   "kind": "err",
+   "text": "Unknown language {0}"
   },
   "e_unknown_material": {
    "kind": "err",

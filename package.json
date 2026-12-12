@@ -1,14 +1,14 @@
 {
   "name": "thornvale",
   "private": true,
-  "version": "0.19.1",
+  "version": "0.19.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "i18n:missing": "node scripts/i18n-extract.mjs --missing ru",
+    "i18n:catalog": "node scripts/i18n-extract.mjs",
     "test:db": "node scripts/test-db.mjs",
     "test": "node --test --test-reporter=spec \"tests/unit/*.test.ts\"",
     "textcodes": "node scripts/textcodes.mjs"

@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.19.2',
+    date: '2026-12-12',
+    title: "Languages managed in the game",
+    changes: [
+      "Admins can now manage the game's languages in the admin panel's new Localization tab: add a language, keep it hidden while it is being translated, preview it, then publish it for everyone.",
+      "Every text in the game can be translated there: the interface, NPC dialogue, fight log lines and error messages, and the names and descriptions of items, skills, tree nodes, monsters, places, quests and companions (about 11,700 texts). Each category shows its progress, and the list filters by Missing, Outdated (the English changed after it was translated) and Translated, with search.",
+      "Translations are checked as you type: a lost {0} slot is flagged. Export the texts of any filter as a file, translate it elsewhere, and import it back in one go.",
+      "Settings lists every published language. Anything not translated yet shows in English. Russian moved from the game files into the database with all its existing words, so nothing changes for Russian players; names of items, monsters and places can now be translated too.",
+    ],
+  },
+  {
     version: '0.19.1',
     date: '2026-12-12',
     title: "Rule-changing keystones for every class",

@@ -1,0 +1,106 @@
+// v0.19.2: the list of every translatable English text in the client, for the admin Localization tab.
+//
+//   uiCatalog(root)    interface text: [key, category, file] for every string the i18n preprocessor wraps in
+//                      __t() (plus hand-written __t('...') calls and every patch note)
+//   codeCatalog(root)  fight log lines and errors: [code, category, English template] from textcodes.json
+//
+// The build writes both to /i18n-catalog.json (vite.config.ts), and the dev server serves it live.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { parse } from 'svelte/compiler';
+import { transform, transformTs } from './i18n-preprocess.js';
+
+/** Category of an interface text by the file it first appears in. */
+export function uiCategory(file) {
+  if (/townsfolk/.test(file)) return 'NPC dialogue';
+  if (/patchnotes/.test(file)) return 'Patch notes';
+  if (/\/Admin[A-Z]?\w*\.svelte$/.test(file)) return 'Admin panel';
+  return 'Interface';
+}
+
+function walk(dir, out) {
+  for (const f of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, f.name);
+    if (f.isDirectory()) walk(p, out);
+    else if (/\.(svelte|ts)$/.test(f.name)) out.push(p);
+  }
+  return out;
+}
+
+/** Titles and change lines of every patch note (the What's new window translates them at render). */
+export function patchNoteTexts(root) {
+  const code = readFileSync(join(root, 'src', 'lib', 'patchnotes.ts'), 'utf8');
+  const ast = parse('<script lang="ts">' + code + '</script>', { modern: true });
+  const out = [];
+  const str = (n) => (n?.type === 'Literal' && typeof n.value === 'string' ? n.value
+    : n?.type === 'TemplateLiteral' && !n.expressions.length ? n.quasis[0].value.cooked : null);
+  const visit = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach(visit);
+    if (n.type === 'Property' && n.key?.name === 'title') { const s = str(n.value); if (s) out.push(s); }
+    if (n.type === 'Property' && n.key?.name === 'changes' && n.value?.type === 'ArrayExpression') {
+      for (const e of n.value.elements) { const s = str(e); if (s) out.push(s); }
+      return;
+    }
+    for (const k of Object.keys(n)) if (k !== 'parent' && k !== 'loc') visit(n[k]);
+  };
+  visit(ast.instance.content);
+  return out;
+}
+
+/** String values inside trObj(...) tables (they are translated when read, so the preprocessor never sees them). */
+export function trObjTexts(src, isSvelte) {
+  const out = [];
+  let ast;
+  try {
+    if (isSvelte) {
+      const m = src.match(/<script[^>]*>([\s\S]*?)<\/script>/g);
+      if (!m) return out;
+      ast = m.map((s) => parse(s.replace(/<script[^>]*>/, '<script lang="ts">'), { modern: true }).instance?.content);
+    } else ast = [parse('<script lang="ts">' + src + '</script>', { modern: true }).instance.content];
+  } catch { return out; }
+  const grab = (n, inValue) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach((x) => grab(x, inValue));
+    if (inValue && n.type === 'Literal' && typeof n.value === 'string') {
+      if (/[A-Za-z]{2,}/.test(n.value) && !/^[a-z0-9_.-]+$/.test(n.value)) out.push(n.value);
+      return;
+    }
+    if (inValue && n.type === 'TemplateLiteral' && !n.expressions.length) { out.push(n.quasis[0].value.cooked); return; }
+    if (n.type === 'Property') { grab(n.value, inValue); return; }
+    if (!inValue && n.type === 'CallExpression' && n.callee?.name === 'trObj') { grab(n.arguments, true); return; }
+    for (const k of Object.keys(n)) if (k !== 'parent' && k !== 'loc' && k !== 'start' && k !== 'end') grab(n[k], inValue);
+  };
+  grab(ast, false);
+  return out;
+}
+
+export function uiCatalog(root) {
+  const keys = new Map();
+  for (const f of walk(join(root, 'src'), [])) {
+    const rel = relative(root, f).replaceAll('\\', '/');
+    const src = readFileSync(f, 'utf8');
+    const found = new Set();
+    if (f.endsWith('.svelte')) for (const k of transform(src, f).keys) found.add(k);
+    else if (rel.includes('/lib/') && !rel.includes('/i18n/')) for (const k of transformTs(src, f).keys) found.add(k);
+    // Hand-written calls: __t('...'), __t("...") or __t(`...`) without ${}.
+    if (src.includes('trObj(') && !rel.includes('/i18n/')) for (const k of trObjTexts(src, f.endsWith('.svelte'))) found.add(k);
+    for (const m of src.matchAll(/__t\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)) {
+      if (!m[2].includes('${')) found.add(m[2].replace(/\\(['"`\\])/g, '$1'));
+    }
+    // plural(n, 'step', 'steps') is translated under the key "step|steps".
+    for (const m of src.matchAll(/plural\([^,()]+,\s*'([^']+)',\s*'([^']+)'\)/g)) found.add(`${m[1]}|${m[2]}`);
+    for (const k of found) if (!keys.has(k)) keys.set(k, rel);
+  }
+  for (const k of patchNoteTexts(root)) if (!keys.has(k)) keys.set(k, 'src/lib/patchnotes.ts');
+  return [...keys].map(([k, file]) => [k, uiCategory(file), file]);
+}
+
+export function codeCatalog(root) {
+  const { codes } = JSON.parse(readFileSync(join(root, 'src', 'lib', 'textcodes.json'), 'utf8'));
+  return Object.entries(codes).map(([k, v]) => [k, v.kind === 'err' ? 'Errors' : 'Fight log', v.text]);
+}
+
+export function buildCatalog(root) {
+  return { ui: uiCatalog(root), code: codeCatalog(root) };
+}

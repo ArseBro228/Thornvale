@@ -96,14 +96,21 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
    the file in the SQL Editor before merging.
 4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
 
-## Translations (English and Russian)
+## Translations
 
 English is the source text. At build time `scripts/i18n-preprocess.js` wraps the text in every component
-(and labels, toasts and confirms in scripts and `src/lib/*.ts`) in `__t()`, which looks it up in
-`src/lib/i18n/ru.json` (keyed by the English text, `{0}` `{1}` for values). Untranslated text falls back to English.
+(and labels, toasts and confirms in scripts and `src/lib/*.ts`) in `__t()`, which looks it up in the chosen
+language's dictionary (keyed by the English text, `{0}` `{1}` for values). Untranslated text falls back to English.
 
-- After changing interface text, run `npm run i18n:missing` and add the listed keys to `ru.json`.
-- Constant tables of labels are wrapped in `trObj(...)`; their values are not found by the script, so add them by hand.
+Since v0.19.2 languages and translations live in the database (`languages`, `translations`, migration 0131) and
+admins edit them in the admin panel's **Localization** tab. The build writes `/i18n-catalog.json` (every interface
+text and text code, from `scripts/i18n-catalog.mjs`); the tab adds the names and descriptions from the data tables
+(`admin_tr_content()`) and shows what is missing or outdated per category. Players get a language's dictionary
+from `tr_dict()` (cached in localStorage); names in server answers are translated as they arrive
+(`translateData` in `src/lib/i18n/index.svelte.ts`).
+
+- Interface text needs nothing extra: new text shows up in the Localization tab as Missing after the next deploy.
+- Constant tables of labels are wrapped in `trObj(...)`; the catalog reads their values too.
 - A component with `<!-- i18n:skip -->` on its first line is left alone; elements with `data-noi18n` too.
-- The guide has a hand-written Russian copy, `src/components/GuideRu.svelte`: keep it in step with `Guide.svelte`.
-- Server text (monster, item and place names, logs, errors) is still English only.
+- The guide has a hand-written Russian copy, `src/components/GuideRu.svelte`; other languages show the English guide.
+- A new data table with player-facing names must be added to `admin_tr_content()` to be translatable.

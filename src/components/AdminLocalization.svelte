@@ -1,0 +1,469 @@
+<script lang="ts">
+  // v0.19.2: admins manage the game's languages: add one, translate it, see what is missing or outdated,
+  // export / import files, and publish it for players (Settings > Language).
+  import { onMount } from 'svelte';
+  import { supabase } from '../lib/supabase';
+  import { adminCall, toast } from '../lib/game.svelte';
+  import { LANGS, i18n, pluralCategories, setLang, type LangInfo } from '../lib/i18n/index.svelte';
+
+  type Section = 'ui' | 'code' | 'content';
+  type Status = 'missing' | 'outdated' | 'done' | 'unused';
+  interface Row { s: Section; k: string; t: string; src: string | null; by: string | null; at: string }
+  interface Entry {
+    id: string; // section + key
+    s: Section;
+    k: string;
+    en: string; // English text today
+    cat: string;
+    where: string;
+    tr: string; // saved translation ('' = none)
+    src: string | null; // English it was translated from
+    by: string | null;
+    status: Status;
+  }
+
+  const CATS = ['Interface', 'Admin panel', 'NPC dialogue', 'Fight log', 'Errors', 'Items', 'Skills', 'Skill tree', 'Monsters',
+    'Places', 'NPCs & quests', 'Patch notes'];
+  const PAGE = 40;
+  const STATUS_TABS: [Status | 'all', string][] = [['missing', 'Missing'], ['outdated', 'Outdated'], ['done', 'Translated'], ['all', 'All'], ['unused', 'Not in game']];
+
+  let langs = $state<LangInfo[]>([]);
+  let lang = $state<string>('');
+  let catalog = $state<{ ui: [string, string, string][]; code: [string, string, string][] } | null>(null);
+  let content = $state<[string, string, string][] | null>(null);
+  let rows = $state<Row[]>([]);
+  let loading = $state(false);
+  let loadErr = $state('');
+
+  let status = $state<Status | 'all'>('missing');
+  let cat = $state<string>('');
+  let search = $state('');
+  let shown = $state(PAGE);
+  let edits = $state<Record<string, string>>({});
+  let saving = $state(false);
+
+  let addOpen = $state(false);
+  let addCode = $state('');
+  let addName = $state('');
+  let addNative = $state('');
+  let renameName = $state('');
+  let renameNative = $state('');
+  let delArmed = $state(false);
+  let importNote = $state('');
+  let importRows = $state<{ s: Section; k: string; t: string; src: string }[]>([]);
+
+  const cur = $derived(langs.find((l) => l.code === lang) ?? null);
+  const plurals = $derived(lang ? pluralCategories(lang) : ['one', 'other']);
+
+  const entries = $derived.by<Entry[]>(() => {
+    if (!catalog || !content) return [];
+    const have = new Map(rows.map((r) => [`${r.s}\u0001${r.k}`, r]));
+    const used = new Set<string>();
+    const out: Entry[] = [];
+    const push = (s: Section, k: string, en: string, c: string, where: string) => {
+      const id = `${s}\u0001${k}`;
+      if (used.has(id)) return;
+      used.add(id);
+      const r = have.get(id);
+      const st: Status = !r ? 'missing' : s === 'code' && r.src && r.src !== en ? 'outdated' : 'done';
+      out.push({ id, s, k, en, cat: c, where, tr: r?.t ?? '', src: r?.src ?? null, by: r?.by ?? null, status: st });
+    };
+    for (const [k, c, f] of catalog.ui) push('ui', k, k, c, f);
+    for (const [k, c, tpl] of catalog.code) push('code', k, tpl, c, k);
+    for (const [c, txt, where] of content) push('content', txt, txt, c, where);
+    // Saved translations whose English is gone (the text changed or was removed). Kept for players, shown here.
+    for (const r of rows) {
+      const id = `${r.s}\u0001${r.k}`;
+      if (used.has(id)) continue;
+      out.push({ id, s: r.s, k: r.k, en: r.src ?? r.k, cat: 'Not in the game now', where: r.s, tr: r.t, src: r.src, by: r.by, status: 'unused' });
+    }
+    return out;
+  });
+
+  const stats = $derived.by(() => {
+    const m = new Map<string, { total: number; done: number; outdated: number }>();
+    for (const e of entries) {
+      if (e.status === 'unused') continue;
+      const x = m.get(e.cat) ?? { total: 0, done: 0, outdated: 0 };
+      x.total++;
+      if (e.status !== 'missing') x.done++;
+      if (e.status === 'outdated') x.outdated++;
+      m.set(e.cat, x);
+    }
+    const all = { total: 0, done: 0, outdated: 0 };
+    for (const x of m.values()) { all.total += x.total; all.done += x.done; all.outdated += x.outdated; }
+    const order = [...CATS.filter((c) => m.has(c)), ...[...m.keys()].filter((c) => !CATS.includes(c))];
+    return { all, cats: order.map((c) => ({ cat: c, ...m.get(c)! })) };
+  });
+  const unusedCount = $derived(entries.filter((e) => e.status === 'unused').length);
+
+  const filtered = $derived.by(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter((e) =>
+      (status === 'all' ? e.status !== 'unused' : e.status === status) &&
+      (!cat || e.cat === cat) &&
+      (!q || e.en.toLowerCase().includes(q) || e.tr.toLowerCase().includes(q) || e.k.toLowerCase().includes(q)));
+  });
+  const page = $derived(filtered.slice(0, shown));
+  const dirty = $derived(Object.keys(edits).filter((id) => (edits[id] ?? '') !== (entries.find((e) => e.id === id)?.tr ?? '')));
+
+  const pct = (a: number, b: number) => (b ? Math.floor((a / b) * 100) : 100);
+  const slots = (s: string) => [...new Set(s.match(/\{\d+\}/g) ?? [])].sort().join(' ');
+
+  /** Problems with a translation: lost or extra {0} slots, wrong number of plural forms. */
+  function check(e: Entry, text: string): string | null {
+    if (!text.trim()) return null;
+    if (/^[^ |]+\|[^ |]+$/.test(e.k)) {
+      const n = text.split('|').length;
+      if (n < 2) return `Plural forms: write ${plurals.join(' | ')} separated by |`;
+      return null;
+    }
+    if (slots(e.en) !== slots(text)) return `Keep the slots ${slots(e.en) || '(none)'} — they are filled with numbers and names`;
+    return null;
+  }
+  function hint(e: Entry): string | null {
+    if (e.k.startsWith('unit:')) return `Short word after a number of ${{ 'unit:d': 'days', 'unit:h': 'hours', 'unit:m': 'minutes', 'unit:s': 'seconds' }[e.k] ?? 'units'}, e.g. "5 min". Leave empty for 5d / 5h / 5m / 5s.`;
+    if (/^[^ |]+\|[^ |]+$/.test(e.k)) return `Plural forms in this order: ${plurals.join(' | ')}`;
+    return null;
+  }
+
+  async function loadLangs() {
+    const { data, error } = await supabase.rpc('tr_languages');
+    if (error) { loadErr = error.message; return; }
+    langs = (data as LangInfo[]) ?? [];
+    if (!lang && langs.length) lang = langs[0].code;
+  }
+
+  async function loadRows() {
+    if (!lang) { rows = []; return; }
+    const r = await adminCall<Row[]>('admin_tr_rows', { p_lang: lang });
+    rows = r ?? [];
+    edits = {};
+    shown = PAGE;
+    delArmed = false;
+    renameName = cur?.name ?? '';
+    renameNative = cur?.native ?? '';
+  }
+
+  onMount(async () => {
+    loading = true;
+    try {
+      const [cat0, cont] = await Promise.all([
+        fetch('/i18n-catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        adminCall<[string, string, string][]>('admin_tr_content'),
+        loadLangs(),
+      ]);
+      if (!cat0) loadErr = 'Could not load the list of interface texts (/i18n-catalog.json).';
+      catalog = cat0 ?? { ui: [], code: [] };
+      content = cont ?? [];
+      await loadRows();
+    } finally {
+      loading = false;
+    }
+  });
+
+  async function pickLang(code: string) {
+    if (dirty.length) { toast('Save or discard your changes first', 'error'); return; }
+    lang = code;
+    await loadRows();
+  }
+
+  async function addLang() {
+    const r = await adminCall<LangInfo[]>('admin_tr_lang_save',
+      { p_code: addCode, p_name: addName, p_native: addNative, p_public: false }, 'Language added (hidden until you publish it)');
+    if (!r) return;
+    langs = r;
+    lang = addCode.trim().toLowerCase();
+    addOpen = false;
+    addCode = addName = addNative = '';
+    await loadRows();
+  }
+
+  async function saveLang(published: boolean) {
+    if (!cur) return;
+    const r = await adminCall<LangInfo[]>('admin_tr_lang_save',
+      { p_code: cur.code, p_name: renameName || cur.name, p_native: renameNative || cur.native, p_public: published },
+      published === cur.published ? 'Saved' : published ? 'Published: players can pick it in Settings' : 'Hidden from players');
+    if (r) langs = r;
+  }
+
+  async function deleteLang() {
+    if (!cur) return;
+    if (!delArmed) { delArmed = true; return; }
+    const r = await adminCall<LangInfo[]>('admin_tr_lang_delete', { p_code: cur.code }, 'Language deleted');
+    if (!r) return;
+    langs = r;
+    lang = langs[0]?.code ?? '';
+    await loadRows();
+  }
+
+  /** Sends rows in chunks; returns how many were saved / removed. */
+  async function send(list: { s: Section; k: string; t: string; src: string }[]) {
+    let saved = 0, removed = 0;
+    for (let i = 0; i < list.length; i += 2000) {
+      const r = await adminCall<{ saved: number; removed: number }>('admin_tr_set', { p_lang: lang, p_rows: list.slice(i, i + 2000) });
+      if (!r) return null;
+      saved += r.saved; removed += r.removed;
+    }
+    return { saved, removed };
+  }
+
+  async function saveEdits() {
+    const list = dirty.map((id) => {
+      const e = entries.find((x) => x.id === id)!;
+      return { s: e.s, k: e.k, t: (edits[id] ?? '').trim(), src: e.en };
+    });
+    if (!list.length) return;
+    saving = true;
+    try {
+      const r = await send(list);
+      if (r) {
+        toast(`Saved ${r.saved}${r.removed ? `, removed ${r.removed}` : ''}`);
+        await loadRows();
+      }
+    } finally {
+      saving = false;
+    }
+  }
+
+  /** Marks an outdated translation as still right for today's English. */
+  function confirmCurrent(e: Entry) {
+    void send([{ s: e.s, k: e.k, t: e.tr, src: e.en }]).then((r) => r && loadRows());
+  }
+
+  async function dropUnused() {
+    const list = entries.filter((e) => e.status === 'unused').map((e) => ({ s: e.s, k: e.k, t: '', src: e.en }));
+    const r = await send(list);
+    if (r) { toast(`Removed ${r.removed}`); await loadRows(); }
+  }
+
+  function download(name: string, data: unknown) {
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  /** The texts in the current filter, as a file to translate elsewhere and import back. */
+  function exportFile() {
+    download(`thornvale-${lang}-${status}${cat ? '-' + cat.replace(/\W+/g, '_') : ''}.json`, {
+      thornvale: 'translations', lang, note: 'Fill in "translation" for each entry and import the file back. Keep {0}, {1}… as they are.',
+      entries: filtered.map((e) => ({ id: `${e.s}:${e.k}`, category: e.cat, english: e.en, translation: e.tr })),
+    });
+  }
+
+  async function importFile(ev: Event) {
+    const f = (ev.target as HTMLInputElement).files?.[0];
+    (ev.target as HTMLInputElement).value = '';
+    if (!f) return;
+    let data: unknown;
+    try { data = JSON.parse(await f.text()); } catch { importNote = 'That file is not JSON.'; importRows = []; return; }
+    const byId = new Map(entries.map((e) => [`${e.s}:${e.k}`, e]));
+    const byEn = new Map<string, Entry[]>();
+    for (const e of entries) if (e.status !== 'unused') byEn.set(e.en, [...(byEn.get(e.en) ?? []), e]);
+    const out: { s: Section; k: string; t: string; src: string }[] = [];
+    let unknown = 0, same = 0;
+    const take = (e: Entry | undefined, t: unknown) => {
+      if (!e || typeof t !== 'string') { unknown++; return; }
+      const v = t.trim();
+      if (!v || v === e.tr) { same++; return; }
+      out.push({ s: e.s, k: e.k, t: v, src: e.en });
+    };
+    const d = data as { entries?: { id?: string; english?: string; translation?: string }[] };
+    if (Array.isArray(d.entries)) {
+      for (const x of d.entries) {
+        const e = (x.id && byId.get(x.id)) || undefined;
+        if (e) take(e, x.translation);
+        else if (x.english && byEn.has(x.english)) for (const y of byEn.get(x.english)!) take(y, x.translation);
+        else unknown++;
+      }
+    } else if (data && typeof data === 'object') {
+      // A plain {"English text": "translation"} dictionary.
+      for (const [en, t] of Object.entries(data as Record<string, unknown>)) {
+        const list = byEn.get(en);
+        if (list) for (const y of list) take(y, t); else unknown++;
+      }
+    }
+    importRows = out;
+    importNote = `${out.length} translations to save` + (same ? `, ${same} empty or unchanged` : '') + (unknown ? `, ${unknown} not found in the game` : '') + '.';
+  }
+
+  async function applyImport() {
+    saving = true;
+    try {
+      const r = await send(importRows);
+      if (r) { toast(`Imported ${r.saved}`); importRows = []; importNote = ''; await loadRows(); }
+    } finally {
+      saving = false;
+    }
+  }
+
+  function setFilter(c: string, s: Status | 'all' = status) {
+    cat = cat === c && s === status ? '' : c;
+    status = s;
+    shown = PAGE;
+  }
+</script>
+
+<div class="panel stack">
+  <div class="spread">
+    <h3>Localization</h3>
+    <span class="small muted">English is the source. Players see a language once it is published; untranslated text falls back to English.</span>
+  </div>
+  {#if loadErr}<p class="small bad">{loadErr}</p>{/if}
+
+  <div class="row wrap">
+    {#each langs as l (l.code)}
+      <button class:active={lang === l.code} onclick={() => void pickLang(l.code)}>
+        {l.native} <span class="muted small">{l.code}{l.published ? '' : ' · hidden'}</span>
+      </button>
+    {/each}
+    <button onclick={() => (addOpen = !addOpen)}>+ Add language</button>
+  </div>
+
+  {#if addOpen}
+    <form class="row wrap" onsubmit={(e) => { e.preventDefault(); void addLang(); }}>
+      <input placeholder="Code (de, pt-br)" bind:value={addCode} style="width:8rem" maxlength="12" />
+      <input placeholder="Name in English (German)" bind:value={addName} maxlength="40" />
+      <input placeholder="Own name (Deutsch)" bind:value={addNative} maxlength="40" />
+      <button class="primary" disabled={!addCode.trim() || !addName.trim() || !addNative.trim()}>Add</button>
+    </form>
+  {/if}
+
+  {#if cur}
+    <div class="row wrap">
+      <input bind:value={renameName} maxlength="40" aria-label="Name in English" style="width:9rem" />
+      <input bind:value={renameNative} maxlength="40" aria-label="Own name" style="width:9rem" />
+      <button onclick={() => void saveLang(cur.published)} disabled={renameName === cur.name && renameNative === cur.native}>Rename</button>
+      {#if cur.published}
+        <button onclick={() => void saveLang(false)}>Hide from players</button>
+      {:else}
+        <button class="primary" onclick={() => void saveLang(true)}>Publish</button>
+      {/if}
+      {#if i18n.lang !== cur.code}<button onclick={() => setLang(cur.code)}>Play in {cur.native}</button>{/if}
+      <button class:danger={delArmed} onclick={() => void deleteLang()}>{delArmed ? `Delete ${cur.name} and all its translations?` : 'Delete'}</button>
+    </div>
+  {/if}
+</div>
+
+{#if loading}
+  <div class="panel"><p class="muted">Loading texts…</p></div>
+{:else if cur}
+  <div class="panel stack">
+    <div class="spread">
+      <strong>{cur.name}: {pct(stats.all.done, stats.all.total)}% translated</strong>
+      <span class="small muted">{stats.all.done.toLocaleString()} of {stats.all.total.toLocaleString()} · {(stats.all.total - stats.all.done).toLocaleString()} missing · {stats.all.outdated} outdated</span>
+    </div>
+    <div class="cats">
+      {#each stats.cats as c (c.cat)}
+        <button class="cat" class:active={cat === c.cat} onclick={() => setFilter(c.cat)}>
+          <span class="spread"><span>{c.cat}</span><span class="small muted">{c.done}/{c.total}</span></span>
+          <span class="meter"><span style="width:{pct(c.done, c.total)}%"></span></span>
+          {#if c.outdated}<span class="small warn">{c.outdated} outdated</span>{/if}
+        </button>
+      {/each}
+    </div>
+    {#if unusedCount}
+      <p class="small muted">{unusedCount} saved translations are for English text that is no longer in the game (changed or removed).
+        <button class="link" onclick={() => setFilter('', 'unused')}>Show them</button></p>
+    {/if}
+  </div>
+
+  <div class="panel stack">
+    <div class="row wrap">
+      <div class="row seg">
+        {#each STATUS_TABS as [id, label] (id)}
+          <button class:active={status === id} onclick={() => { status = id; shown = PAGE; }}>{label}</button>
+        {/each}
+      </div>
+      <select bind:value={cat} onchange={() => (shown = PAGE)} aria-label="Category">
+        <option value="">All categories</option>
+        {#each stats.cats as c (c.cat)}<option value={c.cat}>{c.cat}</option>{/each}
+      </select>
+      <input placeholder="Search English or translation" bind:value={search} oninput={() => (shown = PAGE)} style="flex:1;min-width:10rem" />
+    </div>
+    <div class="row wrap">
+      <span class="small muted">{filtered.length.toLocaleString()} texts</span>
+      <button onclick={exportFile} disabled={!filtered.length}>Export these ({filtered.length})</button>
+      <label class="filebtn">Import file<input type="file" accept=".json,application/json" onchange={(e) => void importFile(e)} /></label>
+      {#if status === 'unused' && unusedCount}<button onclick={() => void dropUnused()}>Remove all {unusedCount}</button>{/if}
+    </div>
+    {#if importNote}
+      <div class="row wrap note">
+        <span class="small">{importNote}</span>
+        {#if importRows.length}<button class="primary" disabled={saving} onclick={() => void applyImport()}>Save {importRows.length}</button>{/if}
+        <button onclick={() => { importRows = []; importNote = ''; }}>Cancel</button>
+      </div>
+    {/if}
+
+    <ul class="list">
+      {#each page as e (e.id)}
+        {@const val = edits[e.id] ?? e.tr}
+        {@const problem = check(e, val)}
+        <li class:changed={edits[e.id] !== undefined && edits[e.id] !== e.tr}>
+          <div class="en">
+            <div class="src" data-noi18n>{e.en}</div>
+            <div class="small muted">{e.cat} · {e.where}{e.by ? ` · by ${e.by}` : ''}</div>
+            {#if e.status === 'outdated'}
+              <div class="small warn">The English changed. It was: <span data-noi18n>{e.src}</span></div>
+            {/if}
+            {#if hint(e)}<div class="small muted">{hint(e)}</div>{/if}
+          </div>
+          <div class="tr">
+            <textarea
+              rows={Math.min(6, Math.max(1, Math.ceil(e.en.length / 60)))}
+              value={val}
+              placeholder={e.status === 'unused' ? '' : 'Translation'}
+              oninput={(ev) => (edits[e.id] = (ev.target as HTMLTextAreaElement).value)}
+              onkeydown={(ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); void saveEdits(); } }}
+            ></textarea>
+            <div class="row small">
+              {#if problem}<span class="warn">{problem}</span>{/if}
+              {#if !val}<button class="link" onclick={() => (edits[e.id] = e.en)}>Same as English</button>{/if}
+              {#if e.status === 'outdated' && edits[e.id] === undefined}<button class="link" onclick={() => confirmCurrent(e)}>Still right</button>{/if}
+            </div>
+          </div>
+        </li>
+      {/each}
+    </ul>
+    {#if filtered.length > shown}<button onclick={() => (shown += PAGE * 2)}>Show more ({(filtered.length - shown).toLocaleString()} left)</button>{/if}
+    {#if !filtered.length}<p class="muted small">Nothing here.</p>{/if}
+  </div>
+
+  {#if dirty.length}
+    <div class="savebar panel row">
+      <span>{dirty.length} unsaved</span>
+      <button class="primary" disabled={saving} onclick={() => void saveEdits()}>Save (Ctrl+Enter)</button>
+      <button onclick={() => (edits = {})}>Discard</button>
+    </div>
+  {/if}
+{:else if !langs.length}
+  <div class="panel"><p class="muted">No languages yet. Add one above.</p></div>
+{/if}
+
+<style>
+  .wrap { flex-wrap: wrap; }
+  button.active { border-color: var(--accent); color: var(--accent); }
+  .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.4rem; }
+  .cat { display: flex; flex-direction: column; gap: 0.25rem; text-align: left; }
+  .meter { display: block; height: 5px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--accent); }
+  .warn { color: #e0a84a; }
+  .seg { gap: 0.25rem; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .list li { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.5rem; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 6px; }
+  .list li.changed { border-color: var(--accent); }
+  .src { white-space: pre-wrap; word-break: break-word; }
+  textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+  .filebtn { position: relative; overflow: hidden; display: inline-block; cursor: pointer; padding: 0.35rem 0.7rem; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; }
+  .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .danger { border-color: #c55; color: #f88; }
+  .note { padding: 0.4rem; border: 1px dashed rgba(255, 255, 255, 0.2); border-radius: 6px; }
+  .savebar { position: sticky; bottom: 0.5rem; z-index: 5; justify-content: flex-end; gap: 0.5rem; }
+  @media (max-width: 640px) {
+    .list li { grid-template-columns: 1fr; }
+  }
+</style>

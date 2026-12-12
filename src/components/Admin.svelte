@@ -8,6 +8,7 @@
   import { adminCall, game } from '../lib/game.svelte';
   import AdminHeroMore from './AdminHeroMore.svelte';
   import AdminWorld from './AdminWorld.svelte';
+  import AdminLocalization from './AdminLocalization.svelte';
   import {
     SLOTS,
     className,
@@ -72,7 +73,7 @@
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
-  let section = $state<'heroes' | 'world' | 'history'>('heroes');
+  let section = $state<'heroes' | 'world' | 'history' | 'language'>('heroes');
   let filter = $state('');
   let query = $state('');
   let found = $state<Found[]>([]);
@@ -197,10 +198,12 @@
       <button class:active={section === 'heroes'} onclick={() => (section = 'heroes')}>Heroes</button>
       <button class:active={section === 'world'} onclick={() => (section = 'world')}>World</button>
       <button class:active={section === 'history'} onclick={() => { section = 'history'; void loadHistory(); }}>History</button>
+      <button class:active={section === 'language'} onclick={() => (section = 'language')}>Localization</button>
     </div>
   </div>
 
   {#if section === 'world'}<AdminWorld />{/if}
+  {#if section === 'language'}<AdminLocalization />{/if}
 
   {#if section === 'heroes'}
   <div class="panel stack">
