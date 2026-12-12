@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.19.1',
+    date: '2026-12-12',
+    title: "Rule-changing keystones for every class",
+    changes: [
+      "The 8 keystones on the Thornweb's far ring now each change a rule of combat, at a cost, and open at level 20: Iron Oath (every skill also shields you for 6% of max health; you can never dodge), Blight Bloom (all your damage is poison), Blood Price (skills cost 5% of max health instead of mana), Glass Lantern (your spells always crit, 30% less health), One Voice (healing, shields and buffs reach your whole party and buffs last 2 turns longer; damage skills 25% weaker), Thousand Cuts (damage skills hit twice as many times at 55% each; you never crit), Last Ember (double damage while under 35% health) and Unbroken (+100% tenacity against stuns; every cooldown 1 turn longer).",
+      "Titan's Grip (wield two two-handed weapons) now has its own node on the shared tree, past Heavy Hand on the Warden's far side, so every class can take it from level 20. Warbringers keep theirs. Crown of Thorns was already open to all.",
+      "The rules work in hunts, Auto-Battle, the PvP ring and land battles. All numbers are first guesses.",
+    ],
+  },
+  {
     version: '0.18.9',
     date: '2026-12-12',
     title: "Where masteries live now",
