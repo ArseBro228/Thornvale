@@ -727,6 +727,19 @@ export const gatherStop = () => act('gather_stop');
 export const craft = (recipe: string, times = 1, aim: string | null = null) =>
   aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
 export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
+/** v0.17.4: one sale for everything picked at the Junk Dealer: bag items, any amount of each material and consumable. */
+export async function sellBulk(items: number[], res: Record<string, number>, cons: Record<string, number>) {
+  const r = await act<{ items: number; materials: number; consumables: number; gold: number }>('junk_sell_bulk', { p_items: items, p_res: res, p_cons: cons });
+  if (r) {
+    const parts = [
+      r.items ? `${r.items} item${r.items === 1 ? '' : 's'}` : '',
+      r.materials ? `${r.materials} material${r.materials === 1 ? '' : 's'}` : '',
+      r.consumables ? `${r.consumables} consumable${r.consumables === 1 ? '' : 's'}` : '',
+    ].filter(Boolean);
+    toast(`Sold ${parts.join(', ')} for ${r.gold.toLocaleString()} gold.`);
+  }
+  return r;
+}
 export async function repair(id: number | null = null) {
   const cost = await act<number>('repair_items', id === null ? {} : { p_inventory_id: id });
   if (cost) toast(`Repaired for ${cost} gold.`);

@@ -7,8 +7,9 @@
   import { ItemView } from '../lib/itemview.svelte';
   import { onMount } from 'svelte';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  import { game, sell, sellMany, sellResource, serverNow } from '../lib/game.svelte';
-  import { JUNK_DEALER, bidJunk, junk, loadJunk, type JunkOffer } from '../lib/city.svelte';
+  import { game, sell, sellBulk, sellResource, serverNow } from '../lib/game.svelte';
+  import { supabase } from '../lib/supabase';
+  import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { prefs } from '../lib/prefs.svelte';
   import { SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate } from '../lib/types';
@@ -94,10 +95,38 @@
     picked = n;
   }
   const pickWhere = (fn: (e: InventoryEntry) => boolean) => (picked = new Set(bag.filter((e) => !e.locked && fn(e)).map((e) => e.id)));
+  // v0.17.4: materials and spare consumables join the same sale, in any amount.
+  let resPick = $state<Record<string, number>>({});
+  let consPick = $state<Record<string, number>>({});
+  const clampQty = (v: number, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+  const resPicked = $derived(Object.fromEntries(Object.entries(resPick).map(([k, q]) => [k, clampQty(q, me.resources?.[k] ?? 0)]).filter(([, q]) => (q as number) > 0)) as Record<string, number>);
+  const resGold = $derived(Object.entries(resPicked).reduce((a, [k, q]) => a + q * (game.resources[k]?.value ?? 0), 0));
+  let consInfo = $state<Record<string, { name: string; price: number }>>({});
+  onMount(() => {
+    if (!city.state) void loadCity();
+    void supabase.from('consumables').select('id,name,price').then(({ data }) => {
+      if (data) consInfo = Object.fromEntries((data as { id: string; name: string; price: number }[]).map((k) => [k.id, { name: k.name, price: k.price }]));
+    });
+  });
+  const consPrice = (id: string) => Math.max(1, Math.floor((consInfo[id]?.price ?? 0) * 0.25));
+  const pouch = $derived(Object.entries(city.state?.pouch ?? {}).filter(([id, n]) => n > 0 && consInfo[id]).map(([id, n]) => ({ id, n, ...consInfo[id] })));
+  const consPicked = $derived(Object.fromEntries(Object.entries(consPick).map(([k, q]) => [k, clampQty(q, city.state?.pouch?.[k] ?? 0)]).filter(([, q]) => (q as number) > 0)) as Record<string, number>);
+  const consGold = $derived(Object.entries(consPicked).reduce((a, [k, q]) => a + q * consPrice(k), 0));
+  let showCons = $state(false);
+  const pickedCount = $derived(pickedList.length + Object.values(resPicked).reduce((a, q) => a + q, 0) + Object.values(consPicked).reduce((a, q) => a + q, 0));
+  const totalGold = $derived(pickedGold + resGold + consGold);
+  const pickedWhat = $derived([
+    pickedList.length ? `${pickedList.length} item${pickedList.length === 1 ? '' : 's'}` : '',
+    Object.keys(resPicked).length ? `${Object.values(resPicked).reduce((a, q) => a + q, 0).toLocaleString()} material${Object.values(resPicked).reduce((a, q) => a + q, 0) === 1 ? '' : 's'}` : '',
+    Object.keys(consPicked).length ? `${Object.values(consPicked).reduce((a, q) => a + q, 0).toLocaleString()} consumable${Object.values(consPicked).reduce((a, q) => a + q, 0) === 1 ? '' : 's'}` : '',
+  ].filter(Boolean).join(' + '));
   async function sellPicked() {
-    if (!pickedList.length) return;
-    if (!confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`)) return;
-    if (await sellMany(pickedList.map((e) => e.id))) picked = new Set();
+    if (!pickedCount) return;
+    if (!confirm(`Sell ${pickedWhat} for ${totalGold.toLocaleString()} gold?`)) return;
+    if (await sellBulk(pickedList.map((e) => e.id), resPicked, consPicked)) {
+      picked = new Set(); resPick = {}; consPick = {};
+      void loadCity();
+    }
   }
   function sellOne(e: InventoryEntry) {
     if (prefs.confirmSell && !confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
@@ -208,10 +237,10 @@
         <button class="small" onclick={() => pickWhere((e) => rank(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
         <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted)}>Low level</button>
         <button class="small" title="Everything the search and filters below show (locked items stay)" onclick={() => pickWhere((e) => sellView.pass(e, game.weaponTypes))}>All shown below</button>
-        <button class="small" onclick={() => (picked = new Set())}>None</button>
+        <button class="small" onclick={() => { picked = new Set(); resPick = {}; consPick = {}; }}>None</button>
       </div>
       <div class="row">
-        <button class="primary" disabled={game.busy || !pickedList.length} onclick={sellPicked}>Sell {pickedList.length} for {pickedGold.toLocaleString()}g</button>
+        <button class="primary" disabled={game.busy || !pickedCount} onclick={sellPicked}>{pickedCount ? `Sell ${pickedWhat} for ${totalGold.toLocaleString()}g` : 'Sell'}</button>
         <span class="muted small">Locked 🔒 items are never sold. Lock items on the Hero tab.</span>
       </div>
       <ItemTools view={sellView} items={bag} placeholder="Search your bag" />
@@ -244,14 +273,37 @@
           <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>Tier {t}</option>{/each}</select>
           <input type="search" bind:value={matQ} placeholder="Search materials" aria-label="Search materials" />
           <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>
+          <button class="small" title="Put every material shown into the sale, all of each" onclick={() => { for (const x of matsShown) resPick[x.id] = x.n; }}>Pick all shown</button>
         </div>
+        <p class="muted small">Type how many of each to sell (any amount), then use the Sell button above to sell them with everything else you picked, or sell one kind at once.</p>
         <div class="mats">
           {#each matsShown as x (x.id)}
             <span class="mat">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
               {x.r.name} <span class="muted small">T{x.r.tier}</span> <strong>{x.n}</strong>
-              <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1 ({x.r.value}g)</button>
-              {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={() => { if (confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
+              <input type="number" class="qty" min="0" max={x.n} placeholder="0" value={resPick[x.id] ?? ''} aria-label="How many {x.r.name} to sell"
+                oninput={(e) => (resPick[x.id] = clampQty(Number(e.currentTarget.value), x.n))} />
+              <button class="link small" onclick={() => (resPick[x.id] = x.n)}>all</button>
+              <button class="link small" disabled={game.busy} title="Sell this many now" onclick={() => { const q = clampQty(resPick[x.id] ?? 1, x.n) || 1; void sellResource(x.id, q).then(() => { delete resPick[x.id]; }); }}>sell {clampQty(resPick[x.id] ?? 1, x.n) || 1} ({((clampQty(resPick[x.id] ?? 1, x.n) || 1) * x.r.value).toLocaleString()}g)</button>
+            </span>
+          {/each}
+        </div>
+      {/if}
+    {/if}
+    {#if pouch.length}
+      <div class="spread">
+        <span class="small">Consumables in your pouch: {pouch.length} {pouch.length === 1 ? 'kind' : 'kinds'} <span class="muted">(he pays a quarter of the Apothecary price)</span></span>
+        <button class="link small" onclick={() => (showCons = !showCons)}>{showCons ? 'Hide' : 'Sell consumables'}</button>
+      </div>
+      {#if showCons}
+        <div class="mats">
+          {#each pouch as k (k.id)}
+            <span class="mat">
+              <ItemIcon kind="potion" tint="#7fb0d8" size={22} />
+              {k.name} <strong>{k.n}</strong> <span class="muted small">{consPrice(k.id)}g each</span>
+              <input type="number" class="qty" min="0" max={k.n} placeholder="0" value={consPick[k.id] ?? ''} aria-label="How many {k.name} to sell"
+                oninput={(e) => (consPick[k.id] = clampQty(Number(e.currentTarget.value), k.n))} />
+              <button class="link small" onclick={() => (consPick[k.id] = k.n)}>all</button>
             </span>
           {/each}
         </div>
@@ -294,6 +346,7 @@
   .bid { display: flex; gap: 0.3rem; align-items: center; }
   .bid input { width: 7.5rem; min-height: 36px; }
   .gold { color: var(--accent); font-size: 1.05rem; }
+  .qty { width: 4.5rem; }
   .sell { max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
   .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }

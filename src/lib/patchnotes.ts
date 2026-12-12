@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.4',
+    date: '2026-12-12',
+    title: "Auto-dismantle fix and selling in bulk",
+    changes: [
+      "Auto-dismantle fix: the \"keep items better than what I wear\" protection (on by default) kept almost every drop. It counted plate for a robe wearer, swords for a scythe wielder, gear whose stats you don't have yet, and every copy of the same upgrade. Now it only protects gear you could put on now, a weapon of the kind you already fight with, and only the best copy of it in your bag (two for rings). Everything else goes to your rules as intended, also when you press Dismantle now.",
+      "Junk Dealer: sell as much as you like in one go. Tick any number of bag items, type how many of each material to sell (any amount, \"all\" or \"Pick all shown\"), add spare consumables from your pouch, then press Sell once. One-kind material sales take any amount too, not only 1 or all.",
+      "Spare consumables (bandages, potions, brews, scrolls) can now be sold to the Junk Dealer for a quarter of the Apothecary price (a first guess).",
+    ],
+  },
+  {
     version: '0.17.3',
     date: '2026-12-12',
     title: "Balance pass across all eight classes",

@@ -106,7 +106,7 @@
     <h4>Always keep</h4>
     <div class="keep">
       <label class="opt"><input type="checkbox" checked={cfg.keep.enchanted ?? true} onchange={(e) => (cfg.keep.enchanted = e.currentTarget.checked)} /> <span>Enchanted items</span></label>
-      <label class="opt"><input type="checkbox" checked={cfg.keep.better ?? false} onchange={(e) => (cfg.keep.better = e.currentTarget.checked)} /> <span>Items better than what I wear in that slot (or for an empty slot)</span></label>
+      <label class="opt"><input type="checkbox" checked={cfg.keep.better ?? false} onchange={(e) => (cfg.keep.better = e.currentTarget.checked)} /> <span>Items better than what I wear in that slot (or for an empty slot). Only gear I can wear now, of the weapon kind I use, and only the best copy</span></label>
       <label class="opt"><input type="checkbox" checked={cfg.keep.spikes ?? false} onchange={(e) => (cfg.keep.spikes = e.currentTarget.checked)} /> <span>Shields with Spikes</span></label>
       <label class="opt">
         <span>Rarity at or above</span>
