@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.3',
+    date: '2026-12-12',
+    title: "Balance pass across all eight classes",
+    changes: [
+      "We simulated every one of the 80 specializations at level 30 against normal monsters and three bosses, and every subclass against every other in the PvP ring, then tuned the outliers. All numbers are still first guesses and will move with your feedback.",
+      "Fragile burst specializations now survive bosses: the first mastery of the Starcaller, Prismatist, Ironshot, Sharpshooter, Spellfletcher, Exorcist, Inquisitor, Shadow Palm, Thunder Leg, Tiger Claw, Iron Fist, Venomfang, Shadowstalker, Headhunter, Windrunner, Blademaster, Giantslayer, Jester, Enchanter, Dissonant, Hearthsinger, Warchanter and Bladesinger adds 6-10% max HP and 4-6% lifesteal. Several of them used to win almost no solo boss fight; now every specialization wins about half or more.",
+      "Stalker: damage +4% → +10%, max HP 0 → +6%. It was the weakest subclass in normal fights and in duels.",
+      "Emberwright: Wildfire Soul critical damage +40% → +25%. It was the strongest specialization both against monsters and in the ring.",
+      "PvP ring toughness factors: Stalkers 150% → 200% of their health, Shepherds 130% → 160%, Sages 130% → 150%, Bonelords 190% → 260%, Plaguebringers 160% → 190%, Elementalists 100% → 80%, Skalds 130% → 115%.",
+      "Result: the duel win rates of the 16 subclasses went from a spread of 80% to 21% down to 66% to 39%. Every specialization now wins 79-100% of normal fights.",
+    ],
+  },
+  {
     version: '0.17.2',
     date: '2026-12-12',
     title: "Three new classes: the Necromancer, the Druid and the Bard",
