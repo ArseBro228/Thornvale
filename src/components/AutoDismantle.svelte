@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.11.3: auto-dismantle. Loot that matches a rule is taken apart the moment it drops.
+  import { onDestroy } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { game, refresh, toast, resText } from '../lib/game.svelte';
   import { BONUS_INFO, RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from '../lib/types';
@@ -66,6 +67,28 @@
     toast('Auto-dismantle saved.');
     await refresh();
   }
+  // v0.17.4: the on/off switch saves at once (it used to wait for Save, so leaving the tab
+  // quietly switched auto-dismantle back off), and unsaved rule edits are kept when you leave.
+  async function setOn(on: boolean) {
+    cfg.on = on;
+    const base = JSON.parse(saved) as AutoSalvage;
+    base.on = on;
+    busy = true;
+    const { error } = await supabase.rpc('set_auto_salvage', { p_cfg: base });
+    busy = false;
+    if (error) { cfg.on = !on; return toast(error.message, 'error'); }
+    saved = JSON.stringify(base);
+    if (game.me) game.me.auto_salvage = base;
+    toast(on ? 'Auto-dismantle is on: new loot that matches a rule is taken apart.' : 'Auto-dismantle is off.');
+  }
+  onDestroy(() => {
+    if (!dirty) return;
+    const snap = JSON.parse(JSON.stringify(cfg)) as AutoSalvage;
+    void supabase.rpc('set_auto_salvage', { p_cfg: snap }).then(({ error }) => {
+      if (error) toast(`Auto-dismantle changes not saved: ${error.message}`, 'error');
+      else { if (game.me) game.me.auto_salvage = snap; toast('Auto-dismantle changes saved.'); }
+    });
+  });
   async function check() {
     busy = true;
     const { data, error } = await supabase.rpc('auto_salvage_preview', { p_cfg: cfg });
@@ -96,12 +119,12 @@
 
 <div class="panel stack ad">
   <div class="spread">
-    <h3>🔨 Auto-dismantle <span class="small" class:on={cfg.on} class:muted={!cfg.on}>{cfg.on ? 'on' : 'off'}</span></h3>
+    <h3>🔨 Auto-dismantle <label class="small hdon" class:on={cfg.on} class:muted={!cfg.on}><input type="checkbox" checked={cfg.on} disabled={busy} onchange={(e) => setOn(e.currentTarget.checked)} /> {cfg.on ? 'on' : 'off'}</label></h3>
     <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Set up'}</button>
   </div>
   {#if open}
     <p class="small muted">Loot that matches any enabled rule is taken apart the moment it drops, and the materials go to your Resource Bag. Protections below always win. Locked items are never touched.</p>
-    <label class="opt big"><input type="checkbox" bind:checked={cfg.on} /> <span>Auto-dismantle new loot</span></label>
+    <label class="opt big"><input type="checkbox" checked={cfg.on} disabled={busy} onchange={(e) => setOn(e.currentTarget.checked)} /> <span>Auto-dismantle new loot <span class="muted small">(saved at once)</span></span></label>
 
     <h4>Always keep</h4>
     <div class="keep">
@@ -191,6 +214,7 @@
 <style>
   .ad h4 { margin: 0.4rem 0 0; }
   .on { color: var(--good); }
+  .hdon { display: inline-flex; gap: 0.25rem; align-items: center; font-weight: 400; text-transform: none; cursor: pointer; }
   .opt { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
   .opt.big { font-weight: 600; }
   .keep { display: flex; flex-direction: column; gap: 0.35rem; }

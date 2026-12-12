@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.5',
+    date: '2026-12-12',
+    title: "Auto-dismantle switch saves at once",
+    changes: [
+      "Auto-dismantle fix: the \"Auto-dismantle new loot\" switch only took effect after you pressed Save at the bottom of the panel, so leaving the tab quietly switched it back off. The switch now saves the moment you tick it, and it also sits in the panel's title so you can flip it without opening Set up.",
+      "Unsaved rule changes are no longer lost either: if you leave the Hero tab with edits you haven't saved, they are saved for you.",
+    ],
+  },
+  {
     version: '0.17.4',
     date: '2026-12-12',
     title: "Auto-dismantle fix and selling in bulk",
