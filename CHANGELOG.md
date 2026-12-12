@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.3 — Every monster and place has its own loot (2026-12-12)
+
+- Every monster now drops a piece of its own. Each of the 423 ordinary monsters and ambushers has one item no other monster drops, made from what it is: Bramble Wolves give a Hide Mantle, Fire Imps an Ember Wand, Thorn Knights a Greatsword, Marsh Wisps an Essence. About 3% a win, ambushers three times that, at the monster's level.
+- Every hunting place now has loot of its own: two items found nowhere else, themed on its land (a Rotting Mire Glowcap Lantern, a Dune Sea Scimitar...). An uncommon piece at about 2% a win and a rare keepsake under 1%, dropped by any monster there.
+- The plain set pieces that many places share drop half as often, so you find gear about as often as before, but now mostly things you can only get there. Nothing was taken out: every item still drops where it did. The new pieces sell for a bit less than other named drops. All chances are first guesses and will be tuned.
+- A monster's ⓘ Info lists its own piece first (marked its own), then the place's own items (this place), then the rest. Search a monster's or a place's name in the Item database to see what it drops; each new item says which monster or place gives it. The guide has a new Where gear drops section (Gear).
+
 ## v0.18.2 — Tap the status line, and a new guide (2026-12-12)
 
 - Tap the status line under your name and a window opens on what your hero is doing, from any tab. Travel shows the journey road by road (or your walk stop by stop) with Turn back and Stop at the next land or place. Gathering shows the place, tries and finds, the haul so far, your skill's XP and the room left in your Resource Bag. Crafting shows the pieces done, the time per piece and your profession's XP. Auto-Battle shows this session's wins, XP, gold, latest drops and the last fight's log. Group Auto-Battle shows the party's run. Each window has Stop and a button to the place on the map.
