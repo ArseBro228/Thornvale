@@ -12,10 +12,12 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     version: '0.18.0',
     date: '2026-12-12',
-    title: "Clearer trade notices",
+    title: "Clearer trade notices, safer bag dismantle",
     changes: [
       "Trading: when a bag is too full for the trade, the reason now shows in red inside the trade window instead of behind it. Each side also gets a warning in the window as soon as their own bag can't hold what they would receive, with how many slots to free.",
       "Error and status messages now always appear above open windows (trade, duel ring, setups, the full skill tree), errors stay on screen a little longer, and you can tap one to close it.",
+      "Auto-dismantle: \"Check my bag\" now clears as soon as you change a rule, and \"Dismantle these N now\" takes apart exactly the items in the list (it used to run your saved rules again, which could take more or fewer items than shown).",
+      "Auto-dismantle: a rule with no rarity picked now shows a red warning, because it can take items of any rarity up to your rarity protection.",
       "Necromancer tree: the companion bonus nodes now just say \"+X damage dealt by your summons\" (Necromancers have no companion). Other classes read \"(summons: +X damage)\" instead of \"(a Necromancer's summons: ...)\".",
     ],
   },

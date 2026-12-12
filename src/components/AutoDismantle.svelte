@@ -3,7 +3,7 @@
   // v0.11.3: auto-dismantle. Loot that matches a rule is taken apart the moment it drops.
   import { onDestroy } from 'svelte';
   import { supabase } from '../lib/supabase';
-  import { game, refresh, toast, resText } from '../lib/game.svelte';
+  import { dismantle, game, refresh, toast, resText } from '../lib/game.svelte';
   import { BONUS_INFO, RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -17,6 +17,11 @@
   let editing = $state<number | null>(null);
   let preview = $state<{ id: number; rule: string }[] | null>(null);
   let busy = $state(false);
+  // v0.18.0: any change to the rules makes an old bag check stale, so it is cleared.
+  $effect(() => {
+    JSON.stringify(cfg);
+    preview = null;
+  });
 
   const RARS = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
   const QUALS = ['crude', 'normal', 'fine', 'superior', 'masterwork'];
@@ -47,7 +52,7 @@
   ];
   function summary(r: SalvageRule): string {
     const p: string[] = [];
-    p.push(r.rarities?.length ? r.rarities.map((x) => RARITY_LABEL[x] ?? x).join('/') : 'any rarity');
+    p.push(r.rarities?.length ? r.rarities.map((x) => RARITY_LABEL[x] ?? x).join('/') : '⚠ ANY rarity');
     if (r.qualities?.length) p.push(r.qualities.join('/'));
     if (r.slots?.length) p.push(r.slots.map((s) => SLOT_LABEL[s as keyof typeof SLOT_LABEL] ?? s).join(', '));
     if (r.armor?.length) p.push(r.armor.map((a) => ARMOR[a]).join('/') + ' armor');
@@ -103,17 +108,17 @@
     for (const x of previewItems) for (const [k, n] of Object.entries(x.e!.salvage ?? {})) t[k] = (t[k] ?? 0) + n;
     return t;
   });
+  // v0.18.0: takes apart exactly the items listed by the check (it used to run the saved rules again,
+  // which could take more or fewer items than the list showed).
   async function runNow() {
-    if (dirty) return toast('Save your rules first.', 'error');
-    if (!confirm(`Dismantle ${previewItems.length} item${previewItems.length === 1 ? '' : 's'} from your bag now, into ${resText(previewYield)}?`)) return;
+    const ids = previewItems.map((x) => x.id);
+    if (!ids.length) return;
+    if (!confirm(`Dismantle the ${ids.length} listed item${ids.length === 1 ? '' : 's'} from your bag now, into ${resText(previewYield)}?`)) return;
     busy = true;
-    const { data, error } = await supabase.rpc('auto_salvage_bag');
+    const r = await dismantle(ids);
     busy = false;
-    if (error) return toast(errText(error), 'error');
-    const r = data as { items: number; got: Record<string, number> };
-    toast(r.items ? `Dismantled ${r.items} item${r.items === 1 ? '' : 's'}: ${resText(r.got)}.` : 'Nothing to dismantle.');
+    if (r && !r.items) toast('Nothing to dismantle.');
     preview = null;
-    await refresh();
   }
   const num = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.round(Number(v)) || 0));
 </script>
@@ -164,6 +169,7 @@
           </div>
         </div>
         <div class="small muted">{summary(r)}</div>
+        {#if !r.rarities?.length && r.on !== false}<div class="small anyr">⚠ No rarity picked: this rule can take items of every rarity{cfg.keep.min_rarity ? `, up to just below ${RARITY_LABEL[cfg.keep.min_rarity]} (your protection)` : ', even Legendary and Mythical'}.</div>{/if}
         {#if editing === ix}
           <div class="edit stack">
             <label class="opt"><span>Name</span><input type="text" maxlength="30" bind:value={r.name} /></label>
@@ -206,7 +212,7 @@
       {:else}
         <p class="small">{previewItems.length} item{previewItems.length === 1 ? '' : 's'} in your bag match{previewItems.length === 1 ? 'es' : ''}: <span class="muted">{previewItems.slice(0, 12).map((x) => `${x.e!.name ?? x.e!.item.name} (${x.rule})`).join(', ')}{previewItems.length > 12 ? ', …' : ''}</span></p>
         <p class="small muted">They would give {resText(previewYield)}.</p>
-        <button disabled={busy || dirty} onclick={runNow} title={dirty ? 'Save first' : ''}>🔨 Dismantle them now</button>
+        <button disabled={busy} onclick={runNow}>🔨 Dismantle these {previewItems.length} now</button>
       {/if}
     {/if}
   {/if}
@@ -224,6 +230,7 @@
   .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
   .rule { background: var(--panel-2); border-radius: 8px; padding: 0.5rem 0.6rem; }
   .rule.off { opacity: 0.6; }
+  .anyr { color: var(--bad); font-weight: 600; margin-top: 0.15rem; }
   .edit { margin-top: 0.4rem; gap: 0.35rem; }
   .nums { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; font-size: 0.85rem; }
   .n { width: 4.2rem; }
