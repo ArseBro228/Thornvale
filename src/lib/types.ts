@@ -977,6 +977,7 @@ const ROLE_FX: Record<string, [string, 'pct' | 'flat']> = {
   dmg_pct: ['damage', 'pct'], shield_dmg: ['damage with a shield', 'pct'], def_pct: ['armor', 'pct'], hp_pct: ['max HP', 'pct'], crit: ['critical chance', 'pct'], dodge: ['dodge', 'pct'],
   block: ['block', 'pct'], acc: ['accuracy', 'pct'], spen: ['spell penetration', 'pct'], tenacity: ['tenacity', 'pct'],
   mregen: ['mana recovery a turn', 'pct'], heal_pow: ['healing power', 'pct'], double: ['double strike', 'pct'], speed: ['attack speed', 'flat'],
+  pet: ['summon damage', 'pct'],
 };
 /** '+18% damage', '−10% armor'... in the order the server lists them. */
 export function roleEffects(r: ClassRole): { text: string; good: boolean }[] {

@@ -90,6 +90,13 @@
   type View = 'gear' | 'stats' | 'materials' | 'companions';
   let view = $state<View>((localStorage.getItem('tv-hero-view') as View) || 'gear');
   $effect(() => localStorage.setItem('tv-hero-view', view));
+  // v0.18.2: the status line's bag warnings open the right view.
+  $effect(() => {
+    const v = game.heroView as View | null;
+    if (!v) return;
+    view = v;
+    game.heroView = null;
+  });
   let usableOnly = $state(false);
   let openId = $state<number | null>(null);
   const usable = (e: InventoryEntry) => e.item.min_level <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome';

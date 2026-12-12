@@ -92,6 +92,14 @@ export const game = $state({
   wantTab: null as string | null,
   /** The Adventure tab shows the world map instead of the place you are in (v0.4.1). */
   mapOpen: false,
+  /** v0.18.2: the window for what the hero is doing now (opened from the status line). */
+  activityOpen: false,
+  /** v0.18.2: bumped to bring a hidden fight window back. */
+  fightShow: 0,
+  /** v0.18.2: set (to 1) to have the map open the land and area you stand in, with its panel; the map clears it. */
+  mapHere: 0,
+  /** v0.18.2: set to open the Hero tab on a view ('gear', 'materials'...); Hero clears it. */
+  heroView: null as string | null,
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;

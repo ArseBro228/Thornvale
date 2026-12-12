@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.2 — Tap the status line, and a new guide (2026-12-12)
+
+- Tap the status line under your name and a window opens on what your hero is doing, from any tab. Travel shows the journey road by road (or your walk stop by stop) with Turn back and Stop at the next land or place. Gathering shows the place, tries and finds, the haul so far, your skill's XP and the room left in your Resource Bag. Crafting shows the pieces done, the time per piece and your profession's XP. Auto-Battle shows this session's wins, XP, gold, latest drops and the last fight's log. Group Auto-Battle shows the party's run. Each window has Stop and a button to the place on the map.
+- During a fight, tapping the status line brings a hidden fight window back. The ⏳ replay line after a night away explains what is being replayed. The red Bag full and Resources full tags open your bag or your Materials.
+- The guide is redesigned: categories down the side with the sections of the open one, each section a card, a search that lists its hits at the top, and on phones a category strip and a Jump to a section picker.
+- A new Classes category covers all eight classes: a card for each, how to join and switch, and for every subclass its stat changes, its signature mechanic, its PvP ring health share and all five specializations, read straight from the game's data so it never goes out of date.
+- Guide text brought up to date: the Necromancer, Druid and Bard everywhere classes are listed (health, mana, trainers, builds, weapons, shops, proficiencies), the corrected Agility speed (+0.006 a point) and the Plaguebringer's 20% damage. Long sections are split (gear, crafting, Hearthmoor, guilds) and there is a new Party & PvP category.
+
 ## v0.18.1 — Auto-dismantle redesign (2026-12-12)
 
 - Auto-dismantle, redesigned. It now lives in a 🔨 strip at the top of your bag that shows at a glance whether it is on and what it takes. Tap it to open the settings.

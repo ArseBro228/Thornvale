@@ -477,6 +477,17 @@
     areaKey = k;
     panel = 'area';
   });
+  // v0.18.2: the status line's window asks the map to show where you are and what you are doing there.
+  $effect(() => {
+    if (!game.mapHere || !scroller) return;
+    game.mapHere = 0;
+    void (async () => {
+      if (hereRegion) await openRegion(hereRegion);
+      areaKey = myAreaKey;
+      panel = 'area';
+      sheetOpen = true;
+    })();
+  });
   const pickedArea = $derived(allAreas.find((x) => x.area.key === areaKey) ?? null);
   const k = $derived(1 / zoom);
   const walkMul = $derived((1 - Math.min(0.4, me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));

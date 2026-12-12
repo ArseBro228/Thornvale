@@ -1,10 +1,13 @@
 <!-- i18n:skip -->
 <script lang="ts">
-  // "How to play" guide. Numbers here mirror the server rules in
-  // supabase/migrations (char_stats, battle_act, attack_boss):
-  // keep them in sync when balance changes.
-  import { AUTO_COMBAT_KILLS, RESOURCE_KIND, TIER_LEVELS, consumableText, type ResourceKind } from '../lib/types';
+  // "How to play" guide. Numbers here mirror the server rules in supabase/migrations (char_stats_calc,
+  // battle_act, attack_boss...): keep them in sync when balance changes. Class, subclass and
+  // specialization lists are read from the game's own data (classes, class_roles, subclasses).
+  // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
+  // Classes category built from the live class data.
+  import { AUTO_COMBAT_KILLS, CLASSES, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
+  import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
@@ -12,31 +15,38 @@
 
   // The guide is split into categories; one is shown at a time.
   const TABS = [
-    { id: 'basics', label: 'Basics', icon: '📖' },
-    { id: 'db', label: 'Item database', icon: '🔎' },
-    { id: 'hero', label: 'Hero & build', icon: '🧙' },
-    { id: 'combat', label: 'Combat', icon: '⚔' },
-    { id: 'gear', label: 'Gear', icon: '🛡' },
-    { id: 'world', label: 'World & travel', icon: '🗺' },
-    { id: 'craft', label: 'Gathering & crafting', icon: '⛏' },
-    { id: 'city', label: 'Hearthmoor', icon: '🏰' },
-    { id: 'guilds', label: 'Guilds', icon: '⚑' },
-    { id: 'tables', label: 'Tables & numbers', icon: '🔢' },
+    { id: 'start', label: 'Start here', icon: '📖', blurb: 'New to Thornvale? Your first hour, the screen, levels and rewards, and the words the game uses.' },
+    { id: 'classes', label: 'Classes', icon: '🎭', blurb: 'Eight classes, sixteen subclasses and eighty specializations: what each one does and how to grow into it.' },
+    { id: 'hero', label: 'Hero & build', icon: '🧙', blurb: 'Attributes, the skill tree, skills and masteries, training with the Masters, and proficiencies.' },
+    { id: 'combat', label: 'Combat', icon: '⚔', blurb: 'How a fight works: reach and distance, skills, damage types, monster traits and packs, bosses, companions and Auto-Battle.' },
+    { id: 'party', label: 'Party & PvP', icon: '👥', blurb: 'Fighting together, Group Auto-Battle, meeting and trading with other heroes, and the live PvP ring.' },
+    { id: 'gear', label: 'Gear', icon: '🛡', blurb: 'Your mannequin and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.' },
+    { id: 'world', label: 'World & travel', icon: '🗺', blurb: 'The map, walking routes inside a land, long roads between lands, ambushes and horses.' },
+    { id: 'craft', label: 'Gathering & crafting', icon: '⛏', blurb: 'The Resource Bag, gathering and Auto-Gathering, crafting at the workshops, dismantling, enchanting, runes and item quality.' },
+    { id: 'city', label: 'Cities', icon: '🏰', blurb: 'Hearthmoor and its districts: quests and bounties, shops and services, the Junk Dealer and the auction house.' },
+    { id: 'guilds', label: 'Guilds & lands', icon: '⚑', blurb: 'Guilds, sieges and the battle for a land, buildings and their economy, and guild cities built from scratch.' },
+    { id: 'tables', label: 'Tables & numbers', icon: '🔢', blurb: 'Every number in one place, read from the game\'s own data.' },
+    { id: 'db', label: 'Item database', icon: '🔎', blurb: 'Where every item and material comes from, and what it is for.' },
   ] as const;
   type Tab = (typeof TABS)[number]['id'];
-  const saved = localStorage.getItem('tv-guide-tab') as Tab | null;
-  let tab = $state<Tab>((game.guideAsk?.tab as Tab) || (saved && TABS.some((t) => t.id === saved) ? saved : 'basics'));
+  const tabInfo = (id: string) => TABS.find((t) => t.id === id) ?? TABS[0];
+  // Older saves used 'basics' for the first category.
+  const saved0 = localStorage.getItem('tv-guide-tab');
+  const saved = (saved0 === 'basics' ? 'start' : saved0) as Tab | null;
+  const asked = (game.guideAsk?.tab === 'basics' ? 'start' : game.guideAsk?.tab) as Tab | undefined;
+  let tab = $state<Tab>(asked || (saved && TABS.some((t) => t.id === saved) ? saved : 'start'));
   const dbQuery = game.guideAsk?.q ?? '';
   game.guideAsk = null;
   let modal: HTMLDivElement | undefined = $state();
+  let pane: HTMLDivElement | undefined = $state();
   function pick(id: Tab) {
     tab = id;
     gq = '';
     localStorage.setItem('tv-guide-tab', id);
-    modal?.scrollTo({ top: 0 });
+    pane?.scrollTo({ top: 0 });
   }
 
-  // v0.14.8: search the whole guide, and a list of what is on the page.
+  // Search the whole guide, and a list of what is on the page.
   let gq = $state('');
   let toc = $state<{ id: string; label: string; tab: string }[]>([]);
   const searching = $derived(gq.trim().length >= 2);
@@ -50,22 +60,53 @@
       const h = sec.querySelector('h2');
       if (h && (words.length ? hit : !sec.classList.contains('off'))) {
         if (!h.id) h.id = 'guide-h-' + i;
-        out.push({ id: h.id, label: h.textContent ?? '', tab: TABS.find((t) => t.id === sec.dataset.tab)?.label ?? '' });
+        out.push({ id: h.id, label: h.textContent?.trim() ?? '', tab: tabInfo(sec.dataset.tab ?? '').label });
       }
     });
     toc = out;
   }
   $effect(() => {
-    void tab; void gq; void guideData.ready;
+    void tab; void gq; void guideData.ready; void game.roles.length; void game.subclasses.length;
     const t = setTimeout(scan, 0);
     return () => clearTimeout(t);
   });
+  let jumpTo = $state('');
   function jump(id: string) {
+    if (!id) return;
     document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    jumpTo = '';
   }
   $effect(() => {
     if (tab === 'tables' || searching) void loadGuideData();
   });
+
+  // --- Classes, from the game's own data -------------------------------------------------------
+  const CLASS_ORDER: ClassId[] = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard'];
+  /** Mirrors class_weapon(), the class HP bonus in char_stats_calc() and max_mana() (0118). */
+  const CLASS_INFO: Record<ClassId, { icon: string; gear: string; start: string; hp: string; mana: number }> = {
+    warden: { icon: '🛡', gear: 'Swords, axes, maces, hammers and shields; heavy armor', start: 'rusty_sword', hp: '+20, +6 a level', mana: 0 },
+    arcanist: { icon: '🔥', gear: 'Wands, staves and grimoires; robes', start: 'ash_wand', hp: '-', mana: 20 },
+    ranger: { icon: '🏹', gear: 'Bows and arrows, daggers; light armor', start: 'hunting_bow', hp: '-', mana: 0 },
+    priest: { icon: '✚', gear: 'Maces, wands and grimoires; robes', start: 'chapel_mace', hp: '+10, +2 a level', mana: 25 },
+    monk: { icon: '👊', gear: 'Bare fists, knuckles and quarterstaves; light armor', start: 'training_staff', hp: '+10, +3 a level', mana: 10 },
+    necromancer: { icon: '💀', gear: 'Scythes and bone grimoires; robes, the bone circlet', start: 'grave_sickle', hp: '+5, +1 a level', mana: 20 },
+    druid: { icon: '🐾', gear: 'Totems; medium armor, the antler crown', start: 'oak_totem', hp: '+10, +3 a level', mana: 15 },
+    bard: { icon: '🎵', gear: 'Lutes; light armor, the feathered hat', start: 'travel_lute', hp: '+10, +3 a level', mana: 15 },
+  };
+  const ATTR: Record<string, string> = { str: 'Strength', dex: 'Dexterity', intellect: 'Intellect', agi: 'Agility' };
+  /** pvp_role_hp() (0119): how much of its health a subclass fights with in the ring. */
+  const PVP_HP: Record<string, number> = {
+    guardian: 0.6, elementalist: 0.8, wildshaper: 0.8, grovewarden: 0.9, skald: 1.15, purifier: 1.3, sage: 1.5, trickster: 1.5,
+    shepherd: 1.6, plaguebringer: 1.9, stalker: 2.0, bonelord: 2.6,
+  };
+  const rolesOf = (cls: ClassId) => game.roles.filter((r) => r.class === cls).sort((a, b) => a.sort - b.sort);
+  const specsOf = (role: string) => game.subclasses.filter((s) => s.role === role).sort((a, b) => a.sort - b.sort);
+  const mechOf = (role: string) => ROLE_MECH[role] ?? NEW_ROLE_MECH[role];
+  const startName = (id: string) => game.itemBrief[id]?.name ?? '';
+  function jumpClass(cls: ClassId) {
+    document.getElementById(`guide-class-${cls}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  const goTab = (id: Tab) => pick(id);
 
   // --- Numbers for the Tables tab (mirrors of server rules; see the migration named beside each) ---
   const LEVELS = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -105,51 +146,73 @@
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.key === 'Escape' && onclose()}
   >
-    <div class="spread head">
-      <h1>How to play</h1>
-      <button onclick={onclose} aria-label="Close guide">✕</button>
-    </div>
+    <header class="head">
+      <div class="brand">
+        <span class="book" aria-hidden="true">📖</span>
+        <div><h1>How to play</h1><span class="small muted">The Thornvale guide</span></div>
+      </div>
+      <input class="q" type="search" placeholder="Search the guide: thorns, toll, auto-gather…" bind:value={gq} aria-label="Search the guide" />
+      <button class="x" onclick={onclose} aria-label="Close guide">✕</button>
+    </header>
     {#if ruNote}
       <p class="small runote">Русская версия руководства устарела (v0.8.6), поэтому здесь показано полное руководство на английском. <button class="link small" onclick={onru}>Открыть старую русскую версию</button></p>
     {/if}
-    <div class="tabs" role="tablist" aria-label="Guide categories">
-      {#each TABS as t (t.id)}
-        <button role="tab" aria-selected={tab === t.id} class:on={tab === t.id} onclick={() => pick(t.id)}>
-          <span aria-hidden="true">{t.icon}</span> {t.label}
-        </button>
-      {/each}
-    </div>
-    <div class="find">
-      <input type="search" placeholder="Search the whole guide: thorns, toll, auto-gather, tenacity…" bind:value={gq} aria-label="Search the guide" />
-      {#if searching}<span class="small muted">{toc.length} {toc.length === 1 ? 'section' : 'sections'} found in all categories</span>{/if}
-    </div>
-    {#if toc.length > 1 || searching}
-      <nav class="toc" aria-label="On this page">
-        <span class="small muted">{searching ? 'Found in:' : 'On this page:'}</span>
-        {#each toc as t (t.id)}<button class="link small" onclick={() => jump(t.id)}>{t.label}{searching && t.tab ? ` (${t.tab})` : ''}</button>{/each}
-        {#if searching && !toc.length}<span class="small">Nothing in the guide matches. For an item or material, try the Item database tab.</span>{/if}
+    <div class="body">
+      <nav class="side" aria-label="Guide categories">
+        <div class="cats" role="tablist">
+          {#each TABS as t (t.id)}
+            <button role="tab" aria-selected={tab === t.id && !searching} class:on={tab === t.id && !searching} onclick={() => pick(t.id)}>
+              <span class="ci" aria-hidden="true">{t.icon}</span><span class="cl">{t.label}</span>
+            </button>
+          {/each}
+        </div>
+        {#if !searching && toc.length > 1}
+          <div class="toc" aria-label="On this page">
+            <span class="tl">On this page</span>
+            {#each toc as t (t.id)}<button class="tlink" onclick={() => jump(t.id)}>{t.label}</button>{/each}
+          </div>
+        {/if}
       </nav>
-    {/if}
+      <div class="pane" bind:this={pane}>
+        {#if searching}
+          <div class="intro">
+            <h2 class="ititle">🔍 “{gq.trim()}”</h2>
+            <p class="small muted">{toc.length} {toc.length === 1 ? 'section' : 'sections'} found in all categories.{#if !toc.length} Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
+            {#if toc.length}<div class="found">{#each toc as t (t.id)}<button class="gchip link" onclick={() => jump(t.id)}>{t.label} <span class="muted">· {t.tab}</span></button>{/each}</div>{/if}
+          </div>
+        {:else}
+          <div class="intro">
+            <h2 class="ititle">{tabInfo(tab).icon} {tabInfo(tab).label}</h2>
+            <p class="small muted">{tabInfo(tab).blurb}</p>
+            {#if toc.length > 1}
+              <select class="jump" bind:value={jumpTo} onchange={() => jump(jumpTo)} aria-label="Jump to a section">
+                <option value="">Jump to a section…</option>
+                {#each toc as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
+              </select>
+            {/if}
+          </div>
+        {/if}
 
     {#if tab === 'db' && !searching}
       <section data-tab="db">
-        <h2>Item database</h2>
+        <h2>🔎 Item database</h2>
         <ItemDb query={dbQuery} />
       </section>
     {/if}
 
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>How to use this guide</h2>
-      <ul>
-        <li>The guide is a full reference: every rule of the game is written down here with its numbers. Pick a <strong>category</strong> with the buttons at the top; <strong>On this page</strong> lists the sections of that category and jumps to them.</li>
-        <li><strong>Search</strong> looks through every category at once and shows only the sections that mention all your words. Try "toll", "tenacity", "auto-gather" or "saddlebags".</li>
-        <li><strong>🔎 Item database</strong> answers "where do I get this?" and "what is this for?" for every item, material and consumable. <strong>🔢 Tables &amp; numbers</strong> holds the level table, materials by tier, gathering odds, weapon kinds, consumables, mounts, runes and guild buildings, read from the game's own data.</li>
-        <li>In a hurry? Read <strong>Your first hour</strong> below and come back when a question comes up.</li>
-      </ul>
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>👋 Welcome to Thornvale</h2>
+      <p class="lead">Thornvale is a text RPG you play in the browser with everyone else in the valley. Fight, gather, craft, trade and join a guild to take lands. Everything keeps going while you are away.</p>
+      <div class="tiles">
+        {#each TABS.filter((t) => t.id !== 'start') as t (t.id)}
+          <button class="tile" onclick={() => goTab(t.id)}><span class="ti" aria-hidden="true">{t.icon}</span><span><strong>{t.label}</strong><span class="small muted">{t.blurb}</span></span></button>
+        {/each}
+      </div>
+      <p class="note">This guide is a full reference: every rule is written down with its numbers. <strong>Search</strong> looks through every category at once. In a hurry? Read <em>Your first hour</em> below and come back when a question comes up.</p>
     </section>
 
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Your first hour</h2>
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>🌅 Your first hour</h2>
       <ol>
         <li><strong>You arrive at the gate of Hearthmoor</strong> with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
         <li><strong>Take a quest or two.</strong> In the city, Captain Brannoc at the Watch house and the bounty board pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>First steps</strong> card on the map ticks off your first goals as you reach them.</li>
@@ -164,9 +227,28 @@
       </ol>
     </section>
 
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>🖥 The screen at a glance</h2>
+      <ul>
+        <li><strong>Top bar</strong>: your name, level and class, your gold (big purses are shortened to 123k or 1.2M: tap and hold for the exact sum), 🧪 Pouch, ? Guide and ⚙ Settings. Small red tags beside your name warn when your <strong>bag</strong> or <strong>Resource Bag</strong> is full: tap one and it opens the bag or the Materials view.</li>
+        <li><strong>The status line</strong> under your name shows what your hero is doing, from every tab: fighting, travelling (the destination, the time left and, on a journey over several roads, a bar cut into one segment per road), walking, gathering or Auto-gathering, crafting, Auto-Battle or Group Auto-Battle, a live duel. It has a detail, the time left and a progress fill.</li>
+        <li><strong>Tap the status line</strong> to open the window of that process, wherever you are:
+          <ul>
+            <li><strong>🧭 Travel</strong>: the journey road by road (✓ behind you, the countdown for the road you are on, about how long for the ones ahead) or your walk stop by stop, with <em>Turn back</em>, <em>Stop at the next land</em> or <em>Stop at the next place</em>.</li>
+            <li><strong>⛏ Gathering</strong>: the place and its tier, tries and finds on this run, the haul so far, your skill's XP bar, the room left in your Resource Bag, and <em>Stop</em>.</li>
+            <li><strong>⚒ Crafting</strong>: what you make and any rarity you aim for, the pieces done out of the job, the time per piece, your profession's XP bar, and <em>Stop</em>.</li>
+            <li><strong>⟳ Auto-Battle</strong>: the monster, fights won and lost this session, XP and gold, the latest drops, the last fight's log, <em>Stop</em> and the <em>Full summary</em>. <strong>👥 Group Auto-Battle</strong> shows the party's run with your role and strategy.</li>
+            <li>Every window has a button that takes you to the place on the map (the workshop, the gathering ground, the road). In a fight, tapping the line brings a hidden fight window back. The ⏳ replay line explains the catch-up after a night away.</li>
+          </ul></li>
+        <li><strong>Notices</strong> drop in at the top of the screen when something ends on its own: a crafting job (how many came out, exceptional and failed), a gathering run (the haul, or that the bag filled up), arriving at the end of a road, Auto-Battle stopping, a new hero or profession level. Tap one to dismiss it; it leaves by itself after a few seconds.</li>
+        <li><strong>Bars</strong>: the HP and mana bar and the XP bar, with their numbers inside. Outside a fight they are slim, and they grow to full size when a fight starts.</li>
+        <li><strong>Tabs</strong>: Adventure (the map and everything on it), Quests, Hero (Gear &amp; bag, Stats, Materials, Companions), Skills (loadout, skill lists, Skill tree), Guild, Boss, and the version number, which opens the patch notes.</li>
+        <li><strong>Chat</strong> sits beside the game on a wide screen (fold it with ⟩ and the game takes the whole width; the 💬 button brings it back with a count of unread messages). On a phone it is a tab. Channels: <strong>Global</strong>, <strong>Guild</strong>, <strong>Guild System Messages</strong> (🏰, read-only guild notices), <strong>Party</strong> and <strong>System</strong> (announcements). Each has its own colour and an unread count.</li>
+      </ul>
+    </section>
 
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>The basics</h2>
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>🧭 How the game works</h2>
       <ul>
         <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
         <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
@@ -175,15 +257,12 @@
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
-        <li>The <strong>status line</strong> under your name shows what you are doing from every tab, with a detail, the time left and a progress fill: fighting (the turn), travelling (the destination; on a journey over several roads, which road you are on, the time left for the whole journey, and a bar cut into one segment per road, each as wide as its road and showing its own time: ✓ for roads behind you, the countdown for the one you are on, about how long for the ones ahead), walking, gathering or Auto-gathering (the place, the countdown of the current try and how much you found), crafting (the item and which piece of how many), Auto-Battle (the monster, or the rest before the next fight) and a live duel. Tap it to jump back to Adventure. Small red tags beside your name warn when your <strong>bag</strong> or <strong>Resource Bag</strong> is full. When something ends on its own, a <strong>notice</strong> drops in at the top of the screen: a crafting job (how many came out, exceptional and failed), a gathering run (the haul, or that the bag filled up), arriving at the end of a road, Auto-Battle stopping, a new hero level or profession level. Tap a notice to dismiss it; it leaves by itself after a few seconds. Big purses are shortened (123k, 1.2M): tap and hold for the exact sum. Your HP, mana and XP numbers sit inside their bars; outside a fight the bars are slim, and they grow back to full size when a fight starts.</li>
-        <li>This guide is split into categories: pick one with the buttons at the top. <strong>Hero &amp; build</strong> covers stats, skills, classes and proficiencies; <strong>Gear</strong> the mannequin, the consumables pouch, weapons and armor; <strong>World &amp; travel</strong> the map, roads, horses and ambushes.</li>
-        <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. Finish an initiation quest from a trainer in the city's class hall to become a Warden, Arcanist, Ranger, Priest or Monk (see Classes).</li>
-        <li><strong>Chat</strong> sits beside the game on a wide screen (hide it with ⟩ and the game takes the whole width; the 💬 button brings it back, with a count of unread messages). It has channels: <strong>Global</strong> for everyone, <strong>Guild</strong>, <strong>Guild System Messages</strong> (🏰, read-only: joins, leaves, ranks, sieges and other guild notices, kept apart from guild talk), <strong>Party</strong> (joins and leaves are posted there too) and <strong>System</strong> (announcements, read-only). Each has its own colour and an unread count on its pill.</li>
+        <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. From level 5, finish an initiation quest from a trainer in the Class Masters district to become a Warden, Arcanist, Ranger, Priest, Monk, Necromancer, Druid or Bard (see the Classes category).</li>
       </ul>
     </section>
 
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Your health and mana bar</h2>
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>❤ Your health and mana bar</h2>
       <ul>
         <li>The bar at the top of the screen holds both: <strong class="hp">HP</strong> is the green left half and <strong class="mana">mana</strong> is the blue right half.</li>
         <li>Both fill from the middle. Lost <strong>HP empties from the left edge</strong> toward the middle, and spent <strong>mana empties from the right edge</strong> toward the middle, so a glance tells you how much of each is left.</li>
@@ -192,8 +271,8 @@
       </ul>
     </section>
 
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Levels, experience and rewards</h2>
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>⬆ Levels, experience and rewards</h2>
       <ul>
         <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
         <li><strong>Level gap:</strong> a monster up to 2 levels below you gives full XP. Each level further below takes 15% off, down to 10%. Each level above you adds 8%, up to +40%.</li>
@@ -218,8 +297,8 @@
       </table>
     </section>
 
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>What keeps going while you are away</h2>
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>🌙 What keeps going while you are away</h2>
       <p class="small muted">You can close the game at any time. When you come back, the server works out what happened and the Journal tells you.</p>
       <table>
         <tbody>
@@ -235,8 +314,199 @@
       </table>
     </section>
 
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>❓ Common questions</h2>
+      <table class="where">
+        <tbody>
+          <tr><th>Where do I get a certain item or material?</th><td>Guide, 🔎 Item database: search its name. Every source is listed, with places, monsters, chances, recipes and prices.</td></tr>
+          <tr><th>Why can't I equip this?</th><td>It needs a level, an attribute (Strength, Dexterity, Agility or Intellect) or a proficiency you do not have yet. The item's details mark what is missing in red.</td></tr>
+          <tr><th>My bag is full.</th><td>Loot is left behind when the item bag is full. Sell at the Junk Dealer, dismantle (🔨), turn on auto-dismantle, wear a bigger backpack, ride a horse, or raise Strength (1 slot per 5).</td></tr>
+          <tr><th>My Resource Bag is full.</th><td>Gathering stops and material drops are lost while it is full. Craft with what you hold, sell materials to the Junk Dealer, give them to your guild's storehouse, or get more room: Strength, Vitality, a better backpack, a mount.</td></tr>
+          <tr><th>Why did Auto-Battle stop?</th><td>A defeat stops it unless "keep going" is ticked in its setup. It also ends when you stop it or switch to another monster. The summary window says which.</td></tr>
+          <tr><th>Why can't I gather?</th><td>You must stand in the gathering area, not be on Auto-Battle or travelling, have at least 1 HP, and have room in the Resource Bag. No tool is needed, but bare hands rarely find anything.</td></tr>
+          <tr><th>My bow hits for very little.</th><td>An empty quiver (60% damage, reach 1), or the monster stands next to you (point blank, 25% less). Buy arrows at the Fletcher; fall back (R) to open the distance.</td></tr>
+          <tr><th>A skill button is grey.</th><td>Not enough mana, still recovering, out of reach (physical skills need your weapon's reach), or your skills were sealed by a monster's shriek for a turn.</td></tr>
+          <tr><th>I keep losing to a boss.</th><td>Read its ⓘ card: traits, attack order and weak spot. Defend on ⚠ turns, bring the damage type it is weak to, raise Resolve against its afflictions, fill your belt, and bring a party or call for help.</td></tr>
+          <tr><th>How do I earn gold?</th><td>Fights and quests, selling loot and materials, the auction house, crafting for other players, the Briar King, and a guild's lands.</td></tr>
+          <tr><th>Can I change my build?</th><td>Yes. Your class trainer resets attributes (25 gold per level) and the skill tree (25 per level), and switches subclass or specialization (10 per level each). A new class costs 1,000 gold per level.</td></tr>
+          <tr><th>Is anything lost for good?</th><td>Gold on a defeat (10%), a PvP stake, an item left on the ground for 30 minutes, and materials that did not fit. Never XP, levels or worn gear.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>📚 Words the game uses</h2>
+      <table>
+        <tbody>
+          <tr><th>Land, area</th><td>The world is made of lands. A land is split into areas: hunting grounds, boss lairs, gathering places, and in some lands a city.</td></tr>
+          <tr><th>Province, realm</th><td>A province is a small land with one place. A realm is all the lands one ruler or guild holds.</td></tr>
+          <tr><th>Tier</th><td>A step of 5 levels that items, materials, tools, recipes and gathering places follow: tier 1 is levels 1-4, tier 2 is 5-9, up to tier 7 for 30 and above. Every item and material shows its tier.</td></tr>
+          <tr><th>Turn limit</th><td>A monster stays for 40 turns (60 for a boss with two health bars, +10 for each pack helper, 12 for a hoarder). After that it slinks away: no reward, no penalty.</td></tr>
+          <tr><th>Bag</th><td>Your item bag: gear, tools, horses. Counted in slots.</td></tr>
+          <tr><th>Resource Bag</th><td>A separate store for materials, counted in units (Hero tab, Materials).</td></tr>
+          <tr><th>Pouch, belt, quiver</th><td>Consumables live in the pouch, arrows in the quiver; neither takes bag slots. The belt limits how many consumables you use per fight and carry.</td></tr>
+          <tr><th>Proficiency</th><td>A skill from 0 to 100 that grows with use: weapons, armor, gathering and crafting trades.</td></tr>
+          <tr><th>Rarity, quality</th><td>Two separate rolls on every drop. Rarity (Junk to Mythical) sets bonus attributes and sockets; quality (crude to masterwork) scales the base numbers.</td></tr>
+          <tr><th>Thornblessed</th><td>A very rare blessing on a drop: better quality, one rarity higher and an extra doubled bonus.</td></tr>
+          <tr><th>Essence</th><td>Magical material left by magical monsters, used for enchanting, runes, arcane gear and some brews.</td></tr>
+          <tr><th>Ambusher</th><td>A rare monster that attacks you instead of waiting to be hunted.</td></tr>
+          <tr><th>Trait, special attack</th><td>What makes a monster more than a bag of HP: standing traits and attacks that come on a fixed beat.</td></tr>
+          <tr><th>Subclass, specialization, mastery</th><td>Your role at level 10, your family of skills at level 20, and up to three strong perks you wear from levels 10, 25 and 40.</td></tr>
+          <tr><th>Reach</th><td>How many steps away a weapon or monster can strike.</td></tr>
+          <tr><th>Tenacity</th><td>Your resistance to afflictions: bleeding, burning, poison, seals and dazes.</td></tr>
+          <tr><th>Storehouse, treasury</th><td>A guild's shared materials and gold.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>📍 Where to find what</h2>
+      <table class="small where">
+        <tbody>
+          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Herb Garden (Alchemy)</td></tr>
+          <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the top bar, or key P</td></tr>
+          <tr><th>Weapons, armor, arrows</th><td>Shops, monster drops, the auction house, or craft them at the Melee, Ranged or Arcane Workshop</td></tr>
+          <tr><th>Repairs, upgrades, enchanting, runes, lifting curses</th><td>Enhancement Center</td></tr>
+          <tr><th>Selling items and materials</th><td>Junk Dealer (Shops district in Hearthmoor, or a guild city's junk stall)</td></tr>
+          <tr><th>Classes, specializations, resets</th><td>Class Masters district (Hall of Masters)</td></tr>
+          <tr><th>Horses and horse training</th><td>Stables</td></tr>
+          <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>
+          <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
+          <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
+          <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
+          <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
+          <tr><th>Quests</th><td>Townsfolk with 📜, the bounty board; your Quests tab lists them all</td></tr>
+          <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
+          <tr><th>Other heroes, parties, PvP, calls for help</th><td>The area panel's Here now tab, and the Party panel</td></tr>
+          <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
+          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
+          <tr><th>Where an item or material comes from, and what it is for</th><td>🔎 Item database (this guide, or the link on your Resource Bag)</td></tr>
+          <tr><th>Exact numbers: levels, tiers, gathering, weapons, consumables</th><td>🔢 Tables &amp; numbers (this guide)</td></tr>
+          <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>⚙ Settings and keys</h2>
+      <ul>
+        <li><strong>⚙ Settings</strong> (top right): language (English or Russian; newer texts are English only for now), your account (save a guest hero with an email and password, change the password, log out) and display options: a compact bag with one line per item, flavor text on or off, a question before selling or dismantling a single item, and hiding the chat panel on wide screens.</li>
+        <li><strong>New version</strong>: when an update is released while the game is open, a bar at the bottom of the screen offers <strong>Reload</strong>. Your hero is saved on the server at every step, so reloading loses nothing.</li>
+        <li><strong>Phones:</strong> everything works on a phone. Area panels are sheets you drag up and down, the skill tree has a bar under it for the node you picked, and the fight window fills the screen.</li>
+        <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the consumables pouch, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits.</li>
+      </ul>
+    </section>
+
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>🔑 Your account</h2>
+      <ul class="small">
+        <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
+        <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
+        <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings</strong> (the ⚙ button at the top right) with an email and password. It stays the same hero, with all its items, gold and progress.</li>
+        <li><strong>Settings</strong> (⚙ at the top right) holds your account: save a guest hero, change your password, log out. It also has the <strong>language</strong> (English or Русский) and display options: a compact bag, item flavor text, and asking before you sell.</li>
+        <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on Discord: they can set a new password for your hero.</li>
+        <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
+      </ul>
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>🎭 The eight classes</h2>
+      <p>Every hero starts <strong>classless</strong>. From level 5 a trainer in Hearthmoor's <strong>Class Masters</strong> district gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
+      <div class="classes">
+        {#each CLASS_ORDER as cls (cls)}
+          {@const k = CLASSES[cls]}
+          {@const ci = CLASS_INFO[cls]}
+          <button class="ccard" onclick={() => jumpClass(cls)}>
+            <span class="cicon" aria-hidden="true">{ci.icon}</span>
+            <span class="cbody">
+              <strong>{k.name}</strong>
+              <span class="small chips"><span class="gchip">{ATTR[k.primary] ?? k.primary}</span>{#each rolesOf(cls) as r (r.id)}<span class="gchip sub">{r.name}</span>{/each}</span>
+              <span class="small muted">{k.blurb}</span>
+            </span>
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>🏛 Joining a class</h2>
+      <ul>
+        <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. The classless skills on the Skills tab carry you to level 5.</li>
+        <li>The <strong>Class Masters</strong> district of Hearthmoor has one trainer per class: {#each CLASS_ORDER as cls, i (cls)}{i ? (i === CLASS_ORDER.length - 1 ? ' and ': ', '): ''}<strong>{TRAINERS[cls].name}</strong> ({CLASSES[cls].name}){/each}. Each gives an <strong>initiation quest</strong> from <strong>level 5</strong>, done in Mossy Hollow. Guild cities can hire the same trainers.</li>
+        <li>Hand it in to join the class. Your attributes go to that class's base and every point you spent comes back; you get the class weapon, its first skill and the class's skill tree. Rangers get their wolf from then on.</li>
+        <li>A hero grows in <strong>three steps</strong>: a <strong>class</strong> at level 5, a <strong>subclass</strong> at level 10 and a <strong>specialization</strong> at level 20. You choose the last two on the Skills tab when you reach their level.</li>
+        <li><strong>Switching class</strong> later is possible but expensive: do the other trainer's initiation quest and pay <strong>1,000 gold per level</strong> when you hand it in. Your stats, skill tree and specialization are reset (points refunded), and your old class skills are forgotten (skill points back, gold not).</li>
+        <li><strong>Resets and switches</strong> happen only at your own class trainer: attributes for 25 gold per level; the skill tree, masteries and specialization for 25 gold per level (your subclass stays); a different subclass or specialization for 10 gold per level each. Changing subclass drops your specialization. A classless hero can have stats reset by any trainer.</li>
+      </ul>
+      <div class="scroll"><table class="grid wrapc">
+        <thead><tr><th>Class</th><th>Strikes with</th><th>Weapons and armor</th><th>Starts with</th><th class="n">Extra HP</th><th class="n">Extra mana</th></tr></thead>
+        <tbody>
+          {#each CLASS_ORDER as cls (cls)}
+            <tr><th>{CLASS_INFO[cls].icon} {CLASSES[cls].name}</th><td>{ATTR[CLASSES[cls].primary] ?? ''}</td><td>{CLASS_INFO[cls].gear}</td><td>{startName(CLASS_INFO[cls].start)}</td><td class="n">{CLASS_INFO[cls].hp}</td><td class="n">{CLASS_INFO[cls].mana ? `+${CLASS_INFO[cls].mana}`: '-'}</td></tr>
+          {/each}
+        </tbody>
+      </table></div>
+      <p class="note">Extra HP and mana come on top of everyone's 40 + 8 per level + 10 per Vitality HP and 30 + 2 per level + 4 per Spirit mana.</p>
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>🌿 Subclasses and specializations</h2>
+      <ul>
+        <li>A <strong>subclass</strong> is your role, chosen at level 10. Each class has two. A subclass changes your stat sheet for good and for ill, opens <strong>4 skills</strong> of its own (levels 10, 13, 16 and 19) and brings a <strong>signature mechanic</strong>: a resource or rule of its own that shows as a chip above your actions in a fight (and under each fighter in the ring). It works the same by hand, on Auto-Battle, in parties and in the ring.</li>
+        <li>A <strong>specialization</strong> is the family of skills you master inside your subclass: every subclass has <strong>five</strong> to choose from, each with its own way to fight (the table below lists all fifty, and the picker on the Skill tree shows their skills). Each has <strong>8 specialist skills</strong> (levels 20, 22, 24, 27, 30, 33, 36 and 40), its capstone and apex in the tree, and 2 masteries. A hero follows <strong>one</strong> specialization; the old second specialization is gone.</li>
+        <li>In the <strong>PvP ring</strong> each subclass fights with a share of its health, so tanks do not win every duel by outlasting and frail subclasses are not wiped out in a round: the share is listed with each subclass below.</li>
+      </ul>
+    </section>
+
+    {#each CLASS_ORDER as cls (cls)}
+      <section data-tab="classes" class:off={tab !== 'classes'}>
+        <h2 id="guide-class-{cls}">{CLASS_INFO[cls].icon} {CLASSES[cls].name}</h2>
+        <p>{CLASSES[cls].blurb}</p>
+        {#if CLASS_MECH[cls]}<p class="mech"><strong>{CLASS_MECH[cls].icon} {CLASS_MECH[cls].name}.</strong> {CLASS_MECH[cls].long}</p>{/if}
+        <p class="small muted">Trainer: {TRAINERS[cls].name}. Strikes with {ATTR[CLASSES[cls].primary] ?? ''}. {CLASS_INFO[cls].gear}.</p>
+        {#each rolesOf(cls) as r (r.id)}
+          {@const m = mechOf(r.id)}
+          <div class="sub">
+            <div class="subhead"><h3>{r.name} <span class="muted small">· {r.role}</span></h3>
+              <span class="small chips">{#each roleEffects(r) as e (e.text)}<span class="gchip" class:bad={!e.good}>{e.text}</span>{/each}{#if PVP_HP[r.id]}<span class="gchip ring" title="Share of its health a {r.name} fights with in the PvP ring">ring {Math.round(PVP_HP[r.id] * 100)}% HP</span>{/if}</span></div>
+            {#if r.blurb}<p class="small">{r.blurb}</p>{/if}
+            {#if m}<p class="small mech"><strong>{m.icon} {m.name}</strong>: {m.long}</p>{/if}
+            {#if specsOf(r.id).length}
+              <dl class="specs">
+                {#each specsOf(r.id) as s (s.id)}<dt>{s.name}</dt><dd>{s.description}</dd>{/each}
+              </dl>
+            {/if}
+          </div>
+        {:else}
+          <p class="small muted">Loading subclasses…</p>
+        {/each}
+      </section>
+    {/each}
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>🗡 Class weapons and headgear</h2>
+      <p><strong>Weapons.</strong> Scythe: two-handed, cuts with your spell attack (Intellect), +4% crit, reach 2, braces against a foe that steps in. Totem: one-handed, strikes with your spell attack and adds spell damage, +2% dodge, reach 2, the other hand stays free. Lute: two-handed, hits with Dexterity from 4 steps (so a Bard stands in the back row of a party), +2% crit, +3% double strike, a parting chord when you fall back. Each has its own weapon proficiency. Every tier can also be crafted: scythes (Smithing) and totems (Woodworking) at the Arcane Workshop, lutes (Woodworking) at the Ranged Workshop.</p>
+      <p><strong>Class headgear.</strong> The Armorer also sells a head piece for each new class, levels 1 to 30, that any hero may wear: the Necromancer's <em>bone circlet</em> (robe; Intellect and Resolve), the Druid's <em>antler crown</em> (medium armor; Intellect and Vitality) and the Bard's <em>feathered hat</em> (light armor; Dexterity and Spirit). They are crafted too: circlets by Tailoring at the Arcane Workshop, crowns by Leatherworking at the Melee Workshop, hats by Leatherworking at the Ranged Workshop.</p>
+      <p class="note">On instinct (land battles, missed turns in the ring) a hero starts songs, raises the dead and takes a beast shape by themselves.</p>
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>💡 Suggested builds</h2>
+      <ul>
+        <li><strong>Warden:</strong> Strength first, then Vitality, and some Resolve so spells and poison do not go straight through your armor.</li>
+        <li><strong>Arcanist:</strong> Intellect for damage, enough Spirit to keep casting (mana no longer comes from Intellect), then Vitality: you start with the least HP.</li>
+        <li><strong>Ranger:</strong> Dexterity for bow damage and crits, Agility for speed and dodge, then Vitality.</li>
+        <li><strong>Priest:</strong> Intellect and Spirit together: Spirit is your mana and makes your heals and shields stronger. Add Vitality and Resolve to stay standing.</li>
+        <li><strong>Monk:</strong> Dexterity for fists and staves, Agility for speed and dodge, then Vitality. Bare fists hit like a weapon of your level (3 + 1.5 per level).</li>
+        <li><strong>Necromancer:</strong> Intellect for your spells and your raised dead, then Vitality and Resolve: you have the least health of any class, so let your dead and Undying keep you up.</li>
+        <li><strong>Druid:</strong> Intellect for spells and totem blows, Vitality for the bear, Spirit if you heal as a tree.</li>
+        <li><strong>Bard:</strong> Dexterity for lute blows and crits, Spirit for songs (they cost mana), then Vitality: a Bard stands in the back row of a party.</li>
+        <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
+      </ul>
+    </section>
+
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Attributes</h2>
+      <h2>💪 Attributes</h2>
       <p class="muted small">You gain 5 points a level and spend them on the Hero tab's Stats view with the + buttons. Each attribute is shown as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". The ⚔ mark shows which attribute your weapon in hand strikes with.</p>
       <table>
         <tbody>
@@ -254,24 +524,23 @@
         <li><strong>Skill tree bonuses</strong> to skill and spell damage add up to at most +100%.</li>
         <li><strong>Soft cap:</strong> an attribute above 20 + 4 per level (132 at level 28, gear included) counts at half value past that point. Spreading points pays better than stacking one.</li>
         <li>Lifesteal is capped at 15% and thorns at 30%.</li>
-        <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (Warden 20 + 6 per level, Monk 10 + 3, Priest 10 + 2).</li>
+        <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (Warden 20 + 6 per level; Monk, Druid and Bard 10 + 3; Priest 10 + 2; Necromancer 5 + 1).</li>
       </ul>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Suggested builds</h2>
+      <h2>✨ Skills and skill points</h2>
       <ul>
-        <li><strong>Warden:</strong> Strength first, then Vitality, and some Resolve so spells and poison do not go straight through your armor.</li>
-        <li><strong>Arcanist:</strong> Intellect for damage, enough Spirit to keep casting (mana no longer comes from Intellect), then Vitality: you start with the least HP.</li>
-        <li><strong>Ranger:</strong> Dexterity for bow damage and crits, Agility for speed and dodge, then Vitality.</li>
-        <li><strong>Priest:</strong> Intellect and Spirit together: Spirit is your mana and makes your heals and shields stronger. Add Vitality and Resolve to stay standing.</li>
-        <li><strong>Monk:</strong> Dexterity for fists and staves, Agility for speed and dodge, then Vitality. Bare fists hit like a weapon of your level (3 + 1.5 per level).</li>
-        <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
+        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, universal skills anyone can learn, and <strong>classless skills</strong> only heroes without a class can use (15 of them, levels 2 to 39; joining a class clears them and refunds their skill points). You have 2 skill slots, plus 1 every 5 levels (up to 10). The top of the Skills tab shows your whole <strong>loadout</strong>: one tile per slot with the skill's icon, mana and cooldown, empty slots you can fill with a tap, and locked slots with the level that opens them. Tap an equipped skill to read it or take it off. Under the loadout a row of <strong>filter buttons</strong> narrows the lists: by category (All, General for universal skills, Class, Subclass, Specialization, Waiting), by type (Physical, Magic, Support) and by state (Equipped, Learned, Can learn now, Level too low). Each category shows how many skills it holds, and your choice is remembered. The strongest skills also need an Ancient Tome, which bosses drop.</li>
+        <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills use your spell attack (from Intellect) in place of your attack. Skill tree bonuses add at most +100%.</li>
+        <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
+        <li><strong>Skill details</strong>: every skill (Skills tab, the fight's skill list, specialization picker) lists plain facts: damage and its type, whether it stuns and for how many turns, mana cost, cooldown, heals, shields and buffs with their length.</li>
+        <li><strong>Party skills</strong> (marked 👥 whole party on the Skills tab) also heal, shield, restore mana or buff every other member of your party who is still fighting, each by their own max HP and mana. Most Lightbringer and Lotus Sage skills work this way. <strong>Buffs</strong> from skills (more attack, crit chance or resistances for a few turns) show under your HP in the fight; a buff of the same kind replaces the old one.</li>
       </ul>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Skill tree and specializations</h2>
+      <h2>🌳 The skill tree</h2>
       <ul>
         <li>Every class has one large <strong>passive skill tree</strong> on the Skills tab: 131 nodes and 301 ranks. You get <strong>1 passive point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40), so you fill about a sixth of it. Choose what matters most first.</li>
         <li><strong>Moving around the tree</strong>: drag to pan, use the mouse wheel, pinch or the − / + buttons to zoom (Shift+wheel scrolls), and ⛶ Full screen for a big view. <strong>Fit</strong> shows the whole tree, <strong>Centre</strong> jumps to the middle, ★ jumps to your specialization's branch and ◉ to the node you picked. Keys: + and − zoom, arrows move, 0 fits, Esc closes full screen. </li>
@@ -279,39 +548,12 @@
         <li>Start with the root in the middle. After that you can take any node that touches one you already own, so the tree grows outward in the directions you choose. Use − and + to zoom.</li>
         <li>The tree has <strong>15 branches</strong>: ten belong to your class's ten <strong>specializations</strong> (five for each subclass; the names of your own subclass are bright) and five are general branches between them (for example more attack, more armor, resistances, or more gold and XP). Neighbouring branches are linked near the centre, so you can cross over. Nodes give attack, armor, HP, crits, dodge, life steal, thorns and more; the newest ones give <strong>block</strong>, <strong>tenacity</strong>, <strong>accuracy</strong>, <strong>armor and spell pierce</strong>, <strong>HP or mana every turn</strong> and <strong>damage to bosses</strong> (which counts against every boss, not only the world boss, up to +60%).</li>
         <li>Each specialization branch ends in a <strong>capstone</strong> (diamond, level 20) and an <strong>apex</strong> (big diamond with a halo, level 35). Both need that specialization. Crown of Thorns is open to every Warden. Notable nodes (larger circles) give more per rank, and the last node of each general branch needs level 25.</li>
-        <li>A hero grows in <strong>three steps</strong>: a <strong>class</strong> at level 5, a <strong>subclass</strong> at level 10 and a <strong>specialization</strong> at level 20. You choose each on the Skills tab when you reach its level (the class from a trainer in the class hall).</li>
-        <li>A <strong>subclass</strong> is your role. Each class has two, and each changes your stat sheet for good and for ill and opens <strong>4 skills</strong> of its own (levels 10, 13, 16 and 19):
-          <strong>Warden</strong>: Guardian (tank: +20% armor, +15% max HP, +10% block, +10% tenacity, +25% damage with a shield in hand) or Warlord (melee damage: +18% damage, +5% crit, −10% armor).
-          <strong>Arcanist</strong>: Elementalist (burst: +12% damage, +10% spell pierce, −5% max HP) or Occultist (curses and control: +4% damage, +10% tenacity, +2% mana a turn, +15% healing, +5% max HP).
-          <strong>Ranger</strong>: Marksman (ranged damage: +10% damage, +10% accuracy, +5% crit, −5% dodge) or Stalker (skirmisher: +8% dodge, +15% speed, +5% double strike, +10% damage, +6% max HP).
-          <strong>Priest</strong>: Shepherd (healer: +30% healing, +10% max HP, +2% mana a turn, −15% damage) or Purifier (holy damage: +12% damage, +10% spell pierce, −15% healing).
-          <strong>Monk</strong>: Striker (fast damage: +10% damage, +15% speed, +5% crit, −10% armor) or Sage (support: +10% max HP, +10% armor, +10% tenacity, +20% healing, −10% damage).</li>
-        <li>A <strong>specialization</strong> is the family of skills you master inside your subclass: every subclass has <strong>five</strong> to choose from, each with its own way to fight (the table below lists all fifty, and the picker on the Skill tree shows their skills). Each has <strong>8 specialist skills</strong> (levels 20, 22, 24, 27, 30, 33, 36 and 40), its capstone and apex in the tree, and 2 masteries. A hero follows <strong>one</strong> specialization; the old second specialization is gone.</li>
-        <li>Your class trainer can <strong>switch</strong> your specialization (within your subclass) or your <strong>subclass</strong> for 10 gold per level each. Changing subclass drops your specialization, so you pick a new one. Your tree stays; only nodes and masteries that needed the old specialization come off (their points come back). Skills you learned stay yours and wait on the Skills tab until you switch back.</li>
-        <li><strong>Party skills</strong> (marked 👥 whole party on the Skills tab) also heal, shield, restore mana or buff every other member of your party who is still fighting, each by their own max HP and mana. Most Lightbringer and Lotus Sage skills work this way. <strong>Buffs</strong> from skills (more attack, crit chance or resistances for a few turns) show under your HP in the fight; a buff of the same kind replaces the old one.</li>
-        <li>New passive bonuses for the new classes: <strong>healing power</strong> (more healing and bigger shields from your skills), <strong>unarmed</strong> (more attack with no weapon in hand) and <strong>staff</strong> (more attack with a quarterstaff).</li>
-        <li>The trainer can also reset the whole tree, your masteries and your specialization for 25 gold per level (your subclass stays). Classless heroes have no tree until they join a class.</li>
-        <li><strong>Skill details</strong>: every skill (Skills tab, the fight's skill list, specialization picker) lists plain facts: damage and its type, whether it stuns and for how many turns, mana cost, cooldown, heals, shields and buffs with their length.</li>
-        <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
+        <li>Passive bonuses some classes lean on: <strong>healing power</strong> (more healing and bigger shields from your skills), <strong>unarmed</strong> (more attack with no weapon in hand) and <strong>staff</strong> (more attack with a quarterstaff).</li>
       </ul>
-      <table>
-        <tbody>
-          <tr><th>Warden · Guardian</th><td><strong>Bulwark</strong> (shields, stuns, heals behind your guard) · <strong>Thornguard</strong> (thorns, life-draining lashes) · <strong>Sentinel</strong> (spears and halberds: strike first, punish every step toward you) · <strong>Runewarden</strong> (rune wards against spells, arcane blows, party protection) · <strong>Oathkeeper</strong> (the party's protector: heals, shared shields, vows)</td></tr>
-          <tr><th>Warden · Warlord</th><td><strong>Warbringer</strong> (big hits, bleeding, executions) · <strong>Stormhammer</strong> (lightning, stuns, chained blows) · <strong>Bloodsworn</strong> (life steal, frenzies) · <strong>Blademaster</strong> (swords: quick cuts, ripostes, crits you set up) · <strong>Giantslayer</strong> (armor breaking, staggers, the most damage to bosses)</td></tr>
-          <tr><th>Arcanist · Elementalist</th><td><strong>Emberwright</strong> (huge fire hits, burning) · <strong>Frostbinder</strong> (frost, freezing stuns, ice shields) · <strong>Stormcaller</strong> (cheap fast lightning, many hits) · <strong>Starcaller</strong> (arcane force few hides resist, mana from the sky) · <strong>Prismatist</strong> (all four elements: always a spell for the weak spot)</td></tr>
-          <tr><th>Arcanist · Occultist</th><td><strong>Hexweaver</strong> (curses, life drain, agonies) · <strong>Rootcaller</strong> (poison, healing, vines and treants) · <strong>Bonecaller</strong> (raised dead that fight for you, life drain, finishers) · <strong>Chronomancer</strong> (stuns, rewound wounds, mana taken back: control over damage) · <strong>Mirrorweaver</strong> (mirror images that take blows, phantoms, nightmares)</td></tr>
-          <tr><th>Ranger · Marksman</th><td><strong>Sharpshooter</strong> (guaranteed crits, executions) · <strong>Beastmaster</strong> (a stronger wolf, pack skills) · <strong>Trapper</strong> (snares, bleeding spikes, crippling pits) · <strong>Ironshot</strong> (few slow shots that pierce armor) · <strong>Spellfletcher</strong> (fire, frost and lightning arrows)</td></tr>
-          <tr><th>Ranger · Stalker</th><td><strong>Shadowstalker</strong> (flurries, smoke, dodge) · <strong>Venomfang</strong> (poison over time, paralysis) · <strong>Windrunner</strong> (dozens of arrows, wind shields, storm arrows) · <strong>Headhunter</strong> (marks, boss damage, more gold and loot) · <strong>Wildheart</strong> (rages, bites that heal, a thickening hide)</td></tr>
-          <tr><th>Priest · Shepherd</th><td><strong>Lightbringer</strong> (heals, shields and blessings for the whole party) · <strong>Oracle</strong> (crit buffs for the party, curses, lightning) · <strong>Hymnist</strong> (songs that make the whole party hit harder and resist spells) · <strong>Lifebinder</strong> (drains the foe to heal the party) · <strong>Spiritcaller</strong> (ancestor spirits that fight beside you, chilling ghosts)</td></tr>
-          <tr><th>Priest · Purifier</th><td><strong>Inquisitor</strong> (holy fire, stuns, executions) · <strong>Shadowpriest</strong> (shadow over time, life drain) · <strong>Zealot</strong> (a melee priest whose holy blows heal the party) · <strong>Exorcist</strong> (stuns, weakening seals, a final rite against bosses) · <strong>Penitent</strong> (thorns and suffering returned, heals as the foe bleeds)</td></tr>
-          <tr><th>Monk · Sage</th><td><strong>Lotus Sage</strong> (party heals and big party buffs) · <strong>Staffmaster</strong> (quarterstaff fighting, stronger with a quarterstaff) · <strong>Stone Hermit</strong> (shields, stuns, slow heavy palms) · <strong>Cloud Dancer</strong> (dodge, wind shields, sudden kicks) · <strong>Tide Disciple</strong> (cold palms that weaken, waves that heal the party)</td></tr>
-          <tr><th>Monk · Striker</th><td><strong>Iron Fist</strong> (unarmed martial arts, stronger with no weapon) · <strong>Shadow Palm</strong> (paralysis, poison, executions) · <strong>Ember Ascetic</strong> (fire, life drain, self-healing) · <strong>Tiger Claw</strong> (bleeding rakes, pins, kills on weakened prey) · <strong>Thunder Leg</strong> (the longest chains of kicks, ending in a stun)</td></tr>
-        </tbody>
-      </table>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Masteries</h2>
+      <h2>💠 Masteries</h2>
       <ul>
         <li><strong>Masteries</strong> are the strongest perks in the game. Each gives two or three big bonuses at once (for example +20% attack and +10% max HP), and a few ask for something in return (Glass Cannon: +45% magic damage, but less armor and HP).</li>
         <li>You can wear <strong>up to 3 at once</strong>. Slots open at levels <strong>10</strong>, <strong>25</strong> and <strong>40</strong>.</li>
@@ -321,47 +563,56 @@
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Subclass mechanics (v0.17.1)</h2>
-      <p>Every subclass has a signature mechanic of its own on top of its skills. It works the same way by hand, on Auto-Battle, in parties and in the PvP ring, and its state shows as a chip above your actions in a fight (and under each fighter in the ring). Numbers are first guesses and may be tuned.</p>
-      <table><tbody>
-        {#each Object.entries(ROLE_MECH) as [id, m] (id)}
-          <tr><th>{m.icon} {m.name}<br /><span class="muted small">{id[0].toUpperCase() + id.slice(1)}</span></th><td>{m.long}</td></tr>
-        {/each}
-      </tbody></table>
-      <p class="small muted">In the PvP ring, subclasses also get a toughness factor so that tanks do not win every duel by outlasting: Guardians fight with 60% of their health, Elementalists with 80%, Purifiers with 130%, Sages with 150%, Shepherds with 160% and Stalkers with 200%. Grit's riposte deals 40% of its usual damage there.</p>
+      <h2>🎓 Masters and training</h2>
+      <p>The <strong>Hall of Masters</strong> in Hearthmoor sells lasting training. It has two wings, each a district of its own on the city map: <strong>Class Masters</strong> and <strong>Profession Masters</strong>. Walk to a Master, pick a lesson and pay: every lesson has ranks, each rank costs gold (the price grows 1.8 times per rank) and needs a level.</p>
+      <ul>
+        <li><strong>Class Masters</strong> (your class trainer). <em>Class drills</em>, 5 ranks each: Mastery Focus (all your mastery bonuses +4% a rank; drawbacks do not grow), Signature Drills (spell damage for Arcanists and Priests, skill damage for the others, +2%), Practised Forms (magic or skill cooldowns −2%), Battle Tempo (all cooldowns −1%, from level 20), Killing Edge (critical damage +4%), Hard Lessons (health +1%), Field Routine (Auto-Battle speed +1%). <em>Subclass</em>: one lesson for each subclass, open only to it (for example Guardian armor +2%, Elementalist spell damage +3%, Stalker skill cooldowns −3%). <em>Mastery studies</em>: three ranks for each of your class's four general masteries, +10% to that mastery's bonuses a rank.</li>
+        <li>Class lessons need hero levels (the first rank from level 5 to 20, each further rank 4 to 6 levels later). They work only while you are of that class and subclass; switch away and they sleep until you return.</li>
+        <li><strong>Profession Masters</strong>, one for each gathering and crafting profession. Gathering: <em>Swift Hands</em> (attempts 4% faster a rank), <em>Rich Finds</em> (3% a rank for one more unit; for Skinning, +3% hide chance), <em>Keen Study</em> (+5% profession XP). Crafting: <em>Steady Hands</em> (failure chance cut by 8% a rank), <em>Masterwork</em> (+2% exceptional chance), <em>Thrift</em> (3% a rank to keep the materials), <em>Quick Work</em> (6% faster), <em>Keen Study</em>, and for the six crafts that make gear <em>Fine Finish</em> (+6% item quality bonus a rank, see Gathering and crafting, Item quality). Ranks need the profession's own level (the first at 1 to 10, then every 8 to 10 levels).</li>
+        <li>What you hold is shown at each Master and on <strong>Hero, Stats</strong>.</li>
+      </ul>
+      <h3>The Stats panel</h3>
+      <ul>
+        <li><strong>Combat</strong> tab: the sheet now also shows <em>Crit damage</em> (×2.00 before bonuses), <em>Spell damage</em> and <em>Skill damage</em> (added to magic abilities and to physical skills), <em>Magic</em>, <em>Skill</em> and <em>Global cooldowns</em>, and <em>Auto-Battle speed</em> (at most 40%).</li>
+        <li><strong>Cooldown reduction</strong>: global plus the kind's own, at most 50%. A cooldown never drops below 1 turn; a part of a turn is rolled each time, so a 4-turn skill at −10% comes back in 3 turns 4 times out of 10. Support skills use the better of your magic and skill reductions. Cooldown reduction does not apply in the PvP ring yet.</li>
+        <li><strong>Professions</strong> tab: <em>Auto-Gathering efficiency</em> (units an hour for mining, woodcutting and herbalism at the best tier your skill opens, with time per attempt, find chance, haul and XP, and where the speed comes from), your Resource Bag, hide chance, every crafting level and the Master perks you hold.</li>
+      </ul>
+      <p class="small muted">Every number here is a first guess and may be tuned.</p>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>The Necromancer, the Druid and the Bard (v0.17.2)</h2>
-      <p>Three classes joined the class hall in Hearthmoor. Each has a mentor there with an initiation quest from level 5, a Class Master with drills and studies, two subclasses at level 10, five specializations under each at level 20, a 131-node skill tree and its own weapon kind, sold by the Weaponsmith (scythes) and the Curio shop (totems and lutes). All numbers are first guesses.</p>
-      <table><tbody>
-        <tr><th>💀 Necromancer<br /><span class="muted small">Intellect · scythe</span></th><td>{CLASS_MECH.necromancer.long} Necromancer skills raise undead that fight beside you for several turns; some spells (Corpse Explosion and its kin) tear your raised dead apart for extra damage. The least health of any class: your dead and Undying keep you up.</td></tr>
-        <tr><th>🐾 Druid<br /><span class="muted small">Intellect · totem</span></th><td>{CLASS_MECH.druid.long}</td></tr>
-        <tr><th>🎵 Bard<br /><span class="muted small">Dexterity · lute</span></th><td>{CLASS_MECH.bard.long} A song costs one action to start and then works every turn on its own; a song's buffs never push out a stronger buff of the same kind.</td></tr>
-        {#each Object.entries(NEW_ROLE_MECH) as [id, m] (id)}
-          <tr><th>{m.icon} {id[0].toUpperCase() + id.slice(1)}<br /><span class="muted small">{m.name}</span></th><td>{m.long}</td></tr>
-        {/each}
-      </tbody></table>
-      <p><strong>Weapons.</strong> Scythe: two-handed, cuts with your spell attack (Intellect), +4% crit, reach 2, braces against a foe that steps in. Totem: one-handed, strikes with your spell attack and adds spell damage, +2% dodge, reach 2, the other hand stays free. Lute: two-handed, hits with Dexterity from 4 steps (so a Bard stands in the back row of a party), +2% crit, +3% double strike, a parting chord when you fall back. Each has its own weapon proficiency. Every tier can also be crafted: scythes (Smithing) and totems (Woodworking) at the Arcane Workshop, lutes (Woodworking) at the Ranged Workshop.</p>
-      <p><strong>Class headgear.</strong> The Armorer also sells a head piece for each new class, levels 1 to 30, that any hero may wear: the Necromancer's <em>bone circlet</em> (robe; Intellect and Resolve), the Druid's <em>antler crown</em> (medium armor; Intellect and Vitality) and the Bard's <em>feathered hat</em> (light armor; Dexterity and Spirit). They are crafted too: circlets by Tailoring at the Arcane Workshop, crowns by Leatherworking at the Melee Workshop, hats by Leatherworking at the Ranged Workshop.</p>
-      <p class="small muted">In the PvP ring the frail new subclasses get the same toughness factor as other fragile ones: Bonelords fight with 260% of their health, Plaguebringers 190%, Tricksters 150% and Skalds 115%, while Wildshapers (80%) and Grovewardens (90%) get less, like Guardians. On instinct (land battles, missed turns) a hero now starts songs, raises the dead and takes a beast shape by themselves.</p>
+      <h2>📈 Proficiencies</h2>
+      <ul>
+        <li>Passive skills from 0 to 100 that grow with use (Hero tab; the full list is under Tables &amp; numbers). <strong>Weapons</strong> (blades, blunt, polearms, bows, quarterstaves, magic staves, wands, grimoires, scythes, totems, lutes and unarmed) grow when you win holding them; <strong>armor</strong> (robes, light, medium, heavy) when you win wearing it; <strong>gathering</strong> (mining, woodcutting, herbalism, skinning) when you gather or skin; <strong>crafting</strong> (smithing, woodworking, leatherworking, tailoring, alchemy, gemcutting) at the Workshop. Stronger monsters and higher tiers teach more.</li>
+        <li>They are <strong>requirements</strong>: weapons, armor and tools of tier 2 need 5, tier 3 needs 10, then 20, 30, 40 and 50. Workshop patterns need the same (materials a bit less). Accessories, shields and arrows need none. Gear you wore when this came in set your starting proficiency.</li>
+        <li>Gathering proficiency adds 0.4% to the chance of every try and 2% gathering speed per level, and 25 levels above a tier's need adds one more to each haul (see Gathering &amp; crafting, Gathering). Skinning makes monsters leave hides more often (+0.3% per level).</li>
+        <li>Tap any proficiency on the Hero tab to see what its level gives you <strong>now</strong>, what the next level adds, and the milestones ahead (new tiers, extra hauls, enchant lines and so on). Weapon and armor proficiencies also add a <strong>combat bonus</strong>: every weapon proficiency level gives +0.5% attack with that weapon (wands, staves and grimoires: +0.5% spell damage too; two weapons use the average), and every armor proficiency level gives +0.4% armor on the pieces of that kind (shields count as heavy). <strong>Unarmed</strong> covers fighting with bare fists, brass knuckles and spiked gauntlets.</li>
+      </ul>
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Fighting</h2>
+      <h2>⚔ Fighting</h2>
       <ul>
-        <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.008 per point), some gear and "attack speed" perks raise it, up to 2.5.</li>
+        <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.006 per point), some gear and "attack speed" perks raise it, up to 2.5.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses, up to 35%.</li>
-        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, universal skills anyone can learn, and <strong>classless skills</strong> only heroes without a class can use (15 of them, levels 2 to 39; joining a class clears them and refunds their skill points). You have 2 skill slots, plus 1 every 5 levels (up to 10). The top of the Skills tab shows your whole <strong>loadout</strong>: one tile per slot with the skill's icon, mana and cooldown, empty slots you can fill with a tap, and locked slots with the level that opens them. Tap an equipped skill to read it or take it off. Under the loadout a row of <strong>filter buttons</strong> (v0.15.4) narrows the lists: by category (All, General for universal skills, Class, Subclass, Specialization, Waiting), by type (Physical, Magic, Support) and by state (Equipped, Learned, Can learn now, Level too low). Each category shows how many skills it holds, and your choice is remembered. The strongest skills also need an Ancient Tome, which bosses drop.</li>
-        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus 20 for Arcanists, 25 for Priests and 10 for Monks. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn (more with Spirit); between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
-        <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills use your spell attack (from Intellect) in place of your attack. Skill tree bonuses add at most +100%.</li>
+        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus a class bonus: 25 for Priests, 20 for Arcanists and Necromancers, 15 for Druids and Bards, 10 for Monks. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 5% of the max each turn (more with Spirit); between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
+        <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
+        <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. Picking a skill or item from the list does. The <strong>skills list stays open</strong> between turns, and between fights, until you close it (key S).</li>
+        <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
+        <li>On a keyboard: A attack, R fall back, S skills (then 1-9, 0), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>↔ Distance and reach</h2>
+      <ul>
         <li><strong>Distance</strong>: solo fights start <strong>4 steps apart</strong> (bosses 5, ambushes face to face). A bow opens the fight 2 steps further away, a wand or staff 1. You can only hit within your weapon's <strong>reach</strong>:
           <table><tbody>
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
             <tr><th>Reach 2</th><td>Two-handed swords, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
-            <tr><th>Reach 4</th><td>Lutes</td></tr>
             <tr><th>Reach 3</th><td>Halberds and glaives</td></tr>
+            <tr><th>Reach 4</th><td>Lutes</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
             <tr><th>Reach 7</th><td>Bows</td></tr>
           </tbody></table>
@@ -371,17 +622,12 @@
         <li><strong>Fall back</strong> steps back by your whole move and ends your turn. You can do it <strong>once every 4 turns</strong>. With a bow, wand or staff you loose a <strong>parting shot</strong> at 50% as you go. Because the monster must step in again instead of striking, a well-timed step back also takes you out from under a ⚠ announced blow.</li>
         <li><strong>Brace</strong> (polearms and quarterstaves): a monster that steps closer while it is already inside your reach walks onto your point and takes a free strike, 40% of a blow (halberds and glaives 60%).</li>
         <li><strong>Out of its reach</strong>: Thorned hide and Counter stance only answer blows landed from inside the monster's reach, so a longer weapon is safe from both. A <strong>shield</strong> blocks 10% more often against blows from 2 steps or more.</li>
-        <li><strong>Parties</strong> fight face to face, in two rows. A weapon with reach 4 or more (bows, wands, staves) puts you in the <strong>back row</strong>. While a front-row hero or any companion stands, the monster picks back-row heroes far less often, their bows count as long shots, and thorns and counters cannot reach them. With nobody in front, a bow fights at point blank.</li>
         <li>Physical skills need your weapon's reach, magic skills reach 6, support skills work at any range.</li>
-        <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
-        <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. Picking a skill or item from the list does. The <strong>skills list stays open</strong> between turns, and between fights, until you close it (key S).</li>
-        <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
-        <li>On a keyboard: A attack, R fall back, S skills (then 1-9, 0), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
       </ul>
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>How a turn is worked out, step by step</h2>
+      <h2>🔢 How a turn is worked out, step by step</h2>
       <p>This is the exact order the game follows. Every fight, by hand, on Auto-Battle or offline, uses the same rules.</p>
       <h3>The order of one turn</h3>
       <ol>
@@ -435,7 +681,58 @@
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Companions and summons</h2>
+      <h2>🔥 Damage types and resistances</h2>
+      <ul>
+        <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
+        <li>Each monster deals one type of damage and has its own <strong>resistances</strong> and <strong>weak spots</strong>, listed under its name. Fire creatures fear frost, plants and briars burn, the dead shrug off poison but come apart under arcane light, stone and steel turn blades but conduct lightning, and spirits are hard to hit with steel.</li>
+        <li>A weak spot adds the shown share to your damage (weak 30% = +30%); a resistance takes it away. The log marks hits as <em>weak spot!</em> or <em>resisted</em>. Auto-combat and the Skills shortcut take this into account.</li>
+        <li><strong>Your resistances</strong> are on the Hero tab. <strong>Physical resistance</strong> comes from your armor (gear armor, Vitality, Strength and armor perks): armor ÷ (armor + 40 + 8 × your level), up to 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
+        <li><strong>Physical</strong> blows (and the Briar King's) are reduced by your Physical Resistance. <strong>Elemental</strong> blows are softened by the matching resistance and a quarter of your armor.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>👹 Monster traits and special attacks</h2>
+      <p>From level 8 monsters stop trading plain blows. Open a monster's ⓘ card on the map, or tap the line of traits under its health bar in a fight, to read exactly what it does.</p>
+      <ul>
+        <li><strong>Special attacks</strong> come on a fixed beat (every 4th, 3rd or 2nd turn) and in a fixed order, so you can learn a monster. The dangerous ones are announced with a ⚠ banner as the turn begins, before you act: Crushing blow (double damage), Stunning blow (you lose your next attack), Sealing shriek (no skills next turn), Mana burn (20% of your mana) and Counter stance. <strong>Defend</strong> that turn and the effect is halved or does not land at all.</li>
+        <li><strong>Counter stance</strong> is the exception: every blow you land from within its reach that turn is answered at 150%. Defend, skip, use your belt, or strike from out of its reach.</li>
+        <li>Other attacks leave something behind: bleeding, burning and poison hurt at the start of your turns (poison stacks to 3), Sunder tears 30% off your physical resistance, Chilling roar cuts your damage by 25%. What ails you is shown under your own bar with the turns left.</li>
+        <li>Some monsters heal instead of hitting (Lick wounds, Draining bite) or raise a Barrier that soaks your next hits.</li>
+        <li><strong>Traits</strong> are always on. <em>Unbreakable</em>: no single hit takes more than 12% of its bar, so one huge blow no longer ends a boss. <em>Retribution</em>: a hit above 10% of its bar is partly thrown back at you. <em>Adaptive hide</em>: repeating one damage type builds resistance to it, switch types to clear it. <em>Devour</em>: it heals from the damage it deals, so dodging, defending and shields starve it. <em>Regrowth</em>: it heals every turn unless it burns, bleeds or is poisoned. <em>Thorned hide</em>: physical hits within its reach hurt you back. <em>Tenacity</em>: stuns work once every 4 turns. <em>Evasive</em>: 15% of your hits miss. <em>Enrage</em>: late in the fight it hits harder every turn.</li>
+        <li><strong>More traits</strong>. <em>Frenzy</em>: up to 50% harder hits as its health runs out. <em>Shell</em>: your first hit each turn does only 40%, so second swings and fast weapons matter. <em>Phasing</em>: every third turn physical blows pass through it (announced as the turn begins); magic still lands. <em>Death burst</em>: it takes 15% of your maximum health with it when it dies, but never your last point. <em>Splitter</em>: it dies into two lesser ones (40% health, 60% strength). <em>Caller</em>: below half health it calls one more monster of the place, once. <em>Coward</em>: below a quarter of its health it may bolt (35% a turn) and you get nothing; a stunned coward cannot run. <em>Hoarder</em>: triple gold, but it is gone after turn 12.</li>
+        <li><strong>Hex</strong> (a weaker hit) makes you take 20% more damage for 3 turns. <strong>Snatch</strong> takes gold from your purse unless you Defend; win and it is yours again, lose or let it run and it is gone.</li>
+        <li>Auto fights and offline fights handle all of this on their own: your hero saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed. Ordinary monsters never use the announced attacks; those belong to bosses.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>🐺 Monster packs</h2>
+      <p>Many monsters do not fight alone. Wolves and jackals, rats and beetles, bandits, the risen dead and flocks of imps or crows belong to a <strong>pack</strong>: attack one and others of its family from the same place may answer. The monster list marks them with 🐾 and the ⓘ card gives the odds and the size.</p>
+      <ul>
+        <li><strong>When</strong>: never below level 4. Most packs answer in 35 to 40% of fights with 1 or 2 helpers (swarms up to 3). A <strong>pack leader</strong> always brings at least two, drawn from whoever lives beside it.</li>
+        <li><strong>Arrival</strong>: the fight says at once how many are near. They reach you over the first turns (about turn 2 to 3, then 4 to 5, then 6 to 7), and the fight screen lists each one with the turn it arrives.</li>
+        <li><strong>Flanking</strong>: a helper that has arrived strikes you every turn at <strong>35%</strong> of its strength (60% while a pack leader stands in front of you). Dodge, Defend, shields and armor all work on these blows, and they wait while the monster in front is still out of reach of you.</li>
+        <li><strong>One at a time</strong>: your blows go to the monster in front. When it falls the next helper steps up with <strong>60%</strong> of its health; stuns, weakening and damage over time start fresh on it, and it uses its own traits and special attacks.</li>
+        <li><strong>Reward</strong>: the win counts as one fight with the monster you attacked (quests, records, loot). Each helper adds 60% of its own XP and gold on top. The turn limit grows by 10 turns per helper.</li>
+        <li><strong>Tactics</strong>: kill the one in front quickly, above all a leader; Defend on the turns the whole pack is on you; splitters and callers add to the queue mid-fight.</li>
+        <li><strong>Auto-Battle and party fights</strong> use the same rules. In a party each arrived helper picks one hero a turn. Auto-Battle fights the pack to the end, so check your flee and heal settings before you leave a hero among wolves. Cowards and hoarders do not run from a party.</li>
+      </ul>
+      <p class="small muted">Every number here is a first guess and may be tuned.</p>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>☠ Bosses and ambushers</h2>
+      <ul>
+        <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, carry several traits and use a special attack every 3rd turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
+        <li><strong>Two health bars.</strong> When you empty a boss's first bar it rises again at full health with a larger second bar, harder hits, a special attack every 2nd turn and new traits. Stuns, weakening and damage over time on it are cleared, and it spends that one turn gathering strength, so heal up. Beating both bars pays 50% more XP and gold. These fights can run 60 turns instead of 40.</li>
+        <li><strong class="bad">Ambushers</strong> (⚠) are rare monsters you cannot hunt. They find you: when you arrive somewhere, after you win a fight, and between auto fights. They strike first.</li>
+        <li>The weaker you are compared to them, and the more wounded, the more likely they come. Heroes below level 3 are left alone. They give more XP and gold and drop gear more often.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>🐾 Companions and summons</h2>
       <ul>
         <li><strong>Companions</strong> fight beside you in every fight: by hand, on auto-combat, offline and in parties. They appear under your health bar with their own HP bar.</li>
         <li>Every <strong>Ranger</strong> has a 🐺 <strong>Young Wolf</strong> from level 1 (12% of your attack, HP 35% of yours). <strong>Beastmasters</strong> raise a <strong>Grey Wolf</strong> instead (25% of your attack, HP 50% of yours), an <strong>Alpha Wolf</strong> with the Alpha capstone.</li>
@@ -465,18 +762,30 @@
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Damage types and resistances</h2>
+      <h2>⟳ Auto-Battle</h2>
       <ul>
-        <li>Every hit has a type: ⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow or ✦ arcane. Your attacks and weapon skills are physical; spells and poisons carry their element (shown on the Skills tab).</li>
-        <li>Each monster deals one type of damage and has its own <strong>resistances</strong> and <strong>weak spots</strong>, listed under its name. Fire creatures fear frost, plants and briars burn, the dead shrug off poison but come apart under arcane light, stone and steel turn blades but conduct lightning, and spirits are hard to hit with steel.</li>
-        <li>A weak spot adds the shown share to your damage (weak 30% = +30%); a resistance takes it away. The log marks hits as <em>weak spot!</em> or <em>resisted</em>. Auto-combat and the Skills shortcut take this into account.</li>
-        <li><strong>Your resistances</strong> are on the Hero tab. <strong>Physical resistance</strong> comes from your armor (gear armor, Vitality, Strength and armor perks): armor ÷ (armor + 40 + 8 × your level), up to 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison; some gear may add more. Each tops out at 75%.</li>
-        <li><strong>Physical</strong> blows (and the Briar King's) are reduced by your Physical Resistance. <strong>Elemental</strong> blows are softened by the matching resistance and a quarter of your armor.</li>
+        <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
+        <li>Each monster has its <strong>own style</strong>: use your skill or not, bandage below X% HP, flee below X% HP, how much HP to rest back to between fights, and whether to keep going after a defeat. Set it with the Auto button next to the monster.</li>
+        <li>Auto fights follow the same rules as yours, one fight per search (10 to 28 seconds) plus rest.</li>
+        <li>It <strong>keeps going when you close the game</strong>, for up to 12 hours. When you come back, the Journal sums up what happened.</li>
+        <li><strong>Session summary:</strong> from the moment you turn Auto-Battle on until it stops (you stop it, a defeat stops it, or you switch monster) the game keeps a tally: fights won and lost, XP, gold won and lost, every item that dropped (by rarity, and whether auto-dismantle took it apart) and every material and essence that went into your Resource Bag. When the session ends, even while you were away, the summary pops up over the map. Each drop is marked <strong>In your bag</strong> (with what kept it: no rule matched, kept by rarity, better than worn...), <strong>🔨 Dismantled</strong> (with the rule that did it) or <strong>Left behind</strong> (bag full). Auto-dismantle runs on the server for every Auto-Battle fight, also the ones fought while you were away, and a full bag doesn't stop it. While it runs, the Auto card on the map shows the totals so far; tap <strong>summary</strong> for the full list.</li>
       </ul>
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Parties</h2>
+      <h2>👑 The Briar King (world boss)</h2>
+      <ul>
+        <li>Every player fights the same boss. Open the World boss tab from <strong>level 3</strong>.</li>
+        <li>You can strike once every <strong>30 seconds</strong>. A strike deals about 3× your attack. The king hits back, but it never kills you.</li>
+        <li><strong>Strike with a skill</strong>: instead of a plain strike you can use any skill you have equipped. It uses the skill's own damage, hits and effects on top of the same 3× base, and costs its mana from your normal pool. Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it, and a shield soaks it up. Each skill recovers on its own clock: its cooldown × 30 seconds.</li>
+        <li>When it falls, everyone who hit it gets XP and gold based on their share of the damage.</li>
+        <li>The top damage dealer always gets an <span class="epic">epic</span> item, and everyone else has a 25% chance of one.</li>
+        <li>It then regrows with 15% more HP, so it takes the whole valley working together.</li>
+      </ul>
+    </section>
+
+    <section data-tab="party" class:off={tab !== 'party'}>
+      <h2>👥 Parties</h2>
       <ul>
         <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
         <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
@@ -486,10 +795,12 @@
         <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
         <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>
         <li>No party? Press 📣 <strong>Call for help</strong> in a fight and heroes in the same area can join it from Here now (see World &amp; travel, The map).</li>
+        <li><strong>Parties</strong> fight face to face, in two rows. A weapon with reach 4 or more (bows, wands, staves) puts you in the <strong>back row</strong>. While a front-row hero or any companion stands, the monster picks back-row heroes far less often, their bows count as long shots, and thorns and counters cannot reach them. With nobody in front, a bow fights at point blank.</li>
       </ul>
     </section>
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Group Auto-Battle</h2>
+
+    <section data-tab="party" class:off={tab !== 'party'}>
+      <h2>⟳ Group Auto-Battle</h2>
       <ul>
         <li>A party can fight on its own. The <strong>leader</strong> presses <strong>👥⟳</strong> next to a regular monster (the leader needs Auto-Battle unlocked for it), picks how long the group rests and whether it keeps going after a defeat, and starts. Every party member who is in the same place, free and has HP joins.</li>
         <li>From then on the group fights that monster again and again by the <strong>party fight rules</strong> above. Nobody needs to press anything, and it <strong>keeps running with everyone offline</strong>.</li>
@@ -508,20 +819,20 @@
       </ul>
     </section>
 
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Heroes here, trading and challenges</h2>
+    <section data-tab="party" class:off={tab !== 'party'}>
+      <h2>🤝 Heroes here, trading and challenges</h2>
       <ul>
         <li>The <strong>Heroes here</strong> list (the area panel's <strong>Here now</strong> tab) lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag, PvP record and duel rating. Tap a hero for what you can do.</li>
-        <li><strong>🤝 Trade</strong> (v0.13.1): swap items and gold with a hero standing in the same place. They get a request in the corner of the screen and press <strong>Open trade</strong>. Each side puts in up to 12 items from the bag (not worn or locked ones) and some gold, then presses <strong>Update offer</strong>. The other side sees your items with their requirements and can compare each with what they wear. When both press <strong>Accept</strong> on the same offer, the swap happens at once; any change clears both accepts, so nobody can be tricked by a last-second swap. Both of you must still be in the same place, have the gold and have room in the bag. A trade with no changes for 15 minutes closes by itself, and <strong>Call it off</strong> closes it any time.</li>
+        <li><strong>🤝 Trade</strong>: swap items and gold with a hero standing in the same place. They get a request in the corner of the screen and press <strong>Open trade</strong>. Each side puts in up to 12 items from the bag (not worn or locked ones) and some gold, then presses <strong>Update offer</strong>. The other side sees your items with their requirements and can compare each with what they wear. When both press <strong>Accept</strong> on the same offer, the swap happens at once; any change clears both accepts, so nobody can be tricked by a last-second swap. Both of you must still be in the same place, have the gold and have room in the bag. A trade with no changes for 15 minutes closes by itself, and <strong>Call it off</strong> closes it any time.</li>
         <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild; the invite shows in their Heroes here panel for a day and they can join from anywhere.</li>
         <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse. The challenge pops up at the top of their screen wherever they are in the game.</li>
         <li>You can put up a <strong>stake</strong>: everyone in the fight pays it, and the winners share the whole pot. A draw gives it back.</li>
       </ul>
     </section>
 
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>PvP: the ring (live, turn by turn)</h2>
-      <p>Since v0.15.0 a fight between heroes is played <strong>live</strong>. When a challenge is accepted the <strong>ring</strong> opens for everyone in it, and each hero takes their own turns while the others watch the same log.</p>
+    <section data-tab="party" class:off={tab !== 'party'}>
+      <h2>🏟 PvP: the live ring</h2>
+      <p>A fight between heroes is played <strong>live</strong>. When a challenge is accepted the <strong>ring</strong> opens for everyone in it, and each hero takes their own turns while the others watch the same log.</p>
       <h3>Turns and the clock</h3>
       <ul>
         <li>Heroes act one at a time, <strong>fastest first</strong> (by attack speed; ties are settled by chance). The order stays the same every round.</li>
@@ -561,21 +872,94 @@
       </ul>
     </section>
 
+    <section data-tab="gear" class:off={tab !== 'gear'}>
+      <h2>🧍 Your gear screen</h2>
+      <ul>
+        <li>The Hero tab has three views: <strong>Gear &amp; bag</strong> (mannequin and bag), <strong>Stats</strong> (stats, resistances, combat record, proficiencies) and <strong>Materials</strong> (the Resource Bag).</li>
+        <li>Your gear is shown on a <strong>mannequin</strong>: everything you wear is drawn on the figure in its rarity colour (helmet, pauldrons, chest, gloves, belt, trousers, boots, necklace), with your weapon, shield, bow or grimoire in hand. Tap a slot around it to see what is worn there and what in your bag fits it; that part of the body lights up. On a wide screen the list opens beside the slot you tapped and follows you as you scroll, so it is next to the tools at the bottom as well as the helmet at the top; on a phone it slides up from the bottom and the slot you tapped moves clear of it. The eleven tool slots are small tiles in two rows; <em>What do tools do?</em> above them opens the explanation.</li>
+        <li><strong>The bag</strong> shows one line per item: tap it for the details. Filter by category (Weapons, Armor, Jewelry, Bags &amp; mounts, Tools &amp; tomes), search by name or rarity, or tick <strong>Usable now</strong> to hide what you can't equip yet. A red ✕ marks gear you can't use yet.</li>
+        <li><strong>Sorting and filters</strong> work the same in every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house): category chips with counts, a Type picker (weapon type, armor category), search, and a sort (by category, newest, oldest, rarity, level, value, name). <strong>Filters ▾</strong> opens more: rarity, slot, a level range, stats the item must have, and other checks (can wear now, worn, has bonuses, enchanted, upgraded, locked, known curse, broken). Pick several in a row to see any of them; rows narrow each other down. Each list remembers its filters until you press Clear filters.</li>
+        <li><strong>Icons</strong>: every item shows an icon for its kind on a tile coloured by its rarity, so a green tile is uncommon, blue rare, purple epic and orange legendary. Skills have painted icons coloured by damage type; a gold rim marks specialization and tome skills.</li>
+        <li><strong>Tier</strong>: every item and material shows its tier. An item's tier comes from its level: tier 1 is level 1-4, tier 2 is 5-9, tier 3 is 10-14, tier 4 is 15-19, tier 5 is 20-24, tier 6 is 25-29 and tier 7 is level 30 and up. Tools carry their own tool tier. Gear of a tier is made from materials of the same tier and dismantles back into them, so the tier tells you at a glance which ore, planks or leather a piece belongs with. You see it in the bag and on worn gear, in shops, at the auction house, on the Junk Dealer's cart, in workshops, in the Resource Bag (T1 to T7), on ground drops, in a monster's drop list and in the Item database.</li>
+        <li><strong>All details</strong>: where a row is too small for everything, it opens. On the Junk Dealer's cart press All details on a lot; in his sell list, tap the name of a thing in your bag; in a workshop, tap a recipe's name. The panel shows the tier, rarity, slot, type, item level, every stat and bonus, what the weapon or armor type does (hands, reach, crit, speed), every requirement (level, Strength, Dexterity, Agility, Intellect, proficiency) ticked or crossed for your hero, ⇄ Compare with what I wear, durability, a known curse, what it dismantles into, the Junk Dealer's price, and a link to the Item database for where it comes from.</li>
+      </ul>
+    </section>
+
+    <section data-tab="gear" class:off={tab !== 'gear'}>
+      <h2>🗡 Slots, hands and weapons</h2>
+      <ul>
+        <li><strong>Apparel</strong>: head, shoulders, chest, hands, belt (consumables), legs and feet. Armor pieces give armor, and many give a little Vitality, Strength or Agility.</li>
+        <li><strong>Accessories</strong>: two rings, a necklace and an artifact. They give stats.</li>
+        <li><strong>Travel</strong>: backpack (bag slots and Resource Bag room) and mount (a horse from the Stables: faster travel, saddlebag slots and Resource Bag room).</li>
+        <li><strong>Hands</strong>: two of them. One one-hander; a one-hander and a shield; two one-handers; two shields; a wand and a grimoire; two grimoires; a two-hander (it takes both hands); or a bow, which takes both hands.</li>
+        <li><strong>Two attacking weapons</strong> strike together as one attack: (first + second) / 2 x 1.05, a little more than one weapon, and you get the traits of both.</li>
+        <li><strong>Two shields</strong>: equip one as Off hand and one as Main hand. You can't attack with shields, but armor adds up and so does their <strong>Spikes</strong>.</li>
+        <li><strong>Spikes</strong> is a shield attribute: every point of it adds to <strong>reflected damage</strong>, on top of Thorns from skills and passives, through the same reflect rules. Spiked shields are sold at the Armorer and made at the Melee Workshop, and any shield can roll Spikes as a bonus (about one in five). The Hero tab shows your total reflect.</li>
+        <li><strong>Skills only</strong>: two shields, two grimoires, or a grimoire and a shield leave you without a basic attack: you fight with skills alone.</li>
+        <li><strong>Two grimoires</strong> cannot attack: your Attack button becomes <strong>Channel</strong> (+12% mana), and their spell bonuses combine: (first + second) / 2 x 1.3.</li>
+        <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
+        <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
+        <li><strong>Brass knuckles and spiked gauntlets</strong> (Monk weapons that any hero can wear) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
+        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free) and lutes (two-handed, Dexterity, reach 4). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
+        <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
+        <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
+        <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
+        <li><strong>Named gear</strong> (what monsters, bosses and quests give, as opposed to the plain shop and workshop sets) follows the same curves as the plain sets, a step better for each rarity: attack, armor or spell damage is the plain value for that level +6% per rarity step (common +6%, uncommon +12%, rare +18%, epic +24%), it carries more attribute points the rarer it is, and only attributes that suit it: heavy armor gives Strength, Vitality and Resolve; medium Strength, Dexterity and Vitality; light Dexterity, Agility and Vitality; robes Intellect, Spirit and Resolve; a weapon gives what it strikes with. Requirements are those of a plain piece of the same kind and level.</li>
+      </ul>
+    </section>
+
+    <section data-tab="gear" class:off={tab !== 'gear'}>
+      <h2>🧪 Belts and consumables</h2>
+      <ul>
+        <li><strong>Consumables pouch</strong> (🧪 Pouch in the top bar, the Consumables button by your bag, or key <strong>P</strong>, from anywhere): everything you carry, grouped as Medical supplies, Healing potions, Mana and Other, with how full each stack is against your belt's limit (red when over). Put medicine and mana potions on your belt or take them off right there. Consumables never take bag space.</li>
+        <li>A belt has <strong>two quick slots</strong>: medicine (bandages, salves, tonics) and mana (mana potions), used by keys B and M and by auto-combat. In a fight the <strong>Items</strong> panel lets you use anything you carry.</li>
+        <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at every second level (+2, +4, +6...). Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
+        <li>Taking off a belt never throws potions away: if you carry more than your belt holds, you keep them, but you can't buy or earn more of that kind until you are under the limit.</li>
+        <li><strong>Other consumables</strong> from the Apothecary: Whetstone Oil (+20% attack for 3 turns), Warding Charm (+15% to all resistances), Hawkeye Drops (+12% crit), Berserker Brew (+40% attack, +5% crit), and flasks you throw for elemental damage (Firepot, Frost Flask, Stormglass). A buff of the same kind replaces the old one.</li>
+      </ul>
+    </section>
+
+    <section data-tab="gear" class:off={tab !== 'gear'}>
+      <h2>💎 Rarity, quality and wear</h2>
+      <ul>
+        <li>Rarities, lowest first: <span class="trash">Junk</span>, Common, <span class="uncommon">Uncommon</span>, <span class="rare">Rare</span>, <span class="epic">Epic</span>, <span class="legendary">Legendary</span>, <span class="mythical">Mythical</span>. Plain early gear and everything the Market sells is Junk.</li>
+        <li>Every item has a usual rarity, but each drop rolls its own. About 5% of drops come out one tier higher (+10% to its stats per tier above usual, and it sells for more). Rising to Epic or Legendary happens only 1.5% of the time, and 8% of those Legendary rolls become <span class="mythical">mythical</span>.</li>
+        <li>Some drops come out below their usual tier, as <span class="trash">Junk</span>: 25% weaker, no bonus attributes, worth little. Sell them to the Junk Dealer.</li>
+        <li>Bonus attributes by rarity: Junk none, Common sometimes 1, Uncommon 1, Rare 1–2, Epic 2, Legendary 3 (25% stronger), Mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>
+        <li>Bonus stats on gear count the same as stat points, so a Strength ring helps a Warden's attack.</li>
+        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes. Gear you craft yourself can roll better quality more often: see Gathering and crafting, Item quality.</li>
+        <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
+        <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (at the Enhancement Center in a city) for gold.</li>
+        <li>The <strong>Enhancement Center</strong> (the old Smithy) <strong>upgrades</strong> gear with no upper limit (shown after its name, like "Rusty Sword +2"). Each level adds 8% to the item's base stats, on top of its quality and rarity. Each level costs about 1.5 times more than the last and more again as the item gets better: an item worth 100 gold costs about 120 for +1, 4,000 for +5, 80,000 for +10 and millions past +20.</li>
+        <li>Upgrades, rarity and bonus attributes stay with an item when you sell it on the auction house.</li>
+        <li><strong>Drop on the ground</strong> (⤓ in an item's details): the item lies where you stand for 30 minutes. Anyone in the same place sees it under <strong>On the ground</strong> and can pick it up (it needs bag room); after that it is gone for good. Runes in it go back to your pouch first.</li>
+      </ul>
+    </section>
+
+    <section data-tab="gear" class:off={tab !== 'gear'}>
+      <h2>💰 Where gear comes from and what it costs</h2>
+      <ul>
+        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes too), Armorer (with the class headgear), Fletcher (bows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
+        <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
+      </ul>
+    </section>
+
     <section data-tab="world" class:off={tab !== 'world'}>
-      <h2>The map</h2>
+      <h2>🗺 The map</h2>
       <ul>
         <li>The Adventure tab <strong>is</strong> the map, and everything starts from it. It has two layers: the <strong>world map</strong> with every land, and a land's <strong>region map</strong>. The trail at the top left (World › land › area) shows where you are looking; tap a step to go back up.</li>
-        <li><strong>Always running</strong> (v0.13.1): travel, planned routes, walks across town, gathering and Auto-Battle keep going whatever tab you are on. When a leg of a route ends, the next one starts by itself, and the status chip at the top counts down live. If you leave the tab or the phone sleeps, the game catches up as soon as you come back.</li>
+        <li><strong>Always running</strong>: travel, planned routes, walks across town, gathering and Auto-Battle keep going whatever tab you are on. When a leg of a route ends, the next one starts by itself, and the status line at the top counts down live (tap it for the road-by-road view). If you leave the tab or the phone sleeps, the game catches up as soon as you come back.</li>
         <li><strong>World map:</strong> tap a land to see who rules it, its level and its areas. Tap it again, double-click it, or press <strong>Open the region map</strong> to zoom into it. ＋ and － zoom, ⛶ shows the whole world, ⌂ jumps back to you.</li>
         <li><strong>Region map:</strong> a land split into <strong>areas</strong>: hunting grounds (⚔), boss lairs (☠), mines, woods and herb patches, and in Hearthmoor the city's districts, drawn as a walled town with paved streets, houses, towers and gates. Each area shows its level, what is in it and the walk time to its neighbours; dashed roads at the edge lead to other lands, with their time. Your hero marker shows where you stand, 📜 marks areas with quest monsters, and 👥 counts other heroes there.</li>
-        <li>Tap an area to open its <strong>panel</strong> (on the right, or the sheet at the bottom on a phone): <strong>Walk here</strong> (the whole shortest way, however many areas lie between: you walk on from place to place by yourself, offline too), or <strong>🧭 Plan my own route</strong> (v0.17.0): tap places on the map to pass through them in that order (a numbered red marker shows each, tap again to take one out), see the route drawn as a dashed line with its total time, then press <strong>Walk this route</strong>. While you walk, your route is drawn in blue and the status line shows how many stops are left; <strong>Stop at the next place</strong> ends it where you arrive. If something ambushes you at a stop, the walk goes on after the fight (unless you lose). Then its tabs. <strong>Monsters</strong> lists what lives there, each with <strong>Fight</strong>, <strong>⟳ Auto-Battle</strong> (set up auto-combat once unlocked) and <strong>ⓘ Info</strong>: the monster's stats, damage and resistances, and every item it can drop with its chance. <strong>Here now</strong> lists the heroes and fights in the area, <strong>Ground</strong> what lies dropped there, <strong>Journal</strong> your log and fights. On a phone the panel is a sheet: drag its handle up for full height or down to fold it (▴ does the same), so the map stays in view while you travel.</li>
+        <li>Tap an area to open its <strong>panel</strong> (on the right, or the sheet at the bottom on a phone): <strong>Walk here</strong> (the whole shortest way, however many areas lie between: you walk on from place to place by yourself, offline too), or <strong>🧭 Plan my own route</strong>: tap places on the map to pass through them in that order (a numbered red marker shows each, tap again to take one out), see the route drawn as a dashed line with its total time, then press <strong>Walk this route</strong>. While you walk, your route is drawn in blue and the status line shows how many stops are left; <strong>Stop at the next place</strong> ends it where you arrive. If something ambushes you at a stop, the walk goes on after the fight (unless you lose). Then its tabs. <strong>Monsters</strong> lists what lives there, each with <strong>Fight</strong>, <strong>⟳ Auto-Battle</strong> (set up auto-combat once unlocked) and <strong>ⓘ Info</strong>: the monster's stats, damage and resistances, and every item it can drop with its chance. <strong>Here now</strong> lists the heroes and fights in the area, <strong>Ground</strong> what lies dropped there, <strong>Journal</strong> your log and fights. On a phone the panel is a sheet: drag its handle up for full height or down to fold it (▴ does the same), so the map stays in view while you travel.</li>
         <li><strong>Fights</strong> open in a window over the map. Press <strong>Hide to map</strong> to look around (the fight waits for you; ⚔ Back to the fight brings it back). Auto-combat, walks and long roads show as small cards on the map.</li>
         <li><strong>Call for help:</strong> in a manual fight, press 📣 <strong>Call for help</strong>. Heroes standing in the same area see your fight under <strong>Here now</strong> (a 🆘 count marks the tab) and can press <strong>Join fight</strong>, up to 4 heroes. It then plays like a party fight: each hero who joins adds 75% of the monster's base HP, from 3 heroes it strikes twice a turn, the turn timer applies, and everyone who wins gets full XP and 75% of the gold. No calls on road ambushes or settlement raids.</li>
       </ul>
     </section>
 
     <section data-tab="world" class:off={tab !== 'world'}>
-      <h2>Travel</h2>
+      <h2>🧭 Travel</h2>
       <ul>
         <li>Travel has two scales. The world is made of <strong>lands</strong> laid out in rings around Hearthmoor Vale (level 1): the further from Hearthmoor you go, in any direction, the more dangerous it gets. Easy lands (levels 3 to 14) lie close by, middle lands (15 to 27) in the next ring, and the hardest (29 to 39) all around the edge of the map. Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds one or more <strong>places</strong>. The map is big: drag it to look around, zoom with ＋/－, the mouse wheel or two fingers, and press Whole map to see everything.</li>
         <li>Most lands have two places; the smaller ones, <strong>provinces</strong>, have one place with three monsters and a warlord boss. Every province starts in the <strong>realm</strong> of the land next to it.</li>
@@ -588,13 +972,19 @@
         <li>Every land has a <strong>ruler</strong>, shown by a banner on the World map (⚑ a faction, ☠ a boss). Tap a land to see who holds it. A boss ruler has a seat in one of the land's places, where you can challenge them like any boss. Guilds can take lands in sieges (⚔ on the map marks a guild-held land; see Guilds).</li>
         <li>The World map is big: drag or scroll it to explore, and press ⌂ Where am I to find your land again. Further lands are more dangerous. Two more are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.</li>
         <li>Each place shows a level: below it, monsters there will be much stronger than you, but nothing stops you going. You can close the game while you travel; you arrive anyway. Skill tree bonuses to travel speed shorten long roads too, down to at least 1 minute.</li>
+      </ul>
+    </section>
+
+    <section data-tab="world" class:off={tab !== 'world'}>
+      <h2>🐎 Horses</h2>
+      <ul>
         <li><strong>Horses</strong> (Stables in Hearthmoor, worn in the Mount slot) make all travel faster: city walks, paths and long roads. A horse's bonus is real speed: <strong>+400%</strong> means five times as fast, so a journey takes a fifth of the time. Hill Pony (level 5) +75%, Vale Cob (12) +150%, Fen Courser (20) +250%, Thornbred Charger (30) +400%. On the <strong>long roads between lands</strong> a horse counts <strong>five times</strong> its bonus: a road takes about 6 to 13 minutes on a Hill Pony, 3.5 to 7 on a Vale Cob, 2 to 4.5 on a Fen Courser and 1.5 to 3 on a Thornbred. This stacks with skill tree travel bonuses; long roads still take at least 1 minute and paths at least 10 seconds.</li>
         <li><strong>Horse training</strong>: Hobb at the Stables trains the horse in your Mount slot. <strong>Gait</strong> (+10% travel speed per level, 10 levels), <strong>Saddlebags</strong> (+2 bag slots and +200 resource capacity, 5 levels) and <strong>Barding</strong> (10% fewer road ambushes per level, 5 levels). Each level costs more; training stays with that horse when you sell or trade it. On long roads Gait counts five times too (+50% per level).</li>
       </ul>
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
-      <h2>The Resource Bag</h2>
+      <h2>📦 The Resource Bag</h2>
       <ul>
         <li>Materials never go in your item bag. Ore, logs, herbs, hides, gems, ingots, planks, leather, cut gems and essence are kept in the <strong>Resource Bag</strong> (Hero tab, Materials), counted in units: 50 Copper Ore take 50 units.</li>
         <li><strong>Its size</strong> = 3,000 + 30 per point of Strength + 10 per point of Vitality + your worn backpack + your mount. Strength and Vitality count as shown on the Hero tab, gear included. The panel shows where your room comes from.</li>
@@ -602,12 +992,12 @@
         <li><strong>Mounts</strong> carry 100 units per saddlebag slot: Hill Pony +900, Vale Cob +1,500, Fen Courser +2,200, Thornbred Charger +3,300. Every Saddlebags training level adds 200 more (and 2 bag slots).</li>
         <li><strong>What fills it:</strong> gathering, hides, gems and essence from monsters, dismantled gear, materials you craft, goods a guild officer hands you, and half the goods of a building you raid.</li>
         <li><strong>When it is full:</strong> gathering stops, material drops from monsters are lost, and dismantling, Junk Dealer material lots and guild hand-outs are refused until there is room. Taking off a backpack never deletes anything: you keep what you hold and simply cannot add more.</li>
-        <li><strong>Making room:</strong> craft with it, sell materials to the Junk Dealer (each has a fixed price), or give them to your guild's storehouse. Other heroes buy them too: the auction house has a <strong>Materials</strong> side (v0.15.4, see Hearthmoor). Materials cannot be traded hand to hand.</li>
+        <li><strong>Making room:</strong> craft with it, sell materials to the Junk Dealer (each has a fixed price), or give them to your guild's storehouse. Other heroes buy them too: the auction house has a <strong>Materials</strong> side (see Cities, The auction house). Materials cannot be traded hand to hand.</li>
       </ul>
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
-      <h2>Gathering</h2>
+      <h2>⛏ Gathering</h2>
       <ul>
         <li><strong>Where:</strong> every land has gathering areas: ⛏ mines (ore, and gems now and then), 🌲 timberwoods (logs) and 🌿 herb glades (herbs). Most lands have two of the three; Hearthmoor Vale has all three. They are areas on the land's region map, a short walk from where the road arrives. The Item database lists every place for each material.</li>
         <li><strong>Tier:</strong> a place gives materials of its land's tier: tier 1 in lands of level 1-4, 2 (5-9), 3 (10-14), 4 (15-19), 5 (20-24), 6 (25-29), 7 (30 and above).</li>
@@ -623,7 +1013,7 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
-      <h2>Auto-Gathering</h2>
+      <h2>∞ Auto-Gathering</h2>
       <ul>
         <li><strong>∞ Auto-Gather</strong> works at every mine, timberwood and herb glade. Your hero keeps making tries until you press Stop or the Resource Bag is full.</li>
         <li><strong>It runs while you are away.</strong> Close the game and come back: every try that fit in the time is worked out at once. Only the last 12 hours count, the same limit as Auto-Battle.</li>
@@ -636,19 +1026,49 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
-      <h2>Crafting, dismantling, enchanting and runes</h2>
+      <h2>⚒ Crafting at the bench</h2>
       <ul>
-        <li><strong>Try anything</strong> (v0.16.0): a pattern's profession level is no longer a lock. Below it, each piece fails with a chance of <strong>25% + 7% for every missing level</strong> (at most 95%). A failed material or brew is simply lost; a failed item is ruined half the time and comes out as <em>Junk</em> (crude, no bonuses) the other half. Materials and gold are spent either way. A failure still teaches a third of the XP, and a success above your level teaches half as much again. The button reads <em>Attempt</em> and the row shows the odds.</li>
-        <li><strong>Aim for a rarity</strong> (v0.16.2): every gear recipe (weapons, armor, shields, jewelry, backpacks, belts and tools; not arrows, materials or brews) has a <strong>Rarity</strong> picker. Left at <em>As it comes</em>, crafting works as before. Pick a rarity above the pattern's own and every piece that comes out is <strong>at least that rare</strong>, with the bonuses and the +10% stats per step that go with it, but fewer pieces come out: each step up multiplies the chance by <strong>45%</strong> (one step 45%, two 20%, three 9%, four 4%, five 2%), improved by 2% of itself for every profession level you are above the pattern, and never better than 85%. An aimed piece also <strong>costs more</strong> (v0.16.3): the pattern's materials and fee are multiplied by 1.5 for one step up and by another 0.5 for every further step (×2, ×2.5, ×3, ×3.5, ×4), each material rounded up; the recipe row shows the raised amounts as soon as you pick a rarity. This comes on top of the fail chance for working above your skill. A piece that does not come out is an ordinary failure: the materials are spent and half the time Junk is left. A piece that does come out still rolls the usual upward steps from the aimed rarity (5% a step, 1.5% into Epic and Legendary, 8% into Mythical), so it can be <strong>rarer than you aimed</strong>; exceptional work tries five times for that. The picker shows the chance for every rarity, and the result line counts the pieces that beat the aim. Open the recipe's details (tap its name) and they follow the picker (v0.16.4): the rarity tag, the base stats at that rarity, how many random bonuses it rolls, the comparison with what you wear and what the Junk Dealer would pay.</li>
-        <li><strong>How many</strong> (v0.16.1): every recipe has a quantity box. <strong>Craft</strong> starts a job for that many, and <strong>Craft max</strong> for everything your materials, gold and (for gear) free bag slots allow, up to 500 pieces in one job. Hover a button for the total time. The job keeps running while you are away, and Stop makes the pieces already finished. The status line at the top shows the job from every tab, and a notice tells you how it came out.</li>
-        <li><strong>Exceptional work</strong>: at or above the asked level each piece has <strong>2% + 1% for every level above</strong> (at most 60%) to come out exceptional. Materials, brews and arrows: double the amount. Items: at least Superior quality, and five tries at a rarity above the pattern's own.</li>
-        <li><strong>Crafting takes time</strong>: materials 4 + 2 seconds per tier, brews and arrows 6 + 3 per tier, items 12 + 8 per tier, made 1% faster per profession level, never under 3 seconds a piece. Up to 500 pieces in one job (20 before v0.16.1). Everything is checked when you start; materials are used and results rolled when the job ends, also while you are away. <em>Stop</em> makes the pieces already finished and costs nothing for the rest. You stay at the bench while you work.</li>
+        <li><strong>Try anything</strong>: a pattern's profession level is no longer a lock. Below it, each piece fails with a chance of <strong>25% + 7% for every missing level</strong> (at most 95%). A failed material or brew is simply lost; a failed item is ruined half the time and comes out as <em>Junk</em> (crude, no bonuses) the other half. Materials and gold are spent either way. A failure still teaches a third of the XP, and a success above your level teaches half as much again. The button reads <em>Attempt</em> and the row shows the odds.</li>
+        <li><strong>How many</strong>: every recipe has a quantity box. <strong>Craft</strong> starts a job for that many, and <strong>Craft max</strong> for everything your materials, gold and (for gear) free bag slots allow, up to 500 pieces in one job. Hover a button for the total time. The job keeps running while you are away, and Stop makes the pieces already finished. The status line at the top shows the job from every tab, and a notice tells you how it came out.</li>
+        <li><strong>Crafting takes time</strong>: materials 4 + 2 seconds per tier, brews and arrows 6 + 3 per tier, items 12 + 8 per tier, made 1% faster per profession level, never under 3 seconds a piece. Up to 500 pieces in one job. Everything is checked when you start; materials are used and results rolled when the job ends, also while you are away. <em>Stop</em> makes the pieces already finished and costs nothing for the rest. You stay at the bench while you work.</li>
         <li>The bench shows the job's progress bar, the piece you are on, and your <strong>profession level with its XP bar</strong>; the same bar shows while you gather. Afterwards it says how many came out, failed or were exceptional.</li>
+        <li><strong>Exceptional work</strong>: at or above the asked level each piece has <strong>2% + 1% for every level above</strong> (at most 60%) to come out exceptional. Materials, brews and arrows: double the amount. Items: at least Superior quality, and five tries at a rarity above the pattern's own.</li>
+        <li><strong>Aim for a rarity</strong>: every gear recipe (weapons, armor, shields, jewelry, backpacks, belts and tools; not arrows, materials or brews) has a <strong>Rarity</strong> picker. Left at <em>As it comes</em>, crafting works as before. Pick a rarity above the pattern's own and every piece that comes out is <strong>at least that rare</strong>, with the bonuses and the +10% stats per step that go with it, but fewer pieces come out: each step up multiplies the chance by <strong>45%</strong> (one step 45%, two 20%, three 9%, four 4%, five 2%), improved by 2% of itself for every profession level you are above the pattern, and never better than 85%. An aimed piece also <strong>costs more</strong>: the pattern's materials and fee are multiplied by 1.5 for one step up and by another 0.5 for every further step (×2, ×2.5, ×3, ×3.5, ×4), each material rounded up; the recipe row shows the raised amounts as soon as you pick a rarity. This comes on top of the fail chance for working above your skill. A piece that does not come out is an ordinary failure: the materials are spent and half the time Junk is left. A piece that does come out still rolls the usual upward steps from the aimed rarity (5% a step, 1.5% into Epic and Legendary, 8% into Mythical), so it can be <strong>rarer than you aimed</strong>; exceptional work tries five times for that. The picker shows the chance for every rarity, and the result line counts the pieces that beat the aim. Open the recipe's details (tap its name) and they follow the picker: the rarity tag, the base stats at that rarity, how many random bonuses it rolls, the comparison with what you wear and what the Junk Dealer would pay.</li>
         <li>The profession <strong>Masters</strong> sell perks for all of this (fewer failures, more exceptional work, materials kept, faster work): see Hero and build, Masters and training.</li>
-        <li><strong>Crafting tools</strong> (v0.12.2): skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's crafting fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
+        <li><strong>Crafting tools</strong>: skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's crafting fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🏭 Workshops and alchemy</h2>
+      <ul>
+        <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
+          <ul>
+            <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
+            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets, heavy and medium armor, every shield (spiked ones too).</li>
+            <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, lutes, arrows and light armor (feathered hats too).</li>
+            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
+            <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
+            <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>
+          </ul>
+          Recipes are grouped by weapon type, armor category and slot, with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
+        <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
+        <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (max 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🔨 Dismantling and auto-dismantle</h2>
+      <ul>
         <li><strong>Dismantle</strong> (🔨, from your bag, anywhere outside a fight): take apart gear you don't need into materials for your Resource Bag: metal, wood, leather or cloth by the kind of item, gems from jewelry, essence from artifacts, of the item's tier. Bigger, rarer, better and upgraded pieces give more, and enchanted ones also give essence. Tick several items to dismantle them at once. Worn and locked items are never touched. Dismantling gives materials only: it does not raise any proficiency.</li>
         <li><strong>Auto-dismantle</strong> (Hero tab, the 🔨 strip at the top of your bag): loot that matches your settings is taken apart the moment it drops, even with a full bag, and the materials go to your Resource Bag. <strong>Simple</strong> mode is one choice, "dismantle new drops up to" Junk, Common, Uncommon or Rare, with two optional limits (only plain items with no bonus lines; only items 5+ levels below you). <strong>Rules</strong> mode lets you write up to 12 rules, each read as a sentence ("Dismantle Uncommon or worse that are 5+ levels below me"); a rule can look at rarity, quality, slot, weapon type, armor type, item level, levels below yours, bonus lines, gear you can't wear yet and the name. A drop goes if <em>any</em> rule matches. <strong>Never dismantle</strong> always wins: enchanted items, a rarity and better (Epic by default), possible upgrades (gear you can wear now that beats what you wear, only of the weapon kind you fight with, only the best copy), shields with Spikes, items with many bonus lines, and bonuses you pick. Locked and worn items are never touched. <strong>Your bag right now</strong> shows what your settings would take and why the rest stays, and can dismantle exactly those items at once. Every change saves at once with a short Undo; a rule you edit goes live when you press Save rule.</li>
         <li><strong>Monsters</strong> leave materials too: beasts and brutes (physical, poison) hides, elemental and magic ones gems, of their level's tier.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>✧ Essence, enchanting and runes</h2>
+      <ul>
         <li><strong>Magical Essence</strong> (7 tiers, from Faint Mote to Primal Essence): every magical creature, one that deals ✦ arcane, 🔥 fire, ❄ frost, ⚡ lightning or ☾ shadow damage, always leaves essence of its tier: 1 from a normal one, 2 from an aggressive one, 5 from a boss. Other creatures leave 1 now and then. Essence goes into your Resource Bag and raises <strong>Enchanting</strong>.</li>
         <li>At the <strong>Arcane Workshop</strong> (Materials) you can <strong>fuse</strong> 3 essence into 1 of the next tier, or <strong>split</strong> 1 into 2 of the tier below, so you are never stuck on one tier. Wands, staves and grimoires need 1 essence of their tier. Essence also feeds enchanting, runes and some alchemy.</li>
         <li><strong>Enchanting</strong> (Enhancement Center, ✧ Enchanting tab, in Hearthmoor or any guild city): pick a piece of gear (weapons, armour, shields, jewellery, artifacts, belts).
@@ -665,19 +1085,7 @@
             <li>Your <strong>Enchanting</strong> level raises every roll (+1% per level, up to double), gives a 2nd line at 25 and a 3rd at 60. A new enchant replaces the old one. Enchantments show in purple on the item and count like any other bonus.</li>
             <li><strong>Disenchant</strong> gear you don't need (not worn, not locked) into essence of its tier: more for rarer and enchanted pieces.</li>
           </ul></li>
-        <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
-          <ul>
-            <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
-            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets, heavy and medium armor, every shield (spiked ones too).</li>
-            <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, lutes, arrows and light armor (feathered hats too).</li>
-            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
-            <li><strong>Jewelry Workshop</strong> (Linnea Goldwright, since v0.15.3): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
-            <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe. Since v0.15.3 alchemy is no longer done at the General Workshop.</li>
-          </ul>
-          Recipes are grouped by weapon type, armor category and slot, with a Type and Tier filter. <strong>Tap a recipe's name</strong> (v0.15.4) to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
-        <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
-        <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (max 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
-        <li><strong>Runes</strong> (Enhancement Center, ᚱ Runes tab): sixteen runes, each for one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance, and since v0.14.0 Kenaz Dexterity, Mannaz Spirit, Tiwaz Resolve, Gebo Accuracy, Isa Tenacity, Wunjo Healing power).
+        <li><strong>Runes</strong> (Enhancement Center, ᚱ Runes tab): sixteen runes, each for one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance, Kenaz Dexterity, Mannaz Spirit, Tiwaz Resolve, Gebo Accuracy, Isa Tenacity, Wunjo Healing power).
           <ul>
             <li><strong>Inscribe</strong> a rank I rune of your choice for 4 Faint Motes, 1 Cut Quartz and 40 gold. Bosses sometimes leave one too.</li>
             <li><strong>Combine</strong> 3 identical loose runes (same rune, same rank) into 1 of the next rank, about 2.2× stronger, up to rank X. Rank N needs Runecrafting (N − 1) × 8 and some essence.</li>
@@ -686,8 +1094,9 @@
           </ul></li>
       </ul>
     </section>
+
     <section data-tab="craft" class:off={tab !== 'craft'}>
-      <h2>Item quality</h2>
+      <h2>◈ Item quality</h2>
       <p>Every weapon, piece of armor, shield, piece of jewelry, backpack, belt and tool has a <strong>quality</strong> (its make) besides its rarity. The two are separate rolls. Rarity decides the random bonuses and sockets; quality scales the item's <strong>base numbers</strong>: damage, armor, block, bag slots, tool strength and so on, and its sale value with them. Quality is written in front of the item's name and never changes after the item is made.</p>
       <div class="scroll">
         <table class="grid">
@@ -701,7 +1110,7 @@
       <ul>
         <li><strong>Quality stacks with everything else by multiplying</strong>: a Superior (+20%) Rare piece two rarity steps above its pattern (+20%) upgraded to +3 at the Enhancement Center (+24%) has about 1.2 × 1.2 × 1.24 = 1.79 times the listed base numbers. Random bonus attributes are not scaled by quality.</li>
         <li><strong>Found gear</strong> (monster drops, chests, shop carts, quest rewards) always rolls the plain chances in the table. Nothing changes them. The only way to push quality is to <strong>craft</strong> the piece yourself.</li>
-        <li><strong>Crafted gear rolls with your quality bonus</strong> (v0.16.5). The bonus is a percentage from 0% to 150%, written <em>q</em> below. It reweights the five chances:
+        <li><strong>Crafted gear rolls with your quality bonus</strong>. The bonus is a percentage from 0% to 150%, written <em>q</em> below. It reweights the five chances:
           <ul>
             <li>Crude: 15 × (1 − q), so it is gone at +100%</li>
             <li>Normal: 50 × (1 − q/2)</li>
@@ -758,165 +1167,68 @@
       <p class="small muted">Arrows, materials and brews have no quality, so Alchemy and Runecrafting have no quality bonus. All the numbers here are a first setting and may be tuned.</p>
     </section>
 
-    <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Masters and training</h2>
-      <p>Since v0.15.9 the <strong>Hall of Masters</strong> in Hearthmoor sells lasting training. It has two wings, each a district of its own on the city map (v0.16.1): <strong>Class Masters</strong> and <strong>Profession Masters</strong>. Walk to a Master, pick a lesson and pay: every lesson has ranks, each rank costs gold (the price grows 1.8 times per rank) and needs a level.</p>
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🏰 Hearthmoor, the starting city</h2>
       <ul>
-        <li><strong>Class Masters</strong> (your class trainer). <em>Class drills</em>, 5 ranks each: Mastery Focus (all your mastery bonuses +4% a rank; drawbacks do not grow), Signature Drills (spell damage for Arcanists and Priests, skill damage for the others, +2%), Practised Forms (magic or skill cooldowns −2%), Battle Tempo (all cooldowns −1%, from level 20), Killing Edge (critical damage +4%), Hard Lessons (health +1%), Field Routine (Auto-Battle speed +1%). <em>Subclass</em>: one lesson for each subclass, open only to it (for example Guardian armor +2%, Elementalist spell damage +3%, Stalker skill cooldowns −3%). <em>Mastery studies</em>: three ranks for each of your class's four general masteries, +10% to that mastery's bonuses a rank.</li>
-        <li>Class lessons need hero levels (the first rank from level 5 to 20, each further rank 4 to 6 levels later). They work only while you are of that class and subclass; switch away and they sleep until you return.</li>
-        <li><strong>Profession Masters</strong>, one for each gathering and crafting profession. Gathering: <em>Swift Hands</em> (attempts 4% faster a rank), <em>Rich Finds</em> (3% a rank for one more unit; for Skinning, +3% hide chance), <em>Keen Study</em> (+5% profession XP). Crafting: <em>Steady Hands</em> (failure chance cut by 8% a rank), <em>Masterwork</em> (+2% exceptional chance), <em>Thrift</em> (3% a rank to keep the materials), <em>Quick Work</em> (6% faster), <em>Keen Study</em>, and for the six crafts that make gear <em>Fine Finish</em> (+6% item quality bonus a rank, see Gathering and crafting, Item quality). Ranks need the profession's own level (the first at 1 to 10, then every 8 to 10 levels).</li>
-        <li>What you hold is shown at each Master and on <strong>Hero, Stats</strong>.</li>
-      </ul>
-      <h3>The Stats panel</h3>
-      <ul>
-        <li><strong>Combat</strong> tab: the sheet now also shows <em>Crit damage</em> (×2.00 before bonuses), <em>Spell damage</em> and <em>Skill damage</em> (added to magic abilities and to physical skills), <em>Magic</em>, <em>Skill</em> and <em>Global cooldowns</em>, and <em>Auto-Battle speed</em> (at most 40%).</li>
-        <li><strong>Cooldown reduction</strong>: global plus the kind's own, at most 50%. A cooldown never drops below 1 turn; a part of a turn is rolled each time, so a 4-turn skill at −10% comes back in 3 turns 4 times out of 10. Support skills use the better of your magic and skill reductions. Cooldown reduction does not apply in the PvP ring yet.</li>
-        <li><strong>Professions</strong> tab: <em>Auto-Gathering efficiency</em> (units an hour for mining, woodcutting and herbalism at the best tier your skill opens, with time per attempt, find chance, haul and XP, and where the speed comes from), your Resource Bag, hide chance, every crafting level and the Master perks you hold.</li>
-      </ul>
-      <p class="small muted">Every number here is a first guess and may be tuned.</p>
-    </section>
-
-    <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Proficiencies</h2>
-      <ul>
-        <li>22 passive skills from 0 to 100 that grow with use (Hero tab). <strong>Weapons</strong> (blades, blunt, polearms, bows, quarterstaves, magic staves, wands, grimoires) grow when you win holding them; <strong>armor</strong> (robes, light, medium, heavy) when you win wearing it; <strong>gathering</strong> (mining, woodcutting, herbalism, skinning) when you gather or skin; <strong>crafting</strong> (smithing, woodworking, leatherworking, tailoring, alchemy, gemcutting) at the Workshop. Stronger monsters and higher tiers teach more.</li>
-        <li>They are <strong>requirements</strong>: weapons, armor and tools of tier 2 need 5, tier 3 needs 10, then 20, 30, 40 and 50. Workshop patterns need the same (materials a bit less). Accessories, shields and arrows need none. Gear you wore when this came in set your starting proficiency.</li>
-        <li>Gathering proficiency adds 0.4% to the chance of every try and 2% gathering speed per level, and 25 levels above a tier's need adds one more to each haul (see Gathering &amp; crafting, Gathering). Skinning makes monsters leave hides more often (+0.3% per level).</li>
-        <li>Tap any proficiency on the Hero tab to see what its level gives you <strong>now</strong>, what the next level adds, and the milestones ahead (new tiers, extra hauls, enchant lines and so on). Weapon and armor proficiencies also add a <strong>combat bonus</strong> (v0.11.9): every weapon proficiency level gives +0.5% attack with that weapon (wands, staves and grimoires: +0.5% spell damage too; two weapons use the average), and every armor proficiency level gives +0.4% armor on the pieces of that kind (shields count as heavy). <strong>Unarmed</strong> covers fighting with bare fists, brass knuckles and spiked gauntlets.</li>
-      </ul>
-    </section>
-
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Monster traits and special attacks</h2>
-      <p>From level 8 monsters stop trading plain blows. Open a monster's ⓘ card on the map, or tap the line of traits under its health bar in a fight, to read exactly what it does.</p>
-      <ul>
-        <li><strong>Special attacks</strong> come on a fixed beat (every 4th, 3rd or 2nd turn) and in a fixed order, so you can learn a monster. The dangerous ones are announced with a ⚠ banner as the turn begins, before you act: Crushing blow (double damage), Stunning blow (you lose your next attack), Sealing shriek (no skills next turn), Mana burn (20% of your mana) and Counter stance. <strong>Defend</strong> that turn and the effect is halved or does not land at all.</li>
-        <li><strong>Counter stance</strong> is the exception: every blow you land from within its reach that turn is answered at 150%. Defend, skip, use your belt, or strike from out of its reach.</li>
-        <li>Other attacks leave something behind: bleeding, burning and poison hurt at the start of your turns (poison stacks to 3), Sunder tears 30% off your physical resistance, Chilling roar cuts your damage by 25%. What ails you is shown under your own bar with the turns left.</li>
-        <li>Some monsters heal instead of hitting (Lick wounds, Draining bite) or raise a Barrier that soaks your next hits.</li>
-        <li><strong>Traits</strong> are always on. <em>Unbreakable</em>: no single hit takes more than 12% of its bar, so one huge blow no longer ends a boss. <em>Retribution</em>: a hit above 10% of its bar is partly thrown back at you. <em>Adaptive hide</em>: repeating one damage type builds resistance to it, switch types to clear it. <em>Devour</em>: it heals from the damage it deals, so dodging, defending and shields starve it. <em>Regrowth</em>: it heals every turn unless it burns, bleeds or is poisoned. <em>Thorned hide</em>: physical hits within its reach hurt you back. <em>Tenacity</em>: stuns work once every 4 turns. <em>Evasive</em>: 15% of your hits miss. <em>Enrage</em>: late in the fight it hits harder every turn.</li>
-        <li><strong>Newer traits (v0.15.8)</strong>. <em>Frenzy</em>: up to 50% harder hits as its health runs out. <em>Shell</em>: your first hit each turn does only 40%, so second swings and fast weapons matter. <em>Phasing</em>: every third turn physical blows pass through it (announced as the turn begins); magic still lands. <em>Death burst</em>: it takes 15% of your maximum health with it when it dies, but never your last point. <em>Splitter</em>: it dies into two lesser ones (40% health, 60% strength). <em>Caller</em>: below half health it calls one more monster of the place, once. <em>Coward</em>: below a quarter of its health it may bolt (35% a turn) and you get nothing; a stunned coward cannot run. <em>Hoarder</em>: triple gold, but it is gone after turn 12.</li>
-        <li><strong>Hex</strong> (a weaker hit) makes you take 20% more damage for 3 turns. <strong>Snatch</strong> takes gold from your purse unless you Defend; win and it is yours again, lose or let it run and it is gone.</li>
-        <li>Auto fights and offline fights handle all of this on their own: your hero saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed. Ordinary monsters never use the announced attacks; those belong to bosses.</li>
-      </ul>
-    </section>
-
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Monster packs</h2>
-      <p>Since v0.15.8 many monsters do not fight alone. Wolves and jackals, rats and beetles, bandits, the risen dead and flocks of imps or crows belong to a <strong>pack</strong>: attack one and others of its family from the same place may answer. The monster list marks them with 🐾 and the ⓘ card gives the odds and the size.</p>
-      <ul>
-        <li><strong>When</strong>: never below level 4. Most packs answer in 35 to 40% of fights with 1 or 2 helpers (swarms up to 3). A <strong>pack leader</strong> always brings at least two, drawn from whoever lives beside it.</li>
-        <li><strong>Arrival</strong>: the fight says at once how many are near. They reach you over the first turns (about turn 2 to 3, then 4 to 5, then 6 to 7), and the fight screen lists each one with the turn it arrives.</li>
-        <li><strong>Flanking</strong>: a helper that has arrived strikes you every turn at <strong>35%</strong> of its strength (60% while a pack leader stands in front of you). Dodge, Defend, shields and armor all work on these blows, and they wait while the monster in front is still out of reach of you.</li>
-        <li><strong>One at a time</strong>: your blows go to the monster in front. When it falls the next helper steps up with <strong>60%</strong> of its health; stuns, weakening and damage over time start fresh on it, and it uses its own traits and special attacks.</li>
-        <li><strong>Reward</strong>: the win counts as one fight with the monster you attacked (quests, records, loot). Each helper adds 60% of its own XP and gold on top. The turn limit grows by 10 turns per helper.</li>
-        <li><strong>Tactics</strong>: kill the one in front quickly, above all a leader; Defend on the turns the whole pack is on you; splitters and callers add to the queue mid-fight.</li>
-        <li><strong>Auto-Battle and party fights</strong> use the same rules. In a party each arrived helper picks one hero a turn. Auto-Battle fights the pack to the end, so check your flee and heal settings before you leave a hero among wolves. Cowards and hoarders do not run from a party.</li>
-      </ul>
-      <p class="small muted">Every number here is a first guess and may be tuned.</p>
-    </section>
-
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Bosses and ambushers</h2>
-      <ul>
-        <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, carry several traits and use a special attack every 3rd turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
-        <li><strong>Two health bars.</strong> When you empty a boss's first bar it rises again at full health with a larger second bar, harder hits, a special attack every 2nd turn and new traits. Stuns, weakening and damage over time on it are cleared, and it spends that one turn gathering strength, so heal up. Beating both bars pays 50% more XP and gold. These fights can run 60 turns instead of 40.</li>
-        <li><strong class="bad">Ambushers</strong> (⚠) are rare monsters you cannot hunt. They find you: when you arrive somewhere, after you win a fight, and between auto fights. They strike first.</li>
-        <li>The weaker you are compared to them, and the more wounded, the more likely they come. Heroes below level 3 are left alone. They give more XP and gold and drop gear more often.</li>
-      </ul>
-    </section>
-
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>Auto-combat</h2>
-      <ul>
-        <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
-        <li>Each monster has its <strong>own style</strong>: use your skill or not, bandage below X% HP, flee below X% HP, how much HP to rest back to between fights, and whether to keep going after a defeat. Set it with the Auto button next to the monster.</li>
-        <li>Auto fights follow the same rules as yours, one fight per search (10 to 28 seconds) plus rest.</li>
-        <li>It <strong>keeps going when you close the game</strong>, for up to 12 hours. When you come back, the Journal sums up what happened.</li>
-        <li><strong>Session summary:</strong> from the moment you turn Auto-Battle on until it stops (you stop it, a defeat stops it, or you switch monster) the game keeps a tally: fights won and lost, XP, gold won and lost, every item that dropped (by rarity, and whether auto-dismantle took it apart) and every material and essence that went into your Resource Bag. When the session ends, even while you were away, the summary pops up over the map. Each drop is marked <strong>In your bag</strong> (with what kept it: no rule matched, kept by rarity, better than worn...), <strong>🔨 Dismantled</strong> (with the rule that did it) or <strong>Left behind</strong> (bag full). Auto-dismantle runs on the server for every Auto-Battle fight, also the ones fought while you were away, and since v0.13.2 a full bag doesn't stop it. While it runs, the Auto card on the map shows the totals so far; tap <strong>summary</strong> for the full list.</li>
-      </ul>
-    </section>
-
-    <section data-tab="gear" class:off={tab !== 'gear'}>
-      <h2>Gear</h2>
-      <ul>
-        <li><strong>Icons</strong>: every item shows an icon for its kind on a tile coloured by its rarity, so a green tile is uncommon, blue rare, purple epic and orange legendary. Skills have painted icons coloured by damage type; a gold rim marks specialization and tome skills.</li>
-        <li>The Hero tab has three views: <strong>Gear &amp; bag</strong> (mannequin and bag), <strong>Stats</strong> (stats, resistances, combat record, proficiencies) and <strong>Materials</strong> (the Resource Bag).</li>
-        <li>Your gear is shown on a <strong>mannequin</strong>: everything you wear is drawn on the figure in its rarity colour (helmet, pauldrons, chest, gloves, belt, trousers, boots, necklace), with your weapon, shield, bow or grimoire in hand. Tap a slot around it to see what is worn there and what in your bag fits it; that part of the body lights up. On a wide screen the list opens beside the slot you tapped and follows you as you scroll, so it is next to the tools at the bottom as well as the helmet at the top; on a phone it slides up from the bottom and the slot you tapped moves clear of it. The eleven tool slots are small tiles in two rows; <em>What do tools do?</em> above them opens the explanation.</li>
-        <li><strong>Named gear</strong> (what monsters, bosses and quests give, as opposed to the plain shop and workshop sets) follows the same curves as the plain sets, a step better for each rarity: attack, armor or spell damage is the plain value for that level +6% per rarity step (common +6%, uncommon +12%, rare +18%, epic +24%), it carries more attribute points the rarer it is, and only attributes that suit it: heavy armor gives Strength, Vitality and Resolve; medium Strength, Dexterity and Vitality; light Dexterity, Agility and Vitality; robes Intellect, Spirit and Resolve; a weapon gives what it strikes with. Requirements are those of a plain piece of the same kind and level.</li>
-        <li><strong>Consumables pouch</strong> (🧪 Pouch in the top bar, the Consumables button by your bag, or key <strong>P</strong>, from anywhere): everything you carry, grouped as Medical supplies, Healing potions, Mana and Other, with how full each stack is against your belt's limit (red when over). Put medicine and mana potions on your belt or take them off right there. Consumables never take bag space.</li>
-        <li><strong>The bag</strong> shows one line per item: tap it for the details. Filter by category (Weapons, Armor, Jewelry, Bags &amp; mounts, Tools &amp; tomes), search by name or rarity, or tick <strong>Usable now</strong> to hide what you can't equip yet. A red ✕ marks gear you can't use yet.</li>
-        <li><strong>Sorting and filters</strong> work the same in every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house): category chips with counts, a Type picker (weapon type, armor category), search, and a sort (by category, newest, oldest, rarity, level, value, name). <strong>Filters ▾</strong> opens more: rarity, slot, a level range, stats the item must have, and other checks (can wear now, worn, has bonuses, enchanted, upgraded, locked, known curse, broken). Pick several in a row to see any of them; rows narrow each other down. Each list remembers its filters until you press Clear filters.</li>
-        <li><strong>Tier</strong> (v0.15.4): every item and material shows its tier. An item's tier comes from its level: tier 1 is level 1-4, tier 2 is 5-9, tier 3 is 10-14, tier 4 is 15-19, tier 5 is 20-24, tier 6 is 25-29 and tier 7 is level 30 and up. Tools carry their own tool tier. Gear of a tier is made from materials of the same tier and dismantles back into them, so the tier tells you at a glance which ore, planks or leather a piece belongs with. You see it in the bag and on worn gear, in shops, at the auction house, on the Junk Dealer's cart, in workshops, in the Resource Bag (T1 to T7), on ground drops, in a monster's drop list and in the Item database.</li>
-        <li><strong>All details</strong> (v0.15.4): where a row is too small for everything, it opens. On the Junk Dealer's cart press All details on a lot; in his sell list, tap the name of a thing in your bag; in a workshop, tap a recipe's name. The panel shows the tier, rarity, slot, type, item level, every stat and bonus, what the weapon or armor type does (hands, reach, crit, speed), every requirement (level, Strength, Dexterity, Agility, Intellect, proficiency) ticked or crossed for your hero, ⇄ Compare with what I wear, durability, a known curse, what it dismantles into, the Junk Dealer's price, and a link to the Item database for where it comes from.</li>
-        <li><strong>Apparel</strong>: head, shoulders, chest, hands, belt (consumables), legs and feet. Armor pieces give armor, and many give a little Vitality, Strength or Agility.</li>
-        <li><strong>Accessories</strong>: two rings, a necklace and an artifact. They give stats.</li>
-        <li><strong>Hands</strong>: two of them. One one-hander; a one-hander and a shield; two one-handers; two shields; a wand and a grimoire; two grimoires; a two-hander (it takes both hands); or a bow, which takes both hands.</li>
-        <li><strong>Two shields</strong>: equip one as Off hand and one as Main hand. You can't attack with shields, but armor adds up and so does their <strong>Spikes</strong>.</li>
-        <li><strong>Spikes</strong> is a shield attribute: every point of it adds to <strong>reflected damage</strong>, on top of Thorns from skills and passives, through the same reflect rules. Spiked shields are sold at the Armorer and made at the Melee Workshop, and any shield can roll Spikes as a bonus (about one in five). The Hero tab shows your total reflect.</li>
-        <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
-        <li><strong>Two attacking weapons</strong> strike together as one attack: (first + second) / 2 x 1.05, a little more than one weapon, and you get the traits of both.</li>
-        <li><strong>Skills only</strong>: two shields, two grimoires, or a grimoire and a shield leave you without a basic attack: you fight with skills alone.</li>
-        <li><strong>Brass knuckles and spiked gauntlets</strong> (Monks' weapons, any hero can wear them) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
-        <li><strong>Two grimoires</strong> cannot attack: your Attack button becomes <strong>Channel</strong> (+12% mana), and their spell bonuses combine: (first + second) / 2 x 1.3.</li>
-        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage). Two-handers hit much harder but swing slower.</li>
-        <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
-        <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
-        <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith, Armorer, Fletcher (bows and arrows) and Arcane curios (wands, staves, grimoires), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
-        <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
-        <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
-        <li><strong>Travel</strong>: backpack (bag slots and Resource Bag room) and mount (a horse from the Stables: faster travel, saddlebag slots and Resource Bag room).</li>
-        <li>A belt has <strong>two quick slots</strong>: medicine (bandages, salves, tonics) and mana (mana potions), used by keys B and M and by auto-combat. In a fight the <strong>Items</strong> panel lets you use anything you carry.</li>
-        <li><strong>Other consumables</strong> from the Apothecary: Whetstone Oil (+20% attack for 3 turns), Warding Charm (+15% to all resistances), Hawkeye Drops (+12% crit), Berserker Brew (+40% attack, +5% crit), and flasks you throw for elemental damage (Firepot, Frost Flask, Stormglass). A buff of the same kind replaces the old one.</li>
-        <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at every second level (+2, +4, +6...). Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
-        <li>Taking off a belt never throws potions away: if you carry more than your belt holds, you keep them, but you can't buy or earn more of that kind until you are under the limit.</li>
-        <li>Rarity goes <span class="trash">trash</span>, <span class="common">common</span>, <span class="uncommon">uncommon</span>, <span class="rare">rare</span>, <span class="epic">epic</span>, <span class="legendary">legendary</span>, <span class="mythical">mythical</span>.</li>
-        <li>Rarities, lowest first: <span class="trash">Junk</span>, Common, <span class="uncommon">Uncommon</span>, <span class="rare">Rare</span>, <span class="epic">Epic</span>, <span class="legendary">Legendary</span>, <span class="mythical">Mythical</span>. Plain early gear and everything the Market sells is Junk.</li>
-        <li>Every item has a usual rarity, but each drop rolls its own. About 5% of drops come out one tier higher (+10% to its stats per tier above usual, and it sells for more). Rising to Epic or Legendary happens only 1.5% of the time, and 8% of those Legendary rolls become <span class="mythical">mythical</span>.</li>
-        <li>Some drops come out below their usual tier, as <span class="trash">Junk</span>: 25% weaker, no bonus attributes, worth little. Sell them to the Junk Dealer.</li>
-        <li>Bonus attributes by rarity: Junk none, Common sometimes 1, Uncommon 1, Rare 1–2, Epic 2, Legendary 3 (25% stronger), Mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>
-        <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
-        <li>Bonus stats on gear count the same as stat points, so a Strength ring helps a Warden's attack.</li>
-        <li><strong>No two drops are the same.</strong> Each item rolls a quality (crude −15%, normal, fine +10%, superior +20%, masterwork +30% to its stats), its rarity, and random bonus attributes. Gear you craft yourself can roll better quality more often: see Gathering and crafting, Item quality.</li>
-        <li>Extremely rarely an item drops <strong>Thornblessed</strong> (✦): superior or better, one rarity tier higher, with an extra, doubled bonus. Thornblessed is a blessing on top of rarity, so there can be a Thornblessed legendary. The whole valley hears about it.</li>
-        <li>Weapons and armor wear out: about one fight in ten costs a point of durability. A broken item gives nothing until you repair it (at the Enhancement Center in a city) for gold.</li>
-        <li>The <strong>Enhancement Center</strong> (the old Smithy) <strong>upgrades</strong> gear with no upper limit (shown after its name, like "Rusty Sword +2"). Each level adds 8% to the item's base stats, on top of its quality and rarity. Each level costs about 1.5 times more than the last and more again as the item gets better: an item worth 100 gold costs about 120 for +1, 4,000 for +5, 80,000 for +10 and millions past +20.</li>
-        <li>Upgrades, rarity and bonus attributes stay with an item when you sell it on the auction house.</li>
-        <li><strong>Drop on the ground</strong> (⤓ in an item's details): the item lies where you stand for 30 minutes. Anyone in the same place sees it under <strong>On the ground</strong> and can pick it up (it needs bag room); after that it is gone for good. Runes in it go back to your pouch first.</li>
+        <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
+        <li>On the Vale's region map Hearthmoor is five areas, its <strong>districts</strong>: <strong>Central Square</strong> ⛲ (the gate, the bounty board, the guild hall, the tavern and townsfolk), <strong>Shops</strong> 🏪, <strong>Workshops</strong> ⚒ (the five workshops, the Herb Garden with its alchemy bench, and the Enhancement Center) and the two wings of the Hall of Masters: <strong>Class Masters</strong> 🏛 (the eight class trainers) and <strong>Profession Masters</strong> 🎓 (the twelve gathering and crafting Masters). Tap a district for its banner and a tile for every building in it, with who works there and the walk time. The district you stand in opens by default. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item (jewelry at the Jewelry Workshop, brews at the Herb Garden), trade at the auction house.</li>
+        <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town: the paths and the World map are under the city.</li>
       </ul>
     </section>
 
     <section data-tab="city" class:off={tab !== 'city'}>
-      <h2>Hearthmoor, the Starting City</h2>
+      <h2>📜 Quests, bounties and townsfolk</h2>
       <ul>
-        <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
-        <li>On the Vale's region map Hearthmoor is five areas, its <strong>districts</strong>: <strong>Central Square</strong> ⛲ (the gate, the bounty board, the guild hall, the tavern and townsfolk), <strong>Shops</strong> 🏪, <strong>Workshops</strong> ⚒ (the five workshops, the Herb Garden with its alchemy bench, and the Enhancement Center) and the two wings of the Hall of Masters: <strong>Class Masters</strong> 🏛 (the five class trainers) and <strong>Profession Masters</strong> 🎓 (the twelve gathering and crafting Masters). Tap a district for its banner and a tile for every building in it, with who works there and the walk time. The district you stand in opens by default. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item (jewelry at the Jewelry Workshop, brews at the Herb Garden), trade at the auction house.</li>
-        <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town: the paths and the World map are under the city.</li>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). Each quest says where to go: the place and its land, and for a boss its lair. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
+        <li><strong>Quest log:</strong> the Quests tab lists every quest you carry, from anywhere: what to beat, where, your progress and who to hand it in to. You can carry 6 at once, class initiations included, and a finished quest keeps its slot until you hand it in. Monsters that count toward a quest are marked with 📜 on the Adventure tab (for "win fights in a place" quests, every monster there).</li>
         <li><strong>The Bounty Board</strong> has two kinds of repeatable notice, each once every 20 hours: a <strong>bounty for a land</strong> (win 15 fights anywhere in that land; there is one for every open land) and a <strong>Wanted</strong> notice for the ruler boss of each of the 17 great lands (about fifteen fights' pay for one head). It shows what is near your level: up to 2 levels above you and 8 below, nearest first.</li>
         <li><strong>☠ Board of the fallen</strong>, beside the Bounty Board: a hero beaten by a monster that one of their quests asked for is posted there with the monster and the place. A Bounty Board contract is <strong>lost</strong> with that fight and must be taken again (there is no wait); quests from people keep their progress. <strong>Avenge</strong> a posted hero by beating the same monster within a day: the Watch pays you a purse of about three fights' gold at that monster's level, and both of you are told. One posting per defeat, and at most one per quest every six hours.</li>
-        <li><strong>Quest log:</strong> the Quests tab lists every quest you carry, from anywhere: what to beat, where, your progress and who to hand it in to. You can carry 6 at once, class initiations included, and a finished quest keeps its slot until you hand it in. Monsters that count toward a quest are marked with 📜 on the Adventure tab (for "win fights in a place" quests, every monster there).</li>
         <li><strong>Townsfolk:</strong> most places in the city have someone to talk to. Walk there and choose <strong>Talk</strong> to ask about their lives and the valley's past. Some questions only open after others, or once you are a higher level. A 💬 on a place means someone there has something new to say. Talking is free and changes nothing but what you know.</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🏪 Shops and services</h2>
+      <ul>
         <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics, and mana potions from Dewdrop Vials (level 1) up to Wellspring Essence (level 35), and combat items (oils, charms, flasks). The strongest brews are made only by alchemists. They sit in your pouch (no bag space). Put one medicine and one mana potion on your <strong>belt</strong>: that is what you use in fights. Your belt item sets how many you can use per fight and how many of each you can carry (see Gear). Every hero starts with 20 Bandages and 10 Dewdrop Vials.</li>
         <li><strong>Enhancement Center</strong> (Crafts): everything that makes gear you already own better, in three tabs: <strong>Upgrades &amp; repairs</strong> (no limit but rising prices; repairs are only done here; lifting known curses), <strong>Enchanting</strong> and <strong>Runes</strong>.</li>
         <li><strong>Stables</strong> (Shops district): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33) and room to your Resource Bag (+900, +1,500, +2,200, +3,300). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
-        <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Hired companions).</li>
-        <li><strong>Junk Dealer</strong> (Magpie Venn, Shops): the <strong>only place to sell</strong> items and materials for gold, in Hearthmoor or in any guild city that has built one. Tick several items to sell them at once, or sell all trash. Since v0.17.4 one sale takes <strong>as much as you like</strong>: tick any number of bag items, type how many of each material to sell (or <em>all</em>, or <em>Pick all shown</em>), and add spare consumables from your pouch (he pays a quarter of the Apothecary price), then press <strong>Sell</strong> once for everything. Tap an item's name in the sell list, or <strong>All details</strong> on a lot, to see its tier, every stat and what it needs (v0.15.4). His cart of odd things (3 strange curios, 2 pawned finds, one of them a high-end piece, a crafted piece, a tool, a bundle of brews and one of materials) changes every hour. <strong>Every city's dealer has his own cart</strong> (v0.17.0): everyone in that city bids on the same cart, but the cart in another city is a different one, and a guild city's dealer leans towards finds and materials for his land's level. Everything is settled the same way, and <strong>everything on it is auctioned</strong> (v0.12.4): the first bid must meet the starting price (much higher for high-level pieces), each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong> the top bidder wins. Your gold is held while you lead and comes back if you are outbid; you get what you win even while away: ended auctions are settled by the server every minute, whether or not anyone has the game open. Lots nobody bid on leave at the top of the hour. <strong>Buyer beware</strong>: a curio has about a 35% chance and a find about 25% to carry a <strong>hidden curse</strong> (lower attributes, a harmful passive, or worse). A curse shows itself only after your first fight wearing the item. Lift it at the Enhancement Center for five times the item's value (at least 200 gold).</li>
-        <li><strong>Auction house</strong> (from level 5): you can look at listings from anywhere, but listing, buying and taking back happen at the auction house. Sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings. Cards are tinted by rarity, filter by slot, and compare a weapon or armor to what you wear (green = better). <strong>Filters</strong> (v0.13.1) narrow the listings by rarity, level, price, weapon or armor type, and only what you can wear, can afford or is Thornblessed; sort by price, level or best rarity. Every listing shows its <strong>requirements</strong> (level, attributes, proficiency) ticked ✓ or ✗ for your hero, and <strong>⇄ Compare with what I wear</strong> lines it up stat by stat against your worn item in that slot.</li>
-        <li><strong>Materials at the auction house</strong> (v0.15.4): Buy, Sell and My listings each have an <strong>Items</strong> side and a <strong>Materials</strong> side. To sell, pick a material from your Resource Bag, say how many and the <strong>price for one</strong>; the form shows the fee, the cut and what the Junk Dealer would pay for the same stack. Buyers take <strong>any part of a stack</strong> (type a number, or Max for as many as you can pay for and carry), so one listing can sell to many heroes, and the gold reaches you after each sale. The fee is 2% of the whole stack when you list it (at least 1 gold, kept even if nothing sells) and the house keeps 5% of each sale. A stack lasts 48 hours; Take back or Collect returns what is left to your Resource Bag, which must have room for it. You can have 10 material listings up, apart from your 10 item listings. Search by name, filter by kind and tier, and sort by the cheapest price for one, newest, highest tier or biggest stack. Bought materials go straight to your Resource Bag.</li>
+        <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Companions and summons).</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🪙 The Junk Dealer</h2>
+      <ul>
+        <li><strong>Junk Dealer</strong> (Magpie Venn, Shops): the <strong>only place to sell</strong> items and materials for gold, in Hearthmoor or in any guild city that has built one. Tick several items to sell them at once, or sell all trash. One sale takes <strong>as much as you like</strong>: tick any number of bag items, type how many of each material to sell (or <em>all</em>, or <em>Pick all shown</em>), and add spare consumables from your pouch (he pays a quarter of the Apothecary price), then press <strong>Sell</strong> once for everything. Tap an item's name in the sell list, or <strong>All details</strong> on a lot, to see its tier, every stat and what it needs. His cart of odd things (3 strange curios, 2 pawned finds, one of them a high-end piece, a crafted piece, a tool, a bundle of brews and one of materials) changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in that city bids on the same cart, but the cart in another city is a different one, and a guild city's dealer leans towards finds and materials for his land's level. Everything is settled the same way, and <strong>everything on it is auctioned</strong>: the first bid must meet the starting price (much higher for high-level pieces), each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong> the top bidder wins. Your gold is held while you lead and comes back if you are outbid; you get what you win even while away: ended auctions are settled by the server every minute, whether or not anyone has the game open. Lots nobody bid on leave at the top of the hour. <strong>Buyer beware</strong>: a curio has about a 35% chance and a find about 25% to carry a <strong>hidden curse</strong> (lower attributes, a harmful passive, or worse). A curse shows itself only after your first fight wearing the item. Lift it at the Enhancement Center for five times the item's value (at least 200 gold).</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>⚖ The auction house</h2>
+      <ul>
+        <li><strong>Auction house</strong> (from level 5): you can look at listings from anywhere, but listing, buying and taking back happen at the auction house. Sell items to other players for a price you set, and buy theirs. Listing costs 2% of the price, and the house keeps 5% when it sells. You can have up to 10 listings at once. Listings last 48 hours; take unsold items back from Your listings. Cards are tinted by rarity, filter by slot, and compare a weapon or armor to what you wear (green = better). <strong>Filters</strong> narrow the listings by rarity, level, price, weapon or armor type, and only what you can wear, can afford or is Thornblessed; sort by price, level or best rarity. Every listing shows its <strong>requirements</strong> (level, attributes, proficiency) ticked ✓ or ✗ for your hero, and <strong>⇄ Compare with what I wear</strong> lines it up stat by stat against your worn item in that slot.</li>
+        <li><strong>Materials at the auction house</strong>: Buy, Sell and My listings each have an <strong>Items</strong> side and a <strong>Materials</strong> side. To sell, pick a material from your Resource Bag, say how many and the <strong>price for one</strong>; the form shows the fee, the cut and what the Junk Dealer would pay for the same stack. Buyers take <strong>any part of a stack</strong> (type a number, or Max for as many as you can pay for and carry), so one listing can sell to many heroes, and the gold reaches you after each sale. The fee is 2% of the whole stack when you list it (at least 1 gold, kept even if nothing sells) and the house keeps 5% of each sale. A stack lasts 48 hours; Take back or Collect returns what is left to your Resource Bag, which must have room for it. You can have 10 material listings up, apart from your 10 item listings. Search by name, filter by kind and tier, and sort by the cheapest price for one, newest, highest tier or biggest stack. Bought materials go straight to your Resource Bag.</li>
         <li><strong>Picking items to sell</strong> (auction house, Junk Dealer, dismantling, trading): the bag tools filter by category, rarity, quality, value, and flags like <strong>Worse than worn</strong>, <strong>Can't wear</strong> and <strong>Duplicates</strong>. At the Junk Dealer, <strong>All shown below</strong> ticks everything the filters leave, and the materials list filters by kind and tier.</li>
       </ul>
     </section>
 
     <section data-tab="guilds" class:off={tab !== 'guilds'}>
-      <h2>Guilds</h2>
+      <h2>⚑ Founding and running a guild</h2>
       <ul>
         <li>A <strong>guild</strong> is a company of adventurers. Hearthmoor's <strong>Guild hall</strong> is where you found one or ask to join one: walk there first.</li>
         <li><strong>Founding</strong> costs 500 gold and needs level 10. Choose a name (3-24 letters) and a tag of 2-4 letters or numbers. You become the leader.</li>
         <li><strong>Joining:</strong> pick a guild at the Guild hall and ask. An officer or the leader accepts or refuses, from anywhere. You can have 3 requests out at once. Open guilds let anyone at a guild hall join without asking. A guild holds up to 30 members, and you can be in one guild at a time.</li>
         <li><strong>Ranks:</strong> the <strong>leader</strong> promotes members to officer and back, hands leadership to someone else, and can disband the guild. <strong>Officers</strong> answer requests, remove members, and change the motto, banner colour and whether joining is open. A leader must hand over leadership before leaving, unless they are the last member (then leaving disbands the guild).</li>
         <li>The <strong>Guild tab</strong> shows your guild and members from anywhere. The chat panel gets a <strong>Guild</strong> tab that only your guild can read, and a read-only <strong>Guild System Messages</strong> tab for guild notices.</li>
+        <li><strong>Treasury:</strong> members give gold to their guild on the Guild tab. It pays for buildings and garrisons.</li>
+        <li><strong>Storehouse:</strong> on the Guild tab. Any member can give materials from their Resource Bag; officers hand materials out to members.</li>
+      </ul>
+    </section>
+
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
+      <h2>🏹 Sieges and the battle for a land</h2>
+      <ul>
         <li><strong>Sieges:</strong> any guild, even a guild of one, can take a land from its ruler or from another guild. An officer or the leader, standing in that land, declares a siege from the World map (1,000 gold, paid by them). Every land and province can be besieged except Hearthmoor Vale, so a guild can grow its realm one province at a time.</li>
         <li>The land's holders get <strong>12 hours of warning</strong>. Then the <strong>assault</strong> lasts 2 hours. Members of the besieging guild who are in the land press <strong>Assault the walls</strong> once a minute: the hit uses your attack and Intellect, and the walls hit back. Members of a guild that holds the land press <strong>Repair the walls</strong> instead.</li>
         <li>If the garrison (the walls) stands for the 2 hours, the siege fails. If it falls and the land belongs to one of the world's rulers, the land and all its places go to the besieging guild at once. After any siege the land has a 24 hour truce. A guild can run one siege at a time, and it can be called off before the assault opens (no refund).</li>
@@ -924,7 +1236,7 @@
           <ul>
             <li><strong>Muster, 5 minutes.</strong> Both guilds are told in guild chat and get 5 minutes to bring heroes into the land. The land's panel shows the countdown and who stands on the field. No new soldiers can be hired once the walls are down.</li>
             <li><strong>Who fights.</strong> Besiegers: every member of the besieging guild standing anywhere in the land with at least 1 HP. Defenders: every member of the holding guild standing in the land, plus the <strong>regional garrison</strong>: the soldiers of every building in the whole land, each building as one <strong>company</strong>. Heroes on Auto-Battle, Group Auto-Battle or gathering there are called to the field (those runs stop). Heroes on the road, at a workbench or in another fight are left out.</li>
-            <li><strong>A live battle, played by hand.</strong> When the muster ends, the battle opens on every fighter's screen as a live turn-based fight, like the ring (see Combat): the quicker move first each round, and on your turn you <strong>pick your target</strong> (tap an enemy card), then attack, use your skills and belt items, defend or wait. Each hero has <strong>60 seconds</strong> a turn. Everyone stands in reach, so there is no distance to close. Anyone standing in the land can watch from the siege panel.</li>
+            <li><strong>A live battle, played by hand.</strong> When the muster ends, the battle opens on every fighter's screen as a live turn-based fight, like the ring (see Party &amp; PvP): the quicker move first each round, and on your turn you <strong>pick your target</strong> (tap an enemy card), then attack, use your skills and belt items, defend or wait. Each hero has <strong>60 seconds</strong> a turn. Everyone stands in reach, so there is no distance to close. Anyone standing in the land can watch from the siege panel.</li>
             <li><strong>Garrison companies</strong> act at once on their turn, played by the server. A company has the HP of all its soldiers; each soldier has 8% of the HP and 35% of the attack of the land's guard (Castles raise the HP, Archer Towers the damage). It strikes with as many soldiers as can reach: 2 per standing enemy hero, shared among the companies. They go for the weakest hero.</li>
             <li><strong>On instinct.</strong> A hero who is away when the battle begins, or lets the clock run out three turns in a row, is played by the server: it heals when low and otherwise uses its hardest-hitting skill on the weakest foe. Press <strong>Take command</strong> to play again, or <strong>Fight on instinct</strong> to hand your hero over. A single missed turn is played on instinct with plain attacks. <strong>Leave the field</strong> takes you out of the battle for good.</li>
             <li><strong>Damage</strong> follows the ring's rules: hits are scaled down with level (heals and shields by half), so a fight lasts many rounds.</li>
@@ -932,23 +1244,34 @@
             <li><strong>After.</strong> Besiegers win: the land and its buildings are theirs, and the old garrisons are scattered (0 soldiers). Defenders win: the siege fails and each building keeps only the soldiers that survived. As in the ring, nobody is hurt for real: heroes leave with the HP and mana they came with, and nobody loses gold or gear. The report (everyone's final state and the whole fight log) stays on the land's panel for a day.</li>
           </ul></li>
         <li>If a guild that holds land disbands, the land goes back to its old ruler.</li>
-        <li><strong>Treasury:</strong> members give gold to their guild on the Guild tab. It pays for buildings and garrisons.</li>
+      </ul>
+    </section>
+
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
+      <h2>🏘 Buildings and the land's economy</h2>
+      <ul>
         <li><strong>Buildings:</strong> officers of a guild that holds a land, standing in it, build up to 8 there. Each one is a <strong>place</strong> with a path from the land's entry; officers can pick its spot on the map (📍). Every building has <strong>its own plot</strong> on the World map and the region map, drawn as what it is: a farm with its fields, a walled city with streets, a castle with a moat, a mine with its pit, a sawmill by a stream, a camp inside a palisade. The plot grows with the building's level, and improvements show (more fields, thicker walls, more carts). Tap a plot to open the building: its panel shows the view from inside with its parts named, what it gives the land, and Walk here. Standing there you collect, upgrade, improve and garrison it, or raid it if it is not yours.
           <ul>
             <li><strong>Camp</strong> (1,500): 40 gold an hour, houses 15. <strong>Village</strong> (8,000): houses 60, 30 gold an hour, +5 stability.</li>
             <li><strong>Farm</strong> (3,000): 40 food an hour, needs 8 workers. <strong>Garden</strong> (2,500): herbs and a little food, 6 workers, +5 stability.</li>
             <li><strong>Mine</strong> (5,000): 14 ore an hour and now and then a gem, 12 workers. <strong>Sawmill</strong> (4,000): 14 logs an hour, 10 workers. Goods are of the land's tier and go to the guild <strong>storehouse</strong>, not to gold.</li>
             <li><strong>Archer Tower</strong> (4,000): the land's garrison deals 20% more damage. <strong>Castle</strong> (15,000, one per land): the land's garrison has 35% more HP. Both work against raiders and in sieges.</li>
-            <li><strong>City</strong> (25,000, one per land): houses 120 and starts as a bare gate; its guild builds it up into a town (see Cities and City works below).</li>
+            <li><strong>City</strong> (25,000, one per land): houses 120 and starts as a bare gate; its guild builds it up into a town (see Guild cities and City works).</li>
           </ul></li>
         <li><strong>People, food and stability:</strong> each land has a <strong>population</strong> that grows up to its housing while there is food, and leaves when there isn't. Each person eats half a food an hour. Farms, mines, mills and gardens only work at full speed when the land has people for every job. <strong>Stability</strong> (0-100) settles near 70 when fed and 20 when starving; gardens, villages and cities raise it, high city taxes and raided buildings lower it. Gold, goods and taxes are multiplied by 0.5 + stability/100. People pay <strong>land taxes</strong> (0.6 gold each an hour) into the stash of the buildings that house them. The land strip on the map shows 👥 people, 🌾 food, ⚖ stability and ⚒ staffing.</li>
         <li><strong>Collecting:</strong> any member standing at a building brings its stash home: gold to the treasury, goods to the storehouse. The economy keeps running while nobody is there, for up to 3 days.</li>
-        <li><strong>Storehouse:</strong> on the Guild tab. Any member can give materials from their Resource Bag; officers hand materials out to members.</li>
         <li><strong>Levels and improvements:</strong> there is no top level. Officers standing at a building raise its level from the treasury (each level costs more than the last); each level adds 50% output and stash, 50% more soldiers and tougher guards. Each building also has two <strong>improvements</strong> (for example Hunters and Palisade on a camp, Granary and Irrigation on a farm) that officers buy one step at a time, also with no cap.</li>
         <li><strong>Garrisons:</strong> officers hire soldiers for each building. Each soldier makes its guards 60% tougher and costs 60 gold a day from the treasury; if it can't pay, soldiers leave. Castles and Archer Towers in the land make every garrison there stronger.</li>
         <li><strong>Raids:</strong> anyone outside the owning guild can raid a building at any time. Travel to it and press Raid to fight its garrison (or its settlers, if it has none). Win and you take half its gold and half its goods into your Resource Bag; an Archer Tower or Castle is burned instead. A raided building recovers for 6 hours: no raids, no output and no bonus until then.</li>
+        <li>If another guild takes the land, the buildings become theirs. If the land goes back to its old ruler, they burn.</li>
+      </ul>
+    </section>
+
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
+      <h2>🏗 Guild cities and City works</h2>
+      <ul>
         <li><strong>Cities:</strong> a city is a second town in the land that its guild builds from nothing: an apothecary, Enhancement Center, weapon and armour shops, fletcher, toolmaker, curio shop, auction house, its own Junk Dealer, the five workshops and a Herb Garden for alchemy, each only once it is built (see City works). As it grows, its <strong>quarters</strong> appear inside its walls on the region map like Hearthmoor's districts: the plot itself is the <strong>Central Square</strong> (the gate, bounty board, guild hall, tavern), and the <strong>Shops</strong>, <strong>Workshops</strong> and <strong>Class Masters</strong> quarters show up as soon as their first building stands. Tap a quarter to see its buildings and walk to them. Its officers (or the <strong>governor</strong> they name) set its <strong>laws</strong>: a road toll for travellers entering the land (up to 1,000 gold; high tolls lower stability), and taxes on shop purchases, auction buys and crafting there (up to 25% each), and whether outsiders may use the city at all. Guild members pay no toll or tax. Taxes fill the city's treasury, which is collected like any stash; the governor can be given a share.</li>
-        <li><strong>City works</strong> (v0.17.0): every guild city is built from scratch, and each city keeps its own progress. Stand at its gate and open <strong>🏗 City works</strong>:
+        <li><strong>City works</strong>: every guild city is built from scratch, and each city keeps its own progress. Stand at its gate and open <strong>🏗 City works</strong>:
           <ul>
             <li>An officer presses <strong>Start</strong> on a building to mark out its ground. Up to <strong>2</strong> buildings go up at once in one city.</li>
             <li>Then <strong>any member</strong> standing in the city brings what it needs: <strong>Give</strong> takes gold from your purse or materials from your Resource Bag; officers can also pay <strong>From guild</strong> (the treasury and storehouse). Nobody can give more than is still missing. The bar shows how much is delivered.</li>
@@ -956,142 +1279,20 @@
             <li>Some buildings need another first: the Melee, Ranged, Arcane and Jewelry Workshops and the Enhancement Center need the <strong>General Workshop</strong>. An officer can call off a project before the builders start; what was delivered goes to the treasury and storehouse.</li>
             <li>What things cost: Junk Dealer 1,500 gold + 30 Birch Planks (10 min); Apothecary 3,000 + planks and herbs; Herb Garden 3,000; Toolmaker 3,500; General Workshop 4,000 + planks, copper and leather (20 min); Fletcher 4,000; Tavern 4,000; Weaponsmith and Armorer 5,000; Curio shop 6,000; Guild hall 6,000; Stables 8,000; Melee and Ranged Workshops 8,000 with tier-2 materials (30 min); Arcane 9,000; Jewelry 10,000; Enhancement Center 12,000 (45 min); Auction house 15,000 + 120 Oak Planks, 60 Iron Ingots and 20 Cut Quartz (45 min). The panel lists the exact materials.</li>
             <li>The <strong>class trainers</strong> are people, not buildings: hire each for 12,000 gold, or invite them for free once the land has 120 people and stability 60. Everything they offer works just as in Hearthmoor.</li>
-            <li>Hearthmoor, the starting city, is already fully built. Guild cities that stood before v0.17.0 were cleared down to their gate; what their guild had paid for buildings went back to its treasury and storehouse, and hired trainers stayed.</li>
+            <li>Hearthmoor, the starting city, is already fully built.</li>
           </ul></li>
-        <li>If another guild takes the land, the buildings become theirs. If the land goes back to its old ruler, they burn.</li>
-      </ul>
-    </section>
-
-    <section data-tab="hero" class:off={tab !== 'hero'}>
-      <h2>Classes and the class hall</h2>
-      <ul>
-        <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. Classless heroes can handle the first few levels of monsters, enough to reach level 5.</li>
-        <li>The class hall in Hearthmoor has one trainer per class: <strong>Marshal Hedda Strand</strong> (Warden), <strong>Ember-reader Osk</strong> (Arcanist), <strong>Fenna Longstride</strong> (Ranger), <strong>Mother Aldis</strong> (Priest) and <strong>Brother Tamsin</strong> (Monk). Each gives an <strong>initiation quest</strong> from <strong>level 5</strong>, done in Mossy Hollow. Until then you travel classless, and the classless skills on the Skills tab carry you there.</li>
-        <li>Hand it in to join the class. Your stats go to that class's base and every point you spent comes back, and you get the class weapon and its first skill. Rangers get their wolf from then on. Priests start with a Chapel Mace and Smite, Monks with a Training Staff and Palm Strike.</li>
-        <li><strong>Switching class</strong> later is possible but very expensive: do the other trainer's initiation quest and pay <strong>1,000 gold per level</strong> when you hand it in. Your stats, skill tree and path are reset (points refunded), and your old class and path skills are forgotten (skill points back, gold not).</li>
-        <li><strong>Resets</strong> only happen at your own class trainer: stats for 25 gold per level, the skill tree and path for 25 gold per level. A classless hero can have stats reset by any trainer.</li>
-      </ul>
-    </section>
-
-    <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>The Briar King (world boss)</h2>
-      <ul>
-        <li>Every player fights the same boss. Open the World boss tab from <strong>level 3</strong>.</li>
-        <li>You can strike once every <strong>30 seconds</strong>. A strike deals about 3× your attack. The king hits back, but it never kills you.</li>
-        <li><strong>Strike with a skill</strong>: instead of a plain strike you can use any skill you have equipped. It uses the skill's own damage, hits and effects on top of the same 3× base, and costs its mana from your normal pool. Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it, and a shield soaks it up. Each skill recovers on its own clock: its cooldown × 30 seconds.</li>
-        <li>When it falls, everyone who hit it gets XP and gold based on their share of the damage.</li>
-        <li>The top damage dealer always gets an <span class="epic">epic</span> item, and everyone else has a 25% chance of one.</li>
-        <li>It then regrows with 15% more HP, so it takes the whole valley working together.</li>
-      </ul>
-    </section>
-
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Settings, chat and the screen</h2>
-      <ul>
-        <li><strong>⚙ Settings</strong> (top right): language (English or Russian; newer texts are English only for now), your account (save a guest hero with an email and password, change the password, log out) and display options: a compact bag with one line per item, flavor text on or off, a question before selling or dismantling a single item, and hiding the chat panel on wide screens.</li>
-        <li><strong>New version</strong>: when an update is released while the game is open, a bar at the bottom of the screen offers <strong>Reload</strong>. Your hero is saved on the server at every step, so reloading loses nothing.</li>
-        <li><strong>Top bar:</strong> name, level and class, gold (tap and hold for the exact sum), 🧪 Pouch, ? Guide and ⚙. Under it the HP and mana bar, the XP bar, and under your name a status line for whatever you are doing (fighting, travelling, walking, gathering, crafting, Auto-Battle) with its detail, time and progress. Tap it to go to the Adventure tab. Notices about things that ended on their own appear at the very top.</li>
-        <li><strong>Tabs:</strong> Adventure (the map and everything on it), Quests, Hero (Gear &amp; bag, Stats, Materials), Skills (loadout, skill lists, Skill tree), Guild, Boss, and the version number, which opens the patch notes.</li>
-        <li><strong>Chat channels:</strong> Global, Guild, Guild System Messages, Party and System. On a phone the chat is a button; on a wide screen it is a panel you can fold with ⟩.</li>
-        <li><strong>Phones:</strong> everything works on a phone. Area panels are sheets you drag up and down, the skill tree has a bar under it for the node you picked, and the fight window fills the screen.</li>
-        <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the consumables pouch, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits.</li>
-      </ul>
-    </section>
-
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Common questions</h2>
-      <table class="where">
-        <tbody>
-          <tr><th>Where do I get a certain item or material?</th><td>Guide, 🔎 Item database: search its name. Every source is listed, with places, monsters, chances, recipes and prices.</td></tr>
-          <tr><th>Why can't I equip this?</th><td>It needs a level, an attribute (Strength, Dexterity, Agility or Intellect) or a proficiency you do not have yet. The item's details mark what is missing in red.</td></tr>
-          <tr><th>My bag is full.</th><td>Loot is left behind when the item bag is full. Sell at the Junk Dealer, dismantle (🔨), turn on auto-dismantle, wear a bigger backpack, ride a horse, or raise Strength (1 slot per 5).</td></tr>
-          <tr><th>My Resource Bag is full.</th><td>Gathering stops and material drops are lost while it is full. Craft with what you hold, sell materials to the Junk Dealer, give them to your guild's storehouse, or get more room: Strength, Vitality, a better backpack, a mount.</td></tr>
-          <tr><th>Why did Auto-Battle stop?</th><td>A defeat stops it unless "keep going" is ticked in its setup. It also ends when you stop it or switch to another monster. The summary window says which.</td></tr>
-          <tr><th>Why can't I gather?</th><td>You must stand in the gathering area, not be on Auto-Battle or travelling, have at least 1 HP, and have room in the Resource Bag. No tool is needed, but bare hands rarely find anything.</td></tr>
-          <tr><th>My bow hits for very little.</th><td>An empty quiver (60% damage, reach 1), or the monster stands next to you (point blank, 25% less). Buy arrows at the Fletcher; fall back (R) to open the distance.</td></tr>
-          <tr><th>A skill button is grey.</th><td>Not enough mana, still recovering, out of reach (physical skills need your weapon's reach), or your skills were sealed by a monster's shriek for a turn.</td></tr>
-          <tr><th>I keep losing to a boss.</th><td>Read its ⓘ card: traits, attack order and weak spot. Defend on ⚠ turns, bring the damage type it is weak to, raise Resolve against its afflictions, fill your belt, and bring a party or call for help.</td></tr>
-          <tr><th>How do I earn gold?</th><td>Fights and quests, selling loot and materials, the auction house, crafting for other players, the Briar King, and a guild's lands.</td></tr>
-          <tr><th>Can I change my build?</th><td>Yes. Your class trainer resets attributes (25 gold per level) and the skill tree (25 per level), and switches subclass or specialization (10 per level each). A new class costs 1,000 gold per level.</td></tr>
-          <tr><th>Is anything lost for good?</th><td>Gold on a defeat (10%), a PvP stake, an item left on the ground for 30 minutes, and materials that did not fit. Never XP, levels or worn gear.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Words the game uses</h2>
-      <table>
-        <tbody>
-          <tr><th>Land, area</th><td>The world is made of lands. A land is split into areas: hunting grounds, boss lairs, gathering places, and in some lands a city.</td></tr>
-          <tr><th>Province, realm</th><td>A province is a small land with one place. A realm is all the lands one ruler or guild holds.</td></tr>
-          <tr><th>Tier</th><td>A step of 5 levels that items, materials, tools, recipes and gathering places follow: tier 1 is levels 1-4, tier 2 is 5-9, up to tier 7 for 30 and above. Every item and material shows its tier.</td></tr>
-          <tr><th>Turn limit</th><td>A monster stays for 40 turns (60 for a boss with two health bars, +10 for each pack helper, 12 for a hoarder). After that it slinks away: no reward, no penalty.</td></tr>
-          <tr><th>Bag</th><td>Your item bag: gear, tools, horses. Counted in slots.</td></tr>
-          <tr><th>Resource Bag</th><td>A separate store for materials, counted in units (Hero tab, Materials).</td></tr>
-          <tr><th>Pouch, belt, quiver</th><td>Consumables live in the pouch, arrows in the quiver; neither takes bag slots. The belt limits how many consumables you use per fight and carry.</td></tr>
-          <tr><th>Proficiency</th><td>A skill from 0 to 100 that grows with use: weapons, armor, gathering and crafting trades.</td></tr>
-          <tr><th>Rarity, quality</th><td>Two separate rolls on every drop. Rarity (Junk to Mythical) sets bonus attributes and sockets; quality (crude to masterwork) scales the base numbers.</td></tr>
-          <tr><th>Thornblessed</th><td>A very rare blessing on a drop: better quality, one rarity higher and an extra doubled bonus.</td></tr>
-          <tr><th>Essence</th><td>Magical material left by magical monsters, used for enchanting, runes, arcane gear and some brews.</td></tr>
-          <tr><th>Ambusher</th><td>A rare monster that attacks you instead of waiting to be hunted.</td></tr>
-          <tr><th>Trait, special attack</th><td>What makes a monster more than a bag of HP: standing traits and attacks that come on a fixed beat.</td></tr>
-          <tr><th>Subclass, specialization, mastery</th><td>Your role at level 10, your family of skills at level 20, and up to three strong perks you wear from levels 10, 25 and 40.</td></tr>
-          <tr><th>Reach</th><td>How many steps away a weapon or monster can strike.</td></tr>
-          <tr><th>Tenacity</th><td>Your resistance to afflictions: bleeding, burning, poison, seals and dazes.</td></tr>
-          <tr><th>Storehouse, treasury</th><td>A guild's shared materials and gold.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Where to find what</h2>
-      <table class="small where">
-        <tbody>
-          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Herb Garden (Alchemy)</td></tr>
-          <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the top bar, or key P</td></tr>
-          <tr><th>Weapons, armor, arrows</th><td>Shops, monster drops, the auction house, or craft them at the Melee, Ranged or Arcane Workshop</td></tr>
-          <tr><th>Repairs, upgrades, enchanting, runes, lifting curses</th><td>Enhancement Center</td></tr>
-          <tr><th>Selling items and materials</th><td>Junk Dealer (Shops district in Hearthmoor, or a guild city's junk stall)</td></tr>
-          <tr><th>Classes, specializations, resets</th><td>Class Masters district (Hall of Masters)</td></tr>
-          <tr><th>Horses and horse training</th><td>Stables</td></tr>
-          <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>
-          <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
-          <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
-          <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
-          <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
-          <tr><th>Quests</th><td>Townsfolk with 📜, the bounty board; your Quests tab lists them all</td></tr>
-          <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
-          <tr><th>Other heroes, parties, PvP, calls for help</th><td>The area panel's Here now tab, and the Party panel</td></tr>
-          <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
-          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
-          <tr><th>Where an item or material comes from, and what it is for</th><td>🔎 Item database (this guide, or the link on your Resource Bag)</td></tr>
-          <tr><th>Exact numbers: levels, tiers, gathering, weapons, consumables</th><td>🔢 Tables &amp; numbers (this guide)</td></tr>
-          <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section data-tab="basics" class:off={tab !== 'basics'}>
-      <h2>Your account</h2>
-      <ul class="small">
-        <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
-        <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
-        <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings</strong> (the ⚙ button at the top right) with an email and password. It stays the same hero, with all its items, gold and progress.</li>
-        <li><strong>Settings</strong> (⚙ at the top right) holds your account: save a guest hero, change your password, log out. It also has the <strong>language</strong> (English or Русский) and display options: a compact bag, item flavor text, and asking before you sell.</li>
-        <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on Discord: they can set a new password for your hero.</li>
-        <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
       </ul>
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Level table</h2>
+      <h2>⬆ Level table</h2>
       <p class="small muted">XP needed for the next level, XP earned in all, and what a hero of that level has to spend. Base HP is before Vitality and class bonuses.</p>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Level</th><th class="n">XP to next</th><th class="n">XP in all</th><th class="n">Attribute points</th><th class="n">Passive points</th><th class="n">Skill points</th><th class="n">Skill slots</th><th class="n">Base HP</th><th class="n">Attribute soft cap</th></tr></thead>
           <tbody>
             {#each LEVELS as lv (lv)}
-              <tr><th>{lv}</th><td class="n">{lv < 40 ? xpToNext(lv).toLocaleString() : 'cap'}</td><td class="n">{xpTotal(lv).toLocaleString()}</td><td class="n">{(lv - 1) * 5}</td>
+              <tr><th>{lv}</th><td class="n">{lv < 40 ? xpToNext(lv).toLocaleString(): 'cap'}</td><td class="n">{xpTotal(lv).toLocaleString()}</td><td class="n">{(lv - 1) * 5}</td>
                 <td class="n">{lv + Math.floor(lv / 5)}</td><td class="n">{Math.floor(lv / 2) + Math.floor(lv / 10)}</td><td class="n">{Math.min(10, 2 + Math.floor(lv / 5))}</td>
                 <td class="n">{40 + 8 * lv}</td><td class="n">{20 + 4 * lv}</td></tr>
             {/each}
@@ -1101,7 +1302,7 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Tiers and materials</h2>
+      <h2>🪨 Tiers and materials</h2>
       <p class="small muted">Everything gathered, dropped and crafted follows the same seven tiers. Proficiency is what tools, weapons, armor and recipes of that tier ask for.</p>
       <div class="scroll">
         <table class="grid">
@@ -1124,14 +1325,14 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Gathering numbers</h2>
+      <h2>⛏ Gathering numbers</h2>
       <h3>Chance to find something on a try (before the skill's +0.4% per level)</h3>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Tool tier ↓ / place tier →</th>{#each TIERS as t (t)}<th class="n">{t}</th>{/each}</tr></thead>
           <tbody>
             {#each [0, ...TIERS] as tool (tool)}
-              <tr><th>{tool === 0 ? 'Bare hands' : `Tier ${tool}`}</th>{#each TIERS as t (t)}<td class="n">{pc(gatherChance(tool, t))}</td>{/each}</tr>
+              <tr><th>{tool === 0 ? 'Bare hands': `Tier ${tool}`}</th>{#each TIERS as t (t)}<td class="n">{pc(gatherChance(tool, t))}</td>{/each}</tr>
             {/each}
           </tbody>
         </table>
@@ -1153,8 +1354,8 @@
           <thead><tr><th>Place tier</th><th class="n">Bare hands, skill at need</th><th class="n">Tool one tier below</th><th class="n">Same-tier tool</th><th class="n">Same-tier tool, skill 25 above</th><th class="n">Tool one tier above</th><th class="n">Thornheart tool, skill 100</th></tr></thead>
           <tbody>
             {#each TIERS as t (t)}
-              <tr><th>{t}</th><td class="n">{gatherHour(t, PROF_NEED[t - 1], 0)}</td><td class="n">{t > 1 ? gatherHour(t, PROF_NEED[t - 1], t - 1) : '-'}</td><td class="n">{gatherHour(t, PROF_NEED[t - 1], t)}</td>
-                <td class="n">{gatherHour(t, PROF_NEED[t - 1] + 25, t)}</td><td class="n">{t < 7 ? gatherHour(t, PROF_NEED[t], t + 1) : '-'}</td><td class="n">{gatherHour(t, 100, 7)}</td></tr>
+              <tr><th>{t}</th><td class="n">{gatherHour(t, PROF_NEED[t - 1], 0)}</td><td class="n">{t > 1 ? gatherHour(t, PROF_NEED[t - 1], t - 1): '-'}</td><td class="n">{gatherHour(t, PROF_NEED[t - 1], t)}</td>
+                <td class="n">{gatherHour(t, PROF_NEED[t - 1] + 25, t)}</td><td class="n">{t < 7 ? gatherHour(t, PROF_NEED[t], t + 1): '-'}</td><td class="n">{gatherHour(t, 100, 7)}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -1170,7 +1371,7 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Backpacks and mounts</h2>
+      <h2>🎒 Backpacks and mounts</h2>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Backpack</th><th class="n">Level</th><th class="n">Bag slots</th><th class="n">Resource capacity</th></tr></thead>
@@ -1196,16 +1397,16 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Weapon kinds</h2>
+      <h2>🗡 Weapon kinds</h2>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Kind</th><th>Hands</th><th class="n">Reach</th><th>Strikes with</th><th class="n">Speed</th><th>What it adds</th></tr></thead>
           <tbody>
             {#each wtypes as w (w.id)}
-              <tr><th>{w.name}</th><td>{w.hands}</td><td class="n">{w.offensive ? w.reach : '-'}</td><td>{SCALE[(w as unknown as { scale?: string }).scale ?? 'str'] ?? ''}</td><td class="n">{w.offensive ? `×${Number(w.speed_mult).toFixed(2)}` : '-'}</td>
-                <td>{[Number(w.crit) ? `+${pc(w.crit)} crit` : '', Number(w.dbl) ? `+${pc(w.dbl)} double strike` : '', Number(w.dodge) ? `+${pc(w.dodge)} dodge` : '', Number(w.pierce) ? `ignores ${pc(w.pierce)} of physical resistance` : '',
-                  Number(w.stun) ? `${pc(w.stun)} stun` : '', Number(w.far) ? `long shot +${pc(w.far ?? 0)}` : '', Number(w.near) ? `point blank −${pc(w.near ?? 0)}` : '', Number(w.brace) ? `brace strike ${pc(w.brace ?? 0)}` : '',
-                  Number(w.opening) ? `opens ${w.opening} ${w.opening === 1 ? 'step' : 'steps'} further` : '', Number(w.parting) ? `parting shot ${pc(w.parting ?? 0)}` : '', w.magic ? 'spell damage' : '', !w.offensive ? 'no basic attack' : ''].filter(Boolean).join(', ') || 'plain damage'}</td></tr>
+              <tr><th>{w.name}</th><td>{w.hands}</td><td class="n">{w.offensive ? w.reach: '-'}</td><td>{SCALE[(w as unknown as { scale?: string }).scale ?? 'str'] ?? ''}</td><td class="n">{w.offensive ? `×${Number(w.speed_mult).toFixed(2)}`: '-'}</td>
+                <td>{[Number(w.crit) ? `+${pc(w.crit)} crit`: '', Number(w.dbl) ? `+${pc(w.dbl)} double strike`: '', Number(w.dodge) ? `+${pc(w.dodge)} dodge`: '', Number(w.pierce) ? `ignores ${pc(w.pierce)} of physical resistance`: '',
+                  Number(w.stun) ? `${pc(w.stun)} stun`: '', Number(w.far) ? `long shot +${pc(w.far ?? 0)}`: '', Number(w.near) ? `point blank −${pc(w.near ?? 0)}`: '', Number(w.brace) ? `brace strike ${pc(w.brace ?? 0)}`: '',
+                  Number(w.opening) ? `opens ${w.opening} ${w.opening === 1 ? 'step': 'steps'} further`: '', Number(w.parting) ? `parting shot ${pc(w.parting ?? 0)}`: '', w.magic ? 'spell damage': '', !w.offensive ? 'no basic attack': ''].filter(Boolean).join(', ') || 'plain damage'}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -1214,7 +1415,7 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Rarity and quality</h2>
+      <h2>💎 Rarity and quality</h2>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Rarity</th><th>Bonus attributes</th><th class="n">Rune sockets</th><th>Notes</th></tr></thead>
@@ -1239,14 +1440,14 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Consumables</h2>
+      <h2>🧪 Consumables</h2>
       {#if !guideData.ready}<p class="muted small">Loading…</p>{/if}
       <div class="scroll">
         <table class="grid wrapc">
           <thead><tr><th>Name</th><th>Belt pool</th><th class="n">Level</th><th class="n">Apothecary</th><th>Effect</th></tr></thead>
           <tbody>
             {#each guideData.consumables as c (c.id)}
-              <tr><th>{c.name}</th><td>{c.slot === 'heal' ? 'healing' : c.slot}</td><td class="n">{c.min_level}</td><td class="n">{c.brewed_only ? 'brewed only' : `${c.price.toLocaleString()} g`}</td><td>{conEffect(c)}</td></tr>
+              <tr><th>{c.name}</th><td>{c.slot === 'heal' ? 'healing': c.slot}</td><td class="n">{c.min_level}</td><td class="n">{c.brewed_only ? 'brewed only': `${c.price.toLocaleString()} g`}</td><td>{conEffect(c)}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -1255,7 +1456,7 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Monster traits and special attacks</h2>
+      <h2>👹 Monster traits and special attacks</h2>
       <table>
         <tbody>
           {#each Object.values(game.monsterTraits) as t (t.id)}<tr><th>{t.name}</th><td>{t.blurb}</td></tr>{/each}
@@ -1264,20 +1465,20 @@
       <h3>Special attacks</h3>
       <table>
         <tbody>
-          {#each Object.values(game.monsterMoves) as m (m.id)}<tr><th>{m.warned ? '⚠ ' : ''}{m.name}</th><td>{m.blurb}</td></tr>{/each}
+          {#each Object.values(game.monsterMoves) as m (m.id)}<tr><th>{m.warned ? '⚠ ': ''}{m.name}</th><td>{m.blurb}</td></tr>{/each}
         </tbody>
       </table>
       <p class="small muted">⚠ marks attacks that are announced at the start of the turn, so you can Defend. Only bosses use those.</p>
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Runes</h2>
+      <h2>ᚱ Runes</h2>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Rune</th><th>Stat</th><th class="n">Rank I gives</th></tr></thead>
           <tbody>
             {#each guideData.runes as r (r.id)}
-              <tr><th>{r.glyph} {r.name}</th><td>{r.blurb}</td><td class="n">{Number(r.base) < 1 ? `${(Number(r.base) * 100).toFixed(1).replace(/\.0$/, '')}%` : `+${r.base}`}</td></tr>
+              <tr><th>{r.glyph} {r.name}</th><td>{r.blurb}</td><td class="n">{Number(r.base) < 1 ? `${(Number(r.base) * 100).toFixed(1).replace(/\.0$/, '')}%`: `+${r.base}`}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -1286,7 +1487,7 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Proficiencies</h2>
+      <h2>📈 Proficiencies</h2>
       <table>
         <tbody>
           {#each game.proficiencies as p (p.id)}<tr><th>{p.name}</th><td><span class="muted">{p.kind}</span> · {p.blurb}</td></tr>{/each}
@@ -1295,14 +1496,14 @@
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>
-      <h2>Guild buildings</h2>
+      <h2>🏘 Guild buildings</h2>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Building</th><th class="n">Cost</th><th class="n">Per land</th><th class="n">Houses</th><th class="n">Workers</th><th class="n">Gold / h</th><th class="n">Food / h</th><th>Goods / h</th></tr></thead>
           <tbody>
             {#each guideData.buildings as b (b.id)}
               <tr><th>{b.icon} {b.name}</th><td class="n">{Number(b.cost).toLocaleString()}</td><td class="n">{b.max_per_land}</td><td class="n">{b.housing || '-'}</td><td class="n">{b.workers || '-'}</td>
-                <td class="n">{Number(b.gold_hour) || '-'}</td><td class="n">{Number(b.food_hour) || '-'}</td><td>{b.res_kind ? `${b.res_hour} ${RESOURCE_KIND[b.res_kind as ResourceKind]?.toLowerCase() ?? b.res_kind} of the land's tier` : '-'}</td></tr>
+                <td class="n">{Number(b.gold_hour) || '-'}</td><td class="n">{Number(b.food_hour) || '-'}</td><td>{b.res_kind ? `${b.res_hour} ${RESOURCE_KIND[b.res_kind as ResourceKind]?.toLowerCase() ?? b.res_kind} of the land's tier`: '-'}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -1310,42 +1511,120 @@
       <p class="small muted">Numbers at level 1 with every job filled; each building level adds 50%, and stability multiplies output by 0.5 to 1.5. A land holds 8 buildings in all.</p>
     </section>
 
-
-    <button class="primary" onclick={onclose}>Got it</button>
+        <div class="end"><button class="primary" onclick={onclose}>Got it</button></div>
+      </div>
+    </div>
   </div>
 </div>
 
 <style>
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 860px; width: 100%; max-height: 88vh; overflow: auto; }
-  .head { position: sticky; top: -1rem; background: var(--panel); padding-top: 0.25rem; }
-  .head button { min-height: 34px; padding: 0 0.7rem; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
-  .tabs button { min-height: 32px; padding: 0 0.6rem; font-size: 0.88rem; border-radius: 999px; }
-  .tabs button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
+  .modal { width: min(1120px, 100%); height: min(90vh, 980px); padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+  /* Header: title, search, close. */
+  .head { display: flex; align-items: center; gap: 0.8rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 10%, var(--panel)), var(--panel)); }
+  .brand { display: flex; align-items: center; gap: 0.55rem; flex: none; }
+  .brand .book { font-size: 1.6rem; }
+  .brand h1 { margin: 0; font-size: 1.25rem; line-height: 1.1; }
+  .brand .small { display: block; }
+  .q { flex: 1; min-width: 0; }
+  .x { min-height: 34px; padding: 0 0.7rem; flex: none; }
+  .runote { margin: 0; padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); }
+  .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+  /* Sidebar: categories, then the sections of the open one. */
+  .side { border-right: 1px solid var(--line); overflow-y: auto; padding: 0.6rem 0.5rem 1rem; background: color-mix(in srgb, var(--bg, #000) 25%, var(--panel)); }
+  .cats { display: flex; flex-direction: column; gap: 2px; }
+  .cats button { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 34px; padding: 0.3rem 0.6rem; border: 1px solid transparent; border-radius: 8px;
+    background: transparent; text-align: left; font-size: 0.9rem; color: var(--text); }
+  .cats button:hover { background: var(--panel-2); }
+  .cats button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); font-weight: 600; }
+  .cats .ci { width: 1.3rem; text-align: center; flex: none; }
+  .toc { display: flex; flex-direction: column; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+  .toc .tl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 0.6rem 0.3rem; }
+  .tlink { background: transparent; border: none; text-align: left; min-height: 0; padding: 0.22rem 0.6rem; font-size: 0.82rem; color: var(--muted); border-radius: 6px; }
+  .tlink:hover { color: var(--accent); background: var(--panel-2); }
+  /* Content. */
+  .pane { overflow-y: auto; overflow-x: hidden; min-width: 0; padding: 1rem 1.3rem 1.5rem; scroll-padding-top: 0.5rem; }
+  .intro { margin-bottom: 0.6rem; }
+  .ititle { margin: 0; font-size: 1.35rem; color: var(--accent); }
+  .intro p { margin: 0.2rem 0 0; }
+  .jump { display: none; margin-top: 0.5rem; width: 100%; }
+  .found { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
+  section { min-width: 0; margin: 0.9rem 0; padding: 0.9rem 1.1rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel-2) 55%, var(--panel)); }
   section.off { display: none; }
-  .runote { margin: 0.3rem 0 0; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; }
   .searching section { display: none; }
   .searching :global(section.hit) { display: block; }
-  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
-  .find input { flex: 1 1 16rem; min-width: 0; }
-  .toc { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; align-items: baseline; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
-  section :global(h2) { scroll-margin-top: 7.5rem; }
+  section :global(h2) { margin: 0 0 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); font-size: 1.12rem; scroll-margin-top: 0.6rem; }
+  h3 { margin: 0.9rem 0 0.25rem; font-size: 0.98rem; color: var(--accent); }
+  ol { padding-left: 1.3rem; margin: 0.3rem 0; }
+  ul { padding-left: 1.15rem; margin: 0.3rem 0; }
+  li { margin: 0.32rem 0; line-height: 1.5; }
+  li::marker { color: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
+  section :global(li > strong:first-child) { color: var(--accent); font-weight: 600; }
+  p { line-height: 1.55; }
+  .lead { font-size: 1.02rem; margin-top: 0; }
+  .note, section :global(p.small.muted) { padding: 0.45rem 0.7rem; border-left: 3px solid color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 6px 6px 0; font-size: 0.86rem; }
   .scroll { overflow-x: auto; }
-  .grid th, .grid td { padding: 0.25rem 0.6rem 0.25rem 0; white-space: nowrap; font-size: 0.88rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; margin: 0.4rem 0; }
+  th { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0.4rem; color: var(--accent); white-space: nowrap; }
+  td { padding: 0.4rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text) 3%, transparent); }
+  tr:first-child td { border-top: 1px solid var(--line); }
+  .where th { white-space: normal; width: 42%; }
+  .grid th, .grid td { padding: 0.28rem 0.6rem 0.28rem 0.4rem; white-space: nowrap; font-size: 0.87rem; }
   .grid thead th { color: var(--muted, #a89f8c); font-weight: 400; border-bottom: 1px solid var(--line); }
   .grid td.n, .grid th.n { text-align: right; }
   .wrapc td { white-space: normal; }
-  ol { padding-left: 1.3rem; margin: 0.3rem 0; }
-  h3 { margin: 0.9rem 0 0.2rem; }
-  section { margin: 1rem 0; }
-  ul { padding-left: 1.2rem; margin: 0.3rem 0; }
-  li { margin: 0.25rem 0; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
-  th { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0; color: var(--accent); white-space: nowrap; }
-  .where th { white-space: normal; width: 42%; }
-  td { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
-  tr:first-child td { border-top: 1px solid var(--line); }
   .hp { color: #98cf7c; }
   .mana { color: #6aaeee; }
+  /* Start here: a tile per category. */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.5rem; margin: 0.6rem 0; }
+  .tile { display: flex; gap: 0.6rem; align-items: flex-start; text-align: left; padding: 0.6rem 0.7rem; border-radius: 10px; min-height: 0; background: var(--panel); }
+  .tile:hover { border-color: var(--accent); }
+  .tile .ti { font-size: 1.35rem; line-height: 1.2; }
+  .tile strong { display: block; color: var(--accent); }
+  .tile .small { display: block; line-height: 1.35; margin-top: 0.1rem; }
+  /* Classes. */
+  .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 0.5rem; margin-top: 0.6rem; }
+  .ccard { display: flex; gap: 0.7rem; text-align: left; align-items: flex-start; padding: 0.7rem; border-radius: 10px; min-height: 0; background: var(--panel); }
+  .ccard:hover { border-color: var(--accent); }
+  .cicon { font-size: 1.8rem; line-height: 1; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 50%; flex: none;
+    background: color-mix(in srgb, var(--accent) 15%, var(--panel-2)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); font-size: 1.25rem; }
+  .cbody { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+  .cbody strong { color: var(--accent); font-size: 1.02rem; }
+  .cbody .muted { line-height: 1.35; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+  .chips .gchip, .found .gchip { display: inline-block; height: auto; width: auto; line-height: 1.4; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-size: 0.76rem; white-space: nowrap; }
+  .gchip.sub { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .gchip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  .gchip.ring { color: var(--muted); }
+  button.gchip { min-height: 0; cursor: pointer; }
+  .sub { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+  .subhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 0.8rem; }
+  .subhead h3 { margin: 0; }
+  .mech { padding: 0.4rem 0.6rem; border-radius: 8px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .specs { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 0.8rem; margin: 0.5rem 0 0; font-size: 0.88rem; }
+  .specs dt { color: var(--accent); font-weight: 600; }
+  .specs dd { margin: 0; color: var(--text); }
+  .end { display: flex; justify-content: center; margin-top: 1rem; }
+  /* Phones: categories become a strip, the section list a picker. */
+  @media (max-width: 760px) {
+    .backdrop { padding: 0; }
+    .modal { width: 100%; height: 100dvh; max-height: none; border-radius: 0; }
+    .head { flex-wrap: wrap; gap: 0.5rem; padding: 0.55rem 0.7rem; }
+    .brand { flex: 1; }
+    .brand .small { display: none; }
+    .q { order: 3; flex: 1 1 100%; }
+    .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .side { border-right: none; border-bottom: 1px solid var(--line); padding: 0.4rem 0.5rem; overflow: visible; }
+    .cats { flex-direction: row; overflow-x: auto; gap: 0.3rem; scrollbar-width: none; }
+    .cats button { width: auto; flex: none; border-color: var(--line); border-radius: 999px; padding: 0.2rem 0.65rem; white-space: nowrap; font-size: 0.84rem; min-height: 32px; }
+    .toc { display: none; }
+    .jump { display: block; }
+    .pane { padding: 0.7rem 0.7rem 1.2rem; }
+    section { padding: 0.7rem 0.75rem 0.8rem; }
+    .specs { grid-template-columns: 1fr; gap: 0 0; }
+    .specs dd { margin-bottom: 0.4rem; }
+    th { white-space: normal; }
+  }
 </style>
