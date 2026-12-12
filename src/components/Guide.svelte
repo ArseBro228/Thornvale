@@ -7,7 +7,7 @@
   import { game } from '../lib/game.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
-  import { ROLE_MECH } from '../lib/classmech';
+  import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
   // The guide is split into categories; one is shown at a time.
@@ -331,6 +331,22 @@
       <p class="small muted">In the PvP ring, subclasses also get a toughness factor so that tanks do not win every duel by outlasting: Guardians fight with 60% of their health, Stalkers with 150%, Shepherds, Purifiers and Sages with 130%. Grit's riposte deals 40% of its usual damage there.</p>
     </section>
 
+    <section data-tab="hero" class:off={tab !== 'hero'}>
+      <h2>The Necromancer, the Druid and the Bard (v0.17.2)</h2>
+      <p>Three classes joined the class hall in Hearthmoor. Each has a mentor there with an initiation quest from level 5, a Class Master with drills and studies, two subclasses at level 10, five specializations under each at level 20, a 131-node skill tree and its own weapon kind, sold by the Weaponsmith (scythes) and the Curio shop (totems and lutes). All numbers are first guesses.</p>
+      <table><tbody>
+        <tr><th>💀 Necromancer<br /><span class="muted small">Intellect · scythe</span></th><td>{CLASS_MECH.necromancer.long} Necromancer skills raise undead that fight beside you for several turns; some spells (Corpse Explosion and its kin) tear your raised dead apart for extra damage. The least health of any class: your dead and Undying keep you up.</td></tr>
+        <tr><th>🐾 Druid<br /><span class="muted small">Intellect · totem</span></th><td>{CLASS_MECH.druid.long}</td></tr>
+        <tr><th>🎵 Bard<br /><span class="muted small">Dexterity · lute</span></th><td>{CLASS_MECH.bard.long} A song costs one action to start and then works every turn on its own; a song's buffs never push out a stronger buff of the same kind.</td></tr>
+        {#each Object.entries(NEW_ROLE_MECH) as [id, m] (id)}
+          <tr><th>{m.icon} {id[0].toUpperCase() + id.slice(1)}<br /><span class="muted small">{m.name}</span></th><td>{m.long}</td></tr>
+        {/each}
+      </tbody></table>
+      <p><strong>Weapons.</strong> Scythe: two-handed, cuts with your spell attack (Intellect), +4% crit, reach 2, braces against a foe that steps in. Totem: one-handed, strikes with your spell attack and adds spell damage, +2% dodge, reach 2, the other hand stays free. Lute: two-handed, hits with Dexterity from 4 steps (so a Bard stands in the back row of a party), +2% crit, +3% double strike, a parting chord when you fall back. Each has its own weapon proficiency. Every tier can also be crafted: scythes (Smithing) and totems (Woodworking) at the Arcane Workshop, lutes (Woodworking) at the Ranged Workshop.</p>
+      <p><strong>Class headgear.</strong> The Armorer also sells a head piece for each new class, levels 1 to 30, that any hero may wear: the Necromancer's <em>bone circlet</em> (robe; Intellect and Resolve), the Druid's <em>antler crown</em> (medium armor; Intellect and Vitality) and the Bard's <em>feathered hat</em> (light armor; Dexterity and Spirit). They are crafted too: circlets by Tailoring at the Arcane Workshop, crowns by Leatherworking at the Melee Workshop, hats by Leatherworking at the Ranged Workshop.</p>
+      <p class="small muted">In the PvP ring the frail new subclasses get the same toughness factor as other fragile ones: Bonelords fight with 190% of their health, Plaguebringers 160%, Tricksters 150% and Skalds 130%, while Wildshapers (80%) and Grovewardens (90%) get less, like Guardians. On instinct (land battles, missed turns) a hero now starts songs, raises the dead and takes a beast shape by themselves.</p>
+    </section>
+
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>Fighting</h2>
       <ul>
@@ -343,7 +359,8 @@
         <li><strong>Distance</strong>: solo fights start <strong>4 steps apart</strong> (bosses 5, ambushes face to face). A bow opens the fight 2 steps further away, a wand or staff 1. You can only hit within your weapon's <strong>reach</strong>:
           <table><tbody>
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
-            <tr><th>Reach 2</th><td>Two-handed swords, mauls and warpicks; short spears and quarterstaves</td></tr>
+            <tr><th>Reach 2</th><td>Two-handed swords, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
+            <tr><th>Reach 4</th><td>Lutes</td></tr>
             <tr><th>Reach 3</th><td>Halberds and glaives</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
             <tr><th>Reach 7</th><td>Bows</td></tr>
@@ -645,8 +662,8 @@
           <ul>
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
             <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets, heavy and medium armor, every shield (spiked ones too).</li>
-            <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, arrows and light armor.</li>
-            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, robes, and fusing or splitting essence.</li>
+            <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, lutes, arrows and light armor (feathered hats too).</li>
+            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright, since v0.15.3): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
             <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe. Since v0.15.3 alchemy is no longer done at the General Workshop.</li>
           </ul>

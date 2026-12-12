@@ -30,6 +30,7 @@ const CRAFT_MATERIAL: Record<string, string> = {
 const WEAPON_WHAT: Record<string, string> = {
   blades: 'swords, greatswords, daggers and warpicks', blunt: 'maces and mauls', polearms: 'spears and halberds',
   bows: 'bows', quarterstaves: 'quarterstaves', magic_staves: 'magic staves', wands: 'wands', grimoires: 'grimoires', unarmed: 'brass knuckles and spiked gauntlets',
+  scythes: 'scythes', totems: 'totems', lutes: 'lutes',
 };
 const ARMOR_WHAT: Record<string, string> = {
   robes: 'robes', light_armor: 'light armor', medium_armor: 'medium armor', heavy_armor: 'heavy armor',

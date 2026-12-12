@@ -97,7 +97,7 @@ const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form
 export function mechChips(cm: ClassMech | null | undefined, role: string | null | undefined, turn = 0): { icon: string; text: string; title: string }[] {
   if (!cm) return [];
   const out: { icon: string; text: string; title: string }[] = [];
-  const info = role ? ROLE_MECH[role] : undefined;
+  const info = role ? ROLE_MECH[role] : undefined;   // the new classes' subclasses show through their class chips
   if (info && info.max) {
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${info.max}`, title: info.long });
   } else if (info && cm.k === 'attune') {
@@ -117,6 +117,22 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
   if (cm.hot) out.push({ icon: '🌿', text: `Regrowth ${Math.round(cm.hot.p * 100)}% · ${cm.hot.t}`, title: 'Heals you at the end of each of your turns.' });
   return out;
 }
+
+/** v0.17.2: the subclasses of the Necromancer, Druid and Bard (their class mechanic shows as its own chip). */
+export const NEW_ROLE_MECH: Record<string, MechInfo> = {
+  bonelord: { name: 'Legion', icon: '🦴', short: 'Up to 3 raised dead at once; Souls feed them.',
+    long: 'Up to three of your raised dead fight at once (other Necromancers: two); raising a fourth crumbles the oldest. Raising one spends all your Souls on it: +15% power and +1 turn per Soul. Your raised dead hit 15% harder.' },
+  plaguebringer: { name: 'Blight', icon: '☣', short: 'Spells stack Blight that rots the foe every turn.',
+    long: 'Blight skills add a stack of Blight to the foe (up to 6): at the end of each of your turns it takes poison damage from every stack, and the stacks fade after 4 turns without a fresh one. Blight at work also gathers Souls. You deal 8% more damage and pierce 5% of spell resistance, with 5% less health.' },
+  wildshaper: { name: 'Beast shapes', icon: '🐻', short: 'Bear to hold, Wolf to tear.',
+    long: 'Wildshaper skills shift you into Bear form (shifting gives a shield of 15% of your max HP) or Wolf form (your next hit is a critical hit). More health and damage, less mana recovery.' },
+  grovewarden: { name: 'Grove', icon: '🌳', short: 'Tree form, healing over time, roots.',
+    long: 'Tree form roots you: heals and shields 30% stronger, 3% of your health back every turn, and 15% less damage taken, but physical skills 30% weaker. Regrowth heals you (or the party) at the end of every turn. Healing power +25%, damage 10% lower.' },
+  skald: { name: 'War songs', icon: '🥁', short: 'Basic hits add Crescendo to your song.',
+    long: 'Every basic attack that lands adds 1 Crescendo to the song you are playing, on top of the one it gains every turn, so a Skald reaches a full Crescendo twice as fast. More health, armor and damage.' },
+  trickster: { name: 'Dissonance', icon: '🎭', short: 'Every song pulse may charm the foe.',
+    long: 'Every pulse of your songs has an extra 10% chance (more with charming songs) to leave the foe charmed, so it misses its next attack. More dodge and damage, a little less health.' },
+};
 
 /** Class-wide mechanics of the classes added in v0.17.2. */
 export const CLASS_MECH: Record<string, MechInfo> = {

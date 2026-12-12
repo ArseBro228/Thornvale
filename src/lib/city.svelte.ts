@@ -24,7 +24,7 @@ export interface Consumable {
 }
 
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board';
-export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 
 export interface CitySpot {
   id: string;
@@ -136,6 +136,9 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   ranger: { name: 'Fenna Longstride', blurb: 'Speaks little, sees everything, and never seems to have walked in through the door.' },
   priest: { name: 'Mother Aldis', blurb: 'Sister Wren\'s teacher, once. Her candles never gutter, even when the door blows open.' },
   monk: { name: 'Brother Tamsin', blurb: 'Sweeps the class hall yard barefoot every morning. Nobody has ever seen him hurry, or lose.' },
+  necromancer: { name: 'Vesna Hollowmere', blurb: 'Keeps the coldest room in the class hall and a jar of teeth on the windowsill. Polite to the living; fond of the dead.' },
+  druid: { name: 'Old Briar', blurb: 'Nobody remembers Briar arriving. One spring there was an oak in the yard, and then there was a Druid under it.' },
+  bard: { name: 'Lark Fennimore', blurb: 'Has a song about every hero in the valley and is always looking for the next one. Plays the tavern most nights, badly on purpose.' },
 };
 
 // v0.6.4 city redesign: four districts. v0.12.7: each one is its own area on the unified map.

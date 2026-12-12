@@ -58,7 +58,7 @@ const STATION_ICON: Record<string, string> = { jewelry: '💍', alchemy: '⚗' }
 const STATION: Record<string, string> = { general: 'General Workshop', melee: 'Melee Workshop', ranged: 'Ranged Workshop', arcane: 'Arcane Workshop', jewelry: 'Jewelry Workshop', alchemy: 'Herb Garden (alchemy bench)' };
 const QUEST_NPC: Record<string, string> = {
   board: 'the bounty board', captain: 'Captain Brannoc (Watch house)', mag: 'Old Mag (Herb Garden)', wren: 'Sister Wren (Chapel steps)',
-  warden: 'the Warden trainer', arcanist: 'the Arcanist trainer', ranger: 'the Ranger trainer', priest: 'the Priest trainer', monk: 'the Monk trainer',
+  warden: 'the Warden trainer', arcanist: 'the Arcanist trainer', ranger: 'the Ranger trainer', priest: 'the Priest trainer', monk: 'the Monk trainer', necromancer: 'the Necromancer trainer', druid: 'the Druid trainer', bard: 'the Bard trainer',
 };
 const TOOL_USE: Record<string, string> = {
   pick: 'Worn in its own tool slot, it is your pickaxe in mines: it sets your chance (a tool of the mine\'s tier or better is a fair chance), and every tier adds 10% gathering speed, a 12% chance of one more ore on a find and 1% gem chance.',

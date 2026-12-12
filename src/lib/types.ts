@@ -1,5 +1,5 @@
 import { __t, trObj } from './i18n/index.svelte';
-export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -516,6 +516,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -876,6 +877,21 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   monk: {
     name: 'Monk',
     blurb: 'Martial artist of the empty hand. Agility for fists and staves, the most dodge, and chi that strengthens the party.',
+    primary: 'dex',
+  },
+  necromancer: {
+    name: 'Necromancer',
+    blurb: 'Raiser of the dead. Intellect and a scythe; your skills raise undead that fight for you, Souls from the fallen feed them, and blood magic trades health for power. Frail on your own.',
+    primary: 'intellect',
+  },
+  druid: {
+    name: 'Druid',
+    blurb: 'Shapeshifter of the wild wood. Intellect and a totem; take the shape of a bear to hold, a wolf to tear or a tree to heal, or stay yourself and call down roots and storms.',
+    primary: 'intellect',
+  },
+  bard: {
+    name: 'Bard',
+    blurb: 'Singer of war songs and dirty tricks. Dexterity and a lute; songs bless the party every turn and build to a crescendo, and Finales cash it in.',
     primary: 'dex',
   },
 });
