@@ -379,7 +379,7 @@
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
           <tr><th>Other heroes, parties, PvP, calls for help</th><td>The area panel's Here now tab, and the Party panel</td></tr>
           <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
-          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area: its own piece first, then what only its place drops, then the rest. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
+          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area: the XP and gold a win pays you (with your level gap and bonuses), then the items: its own piece first, then what only its place drops, then the rest. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
           <tr><th>Where an item or material comes from, and what it is for</th><td>🔎 Item database (this guide, or the link on your Resource Bag)</td></tr>
           <tr><th>Exact numbers: levels, tiers, gathering, weapons, consumables</th><td>🔢 Tables &amp; numbers (this guide)</td></tr>
           <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>

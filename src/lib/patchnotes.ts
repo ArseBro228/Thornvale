@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.18.5',
+    date: '2026-12-12',
+    title: "XP and gold in monster info",
+    changes: [
+      "A monster's \u24d8 Info now shows what a win pays you: the XP (its base, the level gap against your level and your XP bonuses from skills and gear) and the gold range (with your gold bonuses; hoarders pay three times). Bosses with two bars count both bars, and pack members that join add 60% of their own on top.",
+    ],
+  },
+  {
     version: '0.18.4',
     date: '2026-12-12',
     title: "Every drop is tagged by where it comes from",
