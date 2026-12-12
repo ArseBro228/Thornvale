@@ -16,7 +16,7 @@
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
   import ProfStats from './ProfStats.svelte';
-  import { CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -106,6 +106,7 @@
     const parts: string[] = [];
     if (t.atk) parts.push(`${Math.round(t.atk * q)} atk`);
     if (t.def) parts.push(`${Math.round(t.def * q)} armor`);
+    for (const [k, v] of Object.entries(t.mods ?? {})) parts.push(`+${Math.round(Number(v) * q * 100)}% ${k.startsWith('ally') ? 'companion' : 'summon'} ${k.endsWith('hp') ? 'HP' : 'dmg'}`);
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} slots`);
     if (t.res_capacity) parts.push(`+${Math.round(t.res_capacity * q).toLocaleString()} res.`);
@@ -155,6 +156,7 @@
     if (t.def) parts.push(`${sg(Math.round(t.def * q))} armor`);
     for (const s of statIds) if (t[s]) parts.push(`${sg(Math.round(t[s] * q))} ${STAT_NAMES[s]}`);
     if (t.speed) parts.push(`${sg(Number(t.speed))} attack speed`);
+    parts.push(...modsText(t.mods, q));
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell damage`);
     if (t.slot === 'arrows') parts.push(`${e.durability ?? t.ammo ?? 0} arrows left${t.atk_type ? `, ${t.atk_type} damage` : ''}`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} bag slots`);

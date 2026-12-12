@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
-  import { ARMOR_INFO, STAT_NAMES, categoryText, itemTier, tierFull, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
+  import { modsText, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, tierFull, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
   let { npc, title }: { npc: ShopNpc; title: string } = $props();
   onMount(() => void loadShops());
@@ -33,6 +33,7 @@
     if (t.atk) p.push(`+${t.atk} attack${t.atk_type ? ` (${t.atk_type})` : ''}`);
     if (t.def) p.push(`+${t.def} armor`);
     for (const k of ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'] as const) if (t[k]) p.push(`+${t[k]} ${STAT_NAMES[k]}`);
+    p.push(...modsText(t.mods));
     if (t.spell_power) p.push(`+${Math.round(Number(t.spell_power) * 100)}% spell damage`);
     if (t.ammo) p.push(`${t.ammo} arrows to your quiver`);
     return p.join(', ');

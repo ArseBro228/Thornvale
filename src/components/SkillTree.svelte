@@ -65,6 +65,8 @@
     if (c.level < p.req_level) return `Needs level ${p.req_level}`;
     if (p.req_subclass && !hasSpec(p.req_subclass))
       return `Needs the ${game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? ''} specialization`;
+    if (p.req_role && c.role !== p.req_role)
+      return `Needs the ${game.roles.find((r) => r.id === p.req_role)?.name ?? ''} path`;
     if (!connected(p)) return 'Connect it to a node you own first';
     if (points <= 0) return 'No passive points left';
     return null;

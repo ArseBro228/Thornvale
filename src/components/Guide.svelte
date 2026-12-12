@@ -405,7 +405,7 @@
       <h3>What happens to one of the monster's blows</h3>
       <ol>
         <li><strong>Strength</strong>: its attack, times its Enrage bonus, times 0.75 if you weakened it, times the special attack's share (Crushing blow x2, Flurry three hits at 50%, Venom 70%, Sealing shriek 60%, Mana burn 80%, Stunning blow 120%).</li>
-        <li><strong>Who it goes for</strong>: about 30% of ordinary blows go to a companion, if one stands.</li>
+        <li><strong>Who it goes for</strong>: about 30% of ordinary blows go to a companion, if one stands. With summons out, about a third of blows go to a summon (more with several summons, a taunting one or while you Defend, at most half; half as often for crushing blows, a bit less for bosses). Special attacks other than Flurry always come at you.</li>
         <li><strong>Dodge</strong>: your dodge chance avoids the blow and everything it carries.</li>
         <li><strong>Resistance</strong>: a physical blow is cut by your Physical Resistance (Sunder on you takes 30% of it away). An elemental blow is cut by the matching resistance, then loses a flat quarter of your armor.</li>
         <li><strong>Block</strong> (shields): your block chance, up to 60% and 10% higher against blows from 2 steps or more, halves a physical blow.</li>
@@ -444,7 +444,13 @@
         <li>Companions strike after you each turn. About 30% of the monster's ordinary blows go to your companion instead of you (never a crushing blow, so Defend still matters). Its own armor is half of yours.</li>
         <li>A companion that falls sits out the rest of that fight and is back, fully healed, for the next one.</li>
         <li>Beastmaster skills (Maul, Pack Hunt, Alpha's Call) are done by your wolf while it stands.</li>
-        <li><strong>Summons</strong> are brought by skills and last a few turns. Wild Growth raises <strong>Thorny Vines</strong> that lash the monster every turn for 4 turns. Summons cannot be attacked; the dots under them show the turns left.</li>
+        <li><strong>Summons</strong> are brought by skills and last a few turns. Wild Growth raises <strong>Thorny Vines</strong> that lash the monster every turn for 4 turns. The dots under them show the turns left.</li>
+        <li><strong>Summons have their own HP</strong>, a share of your max HP set by the creature (a Bone Archer about 8%, a Skeleton Warrior about 16%, a Bone Giant or Flesh Golem about 30%), and armor at half of yours. A summon brought to 0 HP is smashed and gone. Crushing blows hit summons twice as hard, Flurry 1.5 times.</li>
+        <li><strong>Reach</strong>: each summon has its own reach (Bone Archers 4, wraiths 3, Fly Swarms 2, most others 1, shown as ↔ under it). A summon that cannot reach the monster spends its first turn closing in; once it is at the monster it can <strong>hold it up</strong> (20%, 30% for a taunting summon), so the monster does not step closer that turn.</li>
+        <li><strong>Taunt</strong> (🛡 under the summon): big bodies (Risen Corpse, Grave Knights, Abominations, Bone Giants, Flesh Golems, the Colossus) draw blows 2.5 times as often as other summons and make the monster turn on summons more often.</li>
+        <li><strong>Necromancers have no starting companion.</strong> Their power is their summons. The Bonelord path gives summons +20% damage (the pet stat), and the Bonelord's <strong>Dread Command</strong> notable (Legion branch, level 25, 2 ranks) gives summons 20% of your spell damage bonus per rank as extra damage, HP and armor.</li>
+        <li><strong>Summon and companion modifiers</strong> (shown with ☠ on items): <em>summon damage</em>, <em>summon HP</em>, <em>summon armor</em>, <em>summon lifesteal</em> (heals you from summon hits, at most 25%) and <em>summon taunt</em> (more blows go to your summons, at most +30%) work on summons only; <em>companion damage</em> and <em>companion HP</em> work on every companion and every summon. Scythes carry summon damage and summon HP as their main stat (a little spell power on top). <strong>Bonebound</strong> grimoires carry summon modifiers, <strong>Spiritcaller</strong> totems companion modifiers. They also roll as bonus lines on these weapons, and enchanting can add them to scythes, totems, summoning grimoires and jewellery.</li>
+        <li>Summons fight as before in the PvP ring and in party fights.</li>
         <li>In party fights each hero's card shows their companions, and the log names whose wolf bit.</li>
       </ul>
       <h3>Hired companions (taverns)</h3>
@@ -649,6 +655,7 @@
           <ul>
             <li><strong>Random enchant</strong>: cheap (2 essence of the item's tier per line, plus a little gold). Rolls random stats at 50-100% of their best.</li>
             <li><strong>Targeted enchant</strong> (Enchanting 10+): you choose the stats; each rolls 75-100% of its best. Costs 6 essence, 1 cut gem of the item's tier and more gold per line.</li>
+            <li><strong>Summon enchantments</strong>: scythes, totems and summoning grimoires can take summon damage, HP, armor, lifesteal and taunt plus companion damage and HP; rings, necklaces and artifacts can take summon and companion damage and HP.</li>
             <li><strong>39 lines in six groups</strong>, and what a piece can take depends on what it is. Every piece takes the seven attributes, max HP, crit, dodge, attack speed, double strike, lifesteal and each elemental resistance. On top of that:
               <strong>weapons</strong> take attack, accuracy, armor and spell penetration, critical damage, first strike and world boss damage;
               <strong>shields</strong> take armor, block, spikes, thorns, tenacity and health recovery;
