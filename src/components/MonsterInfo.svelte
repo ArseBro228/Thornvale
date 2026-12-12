@@ -5,7 +5,7 @@
   import { supabase } from '../lib/supabase';
   import { monsterIcon } from '../lib/areas';
   import ItemDetails from './ItemDetails.svelte';
-  import { DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
+  import { xpGap, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -67,6 +67,22 @@
         ].sort((a, b) => rank(b) - rank(a) || b.pct - a.pct);
       }
     })();
+  });
+  // v0.18.5: what a win pays, by the server's battle_conclude: XP = (level x 12 + 6) x the kind's
+  // multiplier (boss 6, ambusher 2.5) x 1.5 for a boss with two bars x your XP bonus x the level gap;
+  // gold = level x 3 + a random 0 to (level x 3 + 3), same multipliers, x3 for a hoarder, x your gold bonus.
+  const xpPct = $derived(Number(me.perk_effects?.xp_pct ?? 0));
+  const goldPct = $derived(Number(me.perk_effects?.gold_pct ?? 0));
+  const reward = $derived.by(() => {
+    const L = monster.level;
+    const mult = (monster.kind === 'boss' ? 6 : monster.kind === 'aggressive' ? 2.5 : 1) * (monster.phase2 ? 1.5 : 1);
+    const gap = xpGap(me.character.level, L);
+    const g = mult * ((monster.traits ?? []).includes('hoarder') ? 3 : 1) * (1 + goldPct);
+    return {
+      xp: Math.max(1, Math.round((L * 12 + 6) * mult * (1 + xpPct) * gap)),
+      baseXp: Math.round((L * 12 + 6) * mult), gap,
+      goldMin: Math.round(L * 3 * g), goldMax: Math.round((L * 6 + 3) * g),
+    };
   });
   const pct = (p: number) => (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2)) + '%';
   const item = (id: string) => game.itemBrief[id];
@@ -140,7 +156,12 @@
     <table>
       <thead><tr><th>Possible drops</th><th>Base rarity</th><th class="n">Chance</th></tr></thead>
       <tbody>
-        <tr><td>🪙 Gold and XP</td><td class="muted">—</td><td class="n">every win</td></tr>
+        <tr class="pay"><td>★ <b>{reward.xp.toLocaleString()} XP</b>
+            <span class="muted small">{reward.baseXp.toLocaleString()} base{reward.gap !== 1 ? ` · ${reward.gap > 1 ? '+' : '−'}${Math.round(Math.abs(reward.gap - 1) * 100)}% level gap (you are lv ${me.character.level})` : ''}{xpPct ? ` · +${Math.round(xpPct * 100)}% from your bonuses` : ''}</span></td>
+          <td class="muted">—</td><td class="n">every win</td></tr>
+        <tr class="pay"><td>🪙 <b>{reward.goldMin.toLocaleString()}–{reward.goldMax.toLocaleString()} gold</b>
+            <span class="muted small">{hoarder ? 'hoarder: x3 · ' : ''}{goldPct ? `+${Math.round(goldPct * 100)}% from your bonuses` : 'random in this range'}</span></td>
+          <td class="muted">—</td><td class="n">every win</td></tr>
         {#if drops === null}
           <tr><td colspan="3" class="muted small">Looking it up…</td></tr>
         {:else}
@@ -161,8 +182,8 @@
       </tbody>
     </table>
     <p class="small muted">
-      {#if monster.kind === 'boss'}A boss always drops one of these. Tap an item to see everything about it.
-      {:else}<strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else; a <strong>land's name</strong> means only places in that land drop it; <strong>N places</strong> is common gear found in many places. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
+      {#if monster.kind === 'boss'}XP and gold are for one win{monster.phase2 ? ' with both bars beaten' : ''}. A boss always drops one of these. Tap an item to see everything about it.
+      {:else}XP and gold are for one win by yourself{monster.phase2 ? ' with both bars beaten' : ''}{packs ? `; each pack member that joins adds ${Math.round(PACK.pay * 100)}% of its own` : ''}. In a party each hero gets full XP and 75% of the gold. <strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else; a <strong>land's name</strong> means only places in that land drop it; <strong>N places</strong> is common gear found in many places. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
     </p>
     {#if onfight || onauto}
       <div class="row">

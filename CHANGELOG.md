@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.5 — XP and gold in monster info (2026-12-12)
+
+- A monster's ⓘ Info now shows what a win pays you: the XP (its base, the level gap against your level and your XP bonuses from skills and gear) and the gold range (with your gold bonuses; hoarders pay three times). Bosses with two bars count both bars, and pack members that join add 60% of their own on top.
+
 ## v0.18.4 — Every drop is tagged by where it comes from (2026-12-12)
 
 - Every drop in a monster's ⓘ Info now has a tag: its own (only this monster), this place (only this place), the land's name (only places in that land, like Hearthmoor Vale), or N places (common gear, mostly plain set pieces, found in many places across several lands).
