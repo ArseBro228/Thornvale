@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.8 — Subclass picker is back on the Skill tree (2026-12-12)
+
+- Fixed: since the Thornweb update the Skill tree no longer showed the subclass picker, so heroes at level 10 had nowhere obvious to choose one. The picker is back at the top of the Skill tree (and in the Skills list) until you have a subclass and, from level 20, a specialization. Choosing is free.
+- Your class trainer now says where to choose your subclass or specialization if you have not yet, and still lets you change them later for gold.
+
 ## v0.18.7 — Skill rework: tags, sockets and Sigils (2026-12-12)
 
 - Every skill now has tags, the same as the Thornweb's (Melee, Ranged, Spell, Summon, Song, Party, the seven damage types, Life, Block...). They show on every skill, and tree nodes with a matching damage tag make it stronger: an equipped skill's card shows how much your tree adds.

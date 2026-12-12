@@ -299,7 +299,8 @@
   let help = $state(false);
   let openFx = $state(true);
   let openFind = $state(false);
-  const specChoice = $derived(!!c.class && !!c.role && !mine && (me.spec_level === undefined || c.level >= me.spec_level));
+  // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
+  const specChoice = $derived(!!c.class && !mine);
   const kindName = (p: Perk) => ({
     start: view === 'web' ? 'Starting point' : 'Subclass root', travel: 'Travel node', minor: 'Minor node', notable: 'Notable',
     keystone: view === 'web' ? 'Keystone: a big gain with a cost' : 'Apex', sigil: 'Sigil node', root: 'Root',
