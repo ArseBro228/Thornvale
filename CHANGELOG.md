@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.17.9 — Lighter Auto-Battle catch-up (2026-12-12)
+
+- Fix: Auto-Battle could overload the server. When you come back after a long time away, the game replays the fights your hero had while you were gone. It did that in big batches back to back, and on our small server that could use up memory and slow everyone down until requests failed. Batches are now half as long, the game pauses briefly between them, and after a failed batch it waits 10 seconds instead of asking again at once.
+
 ## v0.17.8 — Fight log and errors as codes (2026-12-12)
 
 - Behind the scenes: every fight log line and every error message from the server now comes with a code and its numbers, and your game turns that into text. Nothing looks different today, but it lets the fight log and error messages be translated (Russian later) and lets automated tests check fights by their numbers instead of reading sentences.

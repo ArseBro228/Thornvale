@@ -389,6 +389,8 @@ let replaying = false;
 let replayStep: Promise<void> | null = null;
 /** Actions waiting to go first: the replay pauses between steps while this is above zero. */
 let hold = 0;
+/** v0.17.9: after a failed catch-up batch, the replay waits until this time (ms) before going on. */
+let replayBackoffUntil = 0;
 
 /** True while the background replay of offline auto-combat is running. */
 export const isReplaying = () => replaying;
@@ -426,6 +428,7 @@ async function loadSkillPoints() {
 
 async function replay() {
   if (replaying) return;
+  if (Date.now() < replayBackoffUntil) return;
   replaying = true;
   try {
     while (game.session && game.me?.catching_up) {
@@ -442,7 +445,13 @@ async function replay() {
       await replayStep;
       replayStep = null;
       // A failed step is not shown: the ticker asks again shortly and the replay picks up where it stopped.
-      if (failed) break;
+      if (failed) {
+        // v0.17.9: give a struggling server room before anyone asks again.
+        replayBackoffUntil = Date.now() + 10_000;
+        break;
+      }
+      // v0.17.9: a short breather between batches so other players' requests get through.
+      await new Promise((r) => setTimeout(r, 400));
     }
   } finally {
     replaying = false;
@@ -459,6 +468,8 @@ export async function refresh() {
     if (replayStep) await replayStep;
     return;
   }
+  // v0.17.9: a catch-up batch just failed; wait out the pause instead of asking again at once.
+  if (game.me?.catching_up && Date.now() < replayBackoffUntil) return;
   const [{ data, error }] = await Promise.all([supabase.rpc('sync'), loadSkillPoints()]);
   if (error) {
     toast(errText(error), 'error');
