@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mechChips } from '../lib/classmech';
   import SkillFacts from './SkillFacts.svelte';
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
@@ -101,6 +102,8 @@
   // --- v0.13.5: traits, special attacks and the second bar ----------------------
   const ms = $derived(((pf && active ? pf.m_state : battle.m_state) ?? {}) as MState);
   const hs = $derived((battle.h_state ?? {}) as HState);
+  // v0.17.1: your subclass mechanic (Grit, Chi, Aim...), forms, songs and souls.
+  const mech = $derived(mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
   // v0.13.9 range rework: what the weapon in hand does at range (absent on an older server).
   const rg = $derived((battle.hero.gear ?? {}) as { far?: number; near?: number; brace?: number; parting?: number });
   const newRange = $derived(rg.parting !== undefined);
@@ -277,6 +280,12 @@
       {#if hs.enfeeble}<span class="chip danger" title="You deal less damage">❄ you deal {pct(hs.enfeeble_p ?? 0.25)}% less · {hs.enfeeble}</span>{/if}
       {#if silenced}<span class="chip danger" title="No skills this turn">🤐 skills sealed · {hs.silence}</span>{/if}
       {#if dazed}<span class="chip danger" title="No attack or skill this turn: Defend, wait or use your belt">💫 dazed · {hs.daze}</span>{/if}
+    </div>
+  {/if}
+
+  {#if active && mech.length}
+    <div class="chips small mech" aria-label="Your mechanic">
+      {#each mech as c (c.text)}<span class="chip good" title={c.title}>{c.icon} {c.text}</span>{/each}
     </div>
   {/if}
 

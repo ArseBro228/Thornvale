@@ -31,6 +31,9 @@ export interface LiveFighter {
   reach: number;
   dealt: number;
   grip?: string | null;
+  /** v0.17.1 subclass signature mechanic state. */
+  cm?: import('./classmech').ClassMech | null;
+  role?: string | null;
   /** v0.16.8 battle for the land: played by the server (a garrison company, or a hero on instinct). */
   ai?: boolean;
   /** A hero who was away when the battle began or missed three turns. */

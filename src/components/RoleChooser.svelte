@@ -5,6 +5,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { chooseRole, game } from '../lib/game.svelte';
   import { DMG_INFO, className, roleEffects } from '../lib/types';
+  import { ROLE_MECH } from '../lib/classmech';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -28,6 +29,9 @@
       <div class="role">
         <div class="spread"><strong class="nm">{r.name}</strong><span class="tag">{r.role}</span></div>
         <p class="small muted">{r.blurb}</p>
+        {#if ROLE_MECH[r.id]}
+          <p class="small mech" title={ROLE_MECH[r.id].long}><strong>{ROLE_MECH[r.id].icon} {ROLE_MECH[r.id].name}:</strong> {ROLE_MECH[r.id].long}</p>
+        {/if}
         <div class="fx small">
           {#each roleEffects(r) as e (e.text)}<span class:good={e.good} class:bad={!e.good}>{e.text}</span>{/each}
         </div>
@@ -55,6 +59,7 @@
   .nm { font-size: 1.1rem; }
   .tag { font-size: 0.72rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; }
   .role p { margin: 0; }
+  .mech { border-left: 3px solid var(--accent); padding-left: 0.5rem; }
   .fx { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .fx span { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4rem; }
   .fx .good { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }

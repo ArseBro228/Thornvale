@@ -1,0 +1,138 @@
+// v0.17.1: every subclass has a signature mechanic in a fight. The server keeps its state in
+// battles.h_state.cm (and in each PvP fighter's cm); this file names it and describes it for the
+// fight screen, the subclass chooser and the guide.
+
+export interface ClassMech {
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony (+ bone, plague, wild, grove, skald, trick) */
+  k?: string;
+  /** class */
+  c?: string;
+  /** stacks of the subclass mechanic */
+  n?: number;
+  /** Elementalist: the element of the last damage spell */
+  el?: string;
+  /** Sage: 'atk' or 'sup', the kind of the last action */
+  h?: 'atk' | 'sup';
+  /** Necromancer: souls */
+  so?: number;
+  und?: boolean;
+  /** Druid: form and the turn it may shift again */
+  form?: 'human' | 'bear' | 'wolf' | 'tree';
+  lock?: number;
+  /** Bard: the song playing */
+  song?: { id: string; name: string; cres: number };
+  /** Plaguebringer: blight on the foe */
+  bl?: { n: number; t: number };
+  /** Healing over time */
+  hot?: { p: number; t: number };
+}
+
+export interface MechInfo {
+  name: string;
+  icon: string;
+  max?: number;
+  /** One line for chips and choosers. */
+  short: string;
+  /** The full rule, for the guide. */
+  long: string;
+}
+
+/** By subclass (class_roles.id). */
+export const ROLE_MECH: Record<string, MechInfo> = {
+  guardian: {
+    name: 'Grit', icon: '🛡', max: 5,
+    short: 'Blows you take harden you and are answered; spend Grit on a big hit.',
+    long: 'Every blow that lands on you (even on your shield) adds 1 Grit, Defend adds 2 (max 5). Each Grit means 3% less damage taken, and every blow you take while you have Grit is answered with a riposte of 25% of your attack per Grit (40% of that in the ring). At 3+ Grit your next damaging skill spends it all: +12% damage and a shield of 3% of your max HP per Grit.',
+  },
+  warlord: {
+    name: 'Momentum', icon: '⚡', max: 5,
+    short: 'Every action that lands builds damage; finishers cash it in. A heavy blow breaks it.',
+    long: 'Each attack or skill that lands adds 1 Momentum (max 5): +4% damage per stack on everything. Executions and big finishers (a skill worth 2.5x or more) spend it: +15% per stack on that blow. A single blow over 12% of your max HP staggers you and breaks all Momentum.',
+  },
+  elementalist: {
+    name: 'Reactions', icon: '✺',
+    short: 'Change element between spells to set off a reaction.',
+    long: 'A damage spell of a different element than your last one sets off a reaction: +30% damage, and fire sets it burning, frost chills it (15% weaker for 2 turns), lightning may stun it (35%), any other element gives back half the mana. Casting the same element twice sets off nothing.',
+  },
+  occultist: {
+    name: 'Hex', icon: '☠', max: 5,
+    short: 'Every curse lays a Hex: your hits land harder. Executions burn them.',
+    long: 'Every spell, curse, weakening, stun or summon lays a Hex on the foe (max 5): your hits land 4% harder per Hex. An execution spends them all: +25% per Hex on that blow.',
+  },
+  marksman: {
+    name: 'Aim', icon: '◎', max: 3,
+    short: 'Hold your distance to build Aim; your next skill spends it.',
+    long: 'Each turn you end 3 or more steps from the foe (always, in a party) adds 1 Aim (max 3). Your next damaging skill spends it: +20% damage and +8% critical chance per Aim. Every blow that lands on you costs 1 Aim.',
+  },
+  stalker: {
+    name: 'Opening', icon: '✦', max: 2,
+    short: 'Dodge or block a blow, and your next hit is a critical.',
+    long: 'Every attack you dodge or block gives an Opening (max 2). Your next hit spends one: a critical hit, 15% harder.',
+  },
+  shepherd: {
+    name: 'Grace', icon: '✚',
+    short: 'Spare healing becomes a shield, and every prayer strikes the foe.',
+    long: 'Healing past full health becomes a shield (60% of the excess, up to 30% of max HP), for you and every ally your prayer reaches. Atonement: every healing or shielding prayer also strikes the foe for 1.5x your spell attack. Auto-Battle casts your prayers freely.',
+  },
+  purifier: {
+    name: 'Zeal', icon: '🔥', max: 4,
+    short: 'Damaging skills build Zeal; at 4 it bursts into a free Purge.',
+    long: 'Every damaging skill that lands adds 1 Zeal. At 4 it bursts at once into a free Purge: an arcane strike at 1.2x your spell power that heals you 8%.',
+  },
+  striker: {
+    name: 'Chi', icon: '☯', max: 5,
+    short: 'Basic hits and dodges build Chi; a skill spends it all.',
+    long: 'Every basic hit that lands and every dodge adds 1 Chi (max 5). Your next damaging skill spends it all: +10% damage per Chi, and at 5 Chi its first hit is a perfect strike (a critical hit).',
+  },
+  sage: {
+    name: 'Harmony', icon: '☯',
+    short: 'Alternate attack and support: each makes the other stronger.',
+    long: 'A damaging action right after a support skill hits 40% harder. A support skill right after a damaging action heals and shields 40% more and gives back 5% mana. Two of the same in a row get nothing.',
+  },
+};
+
+const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form', wolf: 'Wolf form', tree: 'Tree form' };
+
+/** The chips the fight screen shows for your mechanic right now. */
+export function mechChips(cm: ClassMech | null | undefined, role: string | null | undefined, turn = 0): { icon: string; text: string; title: string }[] {
+  if (!cm) return [];
+  const out: { icon: string; text: string; title: string }[] = [];
+  const info = role ? ROLE_MECH[role] : undefined;
+  if (info && info.max) {
+    out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${info.max}`, title: info.long });
+  } else if (info && cm.k === 'attune') {
+    out.push({ icon: info.icon, text: cm.el ? `Reactions · last: ${cm.el}` : 'Reactions', title: info.long });
+  } else if (info && cm.k === 'harmony') {
+    out.push({ icon: info.icon, text: cm.h === 'sup' ? 'Harmony: attack next (+40%)' : cm.h === 'atk' ? 'Harmony: support next (+40%)' : 'Harmony', title: info.long });
+  } else if (info) {
+    out.push({ icon: info.icon, text: info.name, title: info.long });
+  }
+  if (cm.c === 'necromancer') out.push({ icon: '💀', text: `Souls ${cm.so ?? 0}/6${cm.und ? ' · Undying spent' : ''}`, title: CLASS_MECH.necromancer.long });
+  if (cm.c === 'druid') {
+    const lock = Math.max(0, (cm.lock ?? 0) - turn);
+    out.push({ icon: '🐾', text: `${FORM_NAME[cm.form ?? 'human']}${lock > 0 ? ` · shift in ${lock}` : ''}`, title: CLASS_MECH.druid.long });
+  }
+  if (cm.song) out.push({ icon: '🎵', text: `${cm.song.name} · crescendo ${cm.song.cres}/5`, title: CLASS_MECH.bard.long });
+  if (cm.bl) out.push({ icon: '☣', text: `Blight ×${cm.bl.n} · ${cm.bl.t}`, title: 'Blight eats at the foe every turn, harder with each stack.' });
+  if (cm.hot) out.push({ icon: '🌿', text: `Regrowth ${Math.round(cm.hot.p * 100)}% · ${cm.hot.t}`, title: 'Heals you at the end of each of your turns.' });
+  return out;
+}
+
+/** Class-wide mechanics of the classes added in v0.17.2. */
+export const CLASS_MECH: Record<string, MechInfo> = {
+  necromancer: {
+    name: 'Souls', icon: '💀', max: 6,
+    short: 'Raise the dead; souls from fallen foes feed them and keep you alive.',
+    long: 'Every foe that falls gives a Soul, and so does every turn your raised dead or your blight are at work (max 6). Undying: once a fight, a killing blow with 3+ Souls leaves you standing, spending them all to heal 6% per Soul. Blood magic: some spells cost a share of your health as well as mana.',
+  },
+  druid: {
+    name: 'Shapeshift', icon: '🐾',
+    short: 'Skills shift you between forms; each form changes how you fight.',
+    long: 'Form skills shift you into their form as you use them: Bear (25% less damage taken, 10% less dealt), Wolf (20% more damage, 10% extra critical chance, 10% more damage taken) or Tree (heals and shields 30% stronger, regain 3% HP a turn, 15% less damage taken, physical skills 30% weaker). In Bear and Wolf form your claws strike with your spell attack; a spell shifts you back to your own shape. After a shift you cannot change form again for 2 turns. Every shift sheds your bleeding, burning and poison.',
+  },
+  bard: {
+    name: 'Songs', icon: '🎵',
+    short: 'A song pulses every turn and builds to a crescendo; a Finale cashes it in.',
+    long: 'A song skill starts a song that plays while you fight: at the end of each of your turns it pulses (party blessings, healing, damage or curses on the foe) and grows its Crescendo by 1 (max 5), each step making the pulse 20% stronger. Starting another song resets the Crescendo. A Finale ends the song: +30% per Crescendo. Being dazed or stunned breaks the song.',
+  },
+};
