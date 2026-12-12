@@ -13,7 +13,14 @@
   const rec = $derived(me.records[monster.id]);
   const zone = $derived(game.zones.find((z) => z.id === monster.zone_id));
   // v0.18.3: `own` = only this monster drops it; `here` = only this place drops it.
-  type Drop = { id: string; pct: number; own?: boolean; here?: boolean };
+  // v0.18.4: `land` = only places of this land drop it; otherwise `places` = how many places drop it.
+  type Drop = { id: string; pct: number; own?: boolean; here?: boolean; land?: boolean; places?: number };
+  // A place's land: the province's parent land, or the land itself.
+  const landOf = (zoneId: string) => {
+    const r = game.regions.find((x) => x.id === game.zones.find((z) => z.id === zoneId)?.region);
+    return r ? (r.parent ?? r.id) : null;
+  };
+  const landName = $derived(game.regions.find((r) => r.id === landOf(monster.zone_id))?.name ?? 'this land');
   let drops = $state<Drop[] | null>(null);
   // v0.16.9: tap a drop to see the whole item, stats and all.
   let open = $state<string | null>(null);
@@ -37,17 +44,27 @@
         const ids = ((zl.data ?? []) as { item_id: string }[]).map((x) => x.item_id);
         // Which of the place's items no other place drops.
         const { data: elsewhere } = ids.length
-          ? await supabase.from('zone_loot').select('item_id').in('item_id', ids).neq('zone_id', m.zone_id)
+          ? await supabase.from('zone_loot').select('item_id, zone_id').in('item_id', ids).neq('zone_id', m.zone_id)
           : { data: [] };
-        const shared = new Set(((elsewhere ?? []) as { item_id: string }[]).map((x) => x.item_id));
+        const others: Record<string, string[]> = {};
+        for (const x of (elsewhere ?? []) as { item_id: string; zone_id: string }[]) (others[x.item_id] ??= []).push(x.zone_id);
+        const myLand = landOf(m.zone_id);
         // Each item rolls its own chance (x3 for monsters that ambush), then one of the hits drops.
         const mul = (m.kind === 'aggressive' ? 3 : 1) * (1 + lootPct);
-        const row = (x: { item_id: string; chance: number }, own: boolean) =>
-          ({ id: x.item_id, pct: Math.min(90, Number(x.chance) * mul * 100), own, here: !own && !shared.has(x.item_id) });
+        const row = (x: { item_id: string; chance: number }, own: boolean): Drop => {
+          const o = others[x.item_id] ?? [];
+          return {
+            id: x.item_id, pct: Math.min(90, Number(x.chance) * mul * 100), own,
+            here: !own && !o.length,
+            land: !own && o.length > 0 && !!myLand && o.every((z) => landOf(z) === myLand),
+            places: o.length + 1,
+          };
+        };
+        const rank = (d: Drop) => (d.own ? 3 : d.here ? 2 : d.land ? 1 : 0);
         drops = [
           ...((ml.data ?? []) as { item_id: string; chance: number }[]).map((x) => row(x, true)),
           ...((zl.data ?? []) as { item_id: string; chance: number }[]).map((x) => row(x, false)),
-        ].sort((a, b) => Number(!!b.own) - Number(!!a.own) || Number(!!b.here) - Number(!!a.here) || b.pct - a.pct);
+        ].sort((a, b) => rank(b) - rank(a) || b.pct - a.pct);
       }
     })();
   });
@@ -131,7 +148,7 @@
             {@const it = item(d.id)}
             <tr class="drop" class:on={open === d.id} onclick={() => (open = open === d.id ? null : d.id)}>
               <td><button class="link dn" aria-expanded={open === d.id} onclick={(e) => { e.stopPropagation(); open = open === d.id ? null : d.id; }}>{it?.name ?? d.id}</button>
-                {#if d.own}<span class="tag own" title="Only this monster drops it">its own</span>{:else if d.here}<span class="tag here" title="Only monsters of this place drop it">this place</span>{/if}
+                {#if d.own}<span class="tag own" title="Only this monster drops it">its own</span>{:else if d.here}<span class="tag here" title="Only monsters of this place drop it">this place</span>{:else if d.land}<span class="tag land" title="Only places in {landName} drop it">{landName}</span>{:else if d.places}<span class="tag wide" title="Monsters in {d.places} places drop it">{d.places} places</span>{/if}
                 <span class="muted small">{it ? `${SLOT_LABEL[it.slot] ?? it.slot} · Tier ${itemTier(it)}` : ''}</span> <span class="muted small caret">{open === d.id ? '▴' : '▾'}</span></td>
               <td class={it?.rarity ?? ''}>{rarityName(it?.rarity)}</td>
               <td class="n"><span class="pct" style="width:{Math.max(3, Math.min(60, d.pct * 2))}px"></span>{pct(d.pct)}</td>
@@ -145,7 +162,7 @@
     </table>
     <p class="small muted">
       {#if monster.kind === 'boss'}A boss always drops one of these. Tap an item to see everything about it.
-      {:else}<strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
+      {:else}<strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else; a <strong>land's name</strong> means only places in that land drop it; <strong>N places</strong> is common gear found in many places. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
     </p>
     {#if onfight || onauto}
       <div class="row">
@@ -176,6 +193,8 @@
   .tag.boss { color: #e8973a; border-color: #8a5a20; }
   .tag.own { color: #9fd38a; border-color: #3f6a32; }
   .tag.here { color: #8fc1e8; border-color: #34587a; }
+  .tag.land { color: #d8b878; border-color: #6e5a2e; }
+  .tag.wide { color: var(--muted, #999); border-color: #555; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .stats div { background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 0.75rem; color: var(--muted); }
   .stats b { display: block; font-size: 1rem; color: var(--text); }

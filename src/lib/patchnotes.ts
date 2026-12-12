@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.18.4',
+    date: '2026-12-12',
+    title: "Every drop is tagged by where it comes from",
+    changes: [
+      "Every drop in a monster's \u24d8 Info now has a tag: its own (only this monster), this place (only this place), the land's name (only places in that land, like Hearthmoor Vale), or N places (common gear, mostly plain set pieces, found in many places across several lands).",
+    ],
+  },
+  {
     version: '0.18.3',
     date: '2026-12-12',
     title: "Every monster and place has its own loot",

@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.4 — Every drop is tagged by where it comes from (2026-12-12)
+
+- Every drop in a monster's ⓘ Info now has a tag: its own (only this monster), this place (only this place), the land's name (only places in that land, like Hearthmoor Vale), or N places (common gear, mostly plain set pieces, found in many places across several lands).
+
 ## v0.18.3 — Every monster and place has its own loot (2026-12-12)
 
 - Every monster now drops a piece of its own. Each of the 423 ordinary monsters and ambushers has one item no other monster drops, made from what it is: Bramble Wolves give a Hide Mantle, Fire Imps an Ember Wand, Thorn Knights a Greatsword, Marsh Wisps an Essence. About 3% a win, ambushers three times that, at the monster's level.

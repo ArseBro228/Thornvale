@@ -925,7 +925,7 @@
         <li><strong>Every monster has its own piece.</strong> Each ordinary monster and ambusher drops one item that no other monster drops, made from what it is: wolves give pelts and fangs, cultists robes and staves, golems stone plate, wisps essences. About 3% a win (ambushers three times that), at the monster's level.</li>
         <li><strong>Every place has its own loot.</strong> Each hunting place has two items found nowhere else, themed on its land: an uncommon piece (about 2% a win) and a rare keepsake (under 1%). Any monster of the place can drop them.</li>
         <li>On top of that come the place's older drops, including plain set pieces that many places share, and a boss always drops one item from its own list.</li>
-        <li>All of a monster's chances are rolled together and at most one item drops per win. ⓘ Info on a monster lists everything with its chance, marked <em>its own</em> or <em>this place</em>; search a monster's or a place's name in the Item database to see what it drops.</li>
+        <li>All of a monster's chances are rolled together and at most one item drops per win. ⓘ Info on a monster lists everything with its chance, marked <em>its own</em>, <em>this place</em>, the land's name (only places in that land drop it) or <em>N places</em> (common gear found in many places); search a monster's or a place's name in the Item database to see what it drops.</li>
       </ul>
       <h2>💎 Rarity, quality and wear</h2>
       <ul>
