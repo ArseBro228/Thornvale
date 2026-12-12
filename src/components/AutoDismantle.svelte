@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errText } from '../lib/logtext.svelte';
   // v0.11.3: auto-dismantle. Loot that matches a rule is taken apart the moment it drops.
   import { onDestroy } from 'svelte';
   import { supabase } from '../lib/supabase';
@@ -62,7 +63,7 @@
     busy = true;
     const { error } = await supabase.rpc('set_auto_salvage', { p_cfg: cfg });
     busy = false;
-    if (error) return toast(error.message, 'error');
+    if (error) return toast(errText(error), 'error');
     saved = JSON.stringify(cfg);
     toast('Auto-dismantle saved.');
     await refresh();
@@ -76,7 +77,7 @@
     busy = true;
     const { error } = await supabase.rpc('set_auto_salvage', { p_cfg: base });
     busy = false;
-    if (error) { cfg.on = !on; return toast(error.message, 'error'); }
+    if (error) { cfg.on = !on; return toast(errText(error), 'error'); }
     saved = JSON.stringify(base);
     if (game.me) game.me.auto_salvage = base;
     toast(on ? 'Auto-dismantle is on: new loot that matches a rule is taken apart.' : 'Auto-dismantle is off.');
@@ -85,7 +86,7 @@
     if (!dirty) return;
     const snap = JSON.parse(JSON.stringify(cfg)) as AutoSalvage;
     void supabase.rpc('set_auto_salvage', { p_cfg: snap }).then(({ error }) => {
-      if (error) toast(`Auto-dismantle changes not saved: ${error.message}`, 'error');
+      if (error) toast(`Auto-dismantle changes not saved: ${errText(error)}`, 'error');
       else { if (game.me) game.me.auto_salvage = snap; toast('Auto-dismantle changes saved.'); }
     });
   });
@@ -93,7 +94,7 @@
     busy = true;
     const { data, error } = await supabase.rpc('auto_salvage_preview', { p_cfg: cfg });
     busy = false;
-    if (error) return toast(error.message, 'error');
+    if (error) return toast(errText(error), 'error');
     preview = data as { id: number; rule: string }[];
   }
   const previewItems = $derived((preview ?? []).map((p) => ({ ...p, e: me.inventory.find((e) => e.id === p.id) })).filter((x) => x.e));
@@ -108,7 +109,7 @@
     busy = true;
     const { data, error } = await supabase.rpc('auto_salvage_bag');
     busy = false;
-    if (error) return toast(error.message, 'error');
+    if (error) return toast(errText(error), 'error');
     const r = data as { items: number; got: Record<string, number> };
     toast(r.items ? `Dismantled ${r.items} item${r.items === 1 ? '' : 's'}: ${resText(r.got)}.` : 'Nothing to dismantle.');
     preview = null;

@@ -692,6 +692,9 @@ export interface BattleLine {
   t: number;
   w: 'hero' | 'monster' | 'pet' | 'info';
   x: string;
+  /** v0.17.8: the line's code and values; the client shows it in the player's language (textcodes.ts). */
+  k?: string;
+  p?: unknown[];
   /** In party fights: the hero (character id) the line is about. */
   n?: string;
 }

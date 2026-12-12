@@ -33,8 +33,13 @@ export async function sql(text, params = []) {
   return (await db.query(text, params)).rows;
 }
 
-/** An error raised by a game function, with the message the player would see. */
-export class GameError extends Error {}
+/** An error raised by a game function: `message` and `details` as PostgREST would send them. */
+export class GameError extends Error {
+  constructor(message, details) {
+    super(message);
+    this.details = details ?? null;
+  }
+}
 
 /** A signed-in player. `call` runs an RPC as that player and returns its JSON result. */
 export class Player {
@@ -64,7 +69,7 @@ export class Player {
       return r.rows[0].r;
     } catch (e) {
       await db.query('rollback to savepoint rpc');
-      throw new GameError(e.message);
+      throw new GameError(e.message, e.detail);
     } finally {
       await db.query('set local role postgres');
     }

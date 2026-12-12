@@ -1,4 +1,5 @@
 import { U } from './i18n/index.svelte';
+import { errText } from './logtext.svelte';
 // Sieges (v0.4.5): guilds declare a siege on a land, the holders get 12 hours of warning, then a
 // 2 hour assault where attackers wear down the garrison and defenders repair it.
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -86,10 +87,6 @@ export const siege = $state({
   skew: 0,
 });
 
-function errText(e: unknown): string {
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
-  return String(e);
-}
 
 let lastStatus = new Map<number, string>();
 

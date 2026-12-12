@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errText } from '../lib/logtext.svelte';
   // v0.11.4: items lying on the ground here. Anyone in this place can pick them up.
   import { supabase } from '../lib/supabase';
   import { game, refresh, serverNow, toast } from '../lib/game.svelte';
@@ -27,7 +28,7 @@
     busy = true;
     const { data, error } = await supabase.rpc('pick_up', { p_id: id });
     busy = false;
-    if (error) toast(error.message, 'error');
+    if (error) toast(errText(error), 'error');
     else toast(`Picked up ${data}.`);
     await Promise.all([loadGround(), refresh()]);
   }

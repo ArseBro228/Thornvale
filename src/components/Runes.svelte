@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errText } from '../lib/logtext.svelte';
   // Rune crafting at the Workshop (v0.7.6): inscribe, combine, refine and socket runes.
   import { game, refresh, toast } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
@@ -52,7 +53,7 @@
     game.busy = true;
     try {
       const { error } = await supabase.rpc(fn, args);
-      if (error) return toast(error.message, 'error');
+      if (error) return toast(errText(error), 'error');
       toast(ok);
       await Promise.all([load(), refresh()]);
     } finally {

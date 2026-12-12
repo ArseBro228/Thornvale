@@ -1,4 +1,5 @@
 import { trObj } from './i18n/index.svelte';
+import { errText } from './logtext.svelte';
 // Guilds (v0.4.4): found or join at a city's Guild hall, then roster, requests and guild chat from anywhere.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -75,10 +76,6 @@ export const guild = $state({
   unread: 0,
 });
 
-function errText(e: unknown): string {
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
-  return String(e);
-}
 
 let chatFor: string | null = null;
 let channel: RealtimeChannel | null = null;

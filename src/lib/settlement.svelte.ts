@@ -1,6 +1,7 @@
 // Settlements and strategic points (v0.4.6): guilds build in the lands they hold, hire garrisons to guard
 // them, and anyone else can raid them for their stash.
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
 import { game, refresh, reloadPlaces, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
@@ -101,10 +102,6 @@ export const settle = $state({
   spot: null as { x: number; y: number } | null,
 });
 
-function errText(e: unknown): string {
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
-  return String(e);
-}
 
 export async function loadSettlements() {
   const { data, error } = await supabase.rpc('settlement_state');

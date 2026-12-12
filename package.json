@@ -1,7 +1,7 @@
 {
   "name": "thornvale",
   "private": true,
-  "version": "0.17.7",
+  "version": "0.17.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "i18n:missing": "node scripts/i18n-extract.mjs --missing ru",
     "test:db": "node scripts/test-db.mjs",
-    "test": "node --test --test-reporter=spec \"tests/unit/*.test.ts\""
+    "test": "node --test --test-reporter=spec \"tests/unit/*.test.ts\"",
+    "textcodes": "node scripts/textcodes.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"

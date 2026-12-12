@@ -1,6 +1,7 @@
 // v0.15.0: live PvP. One fight at a time: the server keeps the whole state, we poll it while the
 // ring is open (and nudge the other side over a realtime channel so they do not wait for the poll).
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
 import type { ClassId } from './types';
@@ -122,10 +123,6 @@ export const pvp = $state({
   ladderOpen: false,
 });
 
-function errText(e: unknown): string {
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: string }).message);
-  return String(e);
-}
 
 let channel: RealtimeChannel | null = null;
 let channelId = 0;

@@ -65,6 +65,29 @@ A test makes players with `Player.create('Name')`, calls RPCs with `player.call(
 and checks the JSON that comes back (see `tests/db/helpers.mjs`). Each test runs in a transaction that is
 rolled back, and the random seed is fixed, so fights play out the same way every run.
 
+## Log lines and error messages (codes)
+
+Since v0.17.8 every fight log line and every server error carries a code and its values, next to the
+English text that older clients still read:
+
+- log line: `{"t": 3, "w": "hero", "x": "You strike for 14.", "k": "l_hit", "p": ["You strike", 14, ...]}`
+- error: message `Not enough gold`, DETAIL `{"k": "e_not_enough_gold", "p": []}` (PostgREST sends it as `details`)
+
+The client renders text from the code (`src/lib/textcodes.ts` + the generated `src/lib/textcodes.json`), so
+the same line can be shown in another language: translate the template (e.g. `{0} (lv {1}) rises before you.`)
+in `ru.json`. Tests can check codes and values instead of matching sentences.
+
+When you add a log line or an error in SQL, give it a code:
+
+```sql
+b.log := b.log || public.log_ev(b.turn, 'hero', 'l_my_new_line', jsonb_build_array(dmg), format('You do a thing for %s.', dmg));
+raise exception 'Need level %', lvl using detail = public.err_ev('e_need_level_x', jsonb_build_array(lvl));
+```
+
+then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the template to the catalog.
+`tests/db/textcodes.test.mjs` fails if a line or error has no code, or a code is missing from the catalog.
+`node scripts/textcodes.mjs --migrate <number>` writes a migration that adds codes to every plain one it finds.
+
 ## Releasing an update
 
 1. Work on a branch, open a pull request. Cloudflare builds a preview link for it.

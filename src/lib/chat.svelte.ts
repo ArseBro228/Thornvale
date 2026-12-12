@@ -1,6 +1,7 @@
 // v0.9.1: chat channels. Global/System come from chat_messages (game.chat), Guild from guild_chat
 // (guild.chat), Party from party_chat and the two admin channels from admin_chat (loaded here).
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
 import { toast } from './game.svelte';
 import type { ChatMessage } from './types';
@@ -86,7 +87,7 @@ export async function watchAdmin(on: boolean) {
 async function say(fn: string, body: string) {
   const { error } = await supabase.rpc(fn, { p_body: body });
   if (error) {
-    toast(error.message, 'error');
+    toast(errText(error), 'error');
     return false;
   }
   return true;
