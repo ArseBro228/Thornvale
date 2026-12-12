@@ -10,6 +10,29 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.17.2',
+    date: '2026-12-12',
+    title: "Three new classes: the Necromancer, the Druid and the Bard",
+    changes: [
+      "Three new classes join the class hall in Hearthmoor, each with its own mentor and an initiation quest from level 5: Vesna Hollowmere teaches the Necromancer, Old Briar the Druid and Lark Fennimore the Bard. Guild cities can hire all three trainers.",
+      "Necromancer (Intellect, scythe): skills raise undead that fight beside you for several turns. Every fallen foe and every turn your dead or your blight are at work gives a Soul (max 6). Undying: once a fight, a killing blow with 3+ Souls leaves you standing. Blood magic spells cost health as well as mana. The least health of any class.",
+      "Necromancer subclasses: the Bonelord keeps up to 3 raised dead at once and feeds them Souls (+15% power and +1 turn each); the Plaguebringer stacks Blight on the foe (up to 6 stacks of poison every turn) and pays for power with blood.",
+      "Druid (Intellect, totem): form skills shift you into Bear form (25% less damage taken), Wolf form (20% more damage and crits) or Tree form (stronger heals and shields, 3% health back a turn). Spells pull you back to your own shape; after a shift you cannot change again for 2 turns, and every shift sheds bleeding, burning and poison.",
+      "Druid subclasses: the Wildshaper fights as a bear or a wolf (a shield when you become the bear, a sure crit when you become the wolf); the Grovewarden roots itself as a tree, heals the party over time and binds the foe with roots.",
+      "Bard (Dexterity, lute): a song skill starts a song that plays every turn on its own, blessing the party, healing, cursing or hurting the foe, and builds Crescendo (each step +20%, up to 5). A Finale ends the song for +30% per Crescendo. A song's buff never replaces a stronger buff of the same kind.",
+      "Bard subclasses: the Skald's basic hits add Crescendo, so its Finales come twice as fast; the Trickster's songs can charm the foe so it misses, and its tricks weaken and confuse.",
+      "Each new class has 7 class skills, 4 skills per subclass, 5 specializations per subclass with 8 skills each (30 new specializations in all, from the Gravelord and the Lichborn to the Ursine, the Bloomcaller, the Warchanter and the Siren), a 131-node skill tree, 24 masteries and Class Master drills and studies.",
+      "New weapons: scythes (two-handed, cut with your spell attack, reach 2), totems (one-handed, spell attack and spell damage, reach 2) and lutes (two-handed, Dexterity, reach 4, so a Bard stands in a party's back row), with their own proficiencies. The Weaponsmith sells scythes and the Curio shop totems and lutes, levels 1 to 30.",
+      "New class headgear any hero may wear: the bone circlet (robe; Intellect, Resolve), the antler crown (medium; Intellect, Vitality) and the feathered hat (light; Dexterity, Spirit), sold by the Armorer at levels 1 to 30.",
+      "Crafting: every tier of the new weapons and headgear has a pattern. Scythes (Smithing) and totems (Woodworking) are made at the Arcane Workshop, lutes and feathered hats at the Ranged Workshop, bone circlets (Tailoring) at the Arcane Workshop, antler crowns at the Melee Workshop.",
+      "On instinct (land battles, missed turns in the ring) a hero now starts songs, raises the dead and takes a beast shape by themselves.",
+      "PvP ring: the frail new subclasses get the same toughness factor as other fragile ones (Bonelords fight with 190% of their health, Plaguebringers 160%, Tricksters 150%, Skalds 130%), while Wildshapers (80%) and Grovewardens (90%) get less, like Guardians.",
+      "Fixed: a raised servant fed with Souls in the PvP ring made the skill fail.",
+      "Balance check at level 30: the 30 new specializations win 81-100% of normal fights in 6 to 26 turns, and 33-100% of boss fights. Druids beat every boss tested and Necromancers nearly every one; Bards are the weakest against bosses. All numbers are first guesses.",
+      "Guide: a new section on the three classes, their subclasses, weapons and headgear (Hero & build), plus the reach table and the workshops.",
+    ],
+  },
+  {
     version: '0.17.1',
     date: '2026-12-12',
     title: "A signature mechanic for every subclass",
