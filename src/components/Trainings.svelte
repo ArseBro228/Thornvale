@@ -22,6 +22,10 @@
     : t.role && c.role !== t.role ? `${roleName(t.role)} only`
     : have < need(t) ? (kind === 'class' ? `needs level ${need(t)}` : `needs ${PROF_LABEL[master] ?? master} ${need(t)}`)
     : c.gold < trainingCost(t.cost, rank(t) + 1) ? 'not enough gold' : null;
+  // v0.18.9: masteries are nodes on the subclass branch now; a study boosts the node once you own it.
+  const masteryNode = (t: Training) => game.perks.find((p) => p.class === 'branch' && p.mastery === t.mastery && (!p.req_role || p.req_role === c.role))
+    ?? game.perks.find((p) => p.class === 'branch' && p.mastery === t.mastery);
+  const ownsMastery = (t: Training) => game.perks.some((p) => p.class === 'branch' && p.mastery === t.mastery && (me.perks[p.id] ?? 0) > 0);
   const spent = $derived(list.reduce((a, t) => a + rank(t), 0));
   const total = $derived(list.filter((t) => !t.role || t.role === c.role).reduce((a, t) => a + t.max_rank, 0));
 </script>
@@ -37,6 +41,7 @@
     </p>
     {#each groups as g (g.title)}
       {#if g.title}<div class="gh small">{g.title}</div>{/if}
+      {#if g.title === 'Mastery studies'}<p class="small muted">Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</p>{/if}
       {#each g.items as t (t.id)}
         {@const r = rank(t)}
         {@const why = blocked(t)}
@@ -44,6 +49,12 @@
           <div class="grow">
             <div><strong>{t.name}</strong> <span class="pips" aria-label="Rank {r} of {t.max_rank}">{#each Array(t.max_rank) as _, i (i)}<i class:on={i < r}></i>{/each}</span></div>
             <div class="small muted">{t.blurb}</div>
+            {#if t.mastery}
+              {@const mn = masteryNode(t)}
+              <div class="small" class:good={ownsMastery(t)} class:muted={!ownsMastery(t)}>
+                {ownsMastery(t) ? `You have ${mn?.name ?? 'this mastery'} on your branch: the study counts.` : `Learn ${mn?.name ?? 'this mastery'} on your subclass branch${mn ? ` (level ${mn.req_level})` : ''} for the study to count.`}
+              </div>
+            {/if}
             <div class="small">
               {#if r > 0}<span class="good">Now: {trainingText(t, r)}</span>{/if}
               {#if r < t.max_rank}{#if r > 0} · {/if}<span>Next: {trainingText(t, r + 1)}</span>{/if}

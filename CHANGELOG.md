@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.18.9 — Where masteries live now (2026-12-12)
+
+- Masteries are no longer chosen or worn in slots. Each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab next to the Thornweb): learn the node with a branch point and it works all the time. The node's panel now says it is a mastery.
+- Class Masters' Mastery studies now say which branch node each study strengthens and whether you own it yet. A study only counts once you have learned that mastery's node.
+
 ## v0.18.8 — Subclass picker is back on the Skill tree (2026-12-12)
 
 - Fixed: since the Thornweb update the Skill tree no longer showed the subclass picker, so heroes at level 10 had nowhere obvious to choose one. The picker is back at the top of the Skill tree (and in the Skills list) until you have a subclass and, from level 20, a specialization. Choosing is free.

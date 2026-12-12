@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.18.9',
+    date: '2026-12-12',
+    title: "Where masteries live now",
+    changes: [
+      "Masteries are no longer chosen or worn in slots. Each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab next to the Thornweb): learn the node with a branch point and it works all the time. The node's panel now says it is a mastery.",
+      "Class Masters' Mastery studies now say which branch node each study strengthens and whether you own it yet. A study only counts once you have learned that mastery's node.",
+    ],
+  },
+  {
     version: '0.18.8',
     date: '2026-12-12',
     title: "Subclass picker is back on the Skill tree",

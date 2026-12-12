@@ -302,7 +302,7 @@
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
   const specChoice = $derived(!!c.class && !mine);
   const kindName = (p: Perk) => ({
-    start: view === 'web' ? 'Starting point' : 'Subclass root', travel: 'Travel node', minor: 'Minor node', notable: 'Notable',
+    start: view === 'web' ? 'Starting point' : 'Subclass root', travel: 'Travel node', minor: 'Minor node', notable: p.mastery ? 'Mastery (works while you own it; Class Masters can strengthen it)' : 'Notable',
     keystone: view === 'web' ? 'Keystone: a big gain with a cost' : 'Apex', sigil: 'Sigil node', root: 'Root',
   })[p.kind];
   const freeWeek = $derived(!!me.free_respec_until && new Date(me.free_respec_until).getTime() > Date.now());
