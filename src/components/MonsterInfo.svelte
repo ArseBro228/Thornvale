@@ -12,7 +12,8 @@
   const me = $derived(game.me!);
   const rec = $derived(me.records[monster.id]);
   const zone = $derived(game.zones.find((z) => z.id === monster.zone_id));
-  type Drop = { id: string; pct: number };
+  // v0.18.3: `own` = only this monster drops it; `here` = only this place drops it.
+  type Drop = { id: string; pct: number; own?: boolean; here?: boolean };
   let drops = $state<Drop[] | null>(null);
   // v0.16.9: tap a drop to see the whole item, stats and all.
   let open = $state<string | null>(null);
@@ -24,16 +25,29 @@
     open = null;
     void (async () => {
       if (m.kind === 'boss') {
-        const { data } = await supabase.from('monster_loot').select('item_id').eq('monster_id', m.id);
+        const { data } = await supabase.from('monster_loot').select('item_id').eq('monster_id', m.id).is('chance', null);
         const l = (data ?? []) as { item_id: string }[];
         drops = l.map((x) => ({ id: x.item_id, pct: 100 / Math.max(1, l.length) }));
       } else {
-        const { data } = await supabase.from('zone_loot').select('item_id, chance').eq('zone_id', m.zone_id);
+        // v0.18.3: the place's list plus the monster's own pieces, rolled together.
+        const [zl, ml] = await Promise.all([
+          supabase.from('zone_loot').select('item_id, chance').eq('zone_id', m.zone_id),
+          supabase.from('monster_loot').select('item_id, chance').eq('monster_id', m.id).not('chance', 'is', null),
+        ]);
+        const ids = ((zl.data ?? []) as { item_id: string }[]).map((x) => x.item_id);
+        // Which of the place's items no other place drops.
+        const { data: elsewhere } = ids.length
+          ? await supabase.from('zone_loot').select('item_id').in('item_id', ids).neq('zone_id', m.zone_id)
+          : { data: [] };
+        const shared = new Set(((elsewhere ?? []) as { item_id: string }[]).map((x) => x.item_id));
         // Each item rolls its own chance (x3 for monsters that ambush), then one of the hits drops.
         const mul = (m.kind === 'aggressive' ? 3 : 1) * (1 + lootPct);
-        drops = ((data ?? []) as { item_id: string; chance: number }[])
-          .map((x) => ({ id: x.item_id, pct: Math.min(90, Number(x.chance) * mul * 100) }))
-          .sort((a, b) => b.pct - a.pct);
+        const row = (x: { item_id: string; chance: number }, own: boolean) =>
+          ({ id: x.item_id, pct: Math.min(90, Number(x.chance) * mul * 100), own, here: !own && !shared.has(x.item_id) });
+        drops = [
+          ...((ml.data ?? []) as { item_id: string; chance: number }[]).map((x) => row(x, true)),
+          ...((zl.data ?? []) as { item_id: string; chance: number }[]).map((x) => row(x, false)),
+        ].sort((a, b) => Number(!!b.own) - Number(!!a.own) || Number(!!b.here) - Number(!!a.here) || b.pct - a.pct);
       }
     })();
   });
@@ -117,6 +131,7 @@
             {@const it = item(d.id)}
             <tr class="drop" class:on={open === d.id} onclick={() => (open = open === d.id ? null : d.id)}>
               <td><button class="link dn" aria-expanded={open === d.id} onclick={(e) => { e.stopPropagation(); open = open === d.id ? null : d.id; }}>{it?.name ?? d.id}</button>
+                {#if d.own}<span class="tag own" title="Only this monster drops it">its own</span>{:else if d.here}<span class="tag here" title="Only monsters of this place drop it">this place</span>{/if}
                 <span class="muted small">{it ? `${SLOT_LABEL[it.slot] ?? it.slot} · Tier ${itemTier(it)}` : ''}</span> <span class="muted small caret">{open === d.id ? '▴' : '▾'}</span></td>
               <td class={it?.rarity ?? ''}>{rarityName(it?.rarity)}</td>
               <td class="n"><span class="pct" style="width:{Math.max(3, Math.min(60, d.pct * 2))}px"></span>{pct(d.pct)}</td>
@@ -130,7 +145,7 @@
     </table>
     <p class="small muted">
       {#if monster.kind === 'boss'}A boss always drops one of these. Tap an item to see everything about it.
-      {:else}Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
+      {:else}<strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
     </p>
     {#if onfight || onauto}
       <div class="row">
@@ -159,6 +174,8 @@
   .tag { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; border: 1px solid; margin-left: 6px; font-weight: 400; vertical-align: middle; }
   .tag.ag { color: #f0a090; border-color: #7a3d31; }
   .tag.boss { color: #e8973a; border-color: #8a5a20; }
+  .tag.own { color: #9fd38a; border-color: #3f6a32; }
+  .tag.here { color: #8fc1e8; border-color: #34587a; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .stats div { background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 0.75rem; color: var(--muted); }
   .stats b { display: block; font-size: 1rem; color: var(--text); }

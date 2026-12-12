@@ -148,7 +148,7 @@ export async function loadItemDb(force = false): Promise<void> {
   try {
     const [items, mloot, zloot, stock, cons, quests, mounts, stypes, facs] = await Promise.all([
       all<ItemTemplate>('item_templates', 'id'),
-      all<{ monster_id: string; item_id: string }>('monster_loot', 'monster_id'),
+      all<{ monster_id: string; item_id: string; chance: number | null }>('monster_loot', 'monster_id'),
       all<{ zone_id: string; item_id: string; chance: number }>('zone_loot', 'zone_id'),
       all<{ npc: string; item_id: string; price: number }>('shop_stock', 'item_id'),
       all<Consumable>('consumables', 'sort'),
@@ -167,7 +167,7 @@ export async function loadItemDb(force = false): Promise<void> {
 }
 
 function build(
-  items: ItemTemplate[], mloot: { monster_id: string; item_id: string }[], zloot: { zone_id: string; item_id: string; chance: number }[],
+  items: ItemTemplate[], mlootAll: { monster_id: string; item_id: string; chance: number | null }[], zloot: { zone_id: string; item_id: string; chance: number }[],
   stock: { npc: string; item_id: string; price: number }[], cons: Consumable[], quests: Quest[],
   mounts: { id: string; name: string; price: number; min_level: number; bag: number; speed: number }[],
   stypes: { id: string; name: string; res_kind: string | null; res_hour: number }[], facs: { id: string; name: string; res: Record<string, number> }[],
@@ -195,6 +195,9 @@ function build(
     for (const k of Object.keys(r.inputs)) (recipesIn[k] ??= []).push(r);
   }
   const outRef = (r: Recipe) => ref(`${r.out_kind}:${r.out_id}`);
+  // v0.18.3: monster_loot holds boss lists (no chance) and each ordinary monster's own pieces (a chance).
+  const mloot = mlootAll.filter((l) => l.chance == null);
+  const ownLoot = mlootAll.filter((l) => l.chance != null);
   const lootByMonster: Record<string, string[]> = {};
   for (const l of mloot) (lootByMonster[l.monster_id] ??= []).push(l.item_id);
   const zoneMonsters: Record<string, Monster[]> = {};
@@ -250,9 +253,18 @@ function build(
         return `${where(l.zone_id)}, lv ${zones[l.zone_id].min_level}+: ${pct(Number(l.chance), 1)} a win${ms.length ? ` (${ms.map((m) => m.name).join(', ')})` : ''}`;
       });
       sources.push({
-        icon: '⚔', head: zl.length === 1 ? 'Monster drop' : `Monster drop (${zl.length} places)`,
+        icon: '⚔', head: zl.length === 1 ? `Only in ${zones[zl[0].zone_id].name}` : `Monster drop (${zl.length} places)`,
         text: (zl.length === 1 ? `${lines[0]}. ` : '') + 'Any ordinary monster of the place can drop it; ambushers roll three times the chance. At most one item drops per win, and loot bonuses from skills raise the chance.',
         more: zl.length === 1 ? undefined : lines,
+      });
+    }
+    for (const l of ownLoot.filter((x) => x.item_id === t.id)) {
+      const m = monsters[l.monster_id];
+      if (!m) continue;
+      const amb = m.kind === 'aggressive';
+      sources.push({
+        icon: '⚔', head: `${m.name} only`,
+        text: `${m.name}, lv ${m.level}${amb ? ' ambusher' : ''}, ${where(m.zone_id)}: ${pct(Number(l.chance) * (amb ? 3 : 1), 1)} a win. No other monster drops it. At most one item drops per win, and loot bonuses from skills raise the chance.`,
       });
     }
     for (const q of quests.filter((x) => x.reward_item === t.id)) {
@@ -298,7 +310,8 @@ function build(
     entries.push({
       key: 'item:' + t.id, kind: 'item', group: groupOf(t), id: t.id, name: t.name, sub, level: t.min_level, tier: t.tool_tier ?? levelTier(t.min_level),
       rarity: t.rarity, glyph: glyphOf(t), facts: req.length && t.slot !== 'tool' ? [...facts, `Needs ${req.join(', ')}`] : facts, flavor: t.flavor, sources, uses,
-      search: `${t.name} ${sub} ${t.slot} ${t.wtype ?? ''}`.toLowerCase(),
+      // v0.18.3: a monster's or a place's name finds what it drops.
+      search: `${t.name} ${sub} ${t.slot} ${t.wtype ?? ''} ${sources.filter((l) => l.icon === '⚔' || l.icon === '☠').map((l) => `${l.head} ${l.text} ${(l.more ?? []).join(' ')}`).join(' ')}`.toLowerCase(),
     });
   }
 

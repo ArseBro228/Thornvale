@@ -329,13 +329,24 @@ export async function reloadPlaces() {
   if (paths.data) game.paths = paths.data as ZonePath[];
 }
 
+async function itemBriefs(): Promise<{ data: ItemTemplate[] }> {
+  const out: ItemTemplate[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data } = await supabase.from('item_templates').select('id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity')
+      .order('id').range(from, from + 999);
+    out.push(...((data ?? []) as ItemTemplate[]));
+    if (!data || data.length < 1000) return { data: out };
+  }
+}
+
 async function loadContent() {
   const [z, m, s, p, items, paths, sk] = await Promise.all([
     supabase.from('zones').select('*').order('sort'),
     supabase.from('monsters').select('*').order('level'),
     supabase.from('subclasses').select('*').order('sort'),
     supabase.from('perks').select('*').order('sort'),
-    supabase.from('item_templates').select('id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity'),
+    // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
+    itemBriefs(),
     supabase.from('zone_paths').select('*'),
     supabase.from('skills').select('*').order('sort'),
   ]);

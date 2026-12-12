@@ -379,7 +379,7 @@
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
           <tr><th>Other heroes, parties, PvP, calls for help</th><td>The area panel's Here now tab, and the Party panel</td></tr>
           <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
-          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
+          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area: its own piece first, then what only its place drops, then the rest. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
           <tr><th>Where an item or material comes from, and what it is for</th><td>🔎 Item database (this guide, or the link on your Resource Bag)</td></tr>
           <tr><th>Exact numbers: levels, tiers, gathering, weapons, consumables</th><td>🔢 Tables &amp; numbers (this guide)</td></tr>
           <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>
@@ -670,7 +670,7 @@
       <p><strong>Tenacity</strong> (from Resolve and some perks, up to 60%) gives that chance to shrug off a stun or seal and shortens what does land.</p>
       <h3>How a fight ends</h3>
       <ul>
-        <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level x 3, plus a random 0 to (level x 3 + 4). Bosses with two bars pay 50% more of both. Then loot is rolled.</li>
+        <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level x 3, plus a random 0 to (level x 3 + 4). Bosses with two bars pay 50% more of both. Then loot is rolled: the place's items and the monster's own piece together, at most one item (see Gear, Where gear drops).</li>
         <li><strong>Level gap</strong>: a monster more than 2 levels below you gives 15% less XP for each further level (never below 10%). A monster above your level gives 8% more per level, up to +40%.</li>
         <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
         <li><strong>Flee</strong> works 50% of the time plus your dodge chance (at most 90%). A failed try costs the turn.</li>
@@ -920,6 +920,13 @@
     </section>
 
     <section data-tab="gear" class:off={tab !== 'gear'}>
+      <h2>🎯 Where gear drops</h2>
+      <ul>
+        <li><strong>Every monster has its own piece.</strong> Each ordinary monster and ambusher drops one item that no other monster drops, made from what it is: wolves give pelts and fangs, cultists robes and staves, golems stone plate, wisps essences. About 3% a win (ambushers three times that), at the monster's level.</li>
+        <li><strong>Every place has its own loot.</strong> Each hunting place has two items found nowhere else, themed on its land: an uncommon piece (about 2% a win) and a rare keepsake (under 1%). Any monster of the place can drop them.</li>
+        <li>On top of that come the place's older drops, including plain set pieces that many places share, and a boss always drops one item from its own list.</li>
+        <li>All of a monster's chances are rolled together and at most one item drops per win. ⓘ Info on a monster lists everything with its chance, marked <em>its own</em> or <em>this place</em>; search a monster's or a place's name in the Item database to see what it drops.</li>
+      </ul>
       <h2>💎 Rarity, quality and wear</h2>
       <ul>
         <li>Rarities, lowest first: <span class="trash">Junk</span>, Common, <span class="uncommon">Uncommon</span>, <span class="rare">Rare</span>, <span class="epic">Epic</span>, <span class="legendary">Legendary</span>, <span class="mythical">Mythical</span>. Plain early gear and everything the Market sells is Junk.</li>
