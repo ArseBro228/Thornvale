@@ -34,11 +34,11 @@
     <section class="stack">
       <h3>Language · Язык</h3>
       <div class="row langs" data-noi18n>
-        {#each LANGS as l (l.id)}
-          <button class:primary={i18n.lang === l.id} aria-pressed={i18n.lang === l.id} onclick={() => i18n.lang !== l.id && setLang(l.id)}>{l.name}</button>
+        {#each LANGS as l (l.code)}
+          <button class:primary={i18n.lang === l.code} aria-pressed={i18n.lang === l.code} title={l.name} onclick={() => i18n.lang !== l.code && setLang(l.code)}>{l.native}{l.published ? '' : ' (hidden)'}</button>
         {/each}
       </div>
-      <p class="small muted">Monster, gear and land names, battle logs and some server messages stay in English for now.</p>
+      <p class="small muted">Anything not translated yet shows in English. The Guide is English only (Russian has its own copy).</p>
     </section>
 
     <section class="stack">
