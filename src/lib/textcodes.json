@@ -2133,6 +2133,18 @@
    "kind": "err",
    "text": "The walls are down. The battle for the land decides it now"
   },
+  "e_war_at_capital": {
+   "kind": "err",
+   "text": "War contracts are taken at the war board in your capital"
+  },
+  "e_war_have_contract": {
+   "kind": "err",
+   "text": "You already have a war contract"
+  },
+  "e_war_not_your_front": {
+   "kind": "err",
+   "text": "Your side does not fight on that front"
+  },
   "e_was_raided_recently_its": {
    "kind": "err",
    "text": "{0} was raided recently. Its guards are on alert"

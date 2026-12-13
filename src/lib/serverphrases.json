@@ -1614,6 +1614,10 @@
    "battle_conclude"
   ],
   [
+   "the Thornwild",
+   "war_side_name"
+  ],
+  [
    "The treasury could not pay the garrison of {0}. {1} soldier{2} left.",
    "settlement_upkeep"
   ],
@@ -1708,6 +1712,14 @@
   [
    "walls broken",
    "admin_siege_step"
+  ],
+  [
+   "War contract done on {0}: the crown pays you {1} gold.",
+   "war_kill"
+  ],
+  [
+   "War news from {0}: {1} falls to {2}.",
+   "war_tick"
   ],
   [
    "We held {0} against {1}. {2}",

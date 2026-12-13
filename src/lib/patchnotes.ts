@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.20.6',
+    date: '2026-12-13',
+    title: "The endless wars",
+    changes: [
+      "The endless wars: seven fronts burn between the crowns: the Drowned Raids (Kaldmark and Duskmere), the Pearl War (Duskmere and Sunreach), the Debt War (Sunreach and Varnholt), the Grove War (the Covenant and Valdremar), the Crown War (Valdremar and Kaldmark), and the Ember Line and the Green Line, where Varnholt and the Covenant hold back the Thornwild.",
+      "Each front has a war meter. Every 6 hours it moves a little by chance and by what heroes did: monsters slain in the front's lands, open-world fights won against the other side and war contracts finished. The Briar King pushes on his own, so the Thornwild lines need holding. When a meter is full, the loser's front land nearest the line falls to the winner and world chat hears of it. Cities, towns and guild-held lands never fall this way.",
+      "⚔ War board: open it from your side line on the Hero page to see every front, its meter, its lands and the latest lands won. At the war board in your own capital you can take one war contract at a time: slay 25 monsters in a front's lands within 24 hours for 20 gold a level, and a big push for your side.",
+    ],
+  },
+  {
     version: '0.20.5',
     date: '2026-12-13',
     title: "Open-world PvP",
