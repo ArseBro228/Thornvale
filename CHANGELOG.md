@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.1 — Varrowmere in your language (2026-12-13)
+
+- Ukrainian and Russian for the first continent, Varrowmere: its 84 lands, their hunting places and gathering spots, the 30 kinds of monsters and their warlords, garrisons, and all the loot that drops there.
+- Names of lands and places are translated, not just spelled out, so a land keeps its meaning: Drownmere reads as the Drowned Lake. Item names show the place they come from in brackets.
+
 ## v0.22.0 — Every word in its place (2026-12-13)
 
 - Ukrainian and Russian for everything added on the road to level 70: the new screens (Grocer, Kitchen, Larder, granaries, ship passages, border writs), the guide sections, the patch notes since v0.21.1, the new error messages and journal lines, and the hand-written game text (ingredients, keepsakes, potions, story quests, the new skills and tree nodes, trainings, city spots and settlement types).
