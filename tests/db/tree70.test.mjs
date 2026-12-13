@@ -58,6 +58,8 @@ test('a new level 65 class skill is learned and used in a fight', async () => {
   await sql(`update public.character_skills set equipped = true where character_id = $1 and skill_id = 'earthsunder'`, [p.heroId]);
   await p.moveTo('mossy_hollow');
   await p.call('start_fight', { p_monster: 'thornrat' });
+  // Big skills start a fight cooling down (v0.22.5): make this one ready now.
+  await sql(`update public.battles set skill_cds = '{}'::jsonb where character_id = $1 and status = 'active'`, [p.heroId]);
   let b = null;
   for (let i = 0; i < 6 && !b; i++) {
     try { b = await p.call('fight_action', { p_action: 'skill:earthsunder' }); } catch (e) {

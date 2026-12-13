@@ -10,6 +10,34 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.6',
+    date: '2026-12-14',
+    title: "Read the foe",
+    changes: [
+      "Monsters show their intent: under a monster's health bar the fight now says what it will do this turn, a plain Attack or the name of its move. Most monsters use a move every 2nd turn instead of every 3rd or 4th.",
+      "Three new moves make those turns decisions. Guard: it does not attack and your hits do only 40% this turn, so use buffs, heals, shields and lingering damage and save your big skill. Wind-up: it does not attack, then unleashes a blow for 250% the next turn; stun it on that turn to waste the blow, or Defend to halve it. Rally: deal 15% of its health that turn to break it, or it heals 15% of its bar.",
+      "Every monster with special moves has Wind-up, about half have Guard, and bosses and about a third of the rest have Rally. Bosses' second bars wind up and rally too.",
+      "Auto-Battle and offline fights read intents: no big skills into a guard, a ready stun or Defend against an unleashed blow, and mana potions only once your reserve has run dry.",
+    ],
+  },
+  {
+    version: '0.22.5',
+    date: '2026-12-14',
+    title: "Longer fights",
+    changes: [
+      "Fights last longer and every class gets there at a similar pace. Before, arcanists, rangers, necromancers and bards won a normal fight in 2-5 turns while wardens and druids needed 8-25. Now every class needs about 7-12 turns for a normal monster of its level and 15-25 for a warlord.",
+      "Bigger health bars on both sides: monsters have twice the health (bosses and garrison guards 1.4 times) and normal monsters hit 25% harder (10% harder from level 50 up to 70, bosses and guards 10%). Heroes have 40% more health, and arcanists and rangers more on top, so two hits no longer kill a caster.",
+      "A damage band per class: wardens, priests, monks, necromancers, druids and bards hit harder, arcanists a little softer. You see it on your stat sheet (attack, spell attack and health).",
+      "Tempo: a fight starts with at most 40% of your mana ready. The rest of what you carried waits in a reserve and flows in, 10% of your bar a turn, and whatever is left goes back to your pool when the fight ends. Taking a blow gives you 4% of your mana bar.",
+      "Damage skills with a cooldown of 6 or more start every fight half cooled down: open with smaller skills and buffs, then land the big one.",
+      "Stun fatigue: a monster that was stunned shrugs off stuns for the next 3 turns (5 with Tenacity), so stuns can no longer lock a monster for a whole fight.",
+      "Piercing blow: a new announced move in every monster's kit. It hits for 150%, ignores half of your resistance and cannot be blocked; Defend halves it.",
+      "Turn limits doubled: 80 turns (120 for a boss with two health bars, 20 for a Hoarder).",
+      "Monsters of levels 23-39 have up to 35% more health on top, because that stretch was easier than the rest of the road.",
+      "XP, gold and loot per kill are unchanged; Auto-Battle still fights at the same pace.",
+    ],
+  },
+  {
     version: '0.22.3',
     date: '2026-12-13',
     title: "The Cradle in your language",

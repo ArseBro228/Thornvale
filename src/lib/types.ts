@@ -601,7 +601,7 @@ export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-41', '42-51', '52-61', '62+'];
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
  *  Mirrors battle_begin_turn() and party_round() in 0089. */
-export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) => (hoarder ? 12 : (phases ?? 1) > 1 ? 60 : 40) + PACK_TURNS * packN;
+export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) => (hoarder ? 20 : (phases ?? 1) > 1 ? 120 : 80) + PACK_TURNS * packN;
 /** v0.15.8 monster packs. Mirrors pack_turns(), pack_flank(), pack_flank_led(), pack_helper_hp(), pack_helper_pay() in 0106. */
 export const PACK_TURNS = 10;
 export const PACK = { flank: 0.35, flankLed: 0.6, hp: 0.6, pay: 0.6, minLevel: 4 };

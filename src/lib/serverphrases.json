@@ -86,6 +86,10 @@
    "default_auto_style"
   ],
   [
+   "{0} (it is guarding)",
+   "battle_hit_v0170"
+  ],
+  [
    "{0} (its shell takes the first blow of the turn)",
    "battle_hit_v0170"
   ],
@@ -238,16 +242,8 @@
    "pvp_finish_v0204"
   ],
   [
-   "{0} draws breath for a sealing shriek. Defend to keep your skills!",
-   "m_warning"
-  ],
-  [
    "{0} drops {1} gold, and {2} picks it up.",
    "pvp_finish"
-  ],
-  [
-   "{0} drops into a counter stance: every blow you land this turn will be answered. Defend, wait or use your belt.",
-   "m_warning"
   ],
   [
    "{0} ends a song, and no song is playing",
@@ -482,10 +478,6 @@
    "battle_conclude"
   ],
   [
-   "{0} reaches for your mana. Defend to hold on to it!",
-   "m_warning"
-  ],
-  [
    "{0} refuses to fall: {1} souls burn to hold them here (+{2} HP).",
    "pvp_hit_v0185"
   ],
@@ -610,10 +602,6 @@
    "party_kick"
   ],
   [
-   "{0} winds up a stunning blow. Defend, or lose your next attack!",
-   "m_warning"
-  ],
-  [
    "{0}: {1} of {2} came out.",
    "craft_untaxed"
   ],
@@ -711,7 +699,7 @@
   ],
   [
    "%You dodge.",
-   "battle_monster_strike"
+   "battle_monster_strike_v0224"
   ],
   [
    "+{0}% attack for {1} turns",
@@ -999,6 +987,10 @@
   ],
   [
    "drains",
+   "battle_monster_strike_v0170"
+  ],
+  [
+   "drives a piercing blow through",
    "battle_monster_strike_v0170"
   ],
   [
@@ -1351,7 +1343,7 @@
   ],
   [
    "Riposte: you answer the blow and hit",
-   "battle_monster_strike"
+   "battle_monster_strike_v0224"
   ],
   [
    "Risen Corpse",
@@ -1728,6 +1720,10 @@
   [
    "tv:world",
    "chat_drop"
+  ],
+  [
+   "unleashes its blow on",
+   "battle_monster_strike_v0170"
   ],
   [
    "walls broken",

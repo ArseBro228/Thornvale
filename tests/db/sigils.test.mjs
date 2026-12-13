@@ -66,6 +66,8 @@ test('a fight uses the Sigil-changed skill', async () => {
   await p.moveTo('mossy_hollow');
   const m = (await sql(`select id from public.monsters where zone_id = 'mossy_hollow' order by level limit 1`))[0].id;
   await p.call('start_fight', { p_monster: m });
+  // Big skills start a fight cooling down (v0.22.5): make this one ready now.
+  await sql(`update public.battles set skill_cds = '{}'::jsonb where character_id = $1 and status = 'active'`, [p.heroId]);
   // Close the distance first (attack walks in when out of reach), then use the skill.
   let used = null;
   for (let i = 0; i < 8 && !used; i++) {
