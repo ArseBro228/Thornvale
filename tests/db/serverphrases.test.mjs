@@ -22,3 +22,28 @@ test('server phrases cover PvP, siege and busy messages', () => {
   assert.ok([...fns].some((f) => f.startsWith('pvp')), 'pvp');
   assert.ok([...fns].some((f) => f.includes('siege')), 'siege');
 });
+
+// v0.19.5: a journal line is one whole template, so a translator sees the whole sentence. No 'item%s' + 's'
+// plural endings, no '%s%s' with an optional English tail, no 'You' / 'Your party' or 'a ' passed in as values.
+test('journal lines (write_log) are whole sentences', async () => {
+  const rows = await sql(`select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%write_log(%'`);
+  const bad = [];
+  for (const { proname, prosrc } of rows) {
+    for (const m of prosrc.matchAll(/write_log\(/g)) {
+      // the call's text, up to its closing parenthesis (quotes respected)
+      let d = 1, j = m.index + 10;
+      for (; j < prosrc.length && d; j++) {
+        const ch = prosrc[j];
+        if (ch === "'") { j++; while (j < prosrc.length && !(prosrc[j] === "'" && prosrc[j + 1] !== "'")) j += prosrc[j] === "'" ? 2 : 1; }
+        else if (ch === '(') d++;
+        else if (ch === ')') d--;
+      }
+      const call = prosrc.slice(m.index, j);
+      for (const f of call.matchAll(/format\(\s*'((?:[^']|'')*)'/g)) {
+        if (/%s%s|[A-Za-z]%s|%s[a-z]/.test(f[1])) bad.push(`${proname}: ${f[1]}`);
+      }
+      if (/then '(You|Your party|a |an |fight|fights|item|items)'/.test(call)) bad.push(`${proname}: ${call.slice(0, 120)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

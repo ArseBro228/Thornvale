@@ -61,7 +61,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (Number(s.shield_pct ?? 0) > 0) out.push({ k: 'Shield', v: `absorbs ${pct(Number(s.shield_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.shield_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
   if (s.guard) out.push({ k: 'Guard', v: 'you brace: the next blow hits softer', tone: 'buff' });
   if (s.buff_k && Number(s.buff_turns ?? 0) > 0) {
-    const what = s.buff_k === 'atk' ? __t('attack') : s.buff_k === 'crit' ? 'crit chance' : 'every resistance';
+    const what = s.buff_k === 'atk' ? __t('attack') : s.buff_k === 'crit' ? __t('crit chance') : 'every resistance';
     out.push({ k: 'Buff', v: `+${pct(Number(s.buff_add ?? 0))} ${what} for ${s.buff_turns} turns`, tone: 'buff' });
   }
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });

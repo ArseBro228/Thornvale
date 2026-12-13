@@ -265,6 +265,9 @@ function buildMatcher(ui: Dict) {
   const list = (phrases as { phrases: string[][] }).phrases.map((p) => p[0]);
   const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
   for (const c of Object.values(codes)) list.push(c.text);
+  // The template with the most fixed text wins ("You defeated a {0}" before "You defeated {0}").
+  const fixed = (t: string) => t.replace(/\{\d+\}/g, '').length;
+  list.sort((a, b) => fixed(b) - fixed(a));
   for (const tpl of list) {
     const tr = ui[tpl];
     if (!tr || !/\{\d+\}/.test(tpl)) continue;
@@ -323,9 +326,33 @@ export function trServer(s: string, depth = 0): string {
     const w = (x?: string) => (x ? (UI?.[x.trim()] || x.trim()) : '');
     out = [w(item[1]), w(item[2]), CONTENT[item[3]], item[4]?.trim() ?? ''].filter(Boolean).join(' ');
   }
+  if (out === s) out = trPieces(s, depth);
   if (serverCache.size > 5000) serverCache.clear();
   serverCache.set(s, out);
   return out;
+}
+
+// v0.19.5: text the server glues from smaller pieces. Each piece is looked up on its own; unknown pieces stay.
+//   "3 × Copper Ore"                  a count and a name
+//   "a Moss Beetle" / "an Ember Imp"  an English article before a name (languages without one drop it)
+//   "Copper Ore, Oak Log"             a list
+//   "You stop gathering. You gathered 3 × Copper Ore."  several sentences
+function trPieces(s: string, depth: number): string {
+  const count = /^(\d[\d,.\s]*) × (.+)$/.exec(s);
+  if (count) return `${count[1]} × ${trServer(count[2], depth + 1)}`;
+  const a = /^(a|an|A|An) (.+)$/.exec(s);
+  if (a && CONTENT?.[a[2]]) {
+    const own = UI?.['a {0}'];
+    return own ? own.replace('{0}', CONTENT[a[2]]) : CONTENT[a[2]];
+  }
+  const parts = (re: RegExp) => {
+    const bits = s.split(re);
+    if (bits.length < 2) return null;
+    const tr = bits.map((b, i) => (i % 2 ? b : b && trServer(b, depth + 1)));
+    return tr.some((t, i) => t !== bits[i]) ? tr.join('') : null;
+  };
+  // Sentences first (each may hold a list), then list items.
+  return parts(/((?<=[.!?])\s+(?=[A-Z0-9"«]))/) ?? parts(/(, )/) ?? s;
 }
 
 const proxies = new WeakMap<object, object>();
