@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.19.8 — Mail (2026-12-13)
+
+- Mail: every city and every guild village or city has a post. Send a letter to any hero by name (5 gold, arrives in about a minute, read it anywhere).
+- Parcels: up to 6 stacks of items and materials plus gold (10 gold + 2 per stack). Pick the post where it should wait; it takes 5 to 30 minutes by distance and the receiver collects it there. Mail yourself to move things between cities.
+- The receiver can send a parcel back for free; a parcel left for 14 days goes back by itself. Up to 30 sends a day, and blocked heroes can't mail each other.
+- The Friends tab is now the Social tab, with Friends and Mail halves. A dot shows new mail, and each friend has a Mail button. The guide explains mail under Party & PvP.
+
 ## v0.19.7 — Friends and blocking (2026-12-13)
 
 - Friends: a new Friends tab with up to 100 friends. Add a hero by name or from Heroes here; they accept or decline. You see who is online, where each friend is and when they were last seen, and can invite them to your party or trade from the list.

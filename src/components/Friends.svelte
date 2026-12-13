@@ -5,6 +5,7 @@
   import { className, type ClassId } from '../lib/types';
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { trade, tradeWith } from '../lib/trade.svelte';
+  import { mail } from '../lib/mail.svelte';
   import { trData, U } from '../lib/i18n/index.svelte';
   import {
     friends, loadFriends, addFriend, answerFriend, cancelFriend, removeFriend, blockHero, unblockHero, inviteFriend, isOnline,
@@ -34,7 +35,7 @@
   const here = (f: FriendCard) => !!game.me && f.zone === game.me.character.location;
 </script>
 
-<div class="panel stack">
+<div class="stack">
   <div class="spread">
     <h2>👥 Friends</h2>
     <span class="muted small">{friends.list.length}/{friends.max} · {onlineCount} online</span>
@@ -83,6 +84,7 @@
           {#if picked === f.id}
             <div class="acts">
               <button disabled={game.busy} onclick={() => inviteFriend(f)}>⚔ Invite to party</button>
+              <button onclick={() => { mail.composeTo = f.name; mail.social = 'mail'; }}>✉ Mail</button>
               <button disabled={game.busy || !here(f) || !!trade.current} title={here(f) ? 'Swap items and gold; both of you confirm' : 'You must be in the same place to trade'}
                 onclick={() => tradeWith(f.id, f.name)}>🤝 Trade</button>
               {#if confirmRemove === f.id}

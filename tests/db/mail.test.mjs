@@ -1,0 +1,116 @@
+// v0.19.8: mail (letters and parcels).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { useDb, Player, sql } from './helpers.mjs';
+
+useDb();
+
+const arrive = (id) => sql(`update public.mail set arrives_at = now() - interval '1 second' where id = $1`, [id]);
+async function setup() {
+  const a = await Player.create('Postwen');
+  const b = await Player.create('Parcelle');
+  await sql(`update public.characters set gold = 1000 where id = any($1)`, [[a.heroId, b.heroId]]);
+  await a.moveTo('hearthmoor');
+  await b.moveTo('hearthmoor');
+  return { a, b };
+}
+
+test('letters cost 5 gold, arrive after a minute and can be read anywhere', async () => {
+  const { a, b } = await setup();
+  const r = await a.call('mail_send', { p_to: 'parcelle', p_subject: 'Hello', p_body: 'Meet me at the gate.' });
+  assert.equal(r.fee, 5);
+  assert.equal(r.parcel, false);
+  assert.equal((await a.hero()).gold, 995);
+  assert.equal((await b.call('mail_state')).inbox.length, 0);
+  await arrive(r.id);
+  const zone = (await sql(`select id from public.zones where not city order by sort limit 1`))[0].id;
+  await b.moveTo(zone);
+  assert.equal(await b.call('mail_count'), 1);
+  const s = await b.call('mail_state');
+  assert.equal(s.here, null);
+  assert.equal(s.inbox[0].subject, 'Hello');
+  assert.equal(s.inbox[0].from, 'Postwen');
+  await b.call('mail_read', { p_id: r.id });
+  assert.equal(await b.call('mail_count'), 0);
+  await b.call('mail_delete', { p_id: r.id });
+  assert.equal((await b.call('mail_state')).inbox.length, 0);
+});
+
+test('mail only goes out from a post, and not to blocked heroes', async () => {
+  const { a, b } = await setup();
+  const zone = (await sql(`select id from public.zones where not city order by sort limit 1`))[0].id;
+  await a.moveTo(zone);
+  await assert.rejects(a.call('mail_send', { p_to: 'Parcelle', p_subject: 'x', p_body: 'y' }), /only send mail from a post/);
+  await a.moveTo('hearthmoor');
+  await b.call('block_hero', { p_name: 'Postwen' });
+  await assert.rejects(a.call('mail_send', { p_to: 'Parcelle', p_subject: 'x', p_body: 'y' }), /blocked/);
+  await assert.rejects(a.call('mail_send', { p_to: 'Nobody Here', p_subject: 'x', p_body: 'y' }), /No hero is called/);
+});
+
+test('parcels carry items, materials and gold, and are collected at the chosen post', async () => {
+  const { a, b } = await setup();
+  const tpl = (await sql(`select id from public.item_templates order by id limit 1`))[0].id;
+  const [{ id: itemId }] = await sql(`insert into public.inventory (character_id, item_id, upgrade) values ($1, $2, 3) returning id`, [a.heroId, tpl]);
+  const res = (await sql(`select id from public.resources order by id limit 1`))[0].id;
+  await sql(`insert into public.character_resources values ($1, $2, 7)`, [a.heroId, res]);
+  const r = await a.call('mail_send', {
+    p_to: 'Parcelle', p_subject: 'Gift', p_body: '', p_post: 'hearthmoor',
+    p_items: [itemId], p_res: { [res]: 5 }, p_gold: 100,
+  });
+  assert.equal(r.fee, 10 + 2 * 2);
+  assert.equal((await a.hero()).gold, 1000 - 14 - 100);
+  assert.equal((await sql(`select count(*)::int n from public.inventory where id = $1`, [itemId]))[0].n, 0);
+  assert.equal((await sql(`select qty from public.character_resources where character_id = $1`, [a.heroId]))[0].qty, 2);
+  const secs = (new Date(r.arrives_at) - Date.now()) / 1000;
+  assert.ok(secs > 250 && secs <= 300, `parcel to the same post takes 5 minutes, got ${secs}`);
+  await arrive(r.id);
+  const m = (await b.call('mail_state')).inbox[0];
+  assert.equal(m.parcel, true);
+  assert.equal(m.items.length, 1);
+  assert.equal(m.res[0].qty, 5);
+  await assert.rejects(b.call('mail_delete', { p_id: r.id }), /Collect or send back/);
+  const zone = (await sql(`select id from public.zones where not city order by sort limit 1`))[0].id;
+  await b.moveTo(zone);
+  await assert.rejects(b.call('mail_collect', { p_id: r.id }), /waits at Hearthmoor/);
+  await b.moveTo('hearthmoor');
+  const got = await b.call('mail_collect', { p_id: r.id });
+  assert.equal(got.collected, true);
+  const inv = (await sql(`select character_id, upgrade from public.inventory where id = $1`, [itemId]))[0];
+  assert.equal(inv.character_id, b.heroId);
+  assert.equal(inv.upgrade, 3);
+  assert.equal((await b.hero()).gold, 1100);
+  assert.equal((await sql(`select qty from public.character_resources where character_id = $1`, [b.heroId]))[0].qty, 5);
+  await assert.rejects(b.call('mail_collect', { p_id: r.id }), /parcel is gone/);
+});
+
+test('refused and forgotten parcels go back to the sender', async () => {
+  const { a, b } = await setup();
+  const r = await a.call('mail_send', { p_to: 'Parcelle', p_subject: '', p_body: '', p_post: 'hearthmoor', p_gold: 50 });
+  await arrive(r.id);
+  await b.call('mail_return', { p_id: r.id });
+  await arrive(r.id);
+  let back = (await a.call('mail_state')).inbox[0];
+  assert.equal(back.returned, true);
+  assert.equal(back.from, 'Parcelle');
+  await assert.rejects(a.call('mail_return', { p_id: r.id }), /can't go back/);
+  await a.call('mail_collect', { p_id: r.id });
+  assert.equal((await a.hero()).gold, 1000 - 10);
+
+  const r2 = await a.call('mail_send', { p_to: 'Parcelle', p_subject: '', p_body: '', p_post: 'hearthmoor', p_gold: 20 });
+  await sql(`update public.mail set arrives_at = now() - interval '15 days' where id = $1`, [r2.id]);
+  await b.call('mail_state');
+  const m = (await sql(`select to_id, returned from public.mail where id = $1`, [r2.id]))[0];
+  assert.equal(m.to_id, a.heroId);
+  assert.equal(m.returned, true);
+});
+
+test('a parcel holds at most 6 stacks and you can send 30 a day', async () => {
+  const { a } = await setup();
+  const res = (await sql(`select id from public.resources order by id limit 7`)).map((r) => r.id);
+  for (const id of res) await sql(`insert into public.character_resources values ($1, $2, 1)`, [a.heroId, id]);
+  await assert.rejects(a.call('mail_send', {
+    p_to: 'Parcelle', p_subject: '', p_body: '', p_post: 'hearthmoor', p_res: Object.fromEntries(res.map((id) => [id, 1])),
+  }), /at most 6 stacks/);
+  await sql(`insert into public.mail (from_id, from_name, to_id, arrives_at) select $1, 'Postwen', $1, now() from generate_series(1, 30)`, [a.heroId]);
+  await assert.rejects(a.call('mail_send', { p_to: 'Parcelle', p_subject: 'x', p_body: '' }), /at most 30/);
+});
