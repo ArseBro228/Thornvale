@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.20.4',
+    date: '2026-12-13',
+    title: "New lands, monsters and drops",
+    changes: [
+      "New hunting lands: 217 new lands fill the kingdoms, the Thornwild and the neutral middle. Each kingdom has its own monster families (frost trolls and wolves in Kaldmark, drowned crews in Duskmere, scorpions and djinn in Sunreach, and many more), from about level 8 near the capitals to level 35 at the crater and the coast. The Thornwild holds level 32-38 lands and the lands around Ashcross level 36-40.",
+      "Every new land has a hunting ground with three monsters, a warlord's lair, a garrison, a mine and a herb patch or wood. Every monster drops its own signature piece and every land has its own keepsake, beside the usual drops of its level. Warlords rule their lands until a guild takes them.",
+      "The world grew to make room: lands spread out further and roads were rebuilt between neighbours. Ships still sail from Hearthmoor. If you are on the road, your journey goes on as planned.",
+      "Varnholt is squeezed by the bay, so it got fewer new lands than the other kingdoms for now.",
+    ],
+  },
+  {
     version: '0.20.3',
     date: '2026-12-13',
     title: "The round world",
