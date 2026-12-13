@@ -1,4 +1,3 @@
-<!-- i18n:skip -->
 <script lang="ts">
   // v0.14.7: the item database inside the guide. Search every item, material and consumable; each
   // entry says where it comes from and what it is for, with links to the things it mentions.
@@ -37,7 +36,7 @@
   });
 
   const words = $derived(q.toLowerCase().split(/\s+/).filter(Boolean));
-  const hasSource = (e: DbEntry, s: string) => (s === 'gather' ? e.sources.some((l) => l.head.startsWith('Gathering')) : e.sources.some((l) => l.icon === s));
+  const hasSource = (e: DbEntry, s: string) => (s === 'gather' ? e.sources.some((l) => l.gather) : e.sources.some((l) => l.icon === s));
   const found = $derived(
     itemdb.entries.filter((e) =>
       (group === 'all' || e.group === group) && (!tier || e.tier === tier) && (!source || hasSource(e, source)) && words.every((w) => e.search.includes(w))),

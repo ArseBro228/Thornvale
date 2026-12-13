@@ -20,6 +20,8 @@ export interface DbLine {
   /** Bold lead, e.g. "Melee Workshop" or "Boss drop". */
   head: string;
   text: string;
+  /** A gathering source (the filter checks this, not the translated head). */
+  gather?: boolean;
   /** Other entries this line mentions (shown as links). */
   refs?: { key: string; label: string }[];
   /** Long lists (monsters, places) fold away behind "show all". */
@@ -325,7 +327,7 @@ function build(
       const places = game.zones.filter((z) => z.gather === gk && z.gather_tier === r.tier).sort((a, b) => a.min_level - b.min_level);
       if (places.length) {
         sources.push({
-          icon: GATHER_INFO[gk].icon, head: `Gathering (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
+          icon: GATHER_INFO[gk].icon, gather: true, head: `Gathering (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
           text: r.kind === 'gem'
             ? `Tier ${r.tier} mines (lands of level ${lv}): a find has a 15% chance of a gem as well, +1% per pickaxe tier.`
             : `Tier ${r.tier} ${gk === 'mine' ? 'mines' : gk === 'forest' ? 'timberwoods' : 'herb glades'} (lands of level ${lv}) with a ${GATHER_INFO[gk].tool}. Gather, ×10, ×50 or Auto-Gather.`,

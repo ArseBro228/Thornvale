@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a
   // small subclass branch. Drag to pan, wheel or pinch to zoom; click a node to read it; a far node shows
   // the cheapest route from your path and can be learned in one go.
@@ -7,7 +8,7 @@
   import SpecChooser from './SpecChooser.svelte';
   import { CREST_DEFS } from '../lib/crests';
   import {
-    CLASS_COLORS, EFFECT_GLYPH, EFFECT_GROUPS, SPEC_COLORS, WEB_TAGS, className, describeEffect, perkFx, roleEffects,
+    CLASS_COLORS, EFFECT_GLYPH, EFFECT_GROUPS, SPEC_COLORS, WEB_TAGS, tagName, className, describeEffect, perkFx, roleEffects,
     type Perk, type PerkEffect,
   } from '../lib/types';
 
@@ -360,7 +361,7 @@
               {@const col = color(p)}
               <g class="node {st} {p.kind}" class:selected={selected === p.id} class:route={routeIds.has(p.id)} class:dim={filtering && !lit(p)}
                 style="--c:{col}" transform="translate({p.x} {p.y})" role="button" tabindex="0"
-                aria-label="{p.kind === 'start' ? startName(p) : p.name}{st === 'owned' ? ', owned' : ''}"
+                aria-label="{p.kind === 'start' ? startName(p) : p.name}{st === 'owned' ? __t(', learned') : ''}"
                 onclick={() => pick(p.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selected = p.id)}>
                 <circle class="hit" r={r + 8} />
                 {#if p.kind === 'start'}
@@ -395,7 +396,7 @@
           <div class="quick" style="--c:{color(sel)}">
             <div class="grow">
               <strong class="name">{sel.kind === 'start' ? startName(sel) : sel.name}</strong>
-              <div class="small">{perkFx(sel).map(([k, v]) => describeEffect(k, v, c.class)).join(', ')}{why && why !== 'Owned' ? ` · ${why}` : ''}</div>
+              <div class="small">{perkFx(sel).map(([k, v]) => describeEffect(k, v, c.class)).join(', ')}{why && (!owns(sel) || sel.kind === 'start') ? ` · ${why}` : ''}</div>
             </div>
             {#if !why}
               <button class="primary" disabled={game.busy} onclick={() => learnPerk(sel.id)}>Learn</button>
@@ -442,7 +443,7 @@
           <strong class="name">{sel.kind === 'start' ? startName(sel) : sel.name}</strong>
           <div class="small muted">{kindName(sel)}{sel.branch && sel.kind !== 'start' && sel.kind !== 'travel' ? ` · ${sel.branch}` : ''}{sel.req_level > 1 ? ` · level ${sel.req_level}` : ''}</div>
           {#if sel.tags?.length}
-            <div class="tags">{#each sel.tags as t (t)}<span class="tag" style="--t:{WEB_TAGS[t]?.color ?? 'var(--muted)'}">{t}</span>{/each}</div>
+            <div class="tags">{#each sel.tags as t (t)}<span class="tag" style="--t:{WEB_TAGS[t]?.color ?? 'var(--muted)'}">{tagName(t)}</span>{/each}</div>
           {/if}
           {#if perkFx(sel).length}
             <ul class="fxl small">
@@ -453,7 +454,7 @@
           {#if sel.rule}<p class="small rule">{sel.rule}</p>{/if}
           {#if sel.kind === 'start' && view === 'web'}<p class="small">{sel.id === myStart ? 'Every node you learn grows from here.' : 'The start of another class. You cannot walk through it.'}</p>{/if}
           {#if sel.flavor}<p class="small muted"><em>{sel.flavor}</em></p>{/if}
-          {#if why && why !== 'Owned' && sel.kind !== 'start'}<p class="small warn">{why}.</p>{/if}
+          {#if why && !owns(sel) && sel.kind !== 'start'}<p class="small warn">{why}.</p>{/if}
           {#if !why}
             <button class="primary wide" disabled={game.busy} onclick={() => learnPerk(sel.id)}>Learn (1 point)</button>
           {:else if selRoute && selRoute.length > 0 && !owns(sel)}
@@ -480,7 +481,7 @@
             <div class="fx-g small muted">{fam}</div>
             <div class="chips">
               {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
-                <button class="chip small" aria-pressed={tagOn.has(t)} onclick={() => toggleTag(t)}><i style="background:{info.color}"></i>{t}</button>
+                <button class="chip small" aria-pressed={tagOn.has(t)} onclick={() => toggleTag(t)}><i style="background:{info.color}"></i>{tagName(t)}</button>
               {/each}
             </div>
           {/each}

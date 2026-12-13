@@ -3,7 +3,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import { effSkill, equipSkill, game, learnSkill, setSkillSigils, skillOpen, wandererOpen } from '../lib/game.svelte';
-  import { DMG_INFO, className, type Skill, roleEffects, WEB_TAGS, perkFx, sigilFits, socketLevel, treeBonusFor, SIGIL_BRANDS } from '../lib/types';
+  import { DMG_INFO, className, type Skill, roleEffects, WEB_TAGS, tagName, perkFx, sigilFits, socketLevel, treeBonusFor, SIGIL_BRANDS } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
 
   const me = $derived(game.me!);
@@ -73,7 +73,7 @@
   const fighting = $derived(c.action === 'fight');
   function tileLine(s0: Skill) {
     const s = effSkill(s0);
-    return `${s.mana ? `${s.mana} mana` : 'no mana'} · cd ${s.cooldown - 1}`;
+    return s.mana ? __t('{0} mana · cd {1}', [s.mana, s.cooldown - 1]) : __t('no mana · cd {0}', [s.cooldown - 1]);
   }
 
   // v0.18.7: tags, sockets and Sigils.
@@ -143,7 +143,7 @@
 
 {#snippet tagRow(s: Skill)}
   {#if s.tags?.length}
-    <div class="tags">{#each s.tags as t (t)}<span class="ttag" style="--t:{WEB_TAGS[t]?.color ?? '#a39a89'}">{t}</span>{/each}</div>
+    <div class="tags">{#each s.tags as t (t)}<span class="ttag" style="--t:{WEB_TAGS[t]?.color ?? '#a39a89'}">{tagName(t)}</span>{/each}</div>
   {/if}
 {/snippet}
 

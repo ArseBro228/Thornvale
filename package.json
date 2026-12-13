@@ -1,7 +1,7 @@
 {
   "name": "thornvale",
   "private": true,
-  "version": "0.19.2",
+  "version": "0.19.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,9 @@
     "i18n:catalog": "node scripts/i18n-extract.mjs",
     "test:db": "node scripts/test-db.mjs",
     "test": "node --test --test-reporter=spec \"tests/unit/*.test.ts\"",
-    "textcodes": "node scripts/textcodes.mjs"
+    "textcodes": "node scripts/textcodes.mjs",
+    "i18n:leftovers": "node scripts/i18n-leftovers.mjs",
+    "i18n:server": "node scripts/serverphrases.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"

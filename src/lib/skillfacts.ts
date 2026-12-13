@@ -2,6 +2,7 @@
 // Mirrors battle_use_skill_core / battle_hit: damage = attack x mult x power per hit (+-15%),
 // power = magic power (magic) or 1 + 0.5% per Intellect (other skills); a stun makes the monster
 // miss its next attack (1 turn); cooldown N means N turns before it is ready again.
+import { __t } from './i18n/index.svelte';
 import { DMG_INFO, type DmgType, type MyState, type Skill } from './types';
 
 export interface SkillFact {
@@ -51,7 +52,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (s.kind !== 'support' || s.stun) {
     out.push(s.stun
       ? { k: 'Stun', v: 'yes, 1 turn: the foe misses its next attack', tone: 'stun' }
-      : { k: 'Stun', v: 'no', tone: 'nostun' });
+      : { k: 'Stun', v: __t('no'), tone: 'nostun' });
   }
   if (Number(s.weak_turns ?? 0) > 0) out.push({ k: 'Weaken', v: `foe deals ${pct(Number(s.weak_pct ?? 0))} less damage for ${s.weak_turns} turns`, tone: 'debuff' });
   if (Number(s.heal_pct ?? 0) > 0) out.push({ k: 'Heal', v: `${pct(Number(s.heal_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.heal_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
@@ -60,16 +61,16 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (Number(s.shield_pct ?? 0) > 0) out.push({ k: 'Shield', v: `absorbs ${pct(Number(s.shield_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.shield_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
   if (s.guard) out.push({ k: 'Guard', v: 'you brace: the next blow hits softer', tone: 'buff' });
   if (s.buff_k && Number(s.buff_turns ?? 0) > 0) {
-    const what = s.buff_k === 'atk' ? 'attack' : s.buff_k === 'crit' ? 'crit chance' : 'every resistance';
+    const what = s.buff_k === 'atk' ? __t('attack') : s.buff_k === 'crit' ? 'crit chance' : 'every resistance';
     out.push({ k: 'Buff', v: `+${pct(Number(s.buff_add ?? 0))} ${what} for ${s.buff_turns} turns`, tone: 'buff' });
   }
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });
-  out.push({ k: 'Mana', v: s.mana ? `${s.mana}` : 'free', tone: 'mana' });
+  out.push({ k: 'Mana', v: s.mana ? `${s.mana}` : __t('free'), tone: 'mana' });
   return out;
 }
 
 /** One line for tight spots (fight menu, trainer lists). */
 export function skillFactsLine(s: Skill, me?: MyState | null): string {
-  return skillFacts(s, me).filter((f) => f.k !== 'Mana' && f.k !== 'Cooldown').map((f) => `${f.k}: ${f.v}`).join(' · ');
+  return skillFacts(s, me).filter((f) => f.tone !== 'mana' && f.tone !== 'cd').map((f) => `${f.k}: ${f.v}`).join(' · ');
 }

@@ -15,6 +15,8 @@ export function uiCategory(file) {
   if (/townsfolk/.test(file)) return 'NPC dialogue';
   if (/patchnotes/.test(file)) return 'Patch notes';
   if (/\/Admin[A-Z]?\w*\.svelte$/.test(file)) return 'Admin panel';
+  if (/\/Guide(Ru)?\.svelte$|guidedata/.test(file)) return 'Guide';
+  if (/textcodes/.test(file)) return 'Fight log';
   return 'Interface';
 }
 
@@ -59,16 +61,28 @@ export function trObjTexts(src, isSvelte) {
       ast = m.map((s) => parse(s.replace(/<script[^>]*>/, '<script lang="ts">'), { modern: true }).instance?.content);
     } else ast = [parse('<script lang="ts">' + src + '</script>', { modern: true }).instance.content];
   } catch { return out; }
+  let wordsOk = false; // this table's values are display text (some has a space), so lowercase words are words too
   const grab = (n, inValue) => {
     if (!n || typeof n !== 'object') return;
     if (Array.isArray(n)) return n.forEach((x) => grab(x, inValue));
     if (inValue && n.type === 'Literal' && typeof n.value === 'string') {
-      if (/[A-Za-z]{2,}/.test(n.value) && !/^[a-z0-9_.-]+$/.test(n.value)) out.push(n.value);
+      if (/[A-Za-z]{2,}/.test(n.value) && (!/^[a-z0-9_.-]+$/.test(n.value) || (wordsOk && /^[a-z]{3,}$/.test(n.value)))) out.push(n.value);
       return;
     }
     if (inValue && n.type === 'TemplateLiteral' && !n.expressions.length) { out.push(n.quasis[0].value.cooked); return; }
     if (n.type === 'Property') { grab(n.value, inValue); return; }
-    if (!inValue && n.type === 'CallExpression' && n.callee?.name === 'trObj') { grab(n.arguments, true); return; }
+    if (!inValue && n.type === 'CallExpression' && n.callee?.name === 'trObj') {
+      const vals = [];
+      const all = (x) => { if (!x || typeof x !== 'object') return; if (x.type === 'Literal' && typeof x.value === 'string') vals.push(x.value); for (const k of Object.keys(x)) if (k !== 'parent' && k !== 'loc') all(x[k]); };
+      all(n.arguments);
+      // Only a flat label table ({ canine: 'hunting pack', vermin: 'swarm' }): nested tables hold ids (topic: 'tobin').
+      const a0 = n.arguments[0];
+      const flat = a0?.type === 'ObjectExpression' && a0.properties.every((pr) => pr.type === 'Property' && pr.value?.type === 'Literal' && typeof pr.value.value === 'string');
+      wordsOk = flat && vals.some((v) => / /.test(v));
+      grab(n.arguments, true);
+      wordsOk = false;
+      return;
+    }
     for (const k of Object.keys(n)) if (k !== 'parent' && k !== 'loc' && k !== 'start' && k !== 'end') grab(n[k], inValue);
   };
   grab(ast, false);
@@ -88,11 +102,16 @@ export function uiCatalog(root) {
     for (const m of src.matchAll(/__t\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)) {
       if (!m[2].includes('${')) found.add(m[2].replace(/\\(['"`\\])/g, '$1'));
     }
+    // __t(cond ? 'A' : 'B', args): both texts are keys.
+    for (const m of src.matchAll(/__t\(\s*[^'"`(),]+\?\s*(['"])((?:\\.|(?!\1).)*)\1\s*:\s*(['"])((?:\\.|(?!\3).)*)\3/g)) { found.add(m[2]); found.add(m[4]); }
     // plural(n, 'step', 'steps') is translated under the key "step|steps".
     for (const m of src.matchAll(/plural\([^,()]+,\s*'([^']+)',\s*'([^']+)'\)/g)) found.add(`${m[1]}|${m[2]}`);
     for (const k of found) if (!keys.has(k)) keys.set(k, rel);
   }
   for (const k of patchNoteTexts(root)) if (!keys.has(k)) keys.set(k, 'src/lib/patchnotes.ts');
+  // Pieces of fight lines the client assembles itself (CUSTOM in textcodes.ts): tr('{0} for {1}...', [...]).
+  const tc = readFileSync(join(root, 'src', 'lib', 'textcodes.ts'), 'utf8');
+  for (const m of tc.matchAll(/\btr\(\s*'((?:[^'\\]|\\.)*)'/g)) { const k = m[1].replace(/\\'/g, "'"); if (!keys.has(k)) keys.set(k, 'src/lib/textcodes.ts'); }
   return [...keys].map(([k, file]) => [k, uiCategory(file), file]);
 }
 
@@ -101,6 +120,15 @@ export function codeCatalog(root) {
   return Object.entries(codes).map(([k, v]) => [k, v.kind === 'err' ? 'Errors' : 'Fight log', v.text]);
 }
 
+/** Sentences the server still writes as plain English (scripts/serverphrases.mjs): [template, 'Server messages', function]. */
+export function serverCatalog(root) {
+  const { phrases } = JSON.parse(readFileSync(join(root, 'src', 'lib', 'serverphrases.json'), 'utf8'));
+  return phrases.map(([t, fn]) => [t, 'Server messages', `server: ${fn}`]);
+}
+
 export function buildCatalog(root) {
-  return { ui: uiCatalog(root), code: codeCatalog(root) };
+  const ui = uiCatalog(root);
+  const seen = new Set(ui.map((x) => x[0]));
+  for (const row of serverCatalog(root)) if (!seen.has(row[0])) { ui.push(row); seen.add(row[0]); }
+  return { ui, code: codeCatalog(root) };
 }

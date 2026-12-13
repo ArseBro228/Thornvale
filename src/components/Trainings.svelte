@@ -7,10 +7,10 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const list = $derived(game.trainings.filter((t) => t.kind === kind && t.master === master));
-  const groups = $derived(kind === 'prof' ? [{ title: '', items: list }] : [
-    { title: 'Class drills', items: list.filter((t) => !t.role && !t.mastery) },
-    { title: 'Subclass', items: list.filter((t) => !!t.role) },
-    { title: 'Mastery studies', items: list.filter((t) => !!t.mastery) },
+  const groups = $derived(kind === 'prof' ? [{ id: 'prof', title: '', items: list }] : [
+    { id: 'class', title: 'Class drills', items: list.filter((t) => !t.role && !t.mastery) },
+    { id: 'subclass', title: 'Subclass', items: list.filter((t) => !!t.role) },
+    { id: 'mastery', title: 'Mastery studies', items: list.filter((t) => !!t.mastery) },
   ].filter((g) => g.items.length));
   const rank = (t: Training) => me.trainings?.[t.id] ?? 0;
   const have = $derived(kind === 'class' ? c.level : profLevel(me.profs?.[master]));
@@ -41,7 +41,7 @@
     </p>
     {#each groups as g (g.title)}
       {#if g.title}<div class="gh small">{g.title}</div>{/if}
-      {#if g.title === 'Mastery studies'}<p class="small muted">Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</p>{/if}
+      {#if g.id === 'mastery'}<p class="small muted">Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</p>{/if}
       {#each g.items as t (t.id)}
         {@const r = rank(t)}
         {@const why = blocked(t)}

@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.19.3 — More of the game translated (2026-12-13)
+
+- Much more of the game now follows your language. Lists and labels that used to stay in English (class and district names, chat channels, item and stat labels, tooltips, pop-up messages, confirmations) are now translated, because the game waits for your language to load before it starts.
+- The guide, the item database, item details and the material market can now be translated, sentence by sentence. Bold and italic words stay inside one sentence, so translators see the whole thought.
+- Messages the server still writes as plain English (PvP and party fight lines, siege and guild news, journal entries, 'you are busy' notices and others, about 500) are now listed under a new Server messages category in the Localization tab and shown translated once they are.
+- Summon names, Sigil 'fits' lines, tree node rules and branch names, and class roles joined the translatable game content. Hero, guild and settlement names and what players type in chat stay as written.
+
 ## v0.19.2 — Languages managed in the game (2026-12-12)
 
 - Admins can now manage the game's languages in the admin panel's new Localization tab: add a language, keep it hidden while it is being translated, preview it, then publish it for everyone.

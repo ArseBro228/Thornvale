@@ -1,4 +1,3 @@
-<!-- i18n:skip -->
 <script lang="ts">
   // v0.15.4: one panel with everything about an item, a material or a consumable: tier, every stat,
   // every requirement (ticked or crossed for your hero), what the weapon or armor type does, value,

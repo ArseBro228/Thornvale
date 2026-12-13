@@ -1061,7 +1061,7 @@
           <p class="small muted">The road arrives at {game.zones.find((z) => z.id === sel.entry)?.name}.</p>
         {/if}
       {/if}
-      {#if why && why !== 'You are here'}<p class="small warn">{why}.</p>{/if}
+      {#if why && sel.id !== hereRegion}<p class="small warn">{why}.</p>{/if}
       {#if sel.id !== hereRegion && sel.open}
         {@const path = pathBetween(hereRegion, sel.id)}
         {#if risky(sel)}<p class="small bad">⚠ Monsters here are level {sel.min_level} and up, and you are level {c.level}. You may go, at your own risk.</p>{/if}

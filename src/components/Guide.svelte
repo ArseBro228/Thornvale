@@ -1,4 +1,4 @@
-<!-- i18n:skip -->
+<!-- i18n:rich -->
 <script lang="ts">
   // "How to play" guide. Numbers here mirror the server rules in supabase/migrations (char_stats_calc,
   // battle_act, attack_boss...): keep them in sync when balance changes. Class, subclass and

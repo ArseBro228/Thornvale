@@ -12,6 +12,8 @@
 // files with <!-- i18n:skip --> (the Guide has a hand-written Russian copy).
 // scripts/i18n-extract.mjs uses collectKeys() to list every key for the dictionaries.
 import { parse } from 'svelte/compiler';
+import { readFileSync as _read, readdirSync as _readdir } from 'node:fs';
+import { join as _join } from 'node:path';
 import MagicString from 'magic-string';
 
 const ATTRS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label']);
@@ -26,6 +28,28 @@ const WORDS = new Set(['turn', 'turns', 'walk', 'ride', 'walking', 'riding', 'no
 const IMPORT = "import { __t } from '/src/lib/i18n/index.svelte.ts';";
 
 const collapse = (s) => s.replace(/\s+/g, ' ');
+// v0.19.3: in files marked <!-- i18n:rich --> (the Guide) a sentence with <strong>/<em>/<b>/<i>/<br> inside is one
+// key with the tags kept ("Tap a <strong>district</strong> to see it"), shown with {@html __tH(...)}.
+const INLINE = new Set(['strong', 'em', 'b', 'i', 'br']);
+let RICH = false;
+const IMPORT_H = "import { __t, __tH } from '/src/lib/i18n/index.svelte.ts';";
+
+/** Template for nodes that are only text, values and attribute-less inline tags; null otherwise. */
+function richTemplate(nodes, src, keys, args) {
+  let t = '';
+  for (const n of nodes) {
+    if (n.type === 'Text') t += n.data.replace(/[<>]/g, (c) => (c === '<' ? '&lt;' : '&gt;'));
+    else if (n.type === 'ExpressionTag') { t += `{${args.length}}`; args.push(exprSource(n.expression, src, keys)); }
+    else if (n.type === 'RegularElement' && INLINE.has(n.name) && !(n.attributes ?? []).length) {
+      if (n.name === 'br') { t += '<br>'; continue; }
+      const inner = richTemplate(n.fragment.nodes, src, keys, args);
+      if (inner == null) return null;
+      t += `<${n.name}>${inner}</${n.name}>`;
+    } else if (n.type === 'Comment') continue;
+    else return null;
+  }
+  return t;
+}
 
 function isFragment(v) {
   return v && typeof v === 'object' && v.type === 'Fragment' && Array.isArray(v.nodes);
@@ -59,7 +83,9 @@ function exprEdits(expr, src, out, keys) {
         if (i < expr.expressions.length) {
           tmpl += `{${i}}`;
           // v0.8.6: words chosen inside the template (`${n === 1 ? 'step' : 'steps'}`) are translated too.
-          args.push(exprSource(expr.expressions[i], src, keys));
+          const e = expr.expressions[i];
+          const a = argSource(e, src, keys);
+          args.push(a !== src.slice(e.start, e.end) ? a : exprSource(e, src, keys));
         }
       });
       if (!LETTERS.test(tmpl.replace(/\{\d+\}/g, ''))) return;
@@ -70,6 +96,11 @@ function exprEdits(expr, src, out, keys) {
     case 'ConditionalExpression':
       exprEdits(expr.consequent, src, out, keys);
       exprEdits(expr.alternate, src, out, keys);
+      // v0.19.3: a lowercase word beside text: leader ? 'leads a pack' : 'pack'
+      for (const [a, b] of [[expr.consequent, expr.alternate], [expr.alternate, expr.consequent]]) {
+        if (b?.type === 'Literal' && typeof b.value === 'string' && /\s/.test(b.value) && /[A-Za-z]{2}/.test(b.value) &&
+            a?.type === 'Literal' && typeof a.value === 'string' && /^[a-z]{3,}$/.test(a.value) && !WORDS.has(a.value)) forceLit(a, out, keys);
+      }
       return;
     case 'LogicalExpression':
       if (expr.operator === '??' || expr.operator === '||') {
@@ -98,6 +129,8 @@ function processAttributes(node, src, out, keys) {
     if (val === true) continue;
     const parts = Array.isArray(val) ? val : [val];
     if (!ATTRS.has(a.name)) {
+      // v0.19.3: handlers and other expressions: sentences inside them (toasts, confirms) are wrapped too.
+      if (parts.length === 1 && parts[0].type === 'ExpressionTag') scriptEdits(parts[0].expression, src, out, keys);
       continue;
     }
     if (parts.length === 1 && parts[0].type === 'ExpressionTag') {
@@ -121,6 +154,22 @@ function processAttributes(node, src, out, keys) {
 }
 
 function processNodes(nodes, src, out, keys) {
+  if (RICH && nodes.some((n) => n.type === 'RegularElement' && INLINE.has(n.name)) &&
+      nodes.some((n) => n.type === 'Text' && LETTERS.test(n.data))) {
+    const args = [];
+    const tpl = richTemplate(nodes, src, keys, args);
+    if (tpl != null) {
+      const real = nodes.filter((n) => n.type !== 'Comment' && !(n.type === 'Text' && !n.data.trim()));
+      let start = real[0].start, end = real[real.length - 1].end;
+      const first = real[0], last = real[real.length - 1];
+      if (first.type === 'Text') start += first.raw.length - first.raw.trimStart().length;
+      if (last.type === 'Text') end -= last.raw.length - last.raw.trimEnd().length;
+      const key = collapse(tpl).trim();
+      keys.add(key);
+      out.push([start, end, `{@html __tH(${JSON.stringify(key)}${args.length ? `, [${args.join(', ')}]` : ''})}`]);
+      return;
+    }
+  }
   let run = [];
   const flush = () => {
     if (!run.length) return;
@@ -182,13 +231,46 @@ function walk(node, src, out, keys) {
 // ---- strings in scripts ----------------------------------------------------------------------
 const CALLS = new Set(['toast', 'confirm', 'alert', 'prompt', 'call', 'adminCall', 'act', 'run']);
 const PROPS = new Set(['label', 'name', 'blurb', 'title', 'hint', 'desc', 'description', 'text', 'ok', 'okText', 'what', 'verb', 'per',
-  'note', 'intro', 'help', 'tip', 'msg', 'message', 'reason', 'warn', 'empty', 'caption', 'subtitle']);
+  'note', 'intro', 'help', 'tip', 'msg', 'message', 'reason', 'warn', 'empty', 'caption', 'subtitle', 'short', 'head', 'heading',
+  'header', 'sub', 'tooltip', 'button', 'cta', 'singular', 'noun', 'lead', 'long', 'full', 'more', 'less', 'flavor', 'lore', 'v', 'k', 'detail', 'details', 'sub', 'info', 'line']);
 /** Prose: starts with a capital letter and has a space ("Join a guild to lay sieges"), never an id or a CSS class. */
 const isProse = (n) => (n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Z]/.test(n.value) && /\s/.test(n.value)) ||
   (n?.type === 'TemplateLiteral' && /^[A-Z]/.test(n.quasis[0].value.cooked) && n.quasis.some((q) => /\s/.test(q.value.cooked))) ||
   (n?.type === 'ConditionalExpression' && (isProse(n.consequent) || isProse(n.alternate)));
+/** A label value: 'Physical', `Class (${x})`, or a ternary of those. */
+const labelish = (n) => capWord(n) || (n?.type === 'TemplateLiteral' && /^[A-Z][a-z]/.test(n.quasis[0].value.cooked)) ||
+  (n?.type === 'ConditionalExpression' && labelish(n.consequent) && labelish(n.alternate));
 const capWord = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Z][a-z]/.test(n.value);
 const looksLikeText = (v) => LETTERS.test(v) && (/\s/.test(v) || /^[A-Z]/.test(v));
+
+/**
+ * v0.19.3: source for a value inside a wrapped template. A word picked by a ternary is translated too:
+ * n === 1 ? 'land' : 'lands' -> __t.w(n, 'land', 'lands') (plural forms); x ? 'healing' : 'mana' -> __t('healing')...
+ */
+function argSource(e, src, keys) {
+  const raw = src.slice(e.start, e.end);
+  const word = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[a-z][a-z ]{2,}$/.test(n.value);
+  if (e.type !== 'ConditionalExpression') return raw;
+  const t = e.test;
+  if (word(e.consequent) && word(e.alternate) && t.type === 'BinaryExpression' && ['===', '!=='].includes(t.operator) &&
+      t.right.type === 'Literal' && t.right.value === 1) {
+    const [one, other] = t.operator === '===' ? [e.consequent.value, e.alternate.value] : [e.alternate.value, e.consequent.value];
+    keys.add(`${one}|${other}`);
+    return `__t.w(${src.slice(t.left.start, t.left.end)}, ${JSON.stringify(one)}, ${JSON.stringify(other)})`;
+  }
+  const side = (n) => {
+    if (word(n)) { keys.add(n.value); return `__t(${JSON.stringify(n.value)})`; }
+    if (n.type === 'ConditionalExpression') return argSource(n, src, keys);
+    return src.slice(n.start, n.end);
+  };
+  if (!(word(e.consequent) || word(e.alternate) || e.consequent.type === 'ConditionalExpression' || e.alternate.type === 'ConditionalExpression')) return raw;
+  return `(${src.slice(t.start, t.end)} ? ${side(e.consequent)} : ${side(e.alternate)})`;
+}
+
+function forceLit(node, out, keys) {
+  keys.add(node.value);
+  out.push([node.start, node.end, `__t(${JSON.stringify(node.value)})`]);
+}
 
 function scriptLiteral(node, src, out, keys) {
   if (!node) return;
@@ -204,7 +286,7 @@ function scriptLiteral(node, src, out, keys) {
       tmpl += q.value.cooked;
       if (i < node.expressions.length) {
         tmpl += `{${i}}`;
-        args.push(src.slice(node.expressions[i].start, node.expressions[i].end));
+        args.push(argSource(node.expressions[i], src, keys));
       }
     });
     const bare = tmpl.replace(/\{\d+\}/g, '');
@@ -230,31 +312,117 @@ function calleeName(c) {
 /** Finds display strings in a script AST: arguments of toast()/confirm()/call()…, and label/name/… properties. */
 export function scriptEdits(program, src, out, keys) {
   const seen = new Set();
-  const visit = (node) => {
+  // cmp: inside a comparison or an id-taking call, where a string is a value the code checks, not text.
+  const visit = (node, parent, pkey, cmp = false) => {
     if (!node || typeof node !== 'object' || seen.has(node)) return;
     seen.add(node);
-    if (Array.isArray(node)) { node.forEach(visit); return; }
+    if (Array.isArray(node)) { node.forEach((n) => visit(n, parent, pkey, cmp)); return; }
+    // A callback passed to such a call is ordinary code again: .on('event', () => toast('Joined!'))
+    if (node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression') cmp = false;
     if (node.type === 'CallExpression' && CALLS.has(calleeName(node.callee))) {
       for (const a of node.arguments) scriptLiteral(a, src, out, keys);
     } else if (node.type === 'Property' && !node.computed && node.key &&
                PROPS.has(node.key.type === 'Identifier' ? node.key.name : node.key.value)) {
       scriptLiteral(node.value, src, out, keys);
-    } else if (node.type === 'CallExpression' && calleeName(node.callee) === '__t') {
+    } else if (node.type === 'CallExpression' && ['__t', '__tH', 'trData', 'trServer', 'plural', 'tr', 't'].includes(calleeName(node.callee))) {
       return; // already wrapped by hand
     } else if ((node.type === 'ReturnStatement' || node.type === 'ArrowFunctionExpression') && isProse(node.type === 'ReturnStatement' ? node.argument : node.body)) {
       // return 'Join a guild to lay sieges'; () => 'Some sentence'
       scriptLiteral(node.type === 'ReturnStatement' ? node.argument : node.body, src, out, keys);
     } else if (node.type === 'ObjectExpression' && node.properties.length >= 2 &&
-               node.properties.every((pr) => pr.type === 'Property' && capWord(pr.value))) {
+               node.properties.every((pr) => pr.type === 'Property' && labelish(pr.value)) && node.properties.some((pr) => capWord(pr.value))) {
       // A label map: { physical: 'Physical', magic: 'Magic' }
       for (const pr of node.properties) scriptLiteral(pr.value, src, out, keys);
+    } else if (!cmp && node.type === 'Literal' && typeof node.value === 'string' && /^[A-Z][a-z]+$/.test(node.value) &&
+               ((parent?.type === 'ConditionalExpression' && pkey !== 'test') || (parent?.type === 'LogicalExpression' && pkey === 'right')) &&
+               !COMMON_IDS.has(node.value)) {
+      // v0.19.3: a one-word label picked in a ternary: area.type === 'city' ? 'Buildings' : 'Monsters'
+      scriptLiteral(node, src, out, keys);
+      return;
+    } else if (!cmp && node.type === 'Literal' && typeof node.value === 'string' && /^[a-z]{3,}$/.test(node.value) && !COMMON_IDS.has(node.value) &&
+               ((parent?.type === 'ConditionalExpression' && pkey !== 'test' && [parent.consequent, parent.alternate].some((b) => b !== node && (b.type === 'Literal' || b.type === 'TemplateLiteral') && (sentence(b) || wordy(b)))) ||
+                (parent?.type === 'LogicalExpression' && pkey === 'right' && parent.left?.type === 'MemberExpression' && /_(NAME|LABEL)S?$/.test(parent.left.object?.name ?? '')))) {
+      // v0.19.3: a lowercase word beside text: leader ? 'leads a pack' : 'pack'; PACK_NAME[k] ?? 'pack'
+      forceLit(node, out, keys);
+      return;
+    } else if (!cmp && (node.type === 'Literal' || node.type === 'TemplateLiteral') && (sentence(node) || wordy(node, (parent?.type === 'CallExpression' && parent.callee?.property?.name === 'push') || (parent?.type === 'Property' && pkey === 'value') || parent?.type === 'ArrayExpression')) && freeContext(parent, pkey, node) && !FONTS.test(String(node.value ?? ''))) {
+      // v0.19.3: any other sentence ("Rule saved", `Win ${n} fights`) where it is not an id, key or comparison.
+      scriptLiteral(node, src, out, keys);
+      return;
     }
+    const inCmp = cmp || (node.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(node.operator)) ||
+      (node.type === 'SwitchCase') || ((node.type === 'CallExpression' || node.type === 'NewExpression') && ID_CALLS.has(calleeName(node.callee)));
     for (const [k, v] of Object.entries(node)) {
       if (k === 'parent' || k === 'loc' || k === 'metadata' || k === 'leadingComments' || k === 'trailingComments') continue;
-      if (v && typeof v === 'object') visit(v);
+      // A call's callee and a switch's body are not part of the comparison.
+      const c = inCmp && !(node.type === 'SwitchCase' && k === 'consequent') && !(k === 'callee');
+      if (v && typeof v === 'object') visit(v, node, k, c);
     }
   };
-  visit(program);
+  visit(program, null, null);
+}
+
+// Capitalised words that are keys or ids, not labels.
+const COMMON_IDS = new Set(['Escape', 'Enter', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight',
+  'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'GET', 'POST']);
+// Every CSS class name the game uses, so a class list in a script ('good small') is never taken for text.
+let CSS = null;
+function cssClasses() {
+  if (CSS) return CSS;
+  CSS = new Set();
+  const take = (t) => { for (const m of t.matchAll(/\.([a-z][a-z0-9_-]*)/g)) CSS.add(m[1]); for (const m of t.matchAll(/class(?::|=)["{']?([a-z][a-z0-9 _-]*)/g)) for (const w of m[1].split(/\s+/)) CSS.add(w); };
+  const walkDir = (d) => {
+    for (const f of _readdir(d, { withFileTypes: true })) {
+      const p = _join(d, f.name);
+      if (f.isDirectory()) walkDir(p);
+      else if (/\.(svelte|css)$/.test(f.name)) take(_read(p, 'utf8'));
+    }
+  };
+  try { walkDir(_join(process.cwd(), 'src')); } catch { /* not in the repo root */ }
+  return CSS;
+}
+/** Words a player reads, in any case: "per fight", `${n} armor` (not an id, CSS class list, URL or key). */
+function wordy(n, pushed = false) {
+  const text = n.type === 'Literal' ? (typeof n.value === 'string' ? n.value : '') : n.quasis.map((q) => q.value.cooked).join('\u0001');
+  if (/^[a-z_]+(,\s*[a-z_]+)+$/.test(text.trim()) || /^\((pointer|hover|max-width|min-width|prefers)/.test(text)) return false;
+  if (!text || /:\/\/|^[#./]|[=<>{}\\]|^\s*[a-z0-9_-]+\s*$|\b(px|rem|em|deg|vh|vw)\b|^[a-z-]+\(|^--/.test(text)) return false;
+  const words = text.split(/[^A-Za-z']+/).filter((w) => w.length >= 2);
+  if (!words.some((w) => w.length >= 3)) return false;
+  // Needs a standalone word next to a space (or a value): "armor" in "\u0001 armor".
+  if (!/(^|[\s\u0001(])[A-Za-z']{2,}([\s\u0001.,:;!?)]|$)/.test(text)) return false;
+  if (!/[\s\u0001]/.test(text)) return false;
+  const css = cssClasses();
+  // Parts pushed onto a list of stat bits (`${n} armor`) are text even when the words double as CSS classes.
+  if (!pushed && words.every((w) => css.has(w))) return false;
+  return true;
+}
+const FONTS = /^(Times New Roman|Segoe UI|Segoe UI Symbol|Noto|Apple Color Emoji|Courier New)/;
+/** A sentence a player reads: starts with a capital letter and has at least two words. */
+function sentence(n) {
+  const text = n.type === 'Literal' ? (typeof n.value === 'string' ? n.value : '')
+    : n.quasis.map((q) => q.value.cooked).join('{}');
+  const bare = text.replace(/\{\}/g, ' ').trim();
+  return /^[A-Z][a-z']*[ ,:;.!?-]/.test(bare) && (bare.match(/[A-Za-z]{2,}/g) ?? []).length >= 2 && !FONTS.test(bare) && !/[_/\\]|\.(png|svg|json)|^[A-Z][a-z]+(-[A-Z][a-z]+)+$/.test(bare);
+}
+// Calls whose string arguments are ids, queries or patterns, never text to show.
+const ID_CALLS = new Set(['rpc', 'from', 'select', 'eq', 'neq', 'in', 'order', 'channel', 'on', 'startsWith', 'includes', 'endsWith',
+  'match', 'test', 'replace', 'replaceAll', 'split', 'indexOf', 'querySelector', 'querySelectorAll', 'getItem', 'setItem', 'removeItem',
+  'has', 'get', 'set', 'delete', 'RegExp', 'fetch', 'addEventListener', 'getElementById', 'createElement', 'setAttribute', 'is', 'filter',
+  'ilike', 'like', 'contains', 'trObj']);
+const ID_PROPS = new Set(['id', 'key', 'kind', 'slot', 'type', 'class', 'cls', 'icon', 'font', 'fontFamily', 'color', 'style', 'href', 'src',
+  'url', 'code', 'ref', 'value']);
+function freeContext(parent, pkey, node) {
+  if (!parent) return true;
+  if (parent.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(parent.operator)) return false;
+  if (parent.type === 'SwitchCase' && pkey === 'test') return false;
+  if (parent.type === 'Property' && pkey === 'key') return false;
+  if (parent.type === 'Property' && ID_PROPS.has(parent.key?.name ?? parent.key?.value)) return false;
+  if (parent.type === 'ImportDeclaration' || parent.type === 'ExportNamedDeclaration' || parent.type === 'ExportAllDeclaration') return false;
+  if (parent.type === 'MemberExpression' && pkey === 'property') return false;
+  if ((parent.type === 'CallExpression' || parent.type === 'NewExpression') && pkey === 'arguments' && ID_CALLS.has(calleeName(parent.callee))) return false;
+  if (/^TS/.test(parent.type)) return false;
+  if (parent.type === 'TaggedTemplateExpression') return false;
+  return true;
 }
 
 /** Same for a plain .ts module (src/lib), parsed through Svelte's TypeScript-aware parser. */
@@ -282,6 +450,7 @@ export function transformTs(code, filename = '') {
 export function transform(content, filename = '') {
   const keys = new Set();
   if (content.includes('<!-- i18n:skip -->')) return { code: content, keys, changed: false };
+  RICH = content.includes('<!-- i18n:rich -->');
   const ast = parse(content, { modern: true, filename });
   const out = [];
   processNodes(ast.fragment.nodes, content, out, keys);
@@ -301,10 +470,11 @@ export function transform(content, filename = '') {
   if (inst) {
     const already = /import \{[^}]*__t[^}]*\} from/.test(content.slice(inst.start, inst.end));
     const open = content.indexOf('>', inst.start) + 1;
-    if (!already) s.appendLeft(open, `\n  ${IMPORT}`);
+    if (!already) s.appendLeft(open, `\n  ${RICH ? IMPORT_H : IMPORT}`);
   } else {
-    s.prepend(`<script lang="ts">\n  ${IMPORT}\n</script>\n`);
+    s.prepend(`<script lang="ts">\n  ${RICH ? IMPORT_H : IMPORT}\n</script>\n`);
   }
+  RICH = false;
   return { code: s.toString(), keys, changed: true, map: s.generateMap({ hires: true, source: filename }) };
 }
 
