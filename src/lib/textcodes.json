@@ -777,6 +777,58 @@
    "kind": "err",
    "text": "{0} is locked"
   },
+  "e_mail_bad_items": {
+   "kind": "err",
+   "text": "You can't send these (worn, locked, holding runes or gone): {0}"
+  },
+  "e_mail_bag_full": {
+   "kind": "err",
+   "text": "Your bag needs {0} free slots"
+  },
+  "e_mail_cant_return": {
+   "kind": "err",
+   "text": "This parcel can't go back"
+  },
+  "e_mail_collect_first": {
+   "kind": "err",
+   "text": "Collect or send back the parcel first"
+  },
+  "e_mail_daily_max": {
+   "kind": "err",
+   "text": "You can send at most {0} letters and parcels a day"
+  },
+  "e_mail_empty": {
+   "kind": "err",
+   "text": "Write something first"
+  },
+  "e_mail_need_gold": {
+   "kind": "err",
+   "text": "You need {0} gold for this ({1} postage)"
+  },
+  "e_mail_not_at_post": {
+   "kind": "err",
+   "text": "You can only send mail from a post in a city or village"
+  },
+  "e_mail_parcel_gone": {
+   "kind": "err",
+   "text": "That parcel is gone"
+  },
+  "e_mail_parcel_waits_at": {
+   "kind": "err",
+   "text": "This parcel waits at {0}"
+  },
+  "e_mail_pick_post": {
+   "kind": "err",
+   "text": "Pick the post where the parcel should wait"
+  },
+  "e_mail_res_full": {
+   "kind": "err",
+   "text": "Your resource bag needs room for {0} more"
+  },
+  "e_mail_too_many_stacks": {
+   "kind": "err",
+   "text": "A parcel holds at most {0} stacks"
+  },
   "e_make_room_in_bag": {
    "kind": "err",
    "text": "Make room in your bag first"

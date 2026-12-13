@@ -1730,6 +1730,10 @@
    "choose_subclass_core"
   ],
   [
+   "You collected a parcel from {0}: {1} item(s), {2} material stack(s) and {3} gold.",
+   "mail_collect"
+  ],
+  [
    "You come away empty-handed ({0}% chance with {1}).",
    "gather_finish"
   ],

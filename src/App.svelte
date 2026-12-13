@@ -15,7 +15,8 @@
   import Login from './components/Login.svelte';
   import CreateHero from './components/CreateHero.svelte';
   import RacePicker from './components/RacePicker.svelte';
-  import Friends from './components/Friends.svelte';
+  import Social from './components/Social.svelte';
+  import { mail, countMail } from './lib/mail.svelte';
   import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
   import NewPassword from './components/NewPassword.svelte';
   import HeroBar from './components/HeroBar.svelte';
@@ -145,7 +146,7 @@
     { id: 'hero', label: 'Hero' },
     { id: 'perks', label: 'Skills' },
     { id: 'guild', label: 'Guild' },
-    { id: 'friends', label: 'Friends' },
+    { id: 'friends', label: 'Social' },
     { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
     // v0.5.5: on phones the Admin tab moves to a small button in the hero bar, so 8 tabs never overflow.
@@ -171,11 +172,13 @@
   let friendsFor = '';
   $effect(() => {
     const id = game.me?.character.id ?? '';
-    if (id && id !== friendsFor) { friendsFor = id; void loadFriends(); }
+    if (id && id !== friendsFor) { friendsFor = id; void loadFriends(); void countMail(); }
   });
   $effect(() => {
     const h = setInterval(() => { if (game.me) void loadFriends(); }, 180_000);
-    return () => clearInterval(h);
+    // v0.19.8: unread mail for the tab dot.
+    const m = setInterval(() => { if (game.me) void countMail(); }, 120_000);
+    return () => { clearInterval(h); clearInterval(m); };
   });
   $effect(() => { noticeOnline([...game.online]); });
 </script>
@@ -201,7 +204,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} class:desktop-only={t.desktopOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'friends' && friends.incoming.length > 0) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && skillsDot)}<span class="dot"></span>{/if}
+          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && skillsDot)}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -224,7 +227,7 @@
         {#if perksView === 'skills'}<Skills />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
-      {#if tab === 'friends'}<Friends />{/if}
+      {#if tab === 'friends'}<Social />{/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
     </main>
