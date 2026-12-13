@@ -50,6 +50,8 @@ export function patchNoteTexts(root) {
   return out;
 }
 
+const TEXTISH = new Set(['name', 'label', 'tool', 'gives', 'noun', 'title', 'blurb', 'text', 'desc', 'short', 'word', 'verb']);
+
 /** String values inside trObj(...) tables (they are translated when read, so the preprocessor never sees them). */
 export function trObjTexts(src, isSvelte) {
   const out = [];
@@ -69,6 +71,9 @@ export function trObjTexts(src, isSvelte) {
       if (/[A-Za-z]{2,}/.test(n.value) && (!/^[a-z0-9_.-]+$/.test(n.value) || (wordsOk && /^[a-z]{3,}$/.test(n.value)))) out.push(n.value);
       return;
     }
+    // v0.19.4: a lowercase word under a text key in a nested table ({ tool: 'woodaxe', gives: 'logs' }).
+    if (inValue && n.type === 'Property' && TEXTISH.has(n.key?.name ?? n.key?.value) && n.value?.type === 'Literal' &&
+        typeof n.value.value === 'string' && /^[a-z]{3,}$/.test(n.value.value)) { out.push(n.value.value); return; }
     if (inValue && n.type === 'TemplateLiteral' && !n.expressions.length) { out.push(n.quasis[0].value.cooked); return; }
     if (n.type === 'Property') { grab(n.value, inValue); return; }
     if (!inValue && n.type === 'CallExpression' && n.callee?.name === 'trObj') {

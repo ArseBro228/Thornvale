@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, plural } from '../lib/i18n/index.svelte';
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a
   // small subclass branch. Drag to pan, wheel or pinch to zoom; click a node to read it; a far node shows
   // the cheapest route from your path and can be learned in one go.
@@ -412,7 +412,7 @@
       <div class="head">
         <div class="spread">
           <h2>Skill tree</h2>
-          <span class="pts" class:good={points > 0}>{points} {view === 'web' ? 'passive' : 'subclass'} point{points === 1 ? '' : 's'}</span>
+          <span class="pts" class:good={points > 0}>{view === 'web' ? plural(points, 'passive point', 'passive points') : plural(points, 'subclass point', 'subclass points')}</span>
         </div>
         <div class="small muted">
           {webSpent} on the web · {branchSpent} on the branch{#if mine} · ★ {mine.name}{/if}

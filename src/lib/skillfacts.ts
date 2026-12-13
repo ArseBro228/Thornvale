@@ -38,7 +38,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (mult > 0) {
     const per = p != null ? Math.round(p * mult) : null;
     const est = per != null ? ` (≈ ${per.toLocaleString()}${hits > 1 ? ` each, ${(per * hits).toLocaleString()} in all` : ''})` : '';
-    out.push({ k: 'Damage', v: `${hits > 1 ? `${hits} hits × ` : ''}${pct(mult)} of attack, ${dname}${est}`, tone: 'dmg' });
+    out.push({ k: 'Damage', v: hits > 1 ? `${hits} hits × ${pct(mult)} of attack, ${dname}${est}` : `${pct(mult)} of attack, ${dname}${est}`, tone: 'dmg' });
     if (Number(s.exec_below ?? 0) > 0 && Number(s.exec_mult ?? 0) > 0) {
       out.push({ k: 'Finisher', v: `${pct(Number(s.exec_mult))} per hit when the foe is under ${pct(Number(s.exec_below))} HP`, tone: 'dmg' });
     }

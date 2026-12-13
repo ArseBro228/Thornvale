@@ -329,7 +329,7 @@ export function trServer(s: string, depth = 0): string {
 }
 
 const proxies = new WeakMap<object, object>();
-const ID_FIELDS = new Set(['id', 'key', 'kind', 'slot', 'type', 'stat', 'icon', 'tool', 'prof', 'cls', 'class', 'group', 'family',
+const ID_FIELDS = new Set(['id', 'key', 'kind', 'slot', 'type', 'stat', 'icon', 'prof', 'cls', 'class', 'group', 'family',
   'tone', 'station', 'k', 'ref', 'code', 'skill', 'item', 'zone', 'region', 'tag', 'tags', 'attr', 'primary', 'start', 'mode']);
 /**
  * Wraps a constant table of display text (labels, names, blurbs) so every string read from it is

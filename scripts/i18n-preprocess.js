@@ -81,14 +81,14 @@ function exprEdits(expr, src, out, keys) {
       expr.quasis.forEach((q, i) => {
         tmpl += q.value.cooked;
         if (i < expr.expressions.length) {
-          tmpl += `{${i}}`;
           // v0.8.6: words chosen inside the template (`${n === 1 ? 'step' : 'steps'}`) are translated too.
           const e = expr.expressions[i];
-          const a = argSource(e, src, keys);
-          args.push(a !== src.slice(e.start, e.end) ? a : exprSource(e, src, keys));
+          let a;
+          [tmpl, a] = templatePart(tmpl, i, e, src, keys, () => { const x = argSource(e, src, keys); return x !== src.slice(e.start, e.end) ? x : exprSource(e, src, keys); });
+          args.push(a);
         }
       });
-      if (!LETTERS.test(tmpl.replace(/\{\d+\}/g, ''))) return;
+      if (!LETTERS.test(tmpl.replace(/\{\d+\}/g, ''))) { const v = valuesOnly(expr, tmpl, args, src); if (v) out.push([expr.start, expr.end, v]); return; }
       keys.add(tmpl);
       out.push([expr.start, expr.end, `__t(${JSON.stringify(tmpl)}${args.length ? `, [${args.join(', ')}]` : ''})`]);
       return;
@@ -112,6 +112,10 @@ function exprEdits(expr, src, out, keys) {
       return;
     case 'BinaryExpression':
       // 'a' + b + 'c': leave alone (rare, and translating halves reads badly).
+      return;
+    case 'CallExpression':
+      // v0.19.4: list.map((z) => `${z.name} (tier ${z.tier})`).join(', '): text built inside callbacks.
+      scriptEdits(expr, src, out, keys);
       return;
     default:
       return;
@@ -142,8 +146,10 @@ function processAttributes(node, src, out, keys) {
     for (const p of parts) {
       if (p.type === 'Text') tmpl += p.data;
       else if (p.type === 'ExpressionTag') {
-        tmpl += `{${args.length}}`;
-        args.push(src.slice(p.expression.start, p.expression.end));
+        // v0.19.4: sentences chosen inside the attribute's values are translated too.
+        let a;
+        [tmpl, a] = templatePart(tmpl, args.length, p.expression, src, keys, () => exprSource(p.expression, src, keys));
+        args.push(a);
       }
     }
     tmpl = collapse(tmpl).trim();
@@ -192,14 +198,23 @@ function processNodes(nodes, src, out, keys) {
     for (const n of run) {
       if (n.type === 'Text') tmpl += n.data;
       else {
-        tmpl += `{${args.length}}`;
-        args.push(exprSource(n.expression, src, keys));
+        // v0.19.4: {n} arrow{n === 1 ? '' : 's'} -> the word goes into the value with its plural forms.
+        let a;
+        [tmpl, a] = templatePart(tmpl, args.length, n.expression, src, keys, () => exprSource(n.expression, src, keys));
+        args.push(a);
       }
     }
     // A leading or trailing &nbsp; sits inside the replaced range: keep it outside the key.
     const lead = /^\s*/.exec(tmpl)[0].includes('\u00a0') ? '"\\u00a0" + ' : '';
     const trail = /\s*$/.exec(tmpl)[0].includes('\u00a0') ? ' + "\\u00a0"' : '';
     tmpl = collapse(tmpl).trim();
+    if (!LETTERS.test(tmpl.replace(/\{\d+\}/g, ''))) {
+      // Only values left ({n} {arrows}): no key, just the values in place.
+      const js = '`' + tmpl.replace(/[`\\$]/g, (c) => '\\' + c).replace(/\{(\d+)\}/g, (m, i) => '${' + args[Number(i)] + '}') + '`';
+      out.push([start, end, `{${lead}${js}${trail}}`]);
+      run = [];
+      return;
+    }
     keys.add(tmpl);
     out.push([start, end, `{${lead}__t(${JSON.stringify(tmpl)}${args.length ? `, [${args.join(', ')}]` : ''})${trail}}`]);
     run = [];
@@ -267,6 +282,39 @@ function argSource(e, src, keys) {
   return `(${src.slice(t.start, t.end)} ? ${side(e.consequent)} : ${side(e.alternate)})`;
 }
 
+/**
+ * v0.19.4: `${n} turn${n === 1 ? '' : 's'}` -> the word goes into the value: __t.w(n, 'turn', 'turns'), so languages
+ * with more plural forms (Ukrainian, Russian) get them. Returns { count, suffix } or null.
+ */
+function suffixPlural(e, src) {
+  if (e?.type !== 'ConditionalExpression') return null;
+  const lit = (n) => n?.type === 'Literal' && typeof n.value === 'string' ? n.value : null;
+  const a = lit(e.consequent), b = lit(e.alternate), t = e.test;
+  if (a == null || b == null || t?.type !== 'BinaryExpression' || t.right?.type !== 'Literal' || t.right.value !== 1) return null;
+  const count = src.slice(t.left.start, t.left.end);
+  if (['===', '=='].includes(t.operator) && a === '' && /^(s|es)$/.test(b)) return { count, suffix: b };
+  if (['!==', '!=', '>'].includes(t.operator) && b === '' && /^(s|es)$/.test(a)) return { count, suffix: a };
+  return null;
+}
+/** Appends one ${} of a template: the word-plural case, or the usual {i}. */
+function templatePart(tmpl, i, e, src, keys, other) {
+  const sp = suffixPlural(e, src);
+  const m = sp && /([A-Za-z]+)$/.exec(tmpl);
+  if (m) {
+    const one = m[1], many = one + sp.suffix;
+    keys.add(`${one}|${many}`);
+    return [tmpl.slice(0, -one.length) + `{${i}}`, `__t.w(${sp.count}, ${JSON.stringify(one)}, ${JSON.stringify(many)})`];
+  }
+  return [tmpl + `{${i}}`, other()];
+}
+
+/** A template left with values only after the plural word moved into a value: rebuild it as a plain template. */
+function valuesOnly(node, tmpl, args, src) {
+  const raws = node.expressions.map((e) => src.slice(e.start, e.end));
+  if (args.every((a, i) => a === raws[i])) return null;
+  return '`' + tmpl.replace(/[`\\$]/g, (c) => '\\' + c).replace(/\{(\d+)\}/g, (m, i) => '${' + args[Number(i)] + '}') + '`';
+}
+
 function forceLit(node, out, keys) {
   keys.add(node.value);
   out.push([node.start, node.end, `__t(${JSON.stringify(node.value)})`]);
@@ -285,12 +333,14 @@ function scriptLiteral(node, src, out, keys) {
     node.quasis.forEach((q, i) => {
       tmpl += q.value.cooked;
       if (i < node.expressions.length) {
-        tmpl += `{${i}}`;
-        args.push(argSource(node.expressions[i], src, keys));
+        let a;
+        [tmpl, a] = templatePart(tmpl, i, node.expressions[i], src, keys, () => argSource(node.expressions[i], src, keys));
+        args.push(a);
       }
     });
     const bare = tmpl.replace(/\{\d+\}/g, '');
-    if (!LETTERS.test(bare) || !(/\s/.test(bare) || /^[A-Z]/.test(bare.trim()))) return;
+    if (!LETTERS.test(bare)) { const v = valuesOnly(node, tmpl, args, src); if (v) out.push([node.start, node.end, v]); return; }
+    if (!(/\s/.test(bare) || /^[A-Z]/.test(bare.trim()))) return;
     keys.add(tmpl);
     out.push([node.start, node.end, `__t(${JSON.stringify(tmpl)}${args.length ? `, [${args.join(', ')}]` : ''})`]);
   } else if (node.type === 'ConditionalExpression') {
@@ -339,13 +389,18 @@ export function scriptEdits(program, src, out, keys) {
       // v0.19.3: a one-word label picked in a ternary: area.type === 'city' ? 'Buildings' : 'Monsters'
       scriptLiteral(node, src, out, keys);
       return;
+    } else if (!cmp && node.type === 'Literal' && typeof node.value === 'string' && /^\s*(and|or|then|or else)\s*$/.test(node.value) &&
+               parent?.type === 'CallExpression' && calleeName(parent.callee) === 'join') {
+      // v0.19.4: list.join(' and ')
+      forceLit(node, out, keys);
+      return;
     } else if (!cmp && node.type === 'Literal' && typeof node.value === 'string' && /^[a-z]{3,}$/.test(node.value) && !COMMON_IDS.has(node.value) &&
                ((parent?.type === 'ConditionalExpression' && pkey !== 'test' && [parent.consequent, parent.alternate].some((b) => b !== node && (b.type === 'Literal' || b.type === 'TemplateLiteral') && (sentence(b) || wordy(b)))) ||
                 (parent?.type === 'LogicalExpression' && pkey === 'right' && parent.left?.type === 'MemberExpression' && /_(NAME|LABEL)S?$/.test(parent.left.object?.name ?? '')))) {
       // v0.19.3: a lowercase word beside text: leader ? 'leads a pack' : 'pack'; PACK_NAME[k] ?? 'pack'
       forceLit(node, out, keys);
       return;
-    } else if (!cmp && (node.type === 'Literal' || node.type === 'TemplateLiteral') && (sentence(node) || wordy(node, (parent?.type === 'CallExpression' && parent.callee?.property?.name === 'push') || (parent?.type === 'Property' && pkey === 'value') || parent?.type === 'ArrayExpression')) && freeContext(parent, pkey, node) && !FONTS.test(String(node.value ?? ''))) {
+    } else if (!cmp && (node.type === 'Literal' || node.type === 'TemplateLiteral') && (sentence(node) || (node.type === 'TemplateLiteral' && node.expressions.some((e) => suffixPlural(e, src))) || wordy(node, (parent?.type === 'CallExpression' && parent.callee?.property?.name === 'push') || (parent?.type === 'Property' && pkey === 'value') || parent?.type === 'ArrayExpression')) && freeContext(parent, pkey, node) && !FONTS.test(String(node.value ?? ''))) {
       // v0.19.3: any other sentence ("Rule saved", `Win ${n} fights`) where it is not an id, key or comparison.
       scriptLiteral(node, src, out, keys);
       return;
@@ -393,7 +448,8 @@ function wordy(n, pushed = false) {
   if (!/[\s\u0001]/.test(text)) return false;
   const css = cssClasses();
   // Parts pushed onto a list of stat bits (`${n} armor`) are text even when the words double as CSS classes.
-  if (!pushed && words.every((w) => css.has(w))) return false;
+  // A class list never has punctuation; "(tier {0})" or "+{0}% summon dmg" is text even when its words are class names.
+  if (!pushed && !/[(),.:;·!?%+]/.test(text.replace(/\u0001/g, '')) && words.every((w) => css.has(w))) return false;
   return true;
 }
 const FONTS = /^(Times New Roman|Segoe UI|Segoe UI Symbol|Noto|Apple Color Emoji|Courier New)/;

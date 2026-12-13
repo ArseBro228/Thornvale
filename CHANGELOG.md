@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.19.4 — Even more of the game translated (2026-12-13)
+
+- More of the game follows your language: counts now use each language's own plural forms ("5 turns", "7 monsters", arrows, steps, points), and many remaining English bits are translatable: skill facts on the Skills list, land labels on the map, gathering tiers and tools, requirement lists ("and"), skill damage lines and about 80 more.
+
 ## v0.19.3 — More of the game translated (2026-12-13)
 
 - Much more of the game now follows your language. Lists and labels that used to stay in English (class and district names, chat channels, item and stat labels, tooltips, pop-up messages, confirmations) are now translated, because the game waits for your language to load before it starts.
