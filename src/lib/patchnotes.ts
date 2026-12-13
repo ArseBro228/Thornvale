@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.21.7',
+    date: '2026-12-13',
+    title: "Rods and ingredients",
+    changes: [
+      "Fishing, the fifth gathering trade: about half the lands now have a fishing spot by the water (335 in all): shores on the coasts and across the sea, lakes and rivers inland, fen pools and ice holes. It works like the other gathering, with ×10, ×50 and Auto-Gather, a Fishing skill up to 100 and a fishing rod in its own tool slot (tiers 1-10; the Toolmaker sells the first two, the rest are made at the General Workshop). A Master Angler teaches three lessons in every city with Profession Masters.",
+      "Ingredients: 103 new materials for the pot, in ten tiers. Fish, shellfish, roe and kelp from fishing; meat from beasts (30% of wins, more with Skinning), and sometimes fat, bones, eggs, honeycomb or a venom gland; herbs, spices and berries from herb glades, nuts, mushrooms, fruit and honey from timberwoods and salt from mines, now and then with a find; and grain, vegetables, milk, eggs and cheese from the new Grocer in every city's market, with well water for nothing.",
+      "Every ingredient carries eight virtues and six tastes for Cooking, which comes in the next update: you will put what you like in the pot, and the dish is worked out from what went in.",
+      "The Professions tab now shows Fishing beside Mining, Woodcutting and Herbalism, and the best tier it shows now goes up to tier 10 (it stopped at 6).",
+    ],
+  },
+  {
     version: '0.21.6',
     date: '2026-12-13',
     title: "The long climb",

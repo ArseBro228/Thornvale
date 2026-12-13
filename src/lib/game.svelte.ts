@@ -15,6 +15,7 @@ import type {
   Proficiency,
   Recipe,
   Resource,
+  Ingredient,
   Battle,
   BossDamage,
   FightAction,
@@ -115,6 +116,8 @@ export const game = $state({
   arrowTypes: {} as Record<string, ItemTemplate>,
   /** v0.6.2: materials and Workshop patterns. */
   resources: {} as Record<string, Resource>,
+  /** v0.21.7: cooking ingredients by resource id (empty on an older server). */
+  ingredients: {} as Record<string, Ingredient>,
   get recipes(): Recipe[] { return raw_recipes; },
   set recipes(v: Recipe[]) { raw_recipes = v; },
   proficiencies: [] as Proficiency[],
@@ -396,7 +399,7 @@ export async function allRows<T>(table: string, order: string[] = ['sort', 'id']
 
 async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
-  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg] = await Promise.all([
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing] = await Promise.all([
     allRows<Zone>('zones'),
     allRows<Monster>('monsters', ['level', 'id']),
     supabase.from('subclasses').select('*').order('sort'),
@@ -424,12 +427,15 @@ async function loadContent() {
     supabase.from('masteries').select('*').order('sort'),
     // v0.18.7: Sigils (none on an older server).
     supabase.from('sigils').select('*').order('sort'),
+    // v0.21.7: cooking ingredients (none on an older server).
+    supabase.from('ingredients').select('*'),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
   game.monsterMoves = Object.fromEntries(((mm.data ?? []) as MonsterMove[]).map((t) => [t.id, t]));
   game.trainings = (tr.data ?? []) as Training[];
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
+  game.ingredients = Object.fromEntries(((ing.data ?? []) as Ingredient[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
   game.arrowTypes = Object.fromEntries(((ar.data ?? []) as ItemTemplate[]).map((t) => [t.id, t]));
   game.proficiencies = (pf.data ?? []) as Proficiency[];

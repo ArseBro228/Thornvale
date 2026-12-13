@@ -14,9 +14,9 @@ export type EquipSlot =
   | 'ring1' | 'ring2' | 'necklace' | 'artifact'
   | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount'
   | 'tool_pick' | 'tool_axe' | 'tool_sickle' | 'tool_skinknife' | 'tool_hammer' | 'tool_saw' | 'tool_knife'
-  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod';
+  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod' | 'tool_fishrod';
 /** v0.12.2: one slot per tool kind (0080). */
-export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod'] as const;
+export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod'] as const;
 export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
   pick: { name: 'Pickaxe', prof: 'Mining', does: 'mining' },
   axe: { name: 'Woodaxe', prof: 'Woodcutting', does: 'cutting logs' },
@@ -29,6 +29,7 @@ export const TOOL_INFO: Record<string, { name: string; prof: string; does: strin
   mortar: { name: 'Mortar and pestle', prof: 'Alchemy', does: 'Alchemy brews' },
   chisel: { name: 'Gem chisel', prof: 'Gemcutting', does: 'Gemcutting patterns' },
   rod: { name: 'Enchanter\'s rod', prof: 'Enchanting', does: 'Enchanting patterns' },
+  fishrod: { name: 'Fishing rod', prof: 'Fishing', does: 'fishing' },
 };
 /** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
 export function equipPlaces(s: Slot): EquipSlot[] {
@@ -461,15 +462,22 @@ export interface Zone {
   /** v0.6.2: a gathering place (mine, timberwood, herb glade) and its resource tier. */
   gather?: GatherKind | null;
   gather_tier?: number | null;
+  /** v0.21.7: the water at a fishing spot. */
+  water?: 'sea' | 'lake' | 'river' | 'marsh' | 'ice' | null;
 }
 
 // --- Resources and crafting (v0.6.2) ---------------------------------------------------------
-export type GatherKind = 'mine' | 'forest' | 'herbs';
+export type GatherKind = 'mine' | 'forest' | 'herbs' | 'water';
 export interface GatherRun {
   zone: string; place: string; started: string; auto: boolean; tries: number; hits: number; xp: number;
   res: Record<string, number>; ended?: string; why?: 'done' | 'full' | 'stop';
 }
-export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence';
+export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence' | 'food';
+/** v0.21.7: a cooking ingredient (a resource of kind food) and its numbers for the Cooking formula. */
+export interface Ingredient {
+  id: string; family: string; source: 'fishing' | 'monster' | 'herbs' | 'forest' | 'mine' | 'farm'; waters: string[] | null;
+  virtues: Record<string, number>; tastes: Record<string, number>; nourish: number; hydrate: number; toxicity: number; spoil_hours: number;
+}
 export interface Resource { id: string; name: string; kind: ResourceKind; tier: number; value: number; sort: number }
 export interface Recipe {
   id: string;
@@ -540,6 +548,7 @@ export const MASTER_NAME: Record<string, string> = {
   mining: 'Dorn Blackseam', woodcutting: 'Elka Ashbough', herbalism: 'Fennick Greenthumb', skinning: 'Hale Rawhide',
   smithing: 'Hedda Ironvow', woodworking: 'Tobin Fairgrain', leatherworking: 'Marta Stitchwell', tailoring: 'Ines Silkmere',
   gemcutting: 'Oswin Facet', enchanting: 'Velra Glimmerquill', alchemy: 'Piet Coppervat', runecrafting: 'Runa Stonescript',
+  fishing: 'Brina Saltline',
 };
 /** v0.15.9: the stats outside the classic sheet (absent on an older server). */
 export interface Sheet { crit_mult: number; spell_dmg: number; skill_dmg: number; cdr: number; cdr_magic: number; cdr_skill: number; auto_speed: number }
@@ -570,7 +579,7 @@ export const craftQuality = (p: QualityParts | undefined, need: number) => (p ? 
 export const qualityAvg = (q: number) => qualityChances(q).reduce((a, c, i) => a + c * QUALITY_MULT[QUALITIES[i]], 0);
 export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }
 export const PROF_LABEL: Record<string, string> = trObj({
-  mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning',
+  mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
   scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes',
@@ -579,14 +588,15 @@ export const PROF_LABEL: Record<string, string> = trObj({
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
 export const profLevel = (xp: number | undefined) => Math.min(100, Math.floor(Math.sqrt(Math.max(0, xp ?? 0) / 5)));
 export const profXpFor = (level: number) => 5 * level * level;
-export const GATHER_PROF: Record<GatherKind, string> = { mine: 'mining', forest: 'woodcutting', herbs: 'herbalism' };
+export const GATHER_PROF: Record<GatherKind, string> = { mine: 'mining', forest: 'woodcutting', herbs: 'herbalism', water: 'fishing' };
 export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool: string; gives: string }> = trObj({
   mine: { name: 'Mine', icon: '⛏', tool: 'pickaxe', gives: 'ore, sometimes gems' },
   forest: { name: 'Timberwood', icon: '🌲', tool: 'woodaxe', gives: 'logs' },
   herbs: { name: 'Herb glade', icon: '🌿', tool: 'sickle', gives: 'herbs' },
+  water: { name: 'Fishing spot', icon: '🎣', tool: 'fishing rod', gives: 'fish, shellfish, roe and seaweed' },
 });
 export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
-  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence',
+  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence', food: 'Ingredients',
 });
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-41', '42-51', '52-61', '62+'];
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).

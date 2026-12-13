@@ -50,6 +50,7 @@
   import Shop from './Shop.svelte';
   import AuctionHouse from './AuctionHouse.svelte';
   import JunkDealer from './JunkDealer.svelte';
+  import Grocer from './Grocer.svelte';
   import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import Trainings from './Trainings.svelte';
@@ -115,13 +116,14 @@
   const EC_TABS = [{ id: 'upgrade', label: '⚒ Upgrades & repairs' }, { id: 'enchant', label: '✧ Enchanting' }, { id: 'runes', label: 'ᚱ Runes' }] as const;
   let ecTab = $state<(typeof EC_TABS)[number]['id']>((localStorage.getItem('tv-ec-tab') as 'upgrade') || 'upgrade');
   $effect(() => localStorage.setItem('tv-ec-tab', ecTab));
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
     : s.kind === 'master' ? (MASTER_NAME[(s.npc ?? '') as string] ?? null)
     : s.kind === 'junk' ? (s.city === 'hearthmoor' ? 'Magpie Venn' : 'a cousin of Magpie Venn')
     : s.kind === 'tavern' ? __t('Marda Fenn')
+    : s.kind === 'grocer' ? __t('Hilde Barleycorn')
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
@@ -466,6 +468,8 @@
     <Workshop npc={spot?.npc} station={spot?.station} />
   {:else if shown === 'junk'}
     <JunkDealer />
+  {:else if shown === 'grocer'}
+    <Grocer />
   {:else if shown === 'master' && spot?.npc}
     {@const pid = spot.npc as string}
     {@const lv = profLevel(game.me?.profs?.[pid])}

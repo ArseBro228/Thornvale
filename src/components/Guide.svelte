@@ -126,7 +126,7 @@
   const xpTotal = (lv: number) => LEVELS.filter((l) => l < lv).reduce((a, l) => a + xpToNext(l), 0);
   const TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const PROF_NEED = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80];
-  const RES_KINDS: ResourceKind[] = ['ore', 'ingot', 'wood', 'plank', 'herb', 'hide', 'leather', 'gem', 'cutgem', 'essence'];
+  const RES_KINDS: ResourceKind[] = ['ore', 'ingot', 'wood', 'plank', 'herb', 'hide', 'leather', 'gem', 'cutgem', 'essence', 'food'];
   const resName = (kind: string, tier: number) => game.resources[`${kind}_${tier}`]?.name ?? '';
   /** gather_chance() in 0044, before the skill bonus. */
   const gatherChance = (tool: number, tier: number) => Math.min(0.95, Math.max(0.05, 0.3 + 0.2 * (tool - tier) + (tool > 0 ? 0.25 : 0)));
@@ -1161,9 +1161,19 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🎣 Fishing and ingredients</h2>
+      <ul>
+        <li><strong>Fishing</strong> (v0.21.7) is the fifth gathering trade. About half the lands have a 🎣 fishing spot by the water: a <strong>shore</strong> on coasts and on many lands across the sea, a <strong>lake</strong> or <strong>river</strong> inland, <strong>fen pools</strong> in fens and <strong>ice holes</strong> on the ice. Hearthmoor Vale has a shore. Fishing works exactly like the other gathering (chance, time, haul, ×10, ×50 and Auto-Gather, skill up to 100), with a <strong>fishing rod</strong> worn in its own tool slot. The Toolmaker sells tiers 1 and 2; better rods are made at the General Workshop with Woodworking (planks and leather).</li>
+        <li><strong>The catch</strong> depends on the water and the tier: sea fish, shellfish, roe and kelp on shores; lake and river fish and crayfish inland; eels and loaches in fens; cold-water fish under the ice. Fish come three times as often as the rest. Now and then a gem comes up on the hook (2% a find).</li>
+        <li><strong>Ingredients</strong> are a new kind of material (they go in the Resource Bag) for Cooking, which comes in the next update. They come from six places: <strong>fishing</strong>; <strong>beasts</strong>, which leave meat 30% of the time (+0.2% per Skinning level) and sometimes fat, bones, eggs, honeycomb or a venom gland (people, the dead, spirits and constructs leave none); <strong>herb glades</strong> (culinary herbs, spices and berries, 12% a find); <strong>timberwoods</strong> (nuts, mushrooms, fruit, sap and honey, 12% a find); <strong>mines</strong> (salt, 6% a find); and the <strong>Grocer</strong> in every city's market, who sells grain, vegetables, milk, eggs and cheese (up to tier 3 in Hearthmoor, 7 in the kingdoms, 8 to 10 in the ports across the sea) and gives well water for nothing.</li>
+        <li><strong>Every ingredient carries numbers</strong> that Cooking will use: eight virtues (Hearty, Vigor, Bright, Fiery, Stony, Keen, Swift, Lucky) that decide a dish's bonus, and six tastes (savory, sweet, sour, bitter, spicy, salty) that decide how well things go together. The Item database shows where each one comes from.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>∞ Auto-Gathering</h2>
       <ul>
-        <li><strong>∞ Auto-Gather</strong> works at every mine, timberwood and herb glade. Your hero keeps making tries until you press Stop or the Resource Bag is full.</li>
+        <li><strong>∞ Auto-Gather</strong> works at every mine, timberwood, herb glade and fishing spot. Your hero keeps making tries until you press Stop or the Resource Bag is full.</li>
         <li><strong>It runs while you are away.</strong> Close the game and come back: every try that fit in the time is worked out at once. Only the last 12 hours count, the same limit as Auto-Battle.</li>
         <li><strong>It gets faster as it goes:</strong> skill XP from the run counts at once, so a long session speeds up and finds more as your level rises (up to the place's teaching limit, see Gathering).</li>
         <li><strong>While it runs</strong> the panel shows a progress bar for the current try and the haul so far, and the top bar shows "Auto-gathering" from every tab. You can use the other tabs, chat and manage your bag, but you cannot walk, travel, fight or change tools without stopping first.</li>

@@ -13,7 +13,7 @@ test('every new land has a place, three monsters, a warlord, a garrison, gatheri
        and (select count(*) from public.monsters m join public.zones z on z.id = m.zone_id where z.region = r.id and m.kind = 'normal') = 3
        and (select count(*) from public.monsters m join public.zones z on z.id = m.zone_id where z.region = r.id and m.kind = 'boss' and m.id = r.owner_ref) = 1
        and (select count(*) from public.monsters m join public.zones z on z.id = m.zone_id where z.region = r.id and m.kind = 'guard') = 1
-       and (select count(*) from public.zones z where z.region = r.id and z.gather is not null) = 2
+       and (select count(*) from public.zones z where z.region = r.id and z.gather in ('mine', 'forest', 'herbs')) = 2
        and (select count(*) from public.zone_loot zl where zl.zone_id = r.entry and zl.item_id like 'loc\\_%') = 2
        and not exists (select 1 from public.monsters m join public.zones z on z.id = m.zone_id where z.region = r.id and m.kind = 'normal'
                         and not exists (select 1 from public.monster_loot l where l.monster_id = m.id and l.chance is not null))

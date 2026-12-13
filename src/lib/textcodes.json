@@ -609,6 +609,10 @@
    "kind": "err",
    "text": "The governor must be in your guild"
   },
+  "e_grocer_not_here": {
+   "kind": "err",
+   "text": "The Grocer does not sell that here"
+  },
   "e_group_auto_battle_works": {
    "kind": "err",
    "text": "Group Auto-Battle works on regular monsters only"

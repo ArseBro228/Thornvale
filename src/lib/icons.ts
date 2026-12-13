@@ -111,10 +111,10 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
 /** Line icon for a material by kind. */
 export const RESOURCE_GLYPH: Record<string, string> = {
   ore: 'ore', ingot: 'ingot', gem: 'gem', cutgem: 'gem', wood: 'wood', plank: 'plank', herb: 'herb', hide: 'hide', leather: 'hide',
-  essence: 'essence', rune: 'rune',
+  essence: 'essence', rune: 'rune', food: 'herb',
 };
 /** Tint for a material tile by kind. */
 export const RESOURCE_TINT: Record<string, string> = {
   ore: '#9aa3ad', ingot: '#c9cfd6', gem: '#7fd0f3', cutgem: '#a8e4ff', wood: '#a7834f', plank: '#c9a46a', herb: '#8cc06a',
-  hide: '#b98a5e', leather: '#c99a6a', essence: '#c88ef0', rune: '#e0c26a',
+  hide: '#b98a5e', leather: '#c99a6a', essence: '#c88ef0', rune: '#e0c26a', food: '#e0a070',
 };

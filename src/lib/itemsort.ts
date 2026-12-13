@@ -30,7 +30,7 @@ const ARMOR_ORDER: ArmorType[] = ['robe', 'light', 'medium', 'heavy'];
 const BODY = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
 const ACC: Record<string, [string, number]> = { ring: ['Rings', 0], necklace: ['Necklaces', 1], artifact: ['Artifacts', 2] };
 const TRAVEL: Record<string, [string, number]> = { belt: ['Belts', 0], backpack: ['Backpacks', 1], mount: ['Mounts', 2] };
-const TOOLS: Record<string, [string, number]> = { pick: ['Pickaxes', 0], axe: ['Woodaxes', 1], sickle: ['Sickles', 2] };
+const TOOLS: Record<string, [string, number]> = { pick: ['Pickaxes', 0], axe: ['Woodaxes', 1], sickle: ['Sickles', 2], fishrod: ['Fishing rods', 3] };
 const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
 
 const mk = (cat: string, sub: string, subLabel: string, subOrder: number): ItemCat => ({
