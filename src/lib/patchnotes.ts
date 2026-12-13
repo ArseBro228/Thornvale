@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.21.2',
+    date: '2026-12-13',
+    title: "A proper start",
+    changes: [
+      "Leaving Hearthmoor Isle is now part of the story. The last story quest, Passage off the isle, belongs to Osric Harrow, the Harbourmaster, at the new Harbour in Hearthmoor. After the Hearth Moot you choose your banner there and sail at once to its capital. It is one way: no road or sea lane leaves the isle any more, and no ship comes back. Heroes of level 10 or more who skipped the story may still board.",
+      "Border writs: entering the lands of another kingdom now costs a writ of 100 gold per level (at least 600), good for 24 hours in that kingdom. Your own kingdom, the neutral lands of Ashcross and the Thornwild stay free, and a war contract lets you cross into that front's enemy for free. The map shows the writs a route needs before you set out, and a planned route stops at a border you cannot pay for.",
+      "Keepsakes: seven story quests and the steward's last first-days quest now give a unique keepsake, such as the Salt-Stained Locket or Wren's Codex of Vael. Keepsakes never enter the bag, so they cannot be traded, sold, mailed or dropped. Use each once on the Hero tab (Stats) for Thornweb points or attribute points, for good. Story quests you already handed in give theirs now.",
+      "New heroes hear a short prologue about the fall of Vael and the wreck of the Gull, then wake on the shore of the isle (not at the city gate).",
+      "Story fixes: the wreck now gives you a Rawhide Jerkin, so Dry clothes can always be done; seven envoys arrive for the Moot, not five; the market quest asks only for a sale; and Choose a banner, which could never be handed in once you had sailed, is completed for everyone who was stuck with it.",
+      "The language can be chosen on the login and Create your hero screens.",
+      "First time here? The patch notes now open as a short welcome with only the newest update and a Start playing button, instead of nearly 200 updates to scroll. Long lists of new updates show the newest three first, with Skip all at the top.",
+      "Quests from your steward now say to hand them in at the Steward's hall in your capital (they said Hearthmoor).",
+    ],
+  },
+  {
     version: '0.21.0',
     date: '2026-12-13',
     title: "A lighter map",

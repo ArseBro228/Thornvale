@@ -42,9 +42,11 @@ test('a hero sails from Hearthmoor to a capital and can list at its auction hous
   const p = await Player.create('Seafarer');
   await sql(`update public.characters set level = 10, gold = 10000 where id = $1`, [p.heroId]);
   await p.moveTo('hearthmoor');
-  const at = await p.call('journey', { p_region: 'skarnhold_land' });
-  assert.ok(at, 'journey started');
-  await p.moveTo('skarnhold');
+  // v0.21.2: the sea lanes are the Harbourmaster's: the ship sails when you choose your banner at the harbour.
+  await assert.rejects(p.call('journey', { p_region: 'skarnhold_land' }), /Harbourmaster/);
+  await sql(`update public.characters set city_spot = 'hm_harbour' where id = $1`, [p.heroId]);
+  await p.call('choose_side', { p_side: 'kaldmark' });
+  assert.equal((await p.hero()).location, 'skarnhold');
   await sql(`update public.characters set city_spot = 'skarnhold_market', action = null where id = $1`, [p.heroId]);
   const [{ id }] = await sql(`insert into public.inventory (character_id, item_id) values ($1, 'pale_cleaver') returning id`, [p.heroId]);
   assert.ok(await p.call('auction_list', { p_inventory_id: id, p_price: 500 }));

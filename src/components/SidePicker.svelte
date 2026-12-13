@@ -2,10 +2,10 @@
   // v0.20.0: choose a kingdom or the neutral Free City of Ashcross. Shown once to every hero after the race
   // picker; the Hero tab opens it again (mode 'change') to change sides for gold.
   import { onMount } from 'svelte';
-  import { game } from '../lib/game.svelte';
+  import { game, onIsle } from '../lib/game.svelte';
   import { sides, loadSides, chooseSide, changeSide, sideChangeCost, sideName } from '../lib/sides.svelte';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { trData, __t } from '../lib/i18n/index.svelte';
 
   let { mode = 'first', onclose }: { mode?: 'first' | 'change'; onclose?: () => void } = $props();
 
@@ -13,13 +13,17 @@
   let pick = $state<string | null>(null);
   const chosen = $derived(sides.list.find((s) => s.id === pick) ?? null);
   const cost = $derived(sideChangeCost(me?.level ?? 1));
+  const borderFee = $derived(game.me?.border_fee ?? Math.max(600, 100 * (me?.level ?? 1)));
 
   onMount(() => { void loadSides(); void loadRaces(); });
 
   async function confirm() {
     if (!chosen) return;
-    if (mode === 'first') await chooseSide(chosen.id);
-    else {
+    if (mode === 'first') {
+      if (onIsle() && !window.confirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]))) return;
+      await chooseSide(chosen.id);
+      if (game.me?.character.side) onclose?.();
+    } else {
       await changeSide(chosen.id);
       if (game.me?.character.side === chosen.id) onclose?.();
     }
@@ -30,7 +34,7 @@
   <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="side-title">
     <div class="spread">
       <h2 id="side-title">{mode === 'first' ? 'Choose your side' : 'Change sides'}</h2>
-      {#if mode === 'change'}<button onclick={() => onclose?.()} aria-label="Close">✕</button>{/if}
+      {#if mode === 'change' || onclose}<button onclick={() => onclose?.()} aria-label="Close">✕</button>{/if}
     </div>
     {#if mode === 'first'}
       <p class="small">Six kingdoms fight over the ruins of the Empire of Vael, and the Free City of Ashcross stands between them, bound to no crown.
@@ -62,14 +66,16 @@
           <p>{trData(chosen.lore)}</p>
           <p class="muted">Capital: {trData(chosen.capital)} · towns: {trData(chosen.towns)}{#if chosen.home_race} · home of the {raceName(chosen.home_race)}{/if}</p>
           {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
-          <p class="muted">If you choose on Hearthmoor Isle, a ship takes you at once to the docks of {trData(chosen.capital)}. The ships do not come back to the isle.</p>
+          {#if mode === 'first' && onIsle()}
+            <p class="muted">⛵ The ship sails at once and lands you at the docks of {trData(chosen.capital)}. No ship comes back to the isle. The lands of the other crowns ask a border writ of {borderFee.toLocaleString()} gold at your level for each 24 hours you spend in them.</p>
+          {/if}
         </div>
       {/if}
       <button class="primary" disabled={!chosen || game.busy} onclick={confirm}>
         {#if !chosen}Pick a side
         {:else if mode === 'change'}Join {trData(chosen.name)} for {cost.toLocaleString()} gold
-        {:else if chosen.kind === 'neutral'}Stay free in {trData(chosen.name)}
-        {:else}Swear to {trData(chosen.name)}{/if}
+        {:else if chosen.kind === 'neutral'}{onIsle() ? 'Sail to' : 'Stay free in'} {trData(chosen.name)}
+        {:else}Swear to {trData(chosen.name)}{onIsle() ? ' and sail' : ''}{/if}
       </button>
     {/if}
   </div>

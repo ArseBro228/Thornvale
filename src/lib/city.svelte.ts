@@ -4,7 +4,7 @@
 import { supabase } from './supabase';
 import { errText } from './logtext.svelte';
 import { game, refresh, toast } from './game.svelte';
-import { trData } from './i18n/index.svelte';
+import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 
 export interface Consumable {
@@ -24,7 +24,7 @@ export interface Consumable {
   brewed_only?: boolean;
 }
 
-export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward';
+export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster';
 export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 
 export interface CitySpot {
@@ -85,6 +85,8 @@ export interface Quest {
   reward_item: string | null;
   reward_consumable: string | null;
   reward_qty: number;
+  /** v0.21.2: the keepsake this quest gives (its name). */
+  reward_relic?: string | null;
   status: 'active' | 'ready' | 'claimed' | null;
   progress: number;
   times_done: number;
@@ -132,6 +134,7 @@ export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string 
   wren: { name: 'Sister Wren', role: 'Chapel of the Drowned', blurb: 'Lays the restless dead to rest, one way or another.' },
   board: { name: 'Bounty board', role: 'Repeatable', blurb: 'Fresh bounties every 20 hours. Only ones near your level are posted.' },
   steward: { name: 'The Steward', role: 'Your crown', blurb: 'Keeps the war rolls of the realm and hands out the first tasks to new arrivals.' },
+  harbourmaster: { name: 'Osric Harrow', role: 'Harbourmaster', blurb: 'Has run the harbour of Hearthmoor for thirty years. Every ship off the isle sails on his word, and none comes back.' },
 };
 
 export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
@@ -280,7 +283,13 @@ export async function walkTo(spot: CitySpot) {
 export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
 /** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
-export const story = $state<{ scene: { title: string; npc: string; intro: string } | null }>({ scene: null });
+export const story = $state<{ scene: { title: string; npc: string; intro: string } | null; board: boolean }>({ scene: null, board: false });
+/** v0.21.2: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen). */
+export const PROLOGUE = {
+  title: 'Before the shore',
+  npc: '',
+  intro: 'Forty years ago the Empire of Vael ruled the world from the Heartstone, a crystal the size of a hill at its heart. Then the stone cracked, and thorns poured out of it like blood from a wound. They call it the Thornfall. Six great houses fled outward and each crowned itself: Kaldmark in the frozen north, Duskmere on the drowned coast, the Sunreach Dominion, Varnholt under the mountains, the Sylvarran Covenant of the groves and Valdremar of the oath-knights. The Accord of Ashes gave the crater to no one, and the Free City of Ashcross rose on its rim. The crowns have fought over the corpse of the empire ever since. Now the thorns are waking again, and in the southern wild something that calls itself the Briar King stirs. You were aboard the Gull, a refugee ship running for Hearthmoor Isle, when a thorn storm broke her apart. The sea gave back only you.',
+};
 export async function acceptQuest(id: string) {
   const q = city.state?.quests?.find((x) => x.id === id);
   const r = await call('accept_quest', { p_id: id }, 'Quest accepted.');
@@ -513,7 +522,7 @@ export function doGoal(target: string, need: number): string {
     case 'envoy': return `Do ${need} of the envoys' errands: a duel, a letter, an upgrade or a companion`;
     case 'level': return `Reach level ${need}`;
     case 'class': return 'Take a class at a trainer';
-    case 'side': return 'Choose a banner: a crown or Ashcross';
+    case 'side': return 'Choose a banner at the harbour and board your ship';
     default: return target;
   }
 }
@@ -567,6 +576,7 @@ export function questRewards(q: Quest, cls?: string): string {
   if (cls) r.unshift(`become ${cls}`);
   if (q.reward_item) r.push(q.reward_item);
   if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
+  if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));
   return r.join(' · ');
 }
 

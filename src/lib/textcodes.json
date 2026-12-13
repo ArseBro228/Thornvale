@@ -333,6 +333,14 @@
    "kind": "err",
    "text": "Bonus {0} must be a number"
   },
+  "e_border_route": {
+   "kind": "err",
+   "text": "This route crosses {0} border(s): the writs cost {1} gold"
+  },
+  "e_border_writ": {
+   "kind": "err",
+   "text": "Entering {0} needs a border writ: {1} gold"
+  },
   "e_build_first": {
    "kind": "err",
    "text": "Build the {0} first"
@@ -677,6 +685,10 @@
    "kind": "err",
    "text": "Hand leadership to someone else first, or disband the guild"
   },
+  "e_harbour_after_moot": {
+   "kind": "err",
+   "text": "The Harbourmaster takes no one aboard before the Hearth Moot is over"
+  },
   "e_has_learned_all_hobb": {
    "kind": "err",
    "text": "Your {0} has learned all Hobb can teach there"
@@ -772,6 +784,10 @@
   "e_inscribing_costs_40_gold": {
    "kind": "err",
    "text": "Inscribing costs 40 gold"
+  },
+  "e_isle_harbour_only": {
+   "kind": "err",
+   "text": "Only the Harbourmaster's ship leaves Hearthmoor Isle"
   },
   "e_item_changed_worn_locked": {
    "kind": "err",
@@ -1473,6 +1489,14 @@
    "kind": "err",
    "text": "Refunding {0} would cut off other nodes. Refund the ones beyond it first"
   },
+  "e_relic_missing": {
+   "kind": "err",
+   "text": "You do not have that keepsake"
+  },
+  "e_relic_used": {
+   "kind": "err",
+   "text": "You already used that keepsake"
+  },
   "e_repairing_costs_gold": {
    "kind": "err",
    "text": "Repairing costs {0} gold"
@@ -1560,6 +1584,10 @@
   "e_side_already_chosen": {
    "kind": "err",
    "text": "You already chose your side"
+  },
+  "e_side_at_harbour": {
+   "kind": "err",
+   "text": "Ships leave only from the harbour of Hearthmoor: talk to the Harbourmaster there"
   },
   "e_side_change_city": {
    "kind": "err",

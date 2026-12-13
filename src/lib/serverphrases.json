@@ -1802,10 +1802,6 @@
    "sync_core_v0166"
   ],
   [
-   "You arrive at the gate of Hearthmoor with a cudgel and your name. The trainers in the class hall are looking for recruits.",
-   "create_character"
-  ],
-  [
    "You avenged {0}, who fell to {1}. The Watch pays you a purse of {2} gold.",
    "battle_quest_progress"
   ],
@@ -1860,6 +1856,10 @@
   [
    "You burned {0}. It gives its land no help for 6 hours.",
    "battle_raid_result"
+  ],
+  [
+   "You buy a border writ for {0}: {1} gold, good for 24 hours.",
+   "journey_leg"
   ],
   [
    "You changed form a moment ago: you can shift again in {0} turn{1}",
@@ -2035,7 +2035,7 @@
   ],
   [
    "You pay {0} gold toll on the roads of {1}.",
-   "journey_leg"
+   "journey_leg_v0211"
   ],
   [
    "You pick {0} back up.",
@@ -2072,6 +2072,10 @@
   [
    "You reached level {0}! +{1} stat points.",
    "give_xp_v0206"
+  ],
+  [
+   "You receive a keepsake: {0}. Use it from your Hero page.",
+   "relic_grant"
   ],
   [
    "you recover",
@@ -2198,12 +2202,24 @@
    "cm_pre_skill"
   ],
   [
+   "You use {0}: +{1} attribute points.",
+   "use_relic"
+  ],
+  [
+   "You use {0}: +{1} Thornweb points.",
+   "use_relic"
+  ],
+  [
    "You use a",
    "party_text"
   ],
   [
    "You wait",
    "party_text"
+  ],
+  [
+   "You wake on the shore of Hearthmoor Isle with a cudgel and your name. Captain Brannoc waits for you at the Watch house.",
+   "create_character"
   ],
   [
    "You were removed from {0}.",

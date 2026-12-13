@@ -24,6 +24,7 @@
     acceptQuest,
     buyConsumable,
     city,
+    story,
     claimQuest,
     equipBelt,
     loadCity,
@@ -175,6 +176,7 @@
     const r = [`${q.reward_gold} gold`, `${q.reward_xp} XP`];
     if (q.reward_item) r.push(q.reward_item);
     if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
+    if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));
     return r.join(' · ');
   }
   const activeCount = $derived(cs ? cs.quests.filter((q) => q.status === 'active' || q.status === 'ready').length : 0);
@@ -514,6 +516,19 @@
             </div>
           </div>
         {/each}
+        {#if npc === 'harbourmaster'}
+          {@const mootDone = (cs?.quests ?? []).some((q) => q.id === 'story_banner') || c.level >= 10}
+          <div class="board-ship">
+            {#if c.side}
+              <p class="small muted">You already serve a banner. The ships at this quay are for newcomers.</p>
+            {:else if c.level < 6 || !mootDone}
+              <p class="small muted">⛵ "No berth for you yet. Stand in the Hearth Moot first, and be level 6 at least." The envoy ships wait at the quay until then.</p>
+            {:else}
+              <p class="small">⛵ The envoy ships are waiting. Choose your banner, and you sail at once to its capital. <strong>No ship comes back to the isle.</strong></p>
+              <button class="primary" disabled={game.busy} onclick={() => (story.board = true)}>Choose a banner and board</button>
+            {/if}
+          </div>
+        {/if}
         {#if npc === 'board' && list.length > 8}
           <button class="link small" onclick={() => (boardAll = !boardAll)}>{boardAll ? 'Show the nearest 8' : `Show all ${list.length} notices`}</button>
         {/if}
@@ -655,6 +670,8 @@
   .quest p { margin: 0.25rem 0; }
   .quest .row { margin-top: 0.4rem; }
   .quest.ready strong { color: var(--good); }
+  .board-ship { margin-top: 0.5rem; padding: 0.5rem 0.6rem; border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 8px; display: grid; gap: 0.4rem; }
+  .board-ship p { margin: 0; }
   .area { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
   @media (max-width: 600px) { .intro { display: none; } }
   .districts { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: 0.35rem; margin-top: 0.6rem; }

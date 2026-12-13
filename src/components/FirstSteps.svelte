@@ -38,7 +38,7 @@
     {
       done: c.level >= 2 && c.stat_points === 0,
       title: 'Reach level 2 and spend your attribute points',
-      how: 'Every level gives 5 attribute points. Spend them on the Hero tab: Strength for a classless start, Vitality if fights leave you too wounded.',
+      how: 'Every level gives 5 attribute points. Spend them on the Hero tab: Strength for a classless start, Vitality if fights leave you too wounded. Story quests also give keepsakes: use them on the Hero tab for more points.',
     },
     {
       done: !!c.class,
@@ -47,8 +47,8 @@
     },
     {
       done: sided,
-      title: 'Choose a banner at level 6',
-      how: 'Finish the Hearth Moot story, then pick one of the six kingdoms or the Free City of Ashcross. A ship takes you to its capital at once, and there is no way back to the isle. The guide\'s Kingdoms & races tab compares them.',
+      title: 'Sail from the harbour at level 6',
+      how: 'Finish the Hearth Moot story, then walk to the Harbour and talk to Osric Harrow, the Harbourmaster. Choose one of the six kingdoms or the Free City of Ashcross: the ship takes you to its capital at once, and there is no way back to the isle. The guide\'s Kingdoms & races tab compares them.',
     },
     {
       done: stewardSeen,
