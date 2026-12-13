@@ -2,9 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.20.8 — The Moot's end (2026-12-13)
+
+- The Hearth Moot ends in a real fight: the Briarsworn assassin waits in Mossy Hollow, a level 6 boss a little stronger than Mother Bramble. The Hearth Moot quest now asks you to bring him down, alone or with Call for help.
+- Story scenes: when Captain Brannoc, Old Mag, Sister Wren or a steward gives you a story quest, their words open as a short scene you can read through or skip.
+- First days in your kingdom: every capital (and Ashcross) has a Steward's hall. The Steward gives three quests only to heroes of that side: read the war board, use the mailbox, and clear a threat at home (Ashcross asks you to reach level 8 instead).
+- The Chronicle: a new Guide tab keeps every story page you have heard, in order, so you can read the tale again.
+- Fixed: the last patch notes said eleven story quests; there are twelve.
+
 ## v0.20.7 — Washed ashore (2026-12-13)
 
-- The story start: new heroes wash ashore on Hearthmoor Isle after the wreck of the Gull. Eleven story quests from Captain Brannoc, Old Mag and Sister Wren teach one thing at a time (fighting, gear, shops, hunting a land, gathering, crafting, a class) and tell the history of Vael, the Thornfall and the Sundering, up to the Hearth Moot and the truce that dies before it is signed.
+- The story start: new heroes wash ashore on Hearthmoor Isle after the wreck of the Gull. Twelve story quests from Captain Brannoc, Old Mag and Sister Wren teach one thing at a time (fighting, gear, shops, hunting a land, gathering, crafting, a class) and tell the history of Vael, the Thornfall and the Sundering, up to the Hearth Moot and the truce that dies before it is signed.
 - Choose a banner: a side is now chosen from level 6. Choosing on Hearthmoor Isle sails you at once to the docks of that side's capital (or Ashcross). The ships do not take heroes with a side back to the isle.
 - The envoys' errands count a friendly duel, a letter or parcel, an upgrade at the Smith or a companion from the tavern. New quest goals show what to do ("Buy something at a shop", "Reach level 6").
 - Dying on Hearthmoor Isle no longer costs gold. Heroes who already chose a side never see the story quests.
