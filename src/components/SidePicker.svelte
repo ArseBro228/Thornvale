@@ -34,7 +34,7 @@
     </div>
     {#if mode === 'first'}
       <p class="small">Six kingdoms fight over the ruins of the Empire of Vael, and the Free City of Ashcross stands between them, bound to no crown.
-        Swear to a kingdom for its protection and its perks, or stay free in Ashcross. Your guild, your enemies and, soon, your home city follow from this choice.
+        Swear to a kingdom for its protection and its perks, or stay free in Ashcross. Your guild, your enemies and your home capital follow from this choice.
         You can change sides later, but it costs {cost.toLocaleString()} gold at your level and then waits 7 days.</p>
     {:else}
       <p class="small">You belong to <strong>{sideName(me?.side)}</strong>. Changing sides costs <strong>{cost.toLocaleString()} gold</strong> (500 per level), works only in a city, and you must then wait 7 days before changing again. You leave a kingdom guild of another side.</p>

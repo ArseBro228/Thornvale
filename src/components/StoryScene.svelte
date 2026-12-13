@@ -8,8 +8,17 @@
   const parts = $derived.by(() => {
     if (!sc) return [] as string[];
     const s = sc.intro.match(/[^.!?]+[.!?]+["”']?\s*/g) ?? [sc.intro];
+    // Two sentences a page, but never cut a quoted speech in half.
+    const open = (t: string) => ((t.match(/"/g)?.length ?? 0) % 2 === 1) || (t.match(/“/g)?.length ?? 0) > (t.match(/”/g)?.length ?? 0);
     const out: string[] = [];
-    for (let i = 0; i < s.length; i += 2) out.push(s.slice(i, i + 2).join('').trim());
+    let cur = '';
+    let n = 0;
+    for (const x of s) {
+      cur += x;
+      n++;
+      if (n >= 2 && !open(cur)) { out.push(cur.trim()); cur = ''; n = 0; }
+    }
+    if (cur.trim()) out.push(cur.trim());
     return out;
   });
   let step = $state(0);

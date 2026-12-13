@@ -946,6 +946,10 @@
    "junk_sell_bulk_v0206"
   ],
   [
+   "Contract done on {0}: Ashcross pays you {1} gold.",
+   "war_kill"
+  ],
+  [
    "could not dismantle: {0}",
    "battle_auto_salvage"
   ],

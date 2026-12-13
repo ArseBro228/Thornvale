@@ -11,11 +11,24 @@
   $effect(() => { hidden = localStorage.getItem(key) === 'off'; });
 
   const quests = $derived(city.state?.quests ?? []);
+  const took = (id: string) => quests.some((q) => q.id === id && (q.status !== null || q.times_done > 0));
+  // v0.20.9: the steps follow the story start on Hearthmoor Isle, then the first days under a banner.
+  // Heroes who already have a side skipped the isle, so its steps count as done for them.
+  const sided = $derived(!!c.side);
+  // The city answer only lists the quests of the city you stand in, so remember the Steward once seen.
+  let stewardSeen = $state(false);
+  $effect(() => { stewardSeen = localStorage.getItem(`tv-steward-${c.id}`) === '1'; });
+  $effect(() => {
+    if (!stewardSeen && quests.some((q) => q.id.startsWith('first_') && (q.status !== null || q.times_done > 0))) {
+      localStorage.setItem(`tv-steward-${c.id}`, '1');
+      stewardSeen = true;
+    }
+  });
   const steps = $derived([
     {
-      done: quests.some((q) => q.status !== null || q.times_done > 0) || c.kills >= 6,
-      title: 'Take your first quest',
-      how: 'Walk to the Watch house in the Central Square and talk to Captain Brannoc. "Rats in the Grain" pays gold and experience for six Thornrats.',
+      done: sided || took('story_wreck') || c.kills >= 2,
+      title: 'Talk to Captain Brannoc',
+      how: 'Walk to the Watch house in the Central Square and choose Talk. "The wreck of the Gull" starts the story; every story quest teaches one thing and pays gold and experience.',
     },
     {
       done: c.kills > 0,
@@ -32,10 +45,20 @@
       title: 'Join a class',
       how: 'In the Class Masters district of Hearthmoor the class trainers take recruits. Take the initiation quest of the one you like, finish it and you get the class, its weapon and its first skills.',
     },
+    {
+      done: sided,
+      title: 'Choose a banner at level 6',
+      how: 'Finish the Hearth Moot story, then pick one of the six kingdoms or the Free City of Ashcross. A ship takes you to its capital at once, and there is no way back to the isle. The guide\'s Kingdoms & races tab compares them.',
+    },
+    {
+      done: stewardSeen,
+      title: 'Report to the Steward',
+      how: 'In your capital, walk to the Steward\'s hall and choose Talk. The Steward\'s three quests show you the war board, the mailbox and the first threat at home.',
+    },
   ]);
   const doneCount = $derived(steps.filter((s) => s.done).length);
   const next = $derived(steps.findIndex((s) => !s.done));
-  const show = $derived(!hidden && c.level <= 8 && doneCount < steps.length);
+  const show = $derived(!hidden && c.level <= 12 && doneCount < steps.length);
 
   function dismiss() {
     localStorage.setItem(key, 'off');
