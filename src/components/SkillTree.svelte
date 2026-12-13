@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a
   // small subclass branch. Drag to pan, wheel or pinch to zoom; click a node to read it; a far node shows
   // the cheapest route from your path and can be learned in one go.
@@ -360,7 +361,7 @@
               {@const col = color(p)}
               <g class="node {st} {p.kind}" class:selected={selected === p.id} class:route={routeIds.has(p.id)} class:dim={filtering && !lit(p)}
                 style="--c:{col}" transform="translate({p.x} {p.y})" role="button" tabindex="0"
-                aria-label="{p.kind === 'start' ? startName(p) : p.name}{st === 'owned' ? ', owned' : ''}"
+                aria-label="{p.kind === 'start' ? startName(p) : p.name}{st === 'owned' ? __t(', learned') : ''}"
                 onclick={() => pick(p.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selected = p.id)}>
                 <circle class="hit" r={r + 8} />
                 {#if p.kind === 'start'}

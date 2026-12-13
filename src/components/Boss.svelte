@@ -64,7 +64,7 @@
                 <span class="body">
                   <span class="spread">
                     <strong>{__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}</strong>
-                    <span class="small muted">{sk.mana ? `${sk.mana} mana · ` : ''}{cd > 0 ? `ready in ${clock(cd)}` : short ? 'not enough mana' : wait > 0 ? `${wait}s` : `recovers ${clock(Math.max(1, sk.cooldown) * 30)}`}</span>
+                    <span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{cd > 0 ? `ready in ${clock(cd)}` : short ? 'not enough mana' : wait > 0 ? `${wait}s` : `recovers ${clock(Math.max(1, sk.cooldown) * 30)}`}</span>
                   </span>
                   <SkillFacts skill={sk} compact />
                 </span>

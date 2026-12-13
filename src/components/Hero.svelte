@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   import { allocate, atJunk, dismantle, equip, game, lockItem, resText, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
   import { softUp } from '../lib/softcap';
@@ -117,8 +118,8 @@
     if (t.def) parts.push(`${Math.round(t.def * q)} armor`);
     for (const [k, v] of Object.entries(t.mods ?? {})) {
       const n = Math.round(Number(v) * q * 100);
-      if (k.startsWith('ally')) parts.push(k.endsWith('hp') ? `+${n}% companion HP` : `+${n}% companion dmg`);
-      else parts.push(k.endsWith('hp') ? `+${n}% summon HP` : `+${n}% summon dmg`);
+      if (k.startsWith('ally')) parts.push(k.endsWith('hp') ? __t('+{0}% companion HP', [n]) : __t('+{0}% companion damage', [n]));
+      else parts.push(k.endsWith('hp') ? __t('+{0}% summon HP', [n]) : __t('+{0}% summon damage', [n]));
     }
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} slots`);

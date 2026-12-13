@@ -73,7 +73,7 @@
   const fighting = $derived(c.action === 'fight');
   function tileLine(s0: Skill) {
     const s = effSkill(s0);
-    return `${s.mana ? `${s.mana} mana` : 'no mana'} · cd ${s.cooldown - 1}`;
+    return s.mana ? __t('{0} mana · cd {1}', [s.mana, s.cooldown - 1]) : __t('no mana · cd {0}', [s.cooldown - 1]);
   }
 
   // v0.18.7: tags, sockets and Sigils.

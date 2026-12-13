@@ -1,5 +1,5 @@
 -- v0.19.3: more of the game's data is translatable: tree node rules and branch names, sigil "fits" lines,
--- summon names and class role lines join the Localization tab's content list.
+-- summon names, class role lines and the System channel's game announcements join the Localization tab's content list.
 
 -- Every translatable text from the game's data tables: [category, English text, where it is used].
 create or replace function public.admin_tr_content() returns jsonb
@@ -68,6 +68,7 @@ begin
       union all select 'NPCs & quests', intro, 'Quest: ' || title from public.quests
       union all select 'NPCs & quests', name, 'Tavern companion' from public.mercenaries
       union all select 'NPCs & quests', blurb, 'Tavern companion: ' || name from public.mercenaries
+      union all select 'Announcements', body, 'System channel message' from public.chat_messages where kind = 'system' and character_id is null
     ), clean as (
       select cat, txt, min(place) as place, min(ord) as ord
         from (select s.*, array_position(array['Items','Skills','Skill tree','Monsters','Places','NPCs & quests'], cat) as ord

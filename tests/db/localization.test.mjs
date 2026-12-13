@@ -87,7 +87,7 @@ test('the content list covers items, skills, monsters and places, each text once
   assert.ok(texts.includes(name));
 });
 
-test('v0.19.3: summons, sigil fits, tree rules and class roles are in the content list', async () => {
+test('v0.19.3: summons, sigil fits, tree rules, class roles and announcements are in the content list', async () => {
   const a = await admin('Lister2');
   const texts = new Set((await a.call('admin_tr_content')).map((x) => x[1]));
   for (const q of [
@@ -95,6 +95,7 @@ test('v0.19.3: summons, sigil fits, tree rules and class roles are in the conten
     `select fits as t from public.sigils where fits is not null limit 1`,
     `select rule as t from public.perks where rule is not null and rule <> '' limit 1`,
     `select role as t from public.class_roles where role is not null limit 1`,
+    `select body as t from public.chat_messages where kind = 'system' and character_id is null limit 1`,
   ]) {
     const [r] = await sql(q);
     if (r) assert.ok(texts.has(r.t), `${q}: ${r.t}`);
