@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.21.1 — The road to seventy (2026-12-13)
+
+- The level cap rises from 40 to 70. Heroes at level 40 keep the XP they banked and start toward 41 right away. Levels 1 to 40 work exactly as before; the XP curve, attribute points, passive points, branch points and skill points simply carry on to 70.
+- Skills get a 4th Sigil socket at level 50 and a 5th at level 65. The loadout gets an 11th skill slot at level 50 and a 12th at level 60.
+- Tiers 8, 9 and 10 for everything that has tiers: from level 42, 52 and 62. Every material gets three new tiers (Duskiron, Skyforge and Heartstone ore and ingots, Abyssal Opal, Stormheart Ruby and Heartstone gems, Ghostbark, Skyroot and Heartwood timber, Duskbloom, Skyreed and Heartvine, Wyrm, Titan and Heartbeast hides and leather, Void, Celestial and Heartstone Essence), with refining, fusing, splitting and herb transmuting. Every tool comes in Duskiron, Skyforge and Heartstone.
+- Professions reach the new tiers at 60, 70 and 80 for gear and tools, and at 36, 42 and 48 for refining materials. The guide's tables now run to level 70 and tier 10.
+- This is the first step of the road to level 70. The new lands, monsters, gear, skills and tree nodes for levels 41 to 70 come in the next updates.
+
 ## v0.21.0 — A lighter map (2026-12-13)
 
 - The world map is fast again. With 334 lands it had grown to 86,000 drawn pieces, and two pulsing rings made the whole map repaint on every frame (8 frames a second on a PC, 2 on a phone). It now pans at full speed on both, and looks the same.

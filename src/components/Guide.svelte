@@ -5,7 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
-  import { AUTO_COMBAT_KILLS, CLASSES, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
+  import { AUTO_COMBAT_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
@@ -120,12 +120,12 @@
   const goTab = (id: Tab) => pick(id);
 
   // --- Numbers for the Tables tab (mirrors of server rules; see the migration named beside each) ---
-  const LEVELS = Array.from({ length: 40 }, (_, i) => i + 1);
+  const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
   /** xp_to_next() in 0001: 40 x level^2.5 + 100. */
   const xpToNext = (lv: number) => Math.round(40 * Math.pow(lv, 2.5) + 100);
   const xpTotal = (lv: number) => LEVELS.filter((l) => l < lv).reduce((a, l) => a + xpToNext(l), 0);
-  const TIERS = [1, 2, 3, 4, 5, 6, 7];
-  const PROF_NEED = [0, 5, 10, 20, 30, 40, 50];
+  const TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const PROF_NEED = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80];
   const RES_KINDS: ResourceKind[] = ['ore', 'ingot', 'wood', 'plank', 'herb', 'hide', 'leather', 'gem', 'cutgem', 'essence'];
   const resName = (kind: string, tier: number) => game.resources[`${kind}_${tier}`]?.name ?? '';
   /** gather_chance() in 0044, before the skill bonus. */
@@ -267,7 +267,7 @@
       <ul>
         <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
         <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
-        <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 40, and every level takes longer than the one before.</li>
+        <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 70, and every level takes longer than the one before.</li>
         <li>Monsters far below your level give much less XP (down to 10%). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
@@ -292,7 +292,7 @@
         <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
         <li><strong>Level gap:</strong> a monster up to 2 levels below you gives full XP. Each level further below takes 15% off, down to 10%. Each level above you adds 8%, up to +40%.</li>
         <li><strong>Gold for a win</strong> is between 3 and 6 gold per monster level (3 × level, plus a random 0 to 3 × level + 3), times the same kind multiplier, times gold bonuses. In a party every winner gets full XP and 75% of the gold.</li>
-        <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30 and 380,000 at level 39. The whole road to level 40 is about 4.4 million XP. The level table is under Tables &amp; numbers.</li>
+        <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39, 707,000 at level 50 and 1.58 million at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 32 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
         <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 40 turns (60 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 40 turns</strong> before you start, the fight shows <strong>Turn 7 of 40</strong>, and a warning counts down the last 10 turns.</li>
@@ -307,7 +307,12 @@
           <tr><th>Level 20</th><td>Specialization: 8 skills (20, 22, 24, 27, 30, 33, 36, 40) and its capstone in the tree.</td></tr>
           <tr><th>Level 25</th><td>A second hired companion at your side. The last nodes of the general tree branches.</td></tr>
           <tr><th>Level 35</th><td>Apex nodes of the skill tree.</td></tr>
-          <tr><th>Level 40</th><td>The level cap. 10 skill slots, 48 passive points, 11 branch points, 24 skill points.</td></tr>
+          <tr><th>Level 40</th><td>10 skill slots, 48 passive points, 11 branch points, 24 skill points.</td></tr>
+          <tr><th>Level 42</th><td>Tier 8 gear and materials (tier 9 from 52, tier 10 from 62).</td></tr>
+          <tr><th>Level 50</th><td>A 4th Sigil socket in every skill. 11th skill slot.</td></tr>
+          <tr><th>Level 60</th><td>12th skill slot.</td></tr>
+          <tr><th>Level 65</th><td>A 5th Sigil socket in every skill.</td></tr>
+          <tr><th>Level 70</th><td>The level cap. 12 skill slots, 84 passive points, 21 branch points, 42 skill points.</td></tr>
         </tbody>
       </table>
     </section>
@@ -638,7 +643,7 @@
       <h2>◆ Skill tags, sockets and Sigils</h2>
       <ul>
         <li>Every skill has <strong>tags</strong>, the same as the Thornweb's: its style (Melee, Ranged, Spell, Summon, Song, Party), its damage type and what it does (Life, Recovery, Block, Mana, Crit...). Tree nodes that raise melee, ranged or a damage type make the matching skills stronger; an equipped skill's card shows how much your tree adds.</li>
-        <li><strong>Sockets</strong>: every skill has 1 socket from level 10, 2 from level 20 and 3 from level 35. Tap a skill in your loadout on the Skills tab to fill them. Changes are free whenever you are not fighting.</li>
+        <li><strong>Sockets</strong>: every skill has 1 socket from level 10, 2 from level 20, 3 from level 35, 4 from level 50 and 5 from level 65. Tap a skill in your loadout on the Skills tab to fill them. Changes are free whenever you are not fighting.</li>
         <li><strong>Sigils</strong> go into sockets and change how the skill works. You unlock each one by taking its diamond ◆ node on the Thornweb (they sit in the mixed areas between two classes). Each fits only some skills, a skill holds a Sigil once, and only one <em>Brand</em> (a Sigil that changes the damage type) per skill.</li>
         <li>The 16 Sigils: <em>Bulwark</em> (also shields you for 8% of max health), <em>Rot</em> (damage skills leave the foe rotting for 3 turns; summons deal poison and are 15% stronger), <em>Hex</em> (weakens the foe 10% for 2 turns, or 2 turns longer), <em>Overcharge</em> (+35% power, +50% mana cost), <em>Chorus</em> (healing, shields and buffs reach your party, buffs last a turn longer), <em>Split</em> (twice the hits at 60% each), <em>Swift</em> (cooldown 1 shorter, 15% less power), <em>Leech</em> (10% of the damage back as health), <em>Echo</em> (one more strike at 40%, cooldown 1 longer), <em>Mending</em> (heals 20% more and shields 5%), and the Brands <em>Stone</em>, <em>Venom</em>, <em>Arcana</em> (physical, poison, arcane), <em>Frost</em> (frost and a chill), <em>Ember</em> (fire and a burn) and <em>Storm</em> (lightning and a stun, cooldown 2 longer).</li>
         <li>Give back a Sigil's node and the Sigil stops working until you take the node again. Numbers are first guesses.</li>
@@ -1444,8 +1449,8 @@
           <thead><tr><th>Level</th><th class="n">XP to next</th><th class="n">XP in all</th><th class="n">Attribute points</th><th class="n">Passive points</th><th class="n">Skill points</th><th class="n">Skill slots</th><th class="n">Base HP</th><th class="n">Attribute soft cap</th></tr></thead>
           <tbody>
             {#each LEVELS as lv (lv)}
-              <tr><th>{lv}</th><td class="n">{lv < 40 ? xpToNext(lv).toLocaleString(): 'cap'}</td><td class="n">{xpTotal(lv).toLocaleString()}</td><td class="n">{(lv - 1) * 5}</td>
-                <td class="n">{lv + Math.floor(lv / 5)}</td><td class="n">{Math.floor(lv / 2) + Math.floor(lv / 10)}</td><td class="n">{Math.min(10, 2 + Math.floor(lv / 5))}</td>
+              <tr><th>{lv}</th><td class="n">{lv < MAX_LEVEL ? xpToNext(lv).toLocaleString(): 'cap'}</td><td class="n">{xpTotal(lv).toLocaleString()}</td><td class="n">{(lv - 1) * 5}</td>
+                <td class="n">{lv + Math.floor(lv / 5)}</td><td class="n">{Math.floor(lv / 2) + Math.floor(lv / 10)}</td><td class="n">{lv >= 60 ? 12 : lv >= 50 ? 11 : Math.min(10, 2 + Math.floor(lv / 5))}</td>
                 <td class="n">{40 + 8 * lv}</td><td class="n">{20 + 4 * lv}</td></tr>
             {/each}
           </tbody>
