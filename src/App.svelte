@@ -9,7 +9,7 @@
   import NewVersion from './components/NewVersion.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
-  import { game, initAuth, wandererOpen } from './lib/game.svelte';
+  import { game, initAuth, refresh, signOut, wandererOpen } from './lib/game.svelte';
   import { PATCH_NOTES } from './lib/patchnotes';
   import SetupNeeded from './components/SetupNeeded.svelte';
   import Login from './components/Login.svelte';
@@ -194,6 +194,13 @@
   <Login />
 {:else if game.passwordRecovery}
   <NewPassword />
+{:else if game.banned}
+  <div class="panel stack banned">
+    <h2>⛔ Banned</h2>
+    <p>{game.banned}</p>
+    <p class="small muted">If you think this is a mistake, contact the admins.</p>
+    <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void signOut()}>Log out</button></div>
+  </div>
 {:else if !game.me}
   <CreateHero />
 {:else}
@@ -374,4 +381,6 @@
     min-height: 0; text-align: center; color: inherit; font-size: 0.95rem;
   }
   .toast.error { border: 2px solid var(--bad); color: #f3c2b8; font-weight: 600; }
+  .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }
+  .banned .row { justify-content: center; }
 </style>

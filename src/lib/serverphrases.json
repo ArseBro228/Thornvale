@@ -18,6 +18,10 @@
    "party_start_fight"
   ],
   [
+   "({0} lines deleted)",
+   "admin_mod_sanction"
+  ],
+  [
    "({0} of {1} soldiers left standing)",
    "siege_field_end"
   ],
@@ -402,6 +406,10 @@
    "party_members_note"
   ],
   [
+   "{0} lines from the last {1} h",
+   "admin_mod_purge"
+  ],
+  [
    "{0} looses an arrow",
    "party_text"
   ],
@@ -452,6 +460,10 @@
   [
    "{0} removed you from the party.",
    "party_kick"
+  ],
+  [
+   "{0} reported {1} ({2}): \"{3}\" Reason: {4}",
+   "report_chat"
   ],
   [
    "{0} rides out of Hearthmoor on a {1}.",
@@ -874,6 +886,10 @@
    "auto_salvage_check"
   ],
   [
+   "chat filter",
+   "admin_mod_filter"
+  ],
+  [
    "City gate",
    "city_make_town"
   ],
@@ -982,6 +998,10 @@
    "summon_shape"
   ],
   [
+   "for good",
+   "admin_mod_sanction"
+  ],
+  [
    "Frost Wraith",
    "summon_shape"
   ],
@@ -996,6 +1016,10 @@
   [
    "given to {0}",
    "admin_land_owner"
+  ],
+  [
+   "Global slow mode {0} s, level {1}+",
+   "admin_mod_config"
   ],
   [
    "Grave Knight",
@@ -1260,6 +1284,10 @@
   [
    "Reaction fire",
    "cm_apply_p"
+  ],
+  [
+   "realtime.send(jsonb,text,text,boolean)",
+   "rt_send"
   ],
   [
    "removed as admin",
@@ -1608,6 +1636,38 @@
   [
    "Training: {0} is now rank {1} of {2} ({3} gold).",
    "train"
+  ],
+  [
+   "tv:admin",
+   "rt_can_listen"
+  ],
+  [
+   "tv:guild:{0}",
+   "chat_drop"
+  ],
+  [
+   "tv:guild:%",
+   "rt_can_listen"
+  ],
+  [
+   "tv:me:{0}",
+   "admin_mod_lift"
+  ],
+  [
+   "tv:me:%",
+   "rt_can_listen"
+  ],
+  [
+   "tv:party:{0}",
+   "chat_drop"
+  ],
+  [
+   "tv:party:%",
+   "rt_can_listen"
+  ],
+  [
+   "tv:world",
+   "chat_drop"
   ],
   [
    "walls broken",
@@ -2216,6 +2276,10 @@
   [
    "Your Zeal bursts: Purge hits",
    "cm_after"
+  ],
+  [
+   "YYYY-MM-DD HH24:MI",
+   "chat_ban_check"
   ]
  ]
 }

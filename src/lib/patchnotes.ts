@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.20.1',
+    date: '2026-12-13',
+    title: "Chat moderation and live chat",
+    changes: [
+      "Chat moderation: tap a player's line in Global, Guild or Party chat to report it (spam, insults, scams, hate or your own reason) or block them. Reports keep a copy of the line and go straight to the admins.",
+      "Admins can delete single lines, clear a hero's recent lines, warn, mute (no Global, Guild or Party chat) for 15 minutes up to for good, and ban a hero from the game. Players always see the reason and how long it lasts; a banned hero sees a screen with both.",
+      "A new Moderation tab in the admin panel: the report queue, every hero's moderation history and recent lines, who is muted or banned now (lift with one click), a word filter that stars out words, and a slow mode and minimum level for Global chat.",
+      "Chat and the world boss now update through Realtime Broadcast: new lines, deleted lines, the boss's HP and the damage board arrive instantly with much less work for the server than before. After a lost connection the chat and board reload what you missed.",
+      "The guide explains reporting, mutes and bans under Basics.",
+    ],
+  },
+  {
     version: '0.20.0',
     date: '2026-12-13',
     title: "Kingdoms",

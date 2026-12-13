@@ -2,8 +2,11 @@
 // (guild.chat), Party from party_chat and the two admin channels from admin_chat (loaded here).
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { errText } from './logtext.svelte';
+import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
-import { toast } from './game.svelte';
+import { loadChatStatus, toast } from './game.svelte';
+import { listen, unlisten } from './realtime';
+import { errorCode } from './textcodes';
 import type { ChatMessage } from './types';
 
 export type Channel = 'global' | 'guild' | 'guildsys' | 'party' | 'system' | 'admin' | 'adminsys';
@@ -32,70 +35,111 @@ export function openChannel(c: Channel) {
   localStorage.setItem('tv-chat-channel', c);
 }
 
-const SEL = 'id, author, kind, body, created_at';
+const SEL = 'id, author, kind, body, created_at, character_id';
+
+/** Adds a broadcast line to a list unless it is there already (a reload can race the broadcast). */
+export function pushLine(list: ChatMessage[], m: ChatMessage, keep = 150): ChatMessage[] {
+  return list.some((x) => x.id === m.id) ? list : [...list.slice(-(keep - 1)), m];
+}
+const dropIds = (list: ChatMessage[], p: Record<string, unknown>) => {
+  const ids = new Set((p.ids as number[]) ?? []);
+  return list.filter((x) => !ids.has(x.id));
+};
 
 let partyFor: number | null = null;
 let partyCh: RealtimeChannel | null = null;
+async function loadParty(pid: number) {
+  const { data, error } = await supabase.from('party_chat').select(SEL).eq('party_id', pid).order('id', { ascending: false }).limit(80);
+  if (error || partyFor !== pid) return false; // older database without party chat
+  chat.party = ((data ?? []) as ChatMessage[]).reverse();
+  return true;
+}
 export async function watchParty(pid: number | null) {
   if (pid === partyFor) return;
   partyFor = pid;
   chat.party = [];
-  if (partyCh) void supabase.removeChannel(partyCh);
+  unlisten(partyCh);
   partyCh = null;
   if (!pid) return;
-  const { data, error } = await supabase.from('party_chat').select(SEL).eq('party_id', pid).order('id', { ascending: false }).limit(80);
-  if (error) return; // older database without party chat
-  chat.party = ((data ?? []) as ChatMessage[]).reverse();
-  partyCh = supabase
-    .channel(`party-${pid}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'party_chat', filter: `party_id=eq.${pid}` }, (p) => {
-      chat.party = [...chat.party.slice(-149), p.new as ChatMessage];
-    })
-    .subscribe();
+  if (!(await loadParty(pid))) return;
+  // v0.20.1: Broadcast (see realtime.ts).
+  partyCh = listen(`tv:party:${pid}`, {
+    chat: (m) => (chat.party = pushLine(chat.party, m as unknown as ChatMessage)),
+    chat_del: (m) => (chat.party = dropIds(chat.party, m)),
+  }, () => void loadParty(pid));
 }
 
 let adminOn = false;
 let adminCh: RealtimeChannel | null = null;
-export async function watchAdmin(on: boolean) {
-  if (on === adminOn) return;
-  adminOn = on;
-  if (adminCh) void supabase.removeChannel(adminCh);
-  adminCh = null;
-  chat.admin = [];
-  chat.adminsys = [];
-  if (!on) return;
+async function loadAdmin() {
   const [a, s] = await Promise.all([
     supabase.from('admin_chat').select(SEL).eq('kind', 'player').order('id', { ascending: false }).limit(80),
     supabase.from('admin_chat').select(SEL).eq('kind', 'system').order('id', { ascending: false }).limit(80),
   ]);
-  if (a.error) return;
+  if (a.error) return false;
   chat.admin = ((a.data ?? []) as ChatMessage[]).reverse();
   chat.adminsys = ((s.data ?? []) as ChatMessage[]).reverse();
-  adminCh = supabase
-    .channel('admin-chat')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_chat' }, (p) => {
-      const m = p.new as ChatMessage;
-      if (m.kind === 'system') {
-        chat.adminsys = [...chat.adminsys.slice(-149), m];
-      } else {
-        chat.admin = [...chat.admin.slice(-149), m];
-      }
-    })
-    .subscribe();
+  return true;
+}
+export async function watchAdmin(on: boolean) {
+  if (on === adminOn) return;
+  adminOn = on;
+  unlisten(adminCh);
+  adminCh = null;
+  chat.admin = [];
+  chat.adminsys = [];
+  if (!on) return;
+  if (!(await loadAdmin())) return;
+  adminCh = listen('tv:admin', {
+    chat: (p) => {
+      const m = p as unknown as ChatMessage;
+      if (m.kind === 'system') chat.adminsys = pushLine(chat.adminsys, m);
+      else chat.admin = pushLine(chat.admin, m);
+    },
+  }, () => void loadAdmin());
 }
 
 async function say(fn: string, body: string) {
   const { error } = await supabase.rpc(fn, { p_body: body });
   if (error) {
     toast(errText(error), 'error');
+    if (errorCode(error)?.startsWith('e_muted')) void loadChatStatus();
     return false;
   }
   return true;
 }
 export const partySay = (b: string) => say('party_say', b);
-export const adminSay = async (b: string) => {
-  const ok = await say('admin_say', b);
-  // No realtime on some setups: reload so your own line shows.
-  if (ok && !adminCh) await watchAdmin(true);
-  return ok;
-};
+export const adminSay = (b: string) => say('admin_say', b);
+
+// ---------------------------------------------------------------------------
+// v0.20.1: reports and moderation from the chat panel
+// ---------------------------------------------------------------------------
+
+/** Channels whose lines can be reported and moderated, and the server's name for them. */
+export const MOD_CHANNEL: Partial<Record<Channel, 'global' | 'guild' | 'party'>> = { global: 'global', guild: 'guild', party: 'party' };
+
+async function rpc(fn: string, args: Record<string, unknown>, ok?: string) {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) {
+    toast(errText(error), 'error');
+    return { ok: false, data: null };
+  }
+  if (ok) toast(ok);
+  return { ok: true, data };
+}
+
+export const reportLine = (channel: string, id: number, reason: string) =>
+  rpc('report_chat', { p_channel: channel, p_id: id, p_reason: reason }, __t('Thanks. The admins will look at it.'));
+
+export const modDelete = (channel: string, id: number) => rpc('admin_mod_delete', { p_channel: channel, p_id: id }, __t('Message deleted.'));
+
+export async function modSanction(heroId: string, name: string, kind: 'warn' | 'mute' | 'ban', minutes: number | null, reason: string, purge = false) {
+  const done = kind === 'warn' ? __t('{0} was warned.', [name]) : kind === 'mute' ? __t('{0} is muted.', [name]) : __t('{0} is banned.', [name]);
+  return rpc('admin_mod_sanction', { p_char: heroId, p_kind: kind, p_minutes: minutes, p_reason: reason, p_purge: purge }, done);
+}
+
+/** Marks your moderation notices as seen. */
+export async function noticesSeen() {
+  await supabase.rpc('chat_notices_seen');
+  await loadChatStatus();
+}
