@@ -14,7 +14,7 @@ const own = (p, ...ids) => sql(`insert into public.character_perks (character_id
 const skill = async (p, id) => (await sql(`select s.* from public.pvp_skills($1) s where s.id = $2`, [p.heroId, id]))[0];
 
 test('every far-ring keystone bends a rule', async () => {
-  const ks = await sql(`select id, rule_key, rule from public.perks where class = 'web' and kind = 'keystone' and id not like 'w\\_o\\_%' order by id`);  // v0.21.2 outer keystones are trade-offs only
+  const ks = await sql(`select id, rule_key, rule from public.perks where class = 'web' and kind = 'keystone' and id not like 'w\\_o\\_%' order by id`);  // v0.21.3 outer keystones are trade-offs only
   assert.equal(ks.length, 9);
   for (const k of ks) assert.ok(k.rule_key && k.rule, `${k.id} has a rule`);
 });

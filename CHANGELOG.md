@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.21.2 — Higher branches (2026-12-13)
+## v0.21.3 — Higher branches (2026-12-13)
 
 - The Thornweb grows an outer ring for levels 41 to 70: 288 new nodes. Past each class's far cluster lie two Ascendant clusters (notables from level 50), a second keystone of that class further out (level 60), and between every two neighbours an outer bridge (level 55). Travel nodes out there give +6 to an attribute.
 - Every subclass branch grows too: four new trunk nodes below the root (levels 40 to 55), and six more nodes past each specialization's apex, with an Ascension notable at level 50 and a Pinnacle at 65. With 21 branch points at level 70 you fill your trunk and twig with one to spare.

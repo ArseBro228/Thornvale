@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v0.21.2 (level 70, stage 2): the Thornweb's outer ring for levels 41-70.
+// v0.21.3 (level 70, stage 2): the Thornweb's outer ring for levels 41-70.
 //
 //   TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres node scripts/tree70.mjs > /tmp/ring.sql
 //

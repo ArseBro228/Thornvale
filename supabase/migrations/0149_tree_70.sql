@@ -1,4 +1,4 @@
--- v0.21.2 (level 70, stage 2 of 8): the skill tree, the subclass branches, skills and Masters grow to level 70.
+-- v0.21.3 (level 70, stage 2 of 8): the skill tree, the subclass branches, skills and Masters grow to level 70.
 --
 -- * Thornweb outer ring (scripts/tree70.mjs): 288 new nodes past each class's far cluster. Two Ascendant clusters
 --   per class (notables need level 50), a new keystone per class (level 60) further out, and an outer bridge
@@ -421,8 +421,8 @@ on conflict (id) do nothing;
 do $$
 begin
   -- Once only (re-runs must not stack ranks or hand out another reset).
-  if exists (select 1 from public.migration_flags where id = 'v0212_tree70') then return; end if;
-  insert into public.migration_flags (id) values ('v0212_tree70');
+  if exists (select 1 from public.migration_flags where id = 'v0213_tree70') then return; end if;
+  insert into public.migration_flags (id) values ('v0213_tree70');
   update public.trainings set max_rank = case when max_rank = 3 then 5 else 8 end where max_rank in (3, 5);
   update public.characters set free_respec_until = greatest(coalesce(free_respec_until, now()), now() + interval '7 days');
 end $$;
@@ -503,7 +503,7 @@ with t(en, uk, ru) as (values
   union select code, 'ru' from public.languages where code = 'ru'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'content', t.en, case l.col when 'uk' then t.uk else t.ru end, t.en, 'v0.21.2 migration'
+  select l.code, 'content', t.en, case l.col when 'uk' then t.uk else t.ru end, t.en, 'v0.21.3 migration'
     from t cross join langs l
   on conflict (lang, section, key) do nothing
   returning lang
@@ -528,7 +528,7 @@ with t(en, uk, ru) as (values
   union select code, 'ru' from public.languages where code = 'ru'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'ui', t.en, case l.col when 'uk' then t.uk else t.ru end, t.en, 'v0.21.2 migration'
+  select l.code, 'ui', t.en, case l.col when 'uk' then t.uk else t.ru end, t.en, 'v0.21.3 migration'
     from t cross join langs l
   on conflict (lang, section, key) do nothing
   returning lang

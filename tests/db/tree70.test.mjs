@@ -1,4 +1,4 @@
-// v0.21.2: the tree, the subclass branches, skills and Masters past level 40.
+// v0.21.3: the tree, the subclass branches, skills and Masters past level 40.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, Player, sql, playFight } from './helpers.mjs';
