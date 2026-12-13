@@ -16,6 +16,7 @@ export function uiCategory(file) {
   if (/patchnotes/.test(file)) return 'Patch notes';
   if (/\/Admin[A-Z]?\w*\.svelte$/.test(file)) return 'Admin panel';
   if (/\/Guide(Ru)?\.svelte$|guidedata/.test(file)) return 'Guide';
+  if (/textcodes/.test(file)) return 'Fight log';
   return 'Interface';
 }
 
@@ -108,6 +109,9 @@ export function uiCatalog(root) {
     for (const k of found) if (!keys.has(k)) keys.set(k, rel);
   }
   for (const k of patchNoteTexts(root)) if (!keys.has(k)) keys.set(k, 'src/lib/patchnotes.ts');
+  // Pieces of fight lines the client assembles itself (CUSTOM in textcodes.ts): tr('{0} for {1}...', [...]).
+  const tc = readFileSync(join(root, 'src', 'lib', 'textcodes.ts'), 'utf8');
+  for (const m of tc.matchAll(/\btr\(\s*'((?:[^'\\]|\\.)*)'/g)) { const k = m[1].replace(/\\'/g, "'"); if (!keys.has(k)) keys.set(k, 'src/lib/textcodes.ts'); }
   return [...keys].map(([k, file]) => [k, uiCategory(file), file]);
 }
 

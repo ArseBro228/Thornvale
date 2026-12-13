@@ -155,7 +155,10 @@ export function phrasesOf(src) {
     }
     found.add(s);
   }
-  return [...found].map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => prose(t) && !NOT_TEXT.test(t) && t.length < 400);
+  const out = [...found].map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => prose(t) && !NOT_TEXT.test(t) && t.length < 400);
+  // Verbs of monster blows ('crushes', 'shrieks at') go into fight lines as values: verb := 'rakes'.
+  for (const m of src.matchAll(/\bverb\s+(?:text\s*)?:=\s*'([a-z][a-z ]+)'/g)) out.push(m[1]);
+  return out;
 }
 
 /** [template, function] pairs from rows of pg_proc (proname, prosrc), sorted. */

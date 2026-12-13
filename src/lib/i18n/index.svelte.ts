@@ -271,6 +271,22 @@ export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 3) return s;
   const hit = CONTENT?.[s] || UI[s];
   if (hit) return hit;
+  // ' shadow' (a value with its own space): translate the word, keep the spaces.
+  const pad = /^(\s+)(.*?)(\s*)$|^(.*?)(\s+)$/.exec(s);
+  if (pad) { const [a, w, b] = pad[2] !== undefined ? [pad[1], pad[2], pad[3]] : ['', pad[4], pad[5]]; if (w) return a + trServer(w, depth + 1) + b; }
+  // 'shadow' shown in lowercase where the dictionary has 'Shadow'.
+  if (/^[a-z][a-z]+$/.test(s)) {
+    const cap = s[0].toUpperCase() + s.slice(1);
+    const t = CONTENT?.[cap] || UI[cap];
+    if (t) return t[0].toLowerCase() + t.slice(1);
+  }
+  // 'The Whispering Shade' / 'the Whispering Shade' (mthe on the server): the name, with the language's article.
+  const art = /^(The|the) (.+)$/.exec(s);
+  if (art && CONTENT?.[art[2]]) {
+    const own = UI['the {0}'];
+    const t = own ? own.replace('{0}', CONTENT[art[2]]) : CONTENT[art[2]];
+    return art[1] === 'The' ? t[0].toUpperCase() + t.slice(1) : t;
+  }
   if (!/[A-Za-z]{2}/.test(s)) return s;
   const cached = serverCache.get(s);
   if (cached !== undefined) return cached;

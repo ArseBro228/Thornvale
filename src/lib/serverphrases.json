@@ -786,6 +786,10 @@
    "battle_conclude"
   ],
   [
+   "bites",
+   "battle_monster_strike_v0170"
+  ],
+  [
    "Blight takes hold ({0} stack{1}).",
    "cm_after"
   ],
@@ -874,6 +878,14 @@
    "has_crown_of_thorns"
   ],
   [
+   "crushes",
+   "battle_monster_strike_v0170"
+  ],
+  [
+   "curses",
+   "battle_monster_strike_v0170"
+  ],
+  [
    "cuts you off",
    "party_text"
   ],
@@ -904,6 +916,10 @@
   [
    "Double strike! You hit again",
    "battle_act_core_v0170"
+  ],
+  [
+   "drains",
+   "battle_monster_strike_v0170"
   ],
   [
    "dry run",
@@ -986,6 +1002,10 @@
    "admin_heal"
   ],
   [
+   "hits",
+   "battle_monster_strike_v0170"
+  ],
+  [
    "Hobb trains your {0}: {1} {2} for {3} gold.",
    "train_mount"
   ],
@@ -1048,6 +1068,10 @@
   [
    "language renamed",
    "admin_tr_lang_save"
+  ],
+  [
+   "lashes",
+   "hero_pets"
   ],
   [
    "Loot from the Briar King:",
@@ -1146,6 +1170,10 @@
    "pvp_use_skill_v0170"
   ],
   [
+   "rakes",
+   "battle_monster_strike_v0170"
+  ],
+  [
    "random roll",
    "admin_give_item"
   ],
@@ -1156,6 +1184,10 @@
   [
    "removed as admin",
    "admin_set_admin"
+  ],
+  [
+   "rends",
+   "battle_monster_strike_v0170"
   ],
   [
    "Repaired for {0} gold.",
@@ -1190,6 +1222,10 @@
    "battle_monster_advance"
   ],
   [
+   "sears",
+   "battle_monster_strike_v0170"
+  ],
+  [
    "set a new password",
    "admin_set_password"
   ],
@@ -1216,6 +1252,10 @@
   [
    "Skeleton Warrior",
    "summon_shape"
+  ],
+  [
+   "slams",
+   "battle_monster_strike_v0170"
   ],
   [
    "snatches at",
@@ -1252,6 +1292,14 @@
   [
    "stopped by the leader",
    "party_auto_release"
+  ],
+  [
+   "strikes",
+   "hero_pets"
+  ],
+  [
+   "sunders",
+   "battle_monster_strike_v0170"
   ],
   [
    "Taken by {0} [{1}] in a siege.",
