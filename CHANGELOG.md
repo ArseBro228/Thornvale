@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.21.4 — Across the Open Sea (2026-12-13)
+
+- Three new continents lie across the Open Sea, for levels 41 to 70: Varrowmere (41-50), the drowned ruins of a fallen empire where dead legions still march and giants walk the moors; the Kharzul Wastes (50-60), dunes, storms and the forges of dead sorcerer-kings; and the Briar Cradle (60-70), where the thorn was born. 239 new lands with 717 monsters of 18 new families, a warlord and a garrison in every land, and a signature drop for every monster and two keepsakes for every place.
+- Each continent has a free port town with every service of a capital: Varrow Landing, Dustwater and Last Wharf. Ships sail from every kingdom's capital to Varrow Landing (400 gold), from there to Dustwater (1,200 gold) and on to Last Wharf (3,000 gold). The fare is paid when the ship sails, both ways.
+- Beyond the sea no kingdom keeps the peace: outside the three ports, anyone may attack anyone, as around Ashcross. The lands have no owners yet; their warlords rule them, and guilds can besiege them like any other land.
+- Gear of tiers 8, 9 and 10 (levels 42, 52 and 62): every weapon, armour piece, shield, belt, pack and jewel of tier 7 now comes in Duskiron, Skyforged and Heartstone (and their woods, leathers, cloths and gems), sold in the shops and made in the workshops from the new materials. Every land beyond the sea has a mine and a wood or herb patch of its tier, and the gathering cap of each tier now sits just above the next tier's need (tier 7 gathering now teaches up to 70).
+- Six new brews for the far shores, made at the alchemy bench: Duskbloom Salve, Void Bomb, Skyreed Tonic, Titan Brew, Heartstone Ward and Heartvine Draught.
+- The world map draws the sea around the round world and the continents, with their coasts and names. Monsters past level 40 follow the old curve for now; the rebalance for levels 41 to 70 comes in the next update.
+
 ## v0.21.3 — Higher branches (2026-12-13)
 
 - The Thornweb grows an outer ring for levels 41 to 70: 288 new nodes. Past each class's far cluster lie two Ascendant clusters (notables from level 50), a second keystone of that class further out (level 60), and between every two neighbours an outer bridge (level 55). Travel nodes out there give +6 to an attribute.

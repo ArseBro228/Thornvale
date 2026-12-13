@@ -38,6 +38,109 @@ export function clip(poly: Pt[], m: Pt, n: Pt): Pt[] {
   return out;
 }
 
+/**
+ * v0.21.4: Voronoi cells for many sites (the world with its continents and the sea between them: ~1,200 sites).
+ * Each cell starts as a square of half-size `reach` around its site and is clipped only by the sites near it
+ * (found through a grid) and, near the edge, by the outline, so the work grows with the number of sites, not its
+ * square. Every cell also says, for each of its edges, which site lies across it (-1: the outline or nothing),
+ * so coastlines can be drawn without searching. Cells must be smaller than `reach` (the sea fills the gaps).
+ */
+export function cellsNear(sites: Pt[], outline: Pt[], reach: number): { poly: Pt[]; across: number[] }[] {
+  const G = reach;
+  const grid = new Map<string, number[]>();
+  sites.forEach((s, i) => {
+    const k = `${Math.floor(s[0] / G)},${Math.floor(s[1] / G)}`;
+    const a = grid.get(k);
+    if (a) a.push(i);
+    else grid.set(k, [i]);
+  });
+  // The outline's corners, to know which cells come close to it.
+  const ox = outline.map((p) => p[0]), oy = outline.map((p) => p[1]);
+  const oc: Pt = [(Math.min(...ox) + Math.max(...ox)) / 2, (Math.min(...oy) + Math.max(...oy)) / 2];
+  const inR = outline.length ? Math.min(...outline.map((p) => Math.hypot(p[0] - oc[0], p[1] - oc[1]))) : Infinity;
+  return sites.map((s, i) => {
+    let poly: Pt[] = [[s[0] - reach, s[1] - reach], [s[0] + reach, s[1] - reach], [s[0] + reach, s[1] + reach], [s[0] - reach, s[1] + reach]];
+    let across: number[] = [-1, -1, -1, -1];
+    const cut = (m: Pt, n: Pt, tag: number) => {
+      const side = (p: Pt) => (p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1];
+      const np: Pt[] = [], na: number[] = [];
+      for (let k = 0; k < poly.length; k++) {
+        const a = poly[k], b = poly[(k + 1) % poly.length], sa = side(a), sb = side(b);
+        const at = (): Pt => { const t = sa / (sa - sb); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+        if (sa <= 0) {
+          np.push(a); na.push(across[k]);
+          if (sb > 0) { np.push(at()); na.push(tag); }
+        } else if (sb < 0) {
+          np.push(at()); na.push(across[k]);
+        }
+      }
+      poly = np;
+      across = na;
+    };
+    // Near the edge, the outline (convex) cuts too.
+    if (Math.hypot(s[0] - oc[0], s[1] - oc[1]) + reach * 1.5 > inR)
+      for (let k = 0; k < outline.length; k++) {
+        const a = outline[k], b = outline[(k + 1) % outline.length];
+        // Outward normal of a clockwise or counter-clockwise ring: pick the one pointing away from the middle.
+        let n: Pt = [b[1] - a[1], a[0] - b[0]];
+        if ((a[0] - oc[0]) * n[0] + (a[1] - oc[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        cut(a, n, -1);
+      }
+    const gx = Math.floor(s[0] / G), gy = Math.floor(s[1] / G);
+    const near: [number, number][] = [];
+    for (let x = gx - 2; x <= gx + 2; x++)
+      for (let y = gy - 2; y <= gy + 2; y++)
+        for (const j of grid.get(`${x},${y}`) ?? []) if (j !== i) near.push([j, Math.hypot(sites[j][0] - s[0], sites[j][1] - s[1])]);
+    // Nearest first: the cell shrinks fast and later cuts touch fewer corners.
+    near.sort((p, q) => p[1] - q[1]);
+    for (const [j] of near) {
+      const o = sites[j];
+      cut([(s[0] + o[0]) / 2, (s[1] + o[1]) / 2], [o[0] - s[0], o[1] - s[1]], j);
+    }
+    return { poly, across };
+  });
+}
+
+/**
+ * v0.21.4: points of open sea around the round world and its continents, in map steps. The sea is not a land
+ * and has no rows in the database: these points only give the coasts their shape and the water its cells.
+ * Nothing is placed inside the round world (radius `disc`); outside it, the sea keeps `gap` steps from land,
+ * close together near the coasts and further apart in open water.
+ */
+export function seaPoints(lands: Pt[], disc: number, world: number, gap = 1.45): Pt[] {
+  const G = 2;
+  const grid = new Map<string, Pt[]>();
+  for (const p of lands) {
+    const k = `${Math.floor(p[0] / G)},${Math.floor(p[1] / G)}`;
+    const a = grid.get(k);
+    if (a) a.push(p);
+    else grid.set(k, [p]);
+  }
+  const nearest = (x: number, y: number, max: number) => {
+    let best = Infinity;
+    const r = Math.ceil(max / G);
+    const gx = Math.floor(x / G), gy = Math.floor(y / G);
+    for (let i = gx - r; i <= gx + r; i++)
+      for (let j = gy - r; j <= gy + r; j++)
+        for (const p of grid.get(`${i},${j}`) ?? []) best = Math.min(best, Math.hypot(p[0] - x, p[1] - y));
+    return best;
+  };
+  const out: Pt[] = [];
+  const S = 1.8, n = Math.ceil(world / S) + 1;
+  for (let row = -n; row <= n; row++)
+    for (let col = -n; col <= n; col++) {
+      const x = (col + (row & 1 ? 0.5 : 0)) * S, y = row * S * 0.866;
+      const r = Math.hypot(x, y);
+      if (r <= disc || r > world + S) continue;
+      const d = nearest(x, y, 4.5);
+      if (d < gap) continue;
+      // Open water: one point in four is enough.
+      if (d === Infinity && ((row & 1) || (col & 1))) continue;
+      out.push([x, y]);
+    }
+  return out;
+}
+
 /** One Voronoi cell per site, inside the outline. */
 export function cells(sites: Pt[], outline: Pt[]): Pt[][] {
   return sites.map((s, i) => {
@@ -91,7 +194,7 @@ export function wobblyPath(poly: Pt[], amp: number, seg = 18): string {
 }
 
 /** The same wobbly line as one edge of wobblyPath, from a to b, as a list of points. */
-function wobblyEdge(a: Pt, b: Pt, amp: number, seg = 18): Pt[] {
+export function wobblyEdge(a: Pt, b: Pt, amp: number, seg = 18): Pt[] {
   a = [r2(a[0]), r2(a[1])];
   b = [r2(b[0]), r2(b[1])];
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);

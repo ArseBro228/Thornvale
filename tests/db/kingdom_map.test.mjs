@@ -34,7 +34,7 @@ test('every open land can be reached from Hearthmoor, and the isle only by ship'
   const [{ n }] = await sql(`select count(*)::int n from public.region_roads where kind = 'road'
      and ((a = any($1) and not b = any($1)) or (b = any($1) and not a = any($1)))`, [isle]);
   assert.equal(n, 0, 'no road leaves the isle');
-  const ships = await sql(`select b from public.region_roads where kind = 'ship' order by b`);
+  const ships = await sql(`select b from public.region_roads where kind = 'ship' and 'hearthmoor_vale' in (a, b) order by b`);
   assert.equal(ships.length, 7);
 });
 

@@ -13,7 +13,7 @@
   import SettlementArt from './SettlementArt.svelte';
   import { plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
-  import { cells, circleOutline, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { loadSides, sideOf } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
@@ -140,6 +140,9 @@
     }
     return { lands: all, broken: null as string | null };
   });
+  /** v0.21.4: gold for the ships on a way (paid when each one sails). */
+  const fareOf = (lands: string[], from = hereRegion) =>
+    lands.reduce((a, id, i) => a + (road(i ? lands[i - 1] : from, id)?.fare ?? 0), 0);
   const legSecs = (lands: string[], from = hereRegion) =>
     lands.reduce((a, id, i) => a + secs(road(i ? lands[i - 1] : from, id)?.seconds ?? 0), 0);
   const ambushPct = $derived(Math.round(30 * (1 - Number(me.mount?.barding ?? 0))));
@@ -189,11 +192,55 @@
     : round ? circleOutline(0, 0, WORLD_R * STEP)
     : valleyOutline(box.x0 + 6, box.y0 + 6, box.x0 + box.w - 6, box.y0 + box.h - 6, 38),
   );
+  // v0.21.4: continents across the Open Sea. The round world keeps its coast at DISC_R; outside it, points of open
+  // sea (not regions: they only shape the coasts and fill the water) surround the round world and the continents.
+  const hasSea = $derived(round && game.regions.some((r) => r.continent));
+  const DISC_R = $derived(Math.max(20, ...game.regions.filter((r) => !r.continent).map((r) => Math.hypot(r.x, r.y) + 0.9)));
+  const sea = $derived.by((): Region[] => {
+    if (!hasSea) return [];
+    const pts = seaPoints(game.regions.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R);
+    return pts.map(([x, y], i) => ({ id: `~sea${i}`, name: 'The Open Sea', description: '', min_level: 41, x, y, entry: null, open: false,
+      sort: 0, terrain: 'coast', water: true, owner_kind: 'none' }) as Region);
+  });
   const territories = $derived.by(() => {
     if (!game.regions.length) return [];
+    if (hasSea) {
+      const all = [...game.regions, ...sea];
+      const cs = cellsNear(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline, 4 * STEP);
+      return all.map((r, i) => ({ r, poly: cs[i].poly, across: cs[i].across, d: wobblyPath(cs[i].poly, 7) }));
+    }
     const sites: Pt[] = game.regions.map((r) => [r.x * STEP, r.y * STEP]);
     const cs = cells(sites, outline);
-    return game.regions.map((r, i) => ({ r, poly: cs[i], d: wobblyPath(cs[i], 7) }));
+    return game.regions.map((r, i) => ({ r, poly: cs[i], across: null as number[] | null, d: wobblyPath(cs[i], 7) }));
+  });
+  /** v0.21.4: the coastlines of the round world and the continents (edges between land and the open sea). */
+  const coast = $derived.by(() => {
+    if (!hasSea) return '';
+    const n = game.regions.length;
+    let d = '';
+    territories.forEach((t, i) => {
+      if (i >= n || t.r.water || !t.across) return;
+      t.poly.forEach((a, k) => {
+        const j = t.across![k];
+        if (j < n) return;
+        const b = t.poly[(k + 1) % t.poly.length];
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) return;
+        d += 'M' + wobblyEdge(a, b, 7).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
+      });
+    });
+    return d;
+  });
+  /** v0.21.4: one big name per continent, over the middle of its lands. */
+  const CONTINENT_NAME: Record<string, string> = trObj({ varrowmere: 'Varrowmere', kharzul: 'The Kharzul Wastes', cradle: 'The Briar Cradle' });
+  const continents = $derived.by(() => {
+    const by = new Map<string, Region[]>();
+    for (const r of game.regions) if (r.continent) by.set(r.continent, [...(by.get(r.continent) ?? []), r]);
+    return [...by.entries()].map(([id, rs]) => {
+      const x = rs.reduce((a, r) => a + r.x, 0) / rs.length, y = rs.reduce((a, r) => a + r.y, 0) / rs.length;
+      // Pushed a little out to sea beyond the continent, so it does not sit on a land's name.
+      const len = Math.hypot(x, y) || 1, k = (len + 6.2) / len;
+      return { id, name: CONTINENT_NAME[id] ?? id, x: x * k * STEP, y: y * k * STEP };
+    });
   });
   const valleyPath = $derived(outline.length ? wobblyPath(outline, 7) : '');
 
@@ -261,7 +308,7 @@
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
   const seaLabels = $derived.by(() => {
-    const ws = territories.filter((t) => t.r.water);
+    const ws = territories.filter((t) => t.r.water && !t.r.id.startsWith('~'));
     if (!ws.length) return [];
     const mid = ws[Math.floor(ws.length / 2)];
     return [{ r: mid.r, x: mid.r.x * STEP, y: mid.r.y * STEP }];
@@ -752,7 +799,7 @@
         <div class="sizer" style="width:{box.w * zoom}px;height:{box.h * zoom}px">
         <div class="stage" class:pinching={!!gesture} style="width:{box.w}px;height:{box.h}px;transform:{gesture ? `translate(${gesture.tx}px,${gesture.ty}px) scale(${zoom * gesture.s})` : `scale(${zoom})`}">
         <svg class="paint" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} {zoom} />
+          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} {coast} step={STEP} {zoom} />
         </svg>
         <svg class="live" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} role="group" aria-label="World map"
           bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
@@ -829,7 +876,7 @@
             />
             {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
               <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
-                {e.road.kind === 'ship' ? '⛵ ' : ''}{fmt(secs(e.road.seconds))}
+                {e.road.kind === 'ship' ? '⛵ ' : ''}{fmt(secs(e.road.seconds))}{e.road.fare ? ` · ${e.road.fare} 🪙` : ''}
               </text>
             {/if}
           {/each}
@@ -870,6 +917,10 @@
           {#each kingdoms as k (k.side)}
             <text class="kingdom-name" x={k.x} y={k.y} style="--o:{k.color}">{k.crest} {k.name}</text>
           {/each}
+          {#each continents as ct (ct.id)}
+            <text class="kingdom-name continent-name" x={ct.x} y={ct.y}>{ct.name}</text>
+          {/each}
+          {#if hasSea}<text class="sea-name" x={Math.sin(2.36) * (DISC_R + 1.8) * STEP} y={-Math.cos(2.36) * (DISC_R + 1.8) * STEP}>The Open Sea</text>{/if}
           {#each game.regions.filter((r) => !r.water && !fogged(r)) as r (r.id)}
             {@const st = landState(r)}
             {@const R = r.parent ? RP : RL}
@@ -1214,6 +1265,7 @@
           <p class="small muted">
             {#if path.length > 1}Shortest known way: {path.map(nameOf).join(' → ')} ({path.length} roads, about {fmt(legSecs(path))}).{/if}
             Each long road has a {ambushPct}% chance of an ambush{me.mount?.barding ? ' (less thanks to your horse\'s barding)' : ''}.
+            {#if fareOf(path)}Ship passage on this way: {fareOf(path)} gold, paid when each ship sails.{/if}
           </p>
         {/if}
         <div class="row">
@@ -1323,6 +1375,7 @@
   .kingdom-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 700;
     letter-spacing: 0.2em; text-transform: uppercase; fill: color-mix(in srgb, var(--o) 60%, #000); paint-order: stroke;
     stroke: color-mix(in srgb, #f1e4c2 60%, #000); stroke-width: 7px; stroke-opacity: 0.8; }
+  .kingdom-name.continent-name { --o: #3c5a6e; font-size: 44px; letter-spacing: 0.12em; }
   .road.planned { stroke: #9b2d14; stroke-opacity: 1; stroke-width: calc(5px * var(--k)); stroke-dasharray: calc(12px * var(--k)) calc(6px * var(--k)); }
   .fog { fill: #2a2621; fill-opacity: 0.93; stroke: #2a2621; stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
   .veil { fill: #e9dcbc; fill-opacity: 0.55; pointer-events: none; }

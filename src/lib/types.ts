@@ -618,6 +618,8 @@ export interface Region {
   side?: string | null;
   /** v0.5.2: open water drawn on the map; not a land (no node, no roads, no ruler). */
   water?: boolean;
+  /** v0.21.4: the continent across the Open Sea the land lies on (varrowmere, kharzul, cradle); null in the round world. */
+  continent?: string | null;
 }
 
 export type Terrain =
@@ -631,6 +633,8 @@ export interface RegionRoad {
   seconds: number;
   /** v0.20.3: 'ship' for a sea lane from Hearthmoor Isle. */
   kind?: 'road' | 'ship';
+  /** v0.21.4: gold paid to take this ship. */
+  fare?: number;
 }
 
 export interface Monster {
