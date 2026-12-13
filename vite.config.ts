@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { i18nVite } from './scripts/i18n-preprocess.js';
 import { buildCatalog } from './scripts/i18n-catalog.mjs';
 
-const version = process.env.npm_package_version ?? '0.0.0';
+// v0.21.0: read from package.json itself, so `npx vite build` and the dev server know the version too.
+const version: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 // v0.15.2: the build writes /version.json, which open tabs read to notice a newer release.
 function versionFile(): Plugin {

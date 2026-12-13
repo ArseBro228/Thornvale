@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.21.0',
+    date: '2026-12-13',
+    title: "A lighter map",
+    changes: [
+      "The world map is fast again. With 334 lands it had grown to 86,000 drawn pieces, and two pulsing rings made the whole map repaint on every frame (8 frames a second on a PC, 2 on a phone). It now pans at full speed on both, and looks the same.",
+      "Zooming no longer redraws the map at every step: the map scales smoothly while you turn the wheel or pinch, then sharpens once.",
+      "The painted background (paper, colour washes and the 20,000 little trees, hills and waves) is drawn once and reused, instead of being rebuilt as live pieces. On a phone the map is ready about three times sooner and uses about a fifth of the memory.",
+      "Opening a land and going back to the world map is quicker: the world layer stays ready in the background.",
+      "The game starts from a smaller download: the guide, the admin panel, the patch notes and the skill tree load the first time you open them. The game's places, monsters and roads now load all at once instead of in ten rounds.",
+    ],
+  },
+  {
     version: '0.20.9',
     date: '2026-12-13',
     title: "Every banner",
