@@ -6,6 +6,7 @@
   import { maxSoldiers, resting, settle, typeOf } from '../lib/settlement.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import SettlementArt from './SettlementArt.svelte';
+  import Granary from './Granary.svelte';
 
   let { id, here = false }: { id: number; here?: boolean } = $props();
   const s = $derived(settle.data?.settlements.find((x) => x.id === id) ?? null);
@@ -51,6 +52,7 @@
       {#if goods.length}<li>📦 In storage: {goods.map(([k, n]) => `${n} ${resName(k)}`).join(', ')}</li>{/if}
       {#if eco}<li class="muted">The land: 👥 {eco.population}/{eco.housing} people · 🌾 {eco.food} food · ⚖ {eco.stability} stability</li>{/if}
     </ul>
+    {#if eco}<Granary {eco} {here} />{/if}
     {#if resting(s)}<p class="small warn">{t.kind === 'strategic' ? 'Burned' : 'Plundered'} in a raid: it is recovering and gives its land nothing for now.</p>{/if}
     {#if !here}<p class="small muted">Walk here to collect, upgrade or raid it. The building grows on the map as its level rises.</p>{/if}
   </div>

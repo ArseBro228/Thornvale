@@ -42,6 +42,33 @@ export interface CityPolicy { toll: number; shop_tax: number; auction_tax: numbe
 export interface LandEconomy {
   region: string; population: number; food: number; stability: number; housing: number; jobs: number;
   food_hour: number; eats: number; castle: number; tower: number;
+  /** v0.21.9: the granary (real ingredients), its size, how the land eats and what follows from it. */
+  cap?: number;
+  state?: FoodState | null;
+  pay?: number;
+  price?: number;
+  garrison?: number;
+  granary?: { id: string; qty: number }[];
+}
+export type FoodState = 'starving' | 'hungry' | 'fed' | 'well_fed';
+export const FOOD_STATE: Record<FoodState, { label: string; icon: string; blurb: string }> = {
+  starving: { label: 'Starving', icon: '💀', blurb: 'The granary is empty and the fields cannot keep up: people leave, the garrison is 30% weaker and food is dear.' },
+  hungry: { label: 'Hungry', icon: '🥣', blurb: 'Less than 6 hours of food left: the garrison is 15% weaker and food costs more.' },
+  fed: { label: 'Fed', icon: '🍞', blurb: 'The land eats well enough.' },
+  well_fed: { label: 'Well fed', icon: '🍗', blurb: 'A day of food in store and more grown than eaten: +10 stability, a 10% stronger garrison and cheaper food.' },
+};
+
+/** v0.21.9: hand food to the granary of the land you stand in (and to a supply contract on a front land). */
+export async function deliverFood(item: { res?: string; dish?: number }, qty: number) {
+  const r = await call<{ given: number; granary: number; food: number; gold: number; contract: { done: number; need: number } | null }>(
+    'food_deliver', { p_res: item.res ?? null, p_qty: qty, p_dish: item.dish ?? null });
+  if (r) {
+    const parts = [`Delivered ${r.given}.`];
+    if (r.granary > 0) parts.push(`The granary takes ${r.granary} (${r.food} food) and pays ${r.gold.toLocaleString()} gold.`);
+    if (r.contract) parts.push(`Supply contract: ${r.contract.done}/${r.contract.need}.`);
+    toast(parts.join(' '));
+  }
+  return r;
 }
 
 export interface Settlement {

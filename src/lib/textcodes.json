@@ -577,6 +577,22 @@
    "kind": "err",
    "text": "Finish what you are doing first"
   },
+  "e_fishery_needs_water": {
+   "kind": "err",
+   "text": "A fishing hut needs a land with a fishing spot"
+  },
+  "e_food_no_nourish": {
+   "kind": "err",
+   "text": "That does not feed anyone"
+  },
+  "e_food_none": {
+   "kind": "err",
+   "text": "You have none of that"
+  },
+  "e_food_nowhere": {
+   "kind": "err",
+   "text": "Nobody here takes food: find a land with settlements, or take a supply contract"
+  },
   "e_founding_guild_costs_gold": {
    "kind": "err",
    "text": "Founding a guild costs {0} gold"
@@ -640,6 +656,10 @@
   "e_governor_must_be_in": {
    "kind": "err",
    "text": "The governor must be in your guild"
+  },
+  "e_granary_full": {
+   "kind": "err",
+   "text": "The granary here is full"
   },
   "e_grocer_not_here": {
    "kind": "err",
@@ -2228,6 +2248,10 @@
   "e_war_not_your_front": {
    "kind": "err",
    "text": "Your side does not fight on that front"
+  },
+  "e_war_unknown_contract": {
+   "kind": "err",
+   "text": "Unknown contract"
   },
   "e_was_raided_recently_its": {
    "kind": "err",

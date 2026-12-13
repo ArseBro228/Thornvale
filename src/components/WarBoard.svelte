@@ -4,6 +4,7 @@
   import { game } from '../lib/game.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { dropContract, takeContract, wars, type WarFront } from '../lib/wars.svelte';
+  import Granary from './Granary.svelte';
 
   const b = $derived(wars.board);
   const sideLabel = (id: string) => (id === 'thornwild' ? '🌿 The Thornwild' : `${sideOf(id)?.crest ?? ''} ${trData(sideOf(id)?.name ?? id)}`);
@@ -12,6 +13,9 @@
   const frontName = (id: string) => b?.fronts.find((f) => f.id === id)?.name ?? id;
   const leading = (f: WarFront) => (f.meter === 0 ? 'Even' : `${f.meter > 0 ? sideLabel(f.a) : sideLabel(f.b)} ahead`);
   function close() { wars.open = false; }
+  // v0.21.9: standing in a land of the front of your supply contract: hand food over right here.
+  const hereRegion = $derived(game.zones.find((z) => z.id === game.me?.character.location)?.region ?? null);
+  const supplyHere = $derived(!!b?.contract && !!hereRegion && !!b.fronts.find((f) => f.id === b.contract!.front)?.lands.some((l) => l.id === hereRegion));
 </script>
 
 <div class="backdrop" role="presentation" onclick={close}>
@@ -28,9 +32,16 @@
       {#if b.contract}
         {@const k = b.contract}
         <div class="note">
-          <span class="grow">📜 Your contract on <strong>{trData(frontName(k.front))}</strong>: {k.done}/{k.need} monsters slain in its front lands. Reward {k.reward.toLocaleString()} gold. Ends {when(k.expires_at)}.</span>
+          {#if k.kind === 'supply'}
+            <span class="grow">🌾 Your supply contract on <strong>{trData(frontName(k.front))}</strong>: {k.done}/{k.need} food delivered in its front lands. Reward {k.reward.toLocaleString()} gold. Ends {when(k.expires_at)}.</span>
+          {:else}
+            <span class="grow">📜 Your contract on <strong>{trData(frontName(k.front))}</strong>: {k.done}/{k.need} monsters slain in its front lands. Reward {k.reward.toLocaleString()} gold. Ends {when(k.expires_at)}.</span>
+          {/if}
           <button class="small" disabled={game.busy} onclick={dropContract}>Give up</button>
         </div>
+        {#if k.kind === 'supply' && supplyHere}
+          <Granary here />
+        {/if}
       {:else if b.side && b.side !== 'ashcross'}
         <p class="small {b.at_capital ? 'good' : 'muted'}">{b.at_capital ? `You stand at your capital's war board: take a contract on one of your fronts (${b.need} monsters in its lands within 24 hours, ${b.reward.toLocaleString()} gold).` : 'War contracts are taken at the war board in your capital.'}</p>
       {:else if b.side === 'ashcross'}
@@ -60,6 +71,9 @@
           </details>
           {#if (f.can_take ?? f.mine) && !b.contract && b.at_capital}
             <button class="small primary" disabled={game.busy} onclick={() => takeContract(f.id)}>📜 Take a contract here</button>
+            {#if b.supply_need}
+              <button class="small" disabled={game.busy} onclick={() => takeContract(f.id, 'supply')} title="Deliver {b.supply_need} food (ingredients or dishes) in this front's lands within 24 hours, for {b.reward.toLocaleString()} gold">🌾 Take a supply contract</button>
+            {/if}
           {/if}
         </div>
       {/each}

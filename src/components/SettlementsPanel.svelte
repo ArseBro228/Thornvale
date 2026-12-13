@@ -24,6 +24,7 @@
   } from '../lib/settlement.svelte';
   import { guild as guildState } from '../lib/guild.svelte';
   import type { Region } from '../lib/types';
+  import Granary from './Granary.svelte';
 
   // v0.16.6: `only` shows one building in full (the panel of its own area on the map).
   let { land, compact = false, only = null }: { land: Region; compact?: boolean; only?: number | null } = $props();
@@ -133,6 +134,7 @@
         {#if eco.castle > 1}<span title="Castles: garrison HP">🏰 +{Math.round((eco.castle - 1) * 100)}% HP</span>{/if}
         {#if eco.tower > 1}<span title="Archer towers: garrison damage">🏹 +{Math.round((eco.tower - 1) * 100)}% dmg</span>{/if}
       </div>
+      <Granary {eco} here={inLand} />
     {/if}
     {#each list as s (s.id)}
       {@const t = typeOf(s.type)}
