@@ -612,6 +612,8 @@ export interface Region {
   contestable?: boolean;
   /** v0.4.9: set for a province, the main land whose realm it belongs to in the lore. */
   parent?: string | null;
+  /** v0.20.3: the kingdom (or 'ashcross') the land lies in; null for the Thornwild, the isle and the sea. */
+  side?: string | null;
   /** v0.5.2: open water drawn on the map; not a land (no node, no roads, no ruler). */
   water?: boolean;
 }
@@ -625,6 +627,8 @@ export interface RegionRoad {
   a: string;
   b: string;
   seconds: number;
+  /** v0.20.3: 'ship' for a sea lane from Hearthmoor Isle. */
+  kind?: 'road' | 'ship';
 }
 
 export interface Monster {

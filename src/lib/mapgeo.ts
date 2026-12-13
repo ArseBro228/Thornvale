@@ -183,3 +183,11 @@ export function smoothPath(pts: Pt[]): string {
   }
   return d;
 }
+
+/** v0.20.3: the round world. A circle of radius r around (cx, cy) as a polygon. */
+export function circleOutline(cx: number, cy: number, r: number, steps = 96): Pt[] {
+  return Array.from({ length: steps }, (_, k) => {
+    const a = (k / steps) * Math.PI * 2;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as Pt;
+  });
+}

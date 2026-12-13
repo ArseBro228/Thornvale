@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { trObj, fmtDur, __t, plural } from '../lib/i18n/index.svelte';
+  import { trObj, fmtDur, __t, plural, trData } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
@@ -13,7 +13,8 @@
   import SettlementArt from './SettlementArt.svelte';
   import { plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
-  import { cells, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { cells, circleOutline, groupBorder, inside, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { loadSides, sideOf } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
   import { areaLinks, areasOf, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
@@ -161,7 +162,14 @@
   const STEP = 120;
   const R = 30;
   const RL = R, RP = 22; // node size of a main land and of a province (v0.4.9)
+  // v0.20.3: once the kingdoms are on the map the world is a disc of radius WORLD_R around the crater.
+  const WORLD_R = 20;
+  const round = $derived(game.regions.some((r) => r.side));
   const box = $derived.by(() => {
+    if (round) {
+      const e = (WORLD_R + 0.5) * STEP;
+      return { x0: -e, y0: -e, w: 2 * e, h: 2 * e };
+    }
     const xs = game.regions.map((r) => r.x), ys = game.regions.map((r) => r.y);
     // Room for the names: wide at the sides, a little above, more below (two label lines).
     const x0 = (Math.min(...xs) - 1.0) * STEP, y0 = (Math.min(...ys) - 0.55) * STEP;
@@ -169,7 +177,9 @@
   });
   // --- Territories (v0.4.2): each land's area, its border and its terrain ---------------------
   const outline = $derived(
-    game.regions.length ? valleyOutline(box.x0 + 6, box.y0 + 6, box.x0 + box.w - 6, box.y0 + box.h - 6, 38) : [],
+    !game.regions.length ? []
+    : round ? circleOutline(0, 0, WORLD_R * STEP)
+    : valleyOutline(box.x0 + 6, box.y0 + 6, box.x0 + box.w - 6, box.y0 + box.h - 6, 38),
   );
   const territories = $derived.by(() => {
     if (!game.regions.length) return [];
@@ -181,7 +191,10 @@
 
   // --- Realms (v0.4.9): lands with the same ruler share one border and one name on the map ------
   const realmKey = (r: Region) =>
-    !r.open || !r.owner_kind || r.owner_kind === 'none' ? null : `${r.owner_kind}:${r.owner_ref ?? r.owner_name}`;
+    !r.open || !r.owner_kind || r.owner_kind === 'none' ? null
+    // A kingdom's own cities are drawn by the kingdom border below, not as a realm of their own.
+    : r.owner_kind === 'faction' && r.side && r.owner_ref === r.side ? null
+    : `${r.owner_kind}:${r.owner_ref ?? r.owner_name}`;
   const realmTitle = (r: Region) =>
     r.owner_kind === 'guild' ? `Lands of ${r.owner_name}` : r.owner_kind === 'faction' ? `${r.owner_name}` : `Realm of ${(r.owner_name ?? '').replace(/^The /, 'the ')}`;
   const realms = $derived.by(() => {
@@ -221,6 +234,22 @@
         if (best) placed.push({ x, y, w });
         return { key, lands: rs, seat, title, color: ownerColor(seat), d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
       });
+  });
+  // --- Kingdoms (v0.20.3): one wide border and one big name per kingdom, and for the Free City ------------
+  $effect(() => void loadSides());
+  const kingdoms = $derived.by(() => {
+    if (!round || !territories.length) return [];
+    const keys = territories.map((t) => t.r.side ?? null);
+    const polys = territories.map((t) => t.poly);
+    return [...new Set(keys.filter((k): k is string => !!k))].map((side) => {
+      const s = sideOf(side);
+      const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === s?.capital?.toLowerCase())
+        ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
+      // The name sits on the outer part of the wedge, beyond the capital (the Free City's above the crater).
+      const k = side === 'ashcross' ? 0 : 1.4;
+      const [x, y] = cap && k ? [cap.x * STEP * k, cap.y * STEP * k] : [0, -1.7 * STEP];
+      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: groupBorder(polys, keys, side, 7), x, y };
+    });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
   const seaLabels = $derived.by(() => {
@@ -680,6 +709,12 @@
               <path d={t.d} class="border" />
             </g>
           {/each}
+          {#each kingdoms as k (k.side)}
+            <g class="kingdom" style="--o:{k.color}">
+              <path d={k.d} class="band" />
+              <path d={k.d} class="line" />
+            </g>
+          {/each}
           {#each realms as rm (rm.key)}
             <g class="realm" style="--o:{rm.color}">
               <path d={rm.d} class="band" />
@@ -713,13 +748,15 @@
             {@const sealed = !e.a.open || !e.b.open}
             {@const mine = e.a.id === hereRegion || e.b.id === hereRegion}
             {@const going = headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo)}
+            {@const ship = e.road.kind === 'ship'}
             <line
               x1={e.a.x * STEP} y1={e.a.y * STEP} x2={e.b.x * STEP} y2={e.b.y * STEP}
-              class="road" class:sealed class:mine class:going class:planned
+              class="road" class:ship class:quiet={ship && !mine && !planned && e.a.id !== selected && e.b.id !== selected}
+              class:sealed class:mine class:going class:planned
             />
             {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
               <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
-                {fmt(secs(e.road.seconds))}
+                {e.road.kind === 'ship' ? '⛵ ' : ''}{fmt(secs(e.road.seconds))}
               </text>
             {/if}
           {/each}
@@ -753,6 +790,9 @@
           {/each}
           {#each seaLabels as t (t.r.id)}
             <text class="sea-name" x={t.x} y={t.y}>{t.r.name}</text>
+          {/each}
+          {#each kingdoms as k (k.side)}
+            <text class="kingdom-name" x={k.x} y={k.y} style="--o:{k.color}">{k.crest} {k.name}</text>
           {/each}
           {#each game.regions.filter((r) => !r.water && !fogged(r)) as r (r.id)}
             {@const st = landState(r)}
@@ -1156,6 +1196,14 @@
   .road.mine { stroke: #7a3b12; stroke-opacity: 0.85; stroke-dasharray: 10 8; }
   .road.going { stroke-opacity: 1; stroke-width: 5; animation: march 1s linear infinite; }
   .road.sealed { stroke-opacity: 0.4; }
+  .road.ship { stroke: #2f6f94; stroke-dasharray: 14 10; stroke-opacity: 0.7; }
+  .road.ship.quiet { stroke-opacity: 0.18; }
+  .kingdom { pointer-events: none; }
+  .kingdom .band { fill: none; stroke: var(--o); stroke-opacity: 0.22; stroke-width: 26; stroke-linejoin: round; }
+  .kingdom .line { fill: none; stroke: var(--o); stroke-width: 3.5; stroke-dasharray: 18 8; stroke-linejoin: round; filter: brightness(0.6); }
+  .kingdom-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase; fill: var(--o); filter: brightness(0.6); paint-order: stroke;
+    stroke: #f1e4c2; stroke-width: 7px; stroke-opacity: 0.8; }
   .road.planned { stroke: #9b2d14; stroke-opacity: 1; stroke-width: 5; stroke-dasharray: 12 6; }
   .fog { fill: #2a2621; fill-opacity: 0.93; stroke: #2a2621; stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
   .veil { fill: #e9dcbc; fill-opacity: 0.55; pointer-events: none; }
