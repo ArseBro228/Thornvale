@@ -411,6 +411,64 @@
     scroller.scrollLeft = sl - g.tx;
     scroller.scrollTop = st - g.ty;
   }
+  // v0.22.4: the part of the map on screen, in map units and with half a screen of margin, so the painted layer only
+  // keeps the terrain pieces near it. Rounded to a coarse grid, so it changes a few times per screen scrolled.
+  let view = $state.raw<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const VIEW_GRID = 320;
+  function measureView() {
+    const el = scroller;
+    if (!el || !el.clientWidth) return;
+    const g = gesture;
+    const z = zoom * (g?.s ?? 1), tx = g?.tx ?? 0, ty = g?.ty ?? 0;
+    const w = el.clientWidth, h = el.clientHeight;
+    const q = (v: number, up: boolean) => (up ? Math.ceil(v / VIEW_GRID) : Math.floor(v / VIEW_GRID)) * VIEW_GRID;
+    const v = {
+      x0: box.x0 + q((el.scrollLeft - tx - w * 0.5) / z, false),
+      y0: box.y0 + q((el.scrollTop - ty - h * 0.5) / z, false),
+      x1: box.x0 + q((el.scrollLeft - tx + w * 1.5) / z, true),
+      y1: box.y0 + q((el.scrollTop - ty + h * 1.5) / z, true),
+    };
+    if (!view || v.x0 !== view.x0 || v.y0 !== view.y0 || v.x1 !== view.x1 || v.y1 !== view.y1) view = v;
+    // The live map's small marks follow once a pinch or wheel zoom rests, so the gesture itself stays smooth.
+    if (!g && liveView !== view) liveView = view;
+  }
+  let liveView = $state.raw<typeof view>(null);
+  /** True for a land whose middle is on screen or within `lands` land widths of it. */
+  const landNear = (id: string, lands = 2) => {
+    const v = liveView, r = byId[id];
+    if (!v || !r) return false;
+    const x = r.x * STEP, y = r.y * STEP, pad = STEP * lands;
+    return x > v.x0 - pad && x < v.x1 + pad && y > v.y0 - pad && y < v.y1 + pad;
+  };
+  // Always measured at the start of a frame, never in the middle of a change: reading the scroll position right
+  // after the zoom changed would make the browser lay the whole map out on the spot.
+  let viewRaf = 0;
+  function viewLater() {
+    if (!viewRaf)
+      viewRaf = requestAnimationFrame(() => {
+        viewRaf = 0;
+        measureView();
+      });
+  }
+  $effect(() => {
+    const el = scroller;
+    if (!el) return;
+    el.addEventListener('scroll', viewLater, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(viewLater);
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', viewLater);
+      ro?.disconnect();
+      cancelAnimationFrame(viewRaf);
+      viewRaf = 0;
+    };
+  });
+  $effect(() => {
+    void zoom;
+    void gesture;
+    void box;
+    viewLater();
+  });
   /** Zoom out until the whole map fits the box. */
   function fitAll() {
     if (!scroller) return;
@@ -580,7 +638,16 @@
     return m;
   });
   const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b) });
-  const shownAreas = $derived([...areaCells.entries()].filter(([id]) => seen(byId[id])));
+  const seenAreas = $derived([...areaCells.entries()].filter(([id]) => seen(byId[id])));
+  // v0.22.4: only the places of lands on screen are in the page (a well-travelled hero has some 2,600 of them, most
+  // of the map's elements); the others are added as the map moves.
+  // A land that has its places stays a while after it scrolls away, so moving to and fro changes little.
+  let hadAreas = new Set<string>();
+  const shownAreas = $derived.by(() => {
+    const out = seenAreas.filter(([id]) => landNear(id) || (hadAreas.has(id) && landNear(id, 8)));
+    hadAreas = new Set(out.map(([id]) => id));
+    return out;
+  });
   const allAreas = $derived([...areaCells.values(), ...plots.values(), ...quarters.values()].flat());
   /** The land shown in the region layer, or null for the world layer. */
   let focus = $state<string | null>(null);
@@ -818,7 +885,7 @@
         <div class="sizer" style="width:{box.w * zoom}px;height:{box.h * zoom}px">
         <div class="stage" class:pinching={!!gesture} style="width:{box.w}px;height:{box.h}px;transform:{gesture ? `translate(${gesture.tx}px,${gesture.ty}px) scale(${zoom * gesture.s})` : `scale(${zoom})`}">
         <svg class="paint" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} {coast} step={STEP} {zoom} />
+          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} {coast} step={STEP} zoom={zoom * (gesture?.s ?? 1)} {view} />
         </svg>
         <svg class="live" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} role="group" aria-label="World map"
           bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
@@ -902,7 +969,7 @@
           </g>
           <!-- v0.12.6: every land split into its areas -->
           <g style="--k:{k}">
-            {#each shownAreas as [, cs]}{#each cs as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line" />{/if}{/each}{/each}
+            {#each shownAreas as [id, cs] (id)}{#each cs as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line" />{/if}{/each}{/each}
           </g>
           {#each shownAreas as [id, cs] (id)}
             {#each cs as x (x.area.key)}

@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.4',
+    date: '2026-12-13',
+    title: "A map that keeps up",
+    changes: [
+      "The world map moves smoothly again on the bigger world. Its painted terrain was one picture of some 28,000 little trees, dunes and peaks, and the browser went through all of them for every strip of map you scrolled into view. It is now cut into small pieces and only the ones on screen are drawn: scrolling the map takes about a fifth of the drawing work it did.",
+      "Zoomed out, the terrain is shown as ready-made pictures that your device makes once (a few seconds, the first time you look at a part of the world from afar) and then keeps. Zooming far out and back no longer stalls for a second.",
+      "The game now keeps the world's data on your device: lands, places, monsters, items, skills and the rest. A login used to download about 5.5 MB of it every time; now it asks the server what has changed and downloads only that, usually nothing. Logging in is quicker, most of all on a phone or a slow connection, and the server has less to do.",
+      "The game's own files are kept on the device too, so opening the game again does not wait for the network to hand them over.",
+      "A well-travelled hero's map no longer carries every known place of the whole world at once: the small place marks are added for the lands near the screen as you move. Places, clicks and routes work as before.",
+      "Fixed: with more than 1,000 buildings and city places in the world, the last ones could be missing from a city. All of them load now.",
+    ],
+  },
+  {
     version: '0.22.3',
     date: '2026-12-13',
     title: "The Cradle in your language",

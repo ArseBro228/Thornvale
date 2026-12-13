@@ -2,6 +2,7 @@
 // Since v0.3.5 a city is a place on the travel map and you walk between its spots before using them.
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { supabase } from './supabase';
+import { contentRevs, keptRows } from './contentcache';
 import { errText } from './logtext.svelte';
 import { game, refresh, toast } from './game.svelte';
 import { trData, __t } from './i18n/index.svelte';
@@ -205,14 +206,26 @@ let spotsLoaded = false;
 /** Fetch the city places again (a guild built a city or added a building since they were loaded). */
 export function reloadSpots() {
   spotsLoaded = false;
+  void contentRevs(true);
 }
 export async function loadTown() {
   // A city that has no places in our copy was built after we loaded them: fetch again.
   const loc = game.me?.character.location;
   if (spotsLoaded && loc && loc.startsWith('stl_') && !city.spots.some((s) => s.city === loc)) spotsLoaded = false;
   if (!spotsLoaded) {
-    const { data, error } = await supabase.from('city_spots').select('*').order('sort');
-    if (!error) {
+    // v0.22.4: read page by page (there are more than 1,000 places now, and one answer holds at most 1,000: the
+    // last ones were missing), and kept on the device while nothing changed. A reload asked for by reloadSpots()
+    // (a guild just built something) asks the server for its change counts again first.
+    const data = await keptRows<CitySpot>('city_spots', 'city_spots', async () => {
+      const out: CitySpot[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data: page, error } = await supabase.from('city_spots').select('*').order('sort').order('id').range(from, from + 999);
+        if (error || !page) return null;
+        out.push(...(page as CitySpot[]));
+        if (page.length < 1000) return out;
+      }
+    });
+    if (data) {
       // Place names and blurbs come from the server in English.
       city.spots = ((data ?? []) as CitySpot[]).map((x) => ({ ...x, name: trData(x.name), blurb: trData(x.blurb) }));
       spotsLoaded = true;
