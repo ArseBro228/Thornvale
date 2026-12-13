@@ -106,6 +106,10 @@
    "battle_hit_v0170"
   ],
   [
+   "{0} [{1}] broke away from {2} and is now independent.",
+   "guild_declare_independence"
+  ],
+  [
    "{0} [{1}] called off its siege of {2}.",
    "siege_cancel"
   ],
@@ -128,6 +132,10 @@
   [
    "{0} [{1}] raised a {2} in {3}.",
    "settlement_build"
+  ],
+  [
+   "{0} [{1}] swore its banners to {2}.",
+   "guild_join_kingdom"
   ],
   [
    "{0} {1} to fight for {2} turns ({3} HP)",
@@ -200,6 +208,10 @@
   [
    "{0} declared a siege on {1}. The assault opens in 12 hours and lasts 2.",
    "siege_declare"
+  ],
+  [
+   "{0} declared the guild independent. It answers to no crown now.",
+   "guild_declare_independence"
   ],
   [
    "{0} defeated {1} in a fight{2}.",
@@ -378,6 +390,10 @@
    "party_leave"
   ],
   [
+   "{0} left the guild to join {1}.",
+   "change_side"
+  ],
+  [
    "{0} left the guild.",
    "guild_leave"
   ],
@@ -488,6 +504,10 @@
   [
    "{0} starts Group Auto-Battle against {1}. You fight as support.",
    "party_auto_start"
+  ],
+  [
+   "{0} swore the guild to {1}.",
+   "guild_join_kingdom"
   ],
   [
    "{0} takes {1}{2} every turn for {3} turns",
@@ -1084,6 +1104,10 @@
   [
    "items: {0}",
    "junk_sell_bulk"
+  ],
+  [
+   "its kingdom",
+   "guild_declare_independence"
   ],
   [
    "Its second strength wakes: it is faster, crueler, and every wound you gave it has closed.",
@@ -1858,6 +1882,10 @@
    "party_leave"
   ],
   [
+   "You left {0} for {1}, for {2} gold.",
+   "change_side"
+  ],
+  [
    "You left the {0} for the {1} ({2} gold). Choose a specialization again when you are ready.",
    "trainer_switch_role"
   ],
@@ -2016,6 +2044,14 @@
   [
    "You switched from {0} to {1} skills ({2} gold). Skills you learned stay yours.",
    "trainer_switch_spec"
+  ],
+  [
+   "You swore to no crown. You are a free citizen of {0}.",
+   "choose_side"
+  ],
+  [
+   "You swore your oath to {0}.",
+   "choose_side"
   ],
   [
    "You take {0} apart: {1}.",

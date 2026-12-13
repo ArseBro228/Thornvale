@@ -8,6 +8,8 @@
     answerRequest,
     askToJoin,
     disbandGuild,
+    declareIndependence,
+    joinKingdom,
     foundGuild,
     guild,
     guildSettings,
@@ -23,6 +25,8 @@
   import { countdown, phase, siege } from '../lib/siege.svelte';
   import { donate, settle, storeDonate, storeGive, typeOf } from '../lib/settlement.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import { sideOf, sideName, loadSides, sides } from '../lib/sides.svelte';
+  import { trData } from '../lib/i18n/index.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
 
   let { embedded = false }: { embedded?: boolean } = $props();
@@ -31,6 +35,7 @@
     void loadGuild();
     void loadGuildList();
     if (!city.spots.length) void loadCity();
+    void loadSides();
   });
 
   const c = $derived(game.me!.character);
@@ -38,6 +43,11 @@
   const g = $derived(mine?.guild ?? null);
   const rank = $derived(mine?.rank ?? 'member');
   const officer = $derived(rank === 'leader' || rank === 'officer');
+  // v0.20.0: kingdom guilds and independence.
+  const gSide = $derived(g && !g.independent ? sideOf(g.side) : null);
+  const otherSide = $derived(g && !g.independent && g.side ? (mine?.members ?? []).filter((m) => m.side !== g.side).length : 0);
+  const rejoinLeft = $derived(mine?.rejoin_at ? Math.max(0, Math.ceil((new Date(mine.rejoin_at).getTime() - Date.now()) / 86400e3)) : 0);
+  const mySideKind = $derived(sideOf(c.side)?.kind);
   const hall = $derived(city.spots.find((s) => s.kind === 'guild'));
   const hallHere = $derived(city.spots.find((s) => s.kind === 'guild' && s.city === c.location));
   const atHall = $derived(!!hallHere && c.city_spot === hallHere.id && !c.action);
@@ -116,6 +126,31 @@
         {mine.members?.length ?? 0}/{mine.max_members} members · founded {since(g.created_at)} ·
         {g.open ? 'open: anyone at a guild hall can join' : 'joining needs an officer’s yes'}
       </p>
+      <p class="small sideinfo">
+        {#if g.independent}
+          ⚖ <strong>Independent</strong>: answers to no crown and takes heroes of every side.
+        {:else if gSide}
+          <span style="color:{gSide.color}">{gSide.crest} <strong>{trData(gSide.name)}</strong></span>: a kingdom guild. It only takes heroes of {trData(gSide.name)}.
+          {#if otherSide}<span class="bad">{otherSide} member(s) belong to another side.</span>{/if}
+        {:else}
+          <span class="muted">No side yet: the guild takes its side when its leader chooses one.</span>
+        {/if}
+      </p>
+      {#if rank === 'leader' && g.side}
+        <div class="row">
+          {#if !g.independent}
+            <button disabled={game.busy}
+              title="An independent guild answers to no crown, takes heroes of every side and keeps all its land income"
+              onclick={() => { if (confirm(mine.independence_cost ? `Break away from ${sideName(g.side)} for ${mine.independence_cost.toLocaleString()} gold (treasury first, then your purse)?` : `Break away from ${sideName(g.side)}? It is free for guilds founded before the kingdoms, until Dec 27.`)) void declareIndependence(); }}>
+              ⚖ Declare independence{" "}{#if mine.independence_cost === 0}(free){:else}({(mine.independence_cost ?? 5000).toLocaleString()} gold){/if}</button>
+          {:else if mySideKind === 'kingdom'}
+            <button disabled={game.busy || rejoinLeft > 0}
+              title={rejoinLeft > 0 ? `Possible again in ${rejoinLeft} days` : 'Every member must belong to your kingdom'}
+              onclick={() => { if (confirm(`Swear ${g.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`)) void joinKingdom(); }}>
+              {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0} · in {rejoinLeft} days{/if}</button>
+          {/if}
+        </div>
+      {/if}
       <p class="small">
         {#if mine.lands?.length}
           Lands held: {mine.lands.map((l) => l.name).join(', ')}.
@@ -221,7 +256,7 @@
           <span class="on" class:yes={online.has(m.name)} title={online.has(m.name) ? 'Online' : 'Offline'}></span>
           <div class="grow">
             <strong>{m.name}</strong>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
-            <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]}</div>
+            <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]}{#if m.side} · {sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if}</div>
           </div>
           {#if rank === 'leader' && m.id !== c.id}
             {#if m.rank === 'member'}
@@ -330,7 +365,8 @@
       {#each guild.list as l (l.id)}
         <div class="item" style="--gc:{l.color}">
           <div class="grow">
-            <div><span class="tag">{l.tag}</span> <strong>{l.name}</strong></div>
+            <div><span class="tag">{l.tag}</span> <strong>{l.name}</strong>
+              <span class="muted small">{#if l.independent}⚖ independent{:else if l.side}{sideOf(l.side)?.crest ?? ''} {sideName(l.side)}{/if}</span></div>
             {#if l.motto}<div class="small"><em>“{l.motto}”</em></div>{/if}
             <div class="muted small">
               {l.members}/{l.max_members} members · led by {l.leader ?? '—'} · average level {l.avg_level ?? '—'}
@@ -371,4 +407,5 @@
   .store { display: grid; gap: 0.25rem; }
   .sres { display: flex; gap: 0.4rem; align-items: center; }
   .tiny { min-height: 28px; padding: 0.1rem 0.5rem; font-size: 0.8rem; }
+  .sideinfo .bad { color: var(--bad, #d98a7a); }
 </style>

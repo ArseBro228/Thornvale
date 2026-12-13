@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.20.0 — Kingdoms (2026-12-13)
+
+- Kingdoms: six kingdoms (Kaldmark, Duskmere, Sunreach, Varnholt, the Sylvarran Covenant and Valdremar) and the neutral Free City of Ashcross. Every hero chooses a side once, right after the race; heroes from before see the choice on their next login.
+- Each side has its own advantage and drawback: cheaper or dearer shops and auction fees, free postage, no gold lost when you lose a fight, faster crafting or alchemy, more from gathering, cheaper Smith upgrades, more HP or healing, slower roads, less gold from monsters. Parts that need open-world PvP, the kingdom wars or the new world map start with those updates; the side cards say which.
+- Changing sides costs 500 gold per level, works in a city, and then waits 7 days. Your side shows on the Hero tab, in the guild roster and in the guild list.
+- Kingdom guilds: a guild belongs to its founder's side and only takes heroes of that side. A leader can declare the guild independent (5,000 gold; free for older guilds until Dec 27), and an independent guild takes heroes of every side. After 7 days it can swear to a kingdom again. Ashcross guilds are independent from the start.
+- The guide has a new Kingdoms and the Free City section under Guilds & lands. The capitals and towns themselves come with the new world map, next.
+
 ## v0.19.8 — Mail (2026-12-13)
 
 - Mail: every city and every guild village or city has a post. Send a letter to any hero by name (5 gold, arrives in about a minute, read it anywhere).
