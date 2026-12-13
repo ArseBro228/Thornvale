@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.21.6 — The long climb (2026-12-13)
+
+- Levels 41 to 70 come faster: past level 40 each level now needs the level-40 amount times (level ÷ 40)^1.3, so level 50 needs about 541,000 XP (was 707,000) and level 69 about 823,000 (was 1.58 million). The whole road from 40 to 70 is about 18 million XP instead of 28 million. Levels 1 to 40 are unchanged.
+- Monsters above level 62 grow more gently (+4.5% health and +3.5% attack a level instead of +6% and +4.5%), because the last gear tier arrives at 62. A level 70 monster now has about 11% less health and 7% less attack.
+- Arrows for the far shores: Quivers of Duskiron (level 42), Skyforge (52) and Heartstone (62) arrows, at the fletcher and the Ranged Workshop.
+- Behind the scenes: a fight simulator (npm run sim) builds a hero of every class at any level and runs real fights against monsters and warlords, so balance changes can be checked before they ship.
+
 ## v0.21.5 — A proper start (2026-12-13)
 
 - Leaving Hearthmoor Isle is now part of the story. The last story quest, Passage off the isle, belongs to Osric Harrow, the Harbourmaster, at the new Harbour in Hearthmoor. After the Hearth Moot you choose your banner there and sail at once to its capital. It is one way: no road or sea lane leaves the isle any more, and no ship comes back. Heroes of level 10 or more who skipped the story may still board.

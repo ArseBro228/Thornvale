@@ -1,9 +1,10 @@
 {
   "name": "thornvale",
   "private": true,
-  "version": "0.21.5",
+  "version": "0.21.6",
   "type": "module",
   "scripts": {
+    "sim": "node scripts/sim.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

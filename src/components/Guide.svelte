@@ -121,8 +121,8 @@
 
   // --- Numbers for the Tables tab (mirrors of server rules; see the migration named beside each) ---
   const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
-  /** xp_to_next() in 0001: 40 x level^2.5 + 100. */
-  const xpToNext = (lv: number) => Math.round(40 * Math.pow(lv, 2.5) + 100);
+  /** xp_to_next() in 0001 (40 x level^2.5 + 100), bent past 40 in 0151. */
+  const xpToNext = (lv: number) => lv <= 40 ? Math.round(40 * Math.pow(lv, 2.5) + 100) : Math.round((40 * Math.pow(40, 2.5) + 100) * Math.pow(lv / 40, 1.3));
   const xpTotal = (lv: number) => LEVELS.filter((l) => l < lv).reduce((a, l) => a + xpToNext(l), 0);
   const TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const PROF_NEED = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80];
@@ -292,7 +292,7 @@
         <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
         <li><strong>Level gap:</strong> a monster up to 2 levels below you gives full XP. Each level further below takes 15% off, down to 10%. Each level above you adds 8%, up to +40%.</li>
         <li><strong>Gold for a win</strong> is between 3 and 6 gold per monster level (3 × level, plus a random 0 to 3 × level + 3), times the same kind multiplier, times gold bonuses. In a party every winner gets full XP and 75% of the gold.</li>
-        <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39, 707,000 at level 50 and 1.58 million at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 32 million. The level table is under Tables &amp; numbers.</li>
+        <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39. Past level 40 the climb is gentler: each level needs the level-40 amount times (level ÷ 40)<sup>1.3</sup>, about 541,000 at level 50 and 823,000 at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 22.7 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
         <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 40 turns (60 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 40 turns</strong> before you start, the fight shows <strong>Turn 7 of 40</strong>, and a warning counts down the last 10 turns.</li>
