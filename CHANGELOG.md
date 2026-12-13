@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.21.2 — Higher branches (2026-12-13)
+
+- The Thornweb grows an outer ring for levels 41 to 70: 288 new nodes. Past each class's far cluster lie two Ascendant clusters (notables from level 50), a second keystone of that class further out (level 60), and between every two neighbours an outer bridge (level 55). Travel nodes out there give +6 to an attribute.
+- Every subclass branch grows too: four new trunk nodes below the root (levels 40 to 55), and six more nodes past each specialization's apex, with an Ascension notable at level 50 and a Pinnacle at 65. With 21 branch points at level 70 you fill your trunk and twig with one to spare.
+- 24 new class skills, three per class at levels 45, 55 and 65, from Bulwark Slam and Last Stand to Falling Star, Requiem, Opus Magnum and Palm of Heaven.
+- Class and Profession Masters teach three more ranks of every lesson (two more for Mastery studies), on the same level and price steps.
+- Every hero gets a free tree reset for the next 7 days to rebuild with the new nodes.
+
 ## v0.21.1 — The road to seventy (2026-12-13)
 
 - The level cap rises from 40 to 70. Heroes at level 40 keep the XP they banked and start toward 41 right away. Levels 1 to 40 work exactly as before; the XP curve, attribute points, passive points, branch points and skill points simply carry on to 70.
