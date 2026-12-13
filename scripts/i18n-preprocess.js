@@ -146,8 +146,10 @@ function processAttributes(node, src, out, keys) {
     for (const p of parts) {
       if (p.type === 'Text') tmpl += p.data;
       else if (p.type === 'ExpressionTag') {
-        tmpl += `{${args.length}}`;
-        args.push(src.slice(p.expression.start, p.expression.end));
+        // v0.19.4: sentences chosen inside the attribute's values are translated too.
+        let a;
+        [tmpl, a] = templatePart(tmpl, args.length, p.expression, src, keys, () => exprSource(p.expression, src, keys));
+        args.push(a);
       }
     }
     tmpl = collapse(tmpl).trim();
