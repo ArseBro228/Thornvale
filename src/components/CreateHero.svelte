@@ -20,7 +20,7 @@
       <input bind:value={name} maxlength="16" autocomplete="off" />
     </label>
     <p class="small">
-      Every hero starts <strong>classless</strong> at the gate of Hearthmoor. In the city's class hall five trainers wait
+      Every hero starts <strong>classless</strong> at the gate of Hearthmoor. In the city's class hall the trainers wait
       for recruits. Finish one's initiation quest to join their class:
     </p>
     <div class="classes">
@@ -31,6 +31,7 @@
         </div>
       {/each}
     </div>
+    <p class="small muted">Next you choose your race.</p>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
     <div class="spread">
       <button class="link small" type="button" onclick={() => (game.guideOpen = true)}>How to play</button>

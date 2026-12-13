@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.19.6 — Playable races (2026-12-13)
+
+- Six playable races: Human, Sylvan, Stonekin, Hrim, Pell and Thornblood. Each adds a few attribute points and a perk (more XP, a resistance, extra bag slots, more gold, thorns, faster walking in their own lands...) and has a weakness (a weaker resistance, fewer points somewhere, slower horses, weaker healing...).
+- Every hero chooses a race once: new heroes right after naming their hero, everyone else on their first login after this update. Humans also get their free attribute points for the levels they already have (one per 10 levels).
+- Racial points are a bonus on top of your own points, so stat resets never touch them. The Hero tab shows them in each attribute's bonus, and your race next to your level. The guide has a new Races table under Hero & build.
+- This is the first step of the big world overhaul: kingdoms, a neutral free city, a much bigger world, a story start on Hearthmoor Isle, mail, friends and open-world PvP come in the next updates.
+
 ## v0.19.5 — Journal in your language (2026-12-13)
 
 - The Journal now speaks your language: wins, loot, Auto-Battle summaries, crafting, gathering, buying and selling, hiring, travel and challenges are written as whole sentences that can be translated, instead of English pieces glued together. Loot also shows its rarity the way the rest of the game does (Junk, Common...).

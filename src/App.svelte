@@ -14,6 +14,7 @@
   import SetupNeeded from './components/SetupNeeded.svelte';
   import Login from './components/Login.svelte';
   import CreateHero from './components/CreateHero.svelte';
+  import RacePicker from './components/RacePicker.svelte';
   import NewPassword from './components/NewPassword.svelte';
   import HeroBar from './components/HeroBar.svelte';
   import Adventure from './components/Adventure.svelte';
@@ -221,6 +222,10 @@
       </button>
     {/if}
   </div>
+{/if}
+
+{#if game.me && !game.me.character.race}
+  <RacePicker />
 {/if}
 
 {#if game.me}

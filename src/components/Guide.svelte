@@ -10,6 +10,8 @@
   import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
+  import { races, loadRaces } from '../lib/races.svelte';
+  import { trData } from '../lib/i18n/index.svelte';
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
@@ -133,6 +135,7 @@
       return [Number(c.heal_pct) > 0 ? `heals ${pc(c.heal_pct)} HP` : '', Number(c.mana_pct) > 0 ? `restores ${pc(c.mana_pct)} mana` : ''].filter(Boolean).join(', ');
     return consumableText(c as unknown as Parameters<typeof consumableText>[0]);
   }
+  void loadRaces();
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
@@ -503,6 +506,18 @@
         <li><strong>Bard:</strong> Dexterity for lute blows and crits, Spirit for songs (they cost mana), then Vitality: a Bard stands in the back row of a party.</li>
         <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
       </ul>
+    </section>
+
+    <section data-tab="hero" class:off={tab !== 'hero'}>
+      <h2>🧝 Races</h2>
+      <p class="muted small">Every hero belongs to one of six races, chosen once (new heroes right after naming their hero, older heroes on their first login after the races came in). A race adds a few points and a perk and takes a little back. Racial points are not your own points, so a stat reset never touches them; they show in the "bonus" part of each attribute on the Hero tab.</p>
+      <table>
+        <tbody>
+          {#each races.list as r (r.id)}
+            <tr><th>{trData(r.name)}</th><td>{trData(r.blurb)}<br /><span class="good">＋ {trData(r.bonus)}</span><br /><span class="bad">－ {trData(r.drawback)}</span></td></tr>
+          {/each}
+        </tbody>
+      </table>
     </section>
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
@@ -1629,6 +1644,8 @@
   .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
   .chips .gchip, .found .gchip { display: inline-block; height: auto; width: auto; line-height: 1.4; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-size: 0.76rem; white-space: nowrap; }
   .gchip.sub { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  td .good { color: var(--good, #7fbf7f); }
+  td .bad { color: var(--bad, #d98a7a); }
   .gchip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
   .gchip.ring { color: var(--muted); }
   button.gchip { min-height: 0; cursor: pointer; }

@@ -1626,6 +1626,14 @@
    "initiate_class"
   ],
   [
+   "You are of the {0}.",
+   "choose_race"
+  ],
+  [
+   "You are of the {0}. {1} free attribute points for your levels so far.",
+   "choose_race"
+  ],
+  [
    "You are on Auto-Battle. Stop it first",
    "busy_why"
   ],
