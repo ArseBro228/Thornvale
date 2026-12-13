@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { isBlockedName } from '../lib/friends.svelte';
+  import { blockHero, isBlockedName } from '../lib/friends.svelte';
   // v0.9.1: one chat panel with six channels (Global, Guild, Party, System, Admin, Admin System),
   // each with its own colour and unread count. On wide screens it can be folded away.
-  import { dateLocale, trServer } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale, trServer } from '../lib/i18n/index.svelte';
   import { tick } from 'svelte';
   import { game, sendChat } from '../lib/game.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
-  import { CHANNELS, adminSay, chat, openChannel, partySay, watchAdmin, watchParty, type Channel } from '../lib/chat.svelte';
+  import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, reportLine, watchAdmin, watchParty, type Channel } from '../lib/chat.svelte';
   import type { ChatMessage } from '../lib/types';
 
   let { visible = true, onhide }: { visible?: boolean; onhide?: () => void } = $props();
@@ -81,10 +81,59 @@
     : 'Say something to everyone…',
   );
 
+  // v0.20.1: tap a player's line to report or block them; admins also get moderation buttons.
+  let picked = $state<ChatMessage | null>(null);
+  let why = $state('');
+  let otherOpen = $state(false);
+  let modReason = $state('');
+  const pickable = (m: ChatMessage) => m.kind === 'player' && !!MOD_CHANNEL[ch] && !!m.character_id;
+  const mine = (m: ChatMessage) => m.character_id === game.me?.character.id;
+  function pick(m: ChatMessage) {
+    if (!pickable(m)) return;
+    picked = picked?.id === m.id ? null : m;
+    why = '';
+    otherOpen = false;
+    modReason = '';
+  }
+  $effect(() => {
+    void ch;
+    picked = null;
+  });
+  const REASONS = ['Spam', 'Insults', 'Scam or cheating', 'Hate or threats'];
+  async function report(reason: string) {
+    if (!picked || !reason.trim()) return;
+    const r = await reportLine(MOD_CHANNEL[ch]!, picked.id, reason.trim());
+    if (r.ok) picked = null;
+  }
+  async function block() {
+    if (!picked) return;
+    await blockHero(picked.author);
+    picked = null;
+  }
+  async function del() {
+    if (!picked) return;
+    const r = await modDelete(MOD_CHANNEL[ch]!, picked.id);
+    if (r.ok) picked = null;
+  }
+  async function sanction(kind: 'warn' | 'mute' | 'ban', minutes: number | null, purge = false) {
+    if (!picked?.character_id) return;
+    const r = await modSanction(picked.character_id, picked.author, kind, minutes, modReason.trim(), purge);
+    if (r.ok) picked = null;
+  }
+
+  const muted = $derived(game.chatStatus?.muted_until && new Date(game.chatStatus.muted_until).getTime() > Date.now() ? game.chatStatus : null);
+  const mutedText = $derived(
+    !muted ? '' : new Date(muted.muted_until!).getFullYear() > 9000 ? __t('You are muted.')
+    : __t('You are muted until {0}.', [new Date(muted.muted_until!).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]),
+  );
+  const mutable = $derived(ch === 'global' || ch === 'guild' || ch === 'party');
+  const untilText = (iso: string | null) =>
+    !iso ? '' : new Date(iso).getFullYear() > 9000 ? __t('for good') : __t('until {0}', [new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]);
+
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     const text = body.trim();
-    if (!text || blocked) return;
+    if (!text || blocked || (muted && mutable)) return;
     body = '';
     const send = ch === 'guild' ? guildSay : ch === 'party' ? partySay : ch === 'admin' ? adminSay : sendChat;
     if (!(await send(text))) body = text;
@@ -115,20 +164,82 @@
   {#if showOnline}
     <p class="small muted">{game.online.join(', ')}</p>
   {/if}
+  {#if game.chatStatus?.notices.length}
+    <div class="notice" role="alert">
+      {#each game.chatStatus.notices as n (n.id)}
+        <p class="small">
+          {#if n.kind === 'warn'}<strong>⚠ An admin warned you:</strong> {n.reason}
+          {:else}<strong>🔇 An admin muted you {untilText(n.until)}.</strong>{#if n.reason}{' ' + __t('Reason: {0}', [n.reason])}{/if}{/if}
+        </p>
+      {/each}
+      <button class="small" onclick={() => void noticesSeen()}>OK</button>
+    </div>
+  {/if}
   <ul bind:this={list} class="msgs">
     {#if msgs.length === 0}
       <li class="empty muted small">{blocked && ch !== 'system' && ch !== 'adminsys' ? blocked : 'Nothing here yet.'}</li>
     {/if}
     {#each msgs as m (m.id)}
-      <li class={m.kind}>
-        <span class="t">{time(m.created_at)}</span>
-        {#if m.kind === 'player'}<strong class="who">{m.author}:</strong>{/if}
-        {m.kind === 'system' ? trServer(m.body) : m.body}
+      <li class={m.kind} class:pick={pickable(m)} class:picked={picked?.id === m.id}>
+        {#if pickable(m)}
+          <button class="line" title="Report, block or moderate" onclick={() => pick(m)}>
+            <span class="t">{time(m.created_at)}</span>
+            <strong class="who">{m.author}:</strong>
+            {m.body}
+          </button>
+        {:else}
+          <span class="t">{time(m.created_at)}</span>
+          {#if m.kind === 'player'}<strong class="who">{m.author}:</strong>{/if}
+          {m.kind === 'system' ? trServer(m.body) : m.body}
+        {/if}
       </li>
     {/each}
   </ul>
+  {#if picked}
+    <div class="acts">
+      <div class="spread">
+        <strong class="small">{picked.author}</strong>
+        <span class="row">
+          {#if !mine(picked)}<button class="link small" onclick={() => void block()}>🚫 Block</button>{/if}
+          <button class="link small" onclick={() => (picked = null)}>Close</button>
+        </span>
+      </div>
+      {#if !mine(picked)}
+        <div class="row wrap">
+          <span class="small muted">🚩 Report:</span>
+          {#each REASONS as r (r)}<button class="chip" onclick={() => void report(r)}>{r}</button>{/each}
+          <button class="chip" class:on={otherOpen} onclick={() => (otherOpen = !otherOpen)}>Other…</button>
+        </div>
+        {#if otherOpen}
+          <form class="row" onsubmit={(e) => { e.preventDefault(); void report(why); }}>
+            <input class="small" bind:value={why} maxlength="200" placeholder="Why do you report it?" aria-label="Other reason" style="flex:1;min-width:0" />
+            <button class="small" type="submit" disabled={!why.trim()}>Report</button>
+          </form>
+        {/if}
+      {/if}
+      {#if game.isAdmin}
+        <div class="mod stack">
+          <span class="small muted">🔑 Moderate</span>
+          <input class="small" bind:value={modReason} maxlength="300" placeholder="Reason (the player sees it)" aria-label="Reason" />
+          <div class="row wrap">
+            <button class="chip" onclick={() => void del()}>🗑 Delete</button>
+            <button class="chip" disabled={!modReason.trim()} onclick={() => void sanction('warn', null)}>⚠ Warn</button>
+            <button class="chip" onclick={() => void sanction('mute', 15)}>🔇 15m</button>
+            <button class="chip" onclick={() => void sanction('mute', 60)}>🔇 1h</button>
+            <button class="chip" onclick={() => void sanction('mute', 1440)}>🔇 1d</button>
+            <button class="chip" onclick={() => void sanction('mute', 1440, true)} title="Mute for a day and delete their lines from the last 24 hours">🔇 1d + clear</button>
+            <button class="chip danger" disabled={!modReason.trim()} onclick={() => void sanction('ban', 1440)} title="Ban for a day">⛔ 1d</button>
+            <button class="chip danger" disabled={!modReason.trim()} onclick={() => void sanction('ban', null)} title="Ban for good">⛔ For good</button>
+          </div>
+          <span class="small muted">Warn and ban need a reason. More in Admin → Moderation.</span>
+        </div>
+      {/if}
+    </div>
+  {/if}
   {#if blocked}
     <p class="ro small muted">{blocked}</p>
+  {:else if muted && mutable}
+    <p class="ro small muted">🔇 {mutedText}{#if muted.mute_reason}{' ' + __t('Reason: {0}', [muted.mute_reason])}{/if}</p>
   {:else}
     <form class="row" onsubmit={submit}>
       <span class="tag" aria-hidden="true">{info.icon}</span>
@@ -160,4 +271,18 @@
   .empty { padding: 1rem 0; text-align: center; font-style: normal; }
   .ro { margin: 0; text-align: center; }
   .tag { display: grid; place-items: center; width: 2rem; }
+  .line { all: unset; cursor: pointer; display: block; width: 100%; border-radius: 4px; }
+  .line:hover, .line:focus-visible { background: color-mix(in srgb, var(--cc) 10%, transparent); outline: none; }
+  li.picked .line { background: color-mix(in srgb, var(--cc) 18%, transparent); }
+  .acts { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0.5rem; border: 1px solid var(--line); border-radius: 6px;
+    flex-shrink: 0; max-height: 55%; overflow-y: auto; }
+  .acts .row { gap: 0.25rem; }
+  .chip { min-height: 26px; padding: 0.05rem 0.5rem; font-size: 0.75rem; border-radius: 999px; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .msgs { min-height: 5rem; }
+  .wrap { flex-wrap: wrap; }
+  .mod { gap: 0.3rem; padding-top: 0.35rem; border-top: 1px dashed var(--line); }
+  .danger { border-color: #a33; color: #ef5a5a; }
+  .notice { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.5rem; border: 1px solid #c9a14a; border-radius: 6px; background: color-mix(in srgb, #c9a14a 10%, transparent); }
+  .notice p { margin: 0; }
 </style>

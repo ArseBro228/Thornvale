@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.20.1 — Chat moderation and live chat (2026-12-13)
+
+- Chat moderation: tap a player's line in Global, Guild or Party chat to report it (spam, insults, scams, hate or your own reason) or block them. Reports keep a copy of the line and go straight to the admins.
+- Admins can delete single lines, clear a hero's recent lines, warn, mute (no Global, Guild or Party chat) for 15 minutes up to for good, and ban a hero from the game. Players always see the reason and how long it lasts; a banned hero sees a screen with both.
+- A new Moderation tab in the admin panel: the report queue, every hero's moderation history and recent lines, who is muted or banned now (lift with one click), a word filter that stars out words, and a slow mode and minimum level for Global chat.
+- Chat and the world boss now update through Realtime Broadcast: new lines, deleted lines, the boss's HP and the damage board arrive instantly with much less work for the server than before. After a lost connection the chat and board reload what you missed.
+- The guide explains reporting, mutes and bans under Basics.
+
 ## v0.20.0 — Kingdoms (2026-12-13)
 
 - Kingdoms: six kingdoms (Kaldmark, Duskmere, Sunreach, Varnholt, the Sylvarran Covenant and Valdremar) and the neutral Free City of Ashcross. Every hero chooses a side once, right after the race; heroes from before see the choice on their next login.

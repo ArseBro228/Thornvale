@@ -261,6 +261,14 @@
    "kind": "err",
    "text": "{0}'s bag is too full"
   },
+  "e_banned_forever": {
+   "kind": "err",
+   "text": "This hero is banned for good. Reason: {0}"
+  },
+  "e_banned_until": {
+   "kind": "err",
+   "text": "This hero is banned until {0} (UTC). Reason: {1}"
+  },
   "e_battle_for_land_being": {
    "kind": "err",
    "text": "The battle for the land is being fought. No new soldiers can be hired now"
@@ -548,6 +556,10 @@
   "e_give_language_name": {
    "kind": "err",
    "text": "Give the language a name (up to 40 letters)"
+  },
+  "e_global_chat_level": {
+   "kind": "err",
+   "text": "Global chat opens at level {0}"
   },
   "e_go_bring_materials": {
    "kind": "err",
@@ -889,6 +901,30 @@
    "kind": "err",
    "text": "Messages are 1-280 characters"
   },
+  "e_mod_admin_target": {
+   "kind": "err",
+   "text": "Admins can't be muted or banned"
+  },
+  "e_mod_no_report": {
+   "kind": "err",
+   "text": "No such report"
+  },
+  "e_mod_nothing_lift": {
+   "kind": "err",
+   "text": "Nothing to lift"
+  },
+  "e_mod_reason_needed": {
+   "kind": "err",
+   "text": "Write a reason (the player sees it)"
+  },
+  "e_mod_unknown_action": {
+   "kind": "err",
+   "text": "Unknown action {0}"
+  },
+  "e_mod_word_length": {
+   "kind": "err",
+   "text": "Words are 1-40 characters"
+  },
   "e_must_be_in_declare": {
    "kind": "err",
    "text": "You must be in {0} to declare a siege on it"
@@ -896,6 +932,14 @@
   "e_must_stand_in_same": {
    "kind": "err",
    "text": "You must stand in the same place to trade"
+  },
+  "e_muted_for_min": {
+   "kind": "err",
+   "text": "You are muted for {0} more min. Reason: {1}"
+  },
+  "e_muted_forever": {
+   "kind": "err",
+   "text": "You are muted. Reason: {0}"
   },
   "e_name_must_be_3": {
    "kind": "err",
@@ -1381,6 +1425,26 @@
    "kind": "err",
    "text": "Repairing costs {0} gold"
   },
+  "e_report_already": {
+   "kind": "err",
+   "text": "You already reported that message"
+  },
+  "e_report_daily_limit": {
+   "kind": "err",
+   "text": "You can report 20 messages a day"
+  },
+  "e_report_message_gone": {
+   "kind": "err",
+   "text": "That message is gone"
+  },
+  "e_report_say_why": {
+   "kind": "err",
+   "text": "Say why you report it"
+  },
+  "e_report_self": {
+   "kind": "err",
+   "text": "You can't report yourself"
+  },
   "e_resetting_costs_gold": {
    "kind": "err",
    "text": "Resetting costs {0} gold"
@@ -1492,6 +1556,10 @@
   "e_slow_down_little": {
    "kind": "err",
    "text": "Slow down a little"
+  },
+  "e_slow_mode_wait": {
+   "kind": "err",
+   "text": "Slow mode: wait {0} s"
   },
   "e_smith_does_not_shoe": {
    "kind": "err",

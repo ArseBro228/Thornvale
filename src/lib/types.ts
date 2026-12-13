@@ -977,6 +977,15 @@ export interface ChatMessage {
   kind: 'player' | 'system';
   body: string;
   created_at: string;
+  /** v0.20.1: who said it (for reports and moderation); null for system lines. */
+  character_id?: string | null;
+}
+
+/** v0.20.1: your chat mute and moderation notices (warnings, mutes) not seen yet. */
+export interface ChatStatus {
+  muted_until: string | null;
+  mute_reason: string | null;
+  notices: { id: number; kind: 'warn' | 'mute'; reason: string; until: string | null; at: string }[];
 }
 
 export interface WorldBoss {

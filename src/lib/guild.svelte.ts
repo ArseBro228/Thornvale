@@ -3,6 +3,7 @@ import { errText } from './logtext.svelte';
 // Guilds (v0.4.4): found or join at a city's Guild hall, then roster, requests and guild chat from anywhere.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { listen, unlisten } from './realtime';
 import { game, refresh, toast } from './game.svelte';
 import type { ChatMessage } from './types';
 
@@ -112,33 +113,42 @@ async function watchChat(gid: string | null) {
   chatFor = gid;
   guild.chat = [];
   guild.unread = 0;
-  if (channel) void supabase.removeChannel(channel);
+  unlisten(channel);
   channel = null;
   if (!gid) {
     guild.chatView = 'world';
     return;
   }
   // v0.10.3: talk and guild system messages are loaded apart, so neither crowds out the other.
-  const q = (sys: boolean) => {
-    const b = supabase.from('guild_chat').select('id, author, kind, body, created_at').eq('guild_id', gid);
-    return (sys ? b.eq('kind', 'system') : b.neq('kind', 'system')).order('id', { ascending: false }).limit(80);
+  const load = async () => {
+    const q = (sys: boolean) => {
+      const b = supabase.from('guild_chat').select('id, author, kind, body, created_at, character_id').eq('guild_id', gid);
+      return (sys ? b.eq('kind', 'system') : b.neq('kind', 'system')).order('id', { ascending: false }).limit(80);
+    };
+    const [talk, sys] = await Promise.all([q(false), q(true)]);
+    if (chatFor !== gid) return;
+    guild.chat = [...((talk.data ?? []) as ChatMessage[]), ...((sys.data ?? []) as ChatMessage[])].sort((a, b) => a.id - b.id);
   };
-  const [talk, sys] = await Promise.all([q(false), q(true)]);
-  guild.chat = [...((talk.data ?? []) as ChatMessage[]), ...((sys.data ?? []) as ChatMessage[])].sort((a, b) => a.id - b.id);
-  channel = supabase
-    .channel(`guild-${gid}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guild_chat', filter: `guild_id=eq.${gid}` }, (p) => {
-      const m = p.new as ChatMessage;
+  await load();
+  // v0.20.1: Broadcast (see realtime.ts).
+  channel = listen(`tv:guild:${gid}`, {
+    chat: (p) => {
+      const m = p as unknown as ChatMessage;
+      if (guild.chat.some((x) => x.id === m.id)) return;
       guild.chat = [...guild.chat.slice(-299), m];
       if (guild.chatView !== 'guild') guild.unread++;
       // Someone joined, left or changed rank: the roster may have changed.
       if (m.kind === 'system') void loadGuild();
-    })
-    .subscribe();
+    },
+    chat_del: (p) => {
+      const ids = new Set((p.ids as number[]) ?? []);
+      guild.chat = guild.chat.filter((x) => !ids.has(x.id));
+    },
+  }, () => void load());
 }
 
 export function stopGuild() {
-  if (channel) void supabase.removeChannel(channel);
+  unlisten(channel);
   channel = null;
   chatFor = null;
   guild.mine = null;

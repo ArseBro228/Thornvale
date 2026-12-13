@@ -2,6 +2,9 @@ import { joinPartyFight, logLength, withFullLog } from './logjoin';
 import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { listen, unlisten } from './realtime';
+import { errorCode } from './textcodes';
+import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { applySigils } from './types';
 import type {
@@ -16,6 +19,7 @@ import type {
   BossDamage,
   FightAction,
   ChatMessage,
+  ChatStatus,
   ClassRole,
   Monster,
   MonsterMove,
@@ -87,6 +91,10 @@ export const game = $state({
   recipes: [] as Recipe[],
   proficiencies: [] as Proficiency[],
   isAdmin: false,
+  /** v0.20.1: why this hero may not play (ban text from the server), or null. */
+  banned: null as string | null,
+  /** v0.20.1: your chat mute and moderation notices you have not seen. */
+  chatStatus: null as ChatStatus | null,
   /** True after opening a password reset link: the app asks for a new password. */
   passwordRecovery: false,
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
@@ -172,13 +180,16 @@ async function afterLogin() {
   if (!game.session) {
     game.me = null;
     game.isAdmin = false;
+    game.banned = null;
+    game.chatStatus = null;
     game.party = null;
     stopRealtime();
     stopPartyPoll();
     return;
   }
   await Promise.all([loadContent(), refresh(), checkAdmin()]);
-  await Promise.all([loadChat(), loadBoss()]);
+  if (game.banned) return;
+  await Promise.all([loadChat(), loadBoss(), loadChatStatus()]);
   startRealtime();
   startPartyPoll();
 }
@@ -507,9 +518,17 @@ export async function refresh() {
   if (game.me?.catching_up && Date.now() < replayBackoffUntil) return;
   const [{ data, error }] = await Promise.all([supabase.rpc('sync'), loadSkillPoints()]);
   if (error) {
+    // v0.20.1: a banned hero gets the reason on a screen of its own instead of the game.
+    if (errorCode(error)?.startsWith('e_banned')) {
+      game.banned = errText(error);
+      game.me = null;
+      stopRealtime();
+      return;
+    }
     toast(errText(error), 'error');
     return;
   }
+  game.banned = null;
   const s = data as MyState | null;
   applyState(s);
   if (s?.catching_up) void replay();
@@ -524,7 +543,7 @@ async function checkAdmin() {
 async function loadChat() {
   const { data } = await supabase
     .from('chat_messages')
-    .select('id, author, kind, body, created_at')
+    .select('id, author, kind, body, created_at, character_id')
     .order('id', { ascending: false })
     .limit(80);
   game.chat = ((data ?? []) as ChatMessage[]).reverse();
@@ -552,29 +571,62 @@ async function loadBoard(generation: number) {
 
 let channels: RealtimeChannel[] = [];
 
+/** v0.20.1: your mute and unseen moderation notices. */
+export async function loadChatStatus() {
+  const { data, error } = await supabase.rpc('my_chat_status');
+  if (!error) game.chatStatus = (data ?? null) as ChatStatus | null;
+}
+
+/** Applies a world boss row (from a load or a broadcast). */
+function bossNews(next: WorldBoss) {
+  const newGen = game.boss && next.generation !== game.boss.generation;
+  game.boss = next;
+  if (newGen) {
+    game.board = [];
+    void refresh(); // rewards may have landed in our log
+  }
+}
+
 function startRealtime() {
   stopRealtime();
-  const live = supabase
-    .channel('world')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (p) => {
-      game.chat = [...game.chat.slice(-149), p.new as ChatMessage];
-    })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'world_boss' }, (p) => {
-      const next = p.new as WorldBoss;
-      const newGen = game.boss && next.generation !== game.boss.generation;
-      game.boss = next;
-      if (newGen) {
-        game.board = [];
-        void refresh(); // rewards may have landed in our log
-      }
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'boss_damage' }, (p) => {
-      const row = p.new as BossDamage;
-      if (!game.boss || row.generation !== game.boss.generation) return;
-      const others = game.board.filter((b) => b.character_id !== row.character_id);
-      game.board = [...others, row].sort((a, b) => b.damage - a.damage).slice(0, 20);
-    })
-    .subscribe();
+  // v0.20.1: Broadcast from the database instead of postgres changes (much lighter on the server).
+  const live = listen(
+    'tv:world',
+    {
+      chat: (m) => {
+        const msg = m as unknown as ChatMessage;
+        if (game.chat.some((x) => x.id === msg.id)) return;
+        game.chat = [...game.chat.slice(-149), msg];
+      },
+      chat_del: (m) => {
+        const ids = new Set((m.ids as number[]) ?? []);
+        game.chat = game.chat.filter((x) => !ids.has(x.id));
+      },
+      boss: (m) => bossNews(m as unknown as WorldBoss),
+      dmg: (m) => {
+        const row = m as unknown as BossDamage;
+        if (!game.boss || row.generation !== game.boss.generation) return;
+        const others = game.board.filter((b) => b.character_id !== row.character_id);
+        game.board = [...others, row].sort((a, b) => b.damage - a.damage).slice(0, 20);
+      },
+    },
+    // Back after a drop: catch up on what was said and hit in between.
+    () => void Promise.all([loadChat(), loadBoss()]),
+  );
+  const me = game.me?.character.id;
+  const mine = me
+    ? listen(`tv:me:${me}`, {
+        sanction: (m) => {
+          if (m.kind === 'ban') {
+            void refresh();
+            return;
+          }
+          if (m.kind === 'mute') toast(__t('An admin muted you. See the chat for the reason.'), 'error');
+          else if (m.kind === 'warn') toast(__t('An admin warned you. See the chat for the reason.'), 'error');
+          void loadChatStatus();
+        },
+      })
+    : null;
 
   const presence = supabase.channel('presence', {
     config: { presence: { key: game.session?.user.id } },
@@ -590,7 +642,7 @@ function startRealtime() {
     .subscribe(async (status) => {
       if (status === 'SUBSCRIBED') await trackPresence(presence);
     });
-  channels = [live, presence];
+  channels = [live, presence, ...(mine ? [mine] : [])];
 }
 
 async function trackPresence(ch?: RealtimeChannel) {
@@ -599,7 +651,7 @@ async function trackPresence(ch?: RealtimeChannel) {
 }
 
 function stopRealtime() {
-  for (const c of channels) void supabase.removeChannel(c);
+  for (const c of channels) unlisten(c);
   channels = [];
 }
 
@@ -837,6 +889,7 @@ export async function sendChat(body: string) {
   const { error } = await supabase.rpc('send_chat', { p_body: body });
   if (error) {
     toast(errText(error), 'error');
+    if (errorCode(error)?.startsWith('e_muted')) void loadChatStatus();
     return false;
   }
   return true;

@@ -249,6 +249,7 @@
         <li><strong>Bars</strong>: the HP and mana bar and the XP bar, with their numbers inside. Outside a fight they are slim, and they grow to full size when a fight starts.</li>
         <li><strong>Tabs</strong>: Adventure (the map and everything on it), Quests, Hero (Gear &amp; bag, Stats, Materials, Companions), Skills (loadout, skill lists, Skill tree), Guild, Boss, and the version number, which opens the patch notes.</li>
         <li><strong>Chat</strong> sits beside the game on a wide screen (fold it with ⟩ and the game takes the whole width; the 💬 button brings it back with a count of unread messages). On a phone it is a tab. Channels: <strong>Global</strong>, <strong>Guild</strong>, <strong>Guild System Messages</strong> (🏰, read-only guild notices), <strong>Party</strong> and <strong>System</strong> (announcements). Each has its own colour and an unread count.</li>
+        <li><strong>Chat rules.</strong> Tap a player's line to <strong>report</strong> it (spam, insults, scams, hate or your own reason) or to <strong>block</strong> them. Reports go to the admins with a copy of the line. Admins can delete lines, <strong>warn</strong> you, <strong>mute</strong> you (no Global, Guild or Party chat for a while) or <strong>ban</strong> a hero from the game; you always see the reason and how long it lasts. Some words are starred out, and Global may have a slow mode or a minimum level when it gets busy.</li>
       </ul>
     </section>
 
