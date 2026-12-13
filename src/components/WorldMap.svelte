@@ -163,7 +163,7 @@
   const R = 30;
   const RL = R, RP = 22; // node size of a main land and of a province (v0.4.9)
   // v0.20.3: once the kingdoms are on the map the world is a disc of radius WORLD_R around the crater.
-  const WORLD_R = 20;
+  const WORLD_R = $derived(Math.ceil(Math.max(20, ...game.regions.map((r) => Math.hypot(r.x, r.y) + 0.9))));
   const round = $derived(game.regions.some((r) => r.side));
   const box = $derived.by(() => {
     if (round) {

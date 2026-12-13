@@ -338,7 +338,7 @@ export async function signOut() {
 
 /** v0.6.1: places come and go with guild buildings; reload just the places and their paths. */
 export async function reloadPlaces() {
-  const [z, paths] = await Promise.all([supabase.from('zones').select('*').order('sort'), supabase.from('zone_paths').select('*')]);
+  const [z, paths] = await Promise.all([allRows<Zone>('zones'), allRows<ZonePath>('zone_paths', ['a', 'b'])]);
   if (z.data) game.zones = z.data as Zone[];
   if (paths.data) game.paths = paths.data as ZonePath[];
 }
@@ -353,11 +353,14 @@ async function itemBriefs(): Promise<{ data: ItemTemplate[] }> {
   }
 }
 
-/** v0.18.7: perks and skills are close to the server's 1,000-row page, so read them page by page. */
-async function allRows<T>(table: string): Promise<{ data: T[] }> {
+/** v0.18.7: perks and skills are close to the server's 1,000-row page, so read them page by page.
+ *  v0.20.4: the big world has more than 1,000 monsters and roads too; `order` names the columns to sort by. */
+export async function allRows<T>(table: string, order: string[] = ['sort', 'id']): Promise<{ data: T[] }> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data } = await supabase.from(table).select('*').order('sort').order('id').range(from, from + 999);
+    let q = supabase.from(table).select('*');
+    for (const o of order) q = q.order(o);
+    const { data } = await q.range(from, from + 999);
     out.push(...((data ?? []) as T[]));
     if (!data || data.length < 1000) return { data: out };
   }
@@ -365,19 +368,19 @@ async function allRows<T>(table: string): Promise<{ data: T[] }> {
 
 async function loadContent() {
   const [z, m, s, p, items, paths, sk] = await Promise.all([
-    supabase.from('zones').select('*').order('sort'),
-    supabase.from('monsters').select('*').order('level'),
+    allRows<Zone>('zones'),
+    allRows<Monster>('monsters', ['level', 'id']),
     supabase.from('subclasses').select('*').order('sort'),
     allRows<Perk>('perks'),
     // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
     itemBriefs(),
-    supabase.from('zone_paths').select('*'),
+    allRows<ZonePath>('zone_paths', ['a', 'b']),
     allRows<Skill>('skills'),
   ]);
   // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.
   const [rg, rd] = await Promise.all([
-    supabase.from('regions').select('*').order('sort'),
-    supabase.from('region_roads').select('*'),
+    allRows<Region>('regions'),
+    allRows<RegionRoad>('region_roads', ['a', 'b']),
   ]);
   const wt = await supabase.from('weapon_types').select('*').order('sort');
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));

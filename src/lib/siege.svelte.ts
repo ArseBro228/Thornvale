@@ -4,7 +4,7 @@ import { errText } from './logtext.svelte';
 // 2 hour assault where attackers wear down the garrison and defenders repair it.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { game, refresh, toast } from './game.svelte';
+import { allRows, game, refresh, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import type { Region } from './types';
 
@@ -107,7 +107,7 @@ export async function loadSieges() {
 }
 
 export async function reloadLands() {
-  const { data } = await supabase.from('regions').select('*').order('sort');
+  const { data } = await allRows<Region>('regions');
   if (data) game.regions = (data as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
   void loadGuild();
 }
