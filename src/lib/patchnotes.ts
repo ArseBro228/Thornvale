@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.20.3',
+    date: '2026-12-13',
+    title: "The round world",
+    changes: [
+      "The round world: the map is now a disc. The neutral Free City of Ashcross and its towns Waystone and Lastlight stand around the sealed Heartstone Crater in the middle, and six kingdoms each hold a wedge from the middle to the coast. The Thornwild in the south belongs to no one yet.",
+      "21 new cities: every kingdom has a capital and two towns, and Ashcross has two towns. Each has the same services as Hearthmoor: shops, auction house, Junk Dealer, apothecary, Enhancement Center, workshops, tavern, guild hall, stables, class trainers and Profession Masters.",
+      "Every land kept its monsters, rulers and owners and moved into the kingdom that fits its landscape. Roads were rebuilt between neighbouring lands. If you are already on the road, your journey goes on as planned.",
+      "Hearthmoor is now Hearthmoor Isle, in a bay off the south coast. Ships (40 minutes) sail from Hearthmoor to every capital and to Ashcross, and they are drawn as blue lanes on the map. Kingdoms get wide coloured borders and big names.",
+      "More hunting lands, monsters and drops for every kingdom come in the next update.",
+    ],
+  },
+  {
     version: '0.20.2',
     date: '2026-12-13',
     title: "Auction scopes",
