@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { friends, setFriendNotices } from '../lib/friends.svelte';
   // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
   import { changePassword, game, saveGuest, signOut } from '../lib/game.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
@@ -97,6 +98,7 @@
       <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmSell} /> <span>Ask before selling a single item</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmDismantle} /> <span>Ask before dismantling a single item</span></label>
+      <label class="opt"><input type="checkbox" checked={friends.notices} onchange={(e) => setFriendNotices(e.currentTarget.checked)} /> <span>Tell me when a friend comes online</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.chatHidden} /> <span>Hide the chat panel on wide screens (the game uses the whole width; the 💬 button brings it back)</span></label>
     </section>
 
