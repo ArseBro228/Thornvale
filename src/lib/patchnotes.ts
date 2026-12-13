@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.0',
+    date: '2026-12-13',
+    title: "Every word in its place",
+    changes: [
+      "Ukrainian and Russian for everything added on the road to level 70: the new screens (Grocer, Kitchen, Larder, granaries, ship passages, border writs), the guide sections, the patch notes since v0.21.1, the new error messages and journal lines, and the hand-written game text (ingredients, keepsakes, potions, story quests, the new skills and tree nodes, trainings, city spots and settlement types).",
+      "Dishes now read naturally in every language: their names are built from the kind of dish and its main ingredient, so the adjective agrees with the dish.",
+      "The generated world of the three continents (lands, places, monsters and their loot) gets its translations in the next update.",
+    ],
+  },
+  {
     version: '0.21.9',
     date: '2026-12-13',
     title: "Bread for the frontier",

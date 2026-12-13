@@ -2,7 +2,7 @@
   // v0.21.8: the pot (a city Kitchen, or a campfire in the wild) and the Larder.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
-  import { cooking, cookPot, bonusText, eatDish, loadLarder, METHOD_INFO, METHODS, previewPot, TASTE, VIRTUE, type Method, type PotPreview } from '../lib/cooking.svelte';
+  import { cooking, cookPot, bonusText, dishName, eatDish, loadLarder, METHOD_INFO, METHODS, previewPot, TASTE, VIRTUE, type Method, type PotPreview } from '../lib/cooking.svelte';
 
   let { campfire = false, larderOnly = false }: { campfire?: boolean; larderOnly?: boolean } = $props();
 
@@ -91,7 +91,7 @@
       <p class="small muted">{METHOD_INFO[method].does}</p>
       {#if preview}
         <div class="preview">
-          <strong>{preview.name}</strong>{#if preview.drink} <span class="muted small">(drink)</span>{/if}
+          <strong>{dishName(preview)}</strong>{#if preview.drink} <span class="muted small">(drink)</span>{/if}
           <div class="small">{bonusText(preview.bonus)} for {preview.minutes} min · strength {preview.strength}</div>
           <div class="small muted">Main: {VIRTUE[preview.main]}{preview.side ? `, then ${VIRTUE[preview.side]}` : ''} · tastes go together {preview.harmony >= 0.5 ? 'well' : preview.harmony >= 0 ? 'so-so' : 'badly'} ({preview.harmony})</div>
           <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
@@ -112,13 +112,13 @@
   <h3>🥘 Larder</h3>
   {#if L}
     {#each L.active as a (a.slot)}
-      <p class="small"><span class="good">{a.slot === 'drink' ? 'Drink' : 'Meal'}:</span> {a.name} · {bonusText(a.bonus)} · {left(a.until)} min left</p>
+      <p class="small"><span class="good">{a.slot === 'drink' ? 'Drink' : 'Meal'}:</span> {dishName(a)} · {bonusText(a.bonus)} · {left(a.until)} min left</p>
     {:else}
       <p class="small muted">You have eaten nothing. One meal and one drink can work at a time, in every fight (Auto-Battle too).</p>
     {/each}
     {#each L.dishes.filter((d) => (d.qty ?? 0) > 0) as d (d.id)}
       <div class="item">
-        <div class="grow"><strong>{d.name}</strong> <span class="muted small">× {d.qty}{d.first ? ' · your discovery' : ''}</span>
+        <div class="grow"><strong>{dishName(d)}</strong> <span class="muted small">× {d.qty}{d.first ? ' · your discovery' : ''}</span>
           <div class="small">{bonusText(d.bonus)} for {d.minutes} min</div></div>
         <button class="small" disabled={game.busy} onclick={() => eatDish(d.id)}>{d.drink ? 'Drink' : 'Eat'}</button>
       </div>
@@ -128,13 +128,13 @@
     {#if !larderOnly && L.dishes.length}
       <h5>Your cookbook</h5>
       {#each L.dishes as d (d.id)}
-        <div class="row small"><span class="grow">{d.name} <span class="muted">· {METHOD_INFO[d.method as Method]?.name} · made {d.made}</span></span><button class="link small" onclick={() => reuse(d)}>Fill the pot</button></div>
+        <div class="row small"><span class="grow">{dishName(d)} <span class="muted">· {METHOD_INFO[d.method as Method]?.name} · made {d.made}</span></span><button class="link small" onclick={() => reuse(d)}>Fill the pot</button></div>
       {/each}
     {/if}
     {#if !larderOnly}
       <h5>Latest discoveries in the world <span class="muted">({L.world_count} dishes known)</span></h5>
       {#each L.world.slice(0, 10) as w (w.id)}
-        <div class="small">{w.name} <span class="muted">· {VIRTUE[w.main]} · by {w.discovered_name ?? 'someone'}</span></div>
+        <div class="small">{dishName(w)} <span class="muted">· {VIRTUE[w.main]} · by {w.discovered_name ?? 'someone'}</span></div>
       {/each}
     {/if}
   {:else}

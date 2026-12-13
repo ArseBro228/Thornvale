@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.0 — Every word in its place (2026-12-13)
+
+- Ukrainian and Russian for everything added on the road to level 70: the new screens (Grocer, Kitchen, Larder, granaries, ship passages, border writs), the guide sections, the patch notes since v0.21.1, the new error messages and journal lines, and the hand-written game text (ingredients, keepsakes, potions, story quests, the new skills and tree nodes, trainings, city spots and settlement types).
+- Dishes now read naturally in every language: their names are built from the kind of dish and its main ingredient, so the adjective agrees with the dish.
+- The generated world of the three continents (lands, places, monsters and their loot) gets its translations in the next update.
+
 ## v0.21.9 — Bread for the frontier (2026-12-13)
 
 - Food in the lands is real now: Farms, Gardens and the new Orchards and Fishing Huts fill each land's granary with ingredients of the land's tier (grain, milk, greens, fruit, honey, the fish of its waters), and the people eat from it. A Fishing Hut needs a land with a fishing spot.
