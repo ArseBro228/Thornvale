@@ -9,7 +9,7 @@
   import NewVersion from './components/NewVersion.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
-  import { game, initAuth, refresh, signOut, wandererOpen } from './lib/game.svelte';
+  import { game, initAuth, onIsle, refresh, signOut, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
   // v0.21.0: big windows that most sessions never open (guide, admin, patch notes, skill tree) load on first use,
   // so the game starts from a much smaller download.
@@ -43,7 +43,7 @@
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
-  import { city, loadCity, myQuests, refreshQuests } from './lib/city.svelte';
+  import { city, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
@@ -79,6 +79,16 @@
     void initAuth();
     startTicker();
     if (localStorage.getItem('tv-seen-version') !== __APP_VERSION__) notesOpen = true;
+  });
+
+  // v0.21.5: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
+  $effect(() => {
+    const ch = game.me?.character;
+    if (!ch || !ch.race || ch.side || ch.level > 1 || ch.kills > 0 || notesOpen) return;
+    const k = `tv-prologue-${ch.id}`;
+    if (localStorage.getItem(k)) return;
+    localStorage.setItem(k, '1');
+    story.scene = { ...PROLOGUE };
   });
 
   $effect(() => {
@@ -254,7 +264,10 @@
 
 {#if game.me && !game.me.character.race}
   <RacePicker />
-{:else if game.me && !game.me.character.side && game.me.character.level >= 6}
+{:else if game.me && !game.me.character.side && story.board}
+  <!-- v0.21.5: on Hearthmoor Isle the banner is chosen at the harbour, from the Harbourmaster. -->
+  <SidePicker onclose={() => (story.board = false)} />
+{:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle()}
   <SidePicker />
 {/if}
 

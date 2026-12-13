@@ -3,7 +3,7 @@
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
-  import { game, planRoute, planWalk, stopRoute, stopWalk } from '../lib/game.svelte';
+  import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, stopRoute, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones } from '../lib/city.svelte';
   import { GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
@@ -14,7 +14,7 @@
   import { plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
-  import { loadSides, sideOf } from '../lib/sides.svelte';
+  import { loadSides, sideName, sideOf } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
   import { areaLinks, areasOf, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
@@ -61,6 +61,9 @@
     if (r.id === hereRegion) return 'You are here';
     if (!r.open || !r.entry) return 'Sealed. Nobody can get through yet';
     if (fogged(r)) return 'Nobody you know has mapped the way there yet';
+    if (hereRegion && ISLE_REGIONS.has(hereRegion) && !ISLE_REGIONS.has(r.id))
+      return 'Only the Harbourmaster\'s ship leaves Hearthmoor Isle: finish the story, then board at the Harbour in Hearthmoor';
+    if (hereRegion && !ISLE_REGIONS.has(hereRegion) && ISLE_REGIONS.has(r.id)) return 'No ship takes you back to Hearthmoor Isle';
     if (!pathBetween(hereRegion, r.id)) return 'No known road leads there yet. Explore the lands around it first';
     if (c.auto_monster) return 'Stop auto-combat first';
     if (c.action === 'walk') return 'Finish walking through the city first';
@@ -115,6 +118,8 @@
       if (u === to) break;
       done.add(u);
       for (const x of game.roads) {
+        // v0.21.5: the sea lanes from the isle are the Harbourmaster's, not a road anyone can take.
+        if (x.kind === 'ship' && (ISLE_REGIONS.has(x.a) || ISLE_REGIONS.has(x.b))) continue;
         const v = x.a === u ? x.b : x.b === u ? x.a : null;
         if (!v || done.has(v) || !byId[v]?.open || !byId[v].entry || !knownRoad(u, v)) continue;
         // You can pass through lands you know or can see; an unexplored land can only be the end of a leg.
@@ -504,6 +509,20 @@
     return () => removeEventListener('keydown', esc);
   });
   const sel = $derived(selected ? byId[selected] : null);
+  /** v0.21.5: the kingdoms on a route whose border writs you would have to buy. */
+  function writsOn(lands: string[]): string[] {
+    const out: string[] = [];
+    let at = hereRegion;
+    for (const l of lands) {
+      const due = borderDue(at, l);
+      if (due && !out.includes(due)) out.push(due);
+      at = l;
+    }
+    return out;
+  }
+  const fee = $derived(me.border_fee ?? Math.max(600, 100 * c.level));
+  const writLine = (ss: string[]) =>
+    __t('Border writs: {0}. Each costs {1} gold and lasts 24 hours.', [ss.map((s) => sideName(s)).join(', '), fee.toLocaleString()]);
   async function go(r: Region) {
     const path = pathBetween(hereRegion, r.id);
     if (!path?.length) return;
@@ -876,7 +895,7 @@
             />
             {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
               <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
-                {e.road.kind === 'ship' ? '⛵ ' : ''}{fmt(secs(e.road.seconds))}{e.road.fare ? ` · ${e.road.fare} 🪙` : ''}
+                {#if e.road.kind === 'ship' && !e.road.fare}⛵{:else}{e.road.kind === 'ship' ? '⛵ ' : ''}{fmt(secs(e.road.seconds))}{e.road.fare ? ` · ${e.road.fare} 🪙` : ''}{/if}
               </text>
             {/if}
           {/each}
@@ -1184,6 +1203,8 @@
           about {fmt(legSecs(plan.lands))} on the road. Each road has a {ambushPct}% chance that something attacks you on the way.
           You stop in every land you pass and go on by yourself, offline too.
         </p>
+        {@const ws = writsOn(plan.lands)}
+        {#if ws.length}<p class="small warn">⚖ {writLine(ws)}{ws.length * fee > c.gold ? ' ' + __t('You do not have enough gold.') : ''}</p>{/if}
       {/if}
       <div class="row">
         <button class="primary" disabled={!!plan.broken || !plan.lands.length || busy} onclick={goPlan}>Set out on this route</button>
@@ -1267,6 +1288,8 @@
             Each long road has a {ambushPct}% chance of an ambush{me.mount?.barding ? ' (less thanks to your horse\'s barding)' : ''}.
             {#if fareOf(path)}Ship passage on this way: {fareOf(path)} gold, paid when each ship sails.{/if}
           </p>
+          {@const ws = writsOn(path)}
+          {#if ws.length}<p class="small warn">⚖ {writLine(ws)}{ws.length * fee > c.gold ? ' ' + __t('You do not have enough gold.') : ''}</p>{/if}
         {/if}
         <div class="row">
           <button class="primary" disabled={!!why || busy} onclick={() => go(sel)}>

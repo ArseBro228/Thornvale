@@ -17,9 +17,12 @@
     type TrainerNpc,
   } from '../lib/city.svelte';
   import { CLASSES } from '../lib/types';
+  import { sides, loadSides } from '../lib/sides.svelte';
+  import { trData } from '../lib/i18n/index.svelte';
 
   onMount(() => {
     void loadCity();
+    void loadSides();
   });
 
   const cs = $derived(city.state);
@@ -29,6 +32,7 @@
   const active = $derived(quests.filter((q) => q.status === 'active'));
   const c = $derived(game.me!.character);
   const here = $derived(game.zones.find((z) => z.id === c.location));
+  const capitalName = $derived(trData(sides.list.find((s) => s.id === c.side)?.capital ?? 'your capital'));
 
   const isInitiation = (q: Quest) => q.npc in TRAINERS;
   const handInAt = (q: Quest) => {
@@ -105,7 +109,7 @@
       <span class="muted">Reward: {rewardText(q)}</span>
     </div>
     {#if q.status === 'ready'}
-      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
+      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <div class="row">
       {#if q.status === 'ready'}

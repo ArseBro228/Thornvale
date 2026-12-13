@@ -774,6 +774,28 @@ export const cancelTravel = () => act('cancel_travel');
 export const planRoute = (regions: string[]) => act('plan_route', { p_regions: regions });
 export const stopRoute = () => act('stop_route');
 export const continueRoute = () => act('continue_route');
+/** v0.21.5: use a story keepsake (once). */
+export const useRelic = (id: string) => act<{ kind: string; amount: number }>('use_relic', { p_relic: id });
+/** v0.20.7: the lands of Hearthmoor Isle (the server's on_isle). Only the Harbourmaster's ship leaves them. */
+export const ISLE_REGIONS = new Set(['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch']);
+/** Whether the hero stands on Hearthmoor Isle. */
+export function onIsle(): boolean {
+  const loc = game.me?.character.location;
+  const z = loc ? game.zones.find((x) => x.id === loc) : undefined;
+  return !!z?.region && ISLE_REGIONS.has(z.region);
+}
+/** v0.21.5: the kingdom whose border writ a leg from one land to the next needs, or null when it is free. */
+export function borderDue(from: string | null | undefined, to: string): string | null {
+  const me = game.me;
+  if (!me) return null;
+  const t = game.regions.find((r) => r.id === to);
+  const f = from ? game.regions.find((r) => r.id === from) : undefined;
+  const side = t?.side;
+  if (!side || side === 'ashcross' || side === me.character.side || side === f?.side) return null;
+  const until = me.border_writs?.[side];
+  if (until && new Date(until).getTime() > Date.now()) return null;
+  return side;
+}
 /** v0.17.0: walk a list of places inside the land, one after another (shortest path or a chosen route). */
 export const planWalk = (zones: string[]) => act('plan_walk', { p_zones: zones });
 export const stopWalk = () => act('stop_walk');

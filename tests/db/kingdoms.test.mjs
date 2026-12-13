@@ -8,6 +8,8 @@ useDb();
 // v0.20.7: choosing a side on the isle sails the hero to its capital; these tests stay in Hearthmoor.
 async function stayAfterSide(p, fn) {
   const [h] = await sql('select location, city_spot from public.characters where id = $1', [p.heroId]);
+  // v0.21.5: on the isle a banner is chosen at the harbour.
+  if (h.location === 'hearthmoor') await sql(`update public.characters set city_spot = 'hm_harbour' where id = $1`, [p.heroId]);
   const r = await fn();
   await sql('update public.characters set location = $2, city_spot = $3 where id = $1', [p.heroId, h.location, h.city_spot]);
   return r;

@@ -19,6 +19,7 @@
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
   import ProfStats from './ProfStats.svelte';
+  import Keepsakes from './Keepsakes.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { sideOf, loadSides, sideChangeCost, SIDE_CHANGE_DAYS } from '../lib/sides.svelte';
   import { openWars, wars } from '../lib/wars.svelte';
@@ -212,7 +213,7 @@
 <div class="stack">
   <div class="views" role="tablist">
     <button role="tab" class:active={view === 'gear'} onclick={() => (view = 'gear')}>Gear &amp; bag <span class="muted small">{bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}</span></button>
-    <button role="tab" class:active={view === 'stats'} onclick={() => (view = 'stats')}>Stats{#if c.stat_points > 0}<span class="dot"></span>{/if}</button>
+    <button role="tab" class:active={view === 'stats'} onclick={() => (view = 'stats')}>Stats{#if c.stat_points > 0 || (me.relics ?? []).some((r) => !r.used_at)}<span class="dot"></span>{/if}</button>
     <button role="tab" class:active={view === 'materials'} onclick={() => (view = 'materials')}>Materials</button>
     <button role="tab" class:active={view === 'companions'} onclick={() => (view = 'companions')}>Companions</button>
   </div>
@@ -341,6 +342,8 @@
       <p class="muted small">Resistances: <strong>Physical</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × level), slower past 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear can add more; past 75% it rises slowly and never reaches 100%.</p>
     {/if}
   </div>
+
+  <Keepsakes />
 
   <div class="panel">
     <h3>Combat record</h3>

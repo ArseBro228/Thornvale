@@ -44,11 +44,12 @@ test('a banner only from level 6; choosing on the isle sails to the capital; no 
   await assert.rejects(p.call('choose_side', { p_side: 'kaldmark' }), /level 6/);
   await sql(`update public.characters set level = 6 where id = $1`, [p.heroId]);
   await done(p, 'story_moot');
+  await atCaptain(p, 'harbourmaster');
   await p.call('accept_quest', { p_id: 'story_banner' });
   await p.call('choose_side', { p_side: 'kaldmark' });
   const h = await p.hero();
   assert.equal(h.location, 'skarnhold');
-  assert.equal((await cq(p, 'story_banner')).status, 'ready');
+  assert.equal((await cq(p, 'story_banner')).status, 'claimed', 'boarding the ship completes the passage');
   await assert.rejects(p.call('journey', { p_region: 'hearthmoor_vale' }), /No ship takes you back/);
   // Story quests are gone for a hero with a side.
   await sql(`update public.characters set location = 'hearthmoor' where id = $1`, [p.heroId]); await atCaptain(p);

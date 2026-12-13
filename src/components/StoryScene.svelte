@@ -3,7 +3,7 @@
   import { NPCS, story, type QuestNpc } from '../lib/city.svelte';
 
   const sc = $derived(story.scene);
-  const who = $derived(sc ? (NPCS[sc.npc as QuestNpc]?.name ?? sc.npc) : '');
+  const who = $derived(sc && sc.npc ? (NPCS[sc.npc as QuestNpc]?.name ?? sc.npc) : '');
   // Split the intro into sentences and show them in small groups.
   const parts = $derived.by(() => {
     if (!sc) return [] as string[];
@@ -36,7 +36,7 @@
   <div class="backdrop" role="presentation" onclick={next}>
     <div class="panel stack scene" role="dialog" aria-label={sc.title} tabindex="-1"
       onclick={(e) => { e.stopPropagation(); next(); }} onkeydown={(e) => { if (e.key === 'Escape') story.scene = null; else if (e.key === 'Enter' || e.key === ' ') next(); }}>
-      <p class="muted small who">📜 {who}</p>
+      {#if who}<p class="muted small who">📜 {who}</p>{/if}
       <h2>{sc.title}</h2>
       {#each parts.slice(0, step + 1) as p, i (i)}<p class:fresh={i === step}>{p}</p>{/each}
       <div class="row end">

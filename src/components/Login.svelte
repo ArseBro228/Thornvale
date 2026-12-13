@@ -1,5 +1,6 @@
 <script lang="ts">
   import { game, logIn, playAsGuest, sendPasswordReset, signUp } from '../lib/game.svelte';
+  import LangPicker from './LangPicker.svelte';
 
   let mode = $state<'login' | 'signup' | 'forgot'>('login');
   let login = $state('');
@@ -19,10 +20,14 @@
 
 <div class="wrap">
   <div class="panel stack">
-    <h1>Thornvale</h1>
+    <div class="spread top">
+      <h1>Thornvale</h1>
+      <LangPicker />
+    </div>
     <p>
-      The valley was quiet for a hundred years. Now the thorns are growing again, and every hero who answers the call
-      fights in the same world.
+      The Empire of Vael is forty years dead, and the thorns that killed it are growing again. Six crowns and a free
+      city fight over its ruins. You wash up alone on Hearthmoor Isle, and every hero who answers the call fights in
+      the same world.
     </p>
 
     <div class="tabs" role="tablist">
@@ -105,6 +110,7 @@
 
 <style>
   .wrap { max-width: 480px; margin: 8vh auto; padding: 1rem; }
+  .top h1 { margin: 0; }
   hr { border: none; border-top: 1px solid var(--line); width: 100%; }
   .tabs { display: flex; gap: 0.25rem; }
   .tabs button { flex: 1; }

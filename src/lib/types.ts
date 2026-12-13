@@ -338,6 +338,18 @@ export interface LogEntry {
   created_at: string;
 }
 
+/** v0.21.5: a story keepsake. 'perk' gives Thornweb points, 'stat' attribute points. */
+export interface Relic {
+  id: string;
+  name: string;
+  flavor: string;
+  kind: 'perk' | 'stat';
+  amount: number;
+  icon: string;
+  got_at: string;
+  used_at: string | null;
+}
+
 export interface MyState {
   character: Character;
   /** v0.11.0: sync() stopped early to stay under the time limit; call it again. */
@@ -346,6 +358,12 @@ export interface MyState {
   hp: number;
   xp_to_next: number;
   perk_points: number;
+  /** v0.21.5: story keepsakes (one use each, cannot be traded or sold). */
+  relics?: Relic[];
+  /** v0.21.5: kingdom side -> when your border writ for it runs out. */
+  border_writs?: Record<string, string>;
+  /** v0.21.5: what a border writ costs at your level. */
+  border_fee?: number;
   /** v0.18.6 (Thornweb): subclass branch points left / total, your web start, refund price, free week. */
   branch_points?: number;
   branch_total?: number;
