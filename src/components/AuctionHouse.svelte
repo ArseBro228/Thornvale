@@ -7,13 +7,15 @@
   import ItemIcon from './ItemIcon.svelte';
   import ItemCompare from './ItemCompare.svelte';
   import MaterialMarket from './MaterialMarket.svelte';
+  import AuctionScope from './AuctionScope.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { game, serverNow } from '../lib/game.svelte';
-  import { auctionCut, auctionFee, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
+  import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
   import { baseStatList, bonusList } from '../lib/itemtext';
   import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, tierFull, rarityName, type InventoryEntry, type Slot } from '../lib/types';
-  import type { AhFilters } from '../lib/city.svelte';
+  import type { AhFilters, AhScope } from '../lib/city.svelte';
+  import { sideOf } from '../lib/sides.svelte';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -37,6 +39,9 @@
   let sellId = $state<number | null>(null);
   let comparing = $state<number | null>(null);
   let sellPrice = $state(0);
+  let sellScope = $state<AhScope>((localStorage.getItem('tv-ah-scope') as AhScope) || 'global');
+  $effect(() => localStorage.setItem('tv-ah-scope', sellScope));
+  const fee = (price: number) => listingFee(price, sellScope, sideOf(c.side)?.fx);
 
   const open = $derived(c.level >= cs.auction_level);
   const sellable = $derived(
@@ -71,7 +76,7 @@
   let f = $state<AhFilters>(JSON.parse(localStorage.getItem('tv-ah-filters') ?? '{}'));
   let showF = $state(false);
   $effect(() => localStorage.setItem('tv-ah-filters', JSON.stringify(f)));
-  const fCount = $derived((f.rarities?.length ?? 0) + (f.lvl_min ? 1 : 0) + (f.lvl_max ? 1 : 0) + (f.price_max ? 1 : 0) + (f.kind ? 1 : 0) + (f.usable ? 1 : 0) + (f.affordable ? 1 : 0) + (f.enchanted ? 1 : 0));
+  const fCount = $derived((f.rarities?.length ?? 0) + (f.lvl_min ? 1 : 0) + (f.lvl_max ? 1 : 0) + (f.price_max ? 1 : 0) + (f.kind ? 1 : 0) + (f.usable ? 1 : 0) + (f.affordable ? 1 : 0) + (f.enchanted ? 1 : 0) + (f.scope ? 1 : 0));
   const kinds = $derived.by(() => {
     const out: { id: string; name: string }[] = [];
     if (!slot || slot === 'weapon') for (const [id, w] of Object.entries(game.weaponTypes)) out.push({ id, name: w.name });
@@ -111,7 +116,7 @@
   }
   async function confirmSell() {
     if (sellId === null || sellPrice < 1) return;
-    if (await listItem(sellId, Math.floor(sellPrice))) {
+    if (await listItem(sellId, Math.floor(sellPrice), sellScope)) {
       sellId = null;
       sellPrice = 0;
       doBrowse(page);
@@ -268,6 +273,9 @@
             <button class="chip small" class:on={f.usable} title="Your level, attributes and proficiency are high enough" onclick={() => setF({ usable: !f.usable })}>I can wear it</button>
             <button class="chip small" class:on={f.affordable} onclick={() => setF({ affordable: !f.affordable })}>I can afford it</button>
             <button class="chip small" class:on={f.enchanted} onclick={() => setF({ enchanted: !f.enchanted })}>Thornblessed</button>
+          </div>
+          <div class="fg"><span class="fl">Sold to</span>
+            {#each AH_SCOPES as s (s)}<button class="chip small" class:on={f.scope === s} onclick={() => setF({ scope: f.scope === s ? undefined : s })}>{SCOPE_ICON[s]} {SCOPE_LABEL[s]}</button>{/each}
             {#if fCount}<button class="small" onclick={() => { f = {}; doBrowse(0); }}>Clear filters</button>{/if}
           </div>
         </div>
@@ -287,7 +295,7 @@
             <footer>
               <div class="price">
                 <strong class="gold">◉ {l.price.toLocaleString()}</strong>
-                <span class="small muted">{mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
+                <span class="small muted">{#if l.scope && l.scope !== 'global'}<span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]} {l.scope === 'guild' ? 'Guild' : 'Kingdom'}</span>{" "}{/if}{mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
               </div>
               <button class="primary" disabled={game.busy || mine || gold < l.price}
                 title={gold < l.price ? `You need ${(l.price - gold).toLocaleString()} more gold` : undefined}
@@ -320,15 +328,16 @@
               <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value * 2))}>×2</button>
               <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value * 5))}>×5</button>
             </div>
+            <AuctionScope bind:scope={sellScope} price={sellPrice} />
             {#if sellPrice >= 1}
               <div class="sum small">
-                <span>Listing fee now</span><span class="bad">−{auctionFee(sellPrice)}g</span>
+                <span>Listing fee now</span><span class="bad">−{fee(sellPrice)}g</span>
                 <span>House cut when sold</span><span class="bad">−{auctionCut(sellPrice)}g</span>
                 <span><strong>You get when sold</strong></span><span class="good"><strong>{(sellPrice - auctionCut(sellPrice)).toLocaleString()}g</strong></span>
               </div>
             {/if}
             <div class="row">
-              <button class="primary" disabled={game.busy || sellPrice < 1 || gold < auctionFee(sellPrice || 1) || openListings >= cs.auction_max_listings} onclick={confirmSell}>
+              <button class="primary" disabled={game.busy || sellPrice < 1 || gold < fee(sellPrice || 1) || openListings >= cs.auction_max_listings} onclick={confirmSell}>
                 List for {Math.floor(sellPrice || 0).toLocaleString()}g
               </button>
               <button onclick={() => (sellId = null)}>Cancel</button>
@@ -337,7 +346,7 @@
           </div>
         </article>
       {:else}
-        <p class="muted small">Pick an item from your bag. The fee (2%, at least 1g) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</p>
+        <p class="muted small">Pick an item from your bag. The fee (2%, at least 1g; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</p>
       {/if}
       {#if sellable.length === 0}<p class="empty muted">Nothing in your bag can be listed.</p>{:else}<ItemTools view={sellView} items={sellable} placeholder="Filter your bag" />{/if}
       {#each sellGroups as g (g.key)}
@@ -423,6 +432,7 @@
   .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
   .meta { font-size: 0.78rem; color: var(--muted); }
   .rtag { color: var(--rc); text-transform: capitalize; margin-right: 0.25rem; }
+  .scopetag { color: var(--accent); font-weight: 600; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .st { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
   .st.bonus { color: var(--uncommon); border-color: color-mix(in srgb, var(--uncommon) 35%, var(--line)); }

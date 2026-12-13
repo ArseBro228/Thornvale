@@ -229,6 +229,22 @@
    "kind": "err",
    "text": "The auction house opens to you at level {0}"
   },
+  "e_auction_scope_fee": {
+   "kind": "err",
+   "text": "Selling to everyone costs {0} gold more in fees"
+  },
+  "e_auction_scope_no_guild": {
+   "kind": "err",
+   "text": "Join a guild to sell only to your guild"
+  },
+  "e_auction_scope_no_side": {
+   "kind": "err",
+   "text": "Choose your side to sell only to your kingdom"
+  },
+  "e_auction_scope_unknown": {
+   "kind": "err",
+   "text": "Pick who may buy: guild, kingdom or everyone"
+  },
   "e_auto_combat_works_on": {
    "kind": "err",
    "text": "Auto-combat works on regular monsters only"

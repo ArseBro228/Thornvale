@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.20.2',
+    date: '2026-12-13',
+    title: "Auction scopes",
+    changes: [
+      "Auction scopes: when you list an item or a stack of materials, choose who may buy it. My guild costs half the listing fee, My kingdom the normal fee, and Everyone one and a half times the fee. Your side's auction perk applies first.",
+      "Guild and kingdom listings are hidden from everyone else and show a ⚑ or ♜ mark. The auction filters have a new Sold to row. Listings from before this update stay open to everyone.",
+    ],
+  },
+  {
     version: '0.20.1',
     date: '2026-12-13',
     title: "Chat moderation and live chat",
