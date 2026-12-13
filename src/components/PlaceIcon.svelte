@@ -41,7 +41,9 @@
     bard: ['M13 18a6 6 0 100 10 6 6 0 000-10z', 'M17 19L26 6', 'M24 4l4 3-2 2-4-3z', 'M12 23h2'],
     trainer: ['M4 12l12-6 12 6-12 6z', 'M9 15v6c3 3 11 3 14 0v-6', 'M28 12v7'],
     // v0.15.9: a profession Master (hammer over an open book)
-    master: ['M5 24c4-2 8-2 11 0 3-2 7-2 11 0V12c-4-2-8-2-11 0-3-2-7-2-11 0z', 'M16 12v12', 'M12 4h8v4h-8z', 'M16 8v4']
+    master: ['M5 24c4-2 8-2 11 0 3-2 7-2 11 0V12c-4-2-8-2-11 0-3-2-7-2-11 0z', 'M16 12v12', 'M12 4h8v4h-8z', 'M16 8v4'],
+    // v0.21.7: the Grocer (a basket of goods)
+    grocer: ['M5 14h22l-3 13H8z', 'M10 14l4-8M22 14l-4-8', 'M11 19v4M16 19v4M21 19v4']
   };
   const BY_SPOT: Record<string, string> = {
     hm_workshop: 'workshop', hm_workshop_melee: 'melee', hm_workshop_ranged: 'ranged', hm_workshop_arcane: 'arcane', hm_workshop_jewelry: 'jewelry', hm_smithy: 'enhance', hm_tools: 'tools',
@@ -51,7 +53,7 @@
   };
   const BY_KIND: Record<string, string> = {
     craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
-    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master'
+    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer'
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
@@ -60,7 +62,7 @@
   /** Colour family per district, so a place's tile says where it belongs. */
   const TINT: Record<string, string> = {
     workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
-    weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8',
+    weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8',
     warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a'
   };
   /** The icon key of a city place (by id, then the person working there, then its kind). */

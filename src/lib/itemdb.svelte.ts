@@ -75,6 +75,7 @@ const TOOL_USE: Record<string, string> = {
   mortar: 'Worn in its tool slot: Alchemy costs 4% less gold per tier, with a 3% chance per tier of one extra brew.',
   chisel: 'Worn in its tool slot: Gemcutting costs 4% less gold per tier, with a 3% chance per tier of one extra cut gem.',
   rod: 'Worn in its tool slot: Enchanting work at the Arcane Workshop costs 4% less gold per tier, with a 3% chance per tier of one extra essence.',
+  fishrod: 'Worn in its own tool slot, it is your rod at fishing spots: it sets your chance, and every tier adds 10% fishing speed and a 12% chance of one more catch.',
 };
 
 export { levelTier };
@@ -334,6 +335,35 @@ function build(
           more: places.map((z) => `${where(z.id)}, lv ${z.min_level}+`),
         });
       }
+    }
+    // v0.21.7: ingredients for the pot.
+    const ing = r.kind === 'food' ? game.ingredients[r.id] : undefined;
+    if (ing?.source === 'fishing') {
+      const grp = (z: (typeof game.zones)[number]) => (z.water === 'lake' || z.water === 'river' ? 'fresh' : z.water ?? 'fresh');
+      const places = game.zones.filter((z) => z.gather === 'water' && z.gather_tier === r.tier && (ing.waters ?? []).includes(grp(z))).sort((a, b) => a.min_level - b.min_level);
+      sources.push({
+        icon: GATHER_INFO.water.icon, gather: true, head: `Fishing (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
+        text: `Tier ${r.tier} fishing spots (lands of level ${lv}) with a fishing rod. Fish come three times as often as shellfish, roe and seaweed.`,
+        more: places.map((z) => `${where(z.id)}, lv ${z.min_level}+`),
+      });
+    } else if (ing && (ing.source === 'herbs' || ing.source === 'forest' || ing.source === 'mine')) {
+      const gk2 = ing.source === 'herbs' ? 'herbs' : ing.source;
+      sources.push({
+        icon: GATHER_INFO[gk2].icon, gather: true, head: 'Gathering, now and then',
+        text: `A find at a ${GATHER_INFO[gk2].name.toLowerCase()} of tier ${r.tier} or higher sometimes brings one as well (${ing.source === 'mine' ? '6' : '12'}% a find). Higher places give the better kind.`,
+      });
+    } else if (ing?.source === 'monster') {
+      sources.push({
+        icon: '⚔', head: 'Beasts',
+        text: ing.family === 'meat'
+          ? `Beasts of level ${lv} (not people, the dead, spirits or constructs) leave meat 30% of the time, +0.2% per Skinning level.`
+          : `Now and then from beasts: ${ing.family === 'venom' ? 'spiders, scorpions and snakes' : ing.family === 'honey' ? 'bees and wasps' : ing.family === 'egg' ? 'birds' : 'other beasts and dragons'}.`,
+      });
+    } else if (ing?.source === 'farm') {
+      sources.push({
+        icon: '🧺', head: 'The Grocer',
+        text: r.value === 0 ? 'Free from the Grocer\'s well in every city.' : `Sold by the Grocer in ${r.tier <= 3 ? 'every city' : r.tier <= 7 ? 'every kingdom city and port' : 'the port towns across the sea'} for ${r.value * 2} gold.`,
+      });
     }
     if (r.kind === 'hide' || r.kind === 'gem' || r.kind === 'essence') {
       const ms = huntable.filter((m) => levelTier(m.level) === r.tier && (r.kind === 'hide' ? !MAGICAL.has(m.dmg_type ?? 'physical') : r.kind === 'gem' ? MAGICAL.has(m.dmg_type ?? 'physical') : true))

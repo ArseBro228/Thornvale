@@ -23,7 +23,7 @@
   const KIND_BLURB: Record<string, string> = {
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
     'general:gear': 'Backpacks and belts, made by Leatherworking. Crafted pieces roll quality and rarity, so a good pack carries more.',
-    'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs. Better tools, better hauls.',
+    'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs, rods for fishing. Better tools, better hauls.',
     'alchemy:material': 'Transmute three herbs of a tier into one of the next.',
     'alchemy:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
     'melee:weapon': 'Swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles and spiked gauntlets. Crafted pieces roll quality and rarity, so they can beat the shop.',

@@ -20,7 +20,7 @@
     if (seen && key !== seen) void load();
     seen = key;
   });
-  const KINDS: GatherKind[] = ['mine', 'forest', 'herbs'];
+  const KINDS: GatherKind[] = ['mine', 'forest', 'herbs', 'water'];
   const pct = (v: number | undefined) => `${Math.round((v ?? 0) * 1000) / 10}%`;
   const xp = (id: string) => me.profs?.[id] ?? 0;
   const CRAFTS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'alchemy', 'enchanting', 'runecrafting'];
@@ -40,7 +40,7 @@
   {:else}
     <p class="small muted">What an hour of gathering brings at the best tier your skill opens, with the tool you carry. Auto-Gathering keeps going while you are away (up to 12 hours) until the Resource Bag is full.</p>
     <div class="gs">
-      {#each KINDS as k (k)}
+      {#each KINDS.filter((k) => sheet?.gather[k]) as k (k)}
         {@const g = sheet.gather[k]}
         {@const p = GATHER_PROF[k]}
         <div class="g">

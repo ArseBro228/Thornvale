@@ -24,6 +24,7 @@ const GATHER: Record<string, { what: string; tool: string }> = {
   mining: { what: 'mining ore and gems', tool: 'pickaxes' },
   woodcutting: { what: 'cutting logs', tool: 'woodaxes' },
   herbalism: { what: 'picking herbs', tool: 'sickles' },
+  fishing: { what: 'fishing', tool: 'fishing rods' },
 };
 const CRAFT_MATERIAL: Record<string, string> = {
   smithing: 'ingots', woodworking: 'planks', leatherworking: 'leather', gemcutting: 'cut gems',
