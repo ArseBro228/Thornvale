@@ -2,7 +2,7 @@
   // v0.21.9: a land's granary: how the land eats, what is in store, and handing food over.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
-  import { cooking, loadLarder } from '../lib/cooking.svelte';
+  import { cooking, dishName, loadLarder } from '../lib/cooking.svelte';
   import { deliverFood, FOOD_STATE, settlementsIn, type LandEconomy } from '../lib/settlement.svelte';
   import { trData } from '../lib/i18n/index.svelte';
 
@@ -24,7 +24,7 @@
       .map(([id, q]) => ({ key: `r:${id}`, name: resName(id), qty: q as number, res: id, dish: undefined as number | undefined, value: game.resources[id]?.value ?? 0 }))
       .sort((a, b) => b.value - a.value),
     ...(cooking.larder?.dishes ?? []).filter((d) => (d.qty ?? 0) > 0)
-      .map((d) => ({ key: `d:${d.id}`, name: `🍲 ${d.name}`, qty: d.qty ?? 0, res: undefined as string | undefined, dish: d.id, value: 0 })),
+      .map((d) => ({ key: `d:${d.id}`, name: `🍲 ${dishName(d)}`, qty: d.qty ?? 0, res: undefined as string | undefined, dish: d.id, value: 0 })),
   ]);
   let pick = $state('');
   let qty = $state(1);
