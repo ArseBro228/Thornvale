@@ -1,7 +1,7 @@
 <script lang="ts">
   // v0.9.1: one chat panel with six channels (Global, Guild, Party, System, Admin, Admin System),
   // each with its own colour and unread count. On wide screens it can be folded away.
-  import { dateLocale } from '../lib/i18n/index.svelte';
+  import { dateLocale, trServer } from '../lib/i18n/index.svelte';
   import { tick } from 'svelte';
   import { game, sendChat } from '../lib/game.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
@@ -121,7 +121,7 @@
       <li class={m.kind}>
         <span class="t">{time(m.created_at)}</span>
         {#if m.kind === 'player'}<strong class="who">{m.author}:</strong>{/if}
-        {m.body}
+        {m.kind === 'system' ? trServer(m.body) : m.body}
       </li>
     {/each}
   </ul>

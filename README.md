@@ -112,5 +112,19 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Interface text needs nothing extra: new text shows up in the Localization tab as Missing after the next deploy.
 - Constant tables of labels are wrapped in `trObj(...)`; the catalog reads their values too.
 - A component with `<!-- i18n:skip -->` on its first line is left alone; elements with `data-noi18n` too.
-- The guide has a hand-written Russian copy, `src/components/GuideRu.svelte`; other languages show the English guide.
+- The game mounts only after the language's dictionary has loaded (`src/main.ts`), so labels built when a module
+  loads (`trObj` tables, constant lists) are already translated.
+- Literals in scripts are wrapped when they read like text (a sentence, or words next to a space such as
+  `{0} armor`); strings compared in code (`===`, `case`, `includes`...) and ids are not. Never compare a shown text
+  in code: compare the id or state behind it (`scripts/i18n-leftovers.mjs` lists prose left unwrapped).
+- `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
+  key (`__tH`); translators keep the same tags.
+- Every string field of a server answer is looked up (content names first). Lowercase one-word values are ids and are
+  left alone, as are player-chosen names (heroes, guilds, chat).
+- Plain English the server still builds (PvP and party lines, siege and guild news, journal, busy notices) is listed
+  in `src/lib/serverphrases.json` by `node scripts/serverphrases.mjs` (run on a `KEEP_DB=1 npm run test:db`
+  database; a DB test fails when it is out of date). The client matches incoming text against the translated
+  templates. Prefer `log_ev` / `err_ev` codes for new lines anyway.
+- The guide has a hand-written Russian copy, `src/components/GuideRu.svelte` (Russian only); other languages translate
+  the English guide sentence by sentence.
 - A new data table with player-facing names must be added to `admin_tr_content()` to be translatable.

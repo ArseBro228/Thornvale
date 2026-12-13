@@ -395,7 +395,7 @@
           <div class="quick" style="--c:{color(sel)}">
             <div class="grow">
               <strong class="name">{sel.kind === 'start' ? startName(sel) : sel.name}</strong>
-              <div class="small">{perkFx(sel).map(([k, v]) => describeEffect(k, v, c.class)).join(', ')}{why && why !== 'Owned' ? ` · ${why}` : ''}</div>
+              <div class="small">{perkFx(sel).map(([k, v]) => describeEffect(k, v, c.class)).join(', ')}{why && (!owns(sel) || sel.kind === 'start') ? ` · ${why}` : ''}</div>
             </div>
             {#if !why}
               <button class="primary" disabled={game.busy} onclick={() => learnPerk(sel.id)}>Learn</button>
@@ -453,7 +453,7 @@
           {#if sel.rule}<p class="small rule">{sel.rule}</p>{/if}
           {#if sel.kind === 'start' && view === 'web'}<p class="small">{sel.id === myStart ? 'Every node you learn grows from here.' : 'The start of another class. You cannot walk through it.'}</p>{/if}
           {#if sel.flavor}<p class="small muted"><em>{sel.flavor}</em></p>{/if}
-          {#if why && why !== 'Owned' && sel.kind !== 'start'}<p class="small warn">{why}.</p>{/if}
+          {#if why && !owns(sel) && sel.kind !== 'start'}<p class="small warn">{why}.</p>{/if}
           {#if !why}
             <button class="primary wide" disabled={game.busy} onclick={() => learnPerk(sel.id)}>Learn (1 point)</button>
           {:else if selRoute && selRoute.length > 0 && !owns(sel)}

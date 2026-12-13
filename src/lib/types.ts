@@ -529,7 +529,7 @@ export interface ProfSheet { gather: Record<GatherKind, GatherSheet>; res_cap: n
 /** v0.16.5: what a hero brings to a profession's item quality (craft_quality_parts() in 0112). */
 export interface QualityParts { level: number; train: number; tool_tier: number; tool: number; upgrade_lv: number; upgrade: number; base: number }
 export const QUALITIES = ['crude', 'normal', 'fine', 'superior', 'masterwork'] as const;
-export const QUALITY_LABEL: Record<string, string> = { crude: 'Crude', normal: 'Normal', fine: 'Fine', superior: 'Superior', masterwork: 'Masterwork' };
+export const QUALITY_LABEL: Record<string, string> = trObj({ crude: 'Crude', normal: 'Normal', fine: 'Fine', superior: 'Superior', masterwork: 'Masterwork' });
 export const QUALITY_MULT: Record<string, number> = { crude: 0.85, normal: 1, fine: 1.1, superior: 1.2, masterwork: 1.3 };
 /** The professions whose work has a quality (they make gear), with the crafting tool each one uses. */
 export const QUALITY_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'enchanting'];
@@ -572,7 +572,7 @@ export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) =>
 /** v0.15.8 monster packs. Mirrors pack_turns(), pack_flank(), pack_flank_led(), pack_helper_hp(), pack_helper_pay() in 0106. */
 export const PACK_TURNS = 10;
 export const PACK = { flank: 0.35, flankLed: 0.6, hp: 0.6, pay: 0.6, minLevel: 4 };
-export const PACK_NAME: Record<string, string> = { canine: 'hunting pack', vermin: 'swarm', outlaw: 'gang', undead: 'risen host', flock: 'flock', band: 'band' };
+export const PACK_NAME: Record<string, string> = trObj({ canine: 'hunting pack', vermin: 'swarm', outlaw: 'gang', undead: 'risen host', flock: 'flock', band: 'band' });
 /** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0044. */
 export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30].filter((x) => lv >= x).length;
 /** An item's tier comes from its level (tier 1 = lv 1-4, tier 7 = lv 30+). Tools carry their own tier. */

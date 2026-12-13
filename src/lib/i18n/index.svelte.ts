@@ -11,6 +11,7 @@
 // The chosen language's dictionary is cached in localStorage and refreshed in the background.
 import { supabase, setResponseHook } from '../supabase';
 import catalog from '../textcodes.json';
+import phrases from '../serverphrases.json';
 
 export type Lang = string;
 export interface LangInfo { code: string; name: string; native: string; published: boolean; rev: number }
@@ -59,8 +60,9 @@ function apply(d: Cached) {
   }
   UI = ui;
   CONTENT = d.content ?? {};
+  buildMatcher(ui);
   i18n.rev = d.rev;
-  setResponseHook(Object.keys(CONTENT).length ? translateData : null);
+  setResponseHook(translateData);
 }
 
 async function fetchDict(lang: string, rev: number | null): Promise<Cached | 'same' | null> {
@@ -120,6 +122,18 @@ export function __t(key: string, args?: unknown[]): string {
 }
 export const t = __t;
 
+const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/**
+ * v0.19.3: a sentence with inline tags (<strong>, <em>, <b>, <i>, <br>) for {@html}. The translation is escaped
+ * and only those tags are let through; values are escaped too.
+ */
+export function __tH(key: string, args?: unknown[]): string {
+  const raw = (UI && UI[key]) || key;
+  const safe = raw.replace(/&(?!(lt|gt|amp|quot|#39);)/g, '&amp;').replace(/<(?!\/?(strong|em|b|i)>|br\s*\/?>)/g, '&lt;')
+    .replace(/<(\/?)(strong|em|b|i)>/g, '<$1$2>');
+  return safe.replace(/\{(\d+)\}/g, (m, i) => (args && Number(i) < args.length ? escHtml(args[Number(i)]) : m));
+}
+
 /** Locale for dates and numbers: the chosen language's (English keeps the browser's own). */
 export const dateLocale = (): string | undefined => (i18n.lang === 'en' ? undefined : i18n.lang);
 
@@ -177,30 +191,40 @@ export function trData<T extends string | null | undefined>(s: T, ctx?: string):
   return ((ctx && UI?.[`${ctx}: ${s}`]) || CONTENT?.[s] || UI?.[s] || s) as T;
 }
 
-// Fields of server answers that hold names and descriptions from the game's data. A value is only replaced
-// when the dictionary has that exact English text, so heroes' and guilds' own names stay as they are.
-const DATA_KEYS = new Set(['name', 'title', 'flavor', 'blurb', 'description', 'intro', 'monster_name', 'location_name',
-  'region_name', 'zone_name', 'place_name', 'land_name', 'item_name', 'skill_name', 'potion_name', 'belt_name',
-  'res_name', 'resource_name', 'quest_title', 'ruler_name', 'ruler_note', 'owner_name', 'owner_note', 'boss_name',
-  'mount_name', 'node_name', 'perk_name', 'spot_name', 'city_name', 'label', 'note', 'kind_name', 'type_name']);
-// Objects that are heroes (their `name` is the player's own) are left alone.
-const HERO_MARKERS = ['user_id', 'xp', 'is_admin', 'seen_at', 'guild_tag'];
+// v0.19.3: every string in a server answer is looked up, whatever its field is called (belt_item, monster_name,
+// boss...): first as a game name or description (exact text), then, when it is a sentence, as one of the
+// server's own sentences. Text players wrote themselves (their names, chat, guild names) is skipped by field,
+// and a hero's own `name` too; ids never match because they are lower_case.
+const PLAYER_KEYS = new Set(['author', 'seller_name', 'buyer_name', 'admin_name', 'attacker_name', 'defender_name', 'target_name',
+  'hero_name', 'char_name', 'character_name', 'leader_name', 'guild_name', 'a_name', 'b_name', 'governor_name', 'tag',
+  'motto', 'about', 'email', 'id', 'key', 'kind', 'slot', 'type', 'k']);
+// Fields that hold text, where even a lowercase word is shown as it is.
+const TEXT_KEYS = new Set(['name', 'title', 'label', 'text', 'description', 'desc', 'flavor', 'blurb', 'note', 'body', 'x']);
+// Objects that are heroes (their `name` is the player's own) or guilds (their `name` is the founder's choice).
+const HERO_MARKERS = ['user_id', 'xp', 'is_admin', 'seen_at', 'guild_tag', 'treasury', 'members'];
 
 function walk(v: unknown, dict: Dict, depth: number): unknown {
   if (depth > 40 || !v || typeof v !== 'object') return v;
   if (Array.isArray(v)) {
+    // Plain strings in arrays are left alone: they are often tags the game compares (skills.tags).
     for (let i = 0; i < v.length; i++) if (v[i] && typeof v[i] === 'object') walk(v[i], dict, depth + 1);
     return v;
   }
   const o = v as Record<string, unknown>;
   const hero = HERO_MARKERS.some((k) => k in o);
+  // A chat line's body is what a player typed, unless the game posted it (journal lines have no author).
+  const typed = 'author' in o && o.kind !== 'system';
   for (const k in o) {
     const x = o[k];
     if (typeof x === 'string') {
-      if (DATA_KEYS.has(k) && !(hero && k === 'name')) {
-        const tr = dict[x];
-        if (tr) o[k] = tr;
-      }
+      if (PLAYER_KEYS.has(k) || (hero && k === 'name') || (typed && k === 'body') || x.length < 2 || x.length > 2000) continue;
+      // Lowercase one-word values are ids the game compares (class 'warden', rarity 'epic'), whatever the field.
+      if (/^[a-z0-9_.:-]+$/.test(x) && !TEXT_KEYS.has(k)) continue;
+      const tr = dict[x];
+      if (tr) { o[k] = tr; continue; }
+      // A sentence the server wrote (notices, journal lines, fight lines without a code...). Only text with a space:
+      // one-word values are often ids the game compares ('active', 'win').
+      if (x.includes(' ') && /[A-Za-z]{2}/.test(x)) o[k] = trServer(x);
     } else if (x && typeof x === 'object') walk(x, dict, depth + 1);
   }
   return o;
@@ -208,8 +232,70 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
 
 /** Puts the chosen language's names and descriptions into a server answer (JSON), in place. */
 export function translateData<T>(data: T): T {
-  if (!CONTENT) return data;
+  if (!CONTENT || !UI) return data;
+  if (typeof data === 'string') return trServer(data) as T;
   return walk(data, CONTENT, 0) as T;
+}
+
+// ---- Sentences the server still builds as plain English (v0.19.3) ----------------------------------------
+// serverphrases.json lists them as templates ("{0} joined the party."). A template with a translation becomes a
+// pattern; text from the server that matches it is shown translated, with its values translated in turn.
+interface Pattern { re: RegExp; tr: string }
+let PATTERNS = new Map<string, Pattern[]>(); // by the first 3 letters of the template ('' when it starts with a value)
+const serverCache = new Map<string, string>();
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function buildMatcher(ui: Dict) {
+  PATTERNS = new Map();
+  serverCache.clear();
+  const list = (phrases as { phrases: string[][] }).phrases.map((p) => p[0]);
+  const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
+  for (const c of Object.values(codes)) list.push(c.text);
+  for (const tpl of list) {
+    const tr = ui[tpl];
+    if (!tr || !/\{\d+\}/.test(tpl)) continue;
+    const literal = tpl.replace(/\{\d+\}/g, '');
+    if (literal.replace(/[^A-Za-z]/g, '').length < 3) continue; // "{0} {1}" would match anything
+    const re = new RegExp('^' + tpl.split(/(\{\d+\})/).map((x) => (/^\{\d+\}$/.test(x) ? '([\\s\\S]*?)' : esc(x))).join('') + '$');
+    const key = /^\{\d+\}/.test(tpl) ? '' : tpl.slice(0, 3);
+    const arr = PATTERNS.get(key) ?? [];
+    arr.push({ re, tr: tr + '\u0000' + tpl });
+    PATTERNS.set(key, arr);
+  }
+}
+
+/** A sentence from the server in the player's language (exact text, then the templates); unknown text stays. */
+const ITEM_NAME = /^(Thornblessed )?((?:Crude|Fine|Superior|Masterwork) )?(.+?)( \+\d+)?$/;
+
+export function trServer(s: string, depth = 0): string {
+  if (!UI || !s || depth > 3) return s;
+  const hit = CONTENT?.[s] || UI[s];
+  if (hit) return hit;
+  if (!/[A-Za-z]{2}/.test(s)) return s;
+  const cached = serverCache.get(s);
+  if (cached !== undefined) return cached;
+  let out = s;
+  const cands = [...(PATTERNS.get(s.slice(0, 3)) ?? []), ...(PATTERNS.get('') ?? [])];
+  for (const p of cands) {
+    const m = p.re.exec(s);
+    if (!m) continue;
+    const [tr, tpl] = p.tr.split('\u0000');
+    // Which {n} each capture group is: the template's own order.
+    const order = [...tpl.matchAll(/\{(\d+)\}/g)].map((x) => Number(x[1]));
+    const vals: string[] = [];
+    order.forEach((n, i) => (vals[n] = trServer(m[i + 1], depth + 1)));
+    out = tr.replace(/\{(\d+)\}/g, (x, i) => vals[Number(i)] ?? x);
+    break;
+  }
+  // An item's full name from the server (inv_name): "Thornblessed Fine Rusty Sword +3".
+  const item = out === s ? ITEM_NAME.exec(s) : null;
+  if (item && (item[1] || item[2] || item[4]) && CONTENT?.[item[3]]) {
+    const w = (x?: string) => (x ? (UI?.[x.trim()] || x.trim()) : '');
+    out = [w(item[1]), w(item[2]), CONTENT[item[3]], item[4]?.trim() ?? ''].filter(Boolean).join(' ');
+  }
+  if (serverCache.size > 5000) serverCache.clear();
+  serverCache.set(s, out);
+  return out;
 }
 
 const proxies = new WeakMap<object, object>();

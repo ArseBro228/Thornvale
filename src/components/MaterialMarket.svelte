@@ -1,4 +1,3 @@
-<!-- i18n:skip -->
 <script lang="ts">
   // v0.15.4: materials at the auction house. Stacks are listed at a price per unit and buyers take
   // any part of a stack. Drawn inside AuctionHouse.svelte under the same Buy / Sell / My listings tabs.

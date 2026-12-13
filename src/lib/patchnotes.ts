@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.19.3',
+    date: '2026-12-13',
+    title: "More of the game translated",
+    changes: [
+      "Much more of the game now follows your language. Lists and labels that used to stay in English (class and district names, chat channels, item and stat labels, tooltips, pop-up messages, confirmations) are now translated, because the game waits for your language to load before it starts.",
+      "The guide, the item database, item details and the material market can now be translated, sentence by sentence. Bold and italic words stay inside one sentence, so translators see the whole thought.",
+      "Messages the server still writes as plain English (PvP and party fight lines, siege and guild news, journal entries, 'you are busy' notices and others, about 500) are now listed under a new Server messages category in the Localization tab and shown translated once they are.",
+      "Summon names, Sigil 'fits' lines, tree node rules and branch names, and class roles joined the translatable game content. Hero, guild and settlement names and what players type in chat stay as written.",
+    ],
+  },
+  {
     version: '0.19.2',
     date: '2026-12-12',
     title: "Languages managed in the game",

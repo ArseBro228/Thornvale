@@ -22,8 +22,8 @@
     status: Status;
   }
 
-  const CATS = ['Interface', 'Admin panel', 'NPC dialogue', 'Fight log', 'Errors', 'Items', 'Skills', 'Skill tree', 'Monsters',
-    'Places', 'NPCs & quests', 'Patch notes'];
+  const CATS = ['Interface', 'Guide', 'Admin panel', 'NPC dialogue', 'Fight log', 'Errors', 'Server messages', 'Items', 'Skills',
+    'Skill tree', 'Monsters', 'Places', 'NPCs & quests', 'Patch notes'];
   const PAGE = 40;
   const STATUS_TABS: [Status | 'all', string][] = [['missing', 'Missing'], ['outdated', 'Outdated'], ['done', 'Translated'], ['all', 'All'], ['unused', 'Not in game']];
 
@@ -118,6 +118,8 @@
       if (n < 2) return `Plural forms: write ${plurals.join(' | ')} separated by |`;
       return null;
     }
+    const tags = (x: string) => (x.match(/<\/?(strong|em|b|i)>|<br>/g) ?? []).sort().join(' ');
+    if (tags(e.en) !== tags(text)) return `Keep the same tags: ${tags(e.en) || '(none)'}`;
     if (slots(e.en) !== slots(text)) return `Keep the slots ${slots(e.en) || '(none)'} — they are filled with numbers and names`;
     return null;
   }
