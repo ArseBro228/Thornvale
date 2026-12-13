@@ -24,7 +24,7 @@ export interface Consumable {
   brewed_only?: boolean;
 }
 
-export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board';
+export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward';
 export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 
 export interface CitySpot {
@@ -131,6 +131,7 @@ export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string 
   mag: { name: 'Old Mag', role: 'Herbalist', blurb: 'Knows every root in the valley and most of the gossip.' },
   wren: { name: 'Sister Wren', role: 'Chapel of the Drowned', blurb: 'Lays the restless dead to rest, one way or another.' },
   board: { name: 'Bounty board', role: 'Repeatable', blurb: 'Fresh bounties every 20 hours. Only ones near your level are posted.' },
+  steward: { name: 'The Steward', role: 'Your crown', blurb: 'Keeps the war rolls of the realm and hands out the first tasks to new arrivals.' },
 };
 
 export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
@@ -275,7 +276,14 @@ export async function walkTo(spot: CitySpot) {
 }
 export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
-export const acceptQuest = (id: string) => call('accept_quest', { p_id: id }, 'Quest accepted.');
+/** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
+export const story = $state<{ scene: { title: string; npc: string; intro: string } | null }>({ scene: null });
+export async function acceptQuest(id: string) {
+  const q = city.state?.quests?.find((x) => x.id === id);
+  const r = await call('accept_quest', { p_id: id }, 'Quest accepted.');
+  if (r !== null && q && (id.startsWith('story_') || id.startsWith('first_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
+  return r;
+}
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
 export const listItem = (id: number, price: number, scope: AhScope = 'global') =>

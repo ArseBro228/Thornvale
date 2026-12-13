@@ -10,7 +10,7 @@ test('every kingdom has a capital and two towns with full services', async () =>
     select s.id, count(distinct z.id)::int cities,
            bool_and(exists (select 1 from public.city_spots c where c.city = z.id and c.kind = 'auction')) auction,
            bool_and(exists (select 1 from public.city_spots c where c.city = z.id and c.station = 'alchemy')) alchemy,
-           bool_and(not exists (select 1 from public.city_spots c where c.city = z.id and c.kind = 'quests')) no_quests
+           bool_and(not exists (select 1 from public.city_spots c where c.city = z.id and c.kind = 'quests' and c.npc is distinct from 'steward')) no_quests
       from public.sides s
       join public.regions r on r.side = s.id
       join public.zones z on z.region = r.id and z.city

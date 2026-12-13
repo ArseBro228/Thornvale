@@ -10,6 +10,7 @@
   import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
+  import { supabase } from '../lib/supabase';
   import { races, loadRaces } from '../lib/races.svelte';
   import { sides, loadSides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
@@ -30,8 +31,14 @@
     { id: 'guilds', label: 'Guilds & lands', icon: '⚑', blurb: 'Guilds, sieges and the battle for a land, buildings and their economy, and guild cities built from scratch.' },
     { id: 'tables', label: 'Tables & numbers', icon: '🔢', blurb: 'Every number in one place, read from the game\'s own data.' },
     { id: 'db', label: 'Item database', icon: '🔎', blurb: 'Where every item and material comes from, and what it is for.' },
+    { id: 'chronicle', label: 'Chronicle', icon: '📜', blurb: 'Every story page you have heard: the wreck of the Gull, the history of Vael, the Hearth Moot and your first days under a banner.' },
   ] as const;
   type Tab = (typeof TABS)[number]['id'];
+  // v0.20.8: the Chronicle keeps the story pages this hero has heard.
+  let chron = $state<{ id: string; npc: string; title: string; intro: string; at: string }[] | null>(null);
+  $effect(() => {
+    if (tab === 'chronicle' && chron === null) void supabase.rpc('chronicle').then(({ data }: { data: unknown }) => (chron = (data ?? []) as typeof chron));
+  });
   const tabInfo = (id: string) => TABS.find((t) => t.id === id) ?? TABS[0];
   // Older saves used 'basics' for the first category.
   const saved0 = localStorage.getItem('tv-guide-tab');
@@ -1032,7 +1039,8 @@
       <h2>🗺 The map</h2>
       <ul>
         <li><strong>The round world</strong> (v0.20.3): the world is a disc. In its middle lie the sealed Heartstone Crater and the neutral <strong>Free City of Ashcross</strong> with its towns Waystone and Lastlight. Around them, six kingdoms each hold a wedge from the middle to the coast, drawn with a wide border in the kingdom's colour, and the Thornwild in the south belongs to no one. Danger rises from each capital toward the crater and toward the coast. <strong>Hearthmoor Isle</strong> sits in a bay off the south coast: from Hearthmoor, ships (⛵, 40 minutes) sail to every capital and to Ashcross.</li>
-        <li><strong>The story start</strong> (v0.20.7): new heroes wash ashore on Hearthmoor Isle. Captain Brannoc, Old Mag and Sister Wren give eleven story quests that teach the game one step at a time and tell the history of the world. A side is chosen from level 6 (the last story quest, <em>Choose a banner</em>); choosing on the isle sails you to that side's capital at once, and no ship takes a hero with a side back. Dying on the isle costs no gold, and nobody may fight another hero there.</li>
+        <li><strong>The story start</strong> (v0.20.7): new heroes wash ashore on Hearthmoor Isle. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach the game one step at a time and tell the history of the world. A side is chosen from level 6 (the last story quest, <em>Choose a banner</em>); choosing on the isle sails you to that side's capital at once, and no ship takes a hero with a side back. Dying on the isle costs no gold, and nobody may fight another hero there.</li>
+        <li><strong>The Moot's end and first days</strong> (v0.20.8): the Hearth Moot quest ends with the Briarsworn assassin, a level 6 boss in Mossy Hollow (use Call for help if he is too strong). Story quests open as a short scene. In your capital (or Ashcross) the Steward's hall gives three quests only to your side. Every story page you have heard is kept in the <em>Chronicle</em> tab of this guide.</li>
         <li><strong>The endless wars</strong> (v0.20.6): seven fronts run between the crowns (and two against the Thornwild). Each front has a war meter that moves every 6 hours: a little by chance, and by monsters slain in the front's lands, open-world fights won against the other side and war contracts finished. The Briar King pushes on his own. When a meter is full, the loser's front land nearest the line falls to the winner and world chat hears of it; cities, towns and guild-held lands never fall this way. Open the <strong>⚔ War board</strong> from your side line on the Hero page. At the war board in your own capital you can take one <strong>war contract</strong> at a time: slay 25 monsters in a front's lands within 24 hours for 20 gold a level.</li>
         <li><strong>Kingdom lands</strong> (v0.20.4): each kingdom's wedge is full of hunting lands with that kingdom's own monster families, from about level 8 near the capital to 35 at the crater and the coast. The Thornwild is level 32-38 and the lands around Ashcross 36-40. Each land has a hunting ground (three monsters), a warlord's lair, a garrison, a mine and a herb patch or wood. Every monster drops its own signature piece, every land has a keepsake, and each warlord rules its land until a guild takes it.</li>
         <li>The Adventure tab <strong>is</strong> the map, and everything starts from it. It has two layers: the <strong>world map</strong> with every land, and a land's <strong>region map</strong>. The trail at the top left (World › land › area) shows where you are looking; tap a step to go back up.</li>
@@ -1388,6 +1396,18 @@
             <li>Hearthmoor, the starting city, is already fully built.</li>
           </ul></li>
       </ul>
+    </section>
+
+    <section data-tab="chronicle" class:off={tab !== 'chronicle'}>
+      <h2>📜 Chronicle</h2>
+      {#if chron === null}<p class="muted">Opening the book…</p>
+      {:else if !chron.length}<p class="muted">Nothing written yet. The story quests on Hearthmoor Isle and the first tasks from your steward fill this book.</p>
+      {:else}
+        {#each chron as c (c.id)}
+          <h3>{c.title}</h3>
+          <p>{c.intro}</p>
+        {/each}
+      {/if}
     </section>
 
     <section data-tab="tables" class:off={tab !== 'tables'}>

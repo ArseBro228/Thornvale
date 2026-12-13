@@ -16,6 +16,7 @@
   import CreateHero from './components/CreateHero.svelte';
   import RacePicker from './components/RacePicker.svelte';
   import SidePicker from './components/SidePicker.svelte';
+  import StoryScene from './components/StoryScene.svelte';
   import Social from './components/Social.svelte';
   import { mail, countMail } from './lib/mail.svelte';
   import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
@@ -257,6 +258,7 @@
 {/if}
 
 {#if game.me}
+  <StoryScene />
   <TradeWindow />
   <PvpArena />
   <NewVersion />

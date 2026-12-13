@@ -1417,6 +1417,10 @@
    "kind": "err",
    "text": "{0} is too far below your level to attack outside the neutral lands"
   },
+  "e_quest_other_side": {
+   "kind": "err",
+   "text": "That task is for another side"
+  },
   "e_race_already_chosen": {
    "kind": "err",
    "text": "You have already chosen your race"

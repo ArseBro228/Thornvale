@@ -71,3 +71,21 @@ test('dying on the isle costs no gold', async () => {
   const src = (await sql(`select prosrc from pg_proc where proname = 'battle_conclude'`))[0].prosrc;
   assert.match(src, /on_isle/);
 });
+
+test('first days: the steward in your capital, only for your side; the Chronicle keeps what you heard', async () => {
+  const p = await Player.create('Newcomer');
+  await sql(`update public.characters set level = 6, side = 'kaldmark' where id = $1`, [p.heroId]);
+  await p.moveTo('skarnhold');
+  await sql(`update public.characters set city_spot = 'skarnhold_steward' where id = $1`, [p.heroId]);
+  await assert.rejects(p.call('accept_quest', { p_id: 'first_sunreach_1' }), /another side/);
+  await p.call('accept_quest', { p_id: 'first_kaldmark_1' });
+  assert.equal((await cq(p, 'first_kaldmark_1')).status, 'ready', 'hearing the steward is enough');
+  await p.call('claim_quest', { p_id: 'first_kaldmark_1' });
+  const ch = await p.call('chronicle');
+  assert.deepEqual(ch.map((x) => x.id), ['first_kaldmark_1']);
+  const st = await p.call('get_city_state');
+  const ids = (st.quests ?? []).map((q) => q.id);
+  assert.ok(ids.includes('first_kaldmark_2'));
+  assert.ok(!ids.some((id) => id.startsWith('first_sunreach')));
+  assert.equal((await sql(`select target from public.quests where id = 'story_moot'`))[0].target, 'briarsworn_assassin');
+});
