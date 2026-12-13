@@ -1,5 +1,6 @@
 <script lang="ts">
   import { races, loadRaces, raceName } from '../lib/races.svelte';
+  import { sides, loadSides, sideName } from '../lib/sides.svelte';
   import AdminItemPicker from './AdminItemPicker.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -191,6 +192,10 @@
   let raceSel = $state('');
   void loadRaces();
   $effect(() => { raceSel = hero?.character?.race ?? ''; });
+  // v0.20.0: sides
+  let sideSel = $state('');
+  void loadSides();
+  $effect(() => { sideSel = hero?.character?.side ?? ''; });
 </script>
 
 <div class="stack">
@@ -293,6 +298,17 @@
             </select>
             <button disabled={game.busy || raceSel === (c.race ?? '')} onclick={() => run('admin_set_race', { p_race: raceSel || null }, raceSel ? `Race set to ${raceName(raceSel)}.` : 'Race cleared.')}>Set</button>
           </div>
+        </div>
+        <div class="tool">
+          <h3>Side</h3>
+          <div class="row">
+            <select bind:value={sideSel}>
+              <option value="">(not chosen yet)</option>
+              {#each sides.list as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
+            </select>
+            <button disabled={game.busy || sideSel === (c.side ?? '')} onclick={() => run('admin_set_side', { p_side: sideSel || null }, sideSel ? `Side set to ${sideName(sideSel)}.` : 'Side cleared.')}>Set</button>
+          </div>
+          <p class="muted small">Free, and doesn't start the 7-day wait.</p>
         </div>
         <div class="tool">
           <h3>Health and role</h3>

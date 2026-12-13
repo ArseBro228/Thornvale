@@ -15,6 +15,7 @@
   import Login from './components/Login.svelte';
   import CreateHero from './components/CreateHero.svelte';
   import RacePicker from './components/RacePicker.svelte';
+  import SidePicker from './components/SidePicker.svelte';
   import Social from './components/Social.svelte';
   import { mail, countMail } from './lib/mail.svelte';
   import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
@@ -244,6 +245,8 @@
 
 {#if game.me && !game.me.character.race}
   <RacePicker />
+{:else if game.me && !game.me.character.side}
+  <SidePicker />
 {/if}
 
 {#if game.me}

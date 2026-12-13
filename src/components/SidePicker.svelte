@@ -1,0 +1,94 @@
+<script lang="ts">
+  // v0.20.0: choose a kingdom or the neutral Free City of Ashcross. Shown once to every hero after the race
+  // picker; the Hero tab opens it again (mode 'change') to change sides for gold.
+  import { onMount } from 'svelte';
+  import { game } from '../lib/game.svelte';
+  import { sides, loadSides, chooseSide, changeSide, sideChangeCost, sideName } from '../lib/sides.svelte';
+  import { races, loadRaces, raceName } from '../lib/races.svelte';
+  import { trData } from '../lib/i18n/index.svelte';
+
+  let { mode = 'first', onclose }: { mode?: 'first' | 'change'; onclose?: () => void } = $props();
+
+  const me = $derived(game.me?.character);
+  let pick = $state<string | null>(null);
+  const chosen = $derived(sides.list.find((s) => s.id === pick) ?? null);
+  const cost = $derived(sideChangeCost(me?.level ?? 1));
+
+  onMount(() => { void loadSides(); void loadRaces(); });
+
+  async function confirm() {
+    if (!chosen) return;
+    if (mode === 'first') await chooseSide(chosen.id);
+    else {
+      await changeSide(chosen.id);
+      if (game.me?.character.side === chosen.id) onclose?.();
+    }
+  }
+</script>
+
+<div class="backdrop">
+  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="side-title">
+    <div class="spread">
+      <h2 id="side-title">{mode === 'first' ? 'Choose your side' : 'Change sides'}</h2>
+      {#if mode === 'change'}<button onclick={() => onclose?.()} aria-label="Close">✕</button>{/if}
+    </div>
+    {#if mode === 'first'}
+      <p class="small">Six kingdoms fight over the ruins of the Empire of Vael, and the Free City of Ashcross stands between them, bound to no crown.
+        Swear to a kingdom for its protection and its perks, or stay free in Ashcross. Your guild, your enemies and, soon, your home city follow from this choice.
+        You can change sides later, but it costs {cost.toLocaleString()} gold at your level and then waits 7 days.</p>
+    {:else}
+      <p class="small">You belong to <strong>{sideName(me?.side)}</strong>. Changing sides costs <strong>{cost.toLocaleString()} gold</strong> (500 per level), works only in a city, and you must then wait 7 days before changing again. You leave a kingdom guild of another side.</p>
+    {/if}
+    {#if !sides.loaded}
+      <p class="muted">Loading…</p>
+    {:else}
+      <div class="grid">
+        {#each sides.list as s (s.id)}
+          <button class="side" class:on={pick === s.id} class:mine={me?.side === s.id} disabled={mode === 'change' && me?.side === s.id}
+            onclick={() => (pick = s.id)} aria-pressed={pick === s.id} style="--c:{s.color}">
+            <span class="head"><span class="crest">{s.crest}</span><strong>{trData(s.name)}</strong>
+              {#if s.kind === 'neutral'}<span class="tag">neutral</span>{/if}
+              {#if s.home_race && s.home_race === me?.race}<span class="tag kin" title="Home of your race">your people</span>{/if}</span>
+            <span class="small muted">{trData(s.dir)}</span>
+            <span class="small">{trData(s.blurb)}</span>
+            <span class="small good">＋ {trData(s.advantage)}</span>
+            <span class="small bad">－ {trData(s.drawback)}</span>
+            <span class="small muted">Suits: {trData(s.suits)}</span>
+          </button>
+        {/each}
+      </div>
+      {#if chosen}
+        <div class="lore small" style="--c:{chosen.color}">
+          <p>{trData(chosen.lore)}</p>
+          <p class="muted">Capital: {trData(chosen.capital)} · towns: {trData(chosen.towns)}{#if chosen.home_race} · home of the {raceName(chosen.home_race)}{/if}</p>
+          {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
+          <p class="muted">The capitals and towns open with the new world map. Until then everyone lives in Hearthmoor.</p>
+        </div>
+      {/if}
+      <button class="primary" disabled={!chosen || game.busy} onclick={confirm}>
+        {#if !chosen}Pick a side
+        {:else if mode === 'change'}Join {trData(chosen.name)} for {cost.toLocaleString()} gold
+        {:else if chosen.kind === 'neutral'}Stay free in {trData(chosen.name)}
+        {:else}Swear to {trData(chosen.name)}{/if}
+      </button>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-start; justify-content: center; z-index: 90; overflow-y: auto; padding: 4vh 0.75rem; }
+  .sheet { width: min(960px, 100%); display: flex; flex-direction: column; gap: 0.75rem; }
+  h2 { margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.5rem; }
+  .side { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+  .side.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+  .side.mine { opacity: 0.55; }
+  .head { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+  .crest { font-size: 1.2em; }
+  .tag { font-size: 0.75em; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.45rem; }
+  .tag.kin { border-color: var(--good, #7fbf7f); color: var(--good, #7fbf7f); }
+  .good { color: var(--good, #7fbf7f); }
+  .bad { color: var(--bad, #d98a7a); }
+  .lore { border-left: 3px solid var(--c); padding-left: 0.75rem; }
+  .lore p { margin: 0.2rem 0; }
+</style>

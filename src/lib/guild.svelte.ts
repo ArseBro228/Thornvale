@@ -19,6 +19,11 @@ export interface Guild {
   created_at: string;
   /** Gold for buildings and garrisons (v0.4.6). */
   treasury?: number;
+  /** v0.20.0: the kingdom it serves, or independent. */
+  side?: string | null;
+  independent?: boolean;
+  side_changed_at?: string | null;
+  free_independence_until?: string | null;
 }
 
 export interface GuildListing {
@@ -34,6 +39,8 @@ export interface GuildListing {
   avg_level: number | null;
   lands: string[];
   created_at: string;
+  side?: string | null;
+  independent?: boolean;
 }
 
 export interface GuildMember {
@@ -43,6 +50,7 @@ export interface GuildMember {
   class: string | null;
   rank: GuildRank;
   joined_at: string;
+  side?: string | null;
 }
 
 export interface GuildRequest {
@@ -63,6 +71,9 @@ export interface MyGuild {
   requests?: GuildRequest[];
   lands?: { id: string; name: string; since: string | null }[];
   my_requests: { guild_id: string; name: string; tag: string; created_at: string }[];
+  /** v0.20.0: what breaking away costs now (0 while free), and when an independent guild may swear to a kingdom. */
+  independence_cost?: number;
+  rejoin_at?: string | null;
 }
 
 export const guild = $state({
@@ -164,6 +175,8 @@ export const leaveGuild = () => call('guild_leave', {}, 'You left the guild.');
 export const kickMember = (id: string) => call('guild_kick', { p_char: id });
 export const setRank = (id: string, rank: GuildRank) => call('guild_set_rank', { p_char: id, p_rank: rank });
 export const disbandGuild = () => call('guild_disband', {}, 'The guild is disbanded.');
+export const declareIndependence = () => call('guild_declare_independence', {}, 'Your guild is independent.');
+export const joinKingdom = () => call('guild_join_kingdom', {}, 'Your guild serves the crown again.');
 export const guildSettings = (motto: string | null, open: boolean | null, color: string | null) =>
   call('guild_settings', { p_motto: motto, p_open: open, p_color: color }, 'Saved.');
 

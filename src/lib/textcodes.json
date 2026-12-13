@@ -429,6 +429,10 @@
    "kind": "err",
    "text": "Changing your subclass costs {0} gold"
   },
+  "e_choose_side_first": {
+   "kind": "err",
+   "text": "Choose your side first"
+  },
   "e_choose_subclass_first": {
    "kind": "err",
    "text": "Choose your subclass first"
@@ -585,9 +589,21 @@
    "kind": "err",
    "text": "Your guild already holds {0}"
   },
+  "e_guild_already_independent": {
+   "kind": "err",
+   "text": "Your guild is already independent"
+  },
   "e_guild_full": {
    "kind": "err",
    "text": "Your guild is full"
+  },
+  "e_guild_independence_cost": {
+   "kind": "err",
+   "text": "Breaking away costs {0} gold (from the treasury or your purse)"
+  },
+  "e_guild_members_other_side": {
+   "kind": "err",
+   "text": "{0} members don't belong to {1}"
   },
   "e_guild_must_hold_this": {
    "kind": "err",
@@ -597,6 +613,10 @@
    "kind": "err",
    "text": "Guild name must be 3-24 letters (spaces, - and ' allowed) and start with a letter"
   },
+  "e_guild_need_kingdom": {
+   "kind": "err",
+   "text": "You must belong to a kingdom to swear your guild to it"
+  },
   "e_guild_needs_at_least": {
    "kind": "err",
    "text": "A guild needs at least {0} members to lay a siege"
@@ -604,6 +624,22 @@
   "e_guild_not_besieging_anything": {
    "kind": "err",
    "text": "Your guild is not besieging anything"
+  },
+  "e_guild_not_independent": {
+   "kind": "err",
+   "text": "Your guild already serves a kingdom"
+  },
+  "e_guild_other_side": {
+   "kind": "err",
+   "text": "{0} only takes heroes of {1}"
+  },
+  "e_guild_rejoin_cost": {
+   "kind": "err",
+   "text": "Swearing to a kingdom costs {0} gold (from the treasury or your purse)"
+  },
+  "e_guild_rejoin_wait": {
+   "kind": "err",
+   "text": "Your guild can swear to a kingdom again {0} days after breaking away"
   },
   "e_guild_with_that_name": {
    "kind": "err",
@@ -664,6 +700,10 @@
   "e_hero_follows_one_specialization": {
    "kind": "err",
    "text": "A hero follows one specialization now"
+  },
+  "e_hero_other_side": {
+   "kind": "err",
+   "text": "{0} belongs to another side"
   },
   "e_hiring_costs_gold": {
    "kind": "err",
@@ -1401,6 +1441,34 @@
    "kind": "err",
    "text": "Set a price from 1 to 10,000,000 gold each"
   },
+  "e_side_already_chosen": {
+   "kind": "err",
+   "text": "You already chose your side"
+  },
+  "e_side_change_city": {
+   "kind": "err",
+   "text": "You can change sides only in a city"
+  },
+  "e_side_change_cost": {
+   "kind": "err",
+   "text": "Changing sides costs {0} gold"
+  },
+  "e_side_change_leader": {
+   "kind": "err",
+   "text": "Hand your guild to someone else or make it independent first"
+  },
+  "e_side_change_wait": {
+   "kind": "err",
+   "text": "You can change sides again in {0} days"
+  },
+  "e_side_same": {
+   "kind": "err",
+   "text": "You already belong to {0}"
+  },
+  "e_side_shop_extra": {
+   "kind": "err",
+   "text": "Your kingdom's traders add {0} gold to that price"
+  },
   "e_sigil_does_not_fit": {
    "kind": "err",
    "text": "{0} does not fit {1}"
@@ -1904,6 +1972,10 @@
   "e_unknown_rune": {
    "kind": "err",
    "text": "Unknown rune"
+  },
+  "e_unknown_side": {
+   "kind": "err",
+   "text": "There is no such side"
   },
   "e_unknown_stat": {
    "kind": "err",

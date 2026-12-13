@@ -20,6 +20,9 @@
   import Proficiencies from './Proficiencies.svelte';
   import ProfStats from './ProfStats.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
+  import { sideOf, loadSides, sideChangeCost, SIDE_CHANGE_DAYS } from '../lib/sides.svelte';
+  import SidePicker from './SidePicker.svelte';
+  import { trData } from '../lib/i18n/index.svelte';
   import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -194,6 +197,14 @@
   $effect(() => localStorage.setItem('tv-stat-tab', statTab));
   const sh = $derived(me.sheet);
   void loadRaces();
+  void loadSides();
+  let sideOpen = $state(false);
+  const mySide = $derived(sideOf(game.me?.character.side));
+  const sideWait = $derived.by(() => {
+    const at = game.me?.character.side_since;
+    if (!at) return 0;
+    return Math.max(0, Math.ceil((new Date(at).getTime() + SIDE_CHANGE_DAYS * 86400e3 - Date.now()) / 86400e3));
+  });
 </script>
 
 <div class="stack">
@@ -213,8 +224,17 @@
   <div class="panel stack">
     <div class="spread">
       <h2>{c.name}</h2>
-      <span class="muted">Level {c.level}{#if c.race} {raceName(c.race)}{/if} {className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
+      <span class="muted">Level {c.level}{" "}{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
     </div>
+    {#if mySide}
+      <div class="sideline" style="--c:{mySide.color}">
+        <span><span class="crest">{mySide.crest}</span> <strong>{trData(mySide.name)}</strong>
+          <span class="muted small">· <span class="good">＋ {trData(mySide.advantage)}</span> <span class="bad">－ {trData(mySide.drawback)}</span></span></span>
+        <button class="small" disabled={sideWait > 0} title={sideWait > 0 ? `You can change sides again in ${sideWait} days` : `Costs ${sideChangeCost(c.level).toLocaleString()} gold`}
+          onclick={() => (sideOpen = true)}>Change side</button>
+      </div>
+    {/if}
+    {#if sideOpen}<SidePicker mode="change" onclose={() => (sideOpen = false)} />{/if}
     <div class="attrs">
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
         {@const own = c[s] ?? 0}
@@ -225,7 +245,7 @@
             <span class="sl">{STAT_NAMES[s]}{scaleStat === s ? ' ⚔' : ''}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}:</span>
             <span class="sv">
               <strong class="base" title="Your own points">{own}</strong>
-              {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items, the skill tree and your race">({gb > 0 ? '+' : '−'}{Math.abs(gb)} bonus)</span>{/if}
+              {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items, the skill tree, your race and your side">({gb > 0 ? '+' : '−'}{Math.abs(gb)} bonus)</span>{/if}
               {#if gb !== 0}<span class="tot" title="Total">= {tot}</span>{/if}
               {#if cap && tot > cap}<span class="over" title="Points above {cap} count at half value at your level">over the cap</span>{/if}
             </span>
@@ -469,6 +489,9 @@
 </div>
 
 <style>
+  .sideline { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; border-left: 3px solid var(--c); padding: 0.2rem 0 0.2rem 0.6rem; }
+  .sideline .good { color: var(--good, #7fbf7f); }
+  .sideline .bad { color: var(--bad, #d98a7a); }
   .cursed { color: #d0644f; }
   .bad { color: var(--bad); margin: 0; }
   .views { display: flex; flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }

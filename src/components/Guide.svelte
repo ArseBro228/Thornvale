@@ -11,6 +11,7 @@
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
   import { races, loadRaces } from '../lib/races.svelte';
+  import { sides, loadSides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
@@ -136,6 +137,7 @@
     return consumableText(c as unknown as Parameters<typeof consumableText>[0]);
   }
   void loadRaces();
+  void loadSides();
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
@@ -1281,6 +1283,23 @@
         <li><strong>Materials at the auction house</strong>: Buy, Sell and My listings each have an <strong>Items</strong> side and a <strong>Materials</strong> side. To sell, pick a material from your Resource Bag, say how many and the <strong>price for one</strong>; the form shows the fee, the cut and what the Junk Dealer would pay for the same stack. Buyers take <strong>any part of a stack</strong> (type a number, or Max for as many as you can pay for and carry), so one listing can sell to many heroes, and the gold reaches you after each sale. The fee is 2% of the whole stack when you list it (at least 1 gold, kept even if nothing sells) and the house keeps 5% of each sale. A stack lasts 48 hours; Take back or Collect returns what is left to your Resource Bag, which must have room for it. You can have 10 material listings up, apart from your 10 item listings. Search by name, filter by kind and tier, and sort by the cheapest price for one, newest, highest tier or biggest stack. Bought materials go straight to your Resource Bag.</li>
         <li><strong>Picking items to sell</strong> (auction house, Junk Dealer, dismantling, trading): the bag tools filter by category, rarity, quality, value, and flags like <strong>Worse than worn</strong>, <strong>Can't wear</strong> and <strong>Duplicates</strong>. At the Junk Dealer, <strong>All shown below</strong> ticks everything the filters leave, and the materials list filters by kind and tier.</li>
       </ul>
+    </section>
+
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
+      <h2>👑 Kingdoms and the Free City</h2>
+      <ul>
+        <li>Six kingdoms fight over the ruins of the Empire of Vael, and the neutral <strong>Free City of Ashcross</strong> stands between them. Every hero picks a <strong>side</strong> once, right after the race. Each side has an advantage and a drawback; some parts start with later updates (open-world PvP, the kingdom wars and the new world map), and the side cards say which.</li>
+        <li><strong>Changing sides</strong> costs 500 gold per level, works only in a city, and you must then wait 7 days to change again. Open it from your side's line on the Hero tab. You leave a kingdom guild of another side; a guild leader must hand the guild on or make it independent first.</li>
+        <li><strong>Kingdom guilds:</strong> a guild belongs to its founder's side and only takes heroes of that side. Guilds founded by Ashcross heroes are independent from the start. Guilds from before the kingdoms take their leader's side once the leader picks one.</li>
+        <li><strong>Independence:</strong> the leader can break away from the kingdom for 5,000 gold (from the treasury first, then their purse); it is free until Dec 27 for guilds founded before the kingdoms. An independent guild takes heroes of every side. After 7 days it may swear to its leader's kingdom again for 5,000 gold, once every member belongs to that kingdom.</li>
+      </ul>
+      <table>
+        <tbody>
+          {#each sides.list as x (x.id)}
+            <tr><th>{x.crest} {trData(x.name)}</th><td>{trData(x.blurb)} <span class="muted">{trData(x.dir)}. Capital {trData(x.capital)}.</span><br /><span class="good">＋ {trData(x.advantage)}</span><br /><span class="bad">－ {trData(x.drawback)}</span>{#if x.later}<br /><span class="muted">⏳ {trData(x.later)}</span>{/if}</td></tr>
+          {/each}
+        </tbody>
+      </table>
     </section>
 
     <section data-tab="guilds" class:off={tab !== 'guilds'}>
