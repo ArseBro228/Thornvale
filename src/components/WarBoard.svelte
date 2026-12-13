@@ -33,8 +33,10 @@
         </div>
       {:else if b.side && b.side !== 'ashcross'}
         <p class="small {b.at_capital ? 'good' : 'muted'}">{b.at_capital ? `You stand at your capital's war board: take a contract on one of your fronts (${b.need} monsters in its lands within 24 hours, ${b.reward.toLocaleString()} gold).` : 'War contracts are taken at the war board in your capital.'}</p>
+      {:else if b.side === 'ashcross'}
+        <p class="small {b.at_capital ? 'good' : 'muted'}">{b.at_capital ? `Ashcross answers to no crown, but it pays sellswords: take a contract on any front (${b.need} monsters in its lands within 24 hours, ${b.reward.toLocaleString()} gold). Your kills never move a meter.` : 'Ashcross answers to no crown and fights in no war, but its war board in Ashcross pays sellswords for contracts on any front.'}</p>
       {:else}
-        <p class="muted small">{b.side === 'ashcross' ? 'Ashcross answers to no crown and fights in no war.' : 'Choose a side to fight in its wars.'}</p>
+        <p class="muted small">Choose a side to fight in its wars.</p>
       {/if}
 
       {#each b.fronts as f (f.id)}
@@ -56,7 +58,7 @@
               {#each f.lands as l (l.id)}<span class="land" style:border-color={sideColor(l.side)}>{l.name} <span class="muted">lv {l.level}</span></span>{/each}
             </div>
           </details>
-          {#if f.mine && !b.contract && b.at_capital}
+          {#if (f.can_take ?? f.mine) && !b.contract && b.at_capital}
             <button class="small primary" disabled={game.busy} onclick={() => takeContract(f.id)}>📜 Take a contract here</button>
           {/if}
         </div>

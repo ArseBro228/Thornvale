@@ -24,6 +24,7 @@
     { id: 'hero', label: 'Hero & build', icon: '🧙', blurb: 'Attributes, the skill tree, skills and masteries, training with the Masters, and proficiencies.' },
     { id: 'combat', label: 'Combat', icon: '⚔', blurb: 'How a fight works: reach and distance, skills, damage types, monster traits and packs, bosses, companions and Auto-Battle.' },
     { id: 'party', label: 'Party & PvP', icon: '👥', blurb: 'Friends, mail and blocking, fighting together, Group Auto-Battle, meeting and trading with other heroes, and the live PvP ring.' },
+    { id: 'kingdoms', label: 'Kingdoms & races', icon: '👑', blurb: 'From Hearthmoor Isle to a banner: the six races, the six kingdoms and the Free City, open-world PvP and the endless wars.' },
     { id: 'gear', label: 'Gear', icon: '🛡', blurb: 'Your mannequin and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.' },
     { id: 'world', label: 'World & travel', icon: '🗺', blurb: 'The map, walking routes inside a land, long roads between lands, ambushes and horses.' },
     { id: 'craft', label: 'Gathering & crafting', icon: '⛏', blurb: 'The Resource Bag, gathering and Auto-Gathering, crafting at the workshops, dismantling, enchanting, runes and item quality.' },
@@ -226,13 +227,14 @@
     <section data-tab="start" class:off={tab !== 'start'}>
       <h2>🌅 Your first hour</h2>
       <ol>
-        <li><strong>You arrive at the gate of Hearthmoor</strong> with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
-        <li><strong>Take a quest or two.</strong> In the city, Captain Brannoc at the Watch house and the bounty board pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>First steps</strong> card on the map ticks off your first goals as you reach them.</li>
+        <li><strong>You wash ashore on Hearthmoor Isle</strong> with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
+        <li><strong>Follow the story.</strong> Captain Brannoc at the Watch house starts it, and his story quests (and the bounty board) pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>First steps</strong> card on the map ticks off your first goals as you reach them.</li>
         <li><strong>Walk out to Mossy Hollow</strong> (45 seconds from the city): open Hearthmoor Vale on the map, tap the area and press Walk here. Pick a monster and press Fight. Attack until it falls; press Defend when a ⚠ warning shows; use a Bandage (key B) when you are low.</li>
         <li><strong>Spend your points after every level.</strong> Hero tab, Stats: 5 attribute points a level. Skills tab: learn classless skills with skill points and gold, and put them in your skill slots.</li>
         <li><strong>Put on what drops.</strong> Hero tab, Gear &amp; bag: tap an item to see it against what you wear. A red ✕ means you cannot use it yet. Sell what you do not need to the Junk Dealer (Shops district) or dismantle it (🔨) for materials.</li>
         <li><strong>Level 3:</strong> the Boss tab opens. Strike the Briar King every 30 seconds for a share of his reward.</li>
         <li><strong>Level 5: choose a class.</strong> Walk to the Class Masters district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5 too.</li>
+        <li><strong>Level 6: choose a banner.</strong> After the Hearth Moot, pick a kingdom or the Free City of Ashcross and sail to its capital. See <em>Kingdoms &amp; races</em> for what each side gives and takes, and report to the Steward's hall when you land.</li>
         <li><strong>Let the hero work for you.</strong> After {AUTO_COMBAT_KILLS} wins against one kind of monster, ⟳ Auto-Battle fights it for you, offline too. At a mine, timberwood or herb glade, ∞ Auto-Gather fills your Resource Bag the same way. Buy a Copper Pickaxe, Woodaxe or Sickle from the Toolmaker first.</li>
         <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. Crafting costs far less gold than the shops.</li>
         <li><strong>Later:</strong> a subclass at level 10 and a guild (founding one costs 500 gold), a specialization at level 20, a horse from the Stables when you can afford one, and the long roads to other lands whenever you dare.</li>
@@ -518,7 +520,18 @@
       </ul>
     </section>
 
-    <section data-tab="hero" class:off={tab !== 'hero'}>
+    <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
+      <h2>🧭 From the isle to a banner</h2>
+      <ol>
+        <li><strong>Hearthmoor Isle.</strong> New heroes wash ashore after the wreck of the Gull. The isle is safe: nobody may attack another hero there and dying costs no gold. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach fighting, gear, shops, gathering, crafting and a class, one at a time.</li>
+        <li><strong>The Hearth Moot.</strong> At level 5 the envoys of the crowns arrive, and the truce ends with the Briarsworn assassin in Mossy Hollow, a level 6 boss. Use <em>Call for help</em> if he is too strong alone.</li>
+        <li><strong>Choose a banner</strong> at level 6: one of the six kingdoms or the Free City of Ashcross (compare them below). A ship takes you to that side's capital at once, and no ship ever takes a hero with a side back to the isle.</li>
+        <li><strong>First days.</strong> In your capital, the <strong>Steward's hall</strong> gives three quests only to your side: read the war board, use the mailbox, and clear the first threat at home. Ashcross heroes are asked to reach level 8 instead.</li>
+        <li>Every story page you have heard is kept in the <strong>Chronicle</strong> tab of this guide. Heroes from before the kingdoms skipped the isle and went straight to their capital.</li>
+      </ol>
+    </section>
+
+    <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
       <h2>🧝 Races</h2>
       <p class="muted small">Every hero belongs to one of six races, chosen once (new heroes right after naming their hero, older heroes on their first login after the races came in). A race adds a few points and a perk and takes a little back. Racial points are not your own points, so a stat reset never touches them; they show in the "bonus" part of each attribute on the Hero tab.</p>
       <table>
@@ -529,6 +542,47 @@
         </tbody>
       </table>
     </section>
+
+    <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
+      <h2>👑 Kingdoms and the Free City</h2>
+      <ul>
+        <li><strong>Capitals and towns:</strong> every kingdom has a capital and two towns, and Ashcross has two towns of its own. Each is a full city like Hearthmoor: shops, auction house, Junk Dealer, apothecary, Enhancement Center, the workshops and Herb Garden bench, tavern, guild hall, stables, the class trainers and the Profession Masters. Kaldmark: Skarnhold, Rimeholt, Gallowsund. Duskmere: Saltgrave, Wreckhollow, Pale Harbour. Sunreach: Aurelis, Saltreach, Glasswater. Varnholt: Emberdeep, Cinderfall, Grimgate. Sylvarran Covenant: Lirethal, Mossgrave, Fenhollow. Valdremar: Crownwatch, Oathford, Greymantle. Ashcross: Ashcross, Waystone, Lastlight.</li>
+        <li>Six kingdoms fight over the ruins of the Empire of Vael, and the neutral <strong>Free City of Ashcross</strong> stands between them. Every hero picks a <strong>side</strong> once, at level 6 at the end of the story on Hearthmoor Isle. Each side has an advantage and a drawback, listed in the table below.</li>
+        <li><strong>Changing sides</strong> costs 500 gold per level, works only in a city, and you must then wait 7 days to change again. Open it from your side's line on the Hero tab. You leave a kingdom guild of another side; a guild leader must hand the guild on or make it independent first.</li>
+        <li><strong>Kingdom guilds:</strong> a guild belongs to its founder's side and only takes heroes of that side. Guilds founded by Ashcross heroes are independent from the start. Guilds from before the kingdoms take their leader's side once the leader picks one.</li>
+        <li><strong>Independence:</strong> the leader can break away from the kingdom for 5,000 gold (from the treasury first, then their purse); it is free until Dec 27 for guilds founded before the kingdoms. An independent guild takes heroes of every side. After 7 days it may swear to its leader's kingdom again for 5,000 gold, once every member belongs to that kingdom.</li>
+      </ul>
+      <table>
+        <tbody>
+          {#each sides.list as x (x.id)}
+            <tr><th>{x.crest} {trData(x.name)}</th><td>{trData(x.blurb)} <span class="muted">{trData(x.dir)}. Capital {trData(x.capital)}.</span><br /><span class="good">＋ {trData(x.advantage)}</span><br /><span class="bad">－ {trData(x.drawback)}</span>{#if x.later}<br /><span class="muted">⏳ {trData(x.later)}</span>{/if}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </section>
+
+    <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
+      <h2>🗡 Open-world PvP</h2>
+      <ul>
+        <li>Tap a hero under <strong>Heroes here</strong> and press <strong>🗡 Attack</strong>: the fight starts at once on the live ring (30 seconds a turn); a defender who does not act fights on instinct. Hunting, gathering and walking heroes can be attacked (their Auto-Battle stops); heroes already in a fight cannot.</li>
+        <li><strong>Where:</strong> nobody may fight in cities, towns, guild cities, settlements or on Hearthmoor Isle. In <strong>kingdom lands and the Thornwild</strong> you may attack heroes of other sides, but not your own guild, and not anyone 8 or more levels below you. In the <strong>neutral lands</strong> around Ashcross anyone may attack anyone, guildmates and kingdom-mates included. Heroes who have not chosen a side can only fight in the neutral lands. A coloured line at the top of Heroes here says which rule holds where you stand.</li>
+        <li><strong>Stakes:</strong> nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes. You cannot attack the same hero again for 30 minutes, and attacking ends your own protection.</li>
+        <li><strong>Ganking:</strong> attacking a hero 10 or more levels below you in the neutral lands wins no gold and puts a bounty of 25 gold a level on your head (💰 beside your name). Whoever beats you in the open world claims it.</li>
+        <li><strong>Side perks:</strong> Kaldmark fights with +5% damage and health and its crown pays 10 gold a level for each enemy-kingdom hero beaten; Sunreach's hired armies fight with 5% less health.</li>
+      </ul>
+    </section>
+    <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
+      <h2>⚔ The endless wars</h2>
+      <ul>
+        <li>Seven <strong>fronts</strong> run between neighbouring sides, two of them against the Thornwild. Each front has a <strong>war meter</strong> from one side's win to the other's.</li>
+        <li>Every <strong>6 hours</strong> each meter moves: a little by chance, and by what heroes did since the last tick. Monsters slain in a front's lands push it a little, an open-world fight won against the other side pushes it more, and a finished war contract pushes it most. The Briar King pushes on his own.</li>
+        <li>When a meter is full, the losing side's front land nearest the line <strong>falls</strong> to the winner, the meter starts again, and world chat hears of it. Cities, towns and guild-held lands never fall this way.</li>
+        <li><strong>⚔ War board:</strong> open it from your side's line on the Hero tab (Stats). It shows every front, its meter, recent falls and the time of the next tick.</li>
+        <li><strong>War contracts:</strong> at the war board in your own capital you can take one contract at a time: slay 25 monsters in a front's lands within 24 hours for 20 gold a level.</li>
+        <li><strong>Ashcross sellswords:</strong> Ashcross fights in no war, but its war board pays neutral heroes for contracts on <em>any</em> front. Their kills never move a meter; the contract pays gold only.</li>
+      </ul>
+    </section>
+
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>💪 Attributes</h2>
@@ -903,16 +957,6 @@
       </ul>
     </section>
 
-    <section data-tab="party" class:off={tab !== 'party'}>
-      <h2>🗡 Open-world PvP</h2>
-      <ul>
-        <li>Tap a hero under <strong>Heroes here</strong> and press <strong>🗡 Attack</strong>: the fight starts at once on the live ring (30 seconds a turn); a defender who does not act fights on instinct. Hunting, gathering and walking heroes can be attacked (their Auto-Battle stops); heroes already in a fight cannot.</li>
-        <li><strong>Where:</strong> nobody may fight in cities, towns, guild cities, settlements or on Hearthmoor Isle. In <strong>kingdom lands and the Thornwild</strong> you may attack heroes of other sides, but not your own guild, and not anyone 8 or more levels below you. In the <strong>neutral lands</strong> around Ashcross anyone may attack anyone, guildmates and kingdom-mates included. Heroes who have not chosen a side can only fight in the neutral lands. A coloured line at the top of Heroes here says which rule holds where you stand.</li>
-        <li><strong>Stakes:</strong> nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes. You cannot attack the same hero again for 30 minutes, and attacking ends your own protection.</li>
-        <li><strong>Ganking:</strong> attacking a hero 10 or more levels below you in the neutral lands wins no gold and puts a bounty of 25 gold a level on your head (💰 beside your name). Whoever beats you in the open world claims it.</li>
-        <li><strong>Side perks:</strong> Kaldmark fights with +5% damage and health and its crown pays 10 gold a level for each enemy-kingdom hero beaten; Sunreach's hired armies fight with 5% less health.</li>
-      </ul>
-    </section>
     <section data-tab="party" class:off={tab !== 'party'}>
       <h2>🏟 PvP: the live ring</h2>
       <p>A fight between heroes is played <strong>live</strong>. When a challenge is accepted the <strong>ring</strong> opens for everyone in it, and each hero takes their own turns while the others watch the same log.</p>
@@ -1307,24 +1351,6 @@
         <li><strong>Materials at the auction house</strong>: Buy, Sell and My listings each have an <strong>Items</strong> side and a <strong>Materials</strong> side. To sell, pick a material from your Resource Bag, say how many and the <strong>price for one</strong>; the form shows the fee, the cut and what the Junk Dealer would pay for the same stack. Buyers take <strong>any part of a stack</strong> (type a number, or Max for as many as you can pay for and carry), so one listing can sell to many heroes, and the gold reaches you after each sale. The fee is 2% of the whole stack when you list it (at least 1 gold, kept even if nothing sells) and the house keeps 5% of each sale. A stack lasts 48 hours; Take back or Collect returns what is left to your Resource Bag, which must have room for it. You can have 10 material listings up, apart from your 10 item listings. Search by name, filter by kind and tier, and sort by the cheapest price for one, newest, highest tier or biggest stack. Bought materials go straight to your Resource Bag.</li>
         <li><strong>Picking items to sell</strong> (auction house, Junk Dealer, dismantling, trading): the bag tools filter by category, rarity, quality, value, and flags like <strong>Worse than worn</strong>, <strong>Can't wear</strong> and <strong>Duplicates</strong>. At the Junk Dealer, <strong>All shown below</strong> ticks everything the filters leave, and the materials list filters by kind and tier.</li>
       </ul>
-    </section>
-
-    <section data-tab="guilds" class:off={tab !== 'guilds'}>
-      <h2>👑 Kingdoms and the Free City</h2>
-      <ul>
-        <li><strong>Capitals and towns:</strong> every kingdom has a capital and two towns, and Ashcross has two towns of its own. Each is a full city like Hearthmoor: shops, auction house, Junk Dealer, apothecary, Enhancement Center, the workshops and Herb Garden bench, tavern, guild hall, stables, the class trainers and the Profession Masters. Kaldmark: Skarnhold, Rimeholt, Gallowsund. Duskmere: Saltgrave, Wreckhollow, Pale Harbour. Sunreach: Aurelis, Saltreach, Glasswater. Varnholt: Emberdeep, Cinderfall, Grimgate. Sylvarran Covenant: Lirethal, Mossgrave, Fenhollow. Valdremar: Crownwatch, Oathford, Greymantle. Ashcross: Ashcross, Waystone, Lastlight.</li>
-        <li>Six kingdoms fight over the ruins of the Empire of Vael, and the neutral <strong>Free City of Ashcross</strong> stands between them. Every hero picks a <strong>side</strong> once, right after the race. Each side has an advantage and a drawback; some parts start with later updates (open-world PvP, the kingdom wars and the new world map), and the side cards say which.</li>
-        <li><strong>Changing sides</strong> costs 500 gold per level, works only in a city, and you must then wait 7 days to change again. Open it from your side's line on the Hero tab. You leave a kingdom guild of another side; a guild leader must hand the guild on or make it independent first.</li>
-        <li><strong>Kingdom guilds:</strong> a guild belongs to its founder's side and only takes heroes of that side. Guilds founded by Ashcross heroes are independent from the start. Guilds from before the kingdoms take their leader's side once the leader picks one.</li>
-        <li><strong>Independence:</strong> the leader can break away from the kingdom for 5,000 gold (from the treasury first, then their purse); it is free until Dec 27 for guilds founded before the kingdoms. An independent guild takes heroes of every side. After 7 days it may swear to its leader's kingdom again for 5,000 gold, once every member belongs to that kingdom.</li>
-      </ul>
-      <table>
-        <tbody>
-          {#each sides.list as x (x.id)}
-            <tr><th>{x.crest} {trData(x.name)}</th><td>{trData(x.blurb)} <span class="muted">{trData(x.dir)}. Capital {trData(x.capital)}.</span><br /><span class="good">＋ {trData(x.advantage)}</span><br /><span class="bad">－ {trData(x.drawback)}</span>{#if x.later}<br /><span class="muted">⏳ {trData(x.later)}</span>{/if}</td></tr>
-          {/each}
-        </tbody>
-      </table>
     </section>
 
     <section data-tab="guilds" class:off={tab !== 'guilds'}>

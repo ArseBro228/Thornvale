@@ -14,6 +14,8 @@ export interface WarFront {
   meter: number;
   ticked_at: string | null;
   mine: boolean;
+  /** v0.20.9: may take a contract here (own fronts; Ashcross: every front). Older servers: use mine. */
+  can_take?: boolean;
   lands: WarLand[];
 }
 export interface WarFlip { front: string; region: string; name: string | null; from: string; to: string; at: string }

@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.20.9',
+    date: '2026-12-13',
+    title: "Every banner",
+    changes: [
+      "New guide tab, Kingdoms & races: from Hearthmoor Isle to a banner, the six races, the six kingdoms and the Free City side by side, open-world PvP and the endless wars, all in one place.",
+      "First steps follows the new start: talk to Captain Brannoc, win a fight, spend your points, join a class, choose a banner at level 6 and report to the Steward in your capital.",
+      "The last side perks are live. Ashcross heroes earn +10% XP and gold from monsters in the neutral lands, and the Ashcross war board pays them for contracts on any front (gold only, no push on the meter). Valdremar travels 10% faster on roads between its own lands. Sunreach's crown lands have 15% weaker walls in a siege.",
+      "Story scenes no longer cut a quoted line in half.",
+    ],
+  },
+  {
     version: '0.20.8',
     date: '2026-12-13',
     title: "The Moot's end",
