@@ -34,7 +34,7 @@ test('new pieces sit on the named-drop curve and can be worn at their level', as
   const bad = await sql(`
     select id from public.item_templates
      where (id like 'sig\\_%' or id like 'loc\\_%')
-       and (value < 1 or min_level not between 1 and 40
+       and (value < 1 or min_level not between 1 and public.max_level()
             or (slot = 'weapon' and atk <= 0 and spell_power <= 0)
             or (slot in ('head','shoulders','chest','hands','legs','feet','shield') and def <= 0)
             or str + dex + agi + intellect + spirit + vit + resolve <= 0)`);

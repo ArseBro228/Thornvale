@@ -570,7 +570,7 @@ export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool:
 export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
   ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence',
 });
-export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
+export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-41', '42-51', '52-61', '62+'];
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
  *  Mirrors battle_begin_turn() and party_round() in 0089. */
 export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) => (hoarder ? 12 : (phases ?? 1) > 1 ? 60 : 40) + PACK_TURNS * packN;
@@ -578,12 +578,14 @@ export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) =>
 export const PACK_TURNS = 10;
 export const PACK = { flank: 0.35, flankLed: 0.6, hp: 0.6, pay: 0.6, minLevel: 4 };
 export const PACK_NAME: Record<string, string> = trObj({ canine: 'hunting pack', vermin: 'swarm', outlaw: 'gang', undead: 'risen host', flock: 'flock', band: 'band' });
-/** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0044. */
-export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30].filter((x) => lv >= x).length;
+/** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0147 (tiers 8-10 from 42, 52, 62). */
+export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30, 42, 52, 62].filter((x) => lv >= x).length;
+/** v0.21.1: the level cap. Mirrors max_level() in 0147. */
+export const MAX_LEVEL = 70;
 /** An item's tier comes from its level (tier 1 = lv 1-4, tier 7 = lv 30+). Tools carry their own tier. */
 export const itemTier = (t: { min_level?: number | null; tool_tier?: number | null }) => t.tool_tier ?? levelTier(Math.max(1, t.min_level ?? 1));
 /** "Tier 3 (lv 10-14)". */
-export const tierFull = (tier: number) => `Tier ${tier} (lv ${TIER_LEVELS[tier - 1] ?? '30+'})`;
+export const tierFull = (tier: number) => `Tier ${tier} (lv ${TIER_LEVELS[tier - 1] ?? '62+'})`;
 
 /** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */
 export interface Region {
@@ -616,6 +618,8 @@ export interface Region {
   side?: string | null;
   /** v0.5.2: open water drawn on the map; not a land (no node, no roads, no ruler). */
   water?: boolean;
+  /** v0.21.4: the continent across the Open Sea the land lies on (varrowmere, kharzul, cradle); null in the round world. */
+  continent?: string | null;
 }
 
 export type Terrain =
@@ -629,6 +633,8 @@ export interface RegionRoad {
   seconds: number;
   /** v0.20.3: 'ship' for a sea lane from Hearthmoor Isle. */
   kind?: 'road' | 'ship';
+  /** v0.21.4: gold paid to take this ship. */
+  fare?: number;
 }
 
 export interface Monster {
@@ -903,7 +909,7 @@ export function socketLevel(n: number): number {
   return n <= 1 ? 10 : n === 2 ? 20 : 35;
 }
 export function socketsAt(level: number): number {
-  return level >= 35 ? 3 : level >= 20 ? 2 : level >= 10 ? 1 : 0;
+  return level >= 65 ? 5 : level >= 50 ? 4 : level >= 35 ? 3 : level >= 20 ? 2 : level >= 10 ? 1 : 0;
 }
 /** Mirrors sigil_fits() on the server. */
 export function sigilFits(g: string, s: Skill): boolean {

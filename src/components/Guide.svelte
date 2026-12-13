@@ -5,7 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
-  import { AUTO_COMBAT_KILLS, CLASSES, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
+  import { AUTO_COMBAT_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
@@ -120,12 +120,12 @@
   const goTab = (id: Tab) => pick(id);
 
   // --- Numbers for the Tables tab (mirrors of server rules; see the migration named beside each) ---
-  const LEVELS = Array.from({ length: 40 }, (_, i) => i + 1);
+  const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
   /** xp_to_next() in 0001: 40 x level^2.5 + 100. */
   const xpToNext = (lv: number) => Math.round(40 * Math.pow(lv, 2.5) + 100);
   const xpTotal = (lv: number) => LEVELS.filter((l) => l < lv).reduce((a, l) => a + xpToNext(l), 0);
-  const TIERS = [1, 2, 3, 4, 5, 6, 7];
-  const PROF_NEED = [0, 5, 10, 20, 30, 40, 50];
+  const TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const PROF_NEED = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80];
   const RES_KINDS: ResourceKind[] = ['ore', 'ingot', 'wood', 'plank', 'herb', 'hide', 'leather', 'gem', 'cutgem', 'essence'];
   const resName = (kind: string, tier: number) => game.resources[`${kind}_${tier}`]?.name ?? '';
   /** gather_chance() in 0044, before the skill bonus. */
@@ -267,7 +267,7 @@
       <ul>
         <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
         <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
-        <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 40, and every level takes longer than the one before.</li>
+        <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 70, and every level takes longer than the one before.</li>
         <li>Monsters far below your level give much less XP (down to 10%). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
@@ -292,7 +292,7 @@
         <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
         <li><strong>Level gap:</strong> a monster up to 2 levels below you gives full XP. Each level further below takes 15% off, down to 10%. Each level above you adds 8%, up to +40%.</li>
         <li><strong>Gold for a win</strong> is between 3 and 6 gold per monster level (3 × level, plus a random 0 to 3 × level + 3), times the same kind multiplier, times gold bonuses. In a party every winner gets full XP and 75% of the gold.</li>
-        <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30 and 380,000 at level 39. The whole road to level 40 is about 4.4 million XP. The level table is under Tables &amp; numbers.</li>
+        <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39, 707,000 at level 50 and 1.58 million at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 32 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
         <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 40 turns (60 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 40 turns</strong> before you start, the fight shows <strong>Turn 7 of 40</strong>, and a warning counts down the last 10 turns.</li>
@@ -307,7 +307,12 @@
           <tr><th>Level 20</th><td>Specialization: 8 skills (20, 22, 24, 27, 30, 33, 36, 40) and its capstone in the tree.</td></tr>
           <tr><th>Level 25</th><td>A second hired companion at your side. The last nodes of the general tree branches.</td></tr>
           <tr><th>Level 35</th><td>Apex nodes of the skill tree.</td></tr>
-          <tr><th>Level 40</th><td>The level cap. 10 skill slots, 48 passive points, 11 branch points, 24 skill points.</td></tr>
+          <tr><th>Level 40</th><td>10 skill slots, 48 passive points, 11 branch points, 24 skill points.</td></tr>
+          <tr><th>Level 42</th><td>Tier 8 gear and materials (tier 9 from 52, tier 10 from 62).</td></tr>
+          <tr><th>Level 50</th><td>A 4th Sigil socket in every skill. 11th skill slot.</td></tr>
+          <tr><th>Level 60</th><td>12th skill slot.</td></tr>
+          <tr><th>Level 65</th><td>A 5th Sigil socket in every skill.</td></tr>
+          <tr><th>Level 70</th><td>The level cap. 12 skill slots, 84 passive points, 21 branch points, 42 skill points.</td></tr>
         </tbody>
       </table>
     </section>
@@ -612,7 +617,7 @@
       <ul>
         <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, universal skills anyone can learn, and <strong>classless skills</strong> only heroes without a class can use (15 of them, levels 2 to 39; joining a class clears them and refunds their skill points). You have 2 skill slots, plus 1 every 5 levels (up to 10). The top of the Skills tab shows your whole <strong>loadout</strong>: one tile per slot with the skill's icon, mana and cooldown, empty slots you can fill with a tap, and locked slots with the level that opens them. Tap an equipped skill to read it or take it off. Under the loadout a row of <strong>filter buttons</strong> narrows the lists: by category (All, General for universal skills, Class, Subclass, Specialization, Waiting), by type (Physical, Magic, Support) and by state (Equipped, Learned, Can learn now, Level too low). Each category shows how many skills it holds, and your choice is remembered. The strongest skills also need an Ancient Tome, which bosses drop.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills use your spell attack (from Intellect) in place of your attack. Skill tree bonuses add at most +100%.</li>
-        <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40). Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
+        <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40, 42 by level 70). Each class learns three more skills at levels 45, 55 and 65. Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
         <li><strong>Skill details</strong>: every skill (Skills tab, the fight's skill list, specialization picker) lists plain facts: damage and its type, whether it stuns and for how many turns, mana cost, cooldown, heals, shields and buffs with their length.</li>
         <li><strong>Party skills</strong> (marked 👥 whole party on the Skills tab) also heal, shield, restore mana or buff every other member of your party who is still fighting, each by their own max HP and mana. Most Lightbringer and Lotus Sage skills work this way. <strong>Buffs</strong> from skills (more attack, crit chance or resistances for a few turns) show under your HP in the fight; a buff of the same kind replaces the old one.</li>
       </ul>
@@ -622,7 +627,8 @@
       <h2>🌳 The Thornweb (passive tree)</h2>
       <ul>
         <li>Since v0.18.6 every class shares <strong>one huge passive tree, the Thornweb</strong>: about 550 nodes on the Skills tab. Each class has its <strong>own starting crest</strong> on the outer ring (clockwise from the top: Warden, Druid, Necromancer, Arcanist, Priest, Bard, Ranger, Monk). You begin there and can only take nodes that touch one you already own, so you grow outward wherever you like, even deep into another class's ground.</li>
-        <li>You get <strong>1 point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40). Every node has one rank.</li>
+        <li>You get <strong>1 point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40, 84 by level 70). Every node has one rank.</li>
+        <li><strong>The outer ring</strong> (level 41 and up): past each class's far cluster lie two <em>Ascendant</em> clusters whose notables need level 50, a second keystone of that class further out (level 60), and between every two neighbours an outer bridge (level 55). Its travel nodes give +6 to an attribute.</li>
         <li><strong>Kinds of node</strong>: small <em>travel</em> nodes give +4 to an attribute; <em>minor</em> nodes a small bonus; larger <em>notables</em> a big one; <strong>diamond Sigil nodes</strong> in the mixed areas between two classes; and <strong>octagon keystones</strong> on the far ring (from level 20), each of which changes a rule of combat at a cost.</li>
         <li><strong>The keystones</strong>, open to every class: <em>Iron Oath</em> (every skill also shields you for 6% of max health; you can never dodge), <em>Blight Bloom</em> (all your damage is poison), <em>Blood Price</em> (skills cost 5% of max health instead of mana), <em>Glass Lantern</em> (your spells always crit; much less health), <em>One Voice</em> (healing, shields and buffs reach your party and buffs last 2 turns longer; damage skills 25% weaker), <em>Thousand Cuts</em> (damage skills hit twice as many times at 55%; you never crit), <em>Last Ember</em> (double damage under 35% health) and <em>Unbroken</em> (+100% tenacity against stuns; cooldowns 1 turn longer). <em>Titan's Grip</em> (two two-handed weapons) sits past Heavy Hand on the Warden's far side, and <em>Crown of Thorns</em> (reflection counted before armor) in the Warden's Shield Wall cluster: both are open to everyone.</li>
         <li>Around each class start sit four home clusters of that class. Between neighbours are bridge clusters that mix both, and a ring of general clusters runs around the centre (gold and XP, health, resistances...).</li>
@@ -638,7 +644,7 @@
       <h2>◆ Skill tags, sockets and Sigils</h2>
       <ul>
         <li>Every skill has <strong>tags</strong>, the same as the Thornweb's: its style (Melee, Ranged, Spell, Summon, Song, Party), its damage type and what it does (Life, Recovery, Block, Mana, Crit...). Tree nodes that raise melee, ranged or a damage type make the matching skills stronger; an equipped skill's card shows how much your tree adds.</li>
-        <li><strong>Sockets</strong>: every skill has 1 socket from level 10, 2 from level 20 and 3 from level 35. Tap a skill in your loadout on the Skills tab to fill them. Changes are free whenever you are not fighting.</li>
+        <li><strong>Sockets</strong>: every skill has 1 socket from level 10, 2 from level 20, 3 from level 35, 4 from level 50 and 5 from level 65. Tap a skill in your loadout on the Skills tab to fill them. Changes are free whenever you are not fighting.</li>
         <li><strong>Sigils</strong> go into sockets and change how the skill works. You unlock each one by taking its diamond ◆ node on the Thornweb (they sit in the mixed areas between two classes). Each fits only some skills, a skill holds a Sigil once, and only one <em>Brand</em> (a Sigil that changes the damage type) per skill.</li>
         <li>The 16 Sigils: <em>Bulwark</em> (also shields you for 8% of max health), <em>Rot</em> (damage skills leave the foe rotting for 3 turns; summons deal poison and are 15% stronger), <em>Hex</em> (weakens the foe 10% for 2 turns, or 2 turns longer), <em>Overcharge</em> (+35% power, +50% mana cost), <em>Chorus</em> (healing, shields and buffs reach your party, buffs last a turn longer), <em>Split</em> (twice the hits at 60% each), <em>Swift</em> (cooldown 1 shorter, 15% less power), <em>Leech</em> (10% of the damage back as health), <em>Echo</em> (one more strike at 40%, cooldown 1 longer), <em>Mending</em> (heals 20% more and shields 5%), and the Brands <em>Stone</em>, <em>Venom</em>, <em>Arcana</em> (physical, poison, arcane), <em>Frost</em> (frost and a chill), <em>Ember</em> (fire and a burn) and <em>Storm</em> (lightning and a stun, cooldown 2 longer).</li>
         <li>Give back a Sigil's node and the Sigil stops working until you take the node again. Numbers are first guesses.</li>
@@ -648,8 +654,8 @@
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>🌿 Your subclass branch</h2>
       <ul>
-        <li>At level 10, when you take your subclass, a smaller tree of its own opens: the <strong>branch</strong> tab beside the Thornweb. It has its <strong>own points</strong>: 1 at level 10 and 1 more every 3 levels (11 by level 40).</li>
-        <li>The trunk holds your subclass's core bonuses and its general masteries. At level 20 it <strong>forks into five twigs</strong>, one for each specialization; you can only grow the twig of the specialization you chose. Each twig has that specialization's two masteries, its capstone (level 20) and its apex (level 35).</li>
+        <li>At level 10, when you take your subclass, a smaller tree of its own opens: the <strong>branch</strong> tab beside the Thornweb. It has its <strong>own points</strong>: 1 at level 10 and 1 more every 3 levels (11 by level 40, 21 by level 70).</li>
+        <li>The trunk holds your subclass's core bonuses and its general masteries. At level 20 it <strong>forks into five twigs</strong>, one for each specialization; you can only grow the twig of the specialization you chose. Each twig has that specialization's two masteries, its capstone (level 20) and its apex (level 35). Past the apex each twig grows six more nodes from level 42, with an <em>Ascension</em> notable at 50 and a <em>Pinnacle</em> at 65; the trunk grows four nodes below its root from level 40. At level 70 the points fill trunk and twig with one to spare.</li>
         <li>Masteries are no longer worn in slots: they are nodes on your branch (each at half its old strength, since a full branch holds six where you used to wear three), and they stay yours as long as you keep the subclass and specialization. Change specialization and the nodes of the old twig are given back.</li>
       </ul>
     </section>
@@ -1083,6 +1089,7 @@
       <h2>🗺 The map</h2>
       <ul>
         <li><strong>The round world</strong> (v0.20.3): the world is a disc. In its middle lie the sealed Heartstone Crater and the neutral <strong>Free City of Ashcross</strong> with its towns Waystone and Lastlight. Around them, six kingdoms each hold a wedge from the middle to the coast, drawn with a wide border in the kingdom's colour, and the Thornwild in the south belongs to no one. Danger rises from each capital toward the crater and toward the coast. <strong>Hearthmoor Isle</strong> sits in a bay off the south coast: from Hearthmoor, ships (⛵, 40 minutes) sail to every capital and to Ashcross.</li>
+        <li><strong>Across the Open Sea</strong> (v0.21.4): three continents for levels 41 to 70 lie beyond the coast. <strong>Varrowmere</strong> (41-50) to the east, the <strong>Kharzul Wastes</strong> (50-60) to the north and the <strong>Briar Cradle</strong> (60-70) to the west. Each has one free port town with every city service: Varrow Landing, Dustwater and Last Wharf. Ships sail from every kingdom's capital to Varrow Landing, from there to Dustwater, and from there to Last Wharf, for a fare (400, 1,200 and 3,000 gold, paid when the ship sails, both ways). On each continent, danger rises with the distance from its port. Outside the ports no kingdom keeps the peace: anyone may attack anyone, as around Ashcross. Every land there has a mine and a wood or herb patch of tier 8, 9 or 10.</li>
         <li><strong>The story start</strong> (v0.20.7): new heroes wash ashore on Hearthmoor Isle. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach the game one step at a time and tell the history of the world. A side is chosen from level 6 (the last story quest, <em>Choose a banner</em>); choosing on the isle sails you to that side's capital at once, and no ship takes a hero with a side back. Dying on the isle costs no gold, and nobody may fight another hero there.</li>
         <li><strong>The Moot's end and first days</strong> (v0.20.8): the Hearth Moot quest ends with the Briarsworn assassin, a level 6 boss in Mossy Hollow (use Call for help if he is too strong). Story quests open as a short scene. In your capital (or Ashcross) the Steward's hall gives three quests only to your side. Every story page you have heard is kept in the <em>Chronicle</em> tab of this guide.</li>
         <li><strong>The endless wars</strong> (v0.20.6): seven fronts run between the crowns (and two against the Thornwild). Each front has a war meter that moves every 6 hours: a little by chance, and by monsters slain in the front's lands, open-world fights won against the other side and war contracts finished. The Briar King pushes on his own. When a meter is full, the loser's front land nearest the line falls to the winner and world chat hears of it; cities, towns and guild-held lands never fall this way. Open the <strong>⚔ War board</strong> from your side line on the Hero page. At the war board in your own capital you can take one <strong>war contract</strong> at a time: slay 25 monsters in a front's lands within 24 hours for 20 gold a level.</li>
@@ -1444,8 +1451,8 @@
           <thead><tr><th>Level</th><th class="n">XP to next</th><th class="n">XP in all</th><th class="n">Attribute points</th><th class="n">Passive points</th><th class="n">Skill points</th><th class="n">Skill slots</th><th class="n">Base HP</th><th class="n">Attribute soft cap</th></tr></thead>
           <tbody>
             {#each LEVELS as lv (lv)}
-              <tr><th>{lv}</th><td class="n">{lv < 40 ? xpToNext(lv).toLocaleString(): 'cap'}</td><td class="n">{xpTotal(lv).toLocaleString()}</td><td class="n">{(lv - 1) * 5}</td>
-                <td class="n">{lv + Math.floor(lv / 5)}</td><td class="n">{Math.floor(lv / 2) + Math.floor(lv / 10)}</td><td class="n">{Math.min(10, 2 + Math.floor(lv / 5))}</td>
+              <tr><th>{lv}</th><td class="n">{lv < MAX_LEVEL ? xpToNext(lv).toLocaleString(): 'cap'}</td><td class="n">{xpTotal(lv).toLocaleString()}</td><td class="n">{(lv - 1) * 5}</td>
+                <td class="n">{lv + Math.floor(lv / 5)}</td><td class="n">{Math.floor(lv / 2) + Math.floor(lv / 10)}</td><td class="n">{lv >= 60 ? 12 : lv >= 50 ? 11 : Math.min(10, 2 + Math.floor(lv / 5))}</td>
                 <td class="n">{40 + 8 * lv}</td><td class="n">{20 + 4 * lv}</td></tr>
             {/each}
           </tbody>

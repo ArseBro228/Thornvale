@@ -3,11 +3,11 @@ import { softUp } from './softcap';
 // 0045 (gathering, skinning, tier needs), 0051 (enchanting), 0052 (alchemy), 0053 (runes).
 // Keep in step with those functions when they change.
 
-/** Proficiency each tier (1-7) of gear, tools and Workshop patterns needs (prof_need() in 0045). */
-export const TIER_NEED = [0, 5, 10, 20, 30, 40, 50];
+/** Proficiency each tier (1-10) of gear, tools and Workshop patterns needs (prof_need() in 0045). */
+export const TIER_NEED = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80];
 /** Material patterns (ingots, planks, leather, cut gems) need less (0045). */
-export const MATERIAL_NEED = [0, 3, 6, 12, 18, 24, 30];
-const TIER_LV = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'];
+export const MATERIAL_NEED = [0, 3, 6, 12, 18, 24, 30, 36, 42, 48];
+const TIER_LV = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-41', '42-51', '52-61', '62+'];
 
 export interface ProfBonus {
   /** Every bonus at this level, worded. */
@@ -37,7 +37,7 @@ const ARMOR_WHAT: Record<string, string> = {
   robes: 'robes', light_armor: 'light armor', medium_armor: 'medium armor', heavy_armor: 'heavy armor',
 };
 
-/** Tiers 2-7 open at TIER_NEED levels: one milestone each. */
+/** Tiers 2-10 open at TIER_NEED levels: one milestone each. */
 function tierMilestones(what: string, needs = TIER_NEED): { level: number; text: string }[] {
   return needs.slice(1).map((lv, i) => ({ level: lv, text: `Tier ${i + 2} ${what} (item level ${TIER_LV[i + 1]})` }));
 }
@@ -68,7 +68,7 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
     }
     milestones = [
       ...tierMilestones(g.tool),
-      ...TIER_NEED.map((n, i) => ({ level: n + 25, text: `+1 haul in tier ${i + 1} places` })),
+      ...TIER_NEED.map((n, i) => ({ level: n + 25, text: `+1 haul in tier ${i + 1} places` })).filter((m) => m.level <= 100),
     ];
   } else if (id === 'skinning') {
     now.push(`${pct(0.35 + 0.003 * lv)} chance to take a hide from a beast (35% base +0.3% a level)`);

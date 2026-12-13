@@ -2034,8 +2034,12 @@
    "companion_dismiss"
   ],
   [
-   "You pay {0} gold toll on the roads of {1}.",
+   "You pay {0} gold for the passage to {1}.",
    "journey_leg"
+  ],
+  [
+   "You pay {0} gold toll on the roads of {1}.",
+   "journey_leg_v0214"
   ],
   [
    "You pick {0} back up.",
