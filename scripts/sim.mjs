@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+// v0.21.5: fight simulator for balance work (npm run sim).
+//
+//   TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run sim
+//   ... npm run sim -- --levels 10,20,30,40,50,60,70 --classes warden,ranger --fights 6 --bosses 3
+//   ... npm run sim -- --json > /tmp/sim.json
+//
+// For every class and level it builds a plain hero the way a player would at that level, inside one
+// transaction that is rolled back at the end (the database is left as it was):
+//   - class, its first subclass at 10 and a specialization of it at 20;
+//   - every attribute point spent (about 60% on the class's main attribute, 25% Vitality, 15% the second one);
+//   - shop gear of the level's tier: weapon, six armour pieces, two rings and a necklace, no upgrades or runes;
+//   - passive and subclass points spent nearest-first from the class's start (a rough but honest tree);
+//   - the newest class and subclass skills the loadout can hold.
+// Then it fights normal monsters of its own level and warlords four levels above it with the game's own
+// Auto-Battle (battle_autoplay, default style), each fight on a fresh copy of the hero, and prints wins, turns and
+// health left. Numbers are for comparing levels and classes with each other, not absolute truths.
+import pg from 'pg';
+
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const LEVELS = arg('levels', '5,10,15,20,25,30,35,40,45,50,55,60,65,70').split(',').map(Number);
+const FIGHTS = +arg('fights', 6), BOSSES = +arg('bosses', 3);
+// class: [weapon type, armour type, main attribute, second attribute]
+const KIT = {
+  warden: ['slash2', 'heavy', 'str', 'resolve'], arcanist: ['staff', 'robe', 'intellect', 'spirit'],
+  ranger: ['bow', 'light', 'dex', 'agi'], priest: ['staff', 'robe', 'spirit', 'intellect'],
+  monk: ['knuckles', 'light', 'dex', 'agi'], necromancer: ['scythe', 'robe', 'intellect', 'resolve'],
+  druid: ['totem', 'medium', 'intellect', 'spirit'], bard: ['lute', 'light', 'dex', 'spirit'],
+};
+const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
+
+const db = new pg.Client({ connectionString: process.env.TEST_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54329/postgres' });
+await db.connect();
+const q = async (s, p = []) => (await db.query(s, p)).rows;
+await q('begin');
+await q(`select setseed(0.42)`);
+
+/** A statement that may fail without spoiling the transaction. */
+async function tryq(s, p = []) {
+  await q('savepoint t');
+  try { const r = await q(s, p); await q('release savepoint t'); return r; } catch (e) { await q('rollback to savepoint t'); return { error: e.message }; }
+}
+let n = 0;
+async function as(uid, fn, args = []) {
+  await q('savepoint rpc');
+  try {
+    await q('set local role authenticated');
+    await q(`select set_config('request.jwt.claim.sub', $1, true)`, [uid]);
+    const r = await q(`select ${fn} as r`, args);
+    await q('release savepoint rpc');
+    return r[0].r;
+  } catch (e) {
+    await q('rollback to savepoint rpc');
+    return { error: e.message };
+  } finally {
+    await q('set local role postgres');
+  }
+}
+
+async function build(cls, L) {
+  const [{ id: uid }] = await q(`insert into auth.users (id) values (gen_random_uuid()) returning id`);
+  const cid = await as(uid, `public.create_character(p_name => $1, p_class => null)`, [`Sim${++n}`]);
+  const xp = (await q(`select coalesce(sum(public.xp_to_next(l)), 0)::bigint s from generate_series(1, $1 - 1) l`, [L]))[0].s;
+  await q(`update public.characters set class = $2 where id = $1`, [cid, cls]);
+  if (+xp > 0) await q(`select public.give_xp($1, $2::int)`, [cid, Math.min(+xp, 2e9)]);
+  await q(`update public.characters set level = $2 where id = $1 and level < $2`, [cid, L]);
+  const role = (await q(`select id from public.class_roles where class = $1 order by id limit 1`, [cls]))[0]?.id;
+  if (L >= 10 && role) await as(uid, `public.choose_role($1)`, [role]);
+  if (L >= 20 && role) {
+    const sub = (await q(`select id from public.subclasses where role = $1 order by id limit 1`, [role]))[0]?.id;
+    if (sub) await as(uid, `public.choose_subclass($1)`, [sub]);
+  }
+  // Gear of the level's tier.
+  const [w, armor, a1, a2] = KIT[cls];
+  const [{ t }] = await q(`select public.level_tier($1) t`, [L]);
+  const ids = [`shop_${w}_${t}`, ...['chest', 'feet', 'hands', 'head', 'legs', 'shoulders'].map((s) => `shop_${armor}_${s}_${t}`)];
+  const jewel = { str: 'might', dex: 'swift', agi: 'swift', intellect: 'sage', spirit: 'sage', resolve: 'might' }[a1];
+  // A belt, and a quiver for bows (the best arrows the fletcher sells at this level).
+  ids.push(`craft_belt_${t}`);
+  // One-handed fist weapons are worn as a pair.
+  if (w === 'knuckles') ids.push(`shop_${w}_${t}`);
+  if (w === 'bow') ids.push((await q(`select id from public.item_templates where slot = 'arrows' and min_level <= $1 order by min_level desc limit 1`, [L]))[0].id);
+  if (t >= 2) ids.push(`craft_${jewel}_${t}`, `craft_${jewel}_${t}`, `craft_${['intellect', 'spirit'].includes(a1) ? 'focus' : 'fang'}_${t}`);
+  // Attributes: first what the gear asks for, then about 60% main, 25% Vitality, 15% second.
+  {
+    const [k] = await q(`select stat_points p, str, agi, intellect, dex from public.characters where id = $1`, [cid]);
+    const [need] = await q(`select max(req_str) str, max(req_agi) agi, max(req_int) intellect, max(req_dex) dex
+                              from public.item_templates where id = any($1)`, [ids]);
+    let left = k.p;
+    for (const a of ['str', 'agi', 'intellect', 'dex']) {
+      const want = Math.min(left, Math.max(0, (need[a] ?? 0) - k[a]));
+      if (want > 0) { await as(uid, `public.allocate_stat($1, $2)`, [a, want]); left -= want; }
+    }
+    const p1 = Math.round(left * 0.6), pv = Math.round(left * 0.25), p2 = left - p1 - pv;
+    for (const [st, v] of [[a1, p1], ['vit', pv], [a2, p2]]) if (v > 0) await as(uid, `public.allocate_stat($1, $2)`, [st, v]);
+  }
+  // A player who wears tier t gear has practised its proficiencies at least that far.
+  await q(`insert into public.character_proficiencies (character_id, prof_id, xp)
+           select $1, p.id, public.prof_xp_for(least(100, public.prof_need($2) + 5)) from public.proficiencies p
+           on conflict (character_id, prof_id) do update set xp = excluded.xp`, [cid, t]);
+  for (const item of ids) {
+    const r = await q(`insert into public.inventory (character_id, item_id) select $1, id from public.item_templates where id = $2 and min_level <= $3 returning id`, [cid, item, L]);
+    if (!r[0]) { if (process.argv.includes("--debug")) console.error("no item", item); continue; }
+    const e = await as(uid, `public.equip_item($1, null)`, [r[0].id]);
+    if (e?.error && process.argv.includes("--debug")) console.error("equip", item, e.error);
+  }
+  // Medicine and mana potions on the belt: the best the Apothecary or the alchemy bench gives at this level.
+  const med = (await q(`select id from public.consumables where slot = 'heal' and min_level <= $1 order by heal_pct desc, min_level desc limit 1`, [L]))[0].id;
+  const mana = (await q(`select id from public.consumables where slot = 'mana' and min_level <= $1 order by mana_pct desc, min_level desc limit 1`, [L]))[0].id;
+  await q(`insert into public.character_consumables (character_id, consumable_id, qty) values ($1, $2, 50), ($1, $3, 50)
+           on conflict (character_id, consumable_id) do update set qty = 50`, [cid, med, mana]);
+  await q(`insert into public.character_belt (character_id, consumable_id, mana_id) values ($1, $2, $3)
+           on conflict (character_id) do update set consumable_id = excluded.consumable_id, mana_id = excluded.mana_id`, [cid, med, mana]);
+  // Passive and subclass points, nearest first.
+  for (const tree of ['web', 'branch']) {
+    const [c] = await q(`select class, role, subclass from public.characters where id = $1`, [cid]);
+    if (tree === 'branch' && !c.role) continue;
+    const start = tree === 'web'
+      ? (await q(`select id from public.perks where class = 'web' and kind = 'start' and start_class = $1`, [cls]))[0]?.id
+      : (await q(`select id from public.perks where class = 'branch' and kind = 'start' and req_role = $1`, [c.role]))[0]?.id;
+    if (!start) continue;
+    const nodes = await q(`select id, links, req_level, req_start, req_role, subclass_id, kind from public.perks where class = $1`, [tree]);
+    const adj = new Map(nodes.map((x) => [x.id, []]));
+    for (const x of nodes) for (const l of x.links ?? []) if (adj.has(l)) { adj.get(x.id).push(l); adj.get(l).push(x.id); }
+    const by = new Map(nodes.map((x) => [x.id, x]));
+    const ok = (x) => x.kind !== 'start' && x.req_level <= L && (!x.req_start || x.req_start === cls)
+      && (tree === 'web' || (x.req_role === c.role && (!x.subclass_id || x.subclass_id === c.subclass)));
+    const seen = new Set([start]), queue = [start];
+    for (let fails = 0; queue.length && fails < 40;) {
+      const cur = queue.shift();
+      for (const nb of adj.get(cur) ?? []) {
+        if (seen.has(nb) || !ok(by.get(nb))) continue;
+        seen.add(nb);
+        const r = await as(uid, `public.learn_perk($1)`, [nb]);
+        if (r?.error) { if (/points left/.test(r.error)) { queue.length = 0; break; } fails++; continue; }
+        queue.push(nb);
+      }
+    }
+  }
+  // Skills: the newest ones the loadout holds.
+  const [{ slots }] = await q(`select public.skill_slots($1) slots`, [L]);
+  const [c] = await q(`select role, subclass from public.characters where id = $1`, [cid]);
+  const sk = await tryq(`insert into public.character_skills (character_id, skill_id, equipped)
+           select $1, id, true from (select id from public.skills where class = $2 and min_level <= $3
+             and (scope = 'class' or (scope = 'role' and role = $4) or (scope = 'spec' and subclass = $5))
+             order by min_level desc, id limit $6) s
+           on conflict do nothing`, [cid, cls, L, c.role, c.subclass, slots]);
+  if (sk.error) console.error('skills:', sk.error);
+  const err = await tryq(`select public.set_hp($1, 1000000000)`, [cid]);
+  if (err.error) console.error('set_hp:', err.error);
+  if (process.argv.includes('--debug')) {
+    const [d] = await q(`select c.level, c.role, c.subclass, c.stat_points, c.str, c.dex, c.intellect, c.vit,
+        (select count(*) from public.character_perks p where p.character_id = c.id) perks,
+        (select count(*) from public.character_skills k where k.character_id = c.id and k.equipped) skills,
+        (select count(*) from public.inventory i where i.character_id = c.id and i.equip_slot is not null) worn
+      from public.characters c where c.id = $1`, [cid]);
+    const st = await tryq(`select to_jsonb(s) j from public.char_stats($1) s`, [cid]);
+    console.error(cls, L, JSON.stringify(d), JSON.stringify(st[0]?.j ?? st).slice(0, 400));
+  }
+  return cid;
+}
+
+async function fight(cid, mid) {
+  await q('savepoint f');
+  try {
+    const [r] = await q(`select (b).status, (b).turn, (b).hero_hp, (b).hero_max_hp from
+      (select public.battle_autoplay(public.battle_new($1, $2, 'auto'), public.default_auto_style()) b) x`, [cid, mid]);
+    return r;
+  } catch (e) {
+    return { status: 'error', error: e.message };
+  } finally {
+    await q('rollback to savepoint f');
+  }
+}
+
+const out = [];
+const pad = (s, k) => String(s).padEnd(k);
+if (!process.argv.includes('--json'))
+  console.log(pad('class', 12) + pad('lv', 4) + pad('normal won', 12) + pad('turns', 7) + pad('hp left', 9) + pad('warlord won', 13) + pad('turns', 7) + 'hp left');
+for (const cls of CLASSES)
+  for (const L of LEVELS) {
+    const cid = await build(cls, L);
+    const mons = await q(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id
+        where m.kind = 'normal' and not z.city and m.level = (select level from public.monsters where kind = 'normal' order by abs(level - $1), level limit 1)
+        order by md5(m.id) limit $2`, [L, FIGHTS]);
+    const boss = await q(`select m.id from public.monsters m where m.kind = 'boss'
+        and m.level = (select level from public.monsters where kind = 'boss' order by abs(level - $1 - 4), level limit 1)
+        and exists (select 1 from public.regions r where r.ruler_ref = m.id) order by md5(m.id) limit $2`, [L, BOSSES]);
+    const sum = async (list) => {
+      const rs = [];
+      for (const m of list) rs.push(await fight(cid, m.id));
+      const won = rs.filter((r) => r.status === 'won');
+      const err = rs.find((r) => r.status === 'error');
+      return {
+        n: rs.length, won: won.length,
+        turns: won.length ? +(won.reduce((a, r) => a + r.turn, 0) / won.length).toFixed(1) : null,
+        hp: won.length ? Math.round((100 * won.reduce((a, r) => a + r.hero_hp / r.hero_max_hp, 0)) / won.length) : null,
+        error: err?.error,
+      };
+    };
+    const a = await sum(mons), b = await sum(boss);
+    out.push({ cls, L, normal: a, boss: b });
+    if (!process.argv.includes('--json'))
+      console.log(pad(cls, 12) + pad(L, 4) + pad(`${a.won}/${a.n}`, 12) + pad(a.turns ?? '-', 7) + pad(a.hp != null ? a.hp + '%' : '-', 9)
+        + pad(`${b.won}/${b.n}`, 13) + pad(b.turns ?? '-', 7) + (b.hp != null ? b.hp + '%' : '-') + (a.error || b.error ? '  ! ' + (a.error || b.error) : ''));
+  }
+if (process.argv.includes('--json')) console.log(JSON.stringify(out, null, 1));
+await q('rollback');
+await db.end();
