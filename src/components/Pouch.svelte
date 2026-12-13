@@ -8,6 +8,7 @@
   import { catOf, conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { prefs } from '../lib/prefs.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import Kitchen from './Kitchen.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -16,6 +17,7 @@
   });
 
   const cs = $derived(city.state);
+  const inCity = $derived(game.zones.some((z) => z.city && z.id === game.me?.character.location));
   let cat = $state<ConsumableCategory | 'all'>((localStorage.getItem('tv-pouch-cat') as ConsumableCategory | 'all') || 'all');
   $effect(() => localStorage.setItem('tv-pouch-cat', cat));
 
@@ -112,6 +114,8 @@
         Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.
       </p>
     {/if}
+    <!-- v0.21.8: dishes to eat anywhere, and a campfire outside cities. -->
+    <Kitchen larderOnly={inCity} campfire={!inCity} />
   </div>
 </div>
 

@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.21.8',
+    date: '2026-12-13',
+    title: "What's in the pot",
+    changes: [
+      "Cooking: every city has a Kitchen. Put 2 to 6 ingredients in the pot, pick a method (boil, stew, roast, fry, bake, raw or brew), and the dish is worked out from what went in: there is no recipe list. The window shows the dish before you cook, the same pot always makes the same dish, and the first hero to cook a pot discovers it.",
+      "Meals and drinks: one meal and one drink can work at a time, for 30 to 90 minutes, in every fight and in Auto-Battle. Each gives a main bonus and a smaller second one (max health, attack, armor, max mana, crit, dodge, regeneration or gold), stronger with higher-tier ingredients, tastes that go together and a pot that leans one way.",
+      "Outside cities you can cook at a campfire from the Consumables window: roast and boil, with ingredients up to tier 3. Your dishes wait in the Larder, there and in the Kitchen.",
+      "Cooking skill decides how often a pot burns and earns XP with every pot; the Master Cook in the Profession Masters district teaches three lessons.",
+    ],
+  },
+  {
     version: '0.21.7',
     date: '2026-12-13',
     title: "Rods and ingredients",

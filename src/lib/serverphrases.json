@@ -458,6 +458,10 @@
    "party_tidy"
   ],
   [
+   "{0} of your pots burnt.",
+   "cook"
+  ],
+  [
    "{0} outbid you on {1} at the Junk Dealer in {2}. Your {3} gold is back.",
    "junk_bid"
   ],
@@ -1882,6 +1886,10 @@
    "gather_summary"
   ],
   [
+   "You cook {0} × {1}.",
+   "cook"
+  ],
+  [
    "You declared a siege on {0} for {1} gold.",
    "siege_declare"
   ],
@@ -1932,6 +1940,10 @@
   [
    "You drop {0} on the ground. It will lie there for {1} minutes.",
    "drop_item"
+  ],
+  [
+   "You eat {0}. It lasts {1} minutes.",
+   "eat_dish"
   ],
   [
    "You fall",

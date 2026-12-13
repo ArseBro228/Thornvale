@@ -1171,6 +1171,19 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🍲 Cooking</h2>
+      <ul>
+        <li><strong>Where:</strong> the <strong>Kitchen</strong> in every city's craft quarter takes every method and tier. Outside cities you can cook at a <strong>campfire</strong> from the Consumables window (🧪): roast and boil only, with ingredients of tier 1 to 3. The Master Cook teaches three lessons (learn faster, burn less, an extra portion now and then).</li>
+        <li><strong>No recipes:</strong> put 2 to 6 different ingredients in the pot (up to 5 of each) and pick a method: boil, stew, roast, fry, bake, raw or brew. The window shows the dish before you cook. The same pot and method always make the same dish, so good pots can be shared; the first hero to cook a pot discovers it, and the Kitchen lists the latest discoveries.</li>
+        <li><strong>What decides the dish:</strong> the virtues of what goes in (bent by the method: a stew is heartier, a roast fierier, a brew brighter) give the main bonus and a half-size second one. The tastes decide the harmony: salty with savory, sweet with sour or spice go together; fish with sweet, or too much bitter, do not. Strength = average tier × (0.6 + 0.4 × harmony) × focus × a little more for a fuller pot. A pot whose virtues are all over the place makes a bland dish with a small regeneration bonus.</li>
+        <li><strong>Bonuses</strong> per point of strength: Hearty +0.6% max health, Fiery +0.6% attack, Stony +0.8% armor, Bright +0.8% max mana, Keen +0.2% crit, Swift +0.15% dodge, Vigor +0.05% health a turn, Lucky +1% gold. A tier 1 stew gives about +1%, a tier 10 pie about +7% health and +3% attack.</li>
+        <li><strong>Methods need things:</strong> boiling and stewing need water or milk (well water is free at the Grocer), baking needs grain, a brew needs water, milk, sap or honey and makes a drink.</li>
+        <li><strong>Skill:</strong> Cooking only decides how often a pot burns (5% when your skill meets the tier's need, more below it, less above) and how many portions a pot gives (half the ingredients you put in). Every pot teaches Cooking XP.</li>
+        <li><strong>Eating:</strong> dishes go to your Larder (in the Kitchen and the Consumables window). One meal and one drink work at a time, for 30 to 90 minutes depending on strength, in every fight, Auto-Battle too. Eating another replaces the one in its slot.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>∞ Auto-Gathering</h2>
       <ul>
         <li><strong>∞ Auto-Gather</strong> works at every mine, timberwood, herb glade and fishing spot. Your hero keeps making tries until you press Stop or the Resource Bag is full.</li>
