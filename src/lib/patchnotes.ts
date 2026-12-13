@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.19.5',
+    date: '2026-12-13',
+    title: "Journal in your language",
+    changes: [
+      'The Journal now speaks your language: wins, loot, Auto-Battle summaries, crafting, gathering, buying and selling, hiring, travel and challenges are written as whole sentences that can be translated, instead of English pieces glued together. Loot also shows its rarity the way the rest of the game does (Junk, Common...).',
+      "Ukrainian and Russian now have every text added in the last two updates, including the skill facts (cooldown, damage, damage over time) and the map's monster counts.",
+    ],
+  },
+  {
     version: '0.19.4',
     date: '2026-12-13',
     title: "Even more of the game translated",

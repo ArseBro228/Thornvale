@@ -6,10 +6,6 @@
    "cm_pre_skill"
   ],
   [
-   ", materials kept for {0}",
-   "craft_untaxed"
-  ],
-  [
    ", you resist much of it",
    "battle_monster_strike_v0170"
   ],
@@ -18,16 +14,8 @@
    "battle_monster_strike_v0170"
   ],
   [
-   ". Equip it on the Skills tab",
-   "learn_skill"
-  ],
-  [
    ". Not here or busy: {0}",
    "party_start_fight"
-  ],
-  [
-   "({0} left as junk)",
-   "craft_untaxed"
   ],
   [
    "({0} of {1} soldiers left standing)",
@@ -36,10 +24,6 @@
   [
    "(2 from level 25)",
    "companion_set_active"
-  ],
-  [
-   "(aiming for {0})",
-   "craft_untaxed"
   ],
   [
    "(blocked, half)",
@@ -56,10 +40,6 @@
   [
    "(defended: half)",
    "pvp_hit_v0170"
-  ],
-  [
-   "(from the guild)",
-   "city_build_give"
   ],
   [
    "(it has adapted: +{0}% resistance)",
@@ -198,7 +178,19 @@
    "city_build_cancel"
   ],
   [
-   "{0} challenges {1} to a fight{2}! Answer under \"Heroes here\" within 3 minutes.",
+   "{0} challenges you to a fight for {1} gold each! Answer under \"Heroes here\" within 3 minutes.",
+   "pvp_challenge"
+  ],
+  [
+   "{0} challenges you to a fight! Answer under \"Heroes here\" within 3 minutes.",
+   "pvp_challenge"
+  ],
+  [
+   "{0} challenges your party to a fight for {1} gold each! Answer under \"Heroes here\" within 3 minutes.",
+   "pvp_challenge"
+  ],
+  [
+   "{0} challenges your party to a fight! Answer under \"Heroes here\" within 3 minutes.",
    "pvp_challenge"
   ],
   [
@@ -212,10 +204,6 @@
   [
    "{0} defeated {1} in a fight{2}.",
    "pvp_finish"
-  ],
-  [
-   "{0} defeated {1}{2} (lv {3}) in {4} turns. +{5} XP, +{6} gold.",
-   "battle_conclude"
   ],
   [
    "{0} draws breath for a sealing shriek. Defend to keep your skills!",
@@ -486,7 +474,15 @@
    "party_text"
   ],
   [
-   "{0} starts Group Auto-Battle against {1}. You fight as {2}.",
+   "{0} starts Group Auto-Battle against {1}. You fight as damage dealer.",
+   "party_auto_start"
+  ],
+  [
+   "{0} starts Group Auto-Battle against {1}. You fight as defender.",
+   "party_auto_start"
+  ],
+  [
+   "{0} starts Group Auto-Battle against {1}. You fight as support.",
    "party_auto_start"
   ],
   [
@@ -546,6 +542,10 @@
    "m_warning"
   ],
   [
+   "{0}: {1} of {2} came out.",
+   "craft_untaxed"
+  ],
+  [
    "{0}: Grace turns the spare healing into a shield of {1}.",
    "pvp_use_skill"
   ],
@@ -592,10 +592,6 @@
   [
    "{0}{1} treasury gold (now {2})",
    "admin_guild_gold"
-  ],
-  [
-   "{0}{1}: {2} of {3} came out{4}{5}{6}{7}.",
-   "craft_untaxed"
   ],
   [
    "{0}it will miss its next attack",
@@ -694,6 +690,10 @@
    "battle_use_skill_core"
   ],
   [
+   "Aimed for {0}.",
+   "craft_untaxed"
+  ],
+  [
    "Alpha Wolf",
    "hero_pets"
   ],
@@ -708,14 +708,6 @@
   [
    "and breaks",
    "battle_hit_v0170"
-  ],
-  [
-   "and equipped it",
-   "learn_skill"
-  ],
-  [
-   "and made {0} extra",
-   "craft_now"
   ],
   [
    "and the defenders",
@@ -758,7 +750,11 @@
    "battle_conclude"
   ],
   [
-   "Auto-combat: {0} {1}, {2} won{3}. +{4} XP, +{5} gold.",
+   "Auto-combat: fights {0}, won {1}, ambushes {2}. +{3} XP, +{4} gold.",
+   "sync_core_v0166"
+  ],
+  [
+   "Auto-combat: fights {0}, won {1}. +{2} XP, +{3} gold.",
    "sync_core_v0166"
   ],
   [
@@ -870,6 +866,10 @@
    "battle_monster_advance"
   ],
   [
+   "consumables: {0}",
+   "junk_sell_bulk"
+  ],
+  [
    "could not dismantle: {0}",
    "battle_auto_salvage"
   ],
@@ -888,10 +888,6 @@
   [
    "cuts you off",
    "party_text"
-  ],
-  [
-   "damage dealer",
-   "party_auto_start"
   ],
   [
    "Damned Host",
@@ -942,16 +938,20 @@
    "city_build_give"
   ],
   [
+   "Exceptional: {0}.",
+   "craft_untaxed"
+  ],
+  [
+   "Failed: {0}.",
+   "craft_untaxed"
+  ],
+  [
    "Flesh Golem",
    "summon_shape"
   ],
   [
    "Fly Swarm",
    "summon_shape"
-  ],
-  [
-   "for {0} gold each",
-   "pvp_challenge"
   ],
   [
    "Frost Wraith",
@@ -986,7 +986,27 @@
    "hero_pets"
   ],
   [
-   "Group Auto-Battle is over ({0}): {1} {2}, {3} won. +{4} XP, +{5} gold for you.",
+   "Group Auto-Battle is over: nobody came back for too long. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
+   "party_auto_release"
+  ],
+  [
+   "Group Auto-Battle is over: stopped by the leader. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
+   "party_auto_release"
+  ],
+  [
+   "Group Auto-Battle is over: the group was beaten. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
+   "party_auto_release"
+  ],
+  [
+   "Group Auto-Battle is over: too few members left. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
+   "party_auto_release"
+  ],
+  [
+   "Group Auto-Battle is over: you left. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
+   "party_auto_release"
+  ],
+  [
+   "Group Auto-Battle is over. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
    "party_auto_release"
   ],
   [
@@ -1006,7 +1026,15 @@
    "battle_monster_strike_v0170"
   ],
   [
-   "Hobb trains your {0}: {1} {2} for {3} gold.",
+   "Hobb trains your {0}: barding {1} for {2} gold.",
+   "train_mount"
+  ],
+  [
+   "Hobb trains your {0}: gait {1} for {2} gold.",
+   "train_mount"
+  ],
+  [
+   "Hobb trains your {0}: saddlebags {1} for {2} gold.",
    "train_mount"
   ],
   [
@@ -1034,12 +1062,20 @@
    "cm_apply"
   ],
   [
+   "It made {0} extra.",
+   "craft_now"
+  ],
+  [
    "it takes {0}{1} every turn for {2} turns",
    "battle_use_skill_core"
   ],
   [
    "It will be back for the next fight.",
    "battle_monster_strike_v0170"
+  ],
+  [
+   "items: {0}",
+   "junk_sell_bulk"
   ],
   [
    "Its second strength wakes: it is faster, crueler, and every wound you gave it has closed.",
@@ -1074,11 +1110,19 @@
    "hero_pets"
   ],
   [
+   "Left as junk: {0}.",
+   "craft_untaxed"
+  ],
+  [
    "Loot from the Briar King:",
    "attack_boss"
   ],
   [
-   "Loot: {0} ({1}{2}).",
+   "Loot: {0} ({1}, bonuses: {2}).",
+   "battle_conclude"
+  ],
+  [
+   "Loot: {0} ({1}).",
    "battle_conclude"
   ],
   [
@@ -1088,6 +1132,14 @@
   [
    "mana filled",
    "admin_fill_mana"
+  ],
+  [
+   "Materials kept: {0}.",
+   "craft_untaxed"
+  ],
+  [
+   "materials: {0}",
+   "junk_sell_bulk"
   ],
   [
    "moved to {0}",
@@ -1112,10 +1164,6 @@
   [
    "no rules",
    "auto_salvage_check"
-  ],
-  [
-   "nobody came back for too long",
-   "party_auto_release"
   ],
   [
    "Nobody was left to defend the land.",
@@ -1202,10 +1250,6 @@
    "admin_land_owner"
   ],
   [
-   "ride out",
-   "journey_leg_untolled"
-  ],
-  [
    "Riposte: you answer the blow and hit",
    "battle_monster_strike"
   ],
@@ -1228,10 +1272,6 @@
   [
    "set a new password",
    "admin_set_password"
-  ],
-  [
-   "set out",
-   "journey_leg_untolled"
   ],
   [
    "settled {0} ended auctions",
@@ -1262,12 +1302,12 @@
    "battle_monster_strike_v0170"
   ],
   [
-   "Sold {0} item{1} to the Junk Dealer for {2} gold.",
-   "sell_items"
-  ],
-  [
    "Sold {0} to the Junk Dealer for {1} gold.",
    "sell_item"
+  ],
+  [
+   "Sold to the Junk Dealer for {0} gold (items: {1}).",
+   "sell_items"
   ],
   [
    "Sold to the Junk Dealer for {0} gold: {1}.",
@@ -1288,10 +1328,6 @@
   [
    "steps over the body and comes at you",
    "battle_pack_next"
-  ],
-  [
-   "stopped by the leader",
-   "party_auto_release"
   ],
   [
    "strikes",
@@ -1386,10 +1422,6 @@
    "siege_tick"
   ],
   [
-   "the group was beaten",
-   "party_auto_release"
-  ],
-  [
    "The guards of {0} drove off {1}.",
    "battle_raid_result"
   ],
@@ -1406,7 +1438,11 @@
    "admin_teleport"
   ],
   [
-   "The keepers of Thornvale gave you {0}{1}.",
+   "The keepers of Thornvale gave you {0} × {1}.",
+   "admin_give_item"
+  ],
+  [
+   "The keepers of Thornvale gave you {0}.",
    "admin_give_item"
   ],
   [
@@ -1506,16 +1542,8 @@
    "craft_finish"
   ],
   [
-   "They wait at the tavern until you call them.",
-   "tavern_hire"
-  ],
-  [
    "They will be back on their feet for the next fight.",
    "battle_monster_strike_v0170"
-  ],
-  [
-   "They will fight at your side.",
-   "tavern_hire"
   ],
   [
    "Thorny Vines",
@@ -1532,10 +1560,6 @@
   [
    "Too far out, in the wilds at the edge of the map",
    "settlement_spot_error"
-  ],
-  [
-   "too few members left",
-   "party_auto_release"
   ],
   [
    "Too many wrong passwords for this name. Wait 15 minutes, or log in with your email.",
@@ -1598,7 +1622,7 @@
    "busy_why"
   ],
   [
-   "You are now {0}. Your stats are set to the {1} base and {2} stat point{3} are yours to spend again. Your skill tree is empty and ready.",
+   "You are now {0}. Your stats are set to the {1} base, and your stat points are yours to spend again ({2}). Your skill tree is empty and ready.",
    "initiate_class"
   ],
   [
@@ -1642,16 +1666,20 @@
    "party_text"
   ],
   [
+   "You bought {0} × {1} for {2} gold.",
+   "buy_item_untaxed"
+  ],
+  [
    "You bought {0} × {1} from {2} for {3} gold.",
    "auction_buy_resource_untaxed"
   ],
   [
-   "You bought {0} from {1} for {2} gold.",
-   "auction_buy_core"
+   "You bought {0} for {1} gold.",
+   "buy_item_untaxed"
   ],
   [
-   "You bought {0}{1} for {2} gold.",
-   "buy_item_untaxed"
+   "You bought {0} from {1} for {2} gold.",
+   "auction_buy_core"
   ],
   [
    "You bought the {0} for {1} gold and saddled it. Travel is {2}% faster and you have {3} more bag slots.",
@@ -1662,7 +1690,11 @@
    "buy_mount"
   ],
   [
-   "You bring {0} {1} for the {2} in {3}{4}.",
+   "You bring {0} × {1} for the {2} in {3} (from the guild).",
+   "city_build_give"
+  ],
+  [
+   "You bring {0} × {1} for the {2} in {3}.",
    "city_build_give"
   ],
   [
@@ -1686,12 +1718,20 @@
    "gather_finish"
   ],
   [
-   "You come away empty-handed after {0} {1}.",
+   "You come away empty-handed. Attempts: {0}.",
    "gather_summary"
   ],
   [
    "You declared a siege on {0} for {1} gold.",
    "siege_declare"
+  ],
+  [
+   "You defeated {0} (lv {1}) in {2} turns. +{3} XP, +{4} gold.",
+   "battle_conclude"
+  ],
+  [
+   "You defeated a {0} (lv {1}) in {2} turns. +{3} XP, +{4} gold.",
+   "battle_conclude"
   ],
   [
    "you defend",
@@ -1754,15 +1794,23 @@
    "battle_conclude"
   ],
   [
-   "You gathered {0} ({1} of {2} {3} found something).",
+   "You gathered {0}. Attempts: {1}, with a find: {2}.",
    "gather_summary"
   ],
   [
-   "You gave back {0}{1}.",
+   "You gave back {0} ({1} gold).",
    "refund_perk"
   ],
   [
-   "You hired {0} the {1} for {2} gold.{3}",
+   "You gave back {0}.",
+   "refund_perk"
+  ],
+  [
+   "You hired {0} the {1} for {2} gold. They wait at the tavern until you call them.",
+   "tavern_hire"
+  ],
+  [
+   "You hired {0} the {1} for {2} gold. They will fight at your side.",
    "tavern_hire"
   ],
   [
@@ -1778,16 +1826,16 @@
    "guild_join_now"
   ],
   [
-   "You learned {0}{1}.",
+   "You learned {0} and equipped it.",
+   "learn_skill"
+  ],
+  [
+   "You learned {0}. Equip it on the Skills tab.",
    "learn_skill"
   ],
   [
    "You leave the party.",
    "party_leave"
-  ],
-  [
-   "you left",
-   "party_auto_release"
   ],
   [
    "You left the {0} for the {1} ({2} gold). Choose a specialization again when you are ready.",
@@ -1834,7 +1882,11 @@
    "pick_up"
   ],
   [
-   "You plundered {0} and carried off {1} gold{2}.",
+   "You plundered {0} and carried off {1} gold and {2} goods.",
+   "battle_raid_result"
+  ],
+  [
+   "You plundered {0} and carried off {1} gold.",
    "battle_raid_result"
   ],
   [
@@ -1886,6 +1938,10 @@
    "cm_pre_skill"
   ],
   [
+   "You ride out for {0}.",
+   "journey_leg_untolled"
+  ],
+  [
    "You root yourself and bark closes over your skin.",
    "cm_pre_skill"
   ],
@@ -1896,6 +1952,10 @@
   [
    "You set off: {0} (about {1} min).",
    "plan_walk"
+  ],
+  [
+   "You set out for {0}.",
+   "journey_leg_untolled"
   ],
   [
    "You shift into a great bear.",
@@ -1946,7 +2006,7 @@
    "battle_material_drop"
   ],
   [
-   "You take {0} item{1} apart: {2}.",
+   "You take items apart ({0}): {1}.",
    "dismantle_items"
   ],
   [
@@ -2006,7 +2066,7 @@
    "battle_use_skill_core"
   ],
   [
-   "Your {0} saved you {1} gold{2}.",
+   "Your {0} saved you {1} gold.",
    "craft_now"
   ],
   [
@@ -2054,11 +2114,11 @@
    "party_text"
   ],
   [
-   "your party",
-   "pvp_challenge"
+   "Your party defeated {0} (lv {1}) in {2} turns. +{3} XP, +{4} gold.",
+   "battle_conclude"
   ],
   [
-   "Your party",
+   "Your party defeated a {0} (lv {1}) in {2} turns. +{3} XP, +{4} gold.",
    "battle_conclude"
   ],
   [

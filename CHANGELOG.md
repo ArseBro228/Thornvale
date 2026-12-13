@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.19.5 — Journal in your language (2026-12-13)
+
+- The Journal now speaks your language: wins, loot, Auto-Battle summaries, crafting, gathering, buying and selling, hiring, travel and challenges are written as whole sentences that can be translated, instead of English pieces glued together. Loot also shows its rarity the way the rest of the game does (Junk, Common...).
+- Ukrainian and Russian now have every text added in the last two updates, including the skill facts (cooldown, damage, damage over time) and the map's monster counts.
+
 ## v0.19.4 — Even more of the game translated (2026-12-13)
 
 - More of the game follows your language: counts now use each language's own plural forms ("5 turns", "7 monsters", arrows, steps, points), and many remaining English bits are translatable: skill facts on the Skills list, land labels on the map, gathering tiers and tools, requirement lists ("and"), skill damage lines and about 80 more.
