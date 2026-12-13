@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.20.5 — Open-world PvP (2026-12-13)
+
+- Open-world PvP: tap a hero under Heroes here and press 🗡 Attack. The fight starts at once on the live ring, 30 seconds a turn; a defender who does not act fights on instinct. Heroes who are hunting, gathering or walking can be attacked (their Auto-Battle stops); heroes already in a fight cannot.
+- Where: nobody may fight in cities, towns, guild cities, settlements or on Hearthmoor Isle. In kingdom lands and the Thornwild you may attack heroes of other sides, but not your own guild or anyone 8 or more levels below you. In the neutral lands around Ashcross anyone may attack anyone. A line at the top of Heroes here tells you which rule holds where you stand.
+- Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes. You cannot attack the same hero again for 30 minutes, and attacking ends your own protection.
+- Ganking: attacking a hero 10 or more levels below you in the neutral lands wins no gold and puts a bounty on your head (25 gold a level). Whoever beats you in the open world claims it. Bounties show as 💰 beside a hero's name.
+- Side perks now work in open-world fights: Kaldmark's Shieldwall (+5% damage and health, and the crown pays 10 gold a level for each enemy-kingdom hero beaten) and Sunreach's hired armies (-5% health).
+- Ranked duels (rating and ladder) now only count in the six capitals and Ashcross. Friendly challenges still work everywhere else, unranked.
+
 ## v0.20.4 — New lands, monsters and drops (2026-12-13)
 
 - New hunting lands: 217 new lands fill the kingdoms, the Thornwild and the neutral middle. Each kingdom has its own monster families (frost trolls and wolves in Kaldmark, drowned crews in Duskmere, scorpions and djinn in Sunreach, and many more), from about level 8 near the capitals to level 35 at the crater and the coast. The Thornwild holds level 32-38 lands and the lands around Ashcross level 36-40.

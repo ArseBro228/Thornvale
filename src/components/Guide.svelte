@@ -897,6 +897,16 @@
     </section>
 
     <section data-tab="party" class:off={tab !== 'party'}>
+      <h2>🗡 Open-world PvP</h2>
+      <ul>
+        <li>Tap a hero under <strong>Heroes here</strong> and press <strong>🗡 Attack</strong>: the fight starts at once on the live ring (30 seconds a turn); a defender who does not act fights on instinct. Hunting, gathering and walking heroes can be attacked (their Auto-Battle stops); heroes already in a fight cannot.</li>
+        <li><strong>Where:</strong> nobody may fight in cities, towns, guild cities, settlements or on Hearthmoor Isle. In <strong>kingdom lands and the Thornwild</strong> you may attack heroes of other sides, but not your own guild, and not anyone 8 or more levels below you. In the <strong>neutral lands</strong> around Ashcross anyone may attack anyone, guildmates and kingdom-mates included. Heroes who have not chosen a side can only fight in the neutral lands. A coloured line at the top of Heroes here says which rule holds where you stand.</li>
+        <li><strong>Stakes:</strong> nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes. You cannot attack the same hero again for 30 minutes, and attacking ends your own protection.</li>
+        <li><strong>Ganking:</strong> attacking a hero 10 or more levels below you in the neutral lands wins no gold and puts a bounty of 25 gold a level on your head (💰 beside your name). Whoever beats you in the open world claims it.</li>
+        <li><strong>Side perks:</strong> Kaldmark fights with +5% damage and health and its crown pays 10 gold a level for each enemy-kingdom hero beaten; Sunreach's hired armies fight with 5% less health.</li>
+      </ul>
+    </section>
+    <section data-tab="party" class:off={tab !== 'party'}>
       <h2>🏟 PvP: the live ring</h2>
       <p>A fight between heroes is played <strong>live</strong>. When a challenge is accepted the <strong>ring</strong> opens for everyone in it, and each hero takes their own turns while the others watch the same log.</p>
       <h3>Turns and the clock</h3>
@@ -930,7 +940,7 @@
       <h3>Stakes, rating and the ladder</h3>
       <ul>
         <li>The <strong>stake</strong> is taken from everyone when the fight starts and the winners share the pot. A draw returns it.</li>
-        <li>Every hero has a <strong>duel rating</strong>, starting at 1,000. Only <strong>1v1 duels</strong> change it. A win over a higher-rated hero is worth more (up to 32 points a fight); fighting the same hero again within 24 hours is worth less each time, so a rating cannot be farmed with a friend.</li>
+        <li>Every hero has a <strong>duel rating</strong>, starting at 1,000. Only <strong>1v1 duels</strong> fought in one of the <strong>six capitals or Ashcross</strong> change it (since v0.20.5); challenges anywhere else are friendly and unranked, and open-world attacks never count. A win over a higher-rated hero is worth more (up to 32 points a fight); fighting the same hero again within 24 hours is worth less each time, so a rating cannot be farmed with a friend.</li>
         <li><strong>🏆 Duel ladder</strong> (link in Here now) shows the top 20 heroes by rating with their wins and losses.</li>
         <li><strong>Watching</strong>: fights going on where you stand are listed in Here now with a 👁 Watch button. Finished fights can be reopened from the same list to read the log.</li>
         <li><strong>Rematch</strong>: after a duel, either hero can press Rematch to send a new challenge with the same stake.</li>
