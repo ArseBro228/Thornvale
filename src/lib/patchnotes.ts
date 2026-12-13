@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.19.4',
+    date: '2026-12-13',
+    title: "Even more of the game translated",
+    changes: [
+      "More of the game follows your language: counts now use each language's own plural forms (\"5 turns\", \"7 monsters\", arrows, steps, points), and many remaining English bits are translatable: skill facts on the Skills list, land labels on the map, gathering tiers and tools, requirement lists (\"and\"), skill damage lines and about 80 more.",
+    ],
+  },
+  {
     version: '0.19.3',
     date: '2026-12-13',
     title: "More of the game translated",

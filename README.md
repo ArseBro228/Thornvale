@@ -117,6 +117,8 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Literals in scripts are wrapped when they read like text (a sentence, or words next to a space such as
   `{0} armor`); strings compared in code (`===`, `case`, `includes`...) and ids are not. Never compare a shown text
   in code: compare the id or state behind it (`scripts/i18n-leftovers.mjs` lists prose left unwrapped).
+- Counts: `${n} turn${n === 1 ? '' : 's'}` and `n === 1 ? 'land' : 'lands'` become `__t.w(n, 'turn', 'turns')`, translated
+  under the key `turn|turns` with the language's own plural forms (as `plural()`); prefer writing them that way.
 - `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
   key (`__tH`); translators keep the same tags.
 - Every string field of a server answer is looked up (content names first). Lowercase one-word values are ids and are
