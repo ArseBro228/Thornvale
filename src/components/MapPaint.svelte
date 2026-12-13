@@ -16,8 +16,18 @@
     coast = '',
     step,
     zoom = 1,
-  }: { box: { x0: number; y0: number; w: number; h: number }; lands: Land[]; outline: Pt[]; outlinePath: string; coast?: string; step: number; zoom?: number } =
-    $props();
+    view = null,
+  }: {
+    box: { x0: number; y0: number; w: number; h: number };
+    lands: Land[];
+    outline: Pt[];
+    outlinePath: string;
+    coast?: string;
+    step: number;
+    zoom?: number;
+    /** The part of the map on screen (map units, with a margin): only the terrain pieces inside it are drawn. */
+    view?: { x0: number; y0: number; x1: number; y1: number } | null;
+  } = $props();
 
   const TINT: Record<Terrain, string> = {
     meadow: '#8fa85c', fen: '#5f938b', highland: '#8b9455', ash: '#ad7a55', wither: '#7d6688', mountain: '#9a8f80', fog: '#b9b6bd',
@@ -134,7 +144,24 @@
   });
   /** True inside open water (v0.5.2): no mountains along the map's edge there, so the sea runs off the map. */
   const wet = (p: Pt) => lands.some((l) => l.r.water && inside(p, l.poly));
-  const nearLandmark = (p: Pt) => landmarks.some((m) => Math.hypot(m.x - p[0], m.y - p[1]) < 46);
+  // v0.22.4: landmarks bucketed like the nodes (each of ~28,000 symbols was checked against every landmark).
+  const landmarkGrid = $derived.by(() => {
+    const m = new Map<string, Sym[]>();
+    for (const l of landmarks) {
+      const k = `${Math.floor(l.x / GRID)},${Math.floor(l.y / GRID)}`;
+      const a = m.get(k);
+      if (a) a.push(l);
+      else m.set(k, [l]);
+    }
+    return m;
+  });
+  const nearLandmark = (p: Pt) => {
+    const gx = Math.floor(p[0] / GRID), gy = Math.floor(p[1] / GRID);
+    for (let i = gx - 1; i <= gx + 1; i++)
+      for (let j = gy - 1; j <= gy + 1; j++)
+        for (const m of landmarkGrid.get(`${i},${j}`) ?? []) if (Math.hypot(m.x - p[0], m.y - p[1]) < 46) return true;
+    return false;
+  };
 
   // A ring of mountains just inside the edge of the valley.
   const ring = $derived.by(() => {
@@ -193,7 +220,7 @@
       `<feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.29  0 0 0 0 0.14  0 0 0 0.55 -0.12"/></filter>${clipDef(outlinePath)}</defs>` +
       `<path d="${outlinePath}" fill="#dcc59a"/><g clip-path="url(#c)"><rect x="${b.x0}" y="${b.y0}" width="${b.w}" height="${b.h}" filter="url(#p)"/></g>`;
     let live = true;
-    void bakeSvg('paper:' + hashOf(src) + sc, b, src, sc).then((u) => live && (paperUrl = u));
+    void bakeSvg('paper2:' + hashOf(src) + sc, b, src, sc, 'image/webp').then((u) => live && (paperUrl = u));
     return () => (live = false);
   });
   $effect(() => {
@@ -203,54 +230,208 @@
       `<defs><filter id="w"><feGaussianBlur stdDeviation="9"/></filter>${clipDef(outlinePath)}</defs>` +
       `<g clip-path="url(#c)"><g filter="url(#w)" opacity="0.55">${lands.map((l) => `<path d="${l.d}" fill="${TINT[terrainOf(l.r)]}"/>`).join('')}</g></g>`;
     let live = true;
-    void bakeSvg('wash:' + hashOf(src) + sc, b, src, sc).then((u) => live && (washUrl = u));
+    void bakeSvg('wash2:' + hashOf(src) + sc, b, src, sc, 'image/webp').then((u) => live && (washUrl = u));
     return () => (live = false);
   });
   /** Every symbol kind that can appear, drawn once in <defs>. */
   const SYM_KINDS = [...new Set(['peak', 'snowpeak', ...Object.values(KINDS).flatMap((l) => l.map(([k]) => k)), ...Object.values(LANDMARK)])] as string[];
   /**
    * v0.21.0: the ~20,000 terrain symbols were ~75,000 live SVG elements: seconds to build on a phone, a slow first
-   * layout, and every repaint of the map walked them all. Now each kind of symbol is drawn once and the map places
-   * copies of it (<use>) in a single SVG picture shown as one image, which the browser treats as one thing.
+   * layout, and every repaint of the map walked them all. Each kind of symbol is drawn once and the map places
+   * copies of it (<use>) in SVG pictures shown as images, which the browser treats as one thing each.
+   *
+   * v0.22.4: one picture of the whole world (28,000 symbols after the continents) made every scrolled-in strip of
+   * the map walk all of them: nine tenths of the drawing time. The symbols are now cut into square pieces, each its
+   * own small picture, and only the pieces on screen exist. Zoomed out, bigger pieces are used so there are never
+   * many at once.
    */
   let shapes = $state<SVGGElement>();
-  let symUrl = $state<string | null>(null);
   let symLowUrl = $state<string | null>(null);
   /** Far enough out that a screen pixel covers more map than a pixel of the baked bitmap: use the bitmap. */
   const useLow = $derived(!!symLowUrl && zoom * (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) <= bakeScale * 1.1);
-  $effect(() => {
-    if (!shapes || !outlinePath) return;
-    const lake = river
-      ? `<ellipse cx="${river.lake.x}" cy="${river.lake.y}" rx="46" ry="22" fill="#6c9aa0" stroke="#3f6873" stroke-width="2" opacity="0.85"/>` +
-        `<ellipse cx="${river.lake.x - 8}" cy="${river.lake.y - 4}" rx="26" ry="9" fill="#9cc0c2" opacity="0.5"/>` +
-        `<path d="${river.d}" fill="none" stroke="#3f6873" stroke-width="7" stroke-linecap="round" opacity="0.55"/>` +
-        `<path d="${river.d}" fill="none" stroke="#7fa9ad" stroke-width="4" stroke-linecap="round"/>`
-      : '';
-    const inner =
-      `<defs><filter id="tv-soft"><feGaussianBlur stdDeviation="5"/></filter>${shapes.innerHTML}` +
-      `<radialGradient id="tv-vignette" cx="50%" cy="50%" r="65%"><stop offset="55%" stop-color="#5b3b1a" stop-opacity="0"/>` +
-      `<stop offset="100%" stop-color="#5b3b1a" stop-opacity="0.6"/></radialGradient><clipPath id="c"><path d="${outlinePath}"/></clipPath></defs>` +
-      `<g clip-path="url(#c)">${lake}${uses}<rect x="${box.x0}" y="${box.y0}" width="${box.w}" height="${box.h}" fill="url(#tv-vignette)"/></g>`;
-    const src = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x0} ${box.y0} ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${inner}</svg>`;
-    const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
-    symUrl = url;
-    // Zoomed far out, drawing all ~20,000 symbols again took a second per zoom step: a bitmap of them is used there.
-    let live = true;
-    const b = { ...box }, sc = bakeScale;
-    // (Only where it can be used: on sharp phone screens even the farthest zoom needs the full drawing.)
-    if ((typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) * 0.25 <= sc * 1.1)
-      void bakeSvg('sym:' + hashOf(inner) + sc, b, inner, sc).then((u) => live && (symLowUrl = u));
-    // The old picture's URL goes once the new one has had time to load.
-    return () => {
-      live = false;
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    };
-  });
   const useOf = (s: Sym) =>
     `<use href="#tvs-${s.k}" transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) scale(${(s.f ? -s.s : s.s).toFixed(3)} ${s.s.toFixed(3)})"/>`;
-  const uses = $derived(
-    ring.map(useOf).join('') + symbols.filter((s) => !nearLandmark([s.x, s.y])).map(useOf).join('') + landmarks.map(useOf).join(''),
-  );
+  const BIG = new Set(Object.values(LANDMARK) as string[]);
+  /** Every symbol in drawing order: the mountain ring, the terrain, then the landmarks on top. */
+  const drawn = $derived([...ring, ...symbols.filter((s) => !nearLandmark([s.x, s.y])), ...landmarks]);
+  /** Side of one piece in map units. */
+  const PIECE = 640;
+  /** Zoomed out, pieces are shown in blocks of 2x2 and 4x4 as ready-made bitmaps this many pixels across. */
+  const BLOCK = [1, 2, 4] as const;
+  const TILE = 1024;
+  type Piece = { kinds: Set<string>; uses: string[] };
+  /** The symbols of each piece. A symbol on an edge is in every piece it reaches into. */
+  const pieces = $derived.by(() => {
+    const out = new Map<string, Piece>();
+    for (const s of drawn) {
+      const u = useOf(s);
+      // How far a symbol can reach from its anchor, its soft glow included.
+      const r = (BIG.has(s.k) ? 90 : 52) * s.s;
+      const i0 = Math.floor((s.x - r - box.x0) / PIECE), i1 = Math.floor((s.x + r - box.x0) / PIECE);
+      const j0 = Math.floor((s.y - r - box.y0) / PIECE), j1 = Math.floor((s.y + r - box.y0) / PIECE);
+      for (let i = i0; i <= i1; i++)
+        for (let j = j0; j <= j1; j++) {
+          const k = `${i},${j}`;
+          let p = out.get(k);
+          if (!p) out.set(k, (p = { kinds: new Set(), uses: [] }));
+          p.kinds.add(s.k);
+          p.uses.push(u);
+        }
+    }
+    return out;
+  });
+  /** The markup of each symbol kind, read once from the <defs> below. */
+  const shapeMarkup = $derived.by(() => {
+    const m = new Map<string, string>();
+    if (shapes) for (const g of Array.from(shapes.children)) m.set(g.id.replace('tvs-', ''), g.outerHTML);
+    return m;
+  });
+  const SOFT = '<filter id="tv-soft"><feGaussianBlur stdDeviation="5"/></filter>';
+  const pieceBox = (i: number, j: number, n = 1) => ({ x0: box.x0 + i * PIECE, y0: box.y0 + j * PIECE, w: PIECE * n, h: PIECE * n });
+  /** The drawing of one piece, as SVG markup in map coordinates. */
+  function pieceInner(i: number, j: number): string {
+    const p = pieces.get(`${i},${j}`);
+    return p ? `<defs>${SOFT}${[...p.kinds].map((k) => shapeMarkup.get(k) ?? '').join('')}</defs>${p.uses.join('')}` : '';
+  }
+  /** Picture URLs made so far, by piece; a new world (or new symbol shapes) starts an empty list. */
+  const pieceUrls = $derived.by(() => {
+    void pieces;
+    void shapeMarkup;
+    return new Map<string, string>();
+  });
+  $effect(() => {
+    const mine = pieceUrls;
+    return () => setTimeout(() => mine.forEach((u) => URL.revokeObjectURL(u)), 5000);
+  });
+  function pieceUrl(i: number, j: number): string | null {
+    if (!pieces.has(`${i},${j}`) || !shapeMarkup.size) return null;
+    const key = `${i},${j}`;
+    let url = pieceUrls.get(key);
+    if (!url) {
+      const b = pieceBox(i, j);
+      const src = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x0} ${b.y0} ${b.w} ${b.h}" width="${b.w}" height="${b.h}">${pieceInner(i, j)}</svg>`;
+      url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+      pieceUrls.set(key, url);
+    }
+    return url;
+  }
+  /**
+   * How the terrain is shown at this zoom. Close up, a screen holds a few hundred symbols and the pieces are drawn
+   * as they are (level 0). Zoomed out, a screen holds thousands of tiny ones: there blocks of pieces are drawn once
+   * into bitmaps that are kept on the device, so moving and zooming the far map only moves pictures. A bitmap is
+   * used while it has at least about as many pixels as the screen shows; until one is ready its place is bare paper.
+   */
+  const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
+  /** Set if this browser can't make the bitmaps: then the pieces are drawn at every zoom, as before. */
+  let noBitmaps = $state(false);
+  const level = $derived.by(() => {
+    if (noBitmaps) return 0;
+    const d = zoom * dpr;
+    return d <= (TILE / (PIECE * BLOCK[2])) * 1.15 ? 2 : d <= (TILE / (PIECE * BLOCK[1])) * 1.15 ? 1 : 0;
+  });
+  /** Bitmaps ready to show, by level and block. */
+  let bitmaps = $state.raw<Record<string, string>>({});
+  $effect(() => {
+    void pieces;
+    void shapeMarkup;
+    bitmaps = {};
+  });
+  /** Pieces and blocks kept a while after they scroll away (not rebuilt when the player comes straight back), newest last. */
+  let recent = new Map<string, { i: number; j: number }>();
+  let recentOf: unknown = null;
+  const KEEP = 36;
+  type Shown = { key: string; lv: number; i: number; j: number; x: number; y: number; size: number; url: string | null; near: boolean };
+  const shown = $derived.by((): Shown[] => {
+    // (Until the map has measured what is on screen there is nothing to show: never the whole world at once.)
+    if (useLow || !shapeMarkup.size || !view) return [];
+    const lv = level, n = BLOCK[lv], size = PIECE * n;
+    if (recentOf !== pieceUrls || !recent.keys().next().value?.startsWith(lv + ':')) recent = new Map();
+    recentOf = pieceUrls;
+    const v = view;
+    const i0 = Math.max(0, Math.floor((v.x0 - box.x0) / size)), i1 = Math.min(Math.ceil(box.w / size) - 1, Math.floor((v.x1 - box.x0) / size));
+    const j0 = Math.max(0, Math.floor((v.y0 - box.y0) / size)), j1 = Math.min(Math.ceil(box.h / size) - 1, Math.floor((v.y1 - box.y0) / size));
+    const near = new Set<string>();
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        let any = false;
+        for (let a = 0; a < n && !any; a++) for (let b = 0; b < n && !any; b++) any = pieces.has(`${i * n + a},${j * n + b}`);
+        if (!any) continue;
+        const key = `${lv}:${i},${j}`;
+        near.add(key);
+        recent.delete(key);
+        recent.set(key, { i, j });
+      }
+    for (const key of recent.keys()) {
+      if (recent.size <= Math.max(KEEP, near.size)) break;
+      if (!near.has(key)) recent.delete(key);
+    }
+    const out: Shown[] = [];
+    for (const [key, { i, j }] of recent)
+      out.push({ key, lv, i, j, x: box.x0 + i * size, y: box.y0 + j * size, size, url: lv ? bitmaps[key] ?? null : pieceUrl(i, j), near: near.has(key) });
+    return out.sort((a, b) => (a.key < b.key ? -1 : 1));
+  });
+  // Bitmaps for the blocks on screen: one at a time, in quiet moments, from the device's store when it has them.
+  let baking = false;
+  let baked = $state(0);
+  $effect(() => {
+    void baked;
+    const want = shown.filter((p) => p.lv > 0 && p.near && bitmaps[p.key] === undefined);
+    if (!want.length || baking) return;
+    const p = want[0], mine = pieceUrls, n = BLOCK[p.lv];
+    const parts: { box: ReturnType<typeof pieceBox>; inner: string }[] = [];
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) parts.push({ box: pieceBox(p.i * n + a, p.j * n + b), inner: pieceInner(p.i * n + a, p.j * n + b) });
+    baking = true;
+    const key = `piece:${TILE}:${p.key}:${hashOf(parts.map((q) => q.inner).join('|'))}`;
+    void bakeSvg(key, pieceBox(p.i * n, p.j * n, n), () => parts, TILE / (PIECE * n), 'image/webp').then((u) => {
+      baking = false;
+      if (mine === pieceUrls) {
+        if (u) bitmaps = { ...bitmaps, [p.key]: u };
+        else noBitmaps = true;
+      }
+      baked++;
+    });
+  });
+  // Zoomed out as far as it goes on an ordinary screen, the whole world is in view: one small bitmap of all of it
+  // (the blocks above would be 25 big pictures at once). Made the first time the player zooms out that far, piece
+  // by piece. (Only where it can be used: on sharp phone screens even the farthest zoom needs the blocks.)
+  /** A scale at which a piece is a whole number of pixels, so the pieces meet exactly. */
+  const lowScale = $derived(Math.max(1, Math.floor(bakeScale * PIECE)) / PIECE);
+  const lowWanted = $derived(dpr * 0.25 <= bakeScale * 1.1 && zoom * dpr <= bakeScale * 1.3);
+  let lowStarted = false;
+  $effect(() => {
+    if (!shapeMarkup.size || !outlinePath || !(lowWanted || lowStarted)) return;
+    lowStarted = true;
+    const b = { ...box }, sc = lowScale;
+    let live = true;
+    const ni = Math.ceil(b.w / PIECE), nj = Math.ceil(b.h / PIECE);
+    const parts: { box: ReturnType<typeof pieceBox>; inner: string }[] = [];
+    for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) if (pieces.has(`${i},${j}`)) parts.push({ box: pieceBox(i, j), inner: pieceInner(i, j) });
+    void bakeSvg(`sym:${sc}:${hashOf(parts.map((q) => q.inner).join('|'))}`, b, () => parts, sc).then((u) => live && (symLowUrl = u));
+    return () => (live = false);
+  });
+  const lake = $derived(river ? { ...river.lake, d: river.d } : null);
+
+  // v0.22.4: the coast and the map's edge were each one line around the whole world, and the browser walked all of
+  // it (and worked out every dash of the dotted edge) for each strip of map scrolled in. Cut into short lines, only
+  // the ones near the screen are drawn. Same ink, same place.
+  const coastParts = $derived.by(() => {
+    const by = new Map<string, string>();
+    for (const sub of coast.split('M')) {
+      if (!sub) continue;
+      const [x, y] = sub.split(/[ L]/, 2).map(Number);
+      const k = `${Math.floor(x / 480)},${Math.floor(y / 480)}`;
+      by.set(k, (by.get(k) ?? '') + 'M' + sub);
+    }
+    return [...by.values()];
+  });
+  const edgeParts = $derived.by(() => {
+    const pts = outlinePath.replace(/^M|Z$/g, '').split('L');
+    if (pts.length < 3) return [];
+    pts.push(pts[0]);
+    const out: string[] = [];
+    for (let i = 0; i < pts.length - 1; i += 24) out.push('M' + pts.slice(i, i + 25).join('L'));
+    return out;
+  });
   // The fine grain is one seamless tile (stitchTiles) repeated as a pattern.
   const GRAIN = 256;
   $effect(() => {
@@ -258,7 +439,7 @@
       `<filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" stitchTiles="stitch"/>` +
       `<feColorMatrix values="0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.1  0 0 0 0.22 0"/></filter><rect width="${GRAIN}" height="${GRAIN}" filter="url(#g)"/>`;
     let live = true;
-    void bakeSvg('grain', { x0: 0, y0: 0, w: GRAIN, h: GRAIN }, src, 2).then((u) => live && (grainUrl = u));
+    void bakeSvg('grain:1', { x0: 0, y0: 0, w: GRAIN, h: GRAIN }, src, 2).then((u) => live && (grainUrl = u));
     return () => (live = false);
   });
 </script>
@@ -272,6 +453,10 @@
   <!-- The symbol shapes, only read (as markup) to build the symbols picture below. -->
   <g bind:this={shapes}>{#each SYM_KINDS as k (k)}<g id="tvs-{k}">{@render shape(k)}</g>{/each}</g>
   <clipPath id="tv-valley-clip"><path d={outlinePath} /></clipPath>
+  <radialGradient id="tv-vignette" cx="50%" cy="50%" r="65%">
+    <stop offset="55%" stop-color="#5b3b1a" stop-opacity="0" />
+    <stop offset="100%" stop-color="#5b3b1a" stop-opacity="0.6" />
+  </radialGradient>
 </defs>
 
 <!-- Parchment with its paper texture (baked) -->
@@ -287,16 +472,35 @@
   {#if washUrl}<image href={washUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" />{/if}
   <!-- v0.21.4: the coasts of the round world and the continents, inked over the washes -->
   {#if coast}
-    <path d={coast} fill="none" stroke="#3f6873" stroke-width="14" stroke-opacity="0.18" stroke-linejoin="round" stroke-linecap="round" />
-    <path d={coast} fill="none" stroke="#2f4a52" stroke-width="2.6" stroke-opacity="0.8" stroke-linejoin="round" stroke-linecap="round" />
+    <g opacity="0.18" fill="none" stroke="#3f6873" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+      {#each coastParts as d, i (i)}<path {d} />{/each}
+    </g>
+    <g opacity="0.8" fill="none" stroke="#2f4a52" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      {#each coastParts as d, i (i)}<path {d} />{/each}
+    </g>
   {/if}
 
 </g>
-<!-- River, lake, mountains, terrain symbols, landmarks and the vignette: one SVG picture (see symUrl). -->
-{#if symUrl}<image href={symUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" display={useLow ? 'none' : null} />{/if}
-{#if symLowUrl}<image href={symLowUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" display={useLow ? null : 'none'} />{/if}
-<path d={outlinePath} fill="none" stroke="#4a3018" stroke-width="5" stroke-opacity="0.7" />
-<path d={outlinePath} fill="none" stroke="#8a6a3e" stroke-width="1.5" transform="translate(0 0)" stroke-dasharray="1 5" opacity="0.6" />
+<!-- River, lake, then mountains, terrain symbols and landmarks (pictures of the pieces on screen, see `pieces`), then the vignette. -->
+<g clip-path="url(#tv-valley-clip)">
+  {#if lake}
+    <ellipse cx={lake.x} cy={lake.y} rx="46" ry="22" fill="#6c9aa0" stroke="#3f6873" stroke-width="2" opacity="0.85" />
+    <ellipse cx={lake.x - 8} cy={lake.y - 4} rx="26" ry="9" fill="#9cc0c2" opacity="0.5" />
+    <path d={lake.d} fill="none" stroke="#3f6873" stroke-width="7" stroke-linecap="round" opacity="0.55" />
+    <path d={lake.d} fill="none" stroke="#7fa9ad" stroke-width="4" stroke-linecap="round" />
+  {/if}
+  {#each shown as p (p.key)}
+    {#if p.url}<image href={p.url} x={p.x} y={p.y} width={p.size} height={p.size} />{/if}
+  {/each}
+  {#if useLow && symLowUrl}<image href={symLowUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" />{/if}
+  <rect x={box.x0} y={box.y0} width={box.w} height={box.h} fill="url(#tv-vignette)" />
+</g>
+<g fill="none" stroke="#4a3018" stroke-width="5" stroke-opacity="0.7" stroke-linecap="round">
+  {#each edgeParts as d, i (i)}<path {d} />{/each}
+</g>
+<g fill="none" stroke="#8a6a3e" stroke-width="1.5" stroke-dasharray="1 5" opacity="0.6">
+  {#each edgeParts as d, i (i)}<path {d} />{/each}
+</g>
 
 <!-- Title cartouche -->
 <g class="cart" transform="translate({cart.x} {cart.y})">

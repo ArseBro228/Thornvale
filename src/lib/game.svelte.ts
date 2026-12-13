@@ -2,6 +2,8 @@ import { joinPartyFight, logLength, withFullLog } from './logjoin';
 import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { contentRevs, keptRows } from './contentcache';
+import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
 import { errorCode } from './textcodes';
 import { __t } from './i18n/index.svelte';
@@ -374,16 +376,6 @@ export async function reloadPlaces() {
   if (paths.data) game.paths = paths.data as ZonePath[];
 }
 
-async function itemBriefs(): Promise<{ data: ItemTemplate[] }> {
-  const out: ItemTemplate[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data } = await supabase.from('item_templates').select('id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity')
-      .order('id').range(from, from + 999);
-    out.push(...((data ?? []) as ItemTemplate[]));
-    if (!data || data.length < 1000) return { data: out };
-  }
-}
-
 /** v0.18.7: perks and skills are close to the server's 1,000-row page, so read them page by page.
  *  v0.20.4: the big world has more than 1,000 monsters and roads too; `order` names the columns to sort by. */
 export async function allRows<T>(table: string, order: string[] = ['sort', 'id']): Promise<{ data: T[] }> {
@@ -397,38 +389,57 @@ export async function allRows<T>(table: string, order: string[] = ['sort', 'id']
   }
 }
 
+/** v0.22.4: every row of a table (or the chosen columns), page by page. Null if any page failed: never a part. */
+async function fetchRows<T>(table: string, order: string[], columns = '*', eq?: [string, string]): Promise<T[] | null> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    let q = supabase.from(table).select(columns);
+    if (eq) q = q.eq(eq[0], eq[1]);
+    for (const o of order) q = q.order(o);
+    const { data, error } = await q.range(from, from + 999);
+    if (error || !data) return null;
+    out.push(...(data as T[]));
+    if (data.length < 1000) return out;
+  }
+}
+/** A whole table of world data: the copy kept on this device while it is current, else a fresh download. */
+const content = async <T>(table: string, order: string[] = ['sort', 'id']) => ({ data: await keptRows<T>(table, table, () => fetchRows<T>(table, order)) });
+
 async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
+  // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
+  void contentRevs(true);
   const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing] = await Promise.all([
-    allRows<Zone>('zones'),
-    allRows<Monster>('monsters', ['level', 'id']),
-    supabase.from('subclasses').select('*').order('sort'),
-    allRows<Perk>('perks'),
+    content<Zone>('zones'),
+    content<Monster>('monsters', ['level', 'id']),
+    content<Subclass>('subclasses', ['sort']),
+    content<Perk>('perks'),
     // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
-    itemBriefs(),
-    allRows<ZonePath>('zone_paths', ['a', 'b']),
-    allRows<Skill>('skills'),
+    keptRows<ItemTemplate>('item_briefs', 'item_templates', () =>
+      fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity')).then((data) => ({ data })),
+    content<ZonePath>('zone_paths', ['a', 'b']),
+    content<Skill>('skills'),
     // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.
-    allRows<Region>('regions'),
-    allRows<RegionRoad>('region_roads', ['a', 'b']),
-    supabase.from('weapon_types').select('*').order('sort'),
+    content<Region>('regions'),
+    content<RegionRoad>('region_roads', ['a', 'b']),
+    content<WeaponType>('weapon_types', ['sort']),
     // v0.13.5: monster traits and special attacks (empty on an older server).
-    supabase.from('monster_traits').select('*').order('sort'),
-    supabase.from('monster_moves').select('*').order('sort'),
+    content<MonsterTrait>('monster_traits', ['sort']),
+    content<MonsterMove>('monster_moves', ['sort']),
     // v0.15.9: what the Masters teach (empty on an older server).
-    supabase.from('trainings').select('*').order('sort'),
-    supabase.from('resources').select('*').order('sort'),
-    supabase.from('recipes').select('*').order('sort'),
-    supabase.from('item_templates').select('*').eq('slot', 'arrows').order('min_level'),
-    supabase.from('proficiencies').select('*').order('sort'),
+    content<Training>('trainings', ['sort']),
+    content<Resource>('resources', ['sort']),
+    content<Recipe>('recipes', ['sort', 'id']),
+    keptRows<ItemTemplate>('arrow_types', 'item_templates', () => fetchRows<ItemTemplate>('item_templates', ['min_level'], '*', ['slot', 'arrows'])).then((data) => ({ data })),
+    content<Proficiency>('proficiencies', ['sort']),
     // v0.13.8: subclasses (empty on an older server).
-    supabase.from('class_roles').select('*').order('sort'),
+    content<ClassRole>('class_roles', ['sort']),
     // v0.8.8: masteries (older servers have none).
-    supabase.from('masteries').select('*').order('sort'),
+    content<Mastery>('masteries', ['sort']),
     // v0.18.7: Sigils (none on an older server).
-    supabase.from('sigils').select('*').order('sort'),
+    content<Sigil>('sigils', ['sort']),
     // v0.21.7: cooking ingredients (none on an older server).
-    supabase.from('ingredients').select('*'),
+    content<Ingredient>('ingredients', ['id']),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
@@ -452,6 +463,9 @@ async function loadContent() {
   game.perks = (p.data ?? []) as Perk[];
   game.masteries = (ms.data ?? []) as Mastery[];
   game.sigils = (sg.data ?? []) as Sigil[];
+  // The device's copies (world data, map pictures) are asked to stay; ones unused for a month go (an older world).
+  askToStay();
+  setTimeout(() => void prune('pics', 30).then(() => prune('data', 30)), 20_000);
 }
 
 /** v0.9.3: refetch skills, passives and masteries (the Wanderer's Path appears at level 25). */
