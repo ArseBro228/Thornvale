@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { addFriend, blockHero, isFriend } from '../lib/friends.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
   import { trade, tradeWith } from '../lib/trade.svelte';
@@ -106,6 +107,10 @@
                     onclick={() => inviteParty(h)}>👥 Invite to party</button>
                 {/if}
                 <button disabled={game.busy || !!trade.current} title={trade.current ? 'Finish your open trade first' : 'Swap items and gold; both of you confirm'} onclick={() => tradeWith(h.id, h.name)}>🤝 Trade</button>
+                {#if !isFriend(h.id)}
+                  <button disabled={game.busy} onclick={() => addFriend(h.name)}>➕ Add friend</button>
+                {/if}
+                <button disabled={game.busy} title="Hide their chat and stop their invites, trades and challenges" onclick={() => blockHero(h.name)}>🚫 Block</button>
                 {#if myGuild && d.can_invite_guild && !h.guild}
                   <button disabled={game.busy} onclick={() => inviteGuild(h)}>🛡 Invite to guild</button>
                 {/if}

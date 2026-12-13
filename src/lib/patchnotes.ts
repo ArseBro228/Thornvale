@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.19.7',
+    date: '2026-12-13',
+    title: "Friends and blocking",
+    changes: [
+      "Friends: a new Friends tab with up to 100 friends. Add a hero by name or from Heroes here; they accept or decline. You see who is online, where each friend is and when they were last seen, and can invite them to your party or trade from the list.",
+      "A notice when a friend comes online (Settings can turn it off), and a dot on the Friends tab when someone asks to be your friend.",
+      "Block list: a blocked hero's chat lines are hidden, and neither of you can send the other friend requests, party or guild invites, trades or duel challenges. Block from Heroes here or by name on the Friends tab.",
+      "The guide explains friends and blocking under Party & PvP.",
+    ],
+  },
+  {
     version: '0.19.6',
     date: '2026-12-13',
     title: "Playable races",

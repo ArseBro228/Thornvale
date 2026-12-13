@@ -21,7 +21,7 @@
     { id: 'classes', label: 'Classes', icon: '🎭', blurb: 'Eight classes, sixteen subclasses and eighty specializations: what each one does and how to grow into it.' },
     { id: 'hero', label: 'Hero & build', icon: '🧙', blurb: 'Attributes, the skill tree, skills and masteries, training with the Masters, and proficiencies.' },
     { id: 'combat', label: 'Combat', icon: '⚔', blurb: 'How a fight works: reach and distance, skills, damage types, monster traits and packs, bosses, companions and Auto-Battle.' },
-    { id: 'party', label: 'Party & PvP', icon: '👥', blurb: 'Fighting together, Group Auto-Battle, meeting and trading with other heroes, and the live PvP ring.' },
+    { id: 'party', label: 'Party & PvP', icon: '👥', blurb: 'Friends and blocking, fighting together, Group Auto-Battle, meeting and trading with other heroes, and the live PvP ring.' },
     { id: 'gear', label: 'Gear', icon: '🛡', blurb: 'Your mannequin and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.' },
     { id: 'world', label: 'World & travel', icon: '🗺', blurb: 'The map, walking routes inside a land, long roads between lands, ambushes and horses.' },
     { id: 'craft', label: 'Gathering & crafting', icon: '⛏', blurb: 'The Resource Bag, gathering and Auto-Gathering, crafting at the workshops, dismantling, enchanting, runes and item quality.' },
@@ -822,6 +822,16 @@
         <li>When it falls, everyone who hit it gets XP and gold based on their share of the damage.</li>
         <li>The top damage dealer always gets an <span class="epic">epic</span> item, and everyone else has a 25% chance of one.</li>
         <li>It then regrows with 15% more HP, so it takes the whole valley working together.</li>
+      </ul>
+    </section>
+
+    <section data-tab="party" class:off={tab !== 'party'}>
+      <h2>👥 Friends and blocking</h2>
+      <ul>
+        <li>The <strong>Friends</strong> tab keeps up to 100 friends. Add a hero by name, or tap them in Heroes here and choose Add friend. They accept or decline; if they had already asked you, you become friends at once.</li>
+        <li>Each friend shows level, race, class and guild, whether they are online, where they are and when they were last seen. Tap a friend to invite them to your party, trade (when you stand in the same place) or remove them. A notice tells you when a friend comes online (you can turn it off in Settings).</li>
+        <li><strong>Blocking</strong> a hero hides their chat lines from you and stops friend requests, party and guild invites, trades and duel challenges between you, both ways. It also ends a friendship. Unblock them any time on the Friends tab.</li>
+        <li>Being friends does not change who can fight whom.</li>
       </ul>
     </section>
 

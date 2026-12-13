@@ -15,6 +15,8 @@
   import Login from './components/Login.svelte';
   import CreateHero from './components/CreateHero.svelte';
   import RacePicker from './components/RacePicker.svelte';
+  import Friends from './components/Friends.svelte';
+  import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
   import NewPassword from './components/NewPassword.svelte';
   import HeroBar from './components/HeroBar.svelte';
   import Adventure from './components/Adventure.svelte';
@@ -39,7 +41,7 @@
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
   import { city, loadCity, myQuests, refreshQuests } from './lib/city.svelte';
 
-  type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'boss' | 'chat' | 'admin';
+  type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
@@ -143,6 +145,7 @@
     { id: 'hero', label: 'Hero' },
     { id: 'perks', label: 'Skills' },
     { id: 'guild', label: 'Guild' },
+    { id: 'friends', label: 'Friends' },
     { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
     // v0.5.5: on phones the Admin tab moves to a small button in the hero bar, so 8 tabs never overflow.
@@ -164,6 +167,17 @@
     if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
     if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
   }
+  // v0.19.7: friends: load once a hero is in, refresh every 3 minutes, and say when a friend comes online.
+  let friendsFor = '';
+  $effect(() => {
+    const id = game.me?.character.id ?? '';
+    if (id && id !== friendsFor) { friendsFor = id; void loadFriends(); }
+  });
+  $effect(() => {
+    const h = setInterval(() => { if (game.me) void loadFriends(); }, 180_000);
+    return () => clearInterval(h);
+  });
+  $effect(() => { noticeOnline([...game.online]); });
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -187,7 +201,7 @@
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} class:desktop-only={t.desktopOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && skillsDot)}<span class="dot"></span>{/if}
+          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'friends' && friends.incoming.length > 0) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && skillsDot)}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -210,6 +224,7 @@
         {#if perksView === 'skills'}<Skills />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
+      {#if tab === 'friends'}<Friends />{/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
     </main>

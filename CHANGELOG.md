@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.19.7 — Friends and blocking (2026-12-13)
+
+- Friends: a new Friends tab with up to 100 friends. Add a hero by name or from Heroes here; they accept or decline. You see who is online, where each friend is and when they were last seen, and can invite them to your party or trade from the list.
+- A notice when a friend comes online (Settings can turn it off), and a dot on the Friends tab when someone asks to be your friend.
+- Block list: a blocked hero's chat lines are hidden, and neither of you can send the other friend requests, party or guild invites, trades or duel challenges. Block from Heroes here or by name on the Friends tab.
+- The guide explains friends and blocking under Party & PvP.
+
 ## v0.19.6 — Playable races (2026-12-13)
 
 - Six playable races: Human, Sylvan, Stonekin, Hrim, Pell and Thornblood. Each adds a few attribute points and a perk (more XP, a resistance, extra bag slots, more gold, thorns, faster walking in their own lands...) and has a weakness (a weaker resistance, fewer points somewhere, slower horses, weaker healing...).

@@ -41,6 +41,10 @@
    "kind": "err",
    "text": "You already follow {0}"
   },
+  "e_already_friend": {
+   "kind": "err",
+   "text": "{0} is already your friend"
+  },
   "e_already_has": {
    "kind": "err",
    "text": "{0} already has a {1}"
@@ -281,6 +285,18 @@
    "kind": "err",
    "text": "The bid must be at least {0} gold"
   },
+  "e_block_list_full": {
+   "kind": "err",
+   "text": "Your block list is full (500)"
+  },
+  "e_block_self": {
+   "kind": "err",
+   "text": "You can't block yourself"
+  },
+  "e_blocked_hero": {
+   "kind": "err",
+   "text": "You can't contact {0} (blocked)"
+  },
   "e_board_has_nothing_new": {
    "kind": "err",
    "text": "The board has nothing new yet. Come back later"
@@ -496,6 +512,18 @@
   "e_founding_guild_costs_gold": {
    "kind": "err",
    "text": "Founding a guild costs {0} gold"
+  },
+  "e_friend_request_gone": {
+   "kind": "err",
+   "text": "That friend request is gone"
+  },
+  "e_friend_self": {
+   "kind": "err",
+   "text": "You are already your own best friend"
+  },
+  "e_friends_full": {
+   "kind": "err",
+   "text": "Your friends list is full ({0} heroes)"
   },
   "e_gave_ground_moment_ago": {
    "kind": "err",
@@ -1637,6 +1665,10 @@
    "kind": "err",
    "text": "That training costs {0} gold. You have {1}"
   },
+  "e_their_friends_full": {
+   "kind": "err",
+   "text": "{0}'s friends list is full"
+  },
   "e_their_resource_bag_full": {
    "kind": "err",
    "text": "Their Resource Bag is full"
@@ -1696,6 +1728,10 @@
   "e_too_late_that_lot": {
    "kind": "err",
    "text": "Too late: that lot is sold"
+  },
+  "e_too_many_friend_requests": {
+   "kind": "err",
+   "text": "You have too many friend requests waiting (50). Cancel some first"
   },
   "e_too_many_settings": {
    "kind": "err",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isBlockedName } from '../lib/friends.svelte';
   // v0.9.1: one chat panel with six channels (Global, Guild, Party, System, Admin, Admin System),
   // each with its own colour and unread count. On wide screens it can be folded away.
   import { dateLocale, trServer } from '../lib/i18n/index.svelte';
@@ -34,7 +35,8 @@
       case 'adminsys': return chat.adminsys;
     }
   }
-  const msgs = $derived(msgsOf(ch));
+  // v0.19.7: blocked heroes' lines are hidden.
+  const msgs = $derived(msgsOf(ch).filter((m) => m.kind !== 'player' || !isBlockedName(m.author)));
 
   // Unread: lines newer than the last one you saw in that channel. History you never saw on arrival
   // does not count, so logging in does not light up every tab.

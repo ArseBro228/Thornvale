@@ -318,6 +318,10 @@
    "guild_set_rank"
   ],
   [
+   "{0} is now your friend.",
+   "friend_add"
+  ],
+  [
    "{0} is ours! {1}",
    "siege_won"
   ],
@@ -524,6 +528,10 @@
   [
    "{0} uses a",
    "party_text"
+  ],
+  [
+   "{0} wants to be your friend. Answer in the Friends tab.",
+   "friend_add"
   ],
   [
    "{0} wants to trade with you (Heroes here).",
