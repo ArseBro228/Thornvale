@@ -121,6 +121,20 @@ export function __t(key: string, args?: unknown[]): string {
   return s;
 }
 export const t = __t;
+/**
+ * v0.19.3: the word for a count, without the number: `then ${n} more ${n === 1 ? 'land' : 'lands'}` becomes
+ * __t('then {0} more {1}', [n, __t.w(n, 'land', 'lands')]) at build time. Same "one|other" key as plural().
+ */
+__t.w = (n: number, one: string, other: string): string => {
+  const forms = UI?.[`${one}|${other}`];
+  if (!forms) return n === 1 ? one : other;
+  const list = forms.split('|');
+  let idx = 0;
+  try {
+    idx = pluralCategories(i18n.lang).indexOf(new Intl.PluralRules(i18n.lang).select(n));
+  } catch { /* unknown locale */ }
+  return list[Math.min(Math.max(idx, 0), list.length - 1)];
+};
 
 const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /**
@@ -315,6 +329,8 @@ export function trServer(s: string, depth = 0): string {
 }
 
 const proxies = new WeakMap<object, object>();
+const ID_FIELDS = new Set(['id', 'key', 'kind', 'slot', 'type', 'stat', 'icon', 'tool', 'prof', 'cls', 'class', 'group', 'family',
+  'tone', 'station', 'k', 'ref', 'code', 'skill', 'item', 'zone', 'region', 'tag', 'tags', 'attr', 'primary', 'start', 'mode']);
 /**
  * Wraps a constant table of display text (labels, names, blurbs) so every string read from it is
  * translated at the moment it is read: CLASSES.warden.name is "Страж" in Russian.
@@ -325,7 +341,11 @@ export function trObj<T extends object>(o: T): T {
   const p = new Proxy(o, {
     get(target, key, recv) {
       const v = Reflect.get(target, key, recv);
-      if (typeof v === 'string') return __t(v);
+      if (typeof v === 'string') {
+        // A lowercase word in an id field or a list ({ id: 'dodge' }, keys: ['dodge', 'block']) is an id, not a label.
+        if (/^[a-z0-9_.-]+$/.test(v) && (typeof key !== 'string' || /^\d+$/.test(key) || ID_FIELDS.has(key))) return v;
+        return __t(v);
+      }
       if (v && typeof v === 'object') return trObj(v as object);
       return v;
     },

@@ -7,7 +7,7 @@
   import SpecChooser from './SpecChooser.svelte';
   import { CREST_DEFS } from '../lib/crests';
   import {
-    CLASS_COLORS, EFFECT_GLYPH, EFFECT_GROUPS, SPEC_COLORS, WEB_TAGS, className, describeEffect, perkFx, roleEffects,
+    CLASS_COLORS, EFFECT_GLYPH, EFFECT_GROUPS, SPEC_COLORS, WEB_TAGS, tagName, className, describeEffect, perkFx, roleEffects,
     type Perk, type PerkEffect,
   } from '../lib/types';
 
@@ -442,7 +442,7 @@
           <strong class="name">{sel.kind === 'start' ? startName(sel) : sel.name}</strong>
           <div class="small muted">{kindName(sel)}{sel.branch && sel.kind !== 'start' && sel.kind !== 'travel' ? ` · ${sel.branch}` : ''}{sel.req_level > 1 ? ` · level ${sel.req_level}` : ''}</div>
           {#if sel.tags?.length}
-            <div class="tags">{#each sel.tags as t (t)}<span class="tag" style="--t:{WEB_TAGS[t]?.color ?? 'var(--muted)'}">{t}</span>{/each}</div>
+            <div class="tags">{#each sel.tags as t (t)}<span class="tag" style="--t:{WEB_TAGS[t]?.color ?? 'var(--muted)'}">{tagName(t)}</span>{/each}</div>
           {/if}
           {#if perkFx(sel).length}
             <ul class="fxl small">
@@ -480,7 +480,7 @@
             <div class="fx-g small muted">{fam}</div>
             <div class="chips">
               {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
-                <button class="chip small" aria-pressed={tagOn.has(t)} onclick={() => toggleTag(t)}><i style="background:{info.color}"></i>{t}</button>
+                <button class="chip small" aria-pressed={tagOn.has(t)} onclick={() => toggleTag(t)}><i style="background:{info.color}"></i>{tagName(t)}</button>
               {/each}
             </div>
           {/each}

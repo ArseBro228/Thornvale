@@ -3,7 +3,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import { effSkill, equipSkill, game, learnSkill, setSkillSigils, skillOpen, wandererOpen } from '../lib/game.svelte';
-  import { DMG_INFO, className, type Skill, roleEffects, WEB_TAGS, perkFx, sigilFits, socketLevel, treeBonusFor, SIGIL_BRANDS } from '../lib/types';
+  import { DMG_INFO, className, type Skill, roleEffects, WEB_TAGS, tagName, perkFx, sigilFits, socketLevel, treeBonusFor, SIGIL_BRANDS } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
 
   const me = $derived(game.me!);
@@ -143,7 +143,7 @@
 
 {#snippet tagRow(s: Skill)}
   {#if s.tags?.length}
-    <div class="tags">{#each s.tags as t (t)}<span class="ttag" style="--t:{WEB_TAGS[t]?.color ?? '#a39a89'}">{t}</span>{/each}</div>
+    <div class="tags">{#each s.tags as t (t)}<span class="ttag" style="--t:{WEB_TAGS[t]?.color ?? '#a39a89'}">{tagName(t)}</span>{/each}</div>
   {/if}
 {/snippet}
 

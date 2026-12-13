@@ -83,7 +83,9 @@ function exprEdits(expr, src, out, keys) {
         if (i < expr.expressions.length) {
           tmpl += `{${i}}`;
           // v0.8.6: words chosen inside the template (`${n === 1 ? 'step' : 'steps'}`) are translated too.
-          args.push(exprSource(expr.expressions[i], src, keys));
+          const e = expr.expressions[i];
+          const a = argSource(e, src, keys);
+          args.push(a !== src.slice(e.start, e.end) ? a : exprSource(e, src, keys));
         }
       });
       if (!LETTERS.test(tmpl.replace(/\{\d+\}/g, ''))) return;
@@ -230,13 +232,40 @@ function walk(node, src, out, keys) {
 const CALLS = new Set(['toast', 'confirm', 'alert', 'prompt', 'call', 'adminCall', 'act', 'run']);
 const PROPS = new Set(['label', 'name', 'blurb', 'title', 'hint', 'desc', 'description', 'text', 'ok', 'okText', 'what', 'verb', 'per',
   'note', 'intro', 'help', 'tip', 'msg', 'message', 'reason', 'warn', 'empty', 'caption', 'subtitle', 'short', 'head', 'heading',
-  'header', 'sub', 'tooltip', 'button', 'cta', 'singular', 'noun', 'lead', 'long', 'full', 'more', 'less', 'flavor', 'lore', 'v', 'detail', 'details', 'sub', 'info', 'line']);
+  'header', 'sub', 'tooltip', 'button', 'cta', 'singular', 'noun', 'lead', 'long', 'full', 'more', 'less', 'flavor', 'lore', 'v', 'k', 'detail', 'details', 'sub', 'info', 'line']);
 /** Prose: starts with a capital letter and has a space ("Join a guild to lay sieges"), never an id or a CSS class. */
 const isProse = (n) => (n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Z]/.test(n.value) && /\s/.test(n.value)) ||
   (n?.type === 'TemplateLiteral' && /^[A-Z]/.test(n.quasis[0].value.cooked) && n.quasis.some((q) => /\s/.test(q.value.cooked))) ||
   (n?.type === 'ConditionalExpression' && (isProse(n.consequent) || isProse(n.alternate)));
+/** A label value: 'Physical', `Class (${x})`, or a ternary of those. */
+const labelish = (n) => capWord(n) || (n?.type === 'TemplateLiteral' && /^[A-Z][a-z]/.test(n.quasis[0].value.cooked)) ||
+  (n?.type === 'ConditionalExpression' && labelish(n.consequent) && labelish(n.alternate));
 const capWord = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Z][a-z]/.test(n.value);
 const looksLikeText = (v) => LETTERS.test(v) && (/\s/.test(v) || /^[A-Z]/.test(v));
+
+/**
+ * v0.19.3: source for a value inside a wrapped template. A word picked by a ternary is translated too:
+ * n === 1 ? 'land' : 'lands' -> __t.w(n, 'land', 'lands') (plural forms); x ? 'healing' : 'mana' -> __t('healing')...
+ */
+function argSource(e, src, keys) {
+  const raw = src.slice(e.start, e.end);
+  const word = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[a-z][a-z ]{2,}$/.test(n.value);
+  if (e.type !== 'ConditionalExpression') return raw;
+  const t = e.test;
+  if (word(e.consequent) && word(e.alternate) && t.type === 'BinaryExpression' && ['===', '!=='].includes(t.operator) &&
+      t.right.type === 'Literal' && t.right.value === 1) {
+    const [one, other] = t.operator === '===' ? [e.consequent.value, e.alternate.value] : [e.alternate.value, e.consequent.value];
+    keys.add(`${one}|${other}`);
+    return `__t.w(${src.slice(t.left.start, t.left.end)}, ${JSON.stringify(one)}, ${JSON.stringify(other)})`;
+  }
+  const side = (n) => {
+    if (word(n)) { keys.add(n.value); return `__t(${JSON.stringify(n.value)})`; }
+    if (n.type === 'ConditionalExpression') return argSource(n, src, keys);
+    return src.slice(n.start, n.end);
+  };
+  if (!(word(e.consequent) || word(e.alternate) || e.consequent.type === 'ConditionalExpression' || e.alternate.type === 'ConditionalExpression')) return raw;
+  return `(${src.slice(t.start, t.end)} ? ${side(e.consequent)} : ${side(e.alternate)})`;
+}
 
 function forceLit(node, out, keys) {
   keys.add(node.value);
@@ -257,7 +286,7 @@ function scriptLiteral(node, src, out, keys) {
       tmpl += q.value.cooked;
       if (i < node.expressions.length) {
         tmpl += `{${i}}`;
-        args.push(src.slice(node.expressions[i].start, node.expressions[i].end));
+        args.push(argSource(node.expressions[i], src, keys));
       }
     });
     const bare = tmpl.replace(/\{\d+\}/g, '');
@@ -301,7 +330,7 @@ export function scriptEdits(program, src, out, keys) {
       // return 'Join a guild to lay sieges'; () => 'Some sentence'
       scriptLiteral(node.type === 'ReturnStatement' ? node.argument : node.body, src, out, keys);
     } else if (node.type === 'ObjectExpression' && node.properties.length >= 2 &&
-               node.properties.every((pr) => pr.type === 'Property' && capWord(pr.value))) {
+               node.properties.every((pr) => pr.type === 'Property' && labelish(pr.value)) && node.properties.some((pr) => capWord(pr.value))) {
       // A label map: { physical: 'Physical', magic: 'Magic' }
       for (const pr of node.properties) scriptLiteral(pr.value, src, out, keys);
     } else if (!cmp && node.type === 'Literal' && typeof node.value === 'string' && /^[A-Z][a-z]+$/.test(node.value) &&
@@ -316,7 +345,7 @@ export function scriptEdits(program, src, out, keys) {
       // v0.19.3: a lowercase word beside text: leader ? 'leads a pack' : 'pack'; PACK_NAME[k] ?? 'pack'
       forceLit(node, out, keys);
       return;
-    } else if (!cmp && (node.type === 'Literal' || node.type === 'TemplateLiteral') && (sentence(node) || wordy(node, (parent?.type === 'CallExpression' && parent.callee?.property?.name === 'push') || (parent?.type === 'Property' && pkey === 'value'))) && freeContext(parent, pkey, node) && !FONTS.test(String(node.value ?? ''))) {
+    } else if (!cmp && (node.type === 'Literal' || node.type === 'TemplateLiteral') && (sentence(node) || wordy(node, (parent?.type === 'CallExpression' && parent.callee?.property?.name === 'push') || (parent?.type === 'Property' && pkey === 'value') || parent?.type === 'ArrayExpression')) && freeContext(parent, pkey, node) && !FONTS.test(String(node.value ?? ''))) {
       // v0.19.3: any other sentence ("Rule saved", `Win ${n} fights`) where it is not an id, key or comparison.
       scriptLiteral(node, src, out, keys);
       return;

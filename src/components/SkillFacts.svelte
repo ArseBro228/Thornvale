@@ -4,7 +4,7 @@
   import { skillFacts } from '../lib/skillfacts';
   import type { Skill } from '../lib/types';
   let { skill, compact = false }: { skill: Skill; compact?: boolean } = $props();
-  const facts = $derived(skillFacts(skill, game.me).filter((f) => !compact || (f.k !== 'Mana' && f.k !== 'Cooldown')));
+  const facts = $derived(skillFacts(skill, game.me).filter((f) => !compact || (f.tone !== 'mana' && f.tone !== 'cd')));
 </script>
 
 <span class="facts" class:compact>

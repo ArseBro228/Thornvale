@@ -115,7 +115,11 @@
     const parts: string[] = [];
     if (t.atk) parts.push(`${Math.round(t.atk * q)} atk`);
     if (t.def) parts.push(`${Math.round(t.def * q)} armor`);
-    for (const [k, v] of Object.entries(t.mods ?? {})) parts.push(`+${Math.round(Number(v) * q * 100)}% ${k.startsWith('ally') ? 'companion' : 'summon'} ${k.endsWith('hp') ? 'HP' : 'dmg'}`);
+    for (const [k, v] of Object.entries(t.mods ?? {})) {
+      const n = Math.round(Number(v) * q * 100);
+      if (k.startsWith('ally')) parts.push(k.endsWith('hp') ? `+${n}% companion HP` : `+${n}% companion dmg`);
+      else parts.push(k.endsWith('hp') ? `+${n}% summon HP` : `+${n}% summon dmg`);
+    }
     if (t.spell_power) parts.push(`+${Math.round(Number(t.spell_power) * q * 100)}% spell`);
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} slots`);
     if (t.res_capacity) parts.push(`+${Math.round(t.res_capacity * q).toLocaleString()} res.`);

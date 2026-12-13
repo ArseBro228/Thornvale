@@ -1077,16 +1077,15 @@ export interface ClassRole {
   effects: Record<string, number>;
   sort: number;
 }
-const ROLE_FX: Record<string, [string, 'pct' | 'flat']> = {
-  dmg_pct: ['damage', 'pct'], shield_dmg: ['damage with a shield', 'pct'], def_pct: ['armor', 'pct'], hp_pct: ['max HP', 'pct'], crit: ['critical chance', 'pct'], dodge: ['dodge', 'pct'],
-  block: ['block', 'pct'], acc: ['accuracy', 'pct'], spen: ['spell penetration', 'pct'], tenacity: ['tenacity', 'pct'],
-  mregen: ['mana recovery a turn', 'pct'], heal_pow: ['healing power', 'pct'], double: ['double strike', 'pct'], speed: ['attack speed', 'flat'],
-  pet: ['summon damage', 'pct'],
-};
+const ROLE_FX_LABEL: Record<string, string> = trObj({
+  dmg_pct: 'damage', shield_dmg: 'damage with a shield', def_pct: 'armor', hp_pct: 'max HP', crit: 'critical chance', dodge: 'dodge', block: 'block', acc: 'accuracy', spen: 'spell penetration', tenacity: 'tenacity', mregen: 'mana recovery a turn', heal_pow: 'healing power', double: 'double strike', speed: 'attack speed', pet: 'summon damage',
+});
+const ROLE_FX_FLAT = new Set(['speed']);
 /** '+18% damage', '−10% armor'... in the order the server lists them. */
 export function roleEffects(r: ClassRole): { text: string; good: boolean }[] {
   return Object.entries(r.effects ?? {}).map(([k, v]) => {
-    const [label, kind] = ROLE_FX[k] ?? [k, 'pct'];
+    const label = ROLE_FX_LABEL[k] ?? k;
+    const kind = ROLE_FX_FLAT.has(k) ? 'flat' : 'pct';
     const n = kind === 'pct' ? `${Math.round(Math.abs(v) * 100)}%` : `${Math.abs(v)}`;
     return { text: `${v >= 0 ? '+' : '−'}${n} ${label}`, good: v >= 0 };
   });
@@ -1190,6 +1189,9 @@ export function perkFx(p: Perk): [PerkEffect, number][] {
 }
 
 /** v0.18.6: the web's tags and their colours (same families as the skill tags). */
+/** v0.19.3: a tag's name in the player's language (tags themselves stay English ids). */
+export const TAG_NAME: Record<string, string> = trObj({ Melee: 'Melee', Ranged: 'Ranged', Spell: 'Spell', Summon: 'Summon', Song: 'Song', Physical: 'Physical', Fire: 'Fire', Frost: 'Frost', Lightning: 'Lightning', Poison: 'Poison', Shadow: 'Shadow', Arcane: 'Arcane', Life: 'Life', Armor: 'Armor', Dodge: 'Dodge', Block: 'Block', Resist: 'Resist', Recovery: 'Recovery', Mana: 'Mana', Crit: 'Crit', Party: 'Party', Wealth: 'Wealth' });
+export const tagName = (t: string) => TAG_NAME[t] ?? t;
 export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Element' | 'Defence' | 'Utility' }> = {
   Melee: { color: '#d0644f', family: 'Style' }, Ranged: { color: '#7fb069', family: 'Style' }, Spell: { color: '#5b9bd5', family: 'Style' },
   Summon: { color: '#cfc6ad', family: 'Style' }, Song: { color: '#e0c25a', family: 'Style' },
