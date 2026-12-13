@@ -10,8 +10,14 @@
   import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
   import { game, initAuth, refresh, signOut, wandererOpen } from './lib/game.svelte';
-  import { PATCH_NOTES } from './lib/patchnotes';
   import SetupNeeded from './components/SetupNeeded.svelte';
+  // v0.21.0: big windows that most sessions never open (guide, admin, patch notes, skill tree) load on first use,
+  // so the game starts from a much smaller download.
+  const loadWhatsNew = () => import('./components/WhatsNew.svelte');
+  const loadGuide = () => import('./components/Guide.svelte');
+  const loadGuideRu = () => import('./components/GuideRu.svelte');
+  const loadAdmin = () => import('./components/Admin.svelte');
+  const loadSkillTree = () => import('./components/SkillTree.svelte');
   import Login from './components/Login.svelte';
   import CreateHero from './components/CreateHero.svelte';
   import RacePicker from './components/RacePicker.svelte';
@@ -26,12 +32,7 @@
   import Hero from './components/Hero.svelte';
   import Boss from './components/Boss.svelte';
   import Chat from './components/Chat.svelte';
-  import WhatsNew from './components/WhatsNew.svelte';
-  import Guide from './components/Guide.svelte';
-  import GuideRu from './components/GuideRu.svelte';
   import { i18n } from './lib/i18n/index.svelte';
-  import SkillTree from './components/SkillTree.svelte';
-  import Admin from './components/Admin.svelte';
   import Skills from './components/Skills.svelte';
   import QuestLog from './components/QuestLog.svelte';
   import Guild from './components/Guild.svelte';
@@ -77,7 +78,7 @@
     if (!configured) return;
     void initAuth();
     startTicker();
-    if (localStorage.getItem('tv-seen-version') !== PATCH_NOTES[0].version) notesOpen = true;
+    if (localStorage.getItem('tv-seen-version') !== __APP_VERSION__) notesOpen = true;
   });
 
   $effect(() => {
@@ -233,12 +234,12 @@
           <button class:active={perksView === 'skills'} onclick={() => (perksView = 'skills')}>Skills</button>
           <button class:active={perksView === 'perks'} onclick={() => (perksView = 'perks')}>Skill tree</button>
         </div>
-        {#if perksView === 'skills'}<Skills />{:else}<SkillTree />{/if}
+        {#if perksView === 'skills'}<Skills />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'friends'}<Social />{/if}
       {#if tab === 'boss'}<Boss />{/if}
-      {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
+      {#if tab === 'admin' && game.isAdmin}{#await loadAdmin() then m}<m.default />{/await}{/if}
     </main>
     <aside class:show-on-mobile={tab === 'chat'} class:folded={chatFolded}>
       <Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} />
@@ -265,7 +266,7 @@
 {/if}
 
 {#if notesOpen}
-  <WhatsNew all={allNotes} onclose={() => (notesOpen = false)} />
+  {#await loadWhatsNew() then m}<m.default all={allNotes} onclose={() => (notesOpen = false)} />{/await}
 {/if}
 
 {#if settingsOpen && game.me}
@@ -279,9 +280,9 @@
 {#if game.guideOpen}
   <!-- v0.14.8: the Russian guide stopped at v0.8.6, so Russian players get the full English one, with a way to the old text. -->
   {#if i18n.lang === 'ru' && guideOldRu}
-    <GuideRu onclose={() => { game.guideOpen = false; guideOldRu = false; }} />
+    {#await loadGuideRu() then m}<m.default onclose={() => { game.guideOpen = false; guideOldRu = false; }} />{/await}
   {:else}
-    <Guide onclose={() => (game.guideOpen = false)} ruNote={i18n.lang === 'ru'} onru={() => (guideOldRu = true)} />
+    {#await loadGuide() then m}<m.default onclose={() => (game.guideOpen = false)} ruNote={i18n.lang === 'ru'} onru={() => (guideOldRu = true)} />{/await}
   {/if}
 {/if}
 

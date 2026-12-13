@@ -30,12 +30,33 @@ export interface AreaCell {
   c: Pt;
 }
 
+// v0.21.0: with 900+ places and 1,600+ monsters, scanning every list for every land took seconds on phones.
+// The lists are indexed once per array (the arrays are replaced, never changed in place, when they reload).
+const byKey = new WeakMap<object, Map<string, unknown[]>>();
+function groupBy<T>(list: T[], key: (x: T) => string | null | undefined): Map<string, T[]> {
+  let m = byKey.get(list) as Map<string, T[]> | undefined;
+  if (!m) {
+    m = new Map();
+    for (const x of list) {
+      const k = key(x);
+      if (k == null) continue;
+      const a = m.get(k);
+      if (a) a.push(x);
+      else m.set(k, [x]);
+    }
+    byKey.set(list, m as Map<string, unknown[]>);
+  }
+  return m;
+}
+export const zonesByRegion = (zones: Zone[]) => groupBy(zones, (z) => z.region);
+export const monstersByZone = (monsters: Monster[]) => groupBy(monsters, (m) => m.zone_id);
+
 export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spots: CitySpot[] = []): Area[] {
   const out: Area[] = [];
-  for (const z of zones) {
+  for (const z of zonesByRegion(zones).get(landId) ?? []) {
     if (z.region !== landId || z.settlement) continue;
     if (z.city) {
-      const here = spots.filter((sp) => sp.city === z.id);
+      const here = groupBy(spots, (sp) => sp.city).get(z.id) ?? [];
       const ds = DISTRICTS.filter((d) => here.some((sp) => districtOf(sp) === d.id));
       if (!ds.length) out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'city', level: z.min_level, monsters: [] });
       for (const d of ds)
@@ -44,7 +65,7 @@ export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spot
       out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'gather', level: z.min_level, monsters: [] });
     } else {
       // Garrison guards (kind 'guard') are fought through settlement raids, not hunted here.
-      const ms = monsters.filter((m) => m.zone_id === z.id && (m.kind === 'normal' || m.kind === 'aggressive' || m.kind === 'boss'));
+      const ms = (monstersByZone(monsters).get(z.id) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'aggressive' || m.kind === 'boss');
       const boss = ms.filter((m) => m.kind === 'boss');
       out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'hunt', level: z.min_level, monsters: ms.filter((m) => m.kind !== 'boss') });
       if (boss.length)

@@ -169,11 +169,14 @@ export function walkSeconds(a: CitySpot | undefined, b: CitySpot, mul = 1): numb
   return mul < 1 ? Math.max(2, Math.round(base * mul)) : base;
 }
 
+let rawSpots = $state.raw<CitySpot[]>([]);
 export const city = $state({
   state: null as CityState | null,
   /** null on databases older than v0.3.5 (then the City tab works from anywhere, like before). */
   town: null as TownState | null,
-  spots: [] as CitySpot[],
+  // v0.21.0: kept raw (see game.svelte.ts): hundreds of spots, only ever replaced as a whole.
+  get spots(): CitySpot[] { return rawSpots; },
+  set spots(v: CitySpot[]) { rawSpots = v; },
   mounts: [] as Mount[],
   /** v0.5.7 market stock (all stalls). */
   shop: [] as ShopItem[],

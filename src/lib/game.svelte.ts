@@ -40,22 +40,47 @@ import type {
   Zone,
 } from './types';
 
+// v0.21.0: the game's content (places, monsters, roads, skills...) is large and is only ever replaced as a whole,
+// never changed in place. Deep $state wrapped every one of those thousands of rows in a reactive proxy, and the map
+// read through them thousands of times per update. They are kept raw: replacing a list is what updates the UI.
+let raw_zones = $state.raw<Zone[]>([]);
+let raw_monsters = $state.raw<Monster[]>([]);
+let raw_paths = $state.raw<ZonePath[]>([]);
+let raw_regions = $state.raw<Region[]>([]);
+let raw_roads = $state.raw<RegionRoad[]>([]);
+let raw_skills = $state.raw<Skill[]>([]);
+let raw_perks = $state.raw<Perk[]>([]);
+let raw_masteries = $state.raw<Mastery[]>([]);
+let raw_sigils = $state.raw<Sigil[]>([]);
+let raw_recipes = $state.raw<Recipe[]>([]);
+let raw_lootNames = $state.raw<Record<string, string>>({});
+let raw_itemBrief = $state.raw<Record<string, ItemTemplate>>({});
+
 // One shared reactive store for the whole client.
 export const game = $state({
   ready: false,
   session: null as Session | null,
   me: null as MyState | null,
-  zones: [] as Zone[],
-  monsters: [] as Monster[],
-  paths: [] as ZonePath[],
-  regions: [] as Region[],
-  roads: [] as RegionRoad[],
-  skills: [] as Skill[],
+  get zones(): Zone[] { return raw_zones; },
+  set zones(v: Zone[]) { raw_zones = v; },
+  get monsters(): Monster[] { return raw_monsters; },
+  set monsters(v: Monster[]) { raw_monsters = v; },
+  get paths(): ZonePath[] { return raw_paths; },
+  set paths(v: ZonePath[]) { raw_paths = v; },
+  get regions(): Region[] { return raw_regions; },
+  set regions(v: Region[]) { raw_regions = v; },
+  get roads(): RegionRoad[] { return raw_roads; },
+  set roads(v: RegionRoad[]) { raw_roads = v; },
+  get skills(): Skill[] { return raw_skills; },
+  set skills(v: Skill[]) { raw_skills = v; },
   subclasses: [] as Subclass[],
   roles: [] as ClassRole[],
-  perks: [] as Perk[],
-  masteries: [] as Mastery[],
-  sigils: [] as Sigil[],
+  get perks(): Perk[] { return raw_perks; },
+  set perks(v: Perk[]) { raw_perks = v; },
+  get masteries(): Mastery[] { return raw_masteries; },
+  set masteries(v: Mastery[]) { raw_masteries = v; },
+  get sigils(): Sigil[] { return raw_sigils; },
+  set sigils(v: Sigil[]) { raw_sigils = v; },
   skillPoints: null as SkillPoints | null,
   chat: [] as ChatMessage[],
   boss: null as WorldBoss | null,
@@ -76,9 +101,11 @@ export const game = $state({
   pouchOpen: false,
   // the fight that just ended, shown until the player moves on
   lastBattle: null as Battle | null,
-  lootNames: {} as Record<string, string>,
+  get lootNames(): Record<string, string> { return raw_lootNames; },
+  set lootNames(v: Record<string, string>) { raw_lootNames = v; },
   /** v0.10.7: a few fields of every item template (recipe grouping). */
-  itemBrief: {} as Record<string, ItemTemplate>,
+  get itemBrief(): Record<string, ItemTemplate> { return raw_itemBrief; },
+  set itemBrief(v: Record<string, ItemTemplate>) { raw_itemBrief = v; },
   /** v0.5.7 weapon categories by id (empty on older servers). */
   weaponTypes: {} as Record<string, WeaponType>,
   monsterTraits: {} as Record<string, MonsterTrait>,
@@ -88,7 +115,8 @@ export const game = $state({
   arrowTypes: {} as Record<string, ItemTemplate>,
   /** v0.6.2: materials and Workshop patterns. */
   resources: {} as Record<string, Resource>,
-  recipes: [] as Recipe[],
+  get recipes(): Recipe[] { return raw_recipes; },
+  set recipes(v: Recipe[]) { raw_recipes = v; },
   proficiencies: [] as Proficiency[],
   isAdmin: false,
   /** v0.20.1: why this hero may not play (ban text from the server), or null. */
@@ -367,7 +395,8 @@ export async function allRows<T>(table: string, order: string[] = ['sort', 'id']
 }
 
 async function loadContent() {
-  const [z, m, s, p, items, paths, sk] = await Promise.all([
+  // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg] = await Promise.all([
     allRows<Zone>('zones'),
     allRows<Monster>('monsters', ['level', 'id']),
     supabase.from('subclasses').select('*').order('sort'),
@@ -376,27 +405,33 @@ async function loadContent() {
     itemBriefs(),
     allRows<ZonePath>('zone_paths', ['a', 'b']),
     allRows<Skill>('skills'),
-  ]);
-  // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.
-  const [rg, rd] = await Promise.all([
+    // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.
     allRows<Region>('regions'),
     allRows<RegionRoad>('region_roads', ['a', 'b']),
+    supabase.from('weapon_types').select('*').order('sort'),
+    // v0.13.5: monster traits and special attacks (empty on an older server).
+    supabase.from('monster_traits').select('*').order('sort'),
+    supabase.from('monster_moves').select('*').order('sort'),
+    // v0.15.9: what the Masters teach (empty on an older server).
+    supabase.from('trainings').select('*').order('sort'),
+    supabase.from('resources').select('*').order('sort'),
+    supabase.from('recipes').select('*').order('sort'),
+    supabase.from('item_templates').select('*').eq('slot', 'arrows').order('min_level'),
+    supabase.from('proficiencies').select('*').order('sort'),
+    // v0.13.8: subclasses (empty on an older server).
+    supabase.from('class_roles').select('*').order('sort'),
+    // v0.8.8: masteries (older servers have none).
+    supabase.from('masteries').select('*').order('sort'),
+    // v0.18.7: Sigils (none on an older server).
+    supabase.from('sigils').select('*').order('sort'),
   ]);
-  const wt = await supabase.from('weapon_types').select('*').order('sort');
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
-  // v0.13.5: monster traits and special attacks (empty on an older server).
-  const [mt, mm] = await Promise.all([supabase.from('monster_traits').select('*').order('sort'), supabase.from('monster_moves').select('*').order('sort')]);
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
   game.monsterMoves = Object.fromEntries(((mm.data ?? []) as MonsterMove[]).map((t) => [t.id, t]));
-  // v0.15.9: what the Masters teach (empty on an older server).
-  const tr = await supabase.from('trainings').select('*').order('sort');
   game.trainings = (tr.data ?? []) as Training[];
-  const [res, rc] = await Promise.all([supabase.from('resources').select('*').order('sort'), supabase.from('recipes').select('*').order('sort')]);
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
-  const ar = await supabase.from('item_templates').select('*').eq('slot', 'arrows').order('min_level');
   game.arrowTypes = Object.fromEntries(((ar.data ?? []) as ItemTemplate[]).map((t) => [t.id, t]));
-  const pf = await supabase.from('proficiencies').select('*').order('sort');
   game.proficiencies = (pf.data ?? []) as Proficiency[];
   game.regions = ((rg.data ?? []) as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
   game.roads = (rd.data ?? []) as RegionRoad[];
@@ -407,15 +442,9 @@ async function loadContent() {
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
-  // v0.13.8: subclasses (empty on an older server).
-  const cr = await supabase.from('class_roles').select('*').order('sort');
   game.roles = (cr.data ?? []) as ClassRole[];
   game.perks = (p.data ?? []) as Perk[];
-  // v0.8.8: masteries (older servers have none).
-  const ms = await supabase.from('masteries').select('*').order('sort');
   game.masteries = (ms.data ?? []) as Mastery[];
-  // v0.18.7: Sigils (none on an older server).
-  const sg = await supabase.from('sigils').select('*').order('sort');
   game.sigils = (sg.data ?? []) as Sigil[];
 }
 

@@ -17,7 +17,7 @@
   import { loadSides, sideOf } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
-  import { areaLinks, areasOf, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, tick, type Snippet } from 'svelte';
@@ -28,7 +28,7 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
-  const zoneRegion = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.region ?? null;
+  const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
@@ -37,8 +37,13 @@
   const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
   const questZoneSet = $derived(questZones(game.monsters));
 
-  const placesIn = (r: Region) => game.zones.filter((z) => z.region === r.id && !z.settlement);
-  const knownIn = (r: Region) => placesIn(r).filter((z) => c.discovered.includes(z.id));
+  // v0.21.0: lookups by id instead of scanning every place, road or discovery for each of 300+ lands.
+  const discovered = $derived(new Set(c.discovered));
+  const zonesHere = $derived(zonesByRegion(game.zones));
+  const roadIndex = $derived(new Map(game.roads.flatMap((x) => [[`${x.a}|${x.b}`, x], [`${x.b}|${x.a}`, x]] as const)));
+  const zoneById = $derived(new Map(game.zones.map((z) => [z.id, z])));
+  const placesIn = (r: Region) => (zonesHere.get(r.id) ?? []).filter((z) => !z.settlement);
+  const knownIn = (r: Region) => placesIn(r).filter((z) => discovered.has(z.id));
   const visited = (r: Region) => knownIn(r).length > 0;
   const hasQuest = (r: Region) => placesIn(r).some((z) => questZoneSet.has(z.id));
   /** Highest place level inside a land, for the "Lv 8-12" label. */
@@ -46,7 +51,7 @@
   const levels = (r: Region) => (r.open ? (topLevel(r) > r.min_level ? `Lv ${r.min_level}-${topLevel(r)}` : `Lv ${r.min_level}+`) : 'Sealed');
 
   function road(a: string | null, b: string) {
-    return game.roads.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b));
+    return a ? roadIndex.get(`${a}|${b}`) : undefined;
   }
   const secs = (s: number) => Math.max(60, Math.round(s * travelMul));
   const fmt = (s: number) => fmtDur(s);
@@ -78,7 +83,10 @@
   // (you have heard of them, and can see the road). Everything else is fog.
   const seenSet = $derived.by(() => {
     const s = new Set<string>();
-    for (const z of game.zones) if (z.region && c.discovered.includes(z.id)) s.add(z.region);
+    for (const id of c.discovered) {
+      const r = zoneById.get(id)?.region;
+      if (r) s.add(r);
+    }
     if (hereRegion) s.add(hereRegion);
     if (headingTo) s.add(headingTo);
     return s;
@@ -280,6 +288,21 @@
     game.roads.map((x) => ({ road: x, a: byId[x.a], b: byId[x.b] })).filter((e) => e.a && e.b),
   );
 
+  // v0.21.0: the few animated marks live on their own small layers (see the template), so the big map never repaints.
+  /** Lands next to you: their rings pulse. */
+  const pulsing = $derived(game.regions.filter((r) => !r.water && !fogged(r) && landState(r) === 'open'));
+  const sieged = $derived(game.regions.filter((r) => activeSiege(r.id) && !fogged(r)));
+  /** The long road you are on, trimmed to the rims of the two lands' rings so it runs under them as before. */
+  const goingLine = $derived.by(() => {
+    if (!headingTo || !hereRegion) return null;
+    const e = edges.find((x) => (x.a.id === hereRegion && x.b.id === headingTo) || (x.b.id === hereRegion && x.a.id === headingTo));
+    if (!e || !knownRoad(e.a.id, e.b.id)) return null;
+    const ax = e.a.x * STEP, ay = e.a.y * STEP, bx = e.b.x * STEP, by = e.b.y * STEP;
+    const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
+    const ra = (e.a.parent ? RP : RL) + 1, rb = (e.b.parent ? RP : RL) + 1;
+    return [ax + ux * ra, ay + uy * ra, bx - ux * rb, by - uy * rb, routeRoads.has([e.a.id, e.b.id].sort().join('|'))] as const;
+  });
+
   // The map is bigger than the screen: start centred on the land you are in (once), then let the player
   // scroll, or drag with the mouse or a finger.
   let scroller = $state<HTMLDivElement>();
@@ -298,6 +321,7 @@
   let zoom = $state(1);
   async function zoomTo(z: number, cx?: number, cy?: number) {
     if (!scroller) return;
+    await commitGesture();
     const nz = Math.min(ZMAX, Math.max(ZMIN, z));
     if (nz === zoom) return;
     cx ??= scroller.clientWidth / 2;
@@ -307,6 +331,33 @@
     await tick();
     scroller.scrollLeft = mx * nz - cx;
     scroller.scrollTop = my * nz - cy;
+  }
+  // v0.21.0: while the wheel turns or two fingers pinch, the stage is only scaled with a CSS transform (cheap, the
+  // compositor does it); the real zoom is set once the gesture rests, so the map is redrawn once, not on every step.
+  let gesture = $state<{ s: number; tx: number; ty: number } | null>(null);
+  let gestureTimer: ReturnType<typeof setTimeout> | undefined;
+  function liveZoom(z: number, cx: number, cy: number) {
+    if (!scroller) return;
+    const g = gesture ?? { s: 1, tx: 0, ty: 0 };
+    const cur = zoom * g.s;
+    const nz = Math.min(ZMAX, Math.max(ZMIN, z));
+    if (nz === cur) return;
+    // The stage point under the cursor stays under it.
+    const px = (scroller.scrollLeft + cx - g.tx) / cur, py = (scroller.scrollTop + cy - g.ty) / cur;
+    gesture = { s: nz / zoom, tx: scroller.scrollLeft + cx - px * nz, ty: scroller.scrollTop + cy - py * nz };
+    clearTimeout(gestureTimer);
+    gestureTimer = setTimeout(commitGesture, 180);
+  }
+  async function commitGesture() {
+    clearTimeout(gestureTimer);
+    const g = gesture;
+    if (!g || !scroller) return;
+    const sl = scroller.scrollLeft, st = scroller.scrollTop;
+    zoom = zoom * g.s;
+    gesture = null;
+    await tick();
+    scroller.scrollLeft = sl - g.tx;
+    scroller.scrollTop = st - g.ty;
   }
   /** Zoom out until the whole map fits the box. */
   function fitAll() {
@@ -323,21 +374,24 @@
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const [x, y] = at(e.clientX, e.clientY);
-      zoomTo(zoom * Math.exp(-e.deltaY * 0.0015), x, y);
+      liveZoom(zoom * (gesture?.s ?? 1) * Math.exp(-e.deltaY * 0.0015), x, y);
     };
     let pinch: { d: number; z: number } | null = null;
     const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     const tstart = (e: TouchEvent) => {
-      if (e.touches.length === 2) pinch = { d: dist(e.touches), z: zoom };
+      if (e.touches.length === 2) pinch = { d: dist(e.touches), z: zoom * (gesture?.s ?? 1) };
     };
     const tmove = (e: TouchEvent) => {
       if (!pinch || e.touches.length !== 2) return;
       e.preventDefault();
       const [x, y] = at((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
-      zoomTo(pinch.z * (dist(e.touches) / pinch.d), x, y);
+      liveZoom(pinch.z * (dist(e.touches) / pinch.d), x, y);
     };
     const tend = (e: TouchEvent) => {
-      if (e.touches.length < 2) pinch = null;
+      if (e.touches.length < 2 && pinch) {
+        pinch = null;
+        void commitGesture();
+      }
     };
     el.addEventListener('wheel', wheel, { passive: false });
     el.addEventListener('touchstart', tstart, { passive: true });
@@ -460,6 +514,7 @@
     return m;
   });
   const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b) });
+  const shownAreas = $derived([...areaCells.entries()].filter(([id]) => seen(byId[id])));
   const allAreas = $derived([...areaCells.values(), ...plots.values(), ...quarters.values()].flat());
   /** The land shown in the region layer, or null for the world layer. */
   let focus = $state<string | null>(null);
@@ -608,6 +663,8 @@
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
     const vh = visibleH();
     const nz = Math.min(ZMAX, scroller.clientWidth / (bw * 1.3), vh / (bh * 1.3));
+    clearTimeout(gestureTimer);
+    gesture = null;
     zoom = nz;
     await tick();
     const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
@@ -622,6 +679,8 @@
   async function toWorld() {
     const id = focus;
     focus = null;
+    clearTimeout(gestureTimer);
+    gesture = null;
     zoom = narrow ? 0.8 : 1;
     await tick();
     centreOn(id ?? hereRegion);
@@ -687,7 +746,15 @@
     <div class="map-box">
       <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
         onpointerleave={up} onclickcapture={swallow} role="presentation">
-        <svg viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w * zoom} height={box.h * zoom} role="group" aria-label="World map"
+        <!-- v0.21.0: the map is three stacked layers on a stage that is zoomed with a CSS transform, so a zoom only
+             re-rasterises it and never rebuilds it: the painted background (static, its own layer), the live map,
+             and the pulsing marks (their own layer, animated by the compositor). -->
+        <div class="sizer" style="width:{box.w * zoom}px;height:{box.h * zoom}px">
+        <div class="stage" class:pinching={!!gesture} style="width:{box.w}px;height:{box.h}px;transform:{gesture ? `translate(${gesture.tx}px,${gesture.ty}px) scale(${zoom * gesture.s})` : `scale(${zoom})`}">
+        <svg class="paint" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
+          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} {zoom} />
+        </svg>
+        <svg class="live" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} role="group" aria-label="World map"
           bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
           <defs>
             <pattern id="tv-paving" patternUnits="userSpaceOnUse" width="9" height="6">
@@ -701,7 +768,9 @@
               <stop offset="100%" stop-color="#c9a14a" stop-opacity="0" />
             </radialGradient>
           </defs>
-          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} step={STEP} />
+          <!-- v0.21.0: --k (1 / zoom) is set only on the groups whose lines keep their width on screen, so a zoom
+               restyles those lines and not every element of the map. -->
+          <g class="lands" style="--k:{k}">
           {#each territories.filter((t) => !t.r.water) as t (t.r.id)}
             {@const st = landState(t.r)}
             <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => !fogged(t.r) && !focus && pickLand(t.r.id)} role="presentation">
@@ -709,26 +778,28 @@
               <path d={t.d} class="border" />
             </g>
           {/each}
+          </g>
           {#each kingdoms as k (k.side)}
             <g class="kingdom" style="--o:{k.color}">
               <path d={k.d} class="band" />
               <path d={k.d} class="line" />
             </g>
           {/each}
+          <g style="--k:{k}">
           {#each realms as rm (rm.key)}
             <g class="realm" style="--o:{rm.color}">
               <path d={rm.d} class="band" />
               <path d={rm.d} class="line" />
             </g>
           {/each}
+          </g>
           <!-- Siege markers. Guild buildings are drawn on their own plots further down (v0.16.6). -->
           <g class="markers">
             {#each game.regions.filter((r) => activeSiege(r.id)) as r (r.id)}
               {@const sg = activeSiege(r.id)!}
-              <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
+              <g class="siege-hit" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})">
                 <title>{sg.attacker_name} besieges {r.name}</title>
                 <circle r="11" />
-                <text dy="0.35em">⚔</text>
               </g>
             {/each}
           </g>
@@ -742,7 +813,9 @@
           {#if hereRegion && byId[hereRegion]}
             <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
           {/if}
-          {#if !focus}
+          <!-- v0.21.0: the world layer stays built while a region is open (hidden), so going back and forth is instant. -->
+          <g class="world-layer" style:display={focus ? 'none' : null}>
+          <g class="roads" style="--k:{k}">
           {#each edges.filter((e) => knownRoad(e.a.id, e.b.id)) as e (e.road.a + e.road.b)}
             {@const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|'))}
             {@const sealed = !e.a.open || !e.b.open}
@@ -752,7 +825,7 @@
             <line
               x1={e.a.x * STEP} y1={e.a.y * STEP} x2={e.b.x * STEP} y2={e.b.y * STEP}
               class="road" class:ship class:quiet={ship && !mine && !planned && e.a.id !== selected && e.b.id !== selected}
-              class:sealed class:mine class:going class:planned
+              class:sealed class:mine class:going class:planned class:moving={!!going}
             />
             {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
               <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
@@ -760,12 +833,15 @@
               </text>
             {/if}
           {/each}
+          </g>
           <!-- v0.12.6: every land split into its areas -->
-          {#each [...areaCells.entries()].filter(([id]) => seen(byId[id])) as [id, cs] (id)}
+          <g style="--k:{k}">
+            {#each shownAreas as [, cs]}{#each cs as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line" />{/if}{/each}{/each}
+          </g>
+          {#each shownAreas as [id, cs] (id)}
             {#each cs as x (x.area.key)}
-              {#if x.d}<path d={x.d} class="area-line" />{/if}
               {#if Math.hypot(x.c[0] - byId[id].x * STEP, x.c[1] - byId[id].y * STEP) > 36}
-                <g class="amark" class:known={c.discovered.includes(x.area.zone.id)} transform="translate({x.c[0].toFixed(1)} {x.c[1].toFixed(1)})"
+                <g class="amark" class:known={discovered.has(x.area.zone.id)} transform="translate({x.c[0].toFixed(1)} {x.c[1].toFixed(1)})"
                   onclick={() => pickArea(x)} role="presentation">
                   <title>{x.area.name}</title>
                   <circle r="8" style="fill:{areaFill(x)}" /><text dy="0.36em">{areaIcon(x)}</text>
@@ -830,7 +906,9 @@
               <text class="lv" y={R + 34}>{st === 'here' ? 'you are here' : levels(r)}</text>
             </g>
           {/each}
-          {:else}
+          </g>
+          {#if focus}
+            <g style="--k:{k}">
             <!-- v0.12.6: the region layer, one land up close -->
             {#each territories.filter((t) => t.r.id !== focus) as t (t.r.id)}<path d={t.d} class="dim" />{/each}
             {#each focusCells as x (x.area.key)}<path d={x.d || territories.find((t) => t.r.id === focus)?.d} class="wash" />{/each}
@@ -894,7 +972,7 @@
             {/each}
             {#each focusCells as x (x.area.key)}
               {@const you = isYou(x)}
-              {@const known = c.discovered.includes(x.area.zone.id)}
+              {@const known = discovered.has(x.area.zone.id)}
               {@const rr = (narrow ? 15 : 19) * k}
               {@const lp = labelPos.get(x.area.key) ?? 'b'}
               {@const lx = lp === 'r' ? rr + 6 * k : lp === 'l' ? -rr - 6 * k : 0}
@@ -960,8 +1038,35 @@
                 {/if}
               </g>
             {/each}
+            </g>
           {/if}
         </svg>
+        {#if !focus}
+          <svg class="fx pulse" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
+            {#each pulsing as r (r.id)}
+              <circle cx={r.x * STEP} cy={r.y * STEP} r={r.parent ? RP : RL} class:unknown={!seen(r)}
+                style="stroke:{selected === r.id ? '#2b1d10' : risky(r) ? '#9b2d14' : ink(r)};stroke-width:{selected === r.id ? 3.5 : 3}px" />
+            {/each}
+          </svg>
+          {#if goingLine}
+            <svg class="fx going" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} style="--k:{k}" aria-hidden="true">
+              <line x1={goingLine[0]} y1={goingLine[1]} x2={goingLine[2]} y2={goingLine[3]} class="road mine going" class:planned={goingLine[4]} />
+            </svg>
+          {/if}
+        {/if}
+        {#if sieged.length}
+          <svg class="fx siege" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
+            {#each sieged as r (r.id)}
+              {@const sg = activeSiege(r.id)!}
+              <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
+                <circle r="11" />
+                <text dy="0.35em">⚔</text>
+              </g>
+            {/each}
+          </svg>
+        {/if}
+        </div>
+        </div>
       </div>
       <div class="ov crumbs">
         <button class="link" onclick={toWorld} disabled={!focus}>🌍 World</button>
@@ -1134,7 +1239,7 @@
   .plot.on { filter: drop-shadow(0 0 2px #f6d365); }
   .plabel { cursor: pointer; }
   .plabel text { pointer-events: none; text-anchor: middle; }
-  .pring { fill: none; stroke: #c9a14a; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+  .pring { fill: none; stroke: #c9a14a; stroke-dasharray: calc(4px * var(--k)) calc(3px * var(--k)); }
   .pyou { fill: #c9a14a; stroke: #3a2a12; }
   .settle-mark { cursor: pointer; }
   svg.picking { cursor: crosshair; }
@@ -1146,13 +1251,25 @@
   .settle-mark.rest { opacity: 0.5; }
   .siege-mark circle { fill: #f3e6c4; stroke: var(--a); stroke-width: 2.5; }
   .siege-mark text { font-size: 13px; text-anchor: middle; fill: #3a2a12; }
-  .siege-mark { animation: siege-pulse 1.6s ease-in-out infinite; }
+  .fx.siege { animation: siege-pulse 1.6s ease-in-out infinite; }
+  .siege-hit circle { fill: transparent; }
   @keyframes siege-pulse { 50% { opacity: 0.55; } }
   @media (max-width: 600px) { .intro { display: none; } }
   .map-panel { padding: 0.5rem; }
   .scroller { overflow: auto; max-height: 72vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; border-radius: 8px; background: #15120e; }
   .scroller.dragging { cursor: grabbing; }
   svg { display: block; max-width: none; user-select: none; }
+  .sizer { position: relative; }
+  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .stage.pinching { will-change: transform; }
+  .stage > svg { position: absolute; left: 0; top: 0; }
+  .stage > svg.paint, .stage > svg.fx { pointer-events: none; }
+  /* The pulse is the opacity of a whole layer, which the compositor animates without repainting anything. */
+  .fx { will-change: opacity; }
+  .fx.pulse { animation: pulse 1.8s ease-in-out infinite; }
+  .fx.pulse circle { fill: none; }
+  .fx.pulse circle.unknown { stroke-dasharray: 4 4; }
+  .road.moving { stroke-opacity: 0; }
   .zoom { display: inline-flex; gap: 0.3rem; align-items: center; }
   .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0 0.3rem 0.4rem; flex-wrap: wrap; }
   .map-panel { position: relative; }
@@ -1170,21 +1287,22 @@
   .map-box { position: relative; }
   .land { cursor: pointer; }
   .land .hitarea { fill: transparent; }
-  .land .border { fill: none; stroke: var(--o); stroke-opacity: 0.75; stroke-width: 2; stroke-dasharray: 8 5; stroke-linejoin: round; filter: brightness(0.6); }
-  .land.here .border { stroke-opacity: 1; stroke-width: 3.5; stroke-dasharray: none; }
-  .land.selected .border { stroke: #2b1d10; stroke-opacity: 0.9; stroke-width: 2.5; filter: none; }
-  .land.here.selected .border { stroke: var(--o); filter: brightness(0.6); }
+  /* Darker ink of the owner's colour. color-mix(.., black) is the same as filter: brightness(), which was costly on 300+ paths. */
+  .land .border { fill: none; stroke: color-mix(in srgb, var(--o) 60%, #000); stroke-opacity: 0.75; stroke-width: calc(2px * var(--k)); stroke-dasharray: calc(8px * var(--k)) calc(5px * var(--k)); stroke-linejoin: round; }
+  .land.here .border { stroke-opacity: 1; stroke-width: calc(3.5px * var(--k)); stroke-dasharray: none; }
+  .land.selected .border { stroke: #2b1d10; stroke-opacity: 0.9; stroke-width: calc(2.5px * var(--k)); }
+  .land.here.selected .border { stroke: color-mix(in srgb, var(--o) 60%, #000); }
   .place { pointer-events: auto; }
   .place circle, .place path { fill: #efe0bb; stroke: #4a3220; stroke-width: 1.5; }
   .place.known circle, .place.known path { fill: #4a3220; }
   .place.city.known path { fill: #a8742c; }
   .banner { pointer-events: none; }
   .realm { pointer-events: none; }
-  .realm .band { fill: none; stroke: var(--o); stroke-opacity: 0.38; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round; }
-  .realm .line { fill: none; stroke: var(--o); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; filter: brightness(0.55); }
+  .realm .band { fill: none; stroke: var(--o); stroke-opacity: 0.38; stroke-width: calc(11px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
+  .realm .line { fill: none; stroke: color-mix(in srgb, var(--o) 55%, #000); stroke-width: calc(2.6px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
   .realm-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; font-style: italic;
-    font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--o); filter: brightness(0.55); paint-order: stroke;
-    stroke: #f1e4c2; stroke-width: 5px; stroke-opacity: 0.85; }
+    font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; fill: color-mix(in srgb, var(--o) 55%, #000); paint-order: stroke;
+    stroke: color-mix(in srgb, #f1e4c2 55%, #000); stroke-width: 5px; stroke-opacity: 0.85; }
   .sea-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-style: italic;
     letter-spacing: 0.25em; fill: #2f5f78; opacity: 0.8; paint-order: stroke; stroke: #e6eef0; stroke-width: 3px; stroke-opacity: 0.5; }
   .realms { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; align-items: center; justify-content: center; margin-top: 0.4rem; }
@@ -1192,19 +1310,20 @@
   .banner text { text-anchor: middle; font-size: 11px; fill: #17130d; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .owner { border-left: 3px solid var(--o); padding-left: 0.6rem; margin: 0.5rem 0; }
   .owner .oname { color: var(--o); }
-  .road { stroke: #5a3d22; stroke-opacity: 0.55; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 2 9; }
-  .road.mine { stroke: #7a3b12; stroke-opacity: 0.85; stroke-dasharray: 10 8; }
-  .road.going { stroke-opacity: 1; stroke-width: 5; animation: march 1s linear infinite; }
+  .road { stroke: #5a3d22; stroke-opacity: 0.55; stroke-width: calc(3.5px * var(--k)); stroke-linecap: round; stroke-dasharray: calc(2px * var(--k)) calc(9px * var(--k)); }
+  .road.mine { stroke: #7a3b12; stroke-opacity: 0.85; stroke-dasharray: calc(10px * var(--k)) calc(8px * var(--k)); }
+  .road.going { stroke-opacity: 1; stroke-width: calc(5px * var(--k)); animation: march 1s linear infinite; }
+  .road.going.moving { stroke-opacity: 0; animation: none; }
   .road.sealed { stroke-opacity: 0.4; }
-  .road.ship { stroke: #2f6f94; stroke-dasharray: 14 10; stroke-opacity: 0.7; }
+  .road.ship { stroke: #2f6f94; stroke-dasharray: calc(14px * var(--k)) calc(10px * var(--k)); stroke-opacity: 0.7; }
   .road.ship.quiet { stroke-opacity: 0.18; }
   .kingdom { pointer-events: none; }
   .kingdom .band { fill: none; stroke: var(--o); stroke-opacity: 0.22; stroke-width: 26; stroke-linejoin: round; }
-  .kingdom .line { fill: none; stroke: var(--o); stroke-width: 3.5; stroke-dasharray: 18 8; stroke-linejoin: round; filter: brightness(0.6); }
+  .kingdom .line { fill: none; stroke: color-mix(in srgb, var(--o) 60%, #000); stroke-width: 3.5; stroke-dasharray: 18 8; stroke-linejoin: round; }
   .kingdom-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 700;
-    letter-spacing: 0.2em; text-transform: uppercase; fill: var(--o); filter: brightness(0.6); paint-order: stroke;
-    stroke: #f1e4c2; stroke-width: 7px; stroke-opacity: 0.8; }
-  .road.planned { stroke: #9b2d14; stroke-opacity: 1; stroke-width: 5; stroke-dasharray: 12 6; }
+    letter-spacing: 0.2em; text-transform: uppercase; fill: color-mix(in srgb, var(--o) 60%, #000); paint-order: stroke;
+    stroke: color-mix(in srgb, #f1e4c2 60%, #000); stroke-width: 7px; stroke-opacity: 0.8; }
+  .road.planned { stroke: #9b2d14; stroke-opacity: 1; stroke-width: calc(5px * var(--k)); stroke-dasharray: calc(12px * var(--k)) calc(6px * var(--k)); }
   .fog { fill: #2a2621; fill-opacity: 0.93; stroke: #2a2621; stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
   .veil { fill: #e9dcbc; fill-opacity: 0.55; pointer-events: none; }
   .node.unknown .shape { stroke-dasharray: 4 4; fill: #e4d5b0; }
@@ -1212,7 +1331,7 @@
   .stop-ring { fill: none; stroke: #9b2d14; stroke-width: 3; stroke-dasharray: 6 4; }
   .route ol { margin: 0.3rem 0 0.4rem 1.2rem; padding: 0; }
   .route li { margin: 0.1rem 0; }
-  @keyframes march { to { stroke-dashoffset: -18; } }
+  @keyframes march { to { stroke-dashoffset: calc(-18px * var(--k)); } }
   .road-time { font-size: 13px; font-weight: 600; fill: #3b2a1a; text-anchor: middle; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
   .node { cursor: pointer; outline: none; }
   .node .hit { fill: transparent; }
@@ -1224,13 +1343,15 @@
   .node .lv { text-anchor: middle; font-size: 12px; fill: #5b4630; pointer-events: none; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
   .node.here .shape { fill: #c9a14a; stroke: #6b3f12; stroke-width: 4; stroke-opacity: 1; }
   .node.here .glyph { fill: #17130d; }
-  .node.open .shape { stroke-opacity: 1; stroke-width: 3; animation: pulse 1.8s ease-in-out infinite; }
+  /* The pulse itself is drawn by the .fx.pulse layer on top: this ring stays at its faintest. */
+  .node.open .shape, .node.open.selected .shape { stroke-opacity: 0.35; stroke-width: 3; }
+  .node.open.selected .shape { stroke-width: 3.5; }
   .node.far { opacity: 0.9; }
   .node.sealed { opacity: 0.65; }
   .node.sealed .shape { stroke-dasharray: 5 4; }
   .node.selected .shape { stroke: #2b1d10; stroke-width: 3.5; stroke-opacity: 1; }
   .node:focus-visible .shape { stroke: var(--text); }
-  @keyframes pulse { 50% { stroke-opacity: 0.35; } }
+  @keyframes pulse { 50% { opacity: 0; } }
   .legend { display: flex; gap: 0.9rem; flex-wrap: wrap; justify-content: center; margin-top: 0.3rem; }
   .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 2px solid var(--accent); vertical-align: -0.05rem; }
   .dot.here { background: var(--accent); }
@@ -1280,9 +1401,9 @@
   .umap.narrow.folded .ov.tools { bottom: 4rem; }
   .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* areas */
-  .area-line, .border, .realm .band, .realm .line, .road { vector-effect: non-scaling-stroke; }
-  .area-line { fill: none; stroke: #4a3220; stroke-opacity: 0.4; stroke-width: 1.1; stroke-dasharray: 3 3; pointer-events: none; }
-  .area-line.hot { stroke-opacity: 0.9; stroke: #3b2814; stroke-width: 1.8; }
+  /* Lines keep their width on screen at any zoom (the stage is scaled, so widths are divided by the zoom: --k). */
+  .area-line { fill: none; stroke: #4a3220; stroke-opacity: 0.4; stroke-width: calc(1.1px * var(--k)); stroke-dasharray: calc(3px * var(--k)) calc(3px * var(--k)); pointer-events: none; }
+  .area-line.hot { stroke-opacity: 0.9; stroke: #3b2814; stroke-width: calc(1.8px * var(--k)); }
   .amark { cursor: pointer; }
   .amark circle { stroke: #3b2814; stroke-width: 1.2; opacity: 0.75; }
   .amark.known circle { opacity: 1; }
@@ -1295,7 +1416,7 @@
   .houses { pointer-events: none; }
   .houses .shadow { fill: #000; fill-opacity: 0.28; }
   .houses .ridge { stroke: #000; stroke-opacity: 0.3; stroke-width: 0.35; }
-  .area-line.hot.street { stroke: #6a5e4b; stroke-opacity: 0.55; stroke-dasharray: none; stroke-width: 2.4; }
+  .area-line.hot.street { stroke: #6a5e4b; stroke-opacity: 0.55; stroke-dasharray: none; stroke-width: calc(2.4px * var(--k)); }
   .walls { pointer-events: none; }
   .walls path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .walls .w0 { stroke: #2a231b; stroke-width: 4.6; }
@@ -1305,14 +1426,14 @@
   .walls .tower-top { fill: #6e6556; }
   .walls .gate { fill: #5a3d22; stroke: #2a231b; stroke-width: 0.8; }
   .area-fill.on { fill-opacity: 0.34; }
-  .walk { stroke: #4a3220; stroke-opacity: 0.85; stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
-  .walk.near { stroke-dasharray: 1 4; stroke-opacity: 0.6; }
-  .walkroute { fill: none; stroke: #2f6fb0; stroke-width: 4; stroke-opacity: 0.9; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
-  .walkroute.draft { stroke: #b0402f; stroke-dasharray: 9 6; }
+  .walk { stroke: #4a3220; stroke-opacity: 0.85; stroke-width: calc(2.5px * var(--k)); stroke-dasharray: calc(4px * var(--k)) calc(5px * var(--k)); stroke-linecap: round; pointer-events: none; }
+  .walk.near { stroke-dasharray: calc(1px * var(--k)) calc(4px * var(--k)); stroke-opacity: 0.6; }
+  .walkroute { fill: none; stroke: #2f6fb0; stroke-width: calc(4px * var(--k)); stroke-opacity: 0.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .walkroute.draft { stroke: #b0402f; stroke-dasharray: calc(9px * var(--k)) calc(6px * var(--k)); }
   .via { pointer-events: none; }
-  .via circle { fill: #b0402f; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .via circle { fill: #b0402f; stroke: #fff; stroke-width: calc(1.5px * var(--k)); }
   .via text { fill: #fff; font-weight: 700; text-anchor: middle; }
-  .walk.lane { stroke-dasharray: 1 5; stroke-opacity: 0.4; stroke-width: 1.8; }
+  .walk.lane { stroke-dasharray: calc(1px * var(--k)) calc(5px * var(--k)); stroke-opacity: 0.4; stroke-width: calc(1.8px * var(--k)); }
   .walk-t { fill: #3b2a1a; text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #ead9b3; pointer-events: none; }
   .exit { cursor: pointer; }
   .exit circle { fill: #7a3b12; }
