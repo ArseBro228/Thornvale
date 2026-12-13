@@ -21,6 +21,8 @@
   import ProfStats from './ProfStats.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { sideOf, loadSides, sideChangeCost, SIDE_CHANGE_DAYS } from '../lib/sides.svelte';
+  import { openWars, wars } from '../lib/wars.svelte';
+  import WarBoard from './WarBoard.svelte';
   import SidePicker from './SidePicker.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
@@ -232,9 +234,11 @@
           <span class="muted small">· <span class="good">＋ {trData(mySide.advantage)}</span> <span class="bad">－ {trData(mySide.drawback)}</span></span></span>
         <button class="small" disabled={sideWait > 0} title={sideWait > 0 ? `You can change sides again in ${sideWait} days` : `Costs ${sideChangeCost(c.level).toLocaleString()} gold`}
           onclick={() => (sideOpen = true)}>Change side</button>
+        <button class="small" onclick={openWars} title="Every front, its war meter and war contracts">⚔ War board</button>
       </div>
     {/if}
     {#if sideOpen}<SidePicker mode="change" onclose={() => (sideOpen = false)} />{/if}
+    {#if wars.open}<WarBoard />{/if}
     <div class="attrs">
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
         {@const own = c[s] ?? 0}

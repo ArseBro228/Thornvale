@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.20.6 — The endless wars (2026-12-13)
+
+- The endless wars: seven fronts burn between the crowns: the Drowned Raids (Kaldmark and Duskmere), the Pearl War (Duskmere and Sunreach), the Debt War (Sunreach and Varnholt), the Grove War (the Covenant and Valdremar), the Crown War (Valdremar and Kaldmark), and the Ember Line and the Green Line, where Varnholt and the Covenant hold back the Thornwild.
+- Each front has a war meter. Every 6 hours it moves a little by chance and by what heroes did: monsters slain in the front's lands, open-world fights won against the other side and war contracts finished. The Briar King pushes on his own, so the Thornwild lines need holding. When a meter is full, the loser's front land nearest the line falls to the winner and world chat hears of it. Cities, towns and guild-held lands never fall this way.
+- ⚔ War board: open it from your side line on the Hero page to see every front, its meter, its lands and the latest lands won. At the war board in your own capital you can take one war contract at a time: slay 25 monsters in a front's lands within 24 hours for 20 gold a level, and a big push for your side.
+
 ## v0.20.5 — Open-world PvP (2026-12-13)
 
 - Open-world PvP: tap a hero under Heroes here and press 🗡 Attack. The fight starts at once on the live ring, 30 seconds a turn; a defender who does not act fights on instinct. Heroes who are hunting, gathering or walking can be attacked (their Auto-Battle stops); heroes already in a fight cannot.
