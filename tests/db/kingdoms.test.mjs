@@ -5,6 +5,14 @@ import { useDb, Player, sql, db } from './helpers.mjs';
 
 useDb();
 
+// v0.20.7: choosing a side on the isle sails the hero to its capital; these tests stay in Hearthmoor.
+async function stayAfterSide(p, fn) {
+  const [h] = await sql('select location, city_spot from public.characters where id = $1', [p.heroId]);
+  const r = await fn();
+  await sql('update public.characters set location = $2, city_spot = $3 where id = $1', [p.heroId, h.location, h.city_spot]);
+  return r;
+}
+
 const stats = async (p) => (await sql('select * from public.char_stats($1)', [p.heroId]))[0];
 async function hero(name, gold = 100000, level = 20) {
   const p = await Player.create(name);
@@ -23,7 +31,7 @@ test('seven sides, chosen once', async () => {
   assert.equal(sides.filter((s) => s.kind === 'neutral').length, 1);
   const a = await hero('Oathkeep');
   const hp0 = (await stats(a)).max_hp;
-  await a.call('choose_side', { p_side: 'valdremar' });
+  await stayAfterSide(a, () => a.call('choose_side', { p_side: 'valdremar' }));
   assert.equal((await a.hero()).side, 'valdremar');
   assert.ok((await stats(a)).max_hp > hp0, 'Valdremar adds max HP');
   await assert.rejects(a.call('choose_side', { p_side: 'kaldmark' }), /already chose/);
@@ -32,7 +40,7 @@ test('seven sides, chosen once', async () => {
 
 test('changing sides costs 500 gold a level, needs a city and waits 7 days', async () => {
   const a = await hero('Turncoat', 100000, 20);
-  await a.call('choose_side', { p_side: 'kaldmark' });
+  await stayAfterSide(a, () => a.call('choose_side', { p_side: 'kaldmark' }));
   await assert.rejects(a.call('change_side', { p_side: 'sunreach' }), /again in 7 days/);
   await sql(`update public.characters set side_since = now() - interval '8 days' where id = $1`, [a.heroId]);
   const zone = (await sql(`select id from public.zones where not city order by sort limit 1`))[0].id;
@@ -48,8 +56,8 @@ test('changing sides costs 500 gold a level, needs a city and waits 7 days', asy
 test('side perks reach shops, the auction fee, postage and the Smith', async () => {
   const k = await hero('Jarlsson');
   const s = await hero('Goldhand');
-  await k.call('choose_side', { p_side: 'kaldmark' });
-  await s.call('choose_side', { p_side: 'sunreach' });
+  await stayAfterSide(k, () => k.call('choose_side', { p_side: 'kaldmark' }));
+  await stayAfterSide(s, () => s.call('choose_side', { p_side: 'sunreach' }));
   const [st] = await sql(`select item_id, npc, price from public.shop_stock where price >= 100 order by price limit 1`);
   for (const p of [k, s]) {
     await atSpot(p, 'shop', st.npc);
@@ -68,13 +76,13 @@ test('side perks reach shops, the auction fee, postage and the Smith', async () 
 test('Duskmere, Covenant and Varnholt numbers', async () => {
   const d = await hero('Drownling');
   const before = await stats(d);
-  await d.call('choose_side', { p_side: 'duskmere' });
+  await stayAfterSide(d, () => d.call('choose_side', { p_side: 'duskmere' }));
   const after = await stats(d);
   assert.ok(Number(after.heal_pow) < Number(before.heal_pow));
   const fx = async (p, k) => Number((await sql('select public.side_fx($1, $2) v', [p.heroId, k]))[0].v);
   assert.equal(await fx(d, 'no_death_gold'), 1);
   const v = await hero('Anvilborn');
-  await v.call('choose_side', { p_side: 'varnholt' });
+  await stayAfterSide(v, () => v.call('choose_side', { p_side: 'varnholt' }));
   assert.equal(await fx(v, 'road_pct'), 0.1);
   const [{ base }] = await sql(`select public.craft_secs('weapon', 3, 0, 0) base`);
   const [{ fast }] = await sql(`select public.craft_secs('weapon', 3, 0, 0.15) fast`);
@@ -85,9 +93,9 @@ test('kingdom guilds take their own side; independence and swearing back', async
   const lead = await hero('Banneret');
   const mate = await hero('Squireling');
   const stranger = await hero('Outlander');
-  await lead.call('choose_side', { p_side: 'valdremar' });
-  await mate.call('choose_side', { p_side: 'valdremar' });
-  await stranger.call('choose_side', { p_side: 'kaldmark' });
+  await stayAfterSide(lead, () => lead.call('choose_side', { p_side: 'valdremar' }));
+  await stayAfterSide(mate, () => mate.call('choose_side', { p_side: 'valdremar' }));
+  await stayAfterSide(stranger, () => stranger.call('choose_side', { p_side: 'kaldmark' }));
   await atSpot(lead, 'guild', 'guildmaster');
   const gid = await lead.call('guild_found', { p_name: 'Iron Oath', p_tag: 'IRON', p_motto: '' });
   const [g] = await sql('select side, independent from public.guilds where id = $1', [gid]);
@@ -114,7 +122,7 @@ test('kingdom guilds take their own side; independence and swearing back', async
 
 test('an Ashcross guild is independent from the start; old guilds take their leader\'s side', async () => {
   const a = await hero('Ashwalker');
-  await a.call('choose_side', { p_side: 'ashcross' });
+  await stayAfterSide(a, () => a.call('choose_side', { p_side: 'ashcross' }));
   await atSpot(a, 'guild', 'guildmaster');
   const gid = await a.call('guild_found', { p_name: 'Free Blades', p_tag: 'FREE', p_motto: '' });
   assert.equal((await sql('select independent from public.guilds where id = $1', [gid]))[0].independent, true);
@@ -122,7 +130,7 @@ test('an Ashcross guild is independent from the start; old guilds take their lea
   const old = await hero('Oldguard');
   const [{ id: og }] = await sql(`insert into public.guilds (name, tag, free_independence_until) values ('Old Guard', 'OLD', now() + interval '7 days') returning id`);
   await sql(`insert into public.guild_members (character_id, guild_id, rank) values ($1, $2, 'leader')`, [old.heroId, og]);
-  await old.call('choose_side', { p_side: 'duskmere' });
+  await stayAfterSide(old, () => old.call('choose_side', { p_side: 'duskmere' }));
   assert.equal((await sql('select side from public.guilds where id = $1', [og]))[0].side, 'duskmere');
   const g0 = (await old.hero()).gold;
   await old.call('guild_declare_independence');

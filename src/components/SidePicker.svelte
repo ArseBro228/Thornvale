@@ -62,7 +62,7 @@
           <p>{trData(chosen.lore)}</p>
           <p class="muted">Capital: {trData(chosen.capital)} · towns: {trData(chosen.towns)}{#if chosen.home_race} · home of the {raceName(chosen.home_race)}{/if}</p>
           {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
-          <p class="muted">The capitals and towns open with the new world map. Until then everyone lives in Hearthmoor.</p>
+          <p class="muted">If you choose on Hearthmoor Isle, a ship takes you at once to the docks of {trData(chosen.capital)}. The ships do not come back to the isle.</p>
         </div>
       {/if}
       <button class="primary" disabled={!chosen || game.busy} onclick={confirm}>

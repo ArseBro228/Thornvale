@@ -252,7 +252,7 @@
 
 {#if game.me && !game.me.character.race}
   <RacePicker />
-{:else if game.me && !game.me.character.side}
+{:else if game.me && !game.me.character.side && game.me.character.level >= 6}
   <SidePicker />
 {/if}
 

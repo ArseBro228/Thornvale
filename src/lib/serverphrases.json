@@ -943,7 +943,7 @@
   ],
   [
    "consumables: {0}",
-   "junk_sell_bulk"
+   "junk_sell_bulk_v0206"
   ],
   [
    "could not dismantle: {0}",
@@ -1159,7 +1159,7 @@
   ],
   [
    "items: {0}",
-   "junk_sell_bulk"
+   "junk_sell_bulk_v0206"
   ],
   [
    "its kingdom",
@@ -1227,7 +1227,7 @@
   ],
   [
    "materials: {0}",
-   "junk_sell_bulk"
+   "junk_sell_bulk_v0206"
   ],
   [
    "moved to {0}",
@@ -1395,15 +1395,15 @@
   ],
   [
    "Sold {0} to the Junk Dealer for {1} gold.",
-   "sell_item"
+   "sell_item_v0206"
   ],
   [
    "Sold to the Junk Dealer for {0} gold (items: {1}).",
-   "sell_items"
+   "sell_items_v0206"
   ],
   [
    "Sold to the Junk Dealer for {0} gold: {1}.",
-   "junk_sell_bulk"
+   "junk_sell_bulk_v0206"
   ],
   [
    "Something answers.",
@@ -1871,7 +1871,7 @@
   ],
   [
    "You come away empty-handed ({0}% chance with {1}).",
-   "gather_finish"
+   "gather_finish_v0206"
   ],
   [
    "You come away empty-handed. Attempts: {0}.",
@@ -1963,11 +1963,11 @@
   ],
   [
    "You hired {0} the {1} for {2} gold. They wait at the tavern until you call them.",
-   "tavern_hire"
+   "tavern_hire_v0206"
   ],
   [
    "You hired {0} the {1} for {2} gold. They will fight at your side.",
-   "tavern_hire"
+   "tavern_hire_v0206"
   ],
   [
    "You hit again",
@@ -2023,7 +2023,7 @@
   ],
   [
    "You paid {0} gold to leave the ways of the {1}.",
-   "claim_quest"
+   "claim_quest_v0206"
   ],
   [
    "You parted ways with {0}.",
@@ -2067,7 +2067,7 @@
   ],
   [
    "You reached level {0}! +{1} stat points.",
-   "give_xp"
+   "give_xp_v0206"
   ],
   [
    "you recover",
@@ -2312,6 +2312,10 @@
   [
    "your shield",
    "party_text"
+  ],
+  [
+   "Your ship leaves Hearthmoor on the evening tide and lands you at the docks of {0}.",
+   "choose_side"
   ],
   [
    "Your thorns",
