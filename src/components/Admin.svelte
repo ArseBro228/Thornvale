@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { races, loadRaces, raceName } from '../lib/races.svelte';
   import AdminItemPicker from './AdminItemPicker.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -186,6 +187,10 @@
     Object.entries(e.bonus ?? {})
       .map(([k, v]) => describeBonus(k as BonusKey, Number(v)))
       .join(', ');
+  // v0.19.6: races
+  let raceSel = $state('');
+  void loadRaces();
+  $effect(() => { raceSel = hero?.character?.race ?? ''; });
 </script>
 
 <div class="stack">
@@ -277,6 +282,16 @@
           <div class="row">
             <input type="number" bind:value={points} />
             <button disabled={game.busy} onclick={() => run('admin_give_points', { p_amount: points }, `Gave ${points} stat points.`)}>Give</button>
+          </div>
+        </div>
+        <div class="tool">
+          <h3>Race</h3>
+          <div class="row">
+            <select bind:value={raceSel}>
+              <option value="">(not chosen yet)</option>
+              {#each races.list as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+            </select>
+            <button disabled={game.busy || raceSel === (c.race ?? '')} onclick={() => run('admin_set_race', { p_race: raceSel || null }, raceSel ? `Race set to ${raceName(raceSel)}.` : 'Race cleared.')}>Set</button>
           </div>
         </div>
         <div class="tool">

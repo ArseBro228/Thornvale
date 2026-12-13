@@ -19,6 +19,7 @@
   import CompanionRoster from './CompanionRoster.svelte';
   import Proficiencies from './Proficiencies.svelte';
   import ProfStats from './ProfStats.svelte';
+  import { raceName, loadRaces } from '../lib/races.svelte';
   import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -192,6 +193,7 @@
   let statTab = $state<'combat' | 'prof'>((localStorage.getItem('tv-stat-tab') as 'combat') || 'combat');
   $effect(() => localStorage.setItem('tv-stat-tab', statTab));
   const sh = $derived(me.sheet);
+  void loadRaces();
 </script>
 
 <div class="stack">
@@ -211,7 +213,7 @@
   <div class="panel stack">
     <div class="spread">
       <h2>{c.name}</h2>
-      <span class="muted">Level {c.level} {className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
+      <span class="muted">Level {c.level}{#if c.race} {raceName(c.race)}{/if} {className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
     </div>
     <div class="attrs">
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
@@ -223,7 +225,7 @@
             <span class="sl">{STAT_NAMES[s]}{scaleStat === s ? ' ⚔' : ''}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}:</span>
             <span class="sv">
               <strong class="base" title="Your own points">{own}</strong>
-              {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items">({gb > 0 ? '+' : '−'}{Math.abs(gb)} from equipment)</span>{/if}
+              {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items, the skill tree and your race">({gb > 0 ? '+' : '−'}{Math.abs(gb)} bonus)</span>{/if}
               {#if gb !== 0}<span class="tot" title="Total">= {tot}</span>{/if}
               {#if cap && tot > cap}<span class="over" title="Points above {cap} count at half value at your level">over the cap</span>{/if}
             </span>

@@ -60,6 +60,8 @@ export interface Character {
   name: string;
   /** null until a trainer in the class hall initiates the hero. */
   class: ClassId | null;
+  /** v0.19.6: the hero's race (null until chosen once). */
+  race?: string | null;
   level: number;
   xp: number;
   gold: number;

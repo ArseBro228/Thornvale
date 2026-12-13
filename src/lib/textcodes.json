@@ -1205,6 +1205,10 @@
    "kind": "err",
    "text": "Prising it out costs {0} gold"
   },
+  "e_race_already_chosen": {
+   "kind": "err",
+   "text": "You have already chosen your race"
+  },
   "e_raiders_are_at_gate": {
    "kind": "err",
    "text": "Raiders are at the gate"
@@ -1784,6 +1788,10 @@
   "e_unknown_quest": {
    "kind": "err",
    "text": "Unknown quest"
+  },
+  "e_unknown_race": {
+   "kind": "err",
+   "text": "Unknown race"
   },
   "e_unknown_rank": {
    "kind": "err",

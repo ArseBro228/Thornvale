@@ -23,7 +23,7 @@
   }
 
   const CATS = ['Interface', 'Guide', 'Admin panel', 'NPC dialogue', 'Fight log', 'Errors', 'Server messages', 'Items', 'Skills',
-    'Skill tree', 'Monsters', 'Places', 'NPCs & quests', 'Announcements', 'Patch notes'];
+    'Skill tree', 'Hero & races', 'Monsters', 'Places', 'NPCs & quests', 'Announcements', 'Patch notes'];
   const PAGE = 40;
   const STATUS_TABS: [Status | 'all', string][] = [['missing', 'Missing'], ['outdated', 'Outdated'], ['done', 'Translated'], ['all', 'All'], ['unused', 'Not in game']];
 
