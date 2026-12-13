@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.3',
+    date: '2026-12-13',
+    title: "The Cradle in your language",
+    changes: [
+      "Ukrainian and Russian for the third continent, the Briar Cradle: its 75 lands, their hunting places and gathering spots, the 30 kinds of monsters and their warlords, garrisons, Last Wharf and all the loot that drops there.",
+      "Also translated: the fishing spots in the kingdoms and the old lands, the tier 8 to 10 shop and crafted gear, the fishing rods and the new arrows. With this, the whole road to level 70 reads in Ukrainian and Russian.",
+    ],
+  },
+  {
     version: '0.22.2',
     date: '2026-12-13',
     title: "The Wastes in your language",
