@@ -1069,6 +1069,10 @@
    "kind": "err",
    "text": "No road leads to {0} from here. Go through a neighbouring land"
   },
+  "e_no_ship_back": {
+   "kind": "err",
+   "text": "No ship takes you back to Hearthmoor Isle"
+  },
   "e_no_skill_ready_or": {
    "kind": "err",
    "text": "No skill is ready (or not enough mana)"
@@ -1577,6 +1581,10 @@
    "kind": "err",
    "text": "Your kingdom's traders add {0} gold to that price"
   },
+  "e_side_story_first": {
+   "kind": "err",
+   "text": "Finish the story on Hearthmoor Isle first: a banner is chosen at level 6"
+  },
   "e_sigil_does_not_fit": {
    "kind": "err",
    "text": "{0} does not fit {1}"
@@ -1656,6 +1664,10 @@
   "e_storehouse_has_only": {
    "kind": "err",
    "text": "The storehouse has only {0}"
+  },
+  "e_story_done": {
+   "kind": "err",
+   "text": "The story of Hearthmoor Isle is behind you"
   },
   "e_subclasses_open_at_level": {
    "kind": "err",

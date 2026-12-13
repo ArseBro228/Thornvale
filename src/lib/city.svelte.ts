@@ -47,7 +47,7 @@ export interface Initiation {
   npc: TrainerNpc;
   title: string;
   intro: string;
-  kind: 'kill' | 'zone' | 'land';
+  kind: 'kill' | 'zone' | 'land' | 'do';
   target: string;
   need: number;
   reward_gold: number;
@@ -76,7 +76,7 @@ export interface Quest {
   title: string;
   intro: string;
   min_level: number;
-  kind: 'kill' | 'zone' | 'land';
+  kind: 'kill' | 'zone' | 'land' | 'do';
   target: string;
   need: number;
   repeatable: boolean;
@@ -474,6 +474,7 @@ export function refreshQuests() {
 
 /** "Defeat 6 × Thornrat" / "Win 10 fights in Mossy Hollow" / "Win 15 fights anywhere in the Gloomwood". */
 export function questGoal(q: Pick<Quest, 'kind' | 'need' | 'target'>): string {
+  if (q.kind === 'do') return doGoal(q.target, q.need);
   if (q.kind === 'land') {
     const land = game.regions.find((r) => r.id === q.target)?.name ?? q.target;
     return `Win ${q.need} fights anywhere in ${land.replace(/^The /, 'the ')}`;
@@ -486,15 +487,36 @@ export function questGoal(q: Pick<Quest, 'kind' | 'need' | 'target'>): string {
   return q.need === 1 ? `Defeat ${name}` : `Defeat ${q.need} × ${name}`;
 }
 
+/** v0.20.7: story quests about something the hero does, or a state the hero reaches. */
+export function doGoal(target: string, need: number): string {
+  switch (target) {
+    case 'equip': return 'Put on a piece of gear';
+    case 'sell': return 'Sell something to the Junk Dealer or a shop';
+    case 'buy': return 'Buy something at a shop';
+    case 'gather': return need === 1 ? 'Gather once at a gathering place' : `Gather ${need} times at gathering places`;
+    case 'craft': return 'Start a craft at a bench or a workshop';
+    case 'mail': return 'Send a letter or a parcel';
+    case 'duel': return 'Fight a duel';
+    case 'upgrade': return 'Upgrade an item at the Smith';
+    case 'companion': return 'Hire a companion at a tavern';
+    case 'envoy': return `Do ${need} of the envoys' errands: a duel, a letter, an upgrade or a companion`;
+    case 'level': return `Reach level ${need}`;
+    case 'class': return 'Take a class at a trainer';
+    case 'side': return 'Choose a banner: a crown or Ashcross';
+    default: return target;
+  }
+}
+
 /** The place (zone) a quest sends you to; null for a land bounty. Used for "you are here". */
 export function questWhere(q: Pick<Quest, 'kind' | 'target'>): string | null {
-  if (q.kind === 'land') return null;
+  if (q.kind === 'land' || q.kind === 'do') return null;
   const zid = q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id;
   return game.zones.find((z) => z.id === zid)?.name ?? null;
 }
 
 /** v0.15.7: where to go, in words the map uses: the lair for a boss, and the land when it is not where you are. */
 export function questPlace(q: Pick<Quest, 'kind' | 'target'>): string | null {
+  if (q.kind === 'do') return null;
   if (q.kind === 'land') return game.regions.find((r) => r.id === q.target)?.name ?? null;
   const mon = q.kind === 'kill' ? game.monsters.find((m) => m.id === q.target) : undefined;
   const zid = q.kind === 'zone' ? q.target : mon?.zone_id;

@@ -5,11 +5,19 @@ import { useDb, Player, sql } from './helpers.mjs';
 
 useDb();
 
+// v0.20.7: choosing a side on the isle sails the hero to its capital; these tests stay in Hearthmoor.
+async function stayAfterSide(p, fn) {
+  const [h] = await sql('select location, city_spot from public.characters where id = $1', [p.heroId]);
+  const r = await fn();
+  await sql('update public.characters set location = $2, city_spot = $3 where id = $1', [p.heroId, h.location, h.city_spot]);
+  return r;
+}
+
 async function hero(name, side) {
   const p = await Player.create(name);
   await sql(`update public.characters set gold = 1000000, level = 20 where id = $1`, [p.heroId]);
   await p.moveTo('hearthmoor');
-  if (side) await p.call('choose_side', { p_side: side });
+  if (side) await stayAfterSide(p, () => p.call('choose_side', { p_side: side }));
   const [s] = await sql(`select id from public.city_spots where city = 'hearthmoor' and kind = 'auction' limit 1`);
   await sql(`update public.characters set city_spot = $2, action = null where id = $1`, [p.heroId, s.id]);
   return p;

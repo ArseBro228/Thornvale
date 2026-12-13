@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.20.7',
+    date: '2026-12-13',
+    title: "Washed ashore",
+    changes: [
+      "The story start: new heroes wash ashore on Hearthmoor Isle after the wreck of the Gull. Eleven story quests from Captain Brannoc, Old Mag and Sister Wren teach one thing at a time (fighting, gear, shops, hunting a land, gathering, crafting, a class) and tell the history of Vael, the Thornfall and the Sundering, up to the Hearth Moot and the truce that dies before it is signed.",
+      "Choose a banner: a side is now chosen from level 6. Choosing on Hearthmoor Isle sails you at once to the docks of that side's capital (or Ashcross). The ships do not take heroes with a side back to the isle.",
+      "The envoys' errands count a friendly duel, a letter or parcel, an upgrade at the Smith or a companion from the tavern. New quest goals show what to do (\"Buy something at a shop\", \"Reach level 6\").",
+      "Dying on Hearthmoor Isle no longer costs gold. Heroes who already chose a side never see the story quests.",
+    ],
+  },
+  {
     version: '0.20.6',
     date: '2026-12-13',
     title: "The endless wars",
