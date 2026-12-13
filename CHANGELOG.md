@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.20.2 — Auction scopes (2026-12-13)
+
+- Auction scopes: when you list an item or a stack of materials, choose who may buy it. My guild costs half the listing fee, My kingdom the normal fee, and Everyone one and a half times the fee. Your side's auction perk applies first.
+- Guild and kingdom listings are hidden from everyone else and show a ⚑ or ♜ mark. The auction filters have a new Sold to row. Listings from before this update stay open to everyone.
+
 ## v0.20.1 — Chat moderation and live chat (2026-12-13)
 
 - Chat moderation: tap a player's line in Global, Guild or Party chat to report it (spam, insults, scams, hate or your own reason) or block them. Reports keep a copy of the line and go straight to the admins.

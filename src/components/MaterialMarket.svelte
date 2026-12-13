@@ -3,7 +3,9 @@
   // any part of a stack. Drawn inside AuctionHouse.svelte under the same Buy / Sell / My listings tabs.
   import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { auctionCut, auctionFee, browseMats, buyMaterial, cancelMaterial, listMaterial, loadMyMats, matMarket, type MatListing } from '../lib/city.svelte';
+  import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, browseMats, buyMaterial, cancelMaterial, listMaterial, loadMyMats, matMarket, type AhScope, type MatListing } from '../lib/city.svelte';
+  import AuctionScope from './AuctionScope.svelte';
+  import { sideOf } from '../lib/sides.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind } from '../lib/types';
@@ -58,6 +60,9 @@
   let sellId = $state<string | null>(null);
   let sellQty = $state(1);
   let sellPrice = $state(1);
+  let sellScope = $state<AhScope>((localStorage.getItem('tv-ah-scope') as AhScope) || 'global');
+  $effect(() => localStorage.setItem('tv-ah-scope', sellScope));
+  const auctionFee = (price: number) => listingFee(price, sellScope, sideOf(game.me?.character.side)?.fx);
   const picked = $derived(held.find((x) => x.id === sellId) ?? null);
   const total = $derived(Math.max(0, Math.floor(sellQty || 0)) * Math.max(0, Math.floor(sellPrice || 0)));
   const openMine = $derived(matMarket.mine.filter((l) => l.status === 'open').length);
@@ -69,7 +74,7 @@
   const sellOk = $derived(!!picked && sellQty >= 1 && sellQty <= (picked?.n ?? 0) && sellPrice >= 1 && total <= 2_000_000_000 && gold >= auctionFee(total || 1) && openMine < matMarket.max);
   async function confirmSell() {
     if (!picked || !sellOk) return;
-    if (await listMaterial(picked.id, Math.floor(sellQty), Math.floor(sellPrice))) sellId = null;
+    if (await listMaterial(picked.id, Math.floor(sellQty), Math.floor(sellPrice), sellScope)) sellId = null;
   }
   /** The cheapest open listing of the picked material on the page the buyer sees (a hint, not a rule). */
   const rival = $derived(picked ? matMarket.listings.filter((l) => l.resource_id === picked.id && !l.mine).sort((a, b) => a.unit_price - b.unit_price)[0] ?? null : null);
@@ -141,7 +146,7 @@
           {#if open === l.id}<ItemDetails resource={l.resource_id} head={false} />{/if}
           <footer>
             <div class="price">
-              <span class="small muted">{l.mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
+              <span class="small muted">{#if l.scope && l.scope !== 'global'}<span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]} {l.scope === 'guild' ? 'Guild' : 'Kingdom'}</span>{" "}{/if}{l.mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
               {#if !l.mine}<span class="small">Total <strong class="gold">{cost.toLocaleString()}g</strong></span>{/if}
             </div>
             {#if !l.mine}
@@ -187,10 +192,11 @@
             <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.r.value * 5))}>×5</button>
           </div>
           {#if rival}<p class="small muted">Cheapest on the board now: {rival.unit_price.toLocaleString()}g each ({rival.qty.toLocaleString()} from {rival.seller}).</p>{/if}
+          <AuctionScope bind:scope={sellScope} price={total} />
           {#if total >= 1}
             <div class="sum small">
               <span>{Math.floor(sellQty).toLocaleString()} × {Math.floor(sellPrice).toLocaleString()}g</span><span>{total.toLocaleString()}g</span>
-              <span>Listing fee now (2%)</span><span class="bad">−{auctionFee(total).toLocaleString()}g</span>
+              <span>Listing fee now</span><span class="bad">−{auctionFee(total).toLocaleString()}g</span>
               <span>House cut when all is sold (5%)</span><span class="bad">−{auctionCut(total).toLocaleString()}g</span>
               <span><strong>You get when all is sold</strong></span><span class="good"><strong>{(total - auctionCut(total)).toLocaleString()}g</strong></span>
               <span class="muted">The Junk Dealer would pay</span><span class="muted">{(Math.floor(sellQty) * picked.r.value).toLocaleString()}g</span>
@@ -207,7 +213,7 @@
         </div>
       </article>
     {:else}
-      <p class="muted small">Pick a material from your Resource Bag, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</p>
+      <p class="muted small">Pick a material from your Resource Bag, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</p>
     {/if}
     {#if held.length === 0}
       <p class="empty muted">Your Resource Bag is empty.</p>
@@ -261,6 +267,7 @@
 {/if}
 
 <style>
+  .scopetag { color: var(--accent); font-weight: 600; }
   .icon { padding: 0.5rem 0.7rem; }
   .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem; transition: opacity 0.2s; }

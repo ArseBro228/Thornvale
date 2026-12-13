@@ -102,6 +102,8 @@ export interface Listing {
   closed_at: string | null;
   expired: boolean;
   entry: InventoryEntry & { upgrade?: number };
+  /** v0.20.2: who may buy it. */
+  scope?: AhScope;
 }
 
 export interface CityState {
@@ -276,8 +278,8 @@ export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tre
 export const acceptQuest = (id: string) => call('accept_quest', { p_id: id }, 'Quest accepted.');
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
-export const listItem = (id: number, price: number) =>
-  call('auction_list', { p_inventory_id: id, p_price: price }, 'Listed on the auction house.');
+export const listItem = (id: number, price: number, scope: AhScope = 'global') =>
+  call('auction_list', { p_inventory_id: id, p_price: price, p_scope: scope }, 'Listed on the auction house.');
 export const cancelListing = (id: number) => call('auction_cancel', { p_listing: id }, 'Back in your bag.');
 
 export async function buyListing(id: number) {
@@ -295,6 +297,8 @@ export interface AhFilters {
   usable?: boolean;
   affordable?: boolean;
   enchanted?: boolean;
+  /** v0.20.2: only listings of this reach. */
+  scope?: AhScope;
 }
 let lastQuery: { search: string; slot: string; sort: string; page: number; filters?: AhFilters } = { search: '', slot: '', sort: 'new', page: 0 };
 export async function browse(q = lastQuery) {
@@ -339,6 +343,8 @@ export interface MatListing {
   expires_at: string;
   closed_at: string | null;
   expired: boolean;
+  /** v0.20.2: who may buy it. */
+  scope?: AhScope;
 }
 export interface MatQuery { search: string; kind: string; tier: number; sort: string; page: number }
 export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, ready: true });
@@ -368,8 +374,8 @@ export async function loadMyMats() {
   matMarket.mine = (data.listings ?? []) as MatListing[];
   matMarket.max = data.max ?? 10;
 }
-export async function listMaterial(id: string, qty: number, unitPrice: number) {
-  const ok = await call('auction_list_resource', { p_res: id, p_qty: qty, p_unit_price: unitPrice }, 'Listed on the auction house.');
+export async function listMaterial(id: string, qty: number, unitPrice: number, scope: AhScope = 'global') {
+  const ok = await call('auction_list_resource', { p_res: id, p_qty: qty, p_unit_price: unitPrice, p_scope: scope }, 'Listed on the auction house.');
   await Promise.all([loadMyMats(), browseMats()]);
   return ok;
 }
@@ -387,6 +393,23 @@ export async function cancelMaterial(id: number) {
 /** Auction listing fee and cut, same as the server. */
 export const auctionFee = (price: number) => Math.max(1, Math.ceil(price * 0.02));
 export const auctionCut = (price: number) => Math.ceil(price * 0.05);
+
+// ---------------------------------------------------------------------------
+// v0.20.2: auction scopes (0139). A seller picks who may buy: their guild (half the fee), their kingdom
+// (the normal fee) or everyone (one and a half times). Side perks change the fee first.
+// ---------------------------------------------------------------------------
+export type AhScope = 'guild' | 'kingdom' | 'global';
+export const AH_SCOPES: AhScope[] = ['guild', 'kingdom', 'global'];
+export const SCOPE_MULT: Record<AhScope, number> = { guild: 0.5, kingdom: 1, global: 1.5 };
+export const SCOPE_LABEL: Record<AhScope, string> = { guild: 'My guild', kingdom: 'My kingdom', global: 'Everyone' };
+export const SCOPE_ICON: Record<AhScope, string> = { guild: '⚑', kingdom: '♜', global: '◎' };
+/** The fee the server takes for listing at this price and reach, with the hero's side perk. */
+export function listingFee(price: number, scope: AhScope, fx?: Record<string, number> | null): number {
+  const mult = fx?.auction_fee_mult || 1;
+  const add = fx?.auction_fee_add ?? 0;
+  const side = Math.max(1, Math.ceil(auctionFee(price) * mult + price * add));
+  return Math.max(1, Math.ceil(side * SCOPE_MULT[scope]));
+}
 
 // ---------------------------------------------------------------------------
 // Quest log (v0.3.6): active quests are shown everywhere, not only in the city,

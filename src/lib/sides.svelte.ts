@@ -20,6 +20,8 @@ export interface Side {
   later: string;
   suits: string;
   sort: number;
+  /** Perk numbers, e.g. auction_fee_mult. */
+  fx?: Record<string, number>;
 }
 
 export const sides = $state<{ list: Side[]; loaded: boolean }>({ list: [], loaded: false });
@@ -27,7 +29,7 @@ export const sides = $state<{ list: Side[]; loaded: boolean }>({ list: [], loade
 export async function loadSides() {
   if (sides.loaded) return;
   const { data, error } = await supabase.from('sides')
-    .select('id, name, kind, dir, capital, towns, home_race, color, crest, blurb, lore, advantage, drawback, later, suits, sort').order('sort');
+    .select('id, name, kind, dir, capital, towns, home_race, color, crest, blurb, lore, advantage, drawback, later, suits, sort, fx').order('sort');
   if (error) return;
   sides.list = (data ?? []) as Side[];
   sides.loaded = true;
