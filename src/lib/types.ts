@@ -548,7 +548,7 @@ export const MASTER_NAME: Record<string, string> = {
   mining: 'Dorn Blackseam', woodcutting: 'Elka Ashbough', herbalism: 'Fennick Greenthumb', skinning: 'Hale Rawhide',
   smithing: 'Hedda Ironvow', woodworking: 'Tobin Fairgrain', leatherworking: 'Marta Stitchwell', tailoring: 'Ines Silkmere',
   gemcutting: 'Oswin Facet', enchanting: 'Velra Glimmerquill', alchemy: 'Piet Coppervat', runecrafting: 'Runa Stonescript',
-  fishing: 'Brina Saltline',
+  fishing: 'Brina Saltline', cooking: 'Rosamund Pepperell',
 };
 /** v0.15.9: the stats outside the classic sheet (absent on an older server). */
 export interface Sheet { crit_mult: number; spell_dmg: number; skill_dmg: number; cdr: number; cdr_magic: number; cdr_skill: number; auto_speed: number }
@@ -579,7 +579,7 @@ export const craftQuality = (p: QualityParts | undefined, need: number) => (p ? 
 export const qualityAvg = (q: number) => qualityChances(q).reduce((a, c, i) => a + c * QUALITY_MULT[QUALITIES[i]], 0);
 export interface Proficiency { id: string; name: string; kind: ProfKind; blurb: string; sort: number }
 export const PROF_LABEL: Record<string, string> = trObj({
-  mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing',
+  mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
   scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes',

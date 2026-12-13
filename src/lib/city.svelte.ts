@@ -31,7 +31,7 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer';
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen';
   npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | null;
   /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
   station?: Station | null;
@@ -162,7 +162,7 @@ export const districtOf = (s: CitySpot): District =>
   s.kind === 'master' ? 'masters'
   : s.area === 'class_hall' ? 'hall'
   : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'grocer' || s.kind === 'stable' ? 'market'
-  : s.kind === 'smith' || s.kind === 'craft' || s.id === 'hm_herbs' ? 'crafts'
+  : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'kitchen' || s.id === 'hm_herbs' ? 'crafts'
   : 'square';
 
 /** Seconds to walk between two spots; same formula as the server's walk_seconds(). */

@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.21.8 — What's in the pot (2026-12-13)
+
+- Cooking: every city has a Kitchen. Put 2 to 6 ingredients in the pot, pick a method (boil, stew, roast, fry, bake, raw or brew), and the dish is worked out from what went in: there is no recipe list. The window shows the dish before you cook, the same pot always makes the same dish, and the first hero to cook a pot discovers it.
+- Meals and drinks: one meal and one drink can work at a time, for 30 to 90 minutes, in every fight and in Auto-Battle. Each gives a main bonus and a smaller second one (max health, attack, armor, max mana, crit, dodge, regeneration or gold), stronger with higher-tier ingredients, tastes that go together and a pot that leans one way.
+- Outside cities you can cook at a campfire from the Consumables window: roast and boil, with ingredients up to tier 3. Your dishes wait in the Larder, there and in the Kitchen.
+- Cooking skill decides how often a pot burns and earns XP with every pot; the Master Cook in the Profession Masters district teaches three lessons.
+
 ## v0.21.7 — Rods and ingredients (2026-12-13)
 
 - Fishing, the fifth gathering trade: about half the lands now have a fishing spot by the water (335 in all): shores on the coasts and across the sea, lakes and rivers inland, fen pools and ice holes. It works like the other gathering, with ×10, ×50 and Auto-Gather, a Fishing skill up to 100 and a fishing rod in its own tool slot (tiers 1-10; the Toolmaker sells the first two, the rest are made at the General Workshop). A Master Angler teaches three lessons in every city with Profession Masters.

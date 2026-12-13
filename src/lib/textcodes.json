@@ -473,6 +473,38 @@
    "kind": "err",
    "text": "Connect {0} to a node you already own first"
   },
+  "e_cook_bake_needs": {
+   "kind": "err",
+   "text": "Baking needs grain or flour"
+  },
+  "e_cook_boil_needs": {
+   "kind": "err",
+   "text": "Boiling and stewing need water or milk"
+  },
+  "e_cook_brew_needs": {
+   "kind": "err",
+   "text": "A brew needs water, milk, sap or honey"
+  },
+  "e_cook_campfire": {
+   "kind": "err",
+   "text": "A campfire only roasts and boils ingredients up to tier 3. Use a city kitchen for the rest"
+  },
+  "e_cook_method": {
+   "kind": "err",
+   "text": "Pick a way to cook it"
+  },
+  "e_cook_none": {
+   "kind": "err",
+   "text": "You have none of that"
+  },
+  "e_cook_not_enough": {
+   "kind": "err",
+   "text": "You do not have enough {0}"
+  },
+  "e_cook_pot_size": {
+   "kind": "err",
+   "text": "A pot takes 2 to 6 different ingredients"
+  },
   "e_costs_gold": {
    "kind": "err",
    "text": "It costs {0} gold"
