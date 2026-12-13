@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.1',
+    date: '2026-12-13',
+    title: "Varrowmere in your language",
+    changes: [
+      "Ukrainian and Russian for the first continent, Varrowmere: its 84 lands, their hunting places and gathering spots, the 30 kinds of monsters and their warlords, garrisons, and all the loot that drops there.",
+      "Names of lands and places are translated, not just spelled out, so a land keeps its meaning: Drownmere reads as the Drowned Lake. Item names show the place they come from in brackets.",
+    ],
+  },
+  {
     version: '0.22.0',
     date: '2026-12-13',
     title: "Every word in its place",
