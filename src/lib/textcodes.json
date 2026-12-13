@@ -1385,6 +1385,34 @@
    "kind": "err",
    "text": "Prising it out costs {0} gold"
   },
+  "e_pvp_attack_again": {
+   "kind": "err",
+   "text": "You attacked {0} less than 30 minutes ago"
+  },
+  "e_pvp_no_side": {
+   "kind": "err",
+   "text": "Heroes who have not chosen a side can only fight in the neutral lands"
+  },
+  "e_pvp_safe_place": {
+   "kind": "err",
+   "text": "Nobody may fight here: this is a safe place"
+  },
+  "e_pvp_same_guild": {
+   "kind": "err",
+   "text": "{0} is in your guild"
+  },
+  "e_pvp_same_side": {
+   "kind": "err",
+   "text": "{0} serves your own side"
+  },
+  "e_pvp_target_safe": {
+   "kind": "err",
+   "text": "{0} was beaten a moment ago and cannot be attacked yet"
+  },
+  "e_pvp_too_low": {
+   "kind": "err",
+   "text": "{0} is too far below your level to attack outside the neutral lands"
+  },
   "e_race_already_chosen": {
    "kind": "err",
    "text": "You have already chosen your race"

@@ -150,8 +150,20 @@
    "pvp_hit_v0170"
   ],
   [
+   "{0} attacks you! The fight is on.",
+   "pvp_attack"
+  ],
+  [
    "{0} avenged you: {1} is dead.",
    "battle_quest_progress"
+  ],
+  [
+   "{0} beat you and took {1} gold. Nobody can attack you for 10 minutes.",
+   "pvp_finish"
+  ],
+  [
+   "{0} beat you. Nobody can attack you for 10 minutes.",
+   "pvp_finish"
   ],
   [
    "{0} binds their wounds",
@@ -206,6 +218,10 @@
    "pvp_challenge"
   ],
   [
+   "{0} claims the {1} gold bounty on {2}.",
+   "pvp_finish"
+  ],
+  [
    "{0} costs {1}% of your life, and you do not have it to give",
    "cm_refuse"
   ],
@@ -219,11 +235,15 @@
   ],
   [
    "{0} defeated {1} in a fight{2}.",
-   "pvp_finish"
+   "pvp_finish_v0204"
   ],
   [
    "{0} draws breath for a sealing shriek. Defend to keep your skills!",
    "m_warning"
+  ],
+  [
+   "{0} drops {1} gold, and {2} picks it up.",
+   "pvp_finish"
   ],
   [
    "{0} drops into a counter stance: every blow you land this turn will be answered. Defend, wait or use your belt.",
@@ -330,6 +350,10 @@
    "cm_apply_p"
   ],
   [
+   "{0} is far below {1}. There is no gold in this fight, and a bounty is now on {2}.",
+   "pvp_attack"
+  ],
+  [
    "{0} is now {1}.",
    "guild_set_rank"
   ],
@@ -348,6 +372,10 @@
   [
    "{0} is raiding {1} in {2}!",
    "settlement_raid"
+  ],
+  [
+   "{0} is safe from attacks for 10 minutes.",
+   "pvp_finish"
   ],
   [
    "{0} is stunned and loses the turn.",
@@ -782,6 +810,10 @@
    "battle_use_skill"
   ],
   [
+   "attacked by another hero",
+   "pvp_attack"
+  ],
+  [
    "Auto-combat stopped after a defeat.",
    "sync_core_v0166"
   ],
@@ -967,7 +999,7 @@
   ],
   [
    "Duel rating: {0} {1}{2} ({3}), {4} {5}{6} ({7}).",
-   "pvp_finish"
+   "pvp_finish_v0204"
   ],
   [
    "Elder Thornling",
@@ -1207,7 +1239,7 @@
   ],
   [
    "Neither side yields. A draw.",
-   "pvp_finish"
+   "pvp_finish_v0204"
   ],
   [
    "no one",
@@ -1263,7 +1295,7 @@
   ],
   [
    "PvP: {0} vs {1}. {2}",
-   "pvp_finish"
+   "pvp_finish_v0204"
   ],
   [
    "Quest done: {0}. Reward: {1}.",
@@ -1458,6 +1490,10 @@
    "city_build_finish"
   ],
   [
+   "The crown pays {0} a bounty of {1} gold for an enemy of the realm.",
+   "pvp_finish"
+  ],
+  [
    "The defenders held the field after {0} rounds{1}.",
    "siege_field_end"
   ],
@@ -1543,7 +1579,7 @@
   ],
   [
    "The pot of {0} gold is theirs.",
-   "pvp_finish"
+   "pvp_finish_v0204"
   ],
   [
    "the right person",
@@ -1758,6 +1794,10 @@
    "battle_quest_progress"
   ],
   [
+   "You beat {0} and won {1} gold.",
+   "pvp_finish"
+  ],
+  [
    "You bid {0} gold on {1} at the Junk Dealer in {2}.",
    "junk_bid"
   ],
@@ -1959,7 +1999,7 @@
   ],
   [
    "You lost.",
-   "pvp_finish"
+   "pvp_finish_v0204"
   ],
   [
    "You need {0} for the {1}",
@@ -2159,7 +2199,7 @@
   ],
   [
    "You won!",
-   "pvp_finish"
+   "pvp_finish_v0204"
   ],
   [
    "Young Treant",

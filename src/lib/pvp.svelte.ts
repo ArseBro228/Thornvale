@@ -268,6 +268,24 @@ export async function acceptLive(id: number) {
   }
 }
 
+/** v0.20.5: attack a hero in the open world. The fight starts at once, no answer needed. */
+export async function attackLive(target: string) {
+  if (pvp.acting) return false;
+  pvp.acting = true;
+  try {
+    const { data, error } = await supabase.rpc('pvp_attack', { p_target: target });
+    if (error) {
+      toast(errText(error), 'error');
+      return false;
+    }
+    take(data as LiveFight);
+    void refresh();
+    return true;
+  } finally {
+    pvp.acting = false;
+  }
+}
+
 /** v0.15.2: ask the hero you just fought for another round, with the same stake. */
 export async function rematch(f: LiveFight) {
   const foe = f.fighters.find((x) => x.i !== f.me?.i);

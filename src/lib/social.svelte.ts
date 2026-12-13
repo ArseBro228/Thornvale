@@ -4,7 +4,7 @@ import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
 import { game, refresh, refreshParty, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
-import { acceptLive, pvpPollNow } from './pvp.svelte';
+import { acceptLive, attackLive, pvpPollNow } from './pvp.svelte';
 
 export interface HeroHere {
   id: string;
@@ -22,6 +22,23 @@ export interface HeroHere {
   same_party: boolean;
   pvp_wins: number;
   pvp_losses: number;
+  /** v0.20.5: open-world PvP. */
+  side?: string | null;
+  bounty?: number;
+  safe_until?: string | null;
+  hit_again?: string | null;
+}
+
+/** v0.20.5: open-world PvP where you stand. none = safe place, kingdom = enemies only, open = everyone (neutral lands). */
+export type PvpArea = 'none' | 'kingdom' | 'open';
+export interface PvpHere {
+  area: PvpArea;
+  ranked: boolean;
+  side: string | null;
+  safe_until: string | null;
+  bounty: number;
+  level_gap: number;
+  gank_gap: number;
 }
 
 export type PvpKind = '1v1' | 'party_v_one' | 'party_v_party' | 'siege';
@@ -66,6 +83,7 @@ export interface Nearby {
   rating?: number;
   /** v0.12.8: calls for help from fights in this area. */
   help?: HelpCall[];
+  pvp?: PvpHere;
 }
 
 export interface HelpCall {
@@ -166,6 +184,25 @@ export async function challenge(h: HeroHere, stake: number) {
   const r = await call<number>('pvp_challenge', { p_target: h.id, p_stake: stake }, `Challenge sent to ${h.name}. They have 3 minutes to answer.`);
   void pvpPollNow();
   return r;
+}
+/** v0.20.5: why I can't attack this hero here (null = I can). Mirrors pvp_attack_check on the server. */
+export function attackBlock(h: HeroHere, me: { id: string; level: number; side: string | null }, guildId: string | null, now = Date.now()): string | null {
+  const p = social.data?.pvp;
+  if (!p || p.area === 'none') return 'Nobody may fight here: this is a safe place';
+  if (p.area === 'kingdom') {
+    if (!me.side || !h.side) return 'Heroes who have not chosen a side can only fight in the neutral lands';
+    if (me.side === h.side) return `${h.name} serves your own side`;
+    if (guildId && h.guild_id === guildId) return `${h.name} is in your guild`;
+    if (h.level <= me.level - p.level_gap) return `${h.name} is too far below your level to attack outside the neutral lands`;
+  }
+  if (h.safe_until && new Date(h.safe_until).getTime() > now) return `${h.name} was beaten a moment ago and cannot be attacked yet`;
+  if (h.hit_again && new Date(h.hit_again).getTime() > now) return `You attacked ${h.name} less than 30 minutes ago`;
+  return null;
+}
+export async function attack(h: HeroHere) {
+  const ok = await attackLive(h.id);
+  await loadNearby();
+  return ok;
 }
 export async function cancelChallenge(id: number) {
   await call('pvp_cancel', { p_id: id });

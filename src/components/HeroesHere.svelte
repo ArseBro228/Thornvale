@@ -5,9 +5,10 @@
   import { trade, tradeWith } from '../lib/trade.svelte';
   import { PARTY_MAX, className, type ClassId } from '../lib/types';
   import {
-    KIND_TEXT, acceptChallenge, answerGuild, cancelChallenge, challenge, declineChallenge, inviteGuild, inviteParty,
+    KIND_TEXT, acceptChallenge, answerGuild, attack, attackBlock, cancelChallenge, challenge, declineChallenge, inviteGuild, inviteParty,
     social, watchNearby, type HeroHere,
   } from '../lib/social.svelte';
+  import { sideOf } from '../lib/sides.svelte';
   import { openLadder, pvp, watchFight } from '../lib/pvp.svelte';
   import PvpLadder from './PvpLadder.svelte';
 
@@ -38,6 +39,18 @@
     picked = picked === h.id ? null : h.id;
     stake = 0;
   }
+  const pv = $derived(d?.pvp ?? null);
+  const meLite = $derived({ id: me.character.id, level: me.character.level, side: me.character.side ?? null });
+  const myGuildId = $derived(guild.mine?.guild?.id ?? null);
+  const AREA_TEXT = {
+    none: '🕊 Safe place: nobody may fight here.',
+    kingdom: '⚔ Kingdom lands: heroes of other sides may attack you, and you them.',
+    open: '☠ Neutral lands: anyone may attack anyone here, even guildmates.',
+  } as const;
+  const safeLeft = $derived(pv?.safe_until ? left(pv.safe_until, now) : 0);
+  async function hit(h: HeroHere) {
+    if (await attack(h)) picked = null;
+  }
   async function fight(h: HeroHere) {
     if (await challenge(h, Math.max(0, Math.floor(stake || 0)))) picked = null;
   }
@@ -52,6 +65,15 @@
         <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
       </span>
     </div>
+
+    {#if pv}
+      <div class="pvpline small" class:safe={pv.area === 'none'} class:open={pv.area === 'open'}>
+        <span>{AREA_TEXT[pv.area]}</span>
+        <span class="muted">{pv.ranked ? 'Duels here are ranked.' : 'Duels here are friendly; ranked duels are fought in the capitals and Ashcross.'}</span>
+        {#if safeLeft > 0}<span class="good">You are safe from attacks for {mmss(safeLeft)}.</span>{/if}
+        {#if pv.bounty > 0}<span class="bad">A bounty of {pv.bounty.toLocaleString()} gold is on your head.</span>{/if}
+      </div>
+    {/if}
 
     {#each d.guild_invites as g (g.guild_id)}
       <div class="note">
@@ -96,6 +118,8 @@
                 {#if h.guild}<span class="tag" style:border-color={h.guild_color ?? undefined}>{h.guild}</span>{/if}
                 <strong>{h.name}</strong>
                 <span class="muted small">{className(h.class as ClassId | null)} {h.level}</span>
+                {#if sideOf(h.side)}{@const sd = sideOf(h.side)!}<span class="small" style:color={sd.color} title={sd.name}>{sd.crest} {sd.name}</span>{/if}
+                {#if h.bounty}<span class="bad small" title="Beat them in the open world to claim it">💰 {h.bounty.toLocaleString()}</span>{/if}
                 {#if h.same_party}<span class="good small">your party</span>{:else if h.party}<span class="muted small">in a party</span>{/if}
               </span>
               <span class="muted small">{b ?? ''}{#if h.pvp_wins || h.pvp_losses} · {h.pvp_wins}W {h.pvp_losses}L{/if}</span>
@@ -113,6 +137,18 @@
                 <button disabled={game.busy} title="Hide their chat and stop their invites, trades and challenges" onclick={() => blockHero(h.name)}>🚫 Block</button>
                 {#if myGuild && d.can_invite_guild && !h.guild}
                   <button disabled={game.busy} onclick={() => inviteGuild(h)}>🛡 Invite to guild</button>
+                {/if}
+                {#if pv && pv.area !== 'none'}
+                  {@const why = attackBlock(h, meLite, myGuildId, now)}
+                  <div class="fight">
+                    <button class="danger" disabled={game.busy || !!why || !!me.battle || (!!me.character.action && !['hunt', 'gather', 'walk'].includes(me.character.action)) || h.action === 'pvp' || h.action === 'fight' || h.action === 'group'}
+                      title={why ?? 'Attack now: the fight starts at once'} onclick={() => hit(h)}>🗡 Attack</button>
+                    {#if why}<span class="muted small">{why}.</span>{/if}
+                  </div>
+                  {#if !why && pv.area === 'open' && h.level <= me.character.level - pv.gank_gap}
+                    <p class="bad small">{h.name} is far below you: you win no gold, and a bounty goes on your head.</p>
+                  {/if}
+                  <p class="muted small">An attack starts a live fight at once, 30 seconds a turn. Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes.</p>
                 {/if}
                 {#if !h.same_party}
                   <div class="fight">
@@ -190,6 +226,10 @@
   .fight { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .fight input { width: 6.5rem; margin-left: 0.3rem; }
   .acts p { margin: 0; }
+  .danger { border-color: #a33; color: #ef5a5a; }
+  .pvpline { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.35rem 0.55rem; border-radius: 8px; border-left: 3px solid #c0392b; background: rgba(192, 57, 43, 0.08); }
+  .pvpline.safe { border-left-color: #4a9d5b; background: rgba(74, 157, 91, 0.08); }
+  .pvpline.open { border-left-color: #8e44ad; background: rgba(142, 68, 173, 0.1); }
   .recent { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; }
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
   .modal { max-width: 520px; width: 100%; max-height: 88vh; overflow: auto; }
