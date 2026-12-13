@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.2',
+    date: '2026-12-13',
+    title: "The Wastes in your language",
+    changes: [
+      "Ukrainian and Russian for the second continent, the Kharzul Wastes: its 80 lands, their hunting places and gathering spots, the 30 kinds of monsters and their warlords, garrisons, the port of Dustwater and all the loot that drops there.",
+    ],
+  },
+  {
     version: '0.22.1',
     date: '2026-12-13',
     title: "Varrowmere in your language",

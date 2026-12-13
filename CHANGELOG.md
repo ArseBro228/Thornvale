@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.2 — The Wastes in your language (2026-12-13)
+
+- Ukrainian and Russian for the second continent, the Kharzul Wastes: its 80 lands, their hunting places and gathering spots, the 30 kinds of monsters and their warlords, garrisons, the port of Dustwater and all the loot that drops there.
+
 ## v0.22.1 — Varrowmere in your language (2026-12-13)
 
 - Ukrainian and Russian for the first continent, Varrowmere: its 84 lands, their hunting places and gathering spots, the 30 kinds of monsters and their warlords, garrisons, and all the loot that drops there.
