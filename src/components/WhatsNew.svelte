@@ -4,7 +4,7 @@
 
   let { onclose, all = false }: { onclose: () => void; all?: boolean } = $props();
   const seen = localStorage.getItem('tv-seen-version');
-  // v0.21.2: a first-time player sees a welcome and only the newest update, not the ~200 before it.
+  // v0.21.5: a first-time player sees a welcome and only the newest update, not the ~200 before it.
   const first = $derived(!all && !seen);
   let showAll = $state(false);
   const unseen = $derived(all || !seen ? PATCH_NOTES : PATCH_NOTES.filter((n) => newer(n.version, seen)));

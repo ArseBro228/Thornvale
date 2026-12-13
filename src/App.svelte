@@ -81,7 +81,7 @@
     if (localStorage.getItem('tv-seen-version') !== __APP_VERSION__) notesOpen = true;
   });
 
-  // v0.21.2: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
+  // v0.21.5: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
   $effect(() => {
     const ch = game.me?.character;
     if (!ch || !ch.race || ch.side || ch.level > 1 || ch.kills > 0 || notesOpen) return;
@@ -265,7 +265,7 @@
 {#if game.me && !game.me.character.race}
   <RacePicker />
 {:else if game.me && !game.me.character.side && story.board}
-  <!-- v0.21.2: on Hearthmoor Isle the banner is chosen at the harbour, from the Harbourmaster. -->
+  <!-- v0.21.5: on Hearthmoor Isle the banner is chosen at the harbour, from the Harbourmaster. -->
   <SidePicker onclose={() => (story.board = false)} />
 {:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle()}
   <SidePicker />

@@ -13,9 +13,10 @@
     lands,
     outline,
     outlinePath,
+    coast = '',
     step,
     zoom = 1,
-  }: { box: { x0: number; y0: number; w: number; h: number }; lands: Land[]; outline: Pt[]; outlinePath: string; step: number; zoom?: number } =
+  }: { box: { x0: number; y0: number; w: number; h: number }; lands: Land[]; outline: Pt[]; outlinePath: string; coast?: string; step: number; zoom?: number } =
     $props();
 
   const TINT: Record<Terrain, string> = {
@@ -94,7 +95,8 @@
       const xs = l.poly.map((p) => p[0]), ys = l.poly.map((p) => p[1]);
       const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       // Jittered grid, so symbols spread evenly but not in rows.
-      const gap = t === 'fog' || t === 'storm' ? 40 : t === 'meadow' || t === 'fen' || t === 'fungal' || t === 'coast' ? 27 : 31;
+      // v0.21.4: the open sea (ids starting with ~) gets only a few waves: it is most of the map.
+      const gap = l.r.id.startsWith('~') ? 150 : t === 'fog' || t === 'storm' ? 40 : t === 'meadow' || t === 'fen' || t === 'fungal' || t === 'coast' ? 27 : 31;
       for (let y = y0 + gap / 2; y < y1; y += gap)
         for (let x = x0 + gap / 2; x < x1; x += gap) {
           const p: Pt = [x + (r() - 0.5) * gap * 0.8, y + (r() - 0.5) * gap * 0.8];
@@ -283,6 +285,11 @@
 
   <!-- Soft washes of colour for each land, blurred so the lands bleed into each other like paint (baked) -->
   {#if washUrl}<image href={washUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" />{/if}
+  <!-- v0.21.4: the coasts of the round world and the continents, inked over the washes -->
+  {#if coast}
+    <path d={coast} fill="none" stroke="#3f6873" stroke-width="14" stroke-opacity="0.18" stroke-linejoin="round" stroke-linecap="round" />
+    <path d={coast} fill="none" stroke="#2f4a52" stroke-width="2.6" stroke-opacity="0.8" stroke-linejoin="round" stroke-linecap="round" />
+  {/if}
 
 </g>
 <!-- River, lake, mountains, terrain symbols, landmarks and the vignette: one SVG picture (see symUrl). -->

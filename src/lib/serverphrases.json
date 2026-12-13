@@ -1859,7 +1859,7 @@
   ],
   [
    "You buy a border writ for {0}: {1} gold, good for 24 hours.",
-   "journey_leg"
+   "journey_leg_v0214"
   ],
   [
    "You changed form a moment ago: you can shift again in {0} turn{1}",
@@ -2032,6 +2032,10 @@
   [
    "You parted ways with {0}.",
    "companion_dismiss"
+  ],
+  [
+   "You pay {0} gold for the passage to {1}.",
+   "journey_leg"
   ],
   [
    "You pay {0} gold toll on the roads of {1}.",

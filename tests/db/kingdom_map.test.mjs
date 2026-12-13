@@ -34,7 +34,7 @@ test('every open land can be reached from Hearthmoor, and the isle only by ship'
   const [{ n }] = await sql(`select count(*)::int n from public.region_roads where kind = 'road'
      and ((a = any($1) and not b = any($1)) or (b = any($1) and not a = any($1)))`, [isle]);
   assert.equal(n, 0, 'no road leaves the isle');
-  const ships = await sql(`select b from public.region_roads where kind = 'ship' order by b`);
+  const ships = await sql(`select b from public.region_roads where kind = 'ship' and 'hearthmoor_vale' in (a, b) order by b`);
   assert.equal(ships.length, 7);
 });
 
@@ -42,7 +42,7 @@ test('a hero sails from Hearthmoor to a capital and can list at its auction hous
   const p = await Player.create('Seafarer');
   await sql(`update public.characters set level = 10, gold = 10000 where id = $1`, [p.heroId]);
   await p.moveTo('hearthmoor');
-  // v0.21.2: the sea lanes are the Harbourmaster's: the ship sails when you choose your banner at the harbour.
+  // v0.21.5: the sea lanes are the Harbourmaster's: the ship sails when you choose your banner at the harbour.
   await assert.rejects(p.call('journey', { p_region: 'skarnhold_land' }), /Harbourmaster/);
   await sql(`update public.characters set city_spot = 'hm_harbour' where id = $1`, [p.heroId]);
   await p.call('choose_side', { p_side: 'kaldmark' });

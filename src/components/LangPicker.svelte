@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.21.2: the language can be chosen before logging in or creating an account (same list as Settings).
+  // v0.21.5: the language can be chosen before logging in or creating an account (same list as Settings).
   import { LANGS, i18n, setLang } from '../lib/i18n/index.svelte';
 
   const shown = $derived(LANGS.filter((l) => l.published || l.code === i18n.lang));

@@ -85,7 +85,7 @@ export interface Quest {
   reward_item: string | null;
   reward_consumable: string | null;
   reward_qty: number;
-  /** v0.21.2: the keepsake this quest gives (its name). */
+  /** v0.21.5: the keepsake this quest gives (its name). */
   reward_relic?: string | null;
   status: 'active' | 'ready' | 'claimed' | null;
   progress: number;
@@ -284,7 +284,7 @@ export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats r
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
 /** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
 export const story = $state<{ scene: { title: string; npc: string; intro: string } | null; board: boolean }>({ scene: null, board: false });
-/** v0.21.2: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen). */
+/** v0.21.5: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen). */
 export const PROLOGUE = {
   title: 'Before the shore',
   npc: '',

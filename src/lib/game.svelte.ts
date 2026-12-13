@@ -774,7 +774,7 @@ export const cancelTravel = () => act('cancel_travel');
 export const planRoute = (regions: string[]) => act('plan_route', { p_regions: regions });
 export const stopRoute = () => act('stop_route');
 export const continueRoute = () => act('continue_route');
-/** v0.21.2: use a story keepsake (once). */
+/** v0.21.5: use a story keepsake (once). */
 export const useRelic = (id: string) => act<{ kind: string; amount: number }>('use_relic', { p_relic: id });
 /** v0.20.7: the lands of Hearthmoor Isle (the server's on_isle). Only the Harbourmaster's ship leaves them. */
 export const ISLE_REGIONS = new Set(['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch']);
@@ -784,7 +784,7 @@ export function onIsle(): boolean {
   const z = loc ? game.zones.find((x) => x.id === loc) : undefined;
   return !!z?.region && ISLE_REGIONS.has(z.region);
 }
-/** v0.21.2: the kingdom whose border writ a leg from one land to the next needs, or null when it is free. */
+/** v0.21.5: the kingdom whose border writ a leg from one land to the next needs, or null when it is free. */
 export function borderDue(from: string | null | undefined, to: string): string | null {
   const me = game.me;
   if (!me) return null;

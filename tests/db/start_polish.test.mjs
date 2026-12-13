@@ -1,4 +1,4 @@
-// v0.21.2: leaving Hearthmoor Isle only by the Harbourmaster's ship, border writs, story keepsakes.
+// v0.21.5: leaving Hearthmoor Isle only by the Harbourmaster's ship, border writs, story keepsakes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, Player, sql } from './helpers.mjs';
