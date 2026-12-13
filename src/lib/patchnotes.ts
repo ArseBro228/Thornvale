@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.21.9',
+    date: '2026-12-13',
+    title: "Bread for the frontier",
+    changes: [
+      "Food in the lands is real now: Farms, Gardens and the new Orchards and Fishing Huts fill each land's granary with ingredients of the land's tier (grain, milk, greens, fruit, honey, the fish of its waters), and the people eat from it. A Fishing Hut needs a land with a fishing spot.",
+      "How a land eats shows on its settlements card, with what is in store: well fed lands gain stability, a stronger siege garrison and cheaper food at their Grocer; hungry and starving lands lose people, their garrison weakens and food gets dearer. A starving land is the easiest to besiege.",
+      "Deliver food: stand in a land with settlements and hand ingredients or cooked dishes to its granary. The hungrier the land, the better it pays (up to 150% of their value), and a cooked portion feeds 1.5 times its share of the pot.",
+      "Supply contracts on the war board: deliver 600 food in one front's lands within 24 hours, for the same gold and war push as a monster contract.",
+    ],
+  },
+  {
     version: '0.21.8',
     date: '2026-12-13',
     title: "What's in the pot",

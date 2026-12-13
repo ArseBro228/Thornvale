@@ -1184,6 +1184,16 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🌾 Food in the lands</h2>
+      <ul>
+        <li><strong>Granaries hold real food.</strong> In every land with settlements, Farms (grain, vegetables, milk, eggs), Gardens (greens and spices), Orchards (fruit, nuts, honey, sap) and Fishing Huts (the fish of the land's waters; only in lands with a fishing spot) fill the granary with ingredients of the land's tier. A unit is worth its nourishment in food, and the people eat half a food an hour each, a little of everything in store.</li>
+        <li><strong>How a land eats</strong> shows on its settlements card: <strong>well fed</strong> (a day of food in store and more grown than eaten: +10 stability, a 10% stronger siege garrison, food 15% cheaper at its Grocer), <strong>fed</strong>, <strong>hungry</strong> (less than 6 hours left: garrison 15% weaker, food 15% dearer) or <strong>starving</strong> (empty and the fields can't keep up: people leave, garrison 30% weaker, food 30% dearer). A starving land is the easiest to besiege.</li>
+        <li><strong>Delivering food:</strong> stand anywhere in a land with settlements and hand ingredients or cooked dishes to its granary from the settlements card. The land pays a share of their value: 150% when starving, 120% hungry, 80% fed, 50% well fed (always less than the Grocer charges). A cooked portion feeds 1.5 times its share of the pot. A full granary takes no more.</li>
+        <li><strong>Supply contracts:</strong> the war board in your capital also hands out supply contracts: deliver 600 food in one front's lands within 24 hours for the same gold as a monster contract, and the same push on the war meter. Where the land has no granary, or it is full, the army takes the food for the contract (no extra gold).</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>∞ Auto-Gathering</h2>
       <ul>
         <li><strong>∞ Auto-Gather</strong> works at every mine, timberwood, herb glade and fishing spot. Your hero keeps making tries until you press Stop or the Resource Bag is full.</li>

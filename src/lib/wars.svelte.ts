@@ -19,12 +19,15 @@ export interface WarFront {
   lands: WarLand[];
 }
 export interface WarFlip { front: string; region: string; name: string | null; from: string; to: string; at: string }
-export interface WarContract { front: string; need: number; done: number; reward: number; expires_at: string }
+/** v0.21.9: kind 'supply' = food delivered to the front's lands (need is food), else monsters slain. */
+export interface WarContract { front: string; need: number; done: number; reward: number; expires_at: string; kind?: 'kill' | 'supply' }
 export interface WarBoard {
   side: string | null;
   at_capital: boolean;
   capital: string | null;
   need: number;
+  /** v0.21.9: food a supply contract asks for. */
+  supply_need?: number;
   reward: number;
   fronts: WarFront[];
   flips: WarFlip[];
@@ -46,9 +49,11 @@ export function openWars() {
   wars.open = true;
   void loadWars();
 }
-export async function takeContract(front: string) {
-  if ((await act('war_take', { p_front: front }, false)) !== null) {
-    toast('War contract taken. Defeat monsters in that front\'s lands within 24 hours.');
+export async function takeContract(front: string, kind: 'kill' | 'supply' = 'kill') {
+  if ((await act('war_take', { p_front: front, p_kind: kind }, false)) !== null) {
+    toast(kind === 'supply'
+      ? 'Supply contract taken. Deliver food in that front\'s lands within 24 hours.'
+      : 'War contract taken. Defeat monsters in that front\'s lands within 24 hours.');
     await loadWars();
   }
 }

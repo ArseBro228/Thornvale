@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.21.9 — Bread for the frontier (2026-12-13)
+
+- Food in the lands is real now: Farms, Gardens and the new Orchards and Fishing Huts fill each land's granary with ingredients of the land's tier (grain, milk, greens, fruit, honey, the fish of its waters), and the people eat from it. A Fishing Hut needs a land with a fishing spot.
+- How a land eats shows on its settlements card, with what is in store: well fed lands gain stability, a stronger siege garrison and cheaper food at their Grocer; hungry and starving lands lose people, their garrison weakens and food gets dearer. A starving land is the easiest to besiege.
+- Deliver food: stand in a land with settlements and hand ingredients or cooked dishes to its granary. The hungrier the land, the better it pays (up to 150% of their value), and a cooked portion feeds 1.5 times its share of the pot.
+- Supply contracts on the war board: deliver 600 food in one front's lands within 24 hours, for the same gold and war push as a monster contract.
+
 ## v0.21.8 — What's in the pot (2026-12-13)
 
 - Cooking: every city has a Kitchen. Put 2 to 6 ingredients in the pot, pick a method (boil, stew, roast, fry, bake, raw or brew), and the dish is worked out from what went in: there is no recipe list. The window shows the dish before you cook, the same pot always makes the same dish, and the first hero to cook a pot discovers it.

@@ -1438,6 +1438,14 @@
    "battle_monster_strike_v0170"
   ],
   [
+   "Supply contract done on {0}: Ashcross pays you {1} gold.",
+   "food_deliver"
+  ],
+  [
+   "Supply contract done on {0}: the crown pays you {1} gold.",
+   "food_deliver"
+  ],
+  [
    "Taken by {0} [{1}] in a siege.",
    "land_set_owner"
   ],
@@ -1460,6 +1468,10 @@
   [
    "the apothecary",
    "city_require"
+  ],
+  [
+   "The army on {0} takes {1} × {2}.",
+   "food_deliver"
   ],
   [
    "The assault on {0} has opened early.",
@@ -1908,6 +1920,10 @@
   [
    "You defend",
    "party_text"
+  ],
+  [
+   "You delivered {0} × {1} to the granary of {2} for {3} gold.",
+   "food_deliver"
   ],
   [
    "You discover {0}!",
