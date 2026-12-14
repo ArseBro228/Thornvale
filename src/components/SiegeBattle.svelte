@@ -99,7 +99,7 @@
   p { margin: 0; }
   .ctl { display: flex; align-items: center; gap: 0.5rem; }
   .ctl input { flex: 1; min-width: 60px; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .side > * + * { margin-top: 0.25rem; }
   .bar { height: 5px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
   .bar.big { height: 9px; }

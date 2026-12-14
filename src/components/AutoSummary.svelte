@@ -120,7 +120,7 @@
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; }
   .sum { width: min(520px, 100%); max-height: 88vh; overflow-y: auto; margin: 0; }
   h2 { margin: 0; font-size: 1.2rem; } h3 { margin: 0.4rem 0 0; font-size: 0.95rem; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
   .stats div { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; }
   .stats b { font-size: 1.15rem; } .stats span { font-size: 0.75rem; color: var(--muted); }
   .gold { color: var(--accent); }

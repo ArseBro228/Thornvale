@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.12 — Phone screens that fit (2026-12-14)
+
+- Monster info on a phone: the window no longer slides sideways. Resistances, the special-attack box and the drop table fit the screen, with long names and "every win" wrapping onto a second line.
+- Fight buttons on a phone: the three columns always fit the window, however long the words are in your language. A state such as "(recovering)" sits on its own small line under Skills instead of pushing Defend and the belt buttons off the screen. The PvP ring's buttons follow the same rule.
+- Bottom tabs on a phone show their whole names. When they do not fit in one row they take a second row instead of shrinking to one letter.
+- Long item names wrap onto a second line instead of being cut after a few letters: in your bag, in the Junk Dealer's sell list and in the auction's Sell tab.
+- The quiver on a phone gives each arrow's name and numbers the whole row, with the count and the Shoot button below.
+- The auto-dismantle rarity ladder and a few two- and three-column blocks (hero sheet, belt, siege and duel cards) can no longer grow wider than the screen.
+
 ## v0.22.11 — Resource sites (2026-12-14)
 
 - Every mine, timberwood, herb glade and fishing spot is now a resource site. In lands that can be conquered a site is wild by default: a monster lair. The region map marks wild sites with ☠ and safe ones with 🛡, and the site's panel explains its state.

@@ -522,17 +522,20 @@
     .item.compact .acts { gap: 0.25rem; }
     .item.compact .acts .icon { min-width: 34px; }
     .item.compact .line > span.muted { display: none; }
+    /* v0.22.12: a long name takes two lines instead of ending in "…". */
+    .item.compact .line { align-items: center; }
+    .item.compact .line > span:first-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
   }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .attrs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .attr { display: grid; gap: 0.15rem; align-content: start; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
   .attr.main { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
   .attr .blurb { line-height: 1.3; }
   .over { font-size: 0.72rem; color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.3rem; }
-  .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem 0.9rem; }
+  .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem 0.9rem; }
   .sheet div { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px dotted var(--line); padding: 0.1rem 0; }
   .sheet span { color: var(--muted); }
-  @media (max-width: 700px) { .sheet { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 700px) { .sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 520px) { .attrs { grid-template-columns: 1fr; } .sheet { grid-template-columns: 1fr; } }
   .stat { display: flex; align-items: center; gap: 0.5rem; background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
   .stat .sl { flex: none; }

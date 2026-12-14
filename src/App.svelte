@@ -364,7 +364,9 @@
       padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
       gap: 0.25rem;
     }
-    nav button { flex: 1 1 auto; min-width: 0; padding: 0.4rem 0.15rem; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* v0.22.12: tabs keep their whole label; when they do not fit in one row (long words, narrow phone) they take a second row instead of shrinking to "Б…". */
+    nav { flex-wrap: wrap; }
+    nav button { flex: 1 1 auto; max-width: 100%; min-height: 36px; padding: 0.3rem 0.4rem; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .desktop-only { display: none; }
     .news { display: none; }
     .mobile-only { display: inline-block; }

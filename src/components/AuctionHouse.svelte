@@ -456,6 +456,8 @@
     border-color: color-mix(in srgb, var(--rc) 30%, var(--line)); }
   .bagitem.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
   .bn { font-size: 0.78rem; color: var(--rc); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* v0.22.12: on a phone a long name takes two lines instead of ending in "…" after a few letters. */
+  @media (max-width: 500px) { .bn { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; line-height: 1.2; } }
   .pager { justify-content: center; }
   @media (max-width: 600px) {
     .grid { grid-template-columns: 1fr; }

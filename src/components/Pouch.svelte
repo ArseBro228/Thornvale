@@ -124,7 +124,7 @@
   .modal { max-width: 520px; width: 100%; max-height: 88vh; overflow: auto; }
   h2 { margin: 0; }
   .x { min-width: 38px; }
-  .belt { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .belt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .slot { border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.6rem; display: grid; gap: 0.3rem; min-height: 4rem;
     background: color-mix(in srgb, var(--accent) 5%, transparent); }
   .slot .row { gap: 0.45rem; align-items: center; flex-wrap: nowrap; min-width: 0; }

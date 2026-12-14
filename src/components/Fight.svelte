@@ -341,7 +341,7 @@
         <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
       {/if}
       <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
-        <span>Skills{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : anyReady ? '' : ' (recovering)'}</span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
+        <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>
       <button disabled={game.busy || myTurnDone} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
       {#if kit}
@@ -490,7 +490,7 @@
   .state.done { color: var(--good); }
   .state.lost { color: var(--bad); }
   .dt { font-size: 0.85em; }
-  .actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
+  .actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
   /* Dropdown toggles look different from actions: dashed outline, caret, no fill. */
   .actions .drop { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; background: transparent; border-style: dashed; }
   .actions .drop .caret { font-size: 0.8em; opacity: 0.8; }
@@ -521,8 +521,14 @@
   .result.won strong { color: var(--good); }
   .result.lost strong { color: var(--bad); }
   @media (max-width: 480px) {
-    .actions { grid-template-columns: 1fr 1fr 1fr; }
-    .actions button { padding: 0.5rem 0.3rem; }
+    /* v0.22.12: columns may shrink below their longest word, so long labels wrap instead of pushing the row off the screen. */
+    .actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .actions button { padding: 0.45rem 0.25rem; min-width: 0; font-size: 0.9rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+    .actions .big { font-size: 1.1rem; }
+    .actions .drop { gap: 0.15rem; }
+    .actions .drop > span:first-child { min-width: 0; flex: 1; text-align: center; }
+    /* "(recovering)" and the like go on a line of their own, smaller, instead of breaking mid-word. */
+    .actions .drop .st { display: block; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .heroes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   }
   .range { display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 0.6rem; align-items: center; margin: 0.5rem 0; }

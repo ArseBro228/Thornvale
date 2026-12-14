@@ -54,7 +54,7 @@
 </div>
 
 <style>
-  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .role { display: grid; gap: 0.4rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
   .nm { font-size: 1.1rem; }
   .tag { font-size: 0.72rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; }
