@@ -115,23 +115,28 @@
   ],
   [
    "{0} [{1}] broke away from {2} and is now independent.",
-   "guild_declare_independence"
+   "guild_declare_independence",
+   "chat"
   ],
   [
    "{0} [{1}] called off its siege of {2}.",
-   "siege_cancel"
+   "siege_cancel",
+   "chat"
   ],
   [
    "{0} [{1}] founded a {2} at {3} in {4}.",
-   "site_found"
+   "site_found",
+   "chat"
   ],
   [
    "{0} [{1}] has been disbanded.",
-   "guild_disband"
+   "guild_disband",
+   "chat"
   ],
   [
    "{0} [{1}] has declared a siege on {2}, held by {3}. The assault opens in 12 hours.",
-   "siege_declare"
+   "siege_declare",
+   "chat"
   ],
   [
    "{0} [{1}] has declared a siege on our land {2}! Be there when the assault opens.",
@@ -139,15 +144,18 @@
   ],
   [
    "{0} [{1}] has taken {2}! {3}",
-   "siege_won"
+   "siege_won",
+   "chat"
   ],
   [
    "{0} [{1}] raised a {2} in {3}.",
-   "settlement_build"
+   "settlement_build",
+   "chat"
   ],
   [
    "{0} [{1}] swore its banners to {2}.",
-   "guild_join_kingdom"
+   "guild_join_kingdom",
+   "chat"
   ],
   [
    "{0} {1} to fight for {2} turns ({3} HP)",
@@ -246,8 +254,14 @@
    "guild_declare_independence"
   ],
   [
+   "{0} defeated {1} in {2}!",
+   "battle_conclude",
+   "chat"
+  ],
+  [
    "{0} defeated {1} in a fight{2}.",
-   "pvp_finish_v0204"
+   "pvp_finish_v0204",
+   "chat"
   ],
   [
    "{0} drops {1} gold, and {2} picks it up.",
@@ -270,16 +284,24 @@
    "dungeon_floor_cleared"
   ],
   [
+   "{0} found {1} ({2}) in {3}!",
+   "battle_conclude",
+   "chat"
+  ],
+  [
    "{0} found a legendary {1}!",
-   "roll_item"
+   "roll_item",
+   "chat"
   ],
   [
    "{0} found a MYTHICAL {1}! The valley falls silent.",
-   "roll_item"
+   "roll_item",
+   "chat"
   ],
   [
    "{0} found a Thornblessed {1} {2}! The thorns themselves bless it.",
-   "roll_item"
+   "roll_item",
+   "chat"
   ],
   [
    "{0} founded {1} at {2} in {3} for {4} gold from the treasury.",
@@ -287,7 +309,8 @@
   ],
   [
    "{0} founded a new guild: {1} [{2}].",
-   "guild_found"
+   "guild_found",
+   "chat"
   ],
   [
    "{0} gathers power (+{1} mana).",
@@ -307,11 +330,13 @@
   ],
   [
    "{0} has arrived in Thornvale.",
-   "create_character"
+   "create_character",
+   "chat"
   ],
   [
    "{0} has been disbanded.",
-   "guild_disband"
+   "guild_disband",
+   "chat"
   ],
   [
    "{0} has just shaken off a stun and cannot be stunned yet",
@@ -419,7 +444,8 @@
   ],
   [
    "{0} landed the final blow on the {1}! It will regrow stronger.",
-   "attack_boss"
+   "attack_boss",
+   "chat"
   ],
   [
    "{0} leads your party against {1}.",
@@ -490,16 +516,23 @@
    "battle_raid_result"
   ],
   [
+   "{0} plundered {1} in {2}.",
+   "battle_raid_result",
+   "chat"
+  ],
+  [
    "{0} raised {1} to level {2} for {3} gold.",
    "settlement_upgrade"
   ],
   [
    "{0} reached level {1}!",
-   "battle_conclude"
+   "battle_conclude",
+   "chat"
   ],
   [
    "{0} reached the bottom of {1} and beat {2}!",
-   "dungeon_floor_cleared"
+   "dungeon_floor_cleared",
+   "chat"
   ],
   [
    "{0} refuses to fall: {1} souls burn to hold them here (+{2} HP).",
@@ -515,7 +548,8 @@
   ],
   [
    "{0} rides out of Hearthmoor on a {1}.",
-   "buy_mount"
+   "buy_mount",
+   "chat"
   ],
   [
    "{0} rise to fight for {1} for {2} turns",
@@ -688,26 +722,6 @@
   [
    "{0}you defend",
    "battle_use_skill_core"
-  ],
-  [
-   "{bl,t}",
-   "cm_tick"
-  ],
-  [
-   "{cur,c1}",
-   "cm_hit"
-  ],
-  [
-   "{hearthmoor,gull_wreck}",
-   "create_character"
-  ],
-  [
-   "{hot,t}",
-   "cm_tick"
-  ],
-  [
-   "{song,cres}",
-   "cm_after"
   ],
   [
    "%s leaves it to instinct.",
@@ -1068,6 +1082,11 @@
   [
    "Fly Swarm",
    "summon_shape"
+  ],
+  [
+   "for {0} gold",
+   "pvp_finish_v0204",
+   "chat"
   ],
   [
    "for good",
@@ -1515,7 +1534,8 @@
   ],
   [
    "The assault on {0} has opened early.",
-   "admin_siege_step"
+   "admin_siege_step",
+   "chat"
   ],
   [
    "the auction house",
@@ -1531,7 +1551,8 @@
   ],
   [
    "The battle for {0} has begun!",
-   "siege_battle"
+   "siege_battle",
+   "chat"
   ],
   [
    "The besiegers swept the field after {0} rounds.",
@@ -1655,11 +1676,13 @@
   ],
   [
    "The siege of {0} has failed. {1}",
-   "siege_lost"
+   "siege_lost",
+   "chat"
   ],
   [
    "The siege of {0} was called off by the keepers of Thornvale.",
-   "admin_siege_cancel"
+   "admin_siege_cancel",
+   "chat"
   ],
   [
    "The siege of {0} was called off.",
@@ -1691,7 +1714,8 @@
   ],
   [
    "The walls of {0} are down! {1} broke through. The battle for the land begins in {2} minutes.",
-   "siege_breach"
+   "siege_breach",
+   "chat"
   ],
   [
    "The walls of {0} have fallen! The battle for the land begins in {1} minutes. Be in {2}: you fight beside the garrison ({3} soldiers).",
@@ -1791,7 +1815,8 @@
   ],
   [
    "War news from {0}: {1} falls to {2}.",
-   "war_tick"
+   "war_tick",
+   "chat"
   ],
   [
    "We held {0} against {1}. {2}",
@@ -1808,6 +1833,11 @@
   [
    "Wild Companion",
    "summon_shape"
+  ],
+  [
+   "With {0} gone, {1} returns to {2}.",
+   "guild_lands_on_delete",
+   "chat"
   ],
   [
    "Wolf Pack",

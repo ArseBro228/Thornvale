@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.14',
+    date: '2026-12-14',
+    title: "Announcements in every language",
+    changes: [
+      "System channel announcements with a hero's name in them (\"Bardensen reached level 5!\") are translated through one template each, so they show in your language for every hero. The admin Localization tab lists those templates under Server messages instead of one line per message under Announcements.",
+      "Four announcements that could not be translated before (a rare find, a defeated boss, a plundered settlement and a land returning to the wild when its guild is gone) now can, with Ukrainian and Russian. A stray line of code (\"{hearthmoor,gull_wreck}\") is gone from the Localization tab.",
+    ],
+  },
+  {
     version: '0.22.13',
     date: '2026-12-14',
     title: "Every language, today's patches",
