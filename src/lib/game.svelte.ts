@@ -10,6 +10,7 @@ import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { applySigils } from './types';
 import type {
+  Dungeon,
   ItemTemplate,
   Mastery,
   Sigil,
@@ -56,6 +57,7 @@ let raw_perks = $state.raw<Perk[]>([]);
 let raw_masteries = $state.raw<Mastery[]>([]);
 let raw_sigils = $state.raw<Sigil[]>([]);
 let raw_recipes = $state.raw<Recipe[]>([]);
+let raw_dungeons = $state.raw<Dungeon[]>([]);
 let raw_lootNames = $state.raw<Record<string, string>>({});
 let raw_itemBrief = $state.raw<Record<string, ItemTemplate>>({});
 
@@ -66,6 +68,9 @@ export const game = $state({
   me: null as MyState | null,
   get zones(): Zone[] { return raw_zones; },
   set zones(v: Zone[]) { raw_zones = v; },
+  /** v0.22.10: dungeons (none on an older server). */
+  get dungeons(): Dungeon[] { return raw_dungeons; },
+  set dungeons(v: Dungeon[]) { raw_dungeons = v; },
   get monsters(): Monster[] { return raw_monsters; },
   set monsters(v: Monster[]) { raw_monsters = v; },
   get paths(): ZonePath[] { return raw_paths; },
@@ -409,7 +414,7 @@ async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
   // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
   void contentRevs(true);
-  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing] = await Promise.all([
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg] = await Promise.all([
     content<Zone>('zones'),
     content<Monster>('monsters', ['level', 'id']),
     content<Subclass>('subclasses', ['sort']),
@@ -440,12 +445,15 @@ async function loadContent() {
     content<Sigil>('sigils', ['sort']),
     // v0.21.7: cooking ingredients (none on an older server).
     content<Ingredient>('ingredients', ['id']),
+    // v0.22.10: dungeons (none on an older server).
+    content<Dungeon>('dungeons'),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
   game.monsterMoves = Object.fromEntries(((mm.data ?? []) as MonsterMove[]).map((t) => [t.id, t]));
   game.trainings = (tr.data ?? []) as Training[];
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
+  game.dungeons = (dg.data ?? []) as Dungeon[];
   game.ingredients = Object.fromEntries(((ing.data ?? []) as Ingredient[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
   game.arrowTypes = Object.fromEntries(((ar.data ?? []) as ItemTemplate[]).map((t) => [t.id, t]));

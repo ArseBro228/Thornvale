@@ -8,7 +8,7 @@ useDb();
 test('every ordinary monster has one piece only it drops', async () => {
   const missing = await sql(`
     select m.id from public.monsters m
-     where m.kind in ('normal', 'aggressive')
+     where m.kind in ('normal', 'aggressive') and m.zone_id not like 'dg\\_%'   -- dungeon monsters (v0.22.10) drop their floor's loot
        and (select count(*) from public.monster_loot l where l.monster_id = m.id and l.chance is not null) <> 1`);
   assert.deepEqual(missing, []);
   const shared = await sql(`select item_id from public.monster_loot where chance is not null group by 1 having count(*) > 1`);
@@ -23,6 +23,7 @@ test('every hunting place has items no other place drops', async () => {
   const r = await sql(`
     select z.id from public.zones z
      where exists (select 1 from public.monsters m where m.zone_id = z.id and m.kind in ('normal', 'aggressive'))
+       and z.dungeon is null
        and (select count(*) from public.zone_loot l where l.zone_id = z.id
              and not exists (select 1 from public.zone_loot o where o.item_id = l.item_id and o.zone_id <> z.id)) < 2`);
   assert.deepEqual(r, []);

@@ -76,7 +76,7 @@ $$;
 create or replace function public.site_roam_pick(p_zone text, p_region text) returns text
 language sql stable security definer set search_path = public as $$
   select h.id from public.zones h
-   where h.region = p_region and not coalesce(h.city, false) and h.gather is null and h.settlement is null
+   where h.region = p_region and not coalesce(h.city, false) and h.gather is null and h.settlement is null and h.dungeon is null
      and exists (select 1 from public.monsters m where m.zone_id = h.id and m.kind = 'normal')
    order by abs(hashtext(p_zone || h.id)), h.id limit 1
 $$;

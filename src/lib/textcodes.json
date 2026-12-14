@@ -541,6 +541,10 @@
    "kind": "err",
    "text": "You don't have that much gold"
   },
+  "e_dungeon_stair_barred": {
+   "kind": "err",
+   "text": "The stair down is barred. Beat {0} on the floor above first."
+  },
   "e_english_source_language": {
    "kind": "err",
    "text": "English is the source language"

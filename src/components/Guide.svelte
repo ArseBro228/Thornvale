@@ -1143,6 +1143,19 @@
       </ul>
     </section>
 
+    <section data-tab="world" class:off={tab !== 'world'}>
+      <h2>🕳️ Dungeons</h2>
+      <ul>
+        <li><strong>{game.dungeons.length || 60} dungeons</strong> lie scattered over the world, about one land in nine, in every kingdom and on every continent: crypts, abandoned mines, imperial ruins, sea caves, warrens, old forges and ice caves. Hearthmoor Isle has one too, under the Old Quarry Road. On the map a dungeon is a dark marker in its land; its way in opens from that land's hunting place, a minute's walk.</li>
+        <li><strong>Floors</strong>: a dungeon goes down 3 floors in the lowest lands and up to 7 in the highest. Each floor is a place of its own, with three kinds of monsters and one <strong>guardian</strong>. Fights, Auto-Battle, parties, Call for help and Join fight work as they do above ground.</li>
+        <li><strong>The stair down</strong> to the next floor is barred until <em>you</em> have beaten the guardian of the floor you stand on. Once is enough: after that the stair stays open to you for good, and the dungeon's panel opens on the deepest floor you have reached. In a party, every hero who was in the winning fight gets the stair.</li>
+        <li><strong>Deeper is harder</strong>: every floor is two levels above the one before it, and on top of that its monsters have 8% more health and 4% more attack per floor than the same monster would have outside. The last guardian has a fifth more health again. Guardians are bosses: two health bars, manual fights only, and they come back 30 minutes after you beat them.</li>
+        <li><strong>Deeper pays better</strong>: everything in a dungeon gives <strong>+10% XP and gold per floor</strong> (floor 1 +10%, floor 5 +50%, floor 7 +70%) and drops its loot that much more often. Floors also carry a few pieces from places up to four levels higher than the floor itself.</li>
+        <li><strong>Chests</strong>: the first time you beat a floor's guardian you open its chest: gold (the guardian's level x 60, plus half of that again per floor) and the best piece that floor can drop. The chest of the last floor holds the dungeon's <strong>relic</strong>, a named ring, necklace or artifact that drops nowhere else; after that first win the last guardian may drop it again like any of its other loot.</li>
+        <li><strong>Defeat</strong>: lose a fight in a dungeon and you are carried back up to its entrance (with the usual loss of a tenth of your gold), and any Auto-Battle down there stops. The stairs you opened stay open.</li>
+      </ul>
+    </section>
+
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>📦 The Resource Bag</h2>
       <ul>

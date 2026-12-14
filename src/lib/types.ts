@@ -468,7 +468,39 @@ export interface Zone {
   site?: 'wild' | 'safe' | null;
   /** v0.22.11: the hunting place whose ordinary monsters also roam this wild site. */
   roam?: string | null;
+  /** v0.22.10: a floor of a dungeon (the dungeon's id) and how deep it is, from 1. */
+  dungeon?: string | null;
+  floor?: number | null;
 }
+
+// --- Dungeons (v0.22.10) ----------------------------------------------------------------------
+export type DungeonKind = 'crypt' | 'mine' | 'ruin' | 'sunken' | 'warren' | 'forge' | 'ice';
+export interface Dungeon {
+  id: string;
+  name: string;
+  kind: DungeonKind;
+  region: string;
+  /** The hunting place its way in opens from. */
+  entry: string;
+  min_level: number;
+  floors: number;
+  description: string;
+  floor_names: string[];
+  /** The named piece only its last guardian gives. */
+  relic?: string | null;
+  sort: number;
+}
+export const DUNGEON_KIND: Record<DungeonKind, { icon: string; name: string }> = {
+  crypt: { icon: '⚰️', name: 'Crypt' },
+  mine: { icon: '🕳️', name: 'Abandoned mine' },
+  ruin: { icon: '🏛️', name: 'Imperial ruin' },
+  sunken: { icon: '🌊', name: 'Sea cave' },
+  warren: { icon: '🕸️', name: 'Warren' },
+  forge: { icon: '🔥', name: 'Old forge' },
+  ice: { icon: '❄️', name: 'Ice cave' },
+};
+/** How much more a dungeon monster pays (XP, gold, drop chance) than the same one outside: +10% a floor. Mirrors dungeon_mult(). */
+export const dungeonMult = (floor: number | null | undefined) => (floor ? 1 + 0.1 * floor : 1);
 
 // --- Resources and crafting (v0.6.2) ---------------------------------------------------------
 export type GatherKind = 'mine' | 'forest' | 'herbs' | 'water';

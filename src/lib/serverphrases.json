@@ -262,6 +262,14 @@
    "pvp_do_v0170"
   ],
   [
+   "{0} falls, and the stair down to floor {1} of {2} stands open. In its chest: {3} gold and {4}.",
+   "dungeon_floor_cleared"
+  ],
+  [
+   "{0} falls, and the stair down to floor {1} of {2} stands open. In its chest: {3} gold. Your bag was too full for the rest.",
+   "dungeon_floor_cleared"
+  ],
+  [
    "{0} found a legendary {1}!",
    "roll_item"
   ],
@@ -488,6 +496,10 @@
   [
    "{0} reached level {1}!",
    "battle_conclude"
+  ],
+  [
+   "{0} reached the bottom of {1} and beat {2}!",
+   "dungeon_floor_cleared"
   ],
   [
    "{0} refuses to fall: {1} souls burn to hold them here (+{2} HP).",
@@ -1810,6 +1822,10 @@
    "battle_conclude"
   ],
   [
+   "You are dragged back up the stairs and wake at the mouth of {0}.",
+   "dungeon_carried_out"
+  ],
+  [
    "You are gathering. Stop gathering first",
    "busy_why"
   ],
@@ -2032,6 +2048,14 @@
   [
    "You gave back {0}.",
    "refund_perk"
+  ],
+  [
+   "You have reached the bottom of {0}. In the last chest: {1} gold and {2}.",
+   "dungeon_floor_cleared"
+  ],
+  [
+   "You have reached the bottom of {0}. In the last chest: {1} gold. Your bag was too full for the rest.",
+   "dungeon_floor_cleared"
   ],
   [
    "You hired {0} the {1} for {2} gold. They wait at the tavern until you call them.",

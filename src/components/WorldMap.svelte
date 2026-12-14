@@ -6,7 +6,7 @@
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, stopRoute, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones } from '../lib/city.svelte';
-  import { GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
+  import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -18,7 +18,7 @@
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
-  import { areaLinks, areasOf, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, inArea, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, tick, type Snippet } from 'svelte';
@@ -681,6 +681,7 @@
   /** The area you stand in; in a city, the district of the building you are at. */
   const myAreaKey = $derived.by(() => {
     const z = game.zones.find((x) => x.id === c.location);
+    if (z?.dungeon) return `dungeon:${z.dungeon}`;   // v0.22.10: every floor is the one dungeon area
     if (!z?.city) return c.location;
     const spotId = city.town?.spot ?? c.city_spot;
     const sp = city.spots.find((s) => s.id === spotId && s.city === z.id) ?? city.spots.find((s) => s.city === z.id && s.kind === 'gate');
@@ -714,7 +715,7 @@
   const focusQuarters = $derived(focus ? (quarters.get(focus) ?? []) : []);
   /** v0.17.0: where a place sits on the region map (its area marker, or its plot). */
   const zoneAt = (zid: string): [number, number] | null => {
-    const x = [...focusCells, ...focusPlots].find((q) => q.area.zone.id === zid && q.area.type !== 'lair' && (!q.area.district || q.area.district === 'square'));
+    const x = [...focusCells, ...focusPlots].find((q) => inArea(q.area, zid) && q.area.type !== 'lair' && (!q.area.district || q.area.district === 'square'));
     return x ? x.c : null;
   };
   const inLand = (zid: string) => game.zones.find((x) => x.id === zid)?.region === hereRegion;
@@ -837,11 +838,11 @@
   const siteOf = (x: AreaCell) => (x.area.type === 'gather' ? siteState(x.area.zone) : null);
   const worksOf = (x: AreaCell) => (x.area.type === 'gather' ? siteWorks(x.area.zone) : null);
   const areaIcon = (x: AreaCell) =>
-    worksOf(x) ? (typeOf(worksOf(x)!.type)?.icon ?? '🏗') : x.area.type === 'settlement' ? (typeOf(stlOf(x)?.type ?? '')?.icon ?? '🏗') : x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
+    worksOf(x) ? (typeOf(worksOf(x)!.type)?.icon ?? '🏗') : x.area.type === 'settlement' ? (typeOf(stlOf(x)?.type ?? '')?.icon ?? '🏗') : x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : x.area.type === 'dungeon' ? (DUNGEON_KIND[game.dungeons.find((d) => d.id === x.area.dungeon)?.kind ?? 'crypt']?.icon ?? '🕳️') : '⚔';
   const areaFill = (x: AreaCell) =>
-    x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
+    x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : x.area.type === 'dungeon' ? '#4a3f5c' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
   const isYou = (x: AreaCell) =>
-    x.area.district ? x.area.key === myAreaKey : x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
+    x.area.district || x.area.dungeon ? x.area.key === myAreaKey : x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
 
   // v0.6.1: officers choose where a new building goes. Lands are the cells of the nearest land heart,
   // so the spot must be nearer this land's heart than any other's (the server checks the same).
@@ -978,7 +979,7 @@
           {#each shownAreas as [id, cs] (id)}
             {#each cs as x (x.area.key)}
               {#if Math.hypot(x.c[0] - byId[id].x * STEP, x.c[1] - byId[id].y * STEP) > 36}
-                <g class="amark" class:known={discovered.has(x.area.zone.id)} transform="translate({x.c[0].toFixed(1)} {x.c[1].toFixed(1)})"
+                <g class="amark" class:known={discovered.has(x.area.zone.id) || x.area.type === 'dungeon'} transform="translate({x.c[0].toFixed(1)} {x.c[1].toFixed(1)})"
                   onclick={() => pickArea(x)} role="presentation">
                   <title>{x.area.name}</title>
                   <circle r="8" style="fill:{areaFill(x)}" /><text dy="0.36em">{areaIcon(x)}</text>
@@ -1136,7 +1137,7 @@
                 <text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>
                 {#if !narrow}
                   <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? ' · wild' : st === 'safe' ? ' · safe' : st === 'cleared' ? ' · cleared' : ''}` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
+                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? ' · wild' : st === 'safe' ? ' · safe' : st === 'cleared' ? ' · cleared' : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
                   </text>
                 {/if}
               </g>

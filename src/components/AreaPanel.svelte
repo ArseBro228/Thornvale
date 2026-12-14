@@ -6,11 +6,11 @@
   import ProfProgress from './ProfProgress.svelte';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
-    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, GATHER_INFO, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
+    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
   import { city, districtOf, questsFor } from '../lib/city.svelte';
-  import { monsterIcon, shortestPath, type Area } from '../lib/areas';
+  import { monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
   import AutoSetup from './AutoSetup.svelte';
@@ -32,7 +32,33 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
-  const z = $derived(area.zone);
+  // v0.22.10: a dungeon is one area with a stair of floors. The panel shows one floor at a time: the one you
+  // stand on, or else the deepest one whose stair is open to you.
+  const dungeon = $derived(area.dungeon ? game.dungeons.find((d) => d.id === area.dungeon) : undefined);
+  const floors = $derived(area.floors ?? []);
+  const guardianOf = (zid: string) => (monstersByZone(game.monsters).get(zid) ?? []).find((m) => m.kind === 'boss');
+  /** Floor n is open once the guardian of floor n - 1 has fallen to you. */
+  const floorOpen = (n: number) => {
+    if (n <= 1) return true;
+    const g = floors[n - 2] ? guardianOf(floors[n - 2].id) : undefined;
+    return !g || (me.records[g.id]?.kills ?? 0) > 0;
+  };
+  const deepest = $derived.by(() => {
+    let n = 1;
+    while (n < floors.length && floorOpen(n + 1)) n++;
+    return n;
+  });
+  const myFloor = $derived(floors.find((f) => f.id === c.location)?.floor ?? 0);
+  let floorPick = $state<number | null>(null);
+  $effect(() => {
+    void area.key;
+    void myFloor;
+    floorPick = null;
+  });
+  const floorNo = $derived(floors.length ? Math.min(floors.length, floorPick ?? (myFloor || deepest)) : 0);
+  const z = $derived(floors.length ? (floors[floorNo - 1] ?? area.zone) : area.zone);
+  const mons = $derived(floors.length ? (monstersByZone(game.monsters).get(z.id) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'boss') : area.monsters);
+  const barred = $derived(floors.length > 0 && !floorOpen(floorNo));
   const here = $derived(c.location === z.id);
   const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
@@ -117,7 +143,7 @@
   const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
   const holdsLand = $derived(!!land && land.owner_kind === 'guild' && !!myGuild && land.owner_ref === myGuild);
   const worksMine = $derived(!!works && works.guild_id === myGuild);
-  const roaming = $derived(area.type !== 'gather' || site === 'wild' ? area.monsters : []);
+  const roaming = $derived(area.type !== 'gather' || site === 'wild' ? mons : []);
   const hoursLeft = (iso: string) => Math.max(1, Math.ceil((new Date(iso).getTime() - now) / 3_600_000));
   let foundName = $state('');
   // The lair fight, a founding or a teardown changes the site: look again when a fight ends here.
@@ -127,7 +153,7 @@
     if (hadBattle && !fighting && area.type === 'gather') void loadSettlements();
     hadBattle = fighting;
   });
-  const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : 'Monsters');
+  const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : 'Monsters');
 </script>
 
 {#snippet monsterList()}
@@ -166,11 +192,11 @@
 <div class="area-panel" class:phone>
   <div class="ph">
     <div class="spread top">
-      <h2>{area.type === 'lair' ? '☠ ' : ''}{area.name}</h2>
+      <h2>{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}</h2>
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
     </div>
     <div class="small muted sub">
-      {land?.name ?? ''}{area.type === 'settlement' ? '' : area.type === 'city' ? ` · ${z.name}` : ` · Lv ${area.level}+`}{area.type !== 'city' && area.type !== 'settlement' && z.description ? ` · ${z.description}` : ''}
+      {land?.name ?? ''}{area.type === 'settlement' ? '' : area.type === 'city' ? ` · ${z.name}` : dungeon ? ` · ${DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon'} · ${dungeon.floors} floors · Lv ${area.level}+ · ${dungeon.description}` : ` · Lv ${area.level}+${z.description ? ` · ${z.description}` : ''}`}
     </div>
     <div class="where">
       {#if inDistrict}
@@ -182,6 +208,8 @@
       {:else if walkingHere}
         <span class="small good">🚶 On your way{(c.walk_route?.length ?? 0) ? ` · ${c.walk_route!.length} more ${c.walk_route!.length === 1 ? 'stop' : 'stops'} after this one` : ''}…</span>
         {#if c.walk_route?.length}<button class="small" disabled={game.busy} onclick={stopWalk}>Stop at the next place</button>{/if}
+      {:else if barred}
+        <span class="small muted">🔒 The stair to this floor is barred. Beat {guardianOf(floors[floorNo - 2].id)?.name ?? 'the guardian'} on floor {floorNo - 1} first.</span>
       {:else if path && path.zones.length}
         <button class="primary small" disabled={busy} onclick={() => planWalk(path.zones)}
           title={viaNames.length ? `Shortest way, via ${viaNames.join(', ')}` : ''}>
@@ -311,8 +339,58 @@
           {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
         {/if}
       {:else}
-        {@render monsterList()}
-        {#if !area.monsters.length}<p class="small muted">Nothing to hunt here.</p>{/if}
+        {#if dungeon}
+          <div class="floors" role="tablist" aria-label="Floors">
+            {#each floors as f, i (f.id)}
+              {@const open = floorOpen(i + 1)}
+              {@const g = guardianOf(f.id)}
+              <button class:on={floorNo === i + 1} class:locked={!open} class:me={myFloor === i + 1} onclick={() => (floorPick = i + 1)}
+                title="{dungeon.floor_names[i] ?? ''} · Lv {f.min_level}+{open ? '' : ' · barred'}">
+                {#if myFloor === i + 1}🧝{:else if !open}🔒{:else if g && (me.records[g.id]?.kills ?? 0) > 0}✓{/if} {i + 1}
+              </button>
+            {/each}
+          </div>
+          <div class="row-card stack floor-card">
+            <div class="spread"><strong>Floor {floorNo} of {floors.length}: {dungeon.floor_names[floorNo - 1] ?? ''}</strong><span class="small muted">Lv {z.min_level}+</span></div>
+            <p class="small muted">
+              Everything on this floor pays <strong class="good">+{Math.round((dungeonMult(floorNo) - 1) * 100)}%</strong> XP and gold and drops loot that much more often.
+              {#if floorNo < floors.length}Beat its guardian once to open the stair to floor {floorNo + 1} for good; the first win also opens a chest.
+              {:else}This is the bottom. The first win over its guardian gives <strong class="epic">{(dungeon.relic && game.itemBrief[dungeon.relic]?.name) || 'the relic of this dungeon'}</strong>, which drops nowhere else.{/if}
+              Lose a fight down here and you wake at the entrance.
+            </p>
+          </div>
+        {/if}
+        {#each mons as m (m.id)}
+          {@const r = me.records[m.id]}
+          {@const kills = r?.kills ?? 0}
+          {@const qs = questsFor(m)}
+          {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
+          <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
+            <span class="av">{monsterIcon(m)}</span>
+            <div class="grow">
+              <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
+              <div class="small muted">
+                {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
+                {:else if m.kind === 'boss'}{dungeon ? 'Floor guardian' : 'Boss'}{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
+                {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < AUTO_COMBAT_KILLS ? ` · auto at ${AUTO_COMBAT_KILLS}` : ''}
+                {:else}Never fought{/if}
+                {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
+                {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
+              </div>
+              {#each qs as q (q.id)}<div class="small qline">📜 {q.title} · {q.progress}/{q.need}</div>{/each}
+            </div>
+            <div class="acts">
+              {#if m.kind !== 'aggressive'}
+                <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
+                {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
+                {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
+                {#if m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `${kills}/${AUTO_COMBAT_KILLS}`}</button>{/if}
+              {/if}
+              <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
+            </div>
+          </div>
+        {/each}
+        {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
         {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
     {:else if tab === 'here'}
@@ -390,6 +468,12 @@
   .acts .auto { border-color: #5b7d47; color: #b8e0a0; }
   .acts .auto.locked { border-color: var(--line); color: var(--muted); }
   .qline { color: var(--accent); }
+  .floors { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+  .floors button { min-width: 2.6rem; padding: 0.35rem 0.5rem; font-size: 0.9rem; }
+  .floors button.on { border-color: var(--accent); color: var(--accent); }
+  .floors button.locked { color: var(--muted); border-style: dashed; }
+  .floors button.me { border-color: #5b7d47; }
+  .floor-card p { margin: 0; }
   .row-card { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.6rem; }
   .site.wild { border-color: #7a3524; }
   .site.safe { border-color: #4b6b3c; }

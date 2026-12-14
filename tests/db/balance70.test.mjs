@@ -25,6 +25,7 @@ test('arrows exist for tiers 8-10 with a recipe and a shop', async () => {
 
 test('monster strength still rises with level past 62', async () => {
   const r = await sql(`select level, avg(hp)::float hp from public.monsters where level between 62 and 70 and kind = 'normal'
+    and zone_id not like 'dg\\_%'   -- dungeon floors (v0.22.10) are stronger than their level on purpose
     group by level order by level`);
   for (let i = 1; i < r.length; i++) assert.ok(r[i].hp > r[i - 1].hp * 0.95, `level ${r[i].level}`);
 });
