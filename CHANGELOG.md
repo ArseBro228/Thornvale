@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.7 — A gentler start (2026-12-14)
+
+- Levels 1-14 keep their pace: the bigger monster health bars and harder hits of v0.22.5 now arrive gradually. A normal monster has 1.3 times its old health at level 1, rising to the full double at level 15, and hits no harder at level 1, rising to the full 25% at level 15. A new hero's first fights went from about 10 turns to over 20 with v0.22.5; they are now about 13.
+- Bosses and garrison guards are unchanged, and so is everything from level 15 up.
+
 ## v0.22.6 — Read the foe (2026-12-14)
 
 - Monsters show their intent: under a monster's health bar the fight now says what it will do this turn, a plain Attack or the name of its move. Most monsters use a move every 2nd turn instead of every 3rd or 4th.

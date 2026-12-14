@@ -107,3 +107,14 @@ test('Auto-Battle wins a fight with intents and does not error', async () => {
   assert.ok(['won', 'lost', 'fled'].includes(r.status));
   assert.ok(r.turn > 2);
 });
+
+test('the first levels get the bigger bars gradually and a new hero wins a first fight', async () => {
+  const [f] = await sql(`select count(*)::int n from public.migration_flags where id = 'v0227_early_ease'`);
+  assert.equal(f.n, 1);
+  const p = await Player.create('Freshhero');
+  const [m] = await sql(`select mm.id from public.monsters mm join public.zones z on z.id = mm.zone_id
+                          where mm.kind = 'normal' and not z.city and mm.level = 1 order by md5(mm.id) limit 1`);
+  const [b] = await sql(`select (x).status, (x).turn from (select public.battle_autoplay(public.battle_new($1, $2, 'auto'), public.default_auto_style()) x) s`, [p.heroId, m.id]);
+  assert.equal(b.status, 'won');
+  assert.ok(b.turn <= 30, `turns ${b.turn}`);
+});
