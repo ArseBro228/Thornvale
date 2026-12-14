@@ -49,10 +49,15 @@ export class Player {
   }
 
   /** Makes a new account (and a hero, when a name is given). */
-  static async create(name) {
+  static async create(name, { wreck = false } = {}) {
     const [{ id }] = await sql('insert into auth.users (id) values (gen_random_uuid()) returning id');
     const p = new Player(id);
     if (name) p.heroId = await p.call('create_character', { p_name: name, p_class: null });
+    // v0.22.8: new heroes wake at the Wreck of the Gull. Most tests want them at the city gate, as before.
+    if (name && !wreck) {
+      await sql(`update public.characters set location = 'hearthmoor', city_spot = 'hm_gate',
+                   discovered = array(select distinct unnest(discovered || array['hearthmoor'])) where id = $1`, [p.heroId]);
+    }
     return p;
   }
 

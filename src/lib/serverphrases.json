@@ -670,6 +670,10 @@
    "cm_hit"
   ],
   [
+   "{hearthmoor,gull_wreck}",
+   "create_character"
+  ],
+  [
    "{hot,t}",
    "cm_tick"
   ],
@@ -2246,7 +2250,7 @@
    "party_text"
   ],
   [
-   "You wake on the shore of Hearthmoor Isle with a cudgel and your name. Captain Brannoc waits for you at the Watch house.",
+   "You wake among the wreckage of the Gull on the shore of Hearthmoor Isle, with a cudgel and your name. Captain Brannoc of the Watch has found you.",
    "create_character"
   ],
   [

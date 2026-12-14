@@ -3,15 +3,21 @@
 // Every person stands at a city spot; you have to walk there to talk. Topics can wait for an earlier topic
 // (`after`) or for a hero level (`level`). Which topics a hero has heard is kept in localStorage.
 //
-// World notes the dialogue keeps to (keep new lines consistent):
-// - The Waking, 62 years ago: the river Lisle ran backwards for a night and thorns grew on every hedge,
-//   all pointing toward the Heart of the Briars. Lord Aldric Vane rode into the Heart to bargain and came
-//   out as the Briar King. Old Mag (79) was 17.
-// - Hearthmoor was a market town; its walls went up when the valley's villages fled down the road.
-//   Named for the hearth-fire the chapel keeps. The gate shuts at dusk; once, 19 years ago, it did not.
-// - Millbrook (Old Mill Road), Stonereach (Sunken Quarry) and Fenwick (Weeping Fen, drowned 26 years ago)
-//   are lost villages. The Wardens fell back from Thornspire 22 years ago; Ser Aldous stayed and is the
-//   Thornwarden. The Burning on the Ashen Steppe was 30 years ago. The pass south closed 12 years ago.
+// World notes the dialogue keeps to (keep new lines consistent). v0.22.8: one history for the whole game.
+// - The Thornfall, 40 years ago: the Heartstone of the Empire of Vael cracked and the thorns came. In the Lisle
+//   valley on the south coast, across the Hearth Sound, folk call that night the Waking: the river Lisle ran
+//   backwards and thorns grew on every hedge, all pointing toward the Heart of the Briars below Thornspire.
+//   Lord Aldric Vane, the empire's lord of the southern march, rode into the Heart to bargain and came out as
+//   the Briar King. He walked south into the wild, and the wild went with him: the Thornwild. Then the
+//   Sundering (six crowns) and the Accord of Ashes (Ashcross).
+// - Hearthmoor is an old market town on Hearthmoor Isle. Its walls went up when the valley folk fled across
+//   the Sound in every boat that would float. Named for the hearth-fire the chapel keeps. The gate shuts at
+//   dusk; once, 19 years ago, it did not. The only way off the isle is the harbour; no ship comes back.
+// - On the isle: Millbrook (Old Mill Road), Stonereach (the Sunken Quarry), Mossy Hollow, the Whisperwood.
+//   Across the Sound: Fenwick (Weeping Fen, drowned 26 years ago), Thornspire (now in Valdremar's lands; the
+//   Wardens fell back from it 22 years ago, Ser Aldous stayed and is the Thornwarden), the Ashen Steppe and the
+//   Glasswater Mire (Varnholt; the Burning was 30 years ago), the Briar Throne (deep in the Thornwild).
+// - Old Mag is 57 (17 at the Waking) and has been "Old Mag" since she was thirty.
 // - Mag's notion, never confirmed: thorns grow where something was left unfinished.
 import { game } from './game.svelte';
 import { trObj } from './i18n/index.svelte';
@@ -49,13 +55,13 @@ export const TOWNSFOLK: Townsperson[] = trObj([
     name: 'Tobin Ashgrove',
     role: 'Gatekeeper',
     look: 'A stooped man in a sheepskin coat, sitting on an upturned bucket beside the gate winch. He is not leaning on it.',
-    greeting: "Gate's open. Shuts at dusk, same as every night for forty-one years. Mind you're on the right side of it.",
+    greeting: "Gate's open. Shuts at dusk, same as every night for forty years. Mind you're on the right side of it.",
     topics: [
       {
         id: 'why_shut',
         ask: 'Why does the gate shut at night?',
         say: [
-          "Because the thorns grow at night. Not much. A finger's width, maybe. But a finger's width every night for sixty years is how you lose a valley.",
+          "Because the thorns grow at night. Not much. A finger's width, maybe. But a finger's width every night for forty years is how the valley over the water was lost.",
           "And they don't grow alone. Things walk about in the dark that are very fond of a wall with a hole in it.",
         ],
       },
@@ -74,14 +80,14 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         ask: 'What was Hearthmoor like before?',
         say: [
           'A market town. Wool, cheese, the autumn fair. Nobody built these walls to keep out an army. They built them to keep the goats in.',
-          'The stone came after the Waking, when every village up the valley came down the road at once with whatever they could carry. My father laid half this wall. You can tell his stones. They are the straight ones.',
+          'The stone came after the Waking, when the whole Lisle valley came across the Sound at once, in every boat that would float, with whatever they could carry. My father laid half this wall. You can tell his stones. They are the straight ones.',
         ],
       },
       {
         id: 'waking',
         ask: 'What was the Waking?',
         say: [
-          "Before my time, nearly. I was four. My mother said the river ran backwards for a night, and in the morning there were thorns on the church door that hadn't been there at supper.",
+          "Before my time, nearly. I was four, and we lived over the water then, in the valley. My mother said the river ran backwards for a night, and in the morning there were thorns on the church door that hadn't been there at supper.",
           'Ask Old Mag, in the garden behind the apothecary. She was a grown girl. She remembers it right.',
         ],
       },
@@ -89,8 +95,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'roads',
         ask: 'Where do the roads go?',
         say: [
-          'Two roads out. East to Mossy Hollow, where the beasts are small and you learn your trade. South down the Old Mill Road, where they stop being small.',
-          "Past that, ask a Ranger. Every road out of here goes somewhere worse than the last. That's how you know you're going the right way.",
+          'Two roads out of this gate. East to Mossy Hollow, where the beasts are small and you learn your trade. South down the Old Mill Road, where they stop being small. And the cliff path down to the strand, where they fished you out.',
+          "Everything else on this isle ends in the sea. The only way off is the harbour, and the ships there don't come back. Every road over the water goes somewhere worse than the last. That's how you know you're going the right way.",
         ],
       },
       {
@@ -148,10 +154,10 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       },
       {
         id: 'spire',
-        level: 13,
-        ask: 'Why is there a bounty for Thornspire?',
+        level: 5,
+        ask: 'Why is there always a bounty for the Sunken Quarry?',
         say: [
-          "Because the spire grows. Every few weeks a Ranger comes back and says it's taller. I write the bounty. People go and cut it back.",
+          "Because the white stone grows. Every few weeks a Ranger comes back and says the pit is deeper and the walls are closer. I write the bounty. People go and break it back.",
           "Nobody knows what happens if it's left alone. I have a guess. I don't put guesses on the board.",
         ],
       },
@@ -185,7 +191,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       {
         id: 'miller',
         after: 'millbrook',
-        level: 8,
+        level: 4,
         ask: 'Who was the miller?',
         say: [
           "Edric. My brother. He wouldn't leave when the thorns came down the millstream. Said the mill had ground through famine and flood and it would grind through this.",
@@ -195,11 +201,19 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       },
       {
         id: 'thornwarden',
-        level: 15,
+        level: 5,
         ask: 'Why do you say the Thornwarden guards the spire the way you guard the city?',
         say: [
-          'Because it does. Ser Aldous held the spire when the Wardens fell back. Swore he would hold it until relieved. Nobody ever came to relieve him, and the thorns grew into him while he was still keeping his oath.',
-          "Now he keeps the spire from us. Good at it, too. He always was. One of us has to stop, and I'm too old to climb.",
+          'Because it does. Thornspire stands across the Sound, on the hill above the Heart of the Briars. Ser Aldous held it when the Wardens fell back. Swore he would hold it until relieved. Nobody ever came to relieve him, and the thorns grew into him while he was still keeping his oath.',
+          "Now he keeps the spire from everyone. Valdremar's oath-knights claim the hill and will not go near the door. One of us has to stop, and I'm too old to cross the water.",
+        ],
+      },
+      {
+        id: 'found',
+        ask: 'Why were you down on the shore when I washed up?',
+        say: [
+          'Thorn storm in the night. After a storm like that the Watch walks the strand at first light. Sometimes it is timber. Sometimes it is cargo.',
+          "Mostly it is the drowned. You were the first in a long while who coughed when I turned you over. Don't make me regret the walk up the cliff.",
         ],
       },
       {
@@ -224,8 +238,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'shop',
         ask: 'Is this your shop?',
         say: [
-          'It was my mother\'s. Agnes Pike. Best poultice in the valley. People walked up from the Fen for it.',
-          "Now it's mine, and people walk up from the Fen to tell me it isn't hers. They're not wrong. I'm getting better. Slowly. Mostly.",
+          'It was my mother\'s. Agnes Pike. Best poultice on the isle. People walked in from the farms for it.',
+          "Now it's mine, and people walk in from the farms to tell me it isn't hers. They're not wrong. I'm getting better. Slowly. Mostly.",
         ],
       },
       {
@@ -233,7 +247,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'shop',
         ask: 'Where is your mother now?',
         say: [
-          "Glasswater. Three winters ago. The mire shows you what hasn't happened yet, and she wanted to know if I'd be all right without her.",
+          "Over the water, to the Glasswater Mire in the Ashen Marches. Not the Sunreach town with the pretty lake: the mire. Three winters ago. The mire shows you what hasn't happened yet, and she wanted to know if I'd be all right without her.",
           "She came back, sat in that chair for nine days and didn't say a word. On the tenth day she kissed my head and walked back out to the mire.",
           "I don't know what she saw. I've decided it was something good. You have to decide something, or you'd never open the shutters in the morning.",
         ],
@@ -243,7 +257,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'shop',
         ask: 'Your grandmother checks your labels?',
         say: [
-          "Old Mag, in the garden out back. Don't call her Grandmother, she says it makes her feel old. She's seventy-nine.",
+          "Old Mag, in the garden out back. Don't call her Grandmother, she says it makes her feel old. She's fifty-seven. She's been Old Mag since she was thirty, and she likes it that way.",
           'She grows everything I sell, and most of what I can\'t sell because it would be a crime.',
         ],
       },
@@ -251,13 +265,13 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'bandages',
         ask: "Why aren't bandages free anymore?",
         say: [
-          "Because linen isn't! The flax fields were up the valley. Everything was up the valley.",
+          "Because linen isn't! The flax fields were across the Sound, in the valley. Everything was in the valley.",
           "Now we unpick old shirts. Every bandage in that basket used to be somebody's Sunday best. Please try not to bleed on them more than you need to.",
         ],
       },
       {
         id: 'briarblood',
-        level: 16,
+        level: 5,
         ask: 'What is Briarblood, really?',
         say: [
           'Sap from the heart of the briars, boiled down with honey to stop it moving about. It heals almost anything.',
@@ -278,16 +292,17 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'waking',
         ask: 'Do you remember the Waking?',
         say: [
-          'I was seventeen and in love with a boy from Fenwick, so I was up late. Late enough to see the river Lisle stop. And then go backwards. Uphill, quiet as milk.',
+          'Forty years ago, over the water in the Lisle valley. I was seventeen and in love with a boy from Fenwick, so I was up late. Late enough to see the river Lisle stop. And then go backwards. Uphill, quiet as milk.',
           'In the morning every hedge in the valley had grown a hand\'s length of thorn overnight, and every single thorn pointed the same way. Toward the Heart. Like they were listening for something.',
+          'The scholars call it the Thornfall. They say the Heartstone cracked that night, a world away, and the empire broke with it. In the valley we only knew the river, so we call it the Waking.',
         ],
       },
       {
         id: 'before',
-        ask: 'What was the valley like before?',
+        ask: 'What was the valley like, before you came over the water?',
         say: [
           "Green. People say that and think they understand. It was green the way bread is warm.",
-          'Sheep on every hill. The summer fair at Fenwick, with the lantern boats on the water. The old king\'s road with a stone marker every mile. A lord in the spire nobody liked and nobody feared. That\'s a good lord, as lords go.',
+          'Sheep on every hill. The summer fair at Fenwick, with the lantern boats on the water. The empire\'s road with a stone marker every mile. A lord in the spire nobody liked and nobody feared. That\'s a good lord, as lords go.',
         ],
       },
       {
@@ -304,7 +319,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'waking',
         ask: 'What happened to the boy from Fenwick?',
         say: [
-          'Married someone else, the fool, and lived to be very old and very fat in a house on the Fen. Went under with the rest of Fenwick when the chapel drowned.',
+          'Married someone else, the fool, and grew very fat in a house on the Fen. Went under with the rest of Fenwick when the chapel drowned.',
           "No thorns grow for him, mind. I finished that one properly. Cried a whole summer, and then I planted the sage.",
         ],
       },
@@ -322,8 +337,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         level: 3,
         ask: 'Who is the Briar King?',
         say: [
-          'Lord Aldric Vane. The one in the spire nobody liked. When the thorns came he rode for the Heart to bargain with them, the way lords bargain with everybody.',
-          "He never came back out. Something came out wearing his crown. The crown's still growing, they say. Bargains with thorns only go the one way, dear.",
+          'Lord Aldric Vane. The one in the spire nobody liked, the empire\'s lord of the southern march. When the thorns came he rode down into the Heart of the Briars to bargain with them, the way lords bargain with everybody.',
+          "He never came back out. Something came out wearing his crown, and walked south into the wild, and the wild went with it. That's the Thornwild. The crown's still growing, they say. Bargains with thorns only go the one way, dear.",
         ],
       },
     ],
@@ -348,7 +363,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'stonereach',
         ask: 'Where are you from?',
         say: [
-          'Stonereach, by the quarry. Masons, all of us, back and back. My father cut stone for the spire when he was a lad.',
+          'Stonereach, by the quarry, out past the Old Mill Road. Masons, all of us, back and back. Isle stone went over the water by the bargeload. My father cut stone for the spire when he was a lad.',
           'Then the quarry went deep, and the deep went wrong.',
         ],
       },
@@ -357,7 +372,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'stonereach',
         ask: 'What happened at the quarry?',
         say: [
-          'They found a seam of white stone under the old floor. Warm to the touch. The masters said it was the finest stone in the valley and dug for it day and night.',
+          'They found a seam of white stone under the old floor. Warm to the touch. The masters said it was the finest stone on the isle and dug for it day and night.',
           "Wasn't stone. It was something asleep, and it had been asleep in the shape of a wall. My father was on the night shift. We never found him.",
           "Sometimes I think the Colossus is wearing what's left of the quarry, and him in it. Then I hit the anvil until I stop thinking it.",
         ],
@@ -386,33 +401,33 @@ export const TOWNSFOLK: Townsperson[] = trObj([
     name: 'Orsolya Venn',
     role: 'Auctioneer',
     look: 'A tall woman in a faded southern silk coat, a ledger under one arm and rings on every finger. Half of the rings are fake. She will tell you which, for a price.',
-    greeting: "Welcome to the only honest market in the valley, darling. Honest because I take my cut where you can see me do it.",
+    greeting: "Welcome to the only honest market on the isle, darling. Honest because I take my cut where you can see me do it.",
     topics: [
       {
         id: 'outsider',
-        ask: "You're not from the valley, are you?",
+        ask: "You're not from the isle, are you?",
         say: [
-          'Heavens, no. Varenne, over the pass to the south. I came in with the last caravan, twelve years ago, to buy wool cheap from desperate people.',
-          'The pass closed behind us that winter. Thorns, all at once, like a door swinging shut. So now I sell to desperate people instead. It seemed only fair.',
+          'Heavens, no. Aurelis, in the Sunreach. I came in on the last wool ship, twelve years ago, to buy wool cheap from desperate people.',
+          'The Dominion stopped sending ships that winter. Pirates, wars, the thorns in the sea lanes: pick one. So now I sell to desperate people instead. It seemed only fair.',
         ],
       },
       {
         id: 'outside',
         after: 'outsider',
-        ask: 'What does the world outside think of Thornvale?',
+        ask: 'What does the world outside think of Hearthmoor?',
         say: [
-          'When I left, they called it the Green Valley and said it was a little cursed and very cheap. By now? Lost, I expect. A line on old maps.',
-          "No one is coming, if that's what you were about to ask. Everybody asks. The answer improves nobody's day.",
+          'For twelve years? A rock with a harbour that the crowns forgot. A little cursed and very cheap.',
+          "Then the Briar King stirred, and suddenly every crown remembers us. Envoys, not rescuers, darling. They want swords for their wars, and this isle grows swords. You, for instance.",
         ],
       },
       {
         id: 'pass',
         after: 'outside',
-        level: 10,
-        ask: 'Could the pass be opened again?',
+        level: 4,
+        ask: 'Could anyone get through the Thornwild?',
         say: [
-          'I paid three Rangers to try, my second year. Two came back.',
-          "They said the thorns at the pass don't point toward the Heart like all the rest. They point outward. As if something is trying to keep the valley in, rather than the world out.",
+          'I paid three Rangers to look for the old road south through it, my second year. Two came back.',
+          "They said the thorns at the edge of the Thornwild don't point toward the Heart like all the rest. They point outward. As if something is getting ready to leave.",
           'I stopped paying for answers after that.',
         ],
       },
@@ -447,7 +462,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'hearth',
         ask: 'What does the chapel keep?',
         say: [
-          'The hearth-fire. A flame carried from the first chapel at Fenwick, lit, they say, before there were kings in the valley. Every town kept a coal from it. Hearthmoor is named for it.',
+          'The hearth-fire. A flame carried from the first chapel at Fenwick, lit, they say, before there was an empire. Every town kept a coal from it, and this town took its name from its coal. When the valley fled across the Sound, ours was the only one still burning.',
           "We don't pray to the fire. We keep it. It reminds us that the dark has an edge.",
         ],
       },
@@ -473,16 +488,16 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       {
         id: 'dead',
         after: 'hearth',
-        ask: 'Why do the dead walk in this valley?',
+        ask: 'Why do the dead walk?',
         say: [
-          "Because we couldn't bury them. Sixty years of thorn and flood and roads too dangerous for a funeral. A body nobody grieved properly doesn't rest.",
-          "That isn't doctrine. It's only what I have seen. Every shade you lay down in the Whisperwood is a funeral sixty years late. I would rather you did them gently.",
+          "Because we couldn't bury them. Forty years of thorn and flood and roads too dangerous for a funeral, and boats with no room for the dead. A body nobody grieved properly doesn't rest.",
+          "That isn't doctrine. It's only what I have seen. Every shade you lay down in the Whisperwood is a funeral forty years late. I would rather you did them gently.",
         ],
       },
       {
         id: 'bell',
         after: 'fenwick',
-        level: 11,
+        level: 4,
         ask: 'The bells under the water still ring?',
         say: [
           'At midnight. Nobody pulls them. I know that bell. It was mine.',
@@ -505,8 +520,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'order',
         ask: 'Who are the Wardens?',
         say: [
-          'The old shield-guard of the valley lords. We held the spire, the king\'s road and the bridges.',
-          'When the thorns came the lords ran, or went strange. We kept doing the job anyway. Nobody pays us for it. Somebody has to stand at the front, and that is the whole of the order.',
+          'The old shield-guard of the empire\'s southern march. We held the spire, the empire\'s road and the bridges of the Lisle.',
+          'When the thorns came the lords ran, or went strange. The oath-knights rode north and crowned themselves Valdremar. We kept doing the job anyway. Nobody pays us for it. Somebody has to stand at the front, and that is the whole of the order.',
         ],
       },
       {
@@ -514,8 +529,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'order',
         ask: 'Were you at Thornspire?',
         say: [
-          'Twenty-two years ago. Last company. Ser Aldous gave the order to fall back and carry the wounded to Hearthmoor. He stayed. Someone had to hold the door until relieved, he said.',
-          'I carried two men down that hill on my back. When we came back for him in the spring, there was a door of thorns across the gate, and he was holding it. From the inside.',
+          'Twenty-two years ago. Last company. Ser Aldous gave the order to fall back and carry the wounded to the boats, and over to Hearthmoor. He stayed. Someone had to hold the door until relieved, he said.',
+          'I carried two men down that hill on my back. When we crossed back for him in the spring, there was a door of thorns across the gate, and he was holding it. From the inside.',
         ],
       },
       {
@@ -551,14 +566,14 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         ask: 'Where does an Arcanist\'s power come from?',
         say: [
           "The thorns. Don't look at me like that. There's an old fire in the sap, the same fire that makes them grow, and it can be read and borrowed.",
-          "Every spell you'll ever cast is a little theft from the thing that's killing the valley. That is the joke of our order. It isn't funny, but it's ours.",
+          "Every spell you'll ever cast is a little theft from the thing that's killing the world. That is the joke of our order. It isn't funny, but it's ours.",
         ],
       },
       {
         id: 'coal',
         ask: 'What is the coal in your hand?',
         say: [
-          'A piece of the Burning. Thirty years ago forty of us went out on the steppe and set the thorns on fire. Every brazier, every Arcanist, every barrel of lamp oil in the valley.',
+          'A piece of the Burning. Thirty years ago forty of us crossed the Sound and went out on the Ashen Steppe, and set the thorns on fire. Every brazier, every Arcanist, every barrel of lamp oil in the south.',
           'It burned for nine days. Then it went out, and the thorns grew back black, and they burn still. Cold. Forever.',
           'I took this coal from the edge on the last day. It has not gone out. Neither have I.',
         ],
@@ -566,7 +581,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       {
         id: 'khan',
         after: 'coal',
-        level: 20,
+        level: 5,
         ask: 'What is the Charred Khan?',
         say: [
           'Our leader. Tamsin Ure, first of the Ember-readers. She walked into the fire on the eighth day to push it further. We thought she died.',
@@ -615,7 +630,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'rangers',
         ask: 'Are there places that are not on the map?',
         say: [
-          'Yes. The valley hides things. A path looks like a hedge until you\'ve walked past it enough times.',
+          'Yes. The isle hides things, and the world over the water hides more. A path looks like a hedge until you\'ve walked past it enough times.',
           "Keep moving and you'll find them. I won't tell you where. Finding them is the training.",
         ],
       },
@@ -630,11 +645,11 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       {
         id: 'throne',
         after: 'hidden',
-        level: 20,
+        level: 5,
         ask: 'Have you been near the Briar Throne?',
         say: [
-          'Near. Close enough to hear it. Not trees. Not wind. A heartbeat, slow, under the ground.',
-          "The whole valley sits on top of it. Every thorn is a vein. Don't tell the children.",
+          'Near. Across the Sound and deep in the Thornwild. Close enough to hear it. Not trees. Not wind. A heartbeat, slow, under the ground.',
+          "The whole south sits on top of it. Every thorn is a vein, and the veins run under the sea. Don't tell the children.",
         ],
       },
     ],
@@ -660,8 +675,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'hall',
         ask: 'Why do adventurers band together?',
         say: [
-          'Because one sword gets lost in the Fens and twenty swords come back with a map. The Watch holds the walls. Nobody holds anything past them.',
-          'The lands out there have masters. Morwen, the Khan, worse. A company that pulls one of them down could hold that ground. That is what the Captain hopes, anyway. He would never say it to your face.',
+          'Because one sword gets lost in the Fens and twenty swords come back with a map. The Watch holds the walls of one town on one isle. Nobody holds anything for you past them.',
+          'The lands over the water have masters. Crowns, Morwen, the Khan, worse. A company that pulls one of them down can hold that ground under a crown\'s banner, or under its own. That is what the Captain hopes, anyway. He would never say it to your face.',
         ],
       },
       {
@@ -676,7 +691,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       {
         id: 'lands',
         after: 'why_guilds',
-        level: 10,
+        level: 4,
         ask: 'Could a guild really hold a land?',
         say: [
           'The Wardens held Thornspire for two hundred years, and they were only a company with better boots.',
@@ -697,8 +712,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         id: 'price',
         ask: 'Why are your horses so dear?',
         say: [
-          'Because there are hardly any left. Before the Waking every farm up the valley had a horse or three. When the villages ran, the horses ran too, and the thorns had most of them.',
-          'What you see in these stalls I bred myself, from a handful my father led down the road. Every foal costs me a year. You are paying for the year.',
+          'Because there are hardly any left. Before the Waking every farm in the valley over the water had a horse or three. When the villages ran for the boats, there was no room for horses, and the thorns had most of them.',
+          'What you see in these stalls I bred myself, from a handful my father swam across the Sound behind a fishing boat. Every foal costs me a year. You are paying for the year.',
         ],
       },
       {
@@ -713,7 +728,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       {
         id: 'thornbred',
         after: 'price',
-        level: 20,
+        level: 5,
         ask: 'What is the black horse at the back?',
         say: [
           'The Thornbred. I found her dam walking out of the briars on the Old Mill Road with a scar on each flank, calm as a Sunday. The thorns had not touched her. They still do not touch her foals.',

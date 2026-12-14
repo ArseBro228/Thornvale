@@ -227,13 +227,13 @@
     <section data-tab="start" class:off={tab !== 'start'}>
       <h2>🌅 Your first hour</h2>
       <ol>
-        <li><strong>You wash ashore on Hearthmoor Isle</strong> with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
-        <li><strong>Follow the story.</strong> Captain Brannoc at the Watch house starts it, and his story quests (most of them also give a <strong>keepsake</strong>, used once on the Hero tab for permanent points) (and the bounty board) pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>First steps</strong> card on the map ticks off your first goals as you reach them.</li>
-        <li><strong>Walk out to Mossy Hollow</strong> (45 seconds from the city): open Hearthmoor Vale on the map, tap the area and press Walk here. Pick a monster and press Fight. Attack until it falls; press Defend when a ⚠ warning shows; use a Bandage (key B) when you are low.</li>
+        <li><strong>You wash ashore on Hearthmoor Isle</strong>, at the Wreck of the Gull below the town, with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
+        <li><strong>Follow the story.</strong> Captain Brannoc finds you on the shore and gives you the first story quest at once: win two fights at the wreck, then walk up to the town and hand it in at the Watch house. His story quests (most of them also give a <strong>keepsake</strong>, used once on the Hero tab for permanent points) (and the bounty board) pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>First steps</strong> card on the map ticks off your first goals as you reach them.</li>
+        <li><strong>Your first fights</strong> are at the wreck, and next in Mossy Hollow (45 seconds from the city): open Hearthmoor Isle on the map, tap an area and press Walk here. Pick a monster and press Fight. Attack until it falls; press Defend when a ⚠ warning shows; use a Bandage (key B) when you are low.</li>
         <li><strong>Spend your points after every level.</strong> Hero tab, Stats: 5 attribute points a level. Skills tab: learn classless skills with skill points and gold, and put them in your skill slots.</li>
         <li><strong>Put on what drops.</strong> Hero tab, Gear &amp; bag: tap an item to see it against what you wear. A red ✕ means you cannot use it yet. Sell what you do not need to the Junk Dealer (Shops district) or dismantle it (🔨) for materials.</li>
         <li><strong>Level 3:</strong> the Boss tab opens. Strike the Briar King every 30 seconds for a share of his reward.</li>
-        <li><strong>Level 5: choose a class.</strong> Walk to the Class Masters district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5 too.</li>
+        <li><strong>Choose a class</strong> whenever you like, from level 1: walk to the Class Masters district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5.</li>
         <li><strong>Level 6: choose a banner.</strong> After the Hearth Moot, go to the Harbour in Hearthmoor, pick a kingdom or the Free City of Ashcross from the Harbourmaster and sail to its capital, one way. See <em>Kingdoms &amp; races</em> for what each side gives and takes, and report to the Steward's hall when you land.</li>
         <li><strong>Let the hero work for you.</strong> After {AUTO_COMBAT_KILLS} wins against one kind of monster, ⟳ Auto-Battle fights it for you, offline too. At a mine, timberwood or herb glade, ∞ Auto-Gather fills your Resource Bag the same way. Buy a Copper Pickaxe, Woodaxe or Sickle from the Toolmaker first.</li>
         <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. Crafting costs far less gold than the shops.</li>
@@ -272,7 +272,7 @@
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
-        <li>Every hero starts <strong>classless</strong> at the gate of Hearthmoor. From level 5, finish an initiation quest from a trainer in the Class Masters district to become a Warden, Arcanist, Ranger, Priest, Monk, Necromancer, Druid or Bard (see the Classes category).</li>
+        <li>Every hero starts <strong>classless</strong>, washed ashore at the Wreck of the Gull below Hearthmoor. From level 1, finish an initiation quest from a trainer in the Class Masters district to become a Warden, Arcanist, Ranger, Priest, Monk, Necromancer, Druid or Bard (see the Classes category).</li>
       </ul>
     </section>
 
@@ -431,7 +431,7 @@
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🎭 The eight classes</h2>
-      <p>Every hero starts <strong>classless</strong>. From level 5 a trainer in Hearthmoor's <strong>Class Masters</strong> district gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
+      <p>Every hero starts <strong>classless</strong>. From level 1 a trainer in Hearthmoor's <strong>Class Masters</strong> district gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
       <div class="classes">
         {#each CLASS_ORDER as cls (cls)}
           {@const k = CLASSES[cls]}
@@ -451,10 +451,10 @@
     <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🏛 Joining a class</h2>
       <ul>
-        <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. The classless skills on the Skills tab carry you to level 5.</li>
-        <li>The <strong>Class Masters</strong> district of Hearthmoor has one trainer per class: {#each CLASS_ORDER as cls, i (cls)}{i ? (i === CLASS_ORDER.length - 1 ? ' and ': ', '): ''}<strong>{TRAINERS[cls].name}</strong> ({CLASSES[cls].name}){/each}. Each gives an <strong>initiation quest</strong> from <strong>level 5</strong>, done in Mossy Hollow. Guild cities can hire the same trainers.</li>
+        <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. The classless skills on the Skills tab carry you until you join a class.</li>
+        <li>The <strong>Class Masters</strong> district of Hearthmoor has one trainer per class: {#each CLASS_ORDER as cls, i (cls)}{i ? (i === CLASS_ORDER.length - 1 ? ' and ': ', '): ''}<strong>{TRAINERS[cls].name}</strong> ({CLASSES[cls].name}){/each}. Each gives an <strong>initiation quest</strong> from <strong>level 1</strong>, done in Mossy Hollow. Guild cities can hire the same trainers.</li>
         <li>Hand it in to join the class. Your attributes go to that class's base and every point you spent comes back; you get the class weapon, its first skill and the class's skill tree. Rangers get their wolf from then on.</li>
-        <li>A hero grows in <strong>three steps</strong>: a <strong>class</strong> at level 5, a <strong>subclass</strong> at level 10 and a <strong>specialization</strong> at level 20. You choose the last two on the Skills tab when you reach their level.</li>
+        <li>A hero grows in <strong>three steps</strong>: a <strong>class</strong> from level 1, a <strong>subclass</strong> at level 10 and a <strong>specialization</strong> at level 20. You choose the last two on the Skills tab when you reach their level.</li>
         <li><strong>Switching class</strong> later is possible but expensive: do the other trainer's initiation quest and pay <strong>1,000 gold per level</strong> when you hand it in. Your stats, skill tree and specialization are reset (points refunded), and your old class skills are forgotten (skill points back, gold not).</li>
         <li><strong>Resets and switches</strong> happen only at your own class trainer: attributes for 25 gold per level; the skill tree, masteries and specialization for 25 gold per level (your subclass stays); a different subclass or specialization for 10 gold per level each. Changing subclass drops your specialization. A classless hero can have stats reset by any trainer.</li>
       </ul>
@@ -528,7 +528,7 @@
     <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
       <h2>🧭 From the isle to a banner</h2>
       <ol>
-        <li><strong>Hearthmoor Isle.</strong> New heroes wash ashore after the wreck of the Gull. The isle is safe: nobody may attack another hero there and dying costs no gold. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach fighting, gear, shops, gathering, crafting and a class, one at a time.</li>
+        <li><strong>Hearthmoor Isle.</strong> New heroes wash ashore at the Wreck of the Gull, a hunting place on the isle's shore, where Captain Brannoc finds them. The isle is safe: nobody may attack another hero there and dying costs no gold. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach fighting, gear, shops, gathering, crafting and a class, one at a time.</li>
         <li><strong>The Hearth Moot.</strong> At level 5 the envoys of the crowns arrive, and the truce ends with the Briarsworn assassin in Mossy Hollow, a level 6 boss. Use <em>Call for help</em> if he is too strong alone.</li>
         <li><strong>Passage off the isle.</strong> No road or sea lane leaves Hearthmoor Isle. After the Moot, walk to the <strong>Harbour</strong> in Hearthmoor and take <em>Passage off the isle</em> from Osric Harrow, the Harbourmaster. At level 6 you choose your banner there: one of the six kingdoms or the Free City of Ashcross (compare them below). The ship takes you to that side's capital at once, and no ship ever comes back to the isle. Heroes of level 10 or more who skipped the story may board without it.</li>
         <li><strong>Keepsakes.</strong> Most story quests (and the steward's last first-days quest) give a keepsake: a unique item that stays with you and cannot be traded, sold, mailed or dropped. Use it once on the Hero tab (Stats) for Thornweb points or attribute points, for good.</li>

@@ -11,7 +11,7 @@
   $effect(() => { hidden = localStorage.getItem(key) === 'off'; });
 
   const quests = $derived(city.state?.quests ?? []);
-  const took = (id: string) => quests.some((q) => q.id === id && (q.status !== null || q.times_done > 0));
+  const done = (id: string) => quests.some((q) => q.id === id && (q.status === 'claimed' || q.times_done > 0));
   // v0.20.9: the steps follow the story start on Hearthmoor Isle, then the first days under a banner.
   // Heroes who already have a side skipped the isle, so its steps count as done for them.
   const sided = $derived(!!c.side);
@@ -26,14 +26,14 @@
   });
   const steps = $derived([
     {
-      done: sided || took('story_wreck') || c.kills >= 2,
-      title: 'Talk to Captain Brannoc',
-      how: 'Walk to the Watch house in the Central Square and choose Talk. "The wreck of the Gull" starts the story; every story quest teaches one thing and pays gold and experience.',
+      done: c.kills > 0,
+      title: 'Win a fight at the wreck',
+      how: 'You woke at the Wreck of the Gull, on the shore of Hearthmoor Isle. Pick a Thornrat or a Shingle Crab there and press Fight. Attack each turn; Defend when a monster gathers itself for a heavy blow.',
     },
     {
-      done: c.kills > 0,
-      title: 'Win a fight',
-      how: 'Open Hearthmoor Vale on the map, pick Mossy Hollow and walk there. Thornrats and Moss Beetles are level 1. Attack each turn; Defend when a monster gathers itself for a heavy blow.',
+      done: sided || done('story_wreck'),
+      title: 'Report to Captain Brannoc',
+      how: 'After two wins at the wreck, walk up to Hearthmoor on the map and find the Watch house in the Central Square. Hand in "The wreck of the Gull" and take his next quest: every story quest teaches one thing and pays gold and experience.',
     },
     {
       done: c.level >= 2 && c.stat_points === 0,
@@ -43,7 +43,7 @@
     {
       done: !!c.class,
       title: 'Join a class',
-      how: 'In the Class Masters district of Hearthmoor the class trainers take recruits. Take the initiation quest of the one you like, finish it and you get the class, its weapon and its first skills.',
+      how: 'In the Class Masters district of Hearthmoor the class trainers take recruits from level 1. Take the initiation quest of the one you like, finish it and you get the class, its weapon and its first skills.',
     },
     {
       done: sided,
