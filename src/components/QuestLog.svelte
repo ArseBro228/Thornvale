@@ -19,6 +19,10 @@
   import { CLASSES } from '../lib/types';
   import { sides, loadSides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
+  import StoryTag from './StoryTag.svelte';
+  import { CHAPTERS, STORY } from '../lib/storyline';
+  import { TOWNSFOLK } from '../lib/townsfolk.svelte';
+  import { dialogue } from '../lib/city.svelte';
 
   onMount(() => {
     void loadCity();
@@ -35,6 +39,22 @@
   const capitalName = $derived(trData(sides.list.find((s) => s.id === c.side)?.capital ?? 'your capital'));
 
   const isInitiation = (q: Quest) => q.npc in TRAINERS;
+  // v0.22.15: the beginner's path of Hearthmoor Isle, chapter by chapter.
+  const storyDone = $derived(new Set(cs?.story_done ?? []));
+  const pathIds = Object.keys(STORY);
+  const pathState = (id: string) => {
+    if (storyDone.has(id)) return 'done';
+    const q = cs?.quests.find((x) => x.id === id);
+    if (q?.status === 'ready') return 'ready';
+    if (q?.status === 'active') return 'active';
+    if (q && q.min_level <= c.level) return 'open';
+    return 'later';
+  };
+  const triedCount = $derived(pathIds.filter((id) => storyDone.has(id)).length);
+  const showPath = $derived(!!cs && !c.side);
+  let pathOpen = $state(localStorage.getItem('tv-isle-path') !== 'closed');
+  $effect(() => localStorage.setItem('tv-isle-path', pathOpen ? 'open' : 'closed'));
+  const teller = (q: Quest) => TOWNSFOLK.find((p) => (p.gives ?? []).includes(q.npc));
   const handInAt = (q: Quest) => {
     const s = city.spots.find((x) => x.npc === q.npc);
     return !s ? null : s.area === 'class_hall' ? 'the class hall' : `the ${s.name.toLowerCase()}`;
@@ -70,6 +90,35 @@
     </p>
   </div>
 
+  {#if showPath}
+    <div class="panel stack path">
+      <div class="spread">
+        <h3>🌱 Hearthmoor Isle · the beginner's path</h3>
+        <span class="row"><span class="small">{triedCount}/{pathIds.length} done</span>
+          <button class="link small" onclick={() => (pathOpen = !pathOpen)}>{pathOpen ? 'Hide' : 'Show'}</button></span>
+      </div>
+      <div class="pbar" aria-hidden="true"><div style="width:{(triedCount / pathIds.length) * 100}%"></div></div>
+      {#if pathOpen}
+        <p class="muted small">Story quests (gold) carry the tale of the isle; errands (green) are a first try of one thing each. Do as many as you like before you sail: whatever you try here, you will know how to do over the water.</p>
+        {#each CHAPTERS as ch (ch.n)}
+          {@const ids = pathIds.filter((id) => STORY[id].chapter === ch.n)}
+          <div class="chap">
+            <div class="cname small"><strong>{ch.n}. {ch.name}</strong> <span class="muted">{ids.filter((id) => storyDone.has(id)).length}/{ids.length}</span></div>
+            <div class="steps">
+              {#each ids as id (id)}
+                {@const st = pathState(id)}
+                <span class="step {st}" class:main={STORY[id].main} title={STORY[id].tip}>
+                  <span class="si">{st === 'done' ? '✓' : st === 'ready' ? '?' : st === 'active' ? '…' : st === 'open' ? '!' : STORY[id].icon}</span>{STORY[id].learn}
+                </span>
+              {/each}
+            </div>
+          </div>
+        {/each}
+        <p class="muted small legend">✓ done · ! ready to take · … in progress · ? hand it in · faded: later</p>
+      {/if}
+    </div>
+  {/if}
+
   {#if !cs}
     <div class="panel"><p class="muted">Reading your notes…</p></div>
   {:else if quests.length === 0}
@@ -93,7 +142,9 @@
 {#snippet questCard(q: Quest)}
   {@const where = questPlace(q)}
   {@const spot = handInAt(q)}
-  <div class="panel quest" class:ready={q.status === 'ready'}>
+  {@const tl = teller(q)}
+  <div class="panel quest" class:ready={q.status === 'ready'} class:beginner={q.id in STORY}>
+    <StoryTag id={q.id} tip={q.status === 'active'} />
     <div class="spread">
       <strong>{isInitiation(q) ? 'Initiation: ' : ''}{q.title}</strong>
       <span class="muted small">{questGiver(q.npc)}</span>
@@ -112,7 +163,9 @@
       <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <div class="row">
-      {#if q.status === 'ready'}
+      {#if q.status === 'ready' && tl}
+        <button class="primary" onclick={() => (dialogue.with = tl.id)}>💬 Talk to {tl.name}</button>
+      {:else if q.status === 'ready'}
         <button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button>
       {:else}
         <button class="small" disabled={game.busy} onclick={() => abandon(q)}>Abandon</button>
@@ -129,6 +182,24 @@
   .sect { margin: 0.4rem 0 -0.2rem; }
   .quest { display: flex; flex-direction: column; gap: 0.35rem; border-left: 3px solid var(--accent); }
   .quest.ready { border-left-color: var(--good); }
+  .quest.beginner { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); border-left: 4px solid var(--good);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--good) 8%, var(--panel)), var(--panel) 55%); }
+  .path { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+  .path h3 { margin: 0; }
+  .pbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .pbar div { height: 100%; background: linear-gradient(90deg, var(--good), var(--accent)); }
+  .chap { display: grid; gap: 0.3rem; }
+  .steps { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .step { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem 0.15rem 0.2rem; border-radius: 999px; font-size: 0.8rem;
+    border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); color: var(--text); }
+  .step.main { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .si { width: 1.2rem; height: 1.2rem; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.72rem; font-weight: 800; background: var(--panel-2); }
+  .step.done { background: color-mix(in srgb, var(--good) 16%, transparent); }
+  .step.done .si { background: var(--good); color: #10200a; }
+  .step.open .si { background: var(--accent); color: #1a1408; }
+  .step.ready .si { background: var(--good); color: #10200a; }
+  .step.later { opacity: 0.5; }
+  .legend { margin: 0; }
   .quest p { margin: 0; }
   .track { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .track div { height: 100%; background: var(--good); }

@@ -20,6 +20,7 @@
 // - Old Mag is 57 (17 at the Waking) and has been "Old Mag" since she was thirty.
 // - Mag's notion, never confirmed: thorns grow where something was left unfinished.
 import { game } from './game.svelte';
+import { city } from './city.svelte';
 import { trObj } from './i18n/index.svelte';
 import type { ClassId } from './types';
 
@@ -33,12 +34,20 @@ export interface Topic {
   after?: string;
   /** Only offered from this hero level on. */
   level?: number;
+  /** v0.22.15: only offered once this quest has been handed in. */
+  quest?: string;
 }
 
 export interface Townsperson {
   id: string;
-  /** city_spots.id where they stand. */
-  spot: string;
+  /** city_spots.id where they stand (people in town). */
+  spot?: string;
+  /** v0.22.15: zones.id where they stand (people out on the isle). */
+  zone?: string;
+  /** v0.22.15: the sign on their portrait. */
+  icon: string;
+  /** v0.22.15: whose quests they give and take (quests.npc). */
+  gives?: string[];
   name: string;
   role: string;
   look: string;
@@ -51,6 +60,8 @@ export interface Townsperson {
 export const TOWNSFOLK: Townsperson[] = trObj([
   {
     id: 'tobin',
+    icon: '🗝',
+    gives: ['tobin'],
     spot: 'hm_gate',
     name: 'Tobin Ashgrove',
     role: 'Gatekeeper',
@@ -113,6 +124,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'pell',
+    icon: '📜',
+    gives: ['pell'],
     spot: 'hm_board',
     name: 'Pell Rooke',
     role: 'Watch clerk',
@@ -165,12 +178,23 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'brannoc',
+    icon: '🛡',
+    gives: ['captain'],
     spot: 'hm_watch',
     name: 'Captain Brannoc',
     role: 'Captain of the Watch',
     look: 'Grey stubble, a scar through one eyebrow, and a coat that was made for a bigger man. He reads reports standing up.',
     greeting: 'You want work, take it off the table. You want talk, talk fast.',
     topics: [
+      {
+        id: 'letter',
+        quest: 'story_seal',
+        ask: 'What do you make of the Briarsworn letter?',
+        say: [
+          "That someone on my isle knew the Gull was coming and didn't want her here. Briarsworn don't sink ships for sport.",
+          "Find out who they meet below the quarry. Then we'll talk about the Moot.",
+        ],
+      },
       {
         id: 'years',
         ask: 'How long have you kept the Watch?',
@@ -228,6 +252,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'jory',
+    icon: '⚗',
     spot: 'hm_apothecary',
     name: 'Jory Pike',
     role: 'Apothecary',
@@ -282,12 +307,23 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'mag',
+    icon: '🌿',
+    gives: ['mag'],
     spot: 'hm_herbs',
     name: 'Old Mag',
     role: 'Herbalist',
     look: 'A tiny woman in a straw hat older than the city walls, kneeling in the beds with a knife in one hand and a pipe in the other.',
     greeting: "Mind the sage, it bites. No it doesn't. But you stepped back, so now I know you listen. Sit. What do you want to know?",
     topics: [
+      {
+        id: 'gnawed',
+        quest: 'story_deep',
+        ask: 'Have you heard of the Gnawed Deep?',
+        say: [
+          "Heard of it? I sold Ebb Cotter's wife a poultice for her chest every spring for twenty years. Stone dust, she said. It wasn't stone dust. It was spores.",
+          'Something grows down there that should not. Thorns grow where something was left unfinished, and that shaft was never finished.',
+        ],
+      },
       {
         id: 'waking',
         ask: 'Do you remember the Waking?',
@@ -345,6 +381,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'dunmar',
+    icon: '⚒',
+    gives: ['dunmar'],
     spot: 'hm_smithy',
     name: 'Dunmar Holt',
     role: 'Smith',
@@ -397,6 +435,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'orsolya',
+    icon: '⚖',
+    gives: ['orsolya'],
     spot: 'hm_market',
     name: 'Orsolya Venn',
     role: 'Auctioneer',
@@ -452,12 +492,23 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'wren',
+    icon: '🕯',
+    gives: ['wren'],
     spot: 'hm_chapel',
     name: 'Sister Wren',
     role: 'Keeper of the hearth-fire',
     look: 'A woman of forty in a grey habit, its hem stained with river mud that never quite washes out. She has a bell-ringer\'s shoulders.',
     greeting: 'Peace on your hearth. Sit, if you need to. The dead are patient, and so am I.',
     topics: [
+      {
+        id: 'cipher',
+        quest: 'story_seal',
+        ask: 'How did the shades read the letter?',
+        say: [
+          'The dead keep the tongue they died speaking. One of those shades was a Briarsworn courier once. He gave me the words, and then he was quiet, and I think he was glad of it.',
+          'Keep the seal. It is good to know the mark of the people who tried to drown you.',
+        ],
+      },
       {
         id: 'hearth',
         ask: 'What does the chapel keep?',
@@ -509,6 +560,8 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'hedda',
+    icon: '⚔',
+    gives: ['hedda'],
     spot: 'hm_warden',
     name: 'Marshal Hedda Strand',
     role: 'Warden trainer',
@@ -554,6 +607,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'osk',
+    icon: '🔥',
     spot: 'hm_arcanist',
     name: 'Ember-reader Osk',
     role: 'Arcanist trainer',
@@ -602,6 +656,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'fenna',
+    icon: '🏹',
     spot: 'hm_ranger',
     name: 'Fenna Longstride',
     role: 'Ranger trainer',
@@ -656,6 +711,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'odile',
+    icon: '📒',
     spot: 'hm_guildhall',
     name: 'Odile Varn',
     role: 'Keeper of the guild rolls',
@@ -702,6 +758,7 @@ export const TOWNSFOLK: Townsperson[] = trObj([
   },
   {
     id: 'hobb',
+    icon: '🐴',
     spot: 'hm_stable',
     name: 'Hobb Tanner',
     role: 'Stablemaster',
@@ -737,6 +794,290 @@ export const TOWNSFOLK: Townsperson[] = trObj([
       },
     ],
   },
+  // v0.22.15: people out on the isle and the rest of the town's quest givers.
+  {
+    id: 'nell',
+    zone: 'gull_wreck',
+    icon: '🐚',
+    gives: ['nell'],
+    name: 'Nell Gannet',
+    role: 'Beachcomber',
+    look: 'A lean woman in a tarred coat, a sack over one shoulder and a hooked pole in her fist. She walks the tideline as if she owned it.',
+    greeting: "Tide's going out. Best time for finding things. You were a find, you know. Don't let it go to your head.",
+    topics: [
+      {
+        id: 'gull',
+        ask: 'What was the Gull?',
+        say: [
+          'A refugee ship. Out of the mouth of the Lisle, they say, packed to the rails with folk running from the fighting over the water. She should have made the harbour by dawn.',
+          "The storm came out of a clear sky. Green lightning. Thorn storms don't do that on their own.",
+        ],
+      },
+      {
+        id: 'finds',
+        ask: 'What do you find on this beach?',
+        say: [
+          'Timber, rope, boots. A boot is worth a meal if the other one turns up. Once a whole wheel of cheese, still sealed. Once a harp.',
+          'Mostly I find people. I bring them up to Sister Wren. She does the rest.',
+        ],
+      },
+      {
+        id: 'crabs',
+        after: 'finds',
+        ask: 'Why are the crabs so bold?',
+        say: ['They eat what the sea brings. This year the sea brings a lot.'],
+      },
+      {
+        id: 'packet',
+        quest: 'story_flotsam',
+        ask: 'What was in that oilskin packet?',
+        say: [
+          "A letter, wrapped tight in oilcloth and sealed in green wax with a thorn pressed into it. It was tied to a sailor's wrist. Not his letter, I think. He didn't look the reading sort.",
+          "I took it up to Sister Wren. Some things you don't open on a beach.",
+        ],
+      },
+    ],
+  },
+  {
+    id: 'corwin',
+    zone: 'g_water_hearthmoor_vale',
+    icon: '🎣',
+    gives: ['corwin'],
+    name: 'Corwin Salt',
+    role: 'Old angler',
+    look: 'A weathered old man on an upturned boat, his line in the water and a pipe he never lights clamped in his teeth.',
+    greeting: 'Sit if you like. Talk if you must. Quietly. The fish are listening.',
+    topics: [
+      {
+        id: 'fish',
+        ask: 'What bites in the Sound?',
+        say: [
+          'Herring in the spring, cod when it is cold, eels all year. Since the Thorn, other things too. Fish with thorns for fins. Cook them well and they taste of nothing much.',
+          'A rod helps. Patience helps more. Your hand gets better every time you cast, catch or no catch.',
+        ],
+      },
+      {
+        id: 'sound',
+        ask: 'Have you always fished here?',
+        say: [
+          'Before the Waking I fished the Lisle, up the valley. Trout as fat as your arm. When the river ran backwards it carried every fish in it out to sea, dead and belly up, for three days.',
+          'I followed them. Been here since.',
+        ],
+      },
+      {
+        id: 'sail',
+        after: 'sound',
+        level: 3,
+        ask: 'Do ships ever come back?',
+        say: [
+          "Ships come in. Envoys, traders, the odd fool. None of them takes anyone back to the isle once they've gone. Osric at the harbour has his orders.",
+          "Some nights I see a sail out past the point that doesn't belong to anyone. Never comes in. Never goes away.",
+        ],
+      },
+      {
+        id: 'supper',
+        quest: 'story_fish',
+        ask: 'What do I do with all this fish?',
+        say: ['Eat it. Ambrose at the Kitchen will show you how to cook it right. A good supper before a fight is worth two potions after it.'],
+      },
+    ],
+  },
+  {
+    id: 'hollin',
+    zone: 'hollin_farm_place',
+    icon: '🌾',
+    gives: ['hollin'],
+    name: 'Ada Hollin',
+    role: 'Farmer of Hollin Farm',
+    look: 'A square, sunburnt woman with a hoe over her shoulder and a cudgel through her belt. Her boots are scratched to ribbons.',
+    greeting: "You're on my land. As long as you're here to fight what's on it, you're welcome.",
+    topics: [
+      {
+        id: 'farm',
+        ask: 'What happened to the farm?',
+        say: [
+          "Nothing happened to it. It's still here, and so am I. The fields went to briar one by one, and I keep the last three with a hoe and a bad temper.",
+          "My husband's people farmed this ground for two hundred years. I'm not handing it to a bush.",
+        ],
+      },
+      {
+        id: 'bogles',
+        ask: 'What are the bogles?',
+        say: [
+          'Little grey things that live in the ditches and steal anything shiny. Harmless, mostly. It is the big ones you mind.',
+          "Old Hob lives in the barn now. It was a scarecrow once, I swear it. Now it's a scarecrow that hates me.",
+        ],
+      },
+      {
+        id: 'wild',
+        after: 'farm',
+        ask: 'Why gather where the monsters are?',
+        say: [
+          'Because nobody else does. The beds by the town walls are picked to the stalk. Out here the herbs grow wild and thick, and you find more than you would by the walls.',
+          'Keep your blade close. Something always comes to see who is digging.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ebb',
+    zone: 'quarry_road_place',
+    icon: '⛏',
+    gives: ['ebb'],
+    name: 'Ebb Cotter',
+    role: 'The last quarryman',
+    look: 'An old man with stone dust ground into every line of his face, sitting by a shaft mouth with a lantern and a pick he no longer swings.',
+    greeting: "Mind the edge. The Deep goes down further than it ought to, and it's still digging.",
+    topics: [
+      {
+        id: 'deep',
+        ask: 'What is the Gnawed Deep?',
+        say: [
+          'It was the north shaft of the quarry. We dug for good grey stone and hit a seam of something soft. Next morning the tunnel was longer than we had left it.',
+          'Gnawed, see. Not dug. Something down there eats rock. Three floors we know of. Maybe more.',
+        ],
+      },
+      {
+        id: 'floors',
+        after: 'deep',
+        ask: 'How does one go down?',
+        say: [
+          'One floor at a time. Each has a thing that guards the stair. Beat it and the way down stays open to you for good. There are chests on every floor, if you can stomach what sits on them.',
+          'And mind your bandages. There is no Watch underground.',
+        ],
+      },
+      {
+        id: 'quarrymen',
+        ask: 'What happened to the other quarrymen?',
+        say: [
+          'Some went over the Sound to the big quarry at Stonereach while there was still work. Some went down the north shaft. The ones that went down did not come up.',
+          'I stay. Somebody should be here when they do.',
+        ],
+      },
+      {
+        id: 'token',
+        quest: 'story_deep',
+        ask: 'Who carved the token the guardian carried?',
+        say: [
+          "Not the beast. Beasts don't carve. Somebody has been going down there to feed it, and giving it things to guard.",
+          "I've seen lanterns on the quarry road at night, going in. Never coming out. Tell your Captain that.",
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ambrose',
+    spot: 'hearthmoor_kitchen',
+    icon: '🍲',
+    gives: ['ambrose'],
+    name: 'Cook Ambrose Tallow',
+    role: 'Cook of the Watch',
+    look: 'A huge, soft-spoken man in an apron, flour to the elbows, with a ladle tucked behind his ear like a clerk keeps a quill.',
+    greeting: "Wipe your feet. If you're hungry, there's a pot. If you're cooking, there's a better pot.",
+    topics: [
+      {
+        id: 'cooking',
+        ask: 'How does cooking work?',
+        say: [
+          'Two to six things in a pot and a way to cook them: stew, roast, bake, brew and the rest. The same pot always makes the same dish, so remember what works.',
+          'A dish you have never made before is a discovery. Those are the best days.',
+        ],
+      },
+      {
+        id: 'food',
+        ask: 'Why eat before a fight?',
+        say: ['A full belly fights longer. A good dish gives you something for a good while: more strength, more health, a steadier hand. Potions are for emergencies. Supper is for every day.'],
+      },
+      {
+        id: 'larder',
+        after: 'cooking',
+        ask: 'Where do I get ingredients?',
+        say: ['Hilde at the Grocer sells the plain things. Fish from the Shore, meat from what you hunt, herbs from the beds. The farther you go, the stranger the larder.'],
+      },
+      {
+        id: 'watch',
+        ask: 'Who do you cook for?',
+        say: ['Forty in the Watch, the chapel, and anyone at the back door with an empty bowl. The Captain eats last. He always has.'],
+      },
+    ],
+  },
+  {
+    id: 'marda',
+    spot: 'hm_tavern',
+    icon: '🍺',
+    gives: ['marda'],
+    name: 'Marda Fenn',
+    role: 'Landlady of the Thorn & Tankard',
+    look: "A tall woman with forearms like a blacksmith's and a voice that reaches the back of the room without her raising it.",
+    greeting: "Sit anywhere that isn't broken. The first mug is on the house for anyone the sea gave back.",
+    topics: [
+      {
+        id: 'name',
+        ask: 'How did the tavern get its name?',
+        say: [
+          'My grandmother found a thornbush growing through the cellar floor the year after the Waking. She hung a tankard on it and called it a sign.',
+          "It's still down there. We water it with the slops. It has never grown an inch.",
+        ],
+      },
+      {
+        id: 'company',
+        ask: 'Where do I find others to fight with?',
+        say: ['Here, mostly. Ask around, invite someone into your party, or answer a call for help when you see one. The companions on my books will fight beside you too, for a fee.'],
+      },
+      {
+        id: 'lark',
+        after: 'name',
+        ask: 'Who is the bard who plays here?',
+        say: ['Lark Fennimore. Plays badly on purpose, so people buy drinks to drown it out. It works. I pay her in soup.'],
+      },
+      {
+        id: 'envoys',
+        level: 5,
+        ask: 'Will the envoys drink here?',
+        say: [
+          'The Kaldmark ones already have. Took three of my benches outside and drank a cask dry. The Sunreach envoy sent a servant to ask whether we had glass cups.',
+          'Whatever they sign at the Moot, I hope they sign it quickly. Envoys are bad for furniture.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'osric',
+    spot: 'hm_harbour',
+    icon: '⚓',
+    gives: ['harbourmaster'],
+    name: 'Osric Harrow',
+    role: 'Harbourmaster',
+    look: 'A wiry man with a captain’s squint and the book of sailings under one arm. He smells of tar and pipe smoke.',
+    greeting: "Ships leave on the tide. None come back for passengers. If you're here to sail, be sure.",
+    topics: [
+      {
+        id: 'one_way',
+        ask: "Why won't ships bring anyone back?",
+        say: [
+          'Orders older than me. The isle takes in whoever the sea brings, and sends them on when they are ready. A harbour that lets people come and go is a harbour the crowns fight over.',
+          "So it is one way. You sail when you are ready, and you don't look back.",
+        ],
+      },
+      {
+        id: 'gull',
+        ask: 'Did you know the Gull?',
+        say: [
+          "I knew her master. Tam Rowe, careful as a nun. He'd never have run into a thorn storm. That storm ran into him.",
+          'Somebody wanted that ship on the rocks. When you find out who, tell me first.',
+        ],
+      },
+      {
+        id: 'where',
+        level: 5,
+        ask: 'Where can I sail?',
+        say: [
+          'To any of the six crowns, or to Ashcross, the free city. Every envoy’s ship has a berth for a hero who swears to its banner. The guide in your pack compares them.',
+          'Choose for yourself, not for the colour of the sails.',
+        ],
+      },
+    ],
+  },
 ]);
 
 // ---------------------------------------------------------------------------
@@ -768,16 +1109,26 @@ export function markHeard(p: Townsperson, t: Topic) {
   localStorage.setItem(key(), JSON.stringify(talk.heard));
 }
 
+/** v0.22.15: has the hero handed in this quest? */
+export function questDone(id: string): boolean {
+  return !!city.state?.story_done?.includes(id) || (city.state?.quests ?? []).some((q) => q.id === id && (q.status === 'claimed' || q.times_done > 0));
+}
+
 /** Topics this hero can ask about right now. */
 export function openTopics(p: Townsperson, level: number): Topic[] {
   return p.topics.filter(
-    (t) => (t.level ?? 1) <= level && (!t.after || heard(p, p.topics.find((x) => x.id === t.after)!)),
+    (t) => (t.level ?? 1) <= level && (!t.after || heard(p, p.topics.find((x) => x.id === t.after)!)) && (!t.quest || questDone(t.quest)),
   );
 }
 
 /** True when someone at this spot has something new to say. */
 export function newAt(spot: string, level: number): boolean {
   return TOWNSFOLK.some((p) => p.spot === spot && openTopics(p, level).some((t) => !heard(p, t)));
+}
+
+/** v0.22.15: everyone who stands in a place: at one of its buildings (a town) or in the place itself. */
+export function peopleIn(zoneId: string, spotIds?: Set<string>): Townsperson[] {
+  return TOWNSFOLK.filter((p) => (p.zone ? p.zone === zoneId : !!p.spot && (spotIds ? spotIds.has(p.spot) : false)));
 }
 
 export function greetingFor(p: Townsperson, cls: ClassId | null): string {

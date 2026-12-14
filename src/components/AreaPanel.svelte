@@ -6,10 +6,10 @@
   import ProfProgress from './ProfProgress.svelte';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
-    AUTO_COMBAT_KILLS, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
+    autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
-  import { city, districtOf, questsFor } from '../lib/city.svelte';
+  import { city, districtOf, loadCity, questsFor } from '../lib/city.svelte';
   import { monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
@@ -21,6 +21,8 @@
   import Ground from './Ground.svelte';
   import Party from './Party.svelte';
   import City from './City.svelte';
+  import PeopleHere from './PeopleHere.svelte';
+  import { peopleIn } from '../lib/townsfolk.svelte';
   import BattleLog from './BattleLog.svelte';
   import SettlementInside from './SettlementInside.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
@@ -74,7 +76,19 @@
   const viaNames = $derived(path ? path.zones.slice(0, -1).map((id) => game.zones.find((x) => x.id === id)?.name ?? id) : []);
   const walkingHere = $derived(c.action === 'travel' && (c.action_zone === z.id || (c.walk_route ?? []).at(-1) === z.id));
 
-  type Tab = 'main' | 'here' | 'ground' | 'journal';
+  type Tab = 'main' | 'people' | 'here' | 'ground' | 'journal';
+  // Quest givers out on the isle need the quest list even far from a town.
+  let askedCity = false;
+  $effect(() => {
+    if (!city.state && !askedCity) { askedCity = true; void loadCity(); }
+  });
+  // v0.22.15: the people of this place (townsfolk at its buildings, or folk out in the land).
+  const people = $derived.by(() => {
+    if (!z.city) return peopleIn(z.id);
+    const ids = new Set(city.spots.filter((sp) => sp.city === z.id && (!area.district || districtOf(sp) === area.district)).map((sp) => sp.id));
+    return peopleIn(z.id, ids);
+  });
+  const peopleWork = $derived(people.some((p) => (city.state?.quests ?? []).some((q) => (p.gives ?? []).includes(q.npc) && (q.status === 'ready' || (!q.status && q.min_level <= c.level)))));
   let tab = $state<Tab>('main');
   $effect(() => {
     void area.key;
@@ -169,7 +183,7 @@
       <div class="small muted">
         {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
         {:else if m.kind === 'boss'}Boss{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
-        {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < AUTO_COMBAT_KILLS ? ` · auto at ${AUTO_COMBAT_KILLS}` : ''}
+        {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
         {:else}Never fought{/if}
         {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
         {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
@@ -180,8 +194,8 @@
       {#if m.kind !== 'aggressive'}
         <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
         {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
-        {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
-        {#if m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `${kills}/${AUTO_COMBAT_KILLS}`}</button>{/if}
+        {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
+        {#if m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
       {/if}
       <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
     </div>
@@ -223,6 +237,7 @@
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
     <div class="tabs" role="tablist">
       <button class:on={tab === 'main'} onclick={() => (tab = 'main')}>{mainLabel}{#if roaming.length} <span class="muted small">{roaming.length}</span>{/if}</button>
+      <button class:on={tab === 'people'} onclick={() => (tab = 'people')} title="People you can talk to here">People <span class="muted small">{people.length}</span>{#if peopleWork}<span class="qdot" title="Someone here has a quest for you">!</span>{/if}</button>
       <button class:on={tab === 'here'} onclick={() => (tab = 'here')} disabled={!here} title={here ? '' : 'You see who is here once you stand here'}>Here now{#if here} <span class="muted small">{hereCount}</span>{/if}{#if helpOpen}<span class="sos" title="Someone here calls for help">🆘 {helpOpen}</span>{/if}</button>
       <button class:on={tab === 'ground'} onclick={() => (tab = 'ground')} disabled={!here}>Ground</button>
       <button class:on={tab === 'journal'} onclick={() => (tab = 'journal')}>Journal</button>
@@ -372,7 +387,7 @@
               <div class="small muted">
                 {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
                 {:else if m.kind === 'boss'}{dungeon ? 'Floor guardian' : 'Boss'}{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
-                {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < AUTO_COMBAT_KILLS ? ` · auto at ${AUTO_COMBAT_KILLS}` : ''}
+                {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
                 {:else}Never fought{/if}
                 {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
                 {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
@@ -383,8 +398,8 @@
               {#if m.kind !== 'aggressive'}
                 <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
                 {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
-                {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
-                {#if m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `${kills}/${AUTO_COMBAT_KILLS}`}</button>{/if}
+                {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
+                {#if m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
               {/if}
               <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
             </div>
@@ -393,6 +408,8 @@
         {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
         {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
+    {:else if tab === 'people'}
+      <PeopleHere {people} />
     {:else if tab === 'here'}
       {#if helpCalls.length}
         <div class="help stack">
@@ -451,6 +468,7 @@
   .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.6rem; color: var(--muted); white-space: nowrap; }
   .tabs button :global(.small) { margin-left: 0.3rem; }
   .tabs button.on { color: var(--accent); border-color: var(--accent); }
+  .qdot { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: 0.7rem; font-weight: 800; }
   .tabs button:disabled { opacity: 0.4; }
   .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
   .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }

@@ -11,7 +11,7 @@
   $effect(() => { hidden = localStorage.getItem(key) === 'off'; });
 
   const quests = $derived(city.state?.quests ?? []);
-  const done = (id: string) => quests.some((q) => q.id === id && (q.status === 'claimed' || q.times_done > 0));
+  const done = (id: string) => !!city.state?.story_done?.includes(id) || quests.some((q) => q.id === id && (q.status === 'claimed' || q.times_done > 0));
   // v0.20.9: the steps follow the story start on Hearthmoor Isle, then the first days under a banner.
   // Heroes who already have a side skipped the isle, so its steps count as done for them.
   const sided = $derived(!!c.side);
@@ -33,7 +33,7 @@
     {
       done: sided || done('story_wreck'),
       title: 'Report to Captain Brannoc',
-      how: 'After two wins at the wreck, walk up to Hearthmoor on the map and find the Watch house in the Central Square. Hand in "The wreck of the Gull" and take his next quest: every story quest teaches one thing and pays gold and experience.',
+      how: 'After two wins at the wreck, walk up to Hearthmoor on the map and find the Watch house in the Central Square. Hand in "The wreck of the Gull" and take his next quest: every story quest teaches one thing and pays gold and experience. Open the People tab of any place to see who has work for you (❗) or a quest to take back (?).',
     },
     {
       done: c.level >= 2 && c.stat_points === 0,

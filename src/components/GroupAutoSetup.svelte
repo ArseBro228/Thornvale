@@ -1,13 +1,14 @@
 <script lang="ts">
   // v0.16.7: the leader's start window for Group Auto-Battle.
   import { game, groupAutoStart } from '../lib/game.svelte';
-  import { AUTO_COMBAT_KILLS, GROUP_ROLES, OFFLINE_HOURS, type Monster } from '../lib/types';
+  import { autoKills, GROUP_ROLES, OFFLINE_HOURS, type Monster } from '../lib/types';
 
   let { monster, onclose }: { monster: Monster; onclose: () => void } = $props();
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const kills = $derived(me.records[monster.id]?.kills ?? 0);
-  const unlocked = $derived(kills >= AUTO_COMBAT_KILLS);
+  const needKills = $derived(autoKills(monster, game.zones));
+  const unlocked = $derived(kills >= needKills);
   const zone = $derived(game.zones.find((z) => z.id === monster.zone_id));
   const members = $derived(game.party?.party?.members ?? []);
   const ready = $derived(members.filter((m) => m.id === c.id || (m.location === c.location && !m.action && !m.auto && m.hp > 0 && m.level >= (zone?.min_level ?? 1))));
@@ -28,7 +29,7 @@
       <button onclick={onclose} aria-label="Close">✕</button>
     </div>
     {#if !unlocked}
-      <p class="small">You, the leader, need {AUTO_COMBAT_KILLS} wins against the {monster.name} first ({kills} so far).</p>
+      <p class="small">You, the leader, need {needKills} wins against the {monster.name} first ({kills} so far).</p>
     {/if}
     <p class="muted small">
       Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, a second strike from 3 heroes).

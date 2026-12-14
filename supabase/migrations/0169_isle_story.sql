@@ -269,3 +269,11 @@ select pg_temp.patch('public.claim_quest_v0206(text)'::regprocedure,
   $b$c := public.quest_giver_require(q);   /* v0215 */$b$);
 
 revoke execute on function public.quest_do(uuid, text, integer) from public, anon, authenticated;
+
+-- The city answer lists the story quests already handed in (claimed quests leave the quest list), so the client can
+-- show the beginner's path and open the townsfolk's story topics.
+select pg_temp.patch('public.get_city_state_core()'::regprocedure,
+  $a$    'quest_max_active', public.quest_max_active(),$a$,
+  $b$    'story_done', coalesce((select json_agg(cq.quest_id order by cq.quest_id) from public.character_quests cq
+                              where cq.character_id = c.id and cq.times_done > 0 and cq.quest_id like 'story\_%'), '[]'::json),   /* v0215 */
+    'quest_max_active', public.quest_max_active(),$b$);

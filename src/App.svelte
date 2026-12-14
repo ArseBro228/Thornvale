@@ -23,6 +23,7 @@
   import RacePicker from './components/RacePicker.svelte';
   import SidePicker from './components/SidePicker.svelte';
   import StoryScene from './components/StoryScene.svelte';
+  import DialogueWindow from './components/DialogueWindow.svelte';
   import Social from './components/Social.svelte';
   import { mail, countMail } from './lib/mail.svelte';
   import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
@@ -273,6 +274,7 @@
 
 {#if game.me}
   <StoryScene />
+  <DialogueWindow />
   <TradeWindow />
   <PvpArena />
   <NewVersion />
