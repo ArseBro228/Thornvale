@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, toast } from '../lib/game.svelte';
-  import { LANGS, i18n, pluralCategories, setLang, type LangInfo } from '../lib/i18n/index.svelte';
+  import { LANGS, i18n, pluralCategories, announcementTemplate, setLang, type LangInfo } from '../lib/i18n/index.svelte';
 
   type Section = 'ui' | 'code' | 'content';
   type Status = 'missing' | 'outdated' | 'done' | 'unused';
@@ -70,7 +70,13 @@
     };
     for (const [k, c, f] of catalog.ui) push('ui', k, k, c, f);
     for (const [k, c, tpl] of catalog.code) push('code', k, tpl, c, k);
-    for (const [c, txt, where] of content) push('content', txt, txt, c, where);
+    for (const [c, txt, where] of content) {
+      // v0.22.14: an announcement built from a server template ("Bardensen reached level 5!") is translated through
+      // that template (Server messages: "{0} reached level {1}!"), so each new hero name is not a new text here.
+      // A translation saved for the exact message still works and stays out of "Not in game".
+      if (c === 'Announcements' && announcementTemplate(txt)) { used.add(`content\u0001${txt}`); continue; }
+      push('content', txt, txt, c, where);
+    }
     // Saved translations whose English is gone (the text changed or was removed). Kept for players, shown here.
     for (const r of rows) {
       const id = `${r.s}\u0001${r.k}`;

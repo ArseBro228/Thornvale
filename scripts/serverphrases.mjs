@@ -23,7 +23,9 @@ const SKIP_FNS = /^(admin_tr_content|log_ev|err_ev|log_entry|tc_|pg_temp)/;
 /** Prose a player reads: has two letters in a row and a space, or is a capitalised word or more. */
 const prose = (s) => /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z]{2,}[ ,.!?:;'’][ A-Za-z]/.test(s) || /^[A-Z][a-z]+[.!]?$/.test(s));
 // SQL / identifier-like strings that slip through.
-const NOT_TEXT = /^(select|insert|update|delete|create|drop|alter|with|begin|grant|revoke)\b|[a-z]+_[a-z_]+\(|^[a-z_]+(\.[a-z_]+)+$|^[A-Z_]{3,}$|https?:/i;
+// SQL keywords are lowercase here: 'With {0} gone, ...' is a sentence.
+const NOT_SQL = /^(select|insert|update|delete|create|drop|alter|with|begin|grant|revoke)\b/;
+const NOT_TEXT = /[a-z]+_[a-z_]+\(|^[a-z_]+(\.[a-z_]+)+$|^[A-Z_]{3,}$|https?:|^\{[\w",]*\}$/i; // v0.22.14: '{hearthmoor,gull_wreck}' is a text[] literal
 
 /** format() template -> {0}, {1}...; null if it has positional placeholders. */
 function fmt(t) {
@@ -100,18 +102,42 @@ function literalSpans(src) {
 
 const lit = (s) => { const m = /^\s*'((?:[^']|'')*)'\s*$/s.exec(s); return m ? m[1].replace(/''/g, "'") : null; };
 
-/** Templates of every string a function can show. */
-export function phrasesOf(src) {
+/** [start, end) of the argument of every system_chat(...) call: the System channel's announcements. */
+function chatSpans(src, mask) {
+  const out = [];
+  for (const m of src.matchAll(/system_chat\s*\(/g)) {
+    if (mask[m.index]) continue;
+    let depth = 0; const a = m.index + m[0].length;
+    for (let j = a; j < src.length; j++) {
+      if (mask[j]) continue;
+      if (src[j] === '(') depth++;
+      else if (src[j] === ')') { if (depth === 0) { out.push([a, j]); break; } depth--; }
+    }
+  }
+  return out;
+}
+
+/** Templates of every string a function can show. Templates of System channel announcements also go into
+ *  `chat` when it is given (v0.22.14). */
+export function phrasesOf(src, chat = null) {
   const mask = codeMask(src);
   const found = new Set();
   const done = new Set(); // literal starts already used in a chain
+  const announce = new Set();
+  const spans = chatSpans(src, mask);
+  const inChat = (i) => spans.some(([a, b]) => i >= a && i < b);
+  const add = (t, i) => { found.add(t); if (inChat(i)) announce.add(t.replace(/\s+/g, ' ').trim()); };
   for (const m of literalSpans(src)) {
     if (done.has(m.index)) continue;
     const s = m[1].replace(/''/g, "'");
     if (!/[A-Za-z]{2,}/.test(s)) continue;
     const before = src.slice(Math.max(0, m.index - 40), m.index);
     // format('tpl', ...)
-    if (/format\s*\(\s*$/i.test(before)) { const t = fmt(s); if (t) found.add(t); continue; }
+    if (/format\s*\(\s*$/i.test(before)) {
+      const t = fmt(s);
+      if (t) add(t, m.index);
+      continue;
+    }
     // raise exception 'tpl', args  (only uncoded ones reach players as plain text)
     if (/raise\s+(exception|notice)\s*$/i.test(before)) { found.add(rfmt(s)); continue; }
     // || chains
@@ -150,27 +176,31 @@ export function phrasesOf(src) {
       tpl = tpl.replace(/\{(\d+)\}\{(\d+)\}/g, '{$1}');
       // renumber
       let k = 0; tpl = tpl.replace(/\{\d+\}/g, () => `{${k++}}`);
-      found.add(tpl);
+      add(tpl, m.index);
       continue;
     }
-    found.add(s);
+    add(s, m.index);
   }
-  const out = [...found].map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => prose(t) && !NOT_TEXT.test(t) && t.length < 400);
+  // Every announcement is a sentence, even '{0} plundered {1} in {2}.' (no two words in a row).
+  const out = [...found].map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => ((announce.has(t) && /\{\d+\}/.test(t) && t.includes(' ')) || (prose(t) && !NOT_SQL.test(t) && !NOT_TEXT.test(t))) && t.length < 400);
+  if (chat) for (const t of announce) if (/\{\d+\}/.test(t) && out.includes(t)) chat.add(t);
   // Verbs of monster blows ('crushes', 'shrieks at') go into fight lines as values: verb := 'rakes'.
   for (const m of src.matchAll(/\bverb\s+(?:text\s*)?:=\s*'([a-z][a-z ]+)'/g)) out.push(m[1]);
   return out;
 }
 
-/** [template, function] pairs from rows of pg_proc (proname, prosrc), sorted. */
+/** [template, function] pairs from rows of pg_proc (proname, prosrc), sorted; [template, function, 'chat'] for a
+ *  System channel announcement (the admin Localization tab lists the template instead of each message). */
 export function collect(rows) {
   const codes = JSON.parse(readFileSync(join(root, 'src', 'lib', 'textcodes.json'), 'utf8')).codes;
   const coded = new Set(Object.values(codes).map((c) => c.text));
   const all = new Map();
+  const chat = new Set();
   for (const { proname, prosrc } of [...rows].sort((a, b) => a.proname.localeCompare(b.proname))) {
     if (SKIP_FNS.test(proname)) continue;
-    for (const t of phrasesOf(prosrc)) if (!coded.has(t) && !all.has(t)) all.set(t, proname);
+    for (const t of phrasesOf(prosrc, chat)) if (!coded.has(t) && !all.has(t)) all.set(t, proname);
   }
-  return [...all].sort((a, b) => a[0].localeCompare(b[0])).map(([text, fn]) => [text, fn]);
+  return [...all].sort((a, b) => a[0].localeCompare(b[0])).map(([text, fn]) => (chat.has(text) ? [text, fn, 'chat'] : [text, fn]));
 }
 export const FN_QUERY = `select p.proname, p.prosrc from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.prolang <> 13 order by p.proname`;

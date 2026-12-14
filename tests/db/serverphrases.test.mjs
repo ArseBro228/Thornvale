@@ -47,3 +47,26 @@ test('journal lines (write_log) are whole sentences', async () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// v0.22.14: a System channel announcement with a hero's name in it is translated once, through its template; the
+// admin Localization tab hides the messages that a 'chat' template covers.
+test('System channel announcements are templates marked for chat', () => {
+  const file = JSON.parse(readFileSync(PHRASES, 'utf8')).phrases;
+  const chat = new Set(file.filter((x) => x[2] === 'chat').map((x) => x[0]));
+  for (const t of ['{0} reached level {1}!', '{0} has arrived in Thornvale.', '{0} plundered {1} in {2}.',
+    '{0} found {1} ({2}) in {3}!', 'With {0} gone, {1} returns to {2}.']) assert.ok(chat.has(t), t);
+  const arrays = file.filter((x) => /^\{[\w",]*\}$/.test(x[0])).map((x) => x[0]);
+  assert.deepEqual(arrays, [], 'array literals are not sentences');
+});
+
+test('every system_chat(format(...)) template is in the list', async () => {
+  const file = new Set(JSON.parse(readFileSync(PHRASES, 'utf8')).phrases.map((x) => x[0]));
+  const rows = await sql(`select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%system_chat(format(%'`);
+  const miss = [];
+  for (const r of rows) for (const m of r.prosrc.matchAll(/system_chat\(format\('((?:[^']|'')*)'/g)) {
+    let i = 0;
+    const t = m[1].replace(/''/g, "'").replace(/%s/g, () => `{${i++}}`).replace(/\s+/g, ' ').trim();
+    if (!file.has(t)) miss.push(`${r.proname}: ${t}`);
+  }
+  assert.deepEqual(miss, []);
+});

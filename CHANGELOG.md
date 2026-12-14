@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.14 — Announcements in every language (2026-12-14)
+
+- System channel announcements with a hero's name in them ("Bardensen reached level 5!") are translated through one template each, so they show in your language for every hero. The admin Localization tab lists those templates under Server messages instead of one line per message under Announcements.
+- Four announcements that could not be translated before (a rare find, a defeated boss, a plundered settlement and a land returning to the wild when its guild is gone) now can, with Ukrainian and Russian. A stray line of code ("{hearthmoor,gull_wreck}") is gone from the Localization tab.
+
 ## v0.22.13 — Every language, today's patches (2026-12-14)
 
 - Ukrainian and Russian for everything added today: dungeons (all 60, with their floors, guardians, monsters, relics and chests), resource sites and town works, monster intents and the new moves, longer fights, the guide's Tempo, Dungeons and Resource sites sections, fight-log warnings, errors and patch notes.

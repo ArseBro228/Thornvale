@@ -259,21 +259,40 @@ let PATTERNS = new Map<string, Pattern[]>(); // by the first 3 letters of the te
 const serverCache = new Map<string, string>();
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function buildMatcher(ui: Dict) {
-  PATTERNS = new Map();
-  serverCache.clear();
+/** Every server template with a value slot, the one with the most fixed text first ("You defeated a {0}" before
+ *  "You defeated {0}"). "{0} {1}" and the like are left out: they would match anything. */
+function serverTemplates(): string[] {
   const list = (phrases as { phrases: string[][] }).phrases.map((p) => p[0]);
   const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
   for (const c of Object.values(codes)) list.push(c.text);
-  // The template with the most fixed text wins ("You defeated a {0}" before "You defeated {0}").
   const fixed = (t: string) => t.replace(/\{\d+\}/g, '').length;
-  list.sort((a, b) => fixed(b) - fixed(a));
-  for (const tpl of list) {
+  return list
+    .filter((t) => /\{\d+\}/.test(t) && t.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length >= 3)
+    .sort((a, b) => fixed(b) - fixed(a));
+}
+const templateRe = (tpl: string) =>
+  new RegExp('^' + tpl.split(/(\{\d+\})/).map((x) => (/^\{\d+\}$/.test(x) ? '([\\s\\S]*?)' : esc(x))).join('') + '$');
+
+let CHAT_TEMPLATES: [RegExp, string][] | null = null;
+/** v0.22.14: the template a System channel announcement was built from ("Bardensen reached level 5!" ->
+ *  "{0} reached level {1}!"), translated or not; null when none fits (an admin's own announcement). The admin
+ *  Localization tab lists the template instead of each message. */
+export function announcementTemplate(s: string): string | null {
+  if (!CHAT_TEMPLATES) {
+    const chat = new Set((phrases as { phrases: string[][] }).phrases.filter((p) => p[2] === 'chat').map((p) => p[0]));
+    CHAT_TEMPLATES = serverTemplates().filter((t) => chat.has(t)).map((t) => [templateRe(t), t]);
+  }
+  for (const [re, t] of CHAT_TEMPLATES) if (re.test(s)) return t;
+  return null;
+}
+
+function buildMatcher(ui: Dict) {
+  PATTERNS = new Map();
+  serverCache.clear();
+  for (const tpl of serverTemplates()) {
     const tr = ui[tpl];
-    if (!tr || !/\{\d+\}/.test(tpl)) continue;
-    const literal = tpl.replace(/\{\d+\}/g, '');
-    if (literal.replace(/[^A-Za-z]/g, '').length < 3) continue; // "{0} {1}" would match anything
-    const re = new RegExp('^' + tpl.split(/(\{\d+\})/).map((x) => (/^\{\d+\}$/.test(x) ? '([\\s\\S]*?)' : esc(x))).join('') + '$');
+    if (!tr) continue;
+    const re = templateRe(tpl);
     const key = /^\{\d+\}/.test(tpl) ? '' : tpl.slice(0, 3);
     const arr = PATTERNS.get(key) ?? [];
     arr.push({ re, tr: tr + '\u0000' + tpl });
