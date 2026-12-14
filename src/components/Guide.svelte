@@ -1206,6 +1206,21 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>☠ Resource sites</h2>
+      <ul>
+        <li><strong>Every gathering place is a resource site</strong> (v0.22.10): a mine, timberwood, herb glade or fishing spot in one of four states. The region map marks each one, and its panel says which it is.</li>
+        <li><strong>☠ Wild</strong> is the default in every land that can be conquered. Monsters lair there. The land's ordinary monsters roam the site and can be hunted there like anywhere else: Fight, Auto-Battle and party fights all work, under "Roaming here".</li>
+        <li><strong>Ambushes:</strong> while you gather at a wild site, something attacks about once every 10 minutes of work (less often when the monsters are far below your level, never before level 3). Gathering by hand (Gather, ×10, ×50), the run stops, you keep what you found and you fight it yourself. On ∞ Auto-Gather your hero fights on instinct with your Auto-Battle settings, loses about 30 seconds and goes back to work after a win; a defeat ends the run. The Journal counts the ambushes of a run in one line.</li>
+        <li><strong>Untouched ground pays:</strong> every find at a wild site has a 25% chance of one more unit.</li>
+        <li><strong>🛡 Safe</strong> sites are kept by a town: no monsters, no ambushes, no bonus. Hearthmoor Isle has four, and every other city has its own Town Mine, Timber Yard and Herb Beds (and a Wharf by the sea, a fen, the ice or a highland river) a short walk from its gate.</li>
+        <li><strong>⚔ Clearing a lair:</strong> any member of the guild that holds the land, standing at a wild site, can clear it: a hard fight alone against the lair's brood (the land's garrison monster with half again its health). Win, and the site is <strong>🚩 cleared</strong> for 24 hours: no monsters, no ambushes. Then they come back, unless works are founded.</li>
+        <li><strong>Founding the works:</strong> at a site your guild cleared, an officer founds the building that fits what grows there, paid from the treasury: a <strong>Mine</strong> at a mine, a <strong>Sawmill</strong> in a timberwood, a <strong>Garden</strong> in a herb glade, a <strong>Fishing Hut</strong> at a fishing spot. It is an ordinary guild building (levels, improvements, garrison, Collect, raids) that stands on the site itself. These four can no longer be raised on a free plot; ones that already stand stay.</li>
+        <li><strong>At a guild's works</strong> the site is safe for everyone. Members keep the 25% bonus. Outsiders may gather there too, but a fifth of the ore, logs or herbs they find goes into the works' storage for the guild. Raiders walk to the site to raid the works.</li>
+        <li><strong>If the works are torn down</strong>, or the land falls back to its old ruler, the monsters return and the site is wild again.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>∞ Auto-Gathering</h2>
       <ul>
         <li><strong>∞ Auto-Gather</strong> works at every mine, timberwood, herb glade and fishing spot. Your hero keeps making tries until you press Stop or the Resource Bag is full.</li>

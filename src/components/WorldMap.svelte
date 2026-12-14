@@ -17,6 +17,7 @@
   import { loadSides, sideName, sideOf } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
   import AreaPanel from './AreaPanel.svelte';
+  import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
   import { areaLinks, areasOf, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { mountMul } from '../lib/types';
@@ -832,8 +833,11 @@
     while (f < 1 && insidePoly([best.c[0] + dx * f, best.c[1] + dy * f], t.poly)) f += 0.01;
     return { from: best.c, at: [best.c[0] + dx * f, best.c[1] + dy * f] };
   }
+  // v0.22.10: a gathering place is a resource site; a guild's works on it show their own icon and colour.
+  const siteOf = (x: AreaCell) => (x.area.type === 'gather' ? siteState(x.area.zone) : null);
+  const worksOf = (x: AreaCell) => (x.area.type === 'gather' ? siteWorks(x.area.zone) : null);
   const areaIcon = (x: AreaCell) =>
-    x.area.type === 'settlement' ? (typeOf(stlOf(x)?.type ?? '')?.icon ?? '🏗') : x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
+    worksOf(x) ? (typeOf(worksOf(x)!.type)?.icon ?? '🏗') : x.area.type === 'settlement' ? (typeOf(stlOf(x)?.type ?? '')?.icon ?? '🏗') : x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : '⚔';
   const areaFill = (x: AreaCell) =>
     x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
   const isYou = (x: AreaCell) =>
@@ -1114,12 +1118,15 @@
               {@const lp = labelPos.get(x.area.key) ?? 'b'}
               {@const lx = lp === 'r' ? rr + 6 * k : lp === 'l' ? -rr - 6 * k : 0}
               {@const la = lp === 'r' ? 'start' : lp === 'l' ? 'end' : 'middle'}
+              {@const st = siteOf(x)}
+              {@const wk = st === 'enterprise' ? worksOf(x) : null}
               <g class="anode" class:you class:on={x.area.key === areaKey} class:unknown={!known} transform="translate({x.c[0]} {x.c[1]})"
                 onclick={() => pickArea(x)} role="button" tabindex="0" aria-label={x.area.name}
                 onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
                 <circle r={rr + 12 * k} class="hit" />
                 {#if x.area.key === areaKey}<circle r={rr + 7 * k} class="ring" />{/if}
-                <circle r={rr} class="disc" class:lair={x.area.type === 'lair'} style="stroke-width:{2.5 * k}px" />
+                <circle r={rr} class="disc" class:lair={x.area.type === 'lair' || st === 'wild'} style="stroke-width:{2.5 * k}px{wk ? `;stroke:${wk.color}` : ''}" />
+                {#if st && st !== 'enterprise' && known}<text class="sitemark" x={-rr * 0.85} y={-rr * 0.55} style="font-size:{11 * k}px">{SITE_LABEL[st].icon}</text>{/if}
                 <text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>
                 {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
                 {#if you && hereCount}
@@ -1129,7 +1136,7 @@
                 <text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>
                 {#if !narrow}
                   <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
+                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? ' · wild' : st === 'safe' ? ' · safe' : st === 'cleared' ? ' · cleared' : ''}` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
                   </text>
                 {/if}
               </g>

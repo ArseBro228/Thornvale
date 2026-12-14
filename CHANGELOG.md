@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.10 — Resource sites (2026-12-14)
+
+- Every mine, timberwood, herb glade and fishing spot is now a resource site. In lands that can be conquered a site is wild by default: a monster lair. The region map marks wild sites with ☠ and safe ones with 🛡, and the site's panel explains its state.
+- Hunting at wild sites: the land's ordinary monsters roam them, so you can Fight, Auto-Battle and fight as a party there, under "Roaming here", just like at a hunting place.
+- Gathering at a wild site is risky. Something attacks about once every 10 minutes of work (never before level 3, less often when the monsters are far below you). Gathering by hand, the run stops with your haul kept and you fight it yourself. On Auto-Gather your hero fights on instinct with your Auto-Battle settings and goes back to work after a win; a defeat ends the run. In return, every find on untouched ground has a 25% chance of one more unit.
+- Safe town works: every city now has a Town Mine, a Timber Yard and Herb Beds (and a Wharf where there is water) a short walk from its gate, with no monsters and no ambushes. The four sites of Hearthmoor Isle are safe too.
+- Guilds can tame a site. A member of the guild that holds the land clears the lair in a hard solo fight against its brood. The site then stays quiet for 24 hours, and an officer can found the works that fit it from the treasury: a Mine at a mine, a Sawmill in a timberwood, a Garden in a herb glade, a Fishing Hut at a fishing spot.
+- The works stand on the site itself and are an ordinary guild building: levels, improvements, garrison, Collect and raids. The site is safe for everyone; guild members keep the 25% bonus, and outsiders who gather there leave a fifth of their ore, logs or herbs in the works' storage. Tear the works down or lose the land to its old ruler, and the monsters return.
+- Mines, sawmills, gardens and fishing huts can no longer be raised on a free plot. The ones that already stand stay as they are.
+- The guide has a new section, Resource sites, under Gathering & crafting. All numbers here are first guesses.
+
 ## v0.22.9 — Full mana, softer start (2026-12-14)
 
 - Full mana from the first turn: the rule that a fight starts with at most 40% of your mana ready is gone, and so is the reserve. You start with all the mana you carry. Fights keep their length (about 8-10 turns for a normal monster of your level), because big damage skills still start half cooled down.

@@ -34,6 +34,8 @@
   const all = $derived(settlementsIn(land.id));
   const list = $derived(only == null ? all : all.filter((s) => s.id === only));
   const myGuild = $derived(guild.mine?.guild?.id ?? null);
+  // v0.22.10: works that are founded at a resource site, not on a free plot (none on a server from before it).
+  const siteTypes = $derived(d?.site_rules ? Object.values(d.site_rules.types) : []);
   const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
   const holds = $derived(land.owner_kind === 'guild' && !!myGuild && land.owner_ref === myGuild);
   const inLand = $derived(game.zones.find((z) => z.id === c.location)?.region === land.id);
@@ -247,7 +249,7 @@
         <div class="build stack">
           <div class="spread"><strong class="small">Build in {land.name}</strong><span class="small">Treasury <strong class="gold">{treasury.toLocaleString()}</strong></span></div>
           <div class="types">
-            {#each d.types as t (t.id)}
+            {#each d.types.filter((t) => !siteTypes.includes(t.id)) as t (t.id)}
               <button class="type" class:picked={pick === t.id} disabled={!canBuild(t.id)} onclick={() => (pick = t.id)}>
                 <span class="ticon">{t.icon}</span>
                 <strong>{t.name}</strong>
@@ -255,6 +257,9 @@
               </button>
             {/each}
           </div>
+          {#if d.site_rules}
+            <p class="small muted">⛏ Mines, sawmills, gardens and fishing huts are founded at resource sites: walk to a wild mine, timberwood, herb glade or fishing spot of this land, clear its lair, and found the works there.</p>
+          {/if}
           {#if pick}
             {@const t = typeOf(pick)!}
             <p class="small">{t.blurb}</p>
