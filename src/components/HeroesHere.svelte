@@ -234,7 +234,7 @@
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
   .modal { max-width: 520px; width: 100%; max-height: 88vh; overflow: auto; }
   .x { background: transparent; border: none; font-size: 1.1rem; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .side { display: grid; gap: 0.3rem; padding: 0.4rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); }
   .side.won { border-color: #c9a227; }
   .hp { display: grid; grid-template-columns: 1fr auto; gap: 0 0.4rem; }

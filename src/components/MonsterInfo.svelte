@@ -198,7 +198,7 @@
 
 <style>
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 30; padding: 1rem; }
-  .modal { width: min(640px, 100%); max-height: 90dvh; overflow-y: auto; }
+  .modal { width: min(640px, 100%); min-width: 0; max-height: 90dvh; overflow-y: auto; overflow-x: hidden; }
   .head { display: flex; gap: 0.7rem; align-items: center; }
   .limit { margin: 0; }
   .drop { cursor: pointer; }
@@ -218,10 +218,10 @@
   .tag.here { color: #8fc1e8; border-color: #34587a; }
   .tag.land { color: #d8b878; border-color: #6e5a2e; }
   .tag.wide { color: var(--muted, #999); border-color: #555; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .stats div { background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 0.75rem; color: var(--muted); }
   .stats b { display: block; font-size: 1rem; color: var(--text); }
-  @media (max-width: 500px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 500px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 0.75rem; background: #221e18; }
   .chip.wk { color: #f0a090; border-color: #7a3d31; }
@@ -240,5 +240,17 @@
   td, th { padding: 5px 6px; border-bottom: 1px solid #2e2922; text-align: left; }
   th { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; font-weight: 400; text-transform: uppercase; }
   .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* v0.22.12: on a phone the table must fit the window: names and "every win" wrap, less padding. */
+  td:first-child { overflow-wrap: anywhere; }
+  @media (max-width: 500px) {
+    .backdrop { padding: 0.5rem; }
+    .modal { padding: 0.75rem; }
+    table { font-size: 0.85rem; }
+    td, th { padding: 5px 4px; }
+    .pay .n { white-space: normal; }
+    th { letter-spacing: 0.04em; overflow-wrap: anywhere; }
+    .head { gap: 0.5rem; }
+    .head .grow { min-width: 0; overflow-wrap: anywhere; }
+  }
   .pct { display: inline-block; height: 6px; border-radius: 3px; background: var(--accent); vertical-align: middle; margin-right: 6px; }
 </style>
