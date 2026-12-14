@@ -92,7 +92,7 @@ export interface Settlement {
   /** v0.6.1: level 1-5, the place it is, and its numbers at that level. */
   level?: number;
   zone?: string | null;
-  /** v0.22.10: the resource site these works stand on (then `zone` is the site itself, not a plot). */
+  /** v0.22.11: the resource site these works stand on (then `zone` is the site itself, not a plot). */
   site?: string | null;
   max_soldiers?: number;
   guard?: number;
@@ -121,7 +121,7 @@ export interface SettlementState {
   settlements: Settlement[];
   lands?: Record<string, LandEconomy>;
   storehouse?: Record<string, number>;
-  /** v0.22.10: resource sites: the numbers, and the lairs cleared a short while ago. */
+  /** v0.22.11: resource sites: the numbers, and the lairs cleared a short while ago. */
   site_rules?: import('./sites.svelte').SiteRules;
   clears?: import('./sites.svelte').SiteClear[];
 }

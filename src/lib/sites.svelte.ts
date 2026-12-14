@@ -1,4 +1,4 @@
-// v0.22.10: resource sites. Every gathering place is a site: wild (monsters lair there), safe (kept by a town),
+// v0.22.11: resource sites. Every gathering place is a site: wild (monsters lair there), safe (kept by a town),
 // cleared (a guild beat the lair's brood a short while ago) or an enterprise (a guild's works stand on it).
 import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
@@ -25,7 +25,7 @@ export const siteCleared = (z: Zone | null | undefined): SiteClear | null =>
   (z?.gather && (settle.data?.clears ?? []).find((k) => k.zone === z.id && new Date(k.until).getTime() > Date.now())) || null;
 
 export function siteState(z: Zone | null | undefined): SiteState | null {
-  if (!z?.gather || !z.site) return null;   // not a site, or a server from before v0.22.10
+  if (!z?.gather || !z.site) return null;   // not a site, or a server from before v0.22.11
   if (siteWorks(z)) return 'enterprise';
   if (z.site === 'safe') return 'safe';
   return siteCleared(z) ? 'cleared' : 'wild';

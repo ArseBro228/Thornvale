@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.22.10 — Resource sites (2026-12-14)
+## v0.22.11 — Resource sites (2026-12-14)
 
 - Every mine, timberwood, herb glade and fishing spot is now a resource site. In lands that can be conquered a site is wild by default: a monster lair. The region map marks wild sites with ☠ and safe ones with 🛡, and the site's panel explains its state.
 - Hunting at wild sites: the land's ordinary monsters roam them, so you can Fight, Auto-Battle and fight as a party there, under "Roaming here", just like at a hunting place.

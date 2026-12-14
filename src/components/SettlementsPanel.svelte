@@ -34,7 +34,7 @@
   const all = $derived(settlementsIn(land.id));
   const list = $derived(only == null ? all : all.filter((s) => s.id === only));
   const myGuild = $derived(guild.mine?.guild?.id ?? null);
-  // v0.22.10: works that are founded at a resource site, not on a free plot (none on a server from before it).
+  // v0.22.11: works that are founded at a resource site, not on a free plot (none on a server from before it).
   const siteTypes = $derived(d?.site_rules ? Object.values(d.site_rules.types) : []);
   const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
   const holds = $derived(land.owner_kind === 'guild' && !!myGuild && land.owner_ref === myGuild);

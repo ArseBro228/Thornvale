@@ -833,7 +833,7 @@
     while (f < 1 && insidePoly([best.c[0] + dx * f, best.c[1] + dy * f], t.poly)) f += 0.01;
     return { from: best.c, at: [best.c[0] + dx * f, best.c[1] + dy * f] };
   }
-  // v0.22.10: a gathering place is a resource site; a guild's works on it show their own icon and colour.
+  // v0.22.11: a gathering place is a resource site; a guild's works on it show their own icon and colour.
   const siteOf = (x: AreaCell) => (x.area.type === 'gather' ? siteState(x.area.zone) : null);
   const worksOf = (x: AreaCell) => (x.area.type === 'gather' ? siteWorks(x.area.zone) : null);
   const areaIcon = (x: AreaCell) =>

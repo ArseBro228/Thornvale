@@ -1,4 +1,4 @@
-// v0.22.10: resource sites. Wild sites have roaming monsters and ambushes; towns keep safe ones; the guild that
+// v0.22.11: resource sites. Wild sites have roaming monsters and ambushes; towns keep safe ones; the guild that
 // holds the land clears a lair and founds the works that fit the site.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

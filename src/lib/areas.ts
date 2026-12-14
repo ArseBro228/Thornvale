@@ -62,7 +62,7 @@ export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spot
       for (const d of ds)
         out.push({ key: `${z.id}:${d.id}`, zone: z, land: landId, name: d.name, type: 'city', level: z.min_level, monsters: [], district: d.id });
     } else if (z.gather) {
-      // v0.22.10: the land's ordinary monsters roam a wild site (the panel hides them while the lair is cleared).
+      // v0.22.11: the land's ordinary monsters roam a wild site (the panel hides them while the lair is cleared).
       const roam = z.site === 'wild' && z.roam ? (monstersByZone(monsters).get(z.roam) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'aggressive') : [];
       out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'gather', level: z.min_level, monsters: roam });
     } else {
@@ -89,7 +89,7 @@ export function plotCells(
   buildings: { id: number; region: string; type: string; level?: number; name: string; zone?: string | null; site?: string | null; x: number; y: number }[], step: number,
   avoid: Pt[] = [],
 ): AreaCell[] {
-  // v0.22.10: works founded on a resource site stand on the site itself, not on a plot.
+  // v0.22.11: works founded on a resource site stand on the site itself, not on a plot.
   const mine = buildings.filter((b) => b.region === landId && b.zone && !b.site && zones.some((z) => z.id === b.zone));
   if (!mine.length) return [];
   // A plot that would sit on top of an area's marker is drawn a little to the side of it.

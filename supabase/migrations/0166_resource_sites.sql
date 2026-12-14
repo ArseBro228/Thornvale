@@ -1,4 +1,4 @@
--- v0.22.10: resource sites (Arsen's ask). Numbers are guesses to tune. Safe to run again.
+-- v0.22.11: resource sites (Arsen's ask). Numbers are guesses to tune. Safe to run again.
 --
 -- Every gathering place (mine, timberwood, herb glade, fishing spot) is now a RESOURCE SITE in one of four states:
 --
@@ -38,8 +38,8 @@ end $$;
 -- ---------------------------------------------------------------------------------------------------------------
 alter table public.zones add column if not exists site text check (site in ('wild', 'safe'));
 alter table public.zones add column if not exists roam text references public.zones(id) on delete set null;
-comment on column public.zones.site is 'v0.22.10: a gathering place is a resource site: wild (monsters lair there) or safe (kept by a town)';
-comment on column public.zones.roam is 'v0.22.10: the hunting place whose ordinary monsters also roam this wild site';
+comment on column public.zones.site is 'v0.22.11: a gathering place is a resource site: wild (monsters lair there) or safe (kept by a town)';
+comment on column public.zones.roam is 'v0.22.11: the hunting place whose ordinary monsters also roam this wild site';
 
 alter table public.settlements add column if not exists site text references public.zones(id);
 create unique index if not exists settlements_site on public.settlements (site) where site is not null;
@@ -148,12 +148,12 @@ language sql stable security definer set search_path = public as $$
                   select 1 from public.zones z where z.id = p_loc and z.roam = m.zone_id and public.site_state(z.id) = 'wild'))))
 $$;
 
-select pg_temp.patch(f::regprocedure, 'if m.zone_id <> c.location then', 'if not public.monster_here(m.id, c.location) /* v02210 sites */ then')
+select pg_temp.patch(f::regprocedure, 'if m.zone_id <> c.location then', 'if not public.monster_here(m.id, c.location) /* v02211 sites */ then')
   from unnest(array['public.start_fight(text)', 'public.start_auto(text)', 'public.party_start_fight(text)']) f;
-select pg_temp.patch(p.oid::regprocedure, 'if m.zone_id <> c.location then', 'if not public.monster_here(m.id, c.location) /* v02210 sites */ then')
+select pg_temp.patch(p.oid::regprocedure, 'if m.zone_id <> c.location then', 'if not public.monster_here(m.id, c.location) /* v02211 sites */ then')
   from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'party_auto_start';
 -- Party members are counted where the leader stands (the same thing at a hunting place).
-select pg_temp.patch(p.oid::regprocedure, 'ch.location = m.zone_id and', 'ch.location = c.location /* v02210 sites */ and')
+select pg_temp.patch(p.oid::regprocedure, 'ch.location = m.zone_id and', 'ch.location = c.location /* v02211 sites */ and')
   from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('party_start_fight', 'party_auto_start');
 
 -- Who jumps a gatherer: something that roams the site, the fiercest first. Null when it does not bother.
@@ -201,19 +201,19 @@ end $$;
 select pg_temp.patch('public.gather_finish_v0206(uuid)'::regprocedure,
   $a$  run jsonb; res jsonb; got int;
 begin$a$,
-  $b$  run jsonb; res jsonb; got int; st text; rich boolean; amb text; tithe int := 0;  /* v02210 sites */
+  $b$  run jsonb; res jsonb; got int; st text; rich boolean; amb text; tithe int := 0;  /* v02211 sites */
 begin$b$);
 select pg_temp.patch('public.gather_finish_v0206(uuid)'::regprocedure,
   $a$  tier := z.gather_tier;
 $a$,
   $b$  tier := z.gather_tier;
-  st := public.site_state(z.id); rich := public.site_rich(cid, z.id, st);  /* v02210 site state */
+  st := public.site_state(z.id); rich := public.site_rich(cid, z.id, st);  /* v02211 site state */
 $b$);
 select pg_temp.patch('public.gather_finish_v0206(uuid)'::regprocedure,
   $a$    tries := tries + 1;
 $a$,
   $b$    tries := tries + 1;
-    if st = 'wild' and random() < least(0.5, secs / public.site_ambush_secs()) then  /* v02210 ambush */
+    if st = 'wild' and random() < least(0.5, secs / public.site_ambush_secs()) then  /* v02211 ambush */
       amb := public.site_ambusher(cid, z.id);
       if amb is not null then why := 'ambush'; exit; end if;
     end if;
@@ -221,23 +221,23 @@ $b$);
 select pg_temp.patch('public.gather_finish_v0206(uuid)'::regprocedure,
   $a$(random() < public.train_bonus(cid, 'gather_extra', pr))::int;$a$,
   $b$(random() < public.train_bonus(cid, 'gather_extra', pr))::int
-             + (rich and random() < public.site_rich_chance())::int;  /* v02210 rich */$b$);
+             + (rich and random() < public.site_rich_chance())::int;  /* v02211 rich */$b$);
 select pg_temp.patch('public.gather_finish_v0206(uuid)'::regprocedure,
   $a$  if main > 0 and z.gather <> 'water' then$a$,
-  $b$  if st = 'enterprise' and main > 0 and z.gather <> 'water' then  /* v02210 tithe */
+  $b$  if st = 'enterprise' and main > 0 and z.gather <> 'water' then  /* v02211 tithe */
     tithe := public.site_tithe(cid, z.id, rk || '_' || tier, main); main := main - tithe;
   end if;
   if main > 0 and z.gather <> 'water' then$b$);
 select pg_temp.patch('public.gather_finish_v0206(uuid)'::regprocedure,
   $a$  if why is null then
     -- still at it$a$,
-  $b$  if tithe > 0 then run := run || jsonb_build_object('tithe', coalesce((run ->> 'tithe')::int, 0) + tithe); end if;  /* v02210 */
+  $b$  if tithe > 0 then run := run || jsonb_build_object('tithe', coalesce((run ->> 'tithe')::int, 0) + tithe); end if;  /* v02211 */
   if why = 'ambush' then run := run || jsonb_build_object('amb', amb, 'amb_at', at); end if;
   if why is null then
     -- still at it$b$);
 select pg_temp.patch('public.gather_finish_v0206(uuid)'::regprocedure,
   $a$  if (run ->> 'tries')::int = 1 and (run ->> 'hits')::int = 0 and why = 'done' then$a$,
-  $b$  if why = 'ambush' then null;  /* v02210: gather_finish tells this one */
+  $b$  if why = 'ambush' then null;  /* v02211: gather_finish tells this one */
   elsif (run ->> 'tries')::int = 1 and (run ->> 'hits')::int = 0 and why = 'done' then$b$);
 
 create or replace function public.gather_summary(run jsonb, p_why text) returns text
@@ -329,7 +329,7 @@ select pg_temp.patch('public.gather_stop()'::regprocedure,
     end if;$a$,
   $b$      perform public.write_log(c.id, case when (run ->> 'hits')::int > 0 then 'loot' else 'info' end, public.gather_summary(run, 'stop'));
     end if;
-    perform public.gather_fights_note(c.id);  /* v02210 sites */$b$);
+    perform public.gather_fights_note(c.id);  /* v02211 sites */$b$);
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Clearing a lair
@@ -399,14 +399,14 @@ select pg_temp.patch('public.settlement_make_place(public.settlements)'::regproc
   $a$begin
   select * into r from public.regions where id = s.region;$a$,
   $b$begin
-  if s.site is not null then  /* v02210 sites */
+  if s.site is not null then  /* v02211 sites */
     update public.settlements set zone = s.site where id = s.id;
     return s.site;
   end if;
   select * into r from public.regions where id = s.region;$b$);
 select pg_temp.patch('public.settlement_place_on_delete()'::regprocedure,
   'if old.zone is null then return old; end if;',
-  'if old.zone is null or old.site is not null /* v02210: the site stays */ then return old; end if;');
+  'if old.zone is null or old.site is not null /* v02211: the site stays */ then return old; end if;');
 
 create or replace function public.site_found(p_name text default null) returns bigint
 language plpgsql security definer set search_path = public as $$
@@ -456,7 +456,7 @@ end $$;
 -- Mines, sawmills, gardens and fishing huts need a site now.
 select pg_temp.patch('public.settlement_build(text, text, numeric, numeric)'::regprocedure,
   $a$  select z.region into here from public.zones z where z.id = c.location;$a$,
-  $b$  if t.id in ('mine', 'sawmill', 'garden', 'fishery') then  /* v02210 sites */
+  $b$  if t.id in ('mine', 'sawmill', 'garden', 'fishery') then  /* v02211 sites */
     raise exception 'A % is founded at a resource site. Clear a wild one in this land and found it there', lower(t.name)
       using detail = public.err_ev('e_site_needed_for', jsonb_build_array(lower(t.name)));
   end if;
@@ -479,7 +479,7 @@ select pg_temp.patch('public.settlement_state()'::regprocedure,
   $a$'level', s.level, 'zone', s.zone,$a$, $b$'level', s.level, 'zone', s.zone, 'site', s.site,$b$);
 select pg_temp.patch('public.settlement_state()'::regprocedure,
   $a$    'treasury', (select treasury from public.guilds where id = m.guild_id),$a$,
-  $b$    'site_rules', public.site_rules(),  /* v02210 sites */
+  $b$    'site_rules', public.site_rules(),  /* v02211 sites */
     'clears', (select coalesce(jsonb_agg(jsonb_build_object('zone', k.zone, 'guild_id', k.guild_id, 'until', k.until,
                         'by', (select name from public.characters where id = k.cleared_by))), '[]'::jsonb)
                  from public.site_clears k where k.until > now()),

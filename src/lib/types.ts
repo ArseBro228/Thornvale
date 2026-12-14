@@ -464,9 +464,9 @@ export interface Zone {
   gather_tier?: number | null;
   /** v0.21.7: the water at a fishing spot. */
   water?: 'sea' | 'lake' | 'river' | 'marsh' | 'ice' | null;
-  /** v0.22.10: a gathering place is a resource site: wild (monsters lair there) or safe (kept by a town). */
+  /** v0.22.11: a gathering place is a resource site: wild (monsters lair there) or safe (kept by a town). */
   site?: 'wild' | 'safe' | null;
-  /** v0.22.10: the hunting place whose ordinary monsters also roam this wild site. */
+  /** v0.22.11: the hunting place whose ordinary monsters also roam this wild site. */
   roam?: string | null;
 }
 
@@ -475,7 +475,7 @@ export type GatherKind = 'mine' | 'forest' | 'herbs' | 'water';
 export interface GatherRun {
   zone: string; place: string; started: string; auto: boolean; tries: number; hits: number; xp: number;
   res: Record<string, number>; ended?: string; why?: 'done' | 'full' | 'stop' | 'ambush' | 'beaten';
-  /** v0.22.10: ambushes fought during the run (wild sites), how many were won, and what a guild's works kept. */
+  /** v0.22.11: ambushes fought during the run (wild sites), how many were won, and what a guild's works kept. */
   fights?: number; won?: number; tithe?: number;
 }
 export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence' | 'food';

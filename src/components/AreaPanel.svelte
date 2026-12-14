@@ -107,7 +107,7 @@
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
     return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
   };
-  // v0.22.10: a gathering place is a resource site (wild lair, safe town works, cleared, or a guild's works).
+  // v0.22.11: a gathering place is a resource site (wild lair, safe town works, cleared, or a guild's works).
   const site = $derived(area.type === 'gather' ? siteState(z) : null);
   const works = $derived(area.type === 'gather' ? siteWorks(z) : null);
   const cleared = $derived(site === 'cleared' ? siteCleared(z) : null);

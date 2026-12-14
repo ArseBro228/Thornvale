@@ -1208,7 +1208,7 @@
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>☠ Resource sites</h2>
       <ul>
-        <li><strong>Every gathering place is a resource site</strong> (v0.22.10): a mine, timberwood, herb glade or fishing spot in one of four states. The region map marks each one, and its panel says which it is.</li>
+        <li><strong>Every gathering place is a resource site</strong> (v0.22.11): a mine, timberwood, herb glade or fishing spot in one of four states. The region map marks each one, and its panel says which it is.</li>
         <li><strong>☠ Wild</strong> is the default in every land that can be conquered. Monsters lair there. The land's ordinary monsters roam the site and can be hunted there like anywhere else: Fight, Auto-Battle and party fights all work, under "Roaming here".</li>
         <li><strong>Ambushes:</strong> while you gather at a wild site, something attacks about once every 10 minutes of work (less often when the monsters are far below your level, never before level 3). Gathering by hand (Gather, ×10, ×50), the run stops, you keep what you found and you fight it yourself. On ∞ Auto-Gather your hero fights on instinct with your Auto-Battle settings, loses about 30 seconds and goes back to work after a win; a defeat ends the run. The Journal counts the ambushes of a run in one line.</li>
         <li><strong>Untouched ground pays:</strong> every find at a wild site has a 25% chance of one more unit.</li>
