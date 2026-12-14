@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.13',
+    date: '2026-12-14',
+    title: "Every language, today's patches",
+    changes: [
+      "Ukrainian and Russian for everything added today: dungeons (all 60, with their floors, guardians, monsters, relics and chests), resource sites and town works, monster intents and the new moves, longer fights, the guide's Tempo, Dungeons and Resource sites sections, fight-log warnings, errors and patch notes.",
+      "Dungeons are now in the admin Localization tab (Places), with their names, descriptions and floor names, and floor names show in the chosen language.",
+    ],
+  },
+  {
     version: '0.22.12',
     date: '2026-12-14',
     title: "Phone screens that fit",

@@ -2,7 +2,7 @@
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
   // lies on the ground, and your journal.
-  import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, U, fmtDur, trData } from '../lib/i18n/index.svelte';
   import ProfProgress from './ProfProgress.svelte';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
@@ -345,13 +345,13 @@
               {@const open = floorOpen(i + 1)}
               {@const g = guardianOf(f.id)}
               <button class:on={floorNo === i + 1} class:locked={!open} class:me={myFloor === i + 1} onclick={() => (floorPick = i + 1)}
-                title="{dungeon.floor_names[i] ?? ''} · Lv {f.min_level}+{open ? '' : ' · barred'}">
+                title="{trData(dungeon.floor_names[i] ?? '')} · Lv {f.min_level}+{open ? '' : ' · barred'}">
                 {#if myFloor === i + 1}🧝{:else if !open}🔒{:else if g && (me.records[g.id]?.kills ?? 0) > 0}✓{/if} {i + 1}
               </button>
             {/each}
           </div>
           <div class="row-card stack floor-card">
-            <div class="spread"><strong>Floor {floorNo} of {floors.length}: {dungeon.floor_names[floorNo - 1] ?? ''}</strong><span class="small muted">Lv {z.min_level}+</span></div>
+            <div class="spread"><strong>Floor {floorNo} of {floors.length}: {trData(dungeon.floor_names[floorNo - 1] ?? '')}</strong><span class="small muted">Lv {z.min_level}+</span></div>
             <p class="small muted">
               Everything on this floor pays <strong class="good">+{Math.round((dungeonMult(floorNo) - 1) * 100)}%</strong> XP and gold and drops loot that much more often.
               {#if floorNo < floors.length}Beat its guardian once to open the stair to floor {floorNo + 1} for good; the first win also opens a chest.
