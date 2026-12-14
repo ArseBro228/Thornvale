@@ -12,7 +12,7 @@
   import StoryTag from './StoryTag.svelte';
   import { trData } from '../lib/i18n/index.svelte';
 
-  type Line = { who: 'you' | 'them' | 'note'; text: string };
+  type Line = { who: 'you' | 'them' | 'note' | 'narr'; text: string };
 
   const me = $derived(game.me);
   const c = $derived(me?.character);
@@ -78,24 +78,23 @@
     say({ who: 'you', text: t.ask }, ...t.say.map((x) => ({ who: 'them' as const, text: x })));
     markHeard(p, t);
   }
-  /** Splits a quest's story into a few short speeches. */
-  function speeches(text: string): string[] {
-    const s = text.match(/[^.!?]+[.!?]+["”']?\s*/g) ?? [text];
-    const out: string[] = [];
-    let cur = '';
-    for (const x of s) {
-      cur += x;
-      const quoteOpen = ((cur.match(/"/g)?.length ?? 0) % 2) === 1;
-      if (cur.length > 140 && !quoteOpen) { out.push(cur.trim()); cur = ''; }
+  /** Splits a quest's story into what is told (narration, in italics) and what is said (in quotes, as speech). */
+  function speeches(text: string): Line[] {
+    const out: Line[] = [];
+    const parts = text.split(/("[^"]*")/g);
+    for (const part of parts) {
+      const t = part.trim();
+      if (!t) continue;
+      if (t.startsWith('"') && t.endsWith('"')) out.push({ who: 'them', text: t.slice(1, -1) });
+      else out.push({ who: 'narr', text: t });
     }
-    if (cur.trim()) out.push(cur.trim());
     return out;
   }
   function talkQuest(q: Quest) {
     focus = q.id;
     if (q.status === 'ready') say({ who: 'you', text: `It is done: ${q.title}.` }, { who: 'them', text: 'Is it now? Let me see.' });
     else if (q.status === 'active') say({ who: 'you', text: `About ${q.title}…` }, { who: 'them', text: `${questGoal(q)}. You are at ${q.progress} of ${q.need}. Come back when it is done.` });
-    else say({ who: 'you', text: `Is there work for me? (${q.title})` }, ...speeches(q.intro).map((x) => ({ who: 'them' as const, text: x })));
+    else say({ who: 'you', text: `Is there work for me? (${q.title})` }, ...speeches(q.intro));
   }
   async function accept(q: Quest) {
     const r = await acceptQuest(q.id, true);
@@ -128,7 +127,7 @@
         <div class="portrait" style="--h:{hue(p.id)}" aria-hidden="true"><span>{p.icon}</span></div>
         <div class="who">
           <div class="name">{p.name}</div>
-          <div class="role small">{p.role}{#if where} · {where}{/if}</div>
+          <div class="role small">{p.role}{where ? ` · ${where}` : ''}</div>
         </div>
         <button class="x" onclick={close} aria-label="Close" title="Goodbye">✕</button>
       </header>
@@ -138,6 +137,8 @@
         {#each lines as l, i (i)}
           {#if l.who === 'you'}
             <p class="you">{l.text}</p>
+          {:else if l.who === 'narr'}
+            <p class="narr">{l.text}</p>
           {:else if l.who === 'note'}
             <p class="note small">✦ {l.text}</p>
           {:else}
@@ -148,7 +149,7 @@
           <div class="card" class:story={fq.id in STORY} class:ready={fq.status === 'ready'}>
             <StoryTag id={fq.id} />
             <strong class="qt">{fq.title}</strong>
-            <div class="small goal">🎯 {questGoal(fq)}{#if questPlace(fq) && fq.kind !== 'land'}<span class="muted"> · {questPlace(fq)}</span>{/if}</div>
+            <div class="small goal">🎯 {questGoal(fq)}{#if questPlace(fq) && fq.kind !== 'land'}<span class="muted">{` · ${questPlace(fq)}`}</span>{/if}</div>
             {#if fq.status === 'active' || fq.status === 'ready'}
               <div class="track"><div style="width:{(fq.progress / fq.need) * 100}%"></div></div>
             {/if}
@@ -226,6 +227,7 @@
   .them { align-self: flex-start; max-width: 92%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px 12px 12px 12px; padding: 0.5rem 0.7rem; }
   .them.fresh { animation: fade 0.35s ease; }
   .you { align-self: flex-end; max-width: 85%; color: #1a1408; background: color-mix(in srgb, var(--accent) 85%, #fff 0%); border-radius: 12px 4px 12px 12px; padding: 0.4rem 0.7rem; font-size: 0.92rem; }
+  .narr { font-style: italic; color: var(--muted); padding: 0 0.3rem; border-left: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
   .note { align-self: center; color: var(--good); text-align: center; }
   .card { display: grid; gap: 0.35rem; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 0.6rem 0.7rem; background: var(--bg); }
   .card.story { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); border-left-color: var(--good);
