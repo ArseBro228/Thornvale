@@ -75,7 +75,7 @@ test('gear of tiers 8-10 is sold, crafted from the new materials and stronger th
 
 test('a level 70 hero can hunt on the Briar Cradle and the monster drops its own piece', async () => {
   const [m] = await sql(`select m.id, m.zone_id, m.level from public.monsters m join public.zones z on z.id = m.zone_id
-     join public.regions r on r.id = z.region where r.continent = 'cradle' and m.kind = 'normal' order by m.level desc, m.id limit 1`);
+     join public.regions r on r.id = z.region where r.continent = 'cradle' and m.kind = 'normal' and z.dungeon is null order by m.level desc, m.id limit 1`);
   assert.ok(m.level >= 68);
   const p = await Player.create('Thornwalker');
   await sql(`update public.characters set level = 70 where id = $1`, [p.heroId]);
