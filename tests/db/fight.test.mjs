@@ -5,11 +5,12 @@ import { useDb, Player, GameError, playFight } from './helpers.mjs';
 
 useDb();
 
-test('a new hero starts classless in Hearthmoor', async () => {
-  const p = await Player.create('Tester');
+test('a new hero starts classless at the Wreck of the Gull', async () => {
+  const p = await Player.create('Tester', { wreck: true });
   const h = await p.hero();
   assert.equal(h.class, null);
-  assert.equal(h.location, 'hearthmoor');
+  assert.equal(h.location, 'gull_wreck');
+  assert.equal(h.city_spot, null);
   const me = await p.call('get_my_state');
   assert.equal(me.character.name, 'Tester');
   assert.equal(me.battle, null);

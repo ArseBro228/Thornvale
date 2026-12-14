@@ -11,14 +11,14 @@ const done = (p, id) => sql(`insert into public.character_quests (character_id, 
 const cq = async (p, id) => (await sql(`select * from public.character_quests where character_id = $1 and quest_id = $2`, [p.heroId, id]))[0];
 
 test('a new hero wakes on the isle, and the wreck gives something to wear', async () => {
-  const p = await Player.create('Washed');
+  const p = await Player.create('Washed', { wreck: true });
   const h = await p.hero();
-  assert.equal(h.location, 'hearthmoor');
+  assert.equal(h.location, 'gull_wreck');
   const [q] = await sql(`select reward_item, reward_relic from public.quests where id = 'story_wreck'`);
   assert.equal(q.reward_item, 'shop_light_chest_1');
   assert.equal(q.reward_relic, 'relic_locket');
   const [log] = await sql(`select body as text from public.adventure_log where character_id = $1 order by id limit 1`, [p.heroId]);
-  assert.match(log.text, /shore of Hearthmoor Isle/);
+  assert.match(log.text, /wreckage of the Gull on the shore of Hearthmoor Isle/);
 });
 
 test('no road or sea lane leaves the isle; a planned route is refused whole', async () => {
@@ -66,7 +66,6 @@ test('veterans from level 10 may board without the story; heroes off the isle ch
 test('keepsakes: given once on hand-in, used once, cannot be traded or sold', async () => {
   const p = await Player.create('Keeper');
   await p.moveTo('hearthmoor'); await at(p, 'hm_watch');
-  await p.call('accept_quest', { p_id: 'story_wreck' });
   await sql(`update public.character_quests set status = 'ready', progress = need from public.quests q
               where q.id = quest_id and character_id = $1 and quest_id = 'story_wreck'`, [p.heroId]);
   await p.call('claim_quest', { p_id: 'story_wreck' });

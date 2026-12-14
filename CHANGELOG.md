@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.8 — Washed ashore (2026-12-14)
+
+- You really wake on the beach now. New heroes start at the Wreck of the Gull, a new level 1 hunting place on the shore of Hearthmoor Isle, instead of at the city gate. Captain Brannoc finds you there, and his first story quest is already in your Quests tab: win two fights at the wreck, then climb up to the town and hand it in at the Watch house.
+- The wreck has its own Thornrats, Shingle Crabs and Wreck Gulls, each with its own drop, and two keepsakes of the place: the Gull Deckhand's Knit Cap and the Signet of the Gull's Captain.
+- Join a class from level 1: every trainer in the Class Masters district now takes recruits at once. The Priest's initiation asks for four wins anywhere in Mossy Hollow, since its wisps are level 3.
+- The race picker has a short stats guide: what Strength, Dexterity, Agility, Intellect, Spirit, Vitality and Resolve do, and which classes want them.
+- One history for the whole game. The people of Hearthmoor now tell the same story as the prologue and the story quests: the Thornfall forty years ago, which the folk of the Lisle valley across the Sound call the Waking, and Lord Aldric Vane, who rode into the briars to bargain and came out as the Briar King. Their villages, the spire and the steppe lie across the water, not up the road.
+- Every topic of the townsfolk can be heard on the isle: the ones that needed level 8 to 20 now open by level 6, before you sail. Captain Brannoc also tells why he was on the shore when you washed up.
+- The prologue ends where you wake, and First steps, the guide and the quest texts follow the new start.
+
 ## v0.22.7 — A gentler start (2026-12-14)
 
 - Levels 1-14 keep their pace: the bigger monster health bars and harder hits of v0.22.5 now arrive gradually. A normal monster has 1.3 times its old health at level 1, rising to the full double at level 15, and hits no harder at level 1, rising to the full 25% at level 15. A new hero's first fights went from about 10 turns to over 20 with v0.22.5; they are now about 13.

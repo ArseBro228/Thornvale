@@ -11,6 +11,18 @@
   const veteran = $derived((game.me?.character.level ?? 1) > 1);
 
   onMount(() => void loadRaces());
+
+  // v0.22.8: a short stats guide right where the race bonuses are read (Arsen's ask).
+  const STATS = [
+    { name: 'Strength', does: 'Attack with swords, axes, maces, hammers and polearms. Some armor, armor piercing and shield block.', who: 'Warden' },
+    { name: 'Dexterity', does: 'Attack with bows, daggers, fists, quarterstaves and lutes. Critical hit chance and accuracy.', who: 'Ranger, Monk, Bard' },
+    { name: 'Agility', does: 'No damage of its own: dodge, attack speed and double strikes.', who: 'Ranger, Monk' },
+    { name: 'Intellect', does: 'Spell attack: magic skills, staves, wands, grimoires, scythes and totems.', who: 'Arcanist, Priest, Necromancer, Druid' },
+    { name: 'Spirit', does: 'Max mana, mana back each turn in a fight, and stronger heals and shields.', who: 'Priest, Bard, casters' },
+    { name: 'Vitality', does: '+10 max HP a point, some armor, a little healing each turn and poison resistance.', who: 'everyone' },
+    { name: 'Resolve', does: 'Resistance to fire, frost, lightning, shadow and arcane, and shaking off bleeds, burns, seals and dazes.', who: 'everyone, more against bosses' },
+  ];
+  let statsOpen = $state(false);
 </script>
 
 <div class="backdrop">
@@ -21,6 +33,22 @@
     {:else}
       <p class="small">Who are you? Each race has a few strengths and a few weaknesses. You choose once, and it cannot be changed later.</p>
     {/if}
+    <div class="stats small">
+      <button class="link small" onclick={() => (statsOpen = !statsOpen)} aria-expanded={statsOpen}>
+        {statsOpen ? '▾' : '▸'} What do the stats mean?
+      </button>
+      {#if statsOpen}
+        <p class="muted">Every level gives you 5 attribute points to spend on the Hero tab. A race adds a few points and a perk on top, so pick the one whose bonus helps the way you want to fight. Any race can take any class.</p>
+        <table>
+          <tbody>
+            {#each STATS as st (st.name)}
+              <tr><th>{st.name}</th><td>{st.does} <span class="muted">Best for: {st.who}.</span></td></tr>
+            {/each}
+          </tbody>
+        </table>
+        <p class="muted">Resistances (fire, frost, lightning, poison, shadow) cut damage of that type. Max HP, armor and dodge keep you alive; XP and gold bonuses speed up your growth. The guide's Hero &amp; build tab has the full numbers.</p>
+      {/if}
+    </div>
     {#if !races.loaded}
       <p class="muted">Loading…</p>
     {:else}
@@ -56,6 +84,11 @@
   .race.on { border-color: var(--accent, #c9a14a); box-shadow: 0 0 0 1px var(--accent, #c9a14a) inset; }
   .good { color: var(--good, #7fbf7f); }
   .bad { color: var(--bad, #d98a7a); }
+  .stats { border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.75rem; }
+  .stats table { width: 100%; border-collapse: collapse; margin: 0.3rem 0; }
+  .stats th { text-align: left; vertical-align: top; padding: 0.2rem 0.6rem 0.2rem 0; white-space: nowrap; }
+  .stats td { padding: 0.2rem 0; }
+  .stats p { margin: 0.3rem 0; }
   .lore { border-left: 3px solid var(--line); padding-left: 0.75rem; }
   .lore p { margin: 0.2rem 0; }
 </style>
