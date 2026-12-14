@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.7',
+    date: '2026-12-14',
+    title: "A gentler start",
+    changes: [
+      "Levels 1-14 keep their pace: the bigger monster health bars and harder hits of v0.22.5 now arrive gradually. A normal monster has 1.3 times its old health at level 1, rising to the full double at level 15, and hits no harder at level 1, rising to the full 25% at level 15. A new hero's first fights went from about 10 turns to over 20 with v0.22.5; they are now about 13.",
+      'Bosses and garrison guards are unchanged, and so is everything from level 15 up.',
+    ],
+  },
+  {
     version: '0.22.6',
     date: '2026-12-14',
     title: "Read the foe",
