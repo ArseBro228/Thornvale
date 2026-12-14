@@ -24,6 +24,9 @@
   import BattleLog from './BattleLog.svelte';
   import SettlementInside from './SettlementInside.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
+  import { guild } from '../lib/guild.svelte';
+  import { loadSettlements, settle } from '../lib/settlement.svelte';
+  import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
 
   let { area, onclose, phone = false }: { area: Area; onclose?: () => void; phone?: boolean } = $props();
 
@@ -130,8 +133,61 @@
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
     return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
   };
+  // v0.22.11: a gathering place is a resource site (wild lair, safe town works, cleared, or a guild's works).
+  const site = $derived(area.type === 'gather' ? siteState(z) : null);
+  const works = $derived(area.type === 'gather' ? siteWorks(z) : null);
+  const cleared = $derived(site === 'cleared' ? siteCleared(z) : null);
+  const rules = $derived(siteRules());
+  const fits = $derived(area.type === 'gather' ? siteType(z) : undefined);
+  const myGuild = $derived(guild.mine?.guild?.id ?? null);
+  const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
+  const holdsLand = $derived(!!land && land.owner_kind === 'guild' && !!myGuild && land.owner_ref === myGuild);
+  const worksMine = $derived(!!works && works.guild_id === myGuild);
+  const roaming = $derived(area.type !== 'gather' || site === 'wild' ? mons : []);
+  const hoursLeft = (iso: string) => Math.max(1, Math.ceil((new Date(iso).getTime() - now) / 3_600_000));
+  let foundName = $state('');
+  // The lair fight, a founding or a teardown changes the site: look again when a fight ends here.
+  let hadBattle = false;
+  $effect(() => {
+    const fighting = !!me.battle;
+    if (hadBattle && !fighting && area.type === 'gather') void loadSettlements();
+    hadBattle = fighting;
+  });
   const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : 'Monsters');
 </script>
+
+{#snippet monsterList()}
+{#each roaming as m (m.id)}
+  {@const r = me.records[m.id]}
+  {@const kills = r?.kills ?? 0}
+  {@const qs = questsFor(m)}
+  {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
+  <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
+    <span class="av">{monsterIcon(m)}</span>
+    <div class="grow">
+      <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
+      <div class="small muted">
+        {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
+        {:else if m.kind === 'boss'}Boss{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
+        {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < AUTO_COMBAT_KILLS ? ` · auto at ${AUTO_COMBAT_KILLS}` : ''}
+        {:else}Never fought{/if}
+        {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
+        {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
+      </div>
+      {#each qs as q (q.id)}<div class="small qline">📜 {q.title} · {q.progress}/{q.need}</div>{/each}
+    </div>
+    <div class="acts">
+      {#if m.kind !== 'aggressive'}
+        <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
+        {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
+        {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
+        {#if m.kind === 'normal'}<button class="auto" class:locked={kills < AUTO_COMBAT_KILLS} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= AUTO_COMBAT_KILLS ? 'Auto' : `${kills}/${AUTO_COMBAT_KILLS}`}</button>{/if}
+      {/if}
+      <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
+    </div>
+  </div>
+{/each}
+{/snippet}
 
 <div class="area-panel" class:phone>
   <div class="ph">
@@ -166,7 +222,7 @@
     </div>
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
     <div class="tabs" role="tablist">
-      <button class:on={tab === 'main'} onclick={() => (tab = 'main')}>{mainLabel}{#if mons.length} <span class="muted small">{mons.length}</span>{/if}</button>
+      <button class:on={tab === 'main'} onclick={() => (tab = 'main')}>{mainLabel}{#if roaming.length} <span class="muted small">{roaming.length}</span>{/if}</button>
       <button class:on={tab === 'here'} onclick={() => (tab = 'here')} disabled={!here} title={here ? '' : 'You see who is here once you stand here'}>Here now{#if here} <span class="muted small">{hereCount}</span>{/if}{#if helpOpen}<span class="sos" title="Someone here calls for help">🆘 {helpOpen}</span>{/if}</button>
       <button class:on={tab === 'ground'} onclick={() => (tab = 'ground')} disabled={!here}>Ground</button>
       <button class:on={tab === 'journal'} onclick={() => (tab = 'journal')}>Journal</button>
@@ -196,6 +252,43 @@
         {@const gi = GATHER_INFO[z.gather]}
         {@const g = me.gather}
         {@const tier = z.gather_tier ?? 1}
+        {#if site}
+          <div class="row-card stack site {site}">
+            <div class="spread"><strong>{SITE_LABEL[site].icon} {site === 'enterprise' && works ? `${works.name} · [${works.guild_tag}]` : SITE_LABEL[site].name}</strong>
+              {#if site === 'cleared' && cleared}<span class="small muted">monsters back in {U(hoursLeft(cleared.until), 'h')}</span>{/if}</div>
+            {#if site === 'wild'}
+              <p class="small muted">Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.</p>
+              {#if holdsLand}
+                <div class="row">
+                  <button class="primary" disabled={!here || busy || liveHp() < 1} onclick={siteClear} title={here ? '' : 'Walk here first'}>⚔ Clear the lair</button>
+                  <span class="small muted">A hard fight alone against its brood. Then an officer can found a {fits?.name.toLowerCase() ?? 'works'} here.</span>
+                </div>
+              {:else}
+                <p class="small muted">The guild that holds {land?.name ?? 'this land'} can clear the lair and found a {fits?.name.toLowerCase() ?? 'works'} here.</p>
+              {/if}
+            {:else if site === 'safe'}
+              <p class="small muted">Worked by the townsfolk and watched by the guard: no monsters, no ambushes, and no bonus for untouched ground.</p>
+            {:else if site === 'cleared'}
+              <p class="small muted">{cleared?.by ?? 'Someone'} beat the brood: no monsters and no ambushes for now. If no works are founded here, they come back.</p>
+              {#if cleared && cleared.guild_id === myGuild && fits}
+                {#if officer}
+                  <div class="row">
+                    <input type="text" bind:value={foundName} maxlength="48" placeholder="Name (optional)" aria-label="Name of the works" />
+                    <button class="primary" disabled={!here || busy || (settle.data?.treasury ?? 0) < fits.cost} onclick={() => siteFound(foundName.trim())}
+                      title={here ? '' : 'Walk here first'}>{fits.icon} Found a {fits.name.toLowerCase()} · {fits.cost.toLocaleString()} gold</button>
+                  </div>
+                  <p class="small muted">Paid from the guild treasury ({(settle.data?.treasury ?? 0).toLocaleString()} gold). {fits.blurb}</p>
+                {:else}
+                  <p class="small muted">An officer of your guild can found a {fits.name.toLowerCase()} here ({fits.cost.toLocaleString()} gold from the treasury).</p>
+                {/if}
+              {/if}
+            {:else if works}
+              <p class="small muted">{worksMine
+                ? `Your guild's works: safe ground, and members keep the ${Math.round(rules.rich * 100)}% chance of one more unit a find.`
+                : `Safe ground under the guard of ${works.guild_name}. You may gather here, but ${Math.round(rules.tithe * 100)}% of the ore, logs or herbs you find goes to their works.`}</p>
+            {/if}
+          </div>
+        {/if}
         <div class="row-card stack">
           <div class="spread"><strong>{gi.icon} {gi.name} · tier {tier}</strong>
             <span class="small muted">Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></div>
@@ -218,7 +311,7 @@
             {@const secs = Math.max(1, (endsAt - startedAt) / 1000)}
             <div class="spread"><span class="small">{c.gather_auto ? 'Auto-gathering' : 'Gathering'}{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
             <div class="gbar"><i style:width="{Math.min(100, Math.max(0, 100 - (left / secs) * 100))}%"></i></div>
-            {#if run && run.tries > 0}<p class="small muted">So far: {runHaul(run) || 'nothing yet'} · {run.hits} of {run.tries} tries found something.</p>{/if}
+            {#if run && run.tries > 0}<p class="small muted">So far: {runHaul(run) || 'nothing yet'} · {run.hits} of {run.tries} tries found something{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>{/if}
             <ProfProgress prof={GATHER_PROF[z.gather]} gained={run?.xp ?? 0} />
             <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
             {#if c.gather_auto}<p class="small muted">Keeps going while you are away (the last 12 hours count) until the Resource Bag is full.</p>{/if}
@@ -232,10 +325,19 @@
               {/if}
             </div>
             {#if here && run?.ended && run.zone === z.id && run.tries > 0}
-              <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : ''}.</p>
+              <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : run.why === 'ambush' ? ' · stopped: ambushed' : run.why === 'beaten' ? ' · stopped: beaten by an ambusher' : ''}{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>
             {/if}
           {/if}
         </div>
+        {#if works && land}
+          <SettlementInside id={works.id} {here} />
+          <SettlementsPanel {land} only={works.id} />
+        {/if}
+        {#if site === 'wild' && roaming.length}
+          <h3 class="roam">Roaming here</h3>
+          {@render monsterList()}
+          {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
+        {/if}
       {:else}
         {#if dungeon}
           <div class="floors" role="tablist" aria-label="Floors">
@@ -373,6 +475,11 @@
   .floors button.me { border-color: #5b7d47; }
   .floor-card p { margin: 0; }
   .row-card { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.6rem; }
+  .site.wild { border-color: #7a3524; }
+  .site.safe { border-color: #4b6b3c; }
+  .site.cleared, .site.enterprise { border-color: #6b5a2a; }
+  .site input { flex: 1; min-width: 8rem; }
+  .roam { margin: 0.3rem 0 0; font-size: 0.95rem; }
   .log { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
   .log li { padding: 0.2rem 0; border-bottom: 1px solid #2e2922; }
   .log li.loss { color: var(--bad); }

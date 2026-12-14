@@ -122,6 +122,10 @@
    "siege_cancel"
   ],
   [
+   "{0} [{1}] founded a {2} at {3} in {4}.",
+   "site_found"
+  ],
+  [
    "{0} [{1}] has been disbanded.",
    "guild_disband"
   ],
@@ -226,6 +230,10 @@
    "pvp_finish"
   ],
   [
+   "{0} cleared the lair at {1}. An officer can found works there within a day.",
+   "battle_site_result"
+  ],
+  [
    "{0} costs {1}% of your life, and you do not have it to give",
    "cm_refuse"
   ],
@@ -272,6 +280,10 @@
   [
    "{0} found a Thornblessed {1} {2}! The thorns themselves bless it.",
    "roll_item"
+  ],
+  [
+   "{0} founded {1} at {2} in {3} for {4} gold from the treasury.",
+   "site_found"
   ],
   [
    "{0} founded a new guild: {1} [{2}].",
@@ -614,6 +626,10 @@
    "party_kick"
   ],
   [
+   "{0} went in to clear the lair at {1} in {2}.",
+   "site_clear"
+  ],
+  [
    "{0}: {1} of {2} came out.",
    "craft_untaxed"
   ],
@@ -774,6 +790,10 @@
    "hero_pets"
   ],
   [
+   "Ambushes while you gathered: {0}. Fights won: {1}.",
+   "gather_fights_note"
+  ],
+  [
    "an officer",
    "guild_set_rank"
   ],
@@ -856,6 +876,10 @@
   [
    "battle fought",
    "admin_siege_step"
+  ],
+  [
+   "Beaten at your work, you stop gathering.",
+   "gather_summary"
   ],
   [
    "Beaten on the road, you limp back the way you came.",
@@ -1190,6 +1214,10 @@
    "admin_junk_settle"
   ],
   [
+   "Lair brood of {0}",
+   "site_clear"
+  ],
+  [
    "language added",
    "admin_tr_lang_save"
   ],
@@ -1430,6 +1458,10 @@
    "sync_core_v0166"
   ],
   [
+   "Something comes at you while you work!",
+   "gather_summary"
+  ],
+  [
    "sparks fly",
    "cm_apply"
   ],
@@ -1602,6 +1634,10 @@
    "admin_take_item"
   ],
   [
+   "The lair at {0} is cleared. Your guild can found works here before the monsters return.",
+   "battle_site_result"
+  ],
+  [
    "The Old King",
    "summon_shape"
   ],
@@ -1668,6 +1704,10 @@
   [
    "The work on {0} came to nothing: {1}.",
    "craft_finish"
+  ],
+  [
+   "The works kept {0} as their share.",
+   "gather_summary"
   ],
   [
    "They will be back on their feet for the next fight.",

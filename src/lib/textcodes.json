@@ -1693,6 +1693,46 @@
    "kind": "err",
    "text": "A Sigil goes into a skill only once"
   },
+  "e_site_clear_first": {
+   "kind": "err",
+   "text": "Clear the lair here first"
+  },
+  "e_site_cleared_already": {
+   "kind": "err",
+   "text": "The lair here was cleared a short while ago"
+  },
+  "e_site_guild_must_hold": {
+   "kind": "err",
+   "text": "Your guild must hold this land to clear its lairs"
+  },
+  "e_site_name_letters": {
+   "kind": "err",
+   "text": "Name must be 3-48 letters (spaces, - and ' allowed)"
+  },
+  "e_site_needed_for": {
+   "kind": "err",
+   "text": "A {0} is founded at a resource site. Clear a wild one in this land and found it there"
+  },
+  "e_site_no_lair": {
+   "kind": "err",
+   "text": "There is no lair here"
+  },
+  "e_site_nothing_to_work": {
+   "kind": "err",
+   "text": "There is nothing to work here"
+  },
+  "e_site_someone_fighting": {
+   "kind": "err",
+   "text": "Someone is already fighting the brood of {0}"
+  },
+  "e_site_town_keeps": {
+   "kind": "err",
+   "text": "Nothing lairs here: the town keeps this place"
+  },
+  "e_site_works_stand": {
+   "kind": "err",
+   "text": "Works already stand here"
+  },
   "e_skill_has_only_sockets": {
    "kind": "err",
    "text": "This skill has only {0} sockets at your level"

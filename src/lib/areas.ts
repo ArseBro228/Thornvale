@@ -71,7 +71,9 @@ export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spot
       for (const d of ds)
         out.push({ key: `${z.id}:${d.id}`, zone: z, land: landId, name: d.name, type: 'city', level: z.min_level, monsters: [], district: d.id });
     } else if (z.gather) {
-      out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'gather', level: z.min_level, monsters: [] });
+      // v0.22.11: the land's ordinary monsters roam a wild site (the panel hides them while the lair is cleared).
+      const roam = z.site === 'wild' && z.roam ? (monstersByZone(monsters).get(z.roam) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'aggressive') : [];
+      out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'gather', level: z.min_level, monsters: roam });
     } else {
       // Garrison guards (kind 'guard') are fought through settlement raids, not hunted here.
       const ms = (monstersByZone(monsters).get(z.id) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'aggressive' || m.kind === 'boss');
@@ -93,10 +95,11 @@ export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spot
  */
 export function plotCells(
   landId: string, landPoly: Pt[], zones: Zone[],
-  buildings: { id: number; region: string; type: string; level?: number; name: string; zone?: string | null; x: number; y: number }[], step: number,
+  buildings: { id: number; region: string; type: string; level?: number; name: string; zone?: string | null; site?: string | null; x: number; y: number }[], step: number,
   avoid: Pt[] = [],
 ): AreaCell[] {
-  const mine = buildings.filter((b) => b.region === landId && b.zone && zones.some((z) => z.id === b.zone));
+  // v0.22.11: works founded on a resource site stand on the site itself, not on a plot.
+  const mine = buildings.filter((b) => b.region === landId && b.zone && !b.site && zones.some((z) => z.id === b.zone));
   if (!mine.length) return [];
   // A plot that would sit on top of an area's marker is drawn a little to the side of it.
   const sites = mine.map((b) => {
