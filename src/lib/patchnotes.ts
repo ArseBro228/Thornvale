@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.10',
+    date: '2026-12-14',
+    title: "Going down",
+    changes: [
+      "Dungeons: 60 of them now lie scattered over the whole world, about one land in nine, in every kingdom and on all three continents, plus one under the Old Quarry Road on Hearthmoor Isle. Crypts, abandoned mines, imperial ruins, sea caves, warrens, old forges and ice caves. On the map a dungeon is a dark marker in its land; walk in from that land's hunting place.",
+      "Floors: a dungeon goes down 3 to 7 floors, deeper in higher lands. Each floor has three kinds of monsters and a guardian. Beat a floor's guardian once and the stair to the next floor stays open to you for good.",
+      "Deeper is harder: each floor is two levels above the last, and its monsters are tougher than the same monsters outside (8% more health and 4% more attack per floor).",
+      "Deeper pays better: +10% XP, gold and drop chance per floor, a chest of gold and the floor's best piece the first time you beat each guardian, and at the very bottom a relic of that dungeon that drops nowhere else (60 new named rings, necklaces and artifacts).",
+      "Fights, Auto-Battle, parties, Call for help and Join fight all work in dungeons. Lose a fight down there and you wake at the entrance; your open stairs stay open.",
+      "The guide has a Dungeons section (World & travel). All dungeon numbers are a first guess and will be tuned.",
+    ],
+  },
+  {
     version: '0.22.9',
     date: '2026-12-14',
     title: "Full mana, softer start",

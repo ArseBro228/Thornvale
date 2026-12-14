@@ -7,7 +7,7 @@ import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
 import { plotPolys, plotRadius } from './plots';
 
-export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement';
+export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon';
 export interface Area {
   /** Unique key: the zone id, or `<zone>:lair` for a boss lair. */
   key: string;
@@ -21,6 +21,9 @@ export interface Area {
   district?: District;
   /** v0.16.6: a guild building (its id); the area is the building's own plot. */
   settlement?: number;
+  /** v0.22.10: a dungeon (its id). One area for the whole stair: `zone` is its first floor, `floors` all of them. */
+  dungeon?: string;
+  floors?: Zone[];
 }
 export interface AreaCell {
   area: Area;
@@ -55,7 +58,13 @@ export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spot
   const out: Area[] = [];
   for (const z of zonesByRegion(zones).get(landId) ?? []) {
     if (z.region !== landId || z.settlement) continue;
-    if (z.city) {
+    if (z.dungeon) {
+      // v0.22.10: every floor is a place of its own, but the map shows the dungeon once, at its way in.
+      if ((z.floor ?? 1) !== 1) continue;
+      const floors = (zonesByRegion(zones).get(landId) ?? []).filter((f) => f.dungeon === z.dungeon).sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0));
+      const ms = (monstersByZone(monsters).get(z.id) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'boss');
+      out.push({ key: `dungeon:${z.dungeon}`, zone: z, land: landId, name: z.name.split(': ')[0], type: 'dungeon', level: z.min_level, monsters: ms, dungeon: z.dungeon, floors });
+    } else if (z.city) {
       const here = groupBy(spots, (sp) => sp.city).get(z.id) ?? [];
       const ds = DISTRICTS.filter((d) => here.some((sp) => districtOf(sp) === d.id));
       if (!ds.length) out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'city', level: z.min_level, monsters: [] });
@@ -133,6 +142,9 @@ export function cityQuarters(plot: AreaCell, spots: CitySpot[], R: number): Area
   });
 }
 
+/** Is this place part of the area? A dungeon's area stands for all of its floors. */
+export const inArea = (a: Area, zid: string) => a.zone.id === zid || (!!a.floors && a.floors.some((f) => f.id === zid));
+
 export function centroid(p: Pt[]): Pt {
   let x = 0, y = 0;
   for (const q of p) { x += q[0]; y += q[1]; }
@@ -178,7 +190,7 @@ export function splitLand(landId: string, poly: Pt[], areas: Area[]): AreaCell[]
 
 /** Walking links between the areas of one land, from the place paths (plus lair to its hunting place). */
 export function areaLinks(cellsOf: AreaCell[], paths: ZonePath[]): { a: AreaCell; b: AreaCell; s: number }[] {
-  const at = (zid: string) => cellsOf.find((x) => x.area.zone.id === zid && x.area.type !== 'lair' && (!x.area.district || x.area.district === 'square'));
+  const at = (zid: string) => cellsOf.find((x) => inArea(x.area, zid) && x.area.type !== 'lair' && (!x.area.district || x.area.district === 'square'));
   const out: { a: AreaCell; b: AreaCell; s: number }[] = [];
   for (const p of paths) {
     const A = at(p.a), B = at(p.b);

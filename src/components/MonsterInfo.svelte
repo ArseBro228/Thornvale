@@ -5,7 +5,7 @@
   import { supabase } from '../lib/supabase';
   import { monsterIcon } from '../lib/areas';
   import ItemDetails from './ItemDetails.svelte';
-  import { xpGap, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
+  import { xpGap, dungeonMult, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -50,7 +50,7 @@
         for (const x of (elsewhere ?? []) as { item_id: string; zone_id: string }[]) (others[x.item_id] ??= []).push(x.zone_id);
         const myLand = landOf(m.zone_id);
         // Each item rolls its own chance (x3 for monsters that ambush), then one of the hits drops.
-        const mul = (m.kind === 'aggressive' ? 3 : 1) * (1 + lootPct);
+        const mul = (m.kind === 'aggressive' ? 3 : 1) * (1 + lootPct) * dungeonMult(game.zones.find((z) => z.id === m.zone_id)?.floor);
         const row = (x: { item_id: string; chance: number }, own: boolean): Drop => {
           const o = others[x.item_id] ?? [];
           return {
@@ -71,11 +71,13 @@
   // v0.18.5: what a win pays, by the server's battle_conclude: XP = (level x 12 + 6) x the kind's
   // multiplier (boss 6, ambusher 2.5) x 1.5 for a boss with two bars x your XP bonus x the level gap;
   // gold = level x 3 + a random 0 to (level x 3 + 3), same multipliers, x3 for a hoarder, x your gold bonus.
+  // v0.22.10: a dungeon monster pays more with every floor (XP, gold and drop chances alike).
+  const deep = $derived(dungeonMult(game.zones.find((z) => z.id === monster.zone_id)?.floor));
   const xpPct = $derived(Number(me.perk_effects?.xp_pct ?? 0));
   const goldPct = $derived(Number(me.perk_effects?.gold_pct ?? 0));
   const reward = $derived.by(() => {
     const L = monster.level;
-    const mult = (monster.kind === 'boss' ? 6 : monster.kind === 'aggressive' ? 2.5 : 1) * (monster.phase2 ? 1.5 : 1);
+    const mult = (monster.kind === 'boss' ? 6 : monster.kind === 'aggressive' ? 2.5 : 1) * (monster.phase2 ? 1.5 : 1) * deep;
     const gap = xpGap(me.character.level, L);
     const g = mult * ((monster.traits ?? []).includes('hoarder') ? 3 : 1) * (1 + goldPct);
     return {
