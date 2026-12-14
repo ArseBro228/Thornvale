@@ -5,7 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
-  import { AUTO_COMBAT_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
+  import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
@@ -890,6 +890,7 @@
       <h2>⟳ Auto-Battle</h2>
       <ul>
         <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
+        <li>On <strong>Hearthmoor Isle</strong> it unlocks after only {ISLE_AUTO_KILLS} wins, so new heroes can try it early (not in the Gnawed Deep).</li>
         <li>Each monster has its <strong>own style</strong>: use your skill or not, bandage below X% HP, flee below X% HP, how much HP to rest back to between fights, and whether to keep going after a defeat. Set it with the Auto button next to the monster.</li>
         <li>Auto fights follow the same rules as yours, one fight per search (10 to 28 seconds) plus rest.</li>
         <li>It <strong>keeps going when you close the game</strong>, for up to 12 hours. When you come back, the Journal sums up what happened.</li>

@@ -25,6 +25,7 @@
     buyConsumable,
     city,
     story,
+    dialogue,
     claimQuest,
     equipBelt,
     loadCity,
@@ -43,7 +44,9 @@
     type TrainerNpc,
   } from '../lib/city.svelte';
   import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
-  import Talk from './Talk.svelte';
+  import PeopleHere from './PeopleHere.svelte';
+  import StoryTag from './StoryTag.svelte';
+  import { STORY } from '../lib/storyline';
   import Guild from './Guild.svelte';
   import Stable from './Stable.svelte';
   import Tavern from './Tavern.svelte';
@@ -225,9 +228,11 @@
   {@const at = !walking && spot?.id === s.id}
   {@const going = target?.id === s.id}
   {@const who = spotNpc(s) ?? (TOWNSFOLK.find((p) => p.spot === s.id && p.name !== s.name)?.name ?? null)}
-  {@const ready = cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
+  {@const givers = TOWNSFOLK.filter((p) => p.spot === s.id).flatMap((p) => p.gives ?? [])}
+  {@const ready = cs?.quests.some((q) => (q.npc === s.npc || givers.includes(q.npc)) && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
+  {@const offer = !ready && cs?.quests.some((q) => givers.includes(q.npc) && !q.status && q.min_level <= c.level)}
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
-    <span class="sname"><PlaceIcon spot={s} size={26} /> {__t(s.name)}{#if ready}<span class="dot"></span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
+    <span class="sname"><PlaceIcon spot={s} size={26} /> {__t(s.name)}{#if ready}<span class="dot"></span>{:else if offer}<span class="qmk" title="Someone here has work for you">!</span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}</span>
   </button>
@@ -491,15 +496,17 @@
     <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active} (see the <button class="link small" onclick={() => (game.wantTab = 'quests')}>Quests tab</button>). Wins count from the moment you accept, in manual and auto fights alike.</p>
     {#each questNpcs as npc (npc)}
       {@const list = byNpc(npc)}
+      {@const teller = TOWNSFOLK.find((p) => (p.gives ?? []).includes(npc))}
       <div class="panel">
-        <div class="spread"><h3>{NPCS[npc].name}</h3><span class="muted small">{NPCS[npc].role}</span></div>
+        <div class="spread"><h3>{NPCS[npc].name}</h3><span class="row"><span class="muted small">{NPCS[npc].role}</span>{#if teller}<button class="small" onclick={() => (dialogue.with = teller.id)}>💬 Talk</button>{/if}</span></div>
         <p class="muted small"><em>{NPCS[npc].blurb}</em></p>
         {#if list.length === 0}
           <p class="muted small">{npc === 'board' ? 'No bounties for your level right now.' : 'Nothing for you right now. Come back stronger.'}</p>
         {/if}
         {#each (npc === 'board' && !boardAll ? list.slice(0, 8) : list) as q (q.id)}
           {@const wait = q.available_at ? waitText(q.available_at) : null}
-          <div class="quest" class:ready={q.status === 'ready'}>
+          <div class="quest" class:ready={q.status === 'ready'} class:beginner={q.id in STORY}>
+            <StoryTag id={q.id} />
             <div class="spread">
               <strong>{q.title}</strong>
               {#if q.min_level > c.level}<span class="muted small">needs lv {q.min_level}</span>{/if}
@@ -654,7 +661,9 @@
   {:else if shown === 'auction'}
     <AuctionHouse />
   {/if}
-  {#if town && !walking && spot}<Talk spot={spot.id} />{/if}
+  {#if town && !walking && spot && TOWNSFOLK.some((p) => p.spot === spot.id)}
+    <div class="panel stack"><h3>People here</h3><PeopleHere people={TOWNSFOLK.filter((p) => p.spot === spot.id)} compact /></div>
+  {/if}
   {/if}
 </div>
 
@@ -678,6 +687,8 @@
   .quest p { margin: 0.25rem 0; }
   .quest .row { margin-top: 0.4rem; }
   .quest.ready strong { color: var(--good); }
+  .qmk { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: 0.7rem; font-weight: 800; }
+  .quest.beginner { padding: 0.6rem 0.7rem; margin: 0.4rem 0; border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line)); border-left: 4px solid var(--good); border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--good) 8%, transparent), transparent 60%); }
   .board-ship { margin-top: 0.5rem; padding: 0.5rem 0.6rem; border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 8px; display: grid; gap: 0.4rem; }
   .board-ship p { margin: 0; }
   .area { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }

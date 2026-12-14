@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.15 — Hearthmoor Isle, the long way round (2026-12-14)
+
+- Talking to people is a conversation now. Each person has a portrait, what they said stays on screen, and your answers are buttons: their quests come first (❗ new, ? to hand in, … in progress), then what you can ask them. You can take and hand in quests right in the conversation.
+- Every place has a People tab next to Here now, Ground and Journal. It lists everyone who stands there, marks who has work for you and who has something new to say, and Talk walks you over to them in town.
+- The story of Hearthmoor Isle is longer: three new story quests (Faces of Hearthmoor, The thorn-wax seal and The Gnawed Deep) follow the Briarsworn letter that washed up with you, from the chapel to the Whisperwood and down into the isle's dungeon, before the envoys arrive.
+- Twelve beginner errands from people all over the isle, each a first try of one thing: fishing, cooking, dismantling, wild resource sites, Auto-Battle, attributes, the skill tree, bounties, fighting beside another hero, the auction house and the second floor of the Gnawed Deep. Seven new people to meet: a beachcomber, an angler, a farmer, a quarryman, the Watch's cook, the landlady of the tavern and the harbourmaster.
+- Beginner quests look the part: a 🌱 ribbon says whether it is a story quest or an errand, its chapter and what it teaches. The quest log has the beginner's path, five chapters with everything you have tried so far.
+- On Hearthmoor Isle, Auto-Battle against a monster unlocks after 5 wins instead of 20 (not in the Gnawed Deep). Two new keepsakes: the Thorn-Wax Seal and the Brood Token.
+- All the new people, quests and windows are in Ukrainian too.
+
 ## v0.22.14 — Announcements in every language (2026-12-14)
 
 - System channel announcements with a hero's name in them ("Bardensen reached level 5!") are translated through one template each, so they show in your language for every hero. The admin Localization tab lists those templates under Server messages instead of one line per message under Announcements.

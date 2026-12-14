@@ -15,7 +15,7 @@
   ],
   [
    ". Not here or busy: {0}",
-   "party_start_fight"
+   "party_start_fight_v0215"
   ],
   [
    "({0} lines deleted)",
@@ -59,7 +59,7 @@
   ],
   [
    "(not here, busy or not willing: {0})",
-   "party_auto_start"
+   "party_auto_start_v0215"
   ],
   [
    "(point blank)",
@@ -440,7 +440,7 @@
   ],
   [
    "{0} joins your fight against {1}.",
-   "join_fight"
+   "join_fight_v0215"
   ],
   [
    "{0} landed the final blow on the {1}! It will regrow stronger.",
@@ -449,7 +449,7 @@
   ],
   [
    "{0} leads your party against {1}.",
-   "party_start_fight"
+   "party_start_fight_v0215"
   ],
   [
    "{0} leaves the fight.",
@@ -501,7 +501,7 @@
   ],
   [
    "{0} of your pots burnt.",
-   "cook"
+   "cook_v0215"
   ],
   [
    "{0} outbid you on {1} at the Junk Dealer in {2}. Your {3} gold is back.",
@@ -589,15 +589,15 @@
   ],
   [
    "{0} starts Group Auto-Battle against {1}. You fight as damage dealer.",
-   "party_auto_start"
+   "party_auto_start_v0215"
   ],
   [
    "{0} starts Group Auto-Battle against {1}. You fight as defender.",
-   "party_auto_start"
+   "party_auto_start_v0215"
   ],
   [
    "{0} starts Group Auto-Battle against {1}. You fight as support.",
-   "party_auto_start"
+   "party_auto_start_v0215"
   ],
   [
    "{0} swore the guild to {1}.",
@@ -1154,7 +1154,7 @@
   ],
   [
    "Group Auto-Battle started against {0}{1}.",
-   "party_auto_start"
+   "party_auto_start_v0215"
   ],
   [
    "Guardian Ancestor",
@@ -1985,7 +1985,7 @@
   ],
   [
    "You cook {0} × {1}.",
-   "cook"
+   "cook_v0215"
   ],
   [
    "You declared a siege on {0} for {1} gold.",
@@ -2309,7 +2309,7 @@
   ],
   [
    "You take items apart ({0}): {1}.",
-   "dismantle_items"
+   "dismantle_items_v0215"
   ],
   [
    "You take your time: {0} Aim (+{1}% damage).",

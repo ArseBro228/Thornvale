@@ -25,7 +25,9 @@ export interface Consumable {
   brewed_only?: boolean;
 }
 
-export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster';
+export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
+  // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
+  | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
 export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 
 export interface CitySpot {
@@ -124,6 +126,8 @@ export interface CityState {
   upgrades: Record<string, { upgrade: number; cost: number }>;
   quests: Quest[];
   quest_max_active: number;
+  /** v0.22.15: story quests of the isle this hero has handed in. */
+  story_done?: string[];
   auction_level: number;
   auction_max_listings: number;
   my_listings: Listing[];
@@ -136,6 +140,17 @@ export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string 
   board: { name: 'Bounty board', role: 'Repeatable', blurb: 'Fresh bounties every 20 hours. Only ones near your level are posted.' },
   steward: { name: 'The Steward', role: 'Your crown', blurb: 'Keeps the war rolls of the realm and hands out the first tasks to new arrivals.' },
   harbourmaster: { name: 'Osric Harrow', role: 'Harbourmaster', blurb: 'Has run the harbour of Hearthmoor for thirty years. Every ship off the isle sails on his word, and none comes back.' },
+  nell: { name: 'Nell Gannet', role: 'Beachcomber', blurb: 'Walks the tideline at the Wreck of the Gull.' },
+  corwin: { name: 'Corwin Salt', role: 'Old angler', blurb: 'Fishes from the Hearthmoor Isle Shore.' },
+  hollin: { name: 'Ada Hollin', role: 'Farmer of Hollin Farm', blurb: 'Keeps the last three fields of Hollin Farm.' },
+  ebb: { name: 'Ebb Cotter', role: 'The last quarryman', blurb: 'Sits by the mouth of the Gnawed Deep.' },
+  tobin: { name: 'Tobin Ashgrove', role: 'Gatekeeper', blurb: 'Keeps the gate of Hearthmoor.' },
+  pell: { name: 'Pell Rooke', role: 'Watch clerk', blurb: 'Keeps the bounty board.' },
+  dunmar: { name: 'Dunmar', role: 'Smith', blurb: 'Works the forge of the Enhancement Center.' },
+  hedda: { name: 'Marshal Hedda Strand', role: 'Warden trainer', blurb: 'Trains Wardens in the class hall.' },
+  ambrose: { name: 'Cook Ambrose Tallow', role: 'Cook of the Watch', blurb: 'Runs the Kitchen.' },
+  marda: { name: 'Marda Fenn', role: 'Landlady', blurb: 'Keeps the Thorn & Tankard.' },
+  orsolya: { name: 'Orsolya', role: 'Auction master', blurb: 'Keeps the auction house.' },
 };
 
 export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
@@ -304,12 +319,15 @@ export const PROLOGUE = {
   npc: '',
   intro: 'Forty years ago the Empire of Vael ruled the world from the Heartstone, a crystal the size of a hill at its heart. Then the stone cracked, and thorns poured out of it like blood from a wound. They call it the Thornfall. Six great houses fled outward and each crowned itself: Kaldmark in the frozen north, Duskmere on the drowned coast, the Sunreach Dominion, Varnholt under the mountains, the Sylvarran Covenant of the groves and Valdremar of the oath-knights. The Accord of Ashes gave the crater to no one, and the Free City of Ashcross rose on its rim. The crowns have fought over the corpse of the empire ever since. Now the thorns are waking again, and in the southern wild something that calls itself the Briar King stirs. You were aboard the Gull, a refugee ship running for Hearthmoor Isle, the one harbour in the south the wars had not reached, when a thorn storm broke her apart. The sea gave back only you. You wake on wet shingle with salt in your mouth, among the ribs of the Gull, and someone is hauling you up by the collar.',
 };
-export async function acceptQuest(id: string) {
+/** v0.22.15: `quiet` when the giver has already told the story in a conversation (no scene after). */
+export async function acceptQuest(id: string, quiet = false) {
   const q = city.state?.quests?.find((x) => x.id === id);
   const r = await call('accept_quest', { p_id: id }, 'Quest accepted.');
-  if (r !== null && q && (id.startsWith('story_') || id.startsWith('first_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
+  if (r !== null && q && !quiet && (id.startsWith('story_') || id.startsWith('first_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
   return r;
 }
+/** v0.22.15: who you are talking to (the dialogue window), by townsperson id. */
+export const dialogue = $state<{ with: string | null }>({ with: null });
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
 export const listItem = (id: number, price: number, scope: AhScope = 'global') =>
@@ -537,6 +555,21 @@ export function doGoal(target: string, need: number): string {
     case 'level': return `Reach level ${need}`;
     case 'class': return 'Take a class at a trainer';
     case 'side': return 'Choose a banner at the harbour and board your ship';
+    // v0.22.15: the beginner errands.
+    case 'talk': return __t('Talk to {0} people of Hearthmoor', [need]);
+    case 'stats': return __t('Spend an attribute point on the Hero tab');
+    case 'perk': return __t('Learn a node on the skill tree');
+    case 'auto': return __t('Start Auto-Battle once');
+    case 'cook': return __t('Cook a dish in a kitchen');
+    case 'dismantle': return __t('Dismantle an item');
+    case 'auction': return __t('List something on the auction house');
+    case 'bounty': return __t('Hand in a bounty from the board');
+    case 'party': return __t('Fight beside another hero');
+    case 'gather_water': return __t('Fish {0} times', [need]);
+    case 'gather_herbs': return __t('Gather herbs {0} times', [need]);
+    case 'gather_forest': return __t('Cut wood {0} times', [need]);
+    case 'gather_mine': return __t('Mine {0} times', [need]);
+    case 'gather_wild': return __t('Gather {0} times at a wild resource site', [need]);
     default: return target;
   }
 }

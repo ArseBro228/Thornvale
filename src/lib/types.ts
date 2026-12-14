@@ -1306,6 +1306,13 @@ export interface SkillPoints {
 
 /** Wins against a monster needed to unlock auto-combat for it. Mirrors auto_unlock_kills(). */
 export const AUTO_COMBAT_KILLS = 20;
+/** v0.22.15: on Hearthmoor Isle (dungeons excepted) Auto-Battle unlocks after 5 wins. Mirrors auto_unlock_kills(text). */
+export const ISLE_AUTO_KILLS = 5;
+export const ISLE_REGIONS = ['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch'];
+export function autoKills(m: { zone_id: string }, zones: { id: string; region?: string | null; dungeon?: string | null }[]): number {
+  const z = zones.find((x) => x.id === m.zone_id);
+  return z && !z.dungeon && ISLE_REGIONS.includes(z.region ?? '') ? ISLE_AUTO_KILLS : AUTO_COMBAT_KILLS;
+}
 export const DEFAULT_AUTO_STYLE: AutoStyle = { skill: true, heal_below: 40, flee_below: 0, rest_at: 50, keep_going: false };
 /** Mirrors boss_cooldown() and offline_cap() on the server. */
 export const BOSS_COOLDOWN_MIN = 30;

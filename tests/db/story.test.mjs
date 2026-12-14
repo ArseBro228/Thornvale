@@ -59,7 +59,7 @@ test('a banner only from level 6; choosing on the isle sails to the capital; no 
 test('the envoys count a duel, a letter or an upgrade', async () => {
   const a = await Player.create('Envoyed'), b = await Player.create('Sparring');
   for (const p of [a, b]) { await sql(`update public.characters set level = 6, seen_at = now() where id = $1`, [p.heroId]); await p.moveTo('hearthmoor'); await atCaptain(p); }
-  await done(a, 'story_calling');
+  await done(a, 'story_calling'); await done(a, 'story_deep');
   await a.call('accept_quest', { p_id: 'story_envoys' });
   await a.call('pvp_challenge', { p_target: b.heroId, p_stake: 0 });
   const [f] = await sql(`select id from public.pvp_fights where challenger = $1 order by id desc limit 1`, [a.heroId]);
