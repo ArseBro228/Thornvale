@@ -2421,6 +2421,10 @@
    "kind": "log",
    "text": "{0} devours {1} HP from your wound."
   },
+  "l_draws_back_for_blow": {
+   "kind": "log",
+   "text": "{0} draws back for a terrible blow."
+  },
   "l_drinks_hp_from_wound": {
    "kind": "log",
    "text": "{0} drinks {1} HP from the wound."
@@ -2501,6 +2505,10 @@
    "kind": "log",
    "text": "{0} is held up by {1}."
   },
+  "l_holds_its_guard": {
+   "kind": "log",
+   "text": "{0} holds its guard."
+  },
   "l_in_harmony_40": {
    "kind": "log",
    "text": "In harmony: +40%."
@@ -2572,6 +2580,14 @@
   "l_raises_barrier_that_will": {
    "kind": "log",
    "text": "{0} raises a barrier that will soak {1} damage."
+  },
+  "l_rallies_recovers": {
+   "kind": "log",
+   "text": "{0} rallies and recovers {1} HP."
+  },
+  "l_rally_broken": {
+   "kind": "log",
+   "text": "You break the rally: {0} staggers."
   },
   "l_reaches_party": {
    "kind": "log",
@@ -2664,6 +2680,46 @@
   "l_use_hp": {
    "kind": "log",
    "text": "You use a {0} (+{1} HP{2})."
+  },
+  "l_w_counter": {
+   "kind": "log",
+   "text": "{0} drops into a counter stance: every blow you land this turn will be answered. Defend, wait or use your belt."
+  },
+  "l_w_daze": {
+   "kind": "log",
+   "text": "{0} winds up a stunning blow. Defend, or lose your next attack!"
+  },
+  "l_w_guard": {
+   "kind": "log",
+   "text": "{0} raises its guard: your hits do 40% this turn. Time for buffs, heals and lingering damage."
+  },
+  "l_w_heavy": {
+   "kind": "log",
+   "text": "{0} gathers itself for a crushing blow. Defend!"
+  },
+  "l_w_mana_burn": {
+   "kind": "log",
+   "text": "{0} reaches for your mana. Defend to hold on to it!"
+  },
+  "l_w_pierce": {
+   "kind": "log",
+   "text": "{0} lines up a piercing blow that armor will not stop. Defend!"
+  },
+  "l_w_rally": {
+   "kind": "log",
+   "text": "{0} rallies. Deal 15% of its health this turn, or it heals."
+  },
+  "l_w_silence": {
+   "kind": "log",
+   "text": "{0} draws breath for a sealing shriek. Defend to keep your skills!"
+  },
+  "l_w_unleash": {
+   "kind": "log",
+   "text": "{0} unleashes its blow. Defend!"
+  },
+  "l_w_windup": {
+   "kind": "log",
+   "text": "{0} winds up a devastating blow. It lands next turn: stun it then, or Defend."
   },
   "l_wait": {
    "kind": "log",

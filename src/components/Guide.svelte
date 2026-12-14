@@ -295,7 +295,7 @@
         <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39. Past level 40 the climb is gentler: each level needs the level-40 amount times (level ÷ 40)<sup>1.3</sup>, about 541,000 at level 50 and 823,000 at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 22.7 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
-        <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 40 turns (60 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 40 turns</strong> before you start, the fight shows <strong>Turn 7 of 40</strong>, and a warning counts down the last 10 turns.</li>
+        <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 80 turns (120 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 80 turns</strong> before you start, the fight shows <strong>Turn 7 of 80</strong>, and a warning counts down the last 10 turns.</li>
       </ul>
       <table>
         <tbody>
@@ -361,7 +361,7 @@
           <tr><th>Land, area</th><td>The world is made of lands. A land is split into areas: hunting grounds, boss lairs, gathering places, and in some lands a city.</td></tr>
           <tr><th>Province, realm</th><td>A province is a small land with one place. A realm is all the lands one ruler or guild holds.</td></tr>
           <tr><th>Tier</th><td>A step of 5 levels that items, materials, tools, recipes and gathering places follow: tier 1 is levels 1-4, tier 2 is 5-9, up to tier 7 for 30 and above. Every item and material shows its tier.</td></tr>
-          <tr><th>Turn limit</th><td>A monster stays for 40 turns (60 for a boss with two health bars, +10 for each pack helper, 12 for a hoarder). After that it slinks away: no reward, no penalty.</td></tr>
+          <tr><th>Turn limit</th><td>A monster stays for 80 turns (120 for a boss with two health bars, +10 for each pack helper, 20 for a hoarder). After that it slinks away: no reward, no penalty.</td></tr>
           <tr><th>Bag</th><td>Your item bag: gear, tools, horses. Counted in slots.</td></tr>
           <tr><th>Resource Bag</th><td>A separate store for materials, counted in units (Hero tab, Materials).</td></tr>
           <tr><th>Pouch, belt, quiver</th><td>Consumables live in the pouch, arrows in the quiver; neither takes bag slots. The belt limits how many consumables you use per fight and carry.</td></tr>
@@ -744,11 +744,18 @@
       <p>This is the exact order the game follows. Every fight, by hand, on Auto-Battle or offline, uses the same rules.</p>
       <h3>The order of one turn</h3>
       <ol>
-        <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and any HP regeneration you have (slower past 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
+        <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and up to <strong>10% more from your reserve</strong> (see Tempo below) and any HP regeneration you have (slower past 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
         <li><strong>You act</strong> until your attacks run out, or you take an action that ends the turn (Defend, an item, Fall back, Skip).</li>
         <li><strong>The monster's side.</strong> A monster with Regrowth heals 1% (not while it burns, bleeds or is poisoned). Your damage over time on the monster hurts it. Your companions and summons strike. Then the monster either <strong>steps closer</strong> (if you are out of its reach) or <strong>strikes</strong>. A stunned monster does nothing.</li>
-        <li>A new turn begins. A fight lasts at most <strong>40 turns</strong> (60 against a boss with two health bars); after that the monster gets away and nobody wins. The count is at the top of the fight (Turn 7 of 40) and on the monster's Info card before you start; in the last 10 turns a banner says how many are left, and it turns red for the last 3.</li>
+        <li>A new turn begins. A fight lasts at most <strong>80 turns</strong> (120 against a boss with two health bars); after that the monster gets away and nobody wins. The count is at the top of the fight (Turn 7 of 80) and on the monster's Info card before you start; in the last 10 turns a banner says how many are left, and it turns red for the last 3.</li>
       </ol>
+      <h3>Tempo: how a fight builds up</h3>
+      <ul>
+        <li><strong>Ready mana.</strong> A fight starts with at most <strong>40% of your mana bar</strong> ready. The rest of the mana you carried waits in a <strong>reserve</strong> and flows in, 10% of your bar a turn. Whatever is left in the reserve when the fight ends is back in your pool, so nothing is lost.</li>
+        <li><strong>Taking a blow</strong> gives you 4% of your mana bar.</li>
+        <li><strong>Big skills start cooling.</strong> Damage skills with a cooldown of 6 or more start every fight half cooled down: a cooldown 8 skill is ready on turn 4. Open with smaller skills, buffs and lingering damage, then land the big one.</li>
+        <li><strong>Stun fatigue.</strong> A monster that was stunned shrugs off stuns for the next 3 turns (5 with Tenacity). Save your stun for the blow that matters.</li>
+      </ul>
       <h3>What happens to one of your hits</h3>
       <ol>
         <li><strong>Does it land?</strong> Only <em>Evasive</em> monsters dodge: 15% of the time, less your accuracy.</li>
@@ -815,7 +822,12 @@
         <li><strong>Traits</strong> are always on. <em>Unbreakable</em>: no single hit takes more than 12% of its bar, so one huge blow no longer ends a boss. <em>Retribution</em>: a hit above 10% of its bar is partly thrown back at you. <em>Adaptive hide</em>: repeating one damage type builds resistance to it, switch types to clear it. <em>Devour</em>: it heals from the damage it deals, so dodging, defending and shields starve it. <em>Regrowth</em>: it heals every turn unless it burns, bleeds or is poisoned. <em>Thorned hide</em>: physical hits within its reach hurt you back. <em>Tenacity</em>: stuns work once every 4 turns. <em>Evasive</em>: 15% of your hits miss. <em>Enrage</em>: late in the fight it hits harder every turn.</li>
         <li><strong>More traits</strong>. <em>Frenzy</em>: up to 50% harder hits as its health runs out. <em>Shell</em>: your first hit each turn does only 40%, so second swings and fast weapons matter. <em>Phasing</em>: every third turn physical blows pass through it (announced as the turn begins); magic still lands. <em>Death burst</em>: it takes 15% of your maximum health with it when it dies, but never your last point. <em>Splitter</em>: it dies into two lesser ones (40% health, 60% strength). <em>Caller</em>: below half health it calls one more monster of the place, once. <em>Coward</em>: below a quarter of its health it may bolt (35% a turn) and you get nothing; a stunned coward cannot run. <em>Hoarder</em>: triple gold, but it is gone after turn 12.</li>
         <li><strong>Hex</strong> (a weaker hit) makes you take 20% more damage for 3 turns. <strong>Snatch</strong> takes gold from your purse unless you Defend; win and it is yours again, lose or let it run and it is gone.</li>
-        <li>Auto fights and offline fights handle all of this on their own: your hero saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed. Ordinary monsters never use the announced attacks; those belong to bosses.</li>
+        <li><strong>Intent.</strong> Under a monster's health bar the fight shows what it will do this turn: <em>Attack</em>, or the name of its special move. Most monsters use a move every 2nd turn.</li>
+        <li><strong>Piercing blow</strong>: 150% damage that ignores half of your resistance and cannot be blocked. Defend halves it. Every monster with special attacks has it.</li>
+        <li><strong>Guard</strong>: it does not attack, and your hits do only 40% this turn. Lingering damage, buffs, heals and shields are worth it; save your big skill.</li>
+        <li><strong>Wind-up</strong>: it does not attack this turn, then unleashes a blow for 250% the next. Stun it on that turn and the blow is wasted, or Defend to halve it.</li>
+        <li><strong>Rally</strong>: deal 15% of its health that turn and the rally breaks; otherwise it heals 15% of its bar.</li>
+        <li>Auto fights and offline fights handle all of this on their own: your hero saves its big skills while a monster guards, stuns or defends against an unleashed blow, saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed.</li>
       </ul>
     </section>
 

@@ -117,7 +117,7 @@
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
     </div>
-    <p class="small limit">⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 60 turns, not 40.' : ''}</span></p>
+    <p class="small limit">⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 120 turns, not 80.' : ''}</span></p>
     {#if monster.dmg_type || resistList(monster.resist).length}
       <div class="chips">
         {#if monster.dmg_type}<span class="chip" style="color:{DMG_INFO[monster.dmg_type].color}">{DMG_INFO[monster.dmg_type].icon} deals {DMG_INFO[monster.dmg_type].name.toLowerCase()}</span>{/if}

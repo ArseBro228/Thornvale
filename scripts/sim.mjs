@@ -98,6 +98,8 @@ async function build(cls, L) {
   await q(`insert into public.character_proficiencies (character_id, prof_id, xp)
            select $1, p.id, public.prof_xp_for(least(100, public.prof_need($2) + 5)) from public.proficiencies p
            on conflict (character_id, prof_id) do update set xp = excluded.xp`, [cid, t]);
+  // The starter weapon goes first, so a one-handed class weapon lands in the main hand.
+  await q(`delete from public.inventory where character_id = $1 and equip_slot in ('hand1', 'hand2')`, [cid]);
   for (const item of ids) {
     const r = await q(`insert into public.inventory (character_id, item_id) select $1, id from public.item_templates where id = $2 and min_level <= $3 returning id`, [cid, item, L]);
     if (!r[0]) { if (process.argv.includes("--debug")) console.error("no item", item); continue; }

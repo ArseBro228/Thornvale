@@ -132,7 +132,14 @@
     daze: 'A stunning blow is coming this turn. Defend, or lose your next attack.',
     silence: 'A sealing shriek is coming this turn. Defend to keep your skills.',
     mana_burn: 'It reaches for your mana this turn. Defend to hold on to it.',
+    pierce: 'A piercing blow is coming this turn: armor and blocks will not stop it. Defend to halve it.',
+    guard: 'It raises its guard: your hits do 40% this turn and it will not attack. Use buffs, heals, shields or lingering damage.',
+    windup: 'It winds up a devastating blow and will not attack this turn. Next turn it unleashes it: stun it then, or Defend.',
+    unleash: 'It unleashes its wound-up blow this turn (250%). Defend to halve it, or stun it to waste it.',
+    rally: 'It rallies: deal 15% of its health this turn, or it heals 15% of its bar.',
   };
+  // What the monster does this turn: a move, or a plain attack (v0.22.6 intents).
+  const intent = $derived(!active || ms.rising ? '' : battle.stunned ? 'Stunned' : nextMove ? nextMove.name : heavyNext ? 'Crushing blow' : 'Attack');
   const warning = $derived(nextMove?.warned ? (WARN[nextMove.id] ?? `${nextMove.name} is coming this turn.`) : heavyNext ? WARN.heavy : '');
   const dazed = $derived(active && (hs.daze ?? 0) > 0);
   const silenced = $derived(active && (hs.silence ?? 0) > 0);
@@ -192,6 +199,7 @@
 
   <div class="foe">
     <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} />
+    {#if intent}<p class="small intent" title="What the monster does this turn">Intent: <strong class:warned={!!nextMove?.warned || heavyNext}>{intent}</strong></p>{/if}
     {#if phases > 1}
       <div class="phases small" title="This boss has two health bars. The second is larger and it fights harder.">
         <span class="ph" class:on={phase === 1} class:spent={phase > 1}>Bar 1</span>
@@ -504,6 +512,9 @@
   .turns.last { color: var(--bad); }
   .banner.warn.hurry { color: var(--bad); background: rgba(208, 100, 79, 0.14); }
   .limit { margin: 0; }
+  .intent { margin: 0.15rem 0 0; color: var(--muted); }
+  .intent strong { color: var(--text); }
+  .intent strong.warned { color: var(--accent); }
   .banner.warn { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
   .banner.wait { color: var(--text); background: rgba(91, 155, 213, 0.12); display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
   .result { background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem; }
