@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.13 — Every language, today's patches (2026-12-14)
+
+- Ukrainian and Russian for everything added today: dungeons (all 60, with their floors, guardians, monsters, relics and chests), resource sites and town works, monster intents and the new moves, longer fights, the guide's Tempo, Dungeons and Resource sites sections, fight-log warnings, errors and patch notes.
+- Dungeons are now in the admin Localization tab (Places), with their names, descriptions and floor names, and floor names show in the chosen language.
+
 ## v0.22.12 — Phone screens that fit (2026-12-14)
 
 - Monster info on a phone: the window no longer slides sideways. Resistances, the special-attack box and the drop table fit the screen, with long names and "every win" wrapping onto a second line.
