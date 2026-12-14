@@ -20,6 +20,7 @@ export const PATCH_NOTES: PatchNote[] = [
       "Twelve beginner errands from people all over the isle, each a first try of one thing: fishing, cooking, dismantling, wild resource sites, Auto-Battle, attributes, the skill tree, bounties, fighting beside another hero, the auction house and the second floor of the Gnawed Deep. Seven new people to meet: a beachcomber, an angler, a farmer, a quarryman, the Watch's cook, the landlady of the tavern and the harbourmaster.",
       "Beginner quests look the part: a 🌱 ribbon says whether it is a story quest or an errand, its chapter and what it teaches. The quest log has the beginner's path, five chapters with everything you have tried so far.",
       "On Hearthmoor Isle, Auto-Battle against a monster unlocks after 5 wins instead of 20 (not in the Gnawed Deep). Two new keepsakes: the Thorn-Wax Seal and the Brood Token.",
+      "All the new people, quests and windows are in Ukrainian too.",
     ],
   },
   {

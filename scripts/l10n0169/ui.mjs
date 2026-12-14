@@ -162,4 +162,5 @@ export const UI = [
   ['On Hearthmoor Isle, Auto-Battle against a monster unlocks after 5 wins instead of 20 (not in the Gnawed Deep). Two new keepsakes: the Thorn-Wax Seal and the Brood Token.',
    'На острові Гартмур автобій проти монстра відкривається після 5 перемог замість 20 (не в Згризеній Глибині). Дві нові памʼятки: Печатка з тернового воску й Жетон Виводку.',
    'На острове Хартмур автобой против монстра открывается после 5 побед вместо 20 (не в Изгрызенной Глуби). Две новые памятные вещи: Печать из тернового воска и Жетон Выводка.'],
+  ['All the new people, quests and windows are in Ukrainian too.', 'Усі нові люди, завдання й вікна є й українською.', 'Все новые люди, задания и окна есть и на украинском.'],
 ];

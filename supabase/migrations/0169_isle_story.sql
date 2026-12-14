@@ -280,7 +280,7 @@ select pg_temp.patch('public.get_city_state_core()'::regprocedure,
 
 -- ---- Ukrainian (written by scripts/l10n0169/gen.mjs) ----
 -- Goes to any language that looks Ukrainian (code uk/ua or the name). Rows an admin already wrote are kept.
--- Interface, townsfolk and patch notes (230)
+-- Interface, townsfolk and patch notes (231)
 with t(k, uk) as (values
   ('A dish you have never made before is a discovery. Those are the best days.', 'Страва, якої ти ще ніколи не готував, — це відкриття. Такі дні найкращі.'),
   ('A full belly fights longer. A good dish gives you something for a good while: more strength, more health, a steadier hand. Potions are for emergencies. Supper is for every day.', 'Ситий живіт б''ється довше. Добра страва дає щось надовго: більше сили, більше здоров''я, твердішу руку. Зілля — на крайній випадок. Вечеря — на кожен день.'),
@@ -299,6 +299,7 @@ with t(k, uk) as (values
   ('Ada Hollin', 'Ада Голлін'),
   ('Ada Hollin keeps the Hollin Fields, in Hollin Farm.', 'Ада Голлін доглядає Голлінські поля на Голлінському Хуторі.'),
   ('After two wins at the wreck, walk up to Hearthmoor on the map and find the Watch house in the Central Square. Hand in "The wreck of the Gull" and take his next quest: every story quest teaches one thing and pays gold and experience. Open the People tab of any place to see who has work for you (❗) or a quest to take back (?).', 'Після двох перемог біля уламків іди мапою до Гартмура й знайди Вартівню на Центральній площі. Здай «Уламки «Чайки»» і візьми наступне завдання капітана: кожне сюжетне завдання вчить чогось одного й платить золотом і досвідом. Відкрий вкладку «Люди» будь-якого місця, щоб побачити, хто має для тебе роботу (❗) або чекає на здане завдання (?).'),
+  ('All the new people, quests and windows are in Ukrainian too.', 'Усі нові люди, завдання й вікна є й українською.'),
   ('An old man with stone dust ground into every line of his face, sitting by a shaft mouth with a lantern and a pick he no longer swings.', 'Старий з кам''яним пилом у кожній зморшці обличчя. Сидить біля входу в шахту з ліхтарем і кайлом, яким уже не махає.'),
   ('And mind your bandages. There is no Watch underground.', 'І пильнуй бинти. Під землею Варти немає.'),
   ('Another time, then.', 'Тоді іншим разом.'),
