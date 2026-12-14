@@ -138,7 +138,7 @@
   .qt { border-collapse: collapse; width: 100%; }
   .qt th, .qt td { border-bottom: 1px dotted var(--border); padding: 0.2rem 0.5rem; text-align: right; white-space: nowrap; }
   .qt th:first-child { text-align: left; }
-  .chances { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; text-align: center; }
+  .chances { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; text-align: center; }
   .chances div { border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.1rem; display: flex; flex-direction: column; min-width: 0; font-size: 0.72rem; overflow: hidden; }
   .chances b { font-size: 0.85rem; }
   .chances .dim { opacity: 0.45; }

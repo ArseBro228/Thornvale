@@ -353,6 +353,12 @@
   .line.on { background: rgba(201, 161, 74, 0.08); }
   .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rc); text-align: left; text-decoration: none; }
   .line button.ln { min-height: 30px; padding: 0; }
+  /* v0.22.12: on a phone the name gets the whole first row; what it is and the price go below it. */
+  @media (max-width: 500px) {
+    .line { flex-wrap: wrap; row-gap: 0.15rem; }
+    .ln { flex: 1 1 60%; white-space: normal; overflow-wrap: anywhere; }
+    .line > .small.muted { margin-left: auto; }
+  }
   .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }
   .more { align-self: flex-start; }
   .line button { min-height: 30px; padding: 0 0.6rem; }

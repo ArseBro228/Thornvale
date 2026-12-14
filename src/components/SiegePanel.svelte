@@ -199,7 +199,7 @@
   .field { border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.55rem; background: rgba(0, 0, 0, 0.15); }
   .field.hot { border-color: var(--a); }
   .field > * + * { margin-top: 0.3rem; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .field p { margin: 0; }
   .warn { color: var(--accent); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }

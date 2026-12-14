@@ -336,7 +336,7 @@
   .outcome strong { font-size: 1.25rem; }
   .outcome.win { background: rgba(201, 161, 74, 0.16); } .outcome.win strong { color: var(--accent); }
   .outcome.loss { background: rgba(208, 100, 79, 0.12); } .outcome.loss strong { color: var(--bad); }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .sides.big { max-height: 42vh; overflow-y: auto; }
   .sidename { font-weight: 600; }
   .aimhint { justify-self: end; }
@@ -368,7 +368,7 @@
   .log li { padding: 0.1rem 0; }
   .log .rnd { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
   .log .theirs { color: #e0a090; } .log .info { color: var(--muted); font-style: italic; }
-  .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+  .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
   .actions .big { grid-column: 1 / -1; min-height: 50px; font-size: 1.1rem; }
   .actions .drop.open { border-color: var(--accent); color: var(--accent); }
   .kit, .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.4rem; }
@@ -387,8 +387,9 @@
     .card { padding: 0.35rem 0.4rem; }
     .cell { width: 22px; }
     .log { height: auto; min-height: 90px; }
-    .actions { grid-template-columns: 1fr 1fr; }
-    .kit, .skills { grid-template-columns: 1fr 1fr; }
+    .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .actions button { min-width: 0; padding: 0.45rem 0.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+    .kit, .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .skill { min-height: 44px; }
   }
 </style>

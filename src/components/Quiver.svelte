@@ -68,5 +68,6 @@
   .qty { min-width: 3.5rem; text-align: right; }
   .pickrow { gap: 0.4rem; align-items: center; margin: 0.3rem 0; }
   button.on { border-color: var(--accent); color: var(--accent); }
-  @media (max-width: 480px) { .arrow { flex-wrap: wrap; } }
+  /* v0.22.12: on a phone the arrow's name and numbers get the whole first row; the count and the button go below. */
+  @media (max-width: 480px) { .arrow { flex-wrap: wrap; } .grow { flex: 1 1 calc(100% - 40px); } .qty { margin-left: auto; min-width: 0; } }
 </style>

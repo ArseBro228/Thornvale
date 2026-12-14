@@ -280,8 +280,9 @@
   .tabs { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; align-self: flex-start; }
   .tabs button { border: 0; border-radius: 0; min-height: 40px; padding: 0 1.2rem; background: transparent; }
   .tabs button.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font-weight: 600; }
-  .ladder { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .ladder button { border: 0; border-radius: 0; border-left: 1px solid var(--line); min-height: 48px; padding: 0 0.2rem; font-size: 0.9rem; background: var(--panel-2); }
+  @media (max-width: 480px) { .ladder button { min-width: 0; font-size: 0.74rem; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; } }
   .ladder button:first-child { border-left: 0; color: var(--muted); }
   .ladder button.inc { background: color-mix(in srgb, currentColor 16%, var(--panel-2)); }
   .ladder button.sel { box-shadow: inset 0 -3px 0 currentColor; font-weight: 700; }
