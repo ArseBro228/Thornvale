@@ -79,6 +79,7 @@ test('a fight uses the Sigil-changed skill', async () => {
   }
   const text = JSON.stringify(used.log ?? used);
   assert.match(text, /miss its next attack|lightning/i);
-  const { battle } = await playFight(p);
+  // Low-level monsters are soft (v0.22.9): the skill itself may end the fight.
+  const battle = used.status === 'active' ? (await playFight(p)).battle : used;
   assert.ok(battle.status !== 'active');
 });

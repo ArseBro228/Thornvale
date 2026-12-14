@@ -23,7 +23,7 @@ test('dials and the class band exist for every class', async () => {
   assert.equal(cls.length, 8);
   for (const c of cls) { assert.ok(c.dmg > 0.3 && c.dmg < 5, c.class); assert.ok(c.hp > 0.3 && c.hp < 3, c.class); }
   const [r] = await sql(`select public.ct('turn_limit')::int a, public.ct('turn_limit_p2')::int b, public.ct('tempo_start')::float c, public.ct('nope')::int d`);
-  assert.deepEqual(r, { a: 80, b: 120, c: 0.4, d: 1 });
+  assert.deepEqual(r, { a: 80, b: 120, c: 1, d: 1 });
 });
 
 test('the class band shows on the stat sheet', async () => {
@@ -36,20 +36,15 @@ test('the class band shows on the stat sheet', async () => {
   assert.ok(Math.abs(b.max_hp - a.max_hp * 2) <= 2, `${a.max_hp} -> ${b.max_hp}`);
 });
 
-test('a fight starts with 40% mana ready, the rest flows in and comes back afterwards', async () => {
+test('a fight starts with all the mana you carry and no reserve', async () => {
   const { p, b } = await arcanistInFight('Tempotest');
   assert.ok(b.max_mana > 0);
-  assert.ok(b.mana <= Math.round(b.max_mana * 0.4) + 1 + Math.round(b.max_mana * 0.15), `ready ${b.mana} of ${b.max_mana}`);
-  const reserve = Number(b.h_state.reserve);
-  assert.ok(reserve > 0);
-  // One more turn: the reserve shrinks.
-  const [t] = await sql(`select (x).mana, ((x).h_state ->> 'reserve')::int reserve
-                           from (select public.battle_begin_turn(b) x from public.battles b where b.id = $1) s`, [b.id]);
-  assert.ok(t.reserve < reserve);
-  // The fight ends: mana in hand plus the reserve is the hero's again.
+  assert.ok(b.mana >= b.max_mana - 1, `ready ${b.mana} of ${b.max_mana}`);
+  assert.equal(Number(b.h_state.reserve ?? 0), 0);
+  // The fight ends: the mana in hand is the hero's again.
   await sql(`update public.battles set status = 'fled', ended_at = now() where id = $1`, [b.id]);
   const [h] = await sql(`select mana from public.characters where id = $1`, [p.heroId]);
-  assert.equal(h.mana, Math.min(b.max_mana, b.mana + reserve));
+  assert.equal(h.mana ?? b.max_mana, Math.min(b.max_mana, b.mana));
 });
 
 test('big damage skills start the fight half cooled down', async () => {
@@ -109,12 +104,12 @@ test('Auto-Battle wins a fight with intents and does not error', async () => {
 });
 
 test('the first levels get the bigger bars gradually and a new hero wins a first fight', async () => {
-  const [f] = await sql(`select count(*)::int n from public.migration_flags where id = 'v0227_early_ease'`);
-  assert.equal(f.n, 1);
+  const [f] = await sql(`select count(*)::int n from public.migration_flags where id in ('v0227_early_ease', 'v0229_easy_start')`);
+  assert.equal(f.n, 2);
   const p = await Player.create('Freshhero');
   const [m] = await sql(`select mm.id from public.monsters mm join public.zones z on z.id = mm.zone_id
                           where mm.kind = 'normal' and not z.city and mm.level = 1 order by md5(mm.id) limit 1`);
   const [b] = await sql(`select (x).status, (x).turn from (select public.battle_autoplay(public.battle_new($1, $2, 'auto'), public.default_auto_style()) x) s`, [p.heroId, m.id]);
   assert.equal(b.status, 'won');
-  assert.ok(b.turn <= 30, `turns ${b.turn}`);
+  assert.ok(b.turn <= 20, `turns ${b.turn}`);
 });
