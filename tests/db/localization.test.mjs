@@ -1,7 +1,7 @@
 // v0.19.2: languages and translations managed by admins.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, Player, sql } from './helpers.mjs';
+import { useDb, Player, sql, db } from './helpers.mjs';
 
 useDb();
 
@@ -100,4 +100,96 @@ test('v0.19.3: summons, sigil fits, tree rules, class roles and announcements ar
     const [r] = await sql(q);
     if (r) assert.ok(texts.has(r.t), `${q}: ${r.t}`);
   }
+});
+
+// v0.22.16: the Localization tab reads its lists in pages.
+async function contentPages(a, limit) {
+  const out = [];
+  let after = null, total = null, pages = 0;
+  do {
+    const p = await a.call('admin_tr_content_page', { p_after: after, p_limit: limit });
+    if (after === null) total = p.total; else assert.equal(p.total, undefined);
+    assert.ok(p.rows.length <= limit);
+    out.push(...p.rows);
+    after = p.next;
+    pages++;
+  } while (after);
+  return { out, total, pages };
+}
+
+test('v0.22.16: the content list in pages is the whole list, each text once', async () => {
+  const a = await admin('Pager');
+  await a.call('admin_tr_content_sync');
+  const whole = await a.call('admin_tr_content');
+  const { out, total, pages } = await contentPages(a, 4000);
+  assert.ok(pages > 2, `${pages} pages`);
+  assert.equal(total, whole.length);
+  assert.equal(out.length, whole.length);
+  const key = (x) => x.join('\u0001');
+  assert.deepEqual(out.map(key).sort(), whole.map(key).sort());
+});
+
+test('v0.22.16: the stored content list follows the game: only changed texts are written', async () => {
+  const a = await admin('Syncer');
+  await a.call('admin_tr_content_sync');
+  assert.equal((await a.call('admin_tr_content_sync')).changed, 0);
+  await sql(`insert into public.chat_messages (author, kind, body) values ('System', 'system', 'The lighthouse of Tessel is lit again.')`);
+  const [{ id, name }] = await sql(`select id, name from public.monsters order by id limit 1`);
+  await sql(`update public.monsters set name = 'Quillback Test Rat' where id = $1`, [id]);
+  const s = await a.call('admin_tr_content_sync');
+  assert.ok(s.changed >= 2 && s.changed <= 8, `changed ${s.changed}`);
+  // Just the changes come back, for the tab to put into the list it already shows.
+  assert.ok(s.added.some((x) => x[0] === 'Monsters' && x[1] === 'Quillback Test Rat'));
+  assert.ok(s.added.some((x) => x[0] === 'Announcements' && x[1] === 'The lighthouse of Tessel is lit again.'));
+  assert.equal(s.added.length + s.removed.length, s.changed);
+  assert.equal(s.n, (await a.call('admin_tr_content')).length);
+  const texts = new Set((await contentPages(a, 5000)).out.map((x) => x[1]));
+  assert.ok(texts.has('The lighthouse of Tessel is lit again.'));
+  assert.ok(texts.has('Quillback Test Rat'));
+  assert.ok(!texts.has(name) || name === 'Quillback Test Rat' ||
+    (await sql(`select 1 from public.tr_content_rows() where txt = $1`, [name])).length === 1);
+  assert.equal((await a.call('admin_tr_content_sync')).changed, 0);
+});
+
+test('v0.22.16: a language\'s translations in pages are all of them, in key order', async () => {
+  const a = await admin('RowPager');
+  const whole = await a.call('admin_tr_rows', { p_lang: 'ru' });
+  const out = [];
+  let after = null, total = null;
+  do {
+    const p = await a.call('admin_tr_rows_page', { p_lang: 'ru', p_after_s: after?.[0] ?? null, p_after_k: after?.[1] ?? null, p_limit: 1500 });
+    if (after === null) total = p.total;
+    assert.ok(p.rows.length <= 1500);
+    out.push(...p.rows);
+    after = p.next;
+  } while (after);
+  assert.equal(total, whole.length);
+  assert.equal(out.length, whole.length);
+  const have = new Map(whole.map((r) => [`${r.s}\u0001${r.k}`, r]));
+  assert.equal(new Set(out.map((r) => `${r[0]}\u0001${r[1]}`)).size, out.length);
+  for (const [s, k, t, src, by] of out) {
+    const w = have.get(`${s}\u0001${k}`);
+    assert.ok(w, `${s} ${k}`);
+    assert.equal(t, w.t);
+    assert.equal(by, w.by);
+    // The English it was made from is sent only when it is not the key itself.
+    assert.equal(src, w.src === k ? null : w.src);
+  }
+  assert.ok(out.some((r) => r[0] === 'code' && r[3]), 'code rows keep their source');
+  assert.deepEqual((await a.call('admin_tr_rows_page', { p_lang: 'xx' })).rows, []);
+});
+
+test('v0.22.16: players cannot read the paged lists', async () => {
+  const p = await Player.create('Peeker');
+  for (const [fn, args] of [['admin_tr_content_page', {}], ['admin_tr_rows_page', { p_lang: 'ru' }], ['admin_tr_content_sync', {}]]) {
+    await assert.rejects(() => p.call(fn, args), /Admins only/);
+  }
+  await assert.rejects(() => p.call('tr_content_sync'), /permission denied/);
+  await assert.rejects(() => p.call('tr_content_rows'), /permission denied/);
+  await assert.rejects(async () => {
+    await p.call('tr_languages');   // leaves the role as authenticated inside call()
+    await db.query('savepoint peek');
+    try { await db.query('set local role authenticated'); await db.query('select * from public.tr_content_list limit 1'); }
+    finally { await db.query('rollback to savepoint peek'); await db.query('set local role postgres'); }
+  }, /permission denied/);
 });

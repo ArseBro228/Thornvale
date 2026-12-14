@@ -3,7 +3,8 @@
   // export / import files, and publish it for players (Settings > Language).
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
-  import { adminCall, toast } from '../lib/game.svelte';
+  import { adminCall, game, toast } from '../lib/game.svelte';
+  import { errText } from '../lib/logtext.svelte';
   import { LANGS, i18n, pluralCategories, announcementTemplate, setLang, type LangInfo } from '../lib/i18n/index.svelte';
 
   type Section = 'ui' | 'code' | 'content';
@@ -30,10 +31,20 @@
   let langs = $state<LangInfo[]>([]);
   let lang = $state<string>('');
   let catalog = $state<{ ui: [string, string, string][]; code: [string, string, string][] } | null>(null);
-  let content = $state<[string, string, string][] | null>(null);
-  let rows = $state<Row[]>([]);
+  // v0.22.16: big lists that are only ever replaced whole, so they are kept raw (no deep reactivity over
+  // 45,000 rows).
+  let content = $state.raw<[string, string, string][] | null>(null);
+  let rows = $state.raw<Row[]>([]);
   let loading = $state(false);
   let loadErr = $state('');
+  /** The texts could not be loaded (after retries): shown with a Try again button. */
+  let loadFail = $state('');
+  /** Rows received so far and how many there are, while the texts load in pages. */
+  let got = $state(0);
+  let total = $state(0);
+  /** How many lists are loading and how many of them have said their size (numbers show once all have). */
+  let lists = $state(0);
+  let sized = $state(0);
 
   let status = $state<Status | 'all'>('missing');
   let cat = $state<string>('');
@@ -111,7 +122,8 @@
       (!q || e.en.toLowerCase().includes(q) || e.tr.toLowerCase().includes(q) || e.k.toLowerCase().includes(q)));
   });
   const page = $derived(filtered.slice(0, shown));
-  const dirty = $derived(Object.keys(edits).filter((id) => (edits[id] ?? '') !== (entries.find((e) => e.id === id)?.tr ?? '')));
+  const byId = $derived(new Map(entries.map((e) => [e.id, e])));
+  const dirty = $derived(Object.keys(edits).filter((id) => (edits[id] ?? '') !== (byId.get(id)?.tr ?? '')));
 
   const pct = (a: number, b: number) => (b ? Math.floor((a / b) * 100) : 100);
   const slots = (s: string) => [...new Set(s.match(/\{\d+\}/g) ?? [])].sort().join(' ');
@@ -142,10 +154,87 @@
     if (!lang && langs.length) lang = langs[0].code;
   }
 
+  // v0.22.16: the texts come in pages (admin_tr_content_page / admin_tr_rows_page), a few thousand rows per
+  // request, instead of two huge answers that a busy server could not finish within its 8 second limit.
+  type RpcError = { message: string; code?: string; details?: string | null };
+  /** The server does not have this function yet (the migration of v0.22.16 has not run): use the old call. */
+  const missingFn = (e: RpcError) => e.code === 'PGRST202' || /could not find the function/i.test(e.message ?? '');
+  /** Worth another try: the statement ran out of time, or the request never got an answer. */
+  const passing = (e: RpcError) => e.code === '57014' || !e.code || /timeout|fetch|network/i.test(e.message ?? '');
+
+  /**
+   * One read from the server, tried up to three times. A read that lost its connection waits a moment first.
+   * A page that ran out of time is asked for again at half the size (`size` is shared by the pages of one list).
+   */
+  async function read<T>(fn: string, args: Record<string, unknown> = {}, tries = 3, size?: { n: number }): Promise<T> {
+    for (let i = 1; ; i++) {
+      const { data, error } = await supabase.rpc(fn, size ? { ...args, p_limit: size.n } : args);
+      if (!error) return data as T;
+      if (i >= tries || !passing(error)) throw error;
+      if (size && error.code === '57014') size.n = Math.max(600, Math.ceil(size.n / 2));
+      else await new Promise((r) => setTimeout(r, 1500 * i));
+    }
+  }
+  /** Counts rows for the loading line; a load that was given up (Try again started a new one) no longer counts. */
+  let loadNo = 0;
+  const counter = () => {
+    const mine = loadNo;
+    return (n: number, all?: number) => {
+      if (mine !== loadNo) return;
+      got += n;
+      if (all != null) { total += all; sized++; }
+    };
+  };
+
+  /** Every text of the game's data tables: [category, English, where it is used], sorted. */
+  async function fetchContent(count = true): Promise<[string, string, string][]> {
+    let out: [string, string, string][] = [];
+    const bump = counter();
+    try {
+      let after: string | null = null;
+      const size = { n: 3000 };
+      do {
+        const p: { rows: [string, string, string][]; next: string | null; total?: number } =
+          await read('admin_tr_content_page', { p_after: after }, 3, size);
+        for (const r of p.rows) out.push(r);
+        if (count) bump(p.rows.length, p.total);
+        after = p.next;
+      } while (after);
+    } catch (e) {
+      if (!missingFn(e as RpcError)) throw e;
+      out = (await read<[string, string, string][]>('admin_tr_content')) ?? [];
+    }
+    return byCatText(out);
+  }
+
+  /** Every saved translation of one language. */
+  async function fetchRows(code: string): Promise<Row[]> {
+    const bump = counter();
+    try {
+      const out: Row[] = [];
+      let after: [string, string] | null = null;
+      const size = { n: 2500 };
+      do {
+        const p: { rows: [Section, string, string, string | null, string | null, string][]; next: [string, string] | null; total?: number } =
+          await read('admin_tr_rows_page', { p_lang: code, p_after_s: after?.[0] ?? null, p_after_k: after?.[1] ?? null }, 3, size);
+        // The English a translation was made from is left out when it is the key itself (interface and game texts).
+        for (const [sec, k, t, src, by, at] of p.rows) out.push({ s: sec, k, t, src: src ?? (sec === 'code' ? null : k), by, at });
+        bump(p.rows.length, p.total);
+        after = p.next;
+      } while (after);
+      return out;
+    } catch (e) {
+      if (!missingFn(e as RpcError)) throw e;
+      return (await read<Row[]>('admin_tr_rows', { p_lang: code })) ?? [];
+    }
+  }
+
+  let rowsAsk = 0;
   async function loadRows() {
-    if (!lang) { rows = []; return; }
-    const r = await adminCall<Row[]>('admin_tr_rows', { p_lang: lang });
-    rows = r ?? [];
+    const ask = ++rowsAsk;
+    const list = lang ? await fetchRows(lang) : [];
+    if (ask !== rowsAsk) return; // another language was picked meanwhile
+    rows = list;
     edits = {};
     shown = PAGE;
     delArmed = false;
@@ -153,27 +242,74 @@
     renameNative = cur?.native ?? '';
   }
 
-  onMount(async () => {
+  /** Runs a load with the "Loading texts…" line, and keeps its error for the Try again button. */
+  async function loadWith(job: () => Promise<void>) {
     loading = true;
+    loadFail = '';
+    loadNo++;
+    got = total = lists = sized = 0;
     try {
-      const [cat0, cont] = await Promise.all([
-        fetch('/i18n-catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        adminCall<[string, string, string][]>('admin_tr_content'),
-        loadLangs(),
-      ]);
-      if (!cat0) loadErr = 'Could not load the list of interface texts (/i18n-catalog.json).';
-      catalog = cat0 ?? { ui: [], code: [] };
-      content = cont ?? [];
-      await loadRows();
+      await job();
+    } catch (e) {
+      loadFail = errText(e as RpcError) || 'No answer from the server';
     } finally {
       loading = false;
     }
-  });
+  }
+
+  const byCatText = (list: [string, string, string][]) => {
+    const col = new Intl.Collator('en');
+    return list.sort((a, b) => col.compare(a[0], b[0]) || col.compare(a[1], b[1]));
+  };
+
+  /**
+   * The list of game texts is stored on the server and shown as stored. This brings it up to date (a new
+   * announcement, a guild's name on a land, a new item) and puts just the changes into the list on screen.
+   */
+  async function syncContent() {
+    try {
+      const r = await read<{ n: number; changed: number; added: [string, string, string][] | null; removed: string[] | null }>(
+        'admin_tr_content_sync', {}, 1);
+      if (!r?.changed || !content) return;
+      if (r.added && r.removed) {
+        const drop = new Set([...r.removed, ...r.added.map((x) => x[1])]);
+        content = byCatText([...content.filter((c) => !drop.has(c[1])), ...r.added]);
+      } else {
+        content = await fetchContent(false);
+      }
+    } catch {
+      // The stored list is still good; the next visit tries again.
+    }
+  }
+
+  let synced = false;
+  async function loadAll() {
+    await loadWith(async () => {
+      if (!langs.length) await loadLangs();
+      renameName = cur?.name ?? '';
+      renameNative = cur?.native ?? '';
+      lists = (content ? 0 : 1) + (lang ? 1 : 0);
+      const [cat0, cont] = await Promise.all([
+        catalog ?? fetch('/i18n-catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        content ?? fetchContent(),
+        loadRows(),
+      ]);
+      if (!cat0) loadErr = 'Could not load the list of interface texts (/i18n-catalog.json).';
+      catalog = cat0 ?? { ui: [], code: [] };
+      content = cont;
+    });
+    if (!loadFail && !synced) {
+      synced = true; // once per visit to the tab
+      void syncContent();
+    }
+  }
+
+  onMount(() => void loadAll());
 
   async function pickLang(code: string) {
     if (dirty.length) { toast('Save or discard your changes first', 'error'); return; }
     lang = code;
-    await loadRows();
+    await loadAll();
   }
 
   async function addLang() {
@@ -184,7 +320,7 @@
     lang = addCode.trim().toLowerCase();
     addOpen = false;
     addCode = addName = addNative = '';
-    await loadRows();
+    await loadAll();
   }
 
   async function saveLang(published: boolean) {
@@ -202,15 +338,34 @@
     if (!r) return;
     langs = r;
     lang = langs[0]?.code ?? '';
-    await loadRows();
+    await loadAll();
+  }
+
+  /**
+   * v0.22.16: what was just saved goes into the list here, the way the server stored it, instead of downloading
+   * every translation of the language again after each save.
+   */
+  function applySaved(list: { s: Section; k: string; t: string; src: string }[]) {
+    const m = new Map(rows.map((r) => [`${r.s}\u0001${r.k}`, r]));
+    const by = game.me?.character.name ?? 'admin';
+    const at = new Date().toISOString();
+    for (const x of list) {
+      const id = `${x.s}\u0001${x.k}`;
+      const was = m.get(id);
+      if (!x.t.trim()) m.delete(id);
+      else if (!was || was.t !== x.t || was.src !== x.src) m.set(id, { s: x.s, k: x.k, t: x.t, src: x.src, by, at });
+    }
+    rows = [...m.values()];
   }
 
   /** Sends rows in chunks; returns how many were saved / removed. */
   async function send(list: { s: Section; k: string; t: string; src: string }[]) {
     let saved = 0, removed = 0;
     for (let i = 0; i < list.length; i += 2000) {
-      const r = await adminCall<{ saved: number; removed: number }>('admin_tr_set', { p_lang: lang, p_rows: list.slice(i, i + 2000) });
+      const part = list.slice(i, i + 2000);
+      const r = await adminCall<{ saved: number; removed: number }>('admin_tr_set', { p_lang: lang, p_rows: part });
       if (!r) return null;
+      applySaved(part);
       saved += r.saved; removed += r.removed;
     }
     return { saved, removed };
@@ -218,7 +373,7 @@
 
   async function saveEdits() {
     const list = dirty.map((id) => {
-      const e = entries.find((x) => x.id === id)!;
+      const e = byId.get(id)!;
       return { s: e.s, k: e.k, t: (edits[id] ?? '').trim(), src: e.en };
     });
     if (!list.length) return;
@@ -227,7 +382,7 @@
       const r = await send(list);
       if (r) {
         toast(`Saved ${r.saved}${r.removed ? `, removed ${r.removed}` : ''}`);
-        await loadRows();
+        edits = {};
       }
     } finally {
       saving = false;
@@ -236,13 +391,13 @@
 
   /** Marks an outdated translation as still right for today's English. */
   function confirmCurrent(e: Entry) {
-    void send([{ s: e.s, k: e.k, t: e.tr, src: e.en }]).then((r) => r && loadRows());
+    void send([{ s: e.s, k: e.k, t: e.tr, src: e.en }]);
   }
 
   async function dropUnused() {
     const list = entries.filter((e) => e.status === 'unused').map((e) => ({ s: e.s, k: e.k, t: '', src: e.en }));
     const r = await send(list);
-    if (r) { toast(`Removed ${r.removed}`); await loadRows(); }
+    if (r) toast(`Removed ${r.removed}`);
   }
 
   function download(name: string, data: unknown) {
@@ -302,7 +457,7 @@
     saving = true;
     try {
       const r = await send(importRows);
-      if (r) { toast(`Imported ${r.saved}`); importRows = []; importNote = ''; await loadRows(); }
+      if (r) { toast(`Imported ${r.saved}`); importRows = []; importNote = ''; edits = {}; }
     } finally {
       saving = false;
     }
@@ -357,7 +512,20 @@
 </div>
 
 {#if loading}
-  <div class="panel"><p class="muted">Loading texts…</p></div>
+  <div class="panel stack">
+    {#if lists && sized >= lists && total}
+      <p class="muted">Loading texts: {got.toLocaleString()} of {total.toLocaleString()}</p>
+      <span class="meter"><span style="width:{pct(got, total)}%"></span></span>
+    {:else}
+      <p class="muted">Loading texts…</p>
+    {/if}
+  </div>
+{:else if loadFail}
+  <div class="panel stack">
+    <p class="bad">The texts did not load: <span data-noi18n>{loadFail}</span></p>
+    <p class="small muted">Nothing is lost. If the server was too busy to answer in time, try again in a moment.</p>
+    <div class="row"><button class="primary" onclick={() => void loadAll()}>Try again</button></div>
+  </div>
 {:else if cur}
   <div class="panel stack">
     <div class="spread">

@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.16',
+    date: '2026-12-15',
+    title: "The Localization tab loads in pieces",
+    changes: [
+      "The admin Localization tab opens again. It used to ask the server for every game text and every translation in two huge answers, and on a busy server those ran past the time limit (\"canceling statement due to statement timeout\"). Now the texts arrive in small pieces, and a line counts them as they load.",
+      "If the server is too busy, the tab asks for smaller pieces and tries again by itself. If that fails too, it says so and offers to try again instead of loading forever.",
+      "Saving a translation no longer downloads the whole language again: the saved lines are updated in place and the list stays where it was.",
+    ],
+  },
+  {
     version: '0.22.15',
     date: '2026-12-14',
     title: "Hearthmoor Isle, the long way round",

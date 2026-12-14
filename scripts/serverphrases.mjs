@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PHRASES = join(root, 'src', 'lib', 'serverphrases.json');
 
 // Functions whose literals are not shown to players as sentences.
-const SKIP_FNS = /^(admin_tr_content|log_ev|err_ev|log_entry|tc_|pg_temp)/;
+const SKIP_FNS = /^(admin_tr_content|tr_content_rows|log_ev|err_ev|log_entry|tc_|pg_temp)/;
 
 /** Prose a player reads: has two letters in a row and a space, or is a capitalised word or more. */
 const prose = (s) => /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z]{2,}[ ,.!?:;'’][ A-Za-z]/.test(s) || /^[A-Z][a-z]+[.!]?$/.test(s));
