@@ -744,14 +744,14 @@
       <p>This is the exact order the game follows. Every fight, by hand, on Auto-Battle or offline, uses the same rules.</p>
       <h3>The order of one turn</h3>
       <ol>
-        <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and up to <strong>10% more from your reserve</strong> (see Tempo below) and any HP regeneration you have (slower past 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
+        <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and any HP regeneration you have (slower past 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
         <li><strong>You act</strong> until your attacks run out, or you take an action that ends the turn (Defend, an item, Fall back, Skip).</li>
         <li><strong>The monster's side.</strong> A monster with Regrowth heals 1% (not while it burns, bleeds or is poisoned). Your damage over time on the monster hurts it. Your companions and summons strike. Then the monster either <strong>steps closer</strong> (if you are out of its reach) or <strong>strikes</strong>. A stunned monster does nothing.</li>
         <li>A new turn begins. A fight lasts at most <strong>80 turns</strong> (120 against a boss with two health bars); after that the monster gets away and nobody wins. The count is at the top of the fight (Turn 7 of 80) and on the monster's Info card before you start; in the last 10 turns a banner says how many are left, and it turns red for the last 3.</li>
       </ol>
       <h3>Tempo: how a fight builds up</h3>
       <ul>
-        <li><strong>Ready mana.</strong> A fight starts with at most <strong>40% of your mana bar</strong> ready. The rest of the mana you carried waits in a <strong>reserve</strong> and flows in, 10% of your bar a turn. Whatever is left in the reserve when the fight ends is back in your pool, so nothing is lost.</li>
+        <li><strong>Mana.</strong> A fight starts with all the mana you carry.</li>
         <li><strong>Taking a blow</strong> gives you 4% of your mana bar.</li>
         <li><strong>Big skills start cooling.</strong> Damage skills with a cooldown of 6 or more start every fight half cooled down: a cooldown 8 skill is ready on turn 4. Open with smaller skills, buffs and lingering damage, then land the big one.</li>
         <li><strong>Stun fatigue.</strong> A monster that was stunned shrugs off stuns for the next 3 turns (5 with Tenacity). Save your stun for the blow that matters.</li>

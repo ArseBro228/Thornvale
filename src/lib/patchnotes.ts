@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.9',
+    date: '2026-12-14',
+    title: "Full mana, softer start",
+    changes: [
+      "Full mana from the first turn: the rule that a fight starts with at most 40% of your mana ready is gone, and so is the reserve. You start with all the mana you carry. Fights keep their length (about 8-10 turns for a normal monster of your level), because big damage skills still start half cooled down.",
+      "An easier start: normal monsters of levels 1-5 have 20% less health and hit 40% softer than they did before the combat rebalance, and the bigger bars of v0.22.5 arrive gradually from level 6 up to level 15. A fresh hero now wins a fight of their own level in about 8-12 turns and loses about a third of their health, instead of 13-20 turns and half to most of it.",
+      "Bosses, garrison guards and everything from level 15 up are unchanged.",
+    ],
+  },
+  {
     version: '0.22.8',
     date: '2026-12-14',
     title: "Washed ashore",
