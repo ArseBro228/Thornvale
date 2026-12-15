@@ -512,6 +512,10 @@
    "party_tidy"
   ],
   [
+   "{0} of tier {1}+",
+   "charter_mats_label"
+  ],
+  [
    "{0} of your pots burnt.",
    "cook_v0215"
   ],
@@ -574,6 +578,10 @@
   [
    "{0} rises to {1}.",
    "prof_gain"
+  ],
+  [
+   "{0} rises to rank {1}.",
+   "charter_rank_up"
   ],
   [
    "{0} Royal Reputation",
@@ -1032,6 +1040,10 @@
    "battle_monster_strike_v0170"
   ],
   [
+   "cut gems",
+   "charter_mats_label"
+  ],
+  [
    "cuts you off",
    "party_text"
   ],
@@ -1094,6 +1106,10 @@
   [
    "Failed: {0}.",
    "craft_untaxed"
+  ],
+  [
+   "fish and ingredients",
+   "charter_mats_label"
   ],
   [
    "Flesh Golem",
@@ -1599,8 +1615,16 @@
    "city_build_finish"
   ],
   [
+   "The charter",
+   "charter_unlock"
+  ],
+  [
    "The crown pays {0} a bounty of {1} gold for an enemy of the realm.",
    "pvp_finish"
+  ],
+  [
+   "The Crown seals your {0} charter. You are now a {1}.",
+   "charter_unlock"
   ],
   [
    "The defenders held the field after {0} rounds{1}.",
@@ -2358,6 +2382,10 @@
   [
    "You take items apart ({0}): {1}.",
    "dismantle_items_v0215"
+  ],
+  [
+   "You take the capstone {0}.",
+   "charter_capstone"
   ],
   [
    "You take your time: {0} Aim (+{1}% damage).",

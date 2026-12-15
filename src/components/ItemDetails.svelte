@@ -9,6 +9,7 @@
   import { fullItem, game, openItemDb } from '../lib/game.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
   import { baseStatList, bonusList, curseList } from '../lib/itemtext';
+  import { __t } from '../lib/i18n/index.svelte';
   import {
     ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, consumableText, itemTier, levelTier, rarityName, tierFull,
     type InventoryEntry, type ItemTemplate,
@@ -105,6 +106,7 @@
       {#if t.armor_type}<span class="tag">{ARMOR_INFO[t.armor_type].name}</span>{/if}
       <span class="tag">Item level {t.min_level}</span>
       {#if entry && entry.quality && entry.quality !== 'normal'}<span class="tag">{entry.quality} make</span>{/if}
+      {#if entry?.maker}<span class="tag maker">{__t('made by {0}', [entry.maker])}</span>{/if}
       {#if (entry?.upgrade ?? 0) > 0}<span class="tag">Upgraded +{entry!.upgrade}</span>{/if}
     </div>
     {#if baseStatList(e).length || bonusList(e).length}

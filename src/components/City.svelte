@@ -57,6 +57,8 @@
   import Grocer from './Grocer.svelte';
   import Kitchen from './Kitchen.svelte';
   import RoyalCourt from './RoyalCourt.svelte';
+  import Charters from './Charters.svelte';
+  const CHARTER_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'alchemy', 'gemcutting', 'enchanting', 'cooking', 'mining', 'woodcutting', 'herbalism', 'skinning', 'fishing'];
   import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import Trainings from './Trainings.svelte';
@@ -497,6 +499,7 @@
     <Kitchen />
   {:else if shown === 'court'}
     <RoyalCourt />
+    <div class="panel"><Charters /></div>
   {:else if shown === 'master' && spot?.npc}
     {@const pid = spot.npc as string}
     {@const lv = profLevel(game.me?.profs?.[pid])}
@@ -508,6 +511,7 @@
       {#if lv < 100}<div class="bar thin"><div style="width:{Math.min(100, ((xp - profXpFor(lv)) / (profXpFor(lv + 1) - profXpFor(lv))) * 100)}%;background:var(--good)"></div></div>{/if}
       <Trainings master={pid} kind="prof" />
     </div>
+    {#if CHARTER_PROFS.includes(pid)}<div class="panel"><Charters prof={pid} /></div>{/if}
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
     <Shop npc={spot.npc as ShopNpc} title={__t(spot.name)} />
   {:else if shown === 'quests'}

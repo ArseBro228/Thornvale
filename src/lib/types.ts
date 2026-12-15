@@ -300,6 +300,8 @@ export interface InventoryEntry {
   /** v0.10.0: a curse the hero has found out about (hidden ones are never sent), and the Smith's price to lift it. */
   curse?: { id: string; name: string; blurb: string; stats: Record<string, number>; fx: Record<string, number> } | null;
   curse_lift?: number;
+  /** v0.25.3: the hero who crafted it. */
+  maker?: string | null;
   /** v0.11.2: what dismantling it gives (bag items only; {} = cannot be dismantled). */
   salvage?: Record<string, number>;
   /** Smith upgrade level, when the server sends it (the name also ends in "+N"). */
@@ -415,7 +417,7 @@ export interface MyState {
   resources?: Record<string, number>;
   res_cap?: number;
   /** v0.14.6: where the Resource Bag's size comes from. */
-  res_cap_parts?: { base: number; str: number; vit: number; pack: number; mount: number; total: number };
+  res_cap_parts?: { base: number; str: number; vit: number; pack: number; mount: number; charter?: number; total: number };
   /** v0.11.3: auto-dismantle rules. */
   auto_salvage?: AutoSalvage;
   /** v0.11.9: what weapon and armor proficiencies add now (fractions). */
