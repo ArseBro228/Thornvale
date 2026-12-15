@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.26.0 — A way off the beach (2026-12-15)
+
+- New heroes could not leave the Wreck of the Gull: no path led from the beach anywhere else, so walking and travelling from there failed. The wreck is now a one-minute walk from Hearthmoor, and heroes already stuck there can walk to town at once.
+
 ## v0.25.9 — Thornvale as an app (2026-12-15)
 
 - Install Thornvale as an app on your phone or computer: it gets its own icon and window, without the browser's bars. Find it in Settings under App, or in More on phones (on iPhone and iPad: Safari's Share, then Add to Home Screen). It is the same game and the same hero, and it updates itself like the website.

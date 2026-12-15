@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.0',
+    date: '2026-12-15',
+    title: "A way off the beach",
+    changes: [
+      "New heroes could not leave the Wreck of the Gull: no path led from the beach anywhere else, so walking and travelling from there failed. The wreck is now a one-minute walk from Hearthmoor, and heroes already stuck there can walk to town at once.",
+    ],
+  },
+  {
     version: '0.25.9',
     date: '2026-12-15',
     title: "Thornvale as an app",
