@@ -22,13 +22,11 @@ async function perk(p, node, rank) {
 }
 const fx = async (gid, eff) => Number((await sql(`select public.guild_fx($1, $2) v`, [gid, eff]))[0].v);
 
-test('every guild perk is in force now or marked for the siege engines update', async () => {
+test('no guild perk is left without an effect', async () => {
   const [{ s3, dead }] = await sql(`select count(*) filter (where stage = 3)::int s3,
       count(*) filter (where stage = 2 and effect is null)::int dead from public.charter_nodes`);
   assert.equal(s3, 0);
   assert.equal(dead, 0);
-  const [{ eng }] = await sql(`select count(*)::int eng from public.charter_nodes where prof = 'woodworking' and branch = 'guild' and stage = 4`);
-  assert.equal(eng, 4);
 });
 
 test('the guild\'s best specialist counts, and perks of different professions add up', async () => {
@@ -114,7 +112,7 @@ test('guild cities need fewer ingots and enterprises bring home more', async () 
   assert.deepEqual([Number(a), Number(b), Number(c)], [1.2, 1.5, 1]);
 });
 
-test('a perk skips over perks still waiting for stage 4; those say so', async () => {
+test('guild perks are raised in order at the Master', async () => {
   const p = await Player.create('Leathersmith');
   await sql(`update public.characters set gold = 1000000 where id = $1`, [p.heroId]);
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'leatherworking', public.prof_xp_for(70))`, [p.heroId]);
@@ -122,8 +120,9 @@ test('a perk skips over perks still waiting for stage 4; those say so', async ()
   const [s] = await sql(`select id, city from public.city_spots where kind = 'master' and npc = 'leatherworking' limit 1`);
   await sql(`update public.characters set location = $2 where id = $1`, [p.heroId, s.city]);
   await sql(`update public.characters set city_spot = $2 where id = $1`, [p.heroId, s.id]);
-  await sql(`select public.res_add($1::uuid, 'charter_1'::text, 1), public.res_add($1::uuid, 'leather_6'::text, 5)`, [p.heroId]);
-  await assert.rejects(p.call('charter_rank_up', { p_node: 'leatherworking_g0' }), /siege engines update/);
+  await sql(`select public.res_add($1::uuid, 'charter_1'::text, 2), public.res_add($1::uuid, 'leather_6'::text, 10)`, [p.heroId]);
+  await assert.rejects(p.call('charter_rank_up', { p_node: 'leatherworking_g1' }), /perk before it/);
+  await p.call('charter_rank_up', { p_node: 'leatherworking_g0' });
   await p.call('charter_rank_up', { p_node: 'leatherworking_g1' });
   const [{ rank }] = await sql(`select rank from public.character_charter_nodes where character_id = $1 and node_id = 'leatherworking_g1'`, [p.heroId]);
   assert.equal(rank, 1);

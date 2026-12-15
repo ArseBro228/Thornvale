@@ -58,6 +58,7 @@
   import Kitchen from './Kitchen.svelte';
   import RoyalCourt from './RoyalCourt.svelte';
   import Charters from './Charters.svelte';
+  import SiegeEngines from './SiegeEngines.svelte';
   const CHARTER_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'alchemy', 'gemcutting', 'enchanting', 'cooking', 'mining', 'woodcutting', 'herbalism', 'skinning', 'fishing'];
   import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
@@ -512,6 +513,7 @@
       <Trainings master={pid} kind="prof" />
     </div>
     {#if CHARTER_PROFS.includes(pid)}<div class="panel"><Charters prof={pid} /></div>{/if}
+    {#if pid === 'woodworking' || pid === 'alchemy'}<div class="panel"><SiegeEngines prof={pid} /></div>{/if}
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
     <Shop npc={spot.npc as ShopNpc} title={__t(spot.name)} />
   {:else if shown === 'quests'}

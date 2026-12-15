@@ -6,6 +6,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { allRows, game, refresh, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
+import { loadEngines } from './charters.svelte';
 import type { Region } from './types';
 
 export interface SiegeHand {
@@ -180,17 +181,34 @@ export async function declareSiege(r: Region) {
 export async function cancelSiege() {
   if (await call('siege_cancel')) toast('The siege is called off.');
 }
-export async function strike() {
-  const r = await call<{ side: 'attack' | 'defend'; amount: number; crit: boolean; taken: number; won: boolean; battle?: boolean }>('siege_strike');
+type StrikeResult = { side: 'attack' | 'defend'; amount: number; crit: boolean; taken: number; won: boolean; battle?: boolean;
+  engine?: 'ram' | 'fire_pot' | 'trebuchet' | null; bastion?: boolean };
+async function strikeDone(r: StrikeResult | null) {
   if (!r) return;
   if (r.battle) {
     toast('The walls are down! The battle for the land begins in a few minutes. Stay in the land to fight.');
   } else if (r.won) {
     toast('The garrison breaks! The land is yours.');
     await reloadLands();
+  } else if (r.engine === 'trebuchet') {
+    toast(`Your trebuchet strikes the garrison for ${r.amount.toLocaleString()}.`);
   } else if (r.side === 'attack') {
     toast(`You hit the garrison for ${r.amount.toLocaleString()}${r.crit ? ' (critical!)' : ''}.${r.taken ? ` The walls hit back: -${r.taken} HP.` : ''}`);
   } else {
     toast(`You shore up the walls: +${r.amount.toLocaleString()} garrison.`);
   }
+  if (r.bastion) toast('The Bastion Crystal holds the garrison at a tenth.');
+}
+export async function strike() {
+  await strikeDone(await call<StrikeResult>('siege_strike'));
+}
+/** v0.25.5: an assault strike with a ram or a fire pot from the guild armoury. */
+export async function strikeWith(kind: 'ram' | 'fire_pot') {
+  await strikeDone(await call<StrikeResult>('siege_strike_with', { p_with: kind }));
+  await loadEngines();
+}
+/** v0.25.5: a trebuchet strike from a neighbouring land. */
+export async function trebuchet(region: string) {
+  await strikeDone(await call<StrikeResult>('siege_trebuchet', { p_region: region }));
+  await loadEngines();
 }

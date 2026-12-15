@@ -96,7 +96,7 @@ test('perks are raised one rank at a time at the Master, in order, and feed trai
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /Walk to/);
   await walkTo(p, 'master', 'smithing');
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m1' }), /perk before it/);
-  await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_w1' }), /siege engines update/);
+  await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_w1' }), /perk before it/);
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /Guild Cipher/);
   await give(p, 'charter_1', 3);
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /ingots of tier 6\+/);

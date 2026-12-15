@@ -94,3 +94,42 @@ async function run(fn: string, args: Record<string, unknown>, done?: string) {
 export const unlockCharter = (prof: string) => run('charter_unlock', { p_prof: prof }, 'The Crown seals your charter.');
 export const rankUp = (node: string) => run('charter_rank_up', { p_node: node });
 export const takeCapstone = (node: string) => run('charter_capstone', { p_node: node });
+
+// v0.25.5: siege engines in the guild armoury, built by specialists at their Master.
+export type EngineKind = 'ram' | 'ballista' | 'trebuchet' | 'fire_pot';
+export interface EngineCost {
+  prof: string;
+  gold: number;
+  mats: { label: string; n: number; have: number }[];
+  /** The hero has the perk that builds it. */
+  can: boolean;
+}
+export interface EngineState {
+  guild: boolean;
+  armoury: Partial<Record<EngineKind, number>>;
+  costs: Record<EngineKind, EngineCost>;
+}
+export const ENGINES: EngineKind[] = ['ram', 'ballista', 'trebuchet', 'fire_pot'];
+export const ENGINE_LABEL: Record<EngineKind, string> = {
+  ram: 'Battering Ram', ballista: 'Ballista', trebuchet: 'Trebuchet', fire_pot: 'Fire Pot',
+};
+export const ENGINE_ICON: Record<EngineKind, string> = { ram: '🪵', ballista: '🏹', trebuchet: '🪨', fire_pot: '🔥' };
+export const ENGINE_BLURB: Record<EngineKind, string> = {
+  ram: 'Adds 3% of the garrison to one assault strike.',
+  ballista: 'Up to 3 join each battle for the land as companies.',
+  trebuchet: 'Strikes 8% off a garrison from a neighbouring land, once per siege.',
+  fire_pot: 'Makes one assault strike 50% stronger.',
+};
+export const engines = $state<{ state: EngineState | null }>({ state: null });
+
+export async function loadEngines() {
+  const { data, error } = await supabase.rpc('engine_state');
+  if (!error) engines.state = data as EngineState;
+}
+export async function buildEngine(kind: EngineKind, n: number) {
+  const s = await act<EngineState>('engine_build', { p_kind: kind, p_n: n }, true);
+  if (s) {
+    engines.state = s;
+    toast('Built and sent to the guild armoury.');
+  }
+}
