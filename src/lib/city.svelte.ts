@@ -2,7 +2,7 @@
 // Since v0.3.5 a city is a place on the travel map and you walk between its spots before using them.
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { supabase } from './supabase';
-import { contentRevs, keptRows } from './contentcache';
+import { contentRevs, keptQuery, keptRows } from './contentcache';
 import { errText } from './logtext.svelte';
 import { game, refresh, toast } from './game.svelte';
 import { trData, __t } from './i18n/index.svelte';
@@ -294,8 +294,9 @@ export function loadShops() {
 
 export async function loadMounts() {
   if (city.mounts.length) return;
-  const { data, error } = await supabase.from('mounts').select('*').order('sort');
-  if (!error) city.mounts = (data ?? []) as Mount[];
+  // v0.25.9: kept on the device while unchanged (see contentcache.ts).
+  const data = await keptQuery<Mount>('mounts', 'mounts', () => supabase.from('mounts').select('*').order('sort'));
+  if (data) city.mounts = data;
 }
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
 export async function walkTo(spot: CitySpot) {

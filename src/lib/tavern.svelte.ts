@@ -2,6 +2,7 @@ import { trObj } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 // v0.8.1: companions hired at taverns. They fight beside the hero as separate units (battles.pets).
 import { supabase } from './supabase';
+import { keptQuery } from './contentcache';
 import { game, refresh, toast } from './game.svelte';
 
 export type MercRole = 'fighter' | 'archer' | 'mage' | 'healer' | 'guardian';
@@ -127,17 +128,18 @@ export const tavern = $state<{ state: TavernState | null; data: CompData | null 
 export async function loadCompData() {
   if (tavern.data) return;
   const [r, n, b, m] = await Promise.all([
-    supabase.from('companion_rarities').select('id,name,sort,cap,mult,branches,depth,odds,asc_gold,asc_mats').order('sort'),
-    supabase.from('companion_nodes').select('id,branch,cls,depth,name,descr,max_rank,kind'),
-    supabase.from('companion_branches').select('cls,branch,title'),
-    supabase.from('resources').select('id,name').eq('kind', 'oath'),
+    // v0.25.9: kept on the device while unchanged (see contentcache.ts).
+    keptQuery<CompRarityRow>('companion_rarities', 'companion_rarities', () => supabase.from('companion_rarities').select('id,name,sort,cap,mult,branches,depth,odds,asc_gold,asc_mats').order('sort')),
+    keptQuery<CompNode>('companion_nodes', 'companion_nodes', () => supabase.from('companion_nodes').select('id,branch,cls,depth,name,descr,max_rank,kind').order('id')),
+    keptQuery<CompData['branches'][number]>('companion_branches', 'companion_branches', () => supabase.from('companion_branches').select('cls,branch,title').order('cls').order('branch')),
+    keptQuery<{ id: string; name: string }>('oath_mats', 'resources', () => supabase.from('resources').select('id,name').eq('kind', 'oath').order('id')),
   ]);
-  if (r.error || n.error || b.error || m.error) return;
+  if (!r || !n || !b || !m) return;
   tavern.data = {
-    rarities: r.data as CompRarityRow[],
-    nodes: n.data as CompNode[],
-    branches: b.data as CompData['branches'],
-    mats: Object.fromEntries((m.data as { id: string; name: string }[]).map((x) => [x.id, x.name])),
+    rarities: r,
+    nodes: n,
+    branches: b,
+    mats: Object.fromEntries(m.map((x) => [x.id, x.name])),
   };
 }
 

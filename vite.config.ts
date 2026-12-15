@@ -17,6 +17,26 @@ function versionFile(): Plugin {
   };
 }
 
+// v0.25.9: /sw.js is the service worker of this release: pwa/sw.js with the version and the list of every
+// fingerprinted file filled in. A new release is a new worker, which downloads the new files ahead (see pwa/sw.js).
+function serviceWorker(): Plugin {
+  return {
+    name: 'thornvale-service-worker',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      // Admin screens (admins only) and the old Russian guide are fetched when opened, not ahead for everyone.
+      const files = Object.keys(bundle)
+        .filter((f) => f.startsWith('assets/') && !/^assets\/(Admin|GuideRu)/.test(f))
+        .sort()
+        .map((f) => `/${f}`);
+      const source = readFileSync(new URL('./pwa/sw.js', import.meta.url), 'utf8')
+        .replace("'__VERSION__'", JSON.stringify(version))
+        .replace('__FILES__', JSON.stringify(files));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
+
 // v0.19.2: /i18n-catalog.json lists every interface text and text code, for the admin Localization tab.
 function i18nCatalog(): Plugin {
   const root = process.cwd();
@@ -35,7 +55,7 @@ function i18nCatalog(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [i18nVite(), svelte(), versionFile(), i18nCatalog()],
+  plugins: [i18nVite(), svelte(), versionFile(), i18nCatalog(), serviceWorker()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },

@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.25.9',
+    date: '2026-12-15',
+    title: "Thornvale as an app",
+    changes: [
+      "Install Thornvale as an app on your phone or computer: it gets its own icon and window, without the browser's bars. Find it in Settings under App, or in More on phones (on iPhone and iPad: Safari's Share, then Add to Home Screen). It is the same game and the same hero, and it updates itself like the website.",
+      "No more accidental reloads: pulling down or scrolling past the end of a screen on a phone no longer refreshes the game or makes the page bounce.",
+      "The game's files are downloaded once and kept on your device: it starts faster, every window (Guide, Skill tree, Admin) opens at once, and on a slow or lost connection the game starts from the copy on your device. A new version still arrives as soon as it is out.",
+      "More of the world is kept on your device: races, kingdoms, horses, companion trees and the Guide's tables are downloaded again only when they change.",
+      "In the installed app, the phone's Back button closes the open window instead of the whole game. With nothing open, press it twice to leave.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.25.8',
     date: '2026-12-15',
     title: "Bigger packs for bigger groups",

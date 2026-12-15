@@ -62,3 +62,18 @@ async function rowsOf<T>(name: string, table: string, load: () => Promise<T[] | 
   if (rows && i18n.lang === lang && i18n.rev === dict) void keep('data', `${SITE}:${name}`, { stamp, json: JSON.stringify(rows) } satisfies Kept);
   return rows;
 }
+
+/**
+ * v0.25.9: keptRows for one query that reads a whole small table: `keptQuery('races', 'races', () =>
+ * supabase.from('races').select('...').order('sort'))`. A failed query is never kept.
+ */
+export function keptQuery<T>(name: string, table: string, query: () => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[] | null> {
+  return keptRows<T>(name, table, async () => {
+    try {
+      const { data, error } = await query();
+      return error || !Array.isArray(data) ? null : (data as T[]);
+    } catch {
+      return null;
+    }
+  });
+}

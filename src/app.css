@@ -31,7 +31,18 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { overscroll-behavior: none; }
+/* v0.25.9: no pull-to-refresh and no rubber-band bounce when a scroll reaches its end. Browsers read this from the
+   root element (html); on body alone Chrome on Android still reloaded the page when you scrolled up. */
+html, body { overscroll-behavior: none; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Taps on buttons act at once (no wait for a double-tap zoom) and a long press on them opens no system menu. */
+button, a, label, summary, [role='button'], [role='tab'] { touch-action: manipulation; -webkit-touch-callout: none; }
+/* Installed as an app on a touch screen: a long press on a button or label no longer selects its words like on a web
+   page. Chat lines, fight logs and anything you type stay selectable, to copy them. */
+@media (display-mode: standalone) and (pointer: coarse), (display-mode: fullscreen) and (pointer: coarse) {
+  body { -webkit-user-select: none; user-select: none; }
+  input, textarea, [contenteditable], .msgs, .log, .selectable { -webkit-user-select: text; user-select: text; }
+}
 #app { min-height: 100%; }
 h1, h2, h3 { font-family: var(--font-title); font-weight: 600; letter-spacing: 0.02em; margin: 0 0 0.5rem; }
 h1 { font-size: 1.6rem; color: var(--accent); }

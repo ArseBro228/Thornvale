@@ -2,6 +2,7 @@
   // v0.15.2: tells a player with an old tab open that a newer release is out. An old page keeps
   // talking to a server that has moved on, which is where "it fixed itself" bug reports came from.
   import { onMount } from 'svelte';
+  import { fetchNewRelease } from '../lib/pwa.svelte';
 
   let newer = $state<string | null>(null);
   let hidden = $state(false);
@@ -12,7 +13,11 @@
       const r = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!r.ok) return;
       const v = (await r.json()) as { version?: string };
-      if (v.version && v.version !== __APP_VERSION__) newer = v.version;
+      if (v.version && v.version !== __APP_VERSION__) {
+        newer = v.version;
+        // v0.25.9: the new release's files start downloading now, so the reload is quick.
+        fetchNewRelease();
+      }
     } catch {
       // Offline, or the file is not there yet: try again later.
     }

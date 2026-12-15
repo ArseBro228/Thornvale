@@ -1,5 +1,7 @@
 import './app.css';
 import { initLang } from './lib/i18n/index.svelte';
+// v0.25.9: first, so the browser's one early install offer is not missed (see pwa.svelte.ts).
+import { startServiceWorker } from './lib/pwa.svelte';
 
 // v0.19.2: the chosen language's words come from the server (cached after the first start).
 // v0.19.3: the game's modules are loaded only after that, because many of them build their labels once, as they
@@ -9,6 +11,4 @@ void initLang().finally(async () => {
   mount(App, { target: document.getElementById('app')! });
 });
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'));
-}
+startServiceWorker();
