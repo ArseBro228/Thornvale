@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, plural } from '../lib/i18n/index.svelte';
   import { allocate, atJunk, dismantle, equip, game, lockItem, resText, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
   import { softUp } from '../lib/softcap';
@@ -7,6 +7,9 @@
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import Paperdoll from './Paperdoll.svelte';
+  import NavIcon from './NavIcon.svelte';
+  import HScroll from './HScroll.svelte';
+  import ReqTag from './ReqTag.svelte';
   import Quiver from './Quiver.svelte';
   import { curseList } from '../lib/itemtext';
   import ItemTools from './ItemTools.svelte';
@@ -96,9 +99,19 @@
   }
 
   // v0.6.8: the Hero tab in three views, and a bag you can filter instead of scroll.
-  type View = 'gear' | 'stats' | 'materials' | 'companions';
-  let view = $state<View>((localStorage.getItem('tv-hero-view') as View) || 'gear');
-  $effect(() => localStorage.setItem('tv-hero-view', view));
+  // v0.22.20: five views on one row (Professions used to hide behind a second row under Stats).
+  type View = 'gear' | 'stats' | 'prof' | 'materials' | 'companions';
+  const VIEW_IDS: View[] = ['gear', 'stats', 'prof', 'materials', 'companions'];
+  function savedView(): View {
+    const v = localStorage.getItem('tv-hero-view') as View | null;
+    if (v === 'stats' && localStorage.getItem('tv-stat-tab') === 'prof') return 'prof';
+    return v && VIEW_IDS.includes(v) ? v : 'gear';
+  }
+  let view = $state<View>(savedView());
+  $effect(() => {
+    localStorage.setItem('tv-hero-view', view);
+    localStorage.removeItem('tv-stat-tab');
+  });
   // v0.18.2: the status line's bag warnings open the right view.
   $effect(() => {
     const v = game.heroView as View | null;
@@ -134,7 +147,6 @@
     if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% speed`);
     const nb = Object.keys(e.bonus ?? {}).length;
     if (nb) parts.push(`${nb} bonus${nb > 1 ? 'es' : ''}`);
-    if (t.min_level > c.level) parts.push(`lv ${t.min_level}`);
     return parts.join(' · ');
   }
 
@@ -195,9 +207,6 @@
     Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
   const broken = (e: InventoryEntry) => e.durability !== null && e.durability <= 0;
   const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
-  // v0.15.9: Stats has a combat side and a profession side.
-  let statTab = $state<'combat' | 'prof'>((localStorage.getItem('tv-stat-tab') as 'combat') || 'combat');
-  $effect(() => localStorage.setItem('tv-stat-tab', statTab));
   const sh = $derived(me.sheet);
   void loadRaces();
   void loadSides();
@@ -208,31 +217,51 @@
     if (!at) return 0;
     return Math.max(0, Math.ceil((new Date(at).getTime() + SIDE_CHANGE_DAYS * 86400e3 - Date.now()) / 86400e3));
   });
+  // plural() answers "5 points" in the player's language; the counter draws the number itself.
+  const wordOf = (counted: string) => counted.slice(counted.indexOf(' ') + 1);
 </script>
 
-<div class="stack">
-  <div class="views" role="tablist">
-    <button role="tab" class:active={view === 'gear'} onclick={() => (view = 'gear')}>Gear &amp; bag <span class="muted small">{bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}</span></button>
-    <button role="tab" class:active={view === 'stats'} onclick={() => (view = 'stats')}>Stats{#if c.stat_points > 0 || (me.relics ?? []).some((r) => !r.used_at)}<span class="dot"></span>{/if}</button>
-    <button role="tab" class:active={view === 'materials'} onclick={() => (view = 'materials')}>Materials</button>
-    <button role="tab" class:active={view === 'companions'} onclick={() => (view = 'companions')}>Companions</button>
+<div class="stack hero-root">
+  <!-- v0.22.20: one compact row. On phones only the open view spells out its name; the others are icons. -->
+  <div class="views">
+    <HScroll role="tablist" label="Hero">
+      <button role="tab" aria-selected={view === 'gear'} class:active={view === 'gear'} title="Gear &amp; bag" onclick={() => (view = 'gear')}>
+        <NavIcon name="bag" size={20} /><span class="vl wide">Gear &amp; bag</span><span class="vl narrow">Gear</span><span class="cnt" class:full={bagFull}>{bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}</span>
+      </button>
+      <button role="tab" aria-selected={view === 'stats'} class:active={view === 'stats'} title="Stats" onclick={() => (view = 'stats')}>
+        <NavIcon name="swords" size={20} /><span class="vl">Stats</span>{#if c.stat_points > 0}<span class="pts" title="Attribute points to spend">{c.stat_points}</span>{:else if (me.relics ?? []).some((r) => !r.used_at)}<span class="dot"></span>{/if}
+      </button>
+      <button role="tab" aria-selected={view === 'prof'} class:active={view === 'prof'} title="Professions" onclick={() => (view = 'prof')}>
+        <NavIcon name="pick" size={20} /><span class="vl">Professions</span>
+      </button>
+      <button role="tab" aria-selected={view === 'materials'} class:active={view === 'materials'} title="Materials" onclick={() => (view = 'materials')}>
+        <NavIcon name="box" size={20} /><span class="vl">Materials</span>
+      </button>
+      <button role="tab" aria-selected={view === 'companions'} class:active={view === 'companions'} title="Companions" onclick={() => (view = 'companions')}>
+        <NavIcon name="paw" size={20} /><span class="vl">Companions</span>
+      </button>
+    </HScroll>
   </div>
 
   {#if view === 'stats'}
-  <div class="views sub" role="tablist" aria-label="Stats">
-    <button role="tab" class:active={statTab === 'combat'} onclick={() => (statTab = 'combat')}>⚔ Combat</button>
-    <button role="tab" class:active={statTab === 'prof'} onclick={() => (statTab = 'prof')}>⛏ Professions</button>
-  </div>
-  {#if statTab === 'combat'}
   <div class="panel stack">
     <div class="spread">
       <h2>{c.name}</h2>
       <span class="muted">Level {c.level}{" "}{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
     </div>
+    <!-- v0.22.20: the points you have not spent, always in sight while you go down the list. -->
+    <div class="points" class:have={c.stat_points > 0} role="status">
+      <span class="pn">{c.stat_points}</span>
+      <span class="pt">
+        <strong>{wordOf(plural(c.stat_points, 'attribute point to spend', 'attribute points to spend'))}</strong>
+        {#if c.stat_points > 0}<span class="small tuck one">Press + on an attribute. Spent points stay: only your class trainer in a city can reset them.</span>
+        {:else}<span class="small muted">You get 5 more with every level.</span>{/if}
+      </span>
+    </div>
     {#if mySide}
       <div class="sideline" style="--c:{mySide.color}">
-        <span><span class="crest">{mySide.crest}</span> <strong>{trData(mySide.name)}</strong>
-          <span class="muted small">· <span class="good">＋ {trData(mySide.advantage)}</span> <span class="bad">－ {trData(mySide.drawback)}</span></span></span>
+        <span class="sidetext"><span class="crest">{mySide.crest}</span> <strong>{trData(mySide.name)}</strong>
+          <span class="muted small tuck one">· <span class="good">＋ {trData(mySide.advantage)}</span> <span class="bad">－ {trData(mySide.drawback)}</span></span></span>
         <button class="small" disabled={sideWait > 0} title={sideWait > 0 ? `You can change sides again in ${sideWait} days` : `Costs ${sideChangeCost(c.level).toLocaleString()} gold`}
           onclick={() => (sideOpen = true)}>Change side</button>
         <button class="small" onclick={openWars} title="Every front, its war meter and war contracts">⚔ War board</button>
@@ -261,15 +290,12 @@
               {/if}
             {/if}
           </div>
-          {#if newSheet}<div class="small muted blurb">{STAT_BLURB[s]}</div>{/if}
+          {#if newSheet}<div class="small muted blurb tuck">{STAT_BLURB[s]}</div>{/if}
         </div>
       {/each}
     </div>
-    {#if c.stat_points > 0}
-      <p class="good small">{c.stat_points} stat points to spend.{c.class ? " ★ marks your class's usual main attribute." : ''} Points are permanent: only your class trainer in a city can reset them.</p>
-    {/if}
     {#if newSheet}
-      <p class="small muted legend tuck">⚔ marks the attribute your weapon in hand strikes with. An attribute above <strong>{cap}</strong> (20 + 4 per level) counts at half value past that point, so spreading points pays. <strong>Base</strong> is what you put in with level-up points; <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
+      <p class="small muted legend tuck">⚔ marks the attribute your weapon in hand strikes with{c.class ? ", ★ your class's usual main attribute" : ''}. The big number is your own points; <span class="gb">(+N bonus)</span> is what worn gear, the skill tree, your race and your side add (broken gear adds nothing). Past <strong>{cap}</strong> (20 + 4 per level) a point counts half for everything but health, mana and bag slots, so spreading points pays.</p>
     {:else}
       <p class="small muted legend"><strong>Base</strong> is what you put in with level-up points. <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
     {/if}
@@ -339,7 +365,7 @@
           </div>
         {/each}
       </div>
-      <p class="muted small tuck">Resistances: <strong>Physical</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × level), slower past 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear can add more; past 75% it rises slowly and never reaches 100%.</p>
+      <p class="muted small tuck">Resistances: <strong>Physical</strong> comes from your armor (gear armor, 1 per 2 Vitality, 1 per 4 Strength, armor nodes of the skill tree): armor ÷ (armor + 40 + 8 × level), slower past 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear and your race can add more; past 75% a resistance rises slowly and never reaches 100%.</p>
     {/if}
   </div>
 
@@ -354,18 +380,18 @@
     <p class="muted small">Per-monster records are on the Adventure tab. Counted from v0.1.3.</p>
   </div>
 
-  {:else}
+  {/if}
+  {#if view === 'prof'}
   <ProfStats />
   <Proficiencies />
-  {/if}
   {/if}
 
   {#snippet itemInfo(e: InventoryEntry)}
     <div class="grow">
       <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · <span class="tier" title="An item's tier comes from its level: {tierFull(itemTier(e.item))}">Tier {itemTier(e.item)}</span> · lv {e.item.min_level}{e.item.min_level > c.level ? ' (too high for you)' : ''}</span>
+      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · <span class="tier" title="An item's tier comes from its level: {tierFull(itemTier(e.item))}">Tier {itemTier(e.item)}</span> · lv {e.item.min_level}</span>
+      {#if !e.equipped && e.item.slot !== 'tome'}<ReqTag item={e.item} />{/if}
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
-      {#if !e.equipped && missingReqs(e.item, me.stats, me.profs).length}<div class="small bad">Needs {missingReqs(e.item, me.stats, me.profs).join(' and ')}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
       {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
@@ -450,11 +476,12 @@
     {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
     {#each g.items as e (e.id)}
       {@const open = !prefs.compactBag || openId === e.id || selecting}
-      <div class="item" class:compact={!open} class:picked={selecting && picked.has(e.id)}>
+      {@const cant = !usable(e) && e.item.slot !== 'tome'}
+      <div class="item" class:compact={!open} class:cant class:picked={selecting && picked.has(e.id)}>
         {#if selecting}
           <input type="checkbox" aria-label="Select {e.name ?? e.item.name}" disabled={e.locked} checked={picked.has(e.id)} onchange={() => toggle(e.id)} />
         {/if}
-        <span class="slot" title={SLOT_LABEL[e.item.slot] ?? e.item.slot}><ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={30} /></span>
+        <span class="slot" title={SLOT_LABEL[e.item.slot] ?? e.item.slot}><ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={30} locked={cant} /></span>
         {#if open}
           {#if prefs.compactBag && !selecting}
             <button class="fold" onclick={() => (openId = null)} aria-label="Fold">▴</button>
@@ -463,8 +490,8 @@
         {:else}
           <button class="line grow" onclick={() => (openId = e.id)} aria-expanded="false">
             <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
+            {#if cant}<ReqTag item={e.item} short />{/if}
             <span class="muted small">{brief(e)}</span>
-            {#if !usable(e) && e.item.slot !== 'tome'}<span class="small bad">✕</span>{/if}
           </button>
         {/if}
         <div class="row acts" class:full={open}>
@@ -472,6 +499,8 @@
           {#if open && (e.item.slot === 'shield' || (e.item.slot === 'weapon' && handGrip(e.item, game.weaponTypes, !!me.gear?.titan) === 'one'))}
             <button disabled={game.busy || !usable(e)} title="Equip in your off hand" onclick={() => equip(e.id, 'hand2')}>Off hand</button>
             <button disabled={game.busy || !usable(e)} title="Equip in your main hand. Two shields, two grimoires, or a grimoire and a shield: no basic attack, skills only." onclick={() => equip(e.id, 'hand1')}>Main hand</button>
+          {:else if cant}
+            {#if open}<button class="nope" disabled title="You cannot wear this yet">🔒 Equip</button>{/if}
           {:else}
             <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
           {/if}
@@ -497,27 +526,55 @@
 
 <style>
   .sideline { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; border-left: 3px solid var(--c); padding: 0.2rem 0 0.2rem 0.6rem; }
+  .sidetext { min-width: 0; flex: 1 1 12rem; }
   .sideline .good { color: var(--good, #7fbf7f); }
   .sideline .bad { color: var(--bad, #d98a7a); }
   .cursed { color: #d0644f; }
   .bad { color: var(--bad); margin: 0; }
-  .views { display: flex; flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
-  @media (max-width: 860px) {
-    .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; }
-    /* v0.22.17: the views stay on one row and slide sideways instead of wrapping into two. */
-    .views:not(.sub) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -0.2rem; margin-right: -0.2rem; padding-left: 0.2rem; padding-right: 0.2rem; }
-    .views:not(.sub)::-webkit-scrollbar { display: none; }
-    .views:not(.sub) button { flex: 0 0 auto; padding-left: 0.8rem; padding-right: 0.8rem; }
-  }
-  .views.sub { position: static; padding-top: 0; }
-  .views button { position: relative; flex: 1 1 auto; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
-  .views button.active { border-color: var(--accent); color: var(--accent); }
+  .hero-root { --views-h: calc(40px + 0.6rem); }
+  .views { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
+  .views button { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap; padding: 0 0.7rem; }
+  .views .vl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .views .vl.narrow { display: none; }
+  .views button.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
+  .views .cnt { font-size: max(0.8rem, var(--fs-min)); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .views .cnt.full { color: var(--bad); }
+  .views .pts { min-width: 1.35rem; height: 1.35rem; padding: 0 0.3rem; border-radius: 999px; display: inline-grid; place-items: center; background: var(--good); color: #10200c;
+    font-family: var(--font-body); font-size: max(0.8rem, var(--fs-min)); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  @media (max-width: 860px) {
+    /* The row sticks to the very top of the scrolling screen, covering the gap above it. */
+    .hero-root { --views-h: calc(40px + 0.3rem); --hs-gap: 0.25rem; }
+    .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; }
+    /* Only the open view spells out its name; the other four are icons, so all five are one tap away.
+       If a long name still does not fit, the row slides and HScroll shows the arrow. */
+    .views button { flex: 0 0 auto; min-width: 40px; padding: 0 0.5rem; }
+    .views button.active { flex: 1 0 auto; padding: 0 0.55rem; }
+    .views .vl.wide, .views button:not(.active) .vl { display: none; }
+    .views button.active .vl.narrow { display: inline; }
+    /* Room for that name: the bag count stays in the Bag heading (the tab keeps it in red when the bag is
+       full), and the points badge leaves the Stats tab while the big counter under it is on screen. */
+    .views .cnt:not(.full), .views button.active .pts { display: none; }
+  }
+  /* v0.22.20: unspent attribute points, in sight all the way down the list. */
+  .points { position: sticky; top: var(--views-h); z-index: 1; display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.7rem; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel-2); }
+  .points .pn { flex: none; min-width: 2.4rem; height: 2.4rem; padding: 0 0.4rem; border-radius: 999px; display: grid; place-items: center; font-family: var(--font-body);
+    font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); border: 2px solid var(--line); }
+  .points .pt { display: grid; gap: 0.1rem; min-width: 0; line-height: 1.3; }
+  .points.have { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+  .points.have .pn { color: #10200c; background: var(--good); border-color: var(--good); }
+  .points.have strong { color: var(--good); }
   .usable { white-space: nowrap; display: flex; gap: 0.3rem; align-items: center; }
   .item.compact { padding: 0.25rem 0; flex-wrap: nowrap; }
   .line.grow { min-width: 0; }
   .line { display: flex; align-items: baseline; gap: 0.5rem; text-align: left; background: none; border: none; padding: 0.3rem 0; min-width: 0; min-height: 36px; overflow: hidden; }
   .line > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  .line > :global(.req) { flex: none; align-self: center; }
+  /* v0.22.20: gear you cannot wear yet is set apart by a red edge, a locked icon and a lock on its button. */
+  .item.cant { box-shadow: inset 3px 0 0 var(--bad); padding-left: 0.55rem; background: linear-gradient(90deg, color-mix(in srgb, var(--bad) 9%, transparent), transparent 55%); }
+  .item.cant .line > span:first-child, .item.cant :global(.grow > span:first-child) { opacity: 0.8; }
+  .acts button.nope { border-style: dashed; border-color: color-mix(in srgb, var(--bad) 70%, var(--line)); color: #ffd9cf; opacity: 0.85; }
   .line > span.muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 0; min-width: 0; }
   .fold { min-width: 32px; min-height: 28px; padding: 0; order: 9; }
   .acts { flex-wrap: nowrap; }

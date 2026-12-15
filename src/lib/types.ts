@@ -809,6 +809,8 @@ export interface Battle {
   monster_heavy: number | null;
   m_state?: MState | null;
   h_state?: HState | null;
+  /** v0.22.20: the size and rarity this monster rolled (null for bosses, guards and party fights). */
+  variant?: { size: string; rar: string; hp: number; dmg: number; pay: number; loot: number } | null;
   status: 'active' | 'won' | 'lost' | 'fled';
   turn: number;
   hero_hp: number;
@@ -1137,13 +1139,14 @@ export const STAT_NAMES: Record<StatId, string> = trObj({
 });
 /** v0.13.6: what each attribute does, for the hero sheet. */
 export const STAT_BLURB: Record<StatId, string> = {
-  str: 'Attack with swords, axes, maces and polearms. Armor penetration, a little armor, block with a shield.',
-  dex: 'Attack with bows, daggers, fists and quarterstaves. Critical chance and accuracy.',
-  agi: 'Dodge, attack speed and double strikes. No damage of its own.',
-  intellect: 'Spell attack: the damage of magic skills, and of staves, wands and grimoires.',
-  spirit: 'Mana, mana recovery in a fight, stronger healing and shields.',
-  vit: 'Health, health recovery in a fight, poison resistance, a little armor.',
-  resolve: 'Magic resistance, and tenacity against bleeding, burning, poison, roars, seals and dazes.',
+  // v0.22.20: what a point gives today, with its numbers (kept in step with char_stats_calc on the server).
+  str: 'Each point: +1.5 attack with swords, axes, maces, hammers and polearms, +0.1% armor penetration, and +0.1% block with a shield in hand. Every 4 points: +1 armor. Every 5 points: +1 bag slot.',
+  dex: "Each point: +1.5 attack with bows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
+  agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. It adds no damage of its own.',
+  intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes and totems. It gives nothing else.',
+  spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger.',
+  vit: 'Each point: +10 health and a little more health back each turn of a fight. Every 2 points: +1 armor. It also raises poison resistance.',
+  resolve: 'Raises your resistance to fire, frost, lightning, shadow and arcane damage, and your tenacity: bleeding, burning, poison and roars on you are weaker, and you shake off seals and dazes more often.',
 };
 
 export interface Subclass {

@@ -10,6 +10,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.20',
+    date: '2026-12-15',
+    title: "Monsters of every size, and a tidier Hero screen",
+    changes: [
+      "No two monsters are alike any more. Each ordinary monster and ambusher has a little more or less health (up to 10%) and hits a little harder or softer (up to 8%). Some are Small, Large or Huge, and some are of a rarer kind: Uncommon, Rare, Epic or Legendary. Bigger and rarer ones are tougher and hit harder, and they pay more XP and gold; rarer ones also drop gear more often.",
+      "Badges beside a monster's name in a fight show what you met, with its numbers under the health bar. The monster's ⓘ card lists every size and rarity with its chance (\"No two are alike\"), and the guide has a new section in Combat.",
+      "Huge and Rare monsters appear from level 4, Epic from level 8 and Legendary from level 12. Bosses, monsters with two health bars, guards and party fights stay as they were. Auto-Battle meets the new monsters too, also in the time worked out while you were away, so a hero that only just wins its usual fights can now lose to a strong one.",
+      "Points waiting to be spent are hard to miss. While you have attribute points, a big counter stays at the top of the Stats view and a green number sits on its button. The skill tree shows the points left on each of its tabs and in a green label beside them.",
+      "The attribute descriptions are rewritten with what a point gives today, and the notes around them are shorter and correct.",
+      "The buttons at the top of the Hero screen are one compact row: Gear & bag, Stats, Professions, Materials and Companions. The second row (Combat and Professions) is gone: Professions is a view of its own. On phones the row shows icons with the name on the open one, arrows at the edges show that it slides, and nothing hides under it any more.",
+      "Skill cards on the Skills tab are shorter: name, cost and what the skill does. Tap a card for its full numbers, tags and place in the tree.",
+      "Gear you cannot wear yet has a lock on its picture and a red tag that says what it asks for (a level or attribute points), in the bag, at shops and at the auction, instead of a small line of text.",
+      "Skill tree filters are brighter: a chosen filter is filled with its colour, the nodes it matches glow and the rest fade further.",
+      "Ukrainian: counted words (1 очко, 3 очки, 7 очок) and dates now take the right form on devices whose own language is not Ukrainian.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.19',
     date: '2026-12-15',
     title: "Time away is worked out at once",

@@ -593,7 +593,7 @@
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>💪 Attributes</h2>
-      <p class="muted small">You gain 5 points a level and spend them on the Hero tab's Stats view with the + buttons. Each attribute is shown as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". The ⚔ mark shows which attribute your weapon in hand strikes with.</p>
+      <p class="muted small">You gain 5 points a level and spend them on the Hero tab's Stats view with the + buttons. While points wait, a green number sits on the Stats tab and a counter stays at the top of the view. The Skills tab's tree shows its own points the same way. Each attribute is shown as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". The ⚔ mark shows which attribute your weapon in hand strikes with.</p>
       <table>
         <tbody>
           <tr><th>Strength</th><td><strong>Attack with swords, axes, maces, hammers and polearms</strong> (+1.5 per point). Armor penetration (0.1% per point, up to 30%), +1 armor for every 4 points, and 0.1% block per point with a shield in hand.</td></tr>
@@ -673,9 +673,9 @@
       </ul>
       <h3>The Stats panel</h3>
       <ul>
-        <li><strong>Combat</strong> tab: the sheet now also shows <em>Crit damage</em> (×2.00 before bonuses), <em>Spell damage</em> and <em>Skill damage</em> (added to magic abilities and to physical skills), <em>Magic</em>, <em>Skill</em> and <em>Global cooldowns</em>, and <em>Auto-Battle speed</em> (at most 40%).</li>
+        <li><strong>Stats</strong> view: the sheet also shows <em>Crit damage</em> (×2.00 before bonuses), <em>Spell damage</em> and <em>Skill damage</em> (added to magic abilities and to physical skills), <em>Magic</em>, <em>Skill</em> and <em>Global cooldowns</em>, and <em>Auto-Battle speed</em> (at most 40%).</li>
         <li><strong>Cooldown reduction</strong>: global plus the kind's own; past 50% it grows more slowly and never reaches 100%. A cooldown never drops below 1 turn; a part of a turn is rolled each time, so a 4-turn skill at −10% comes back in 3 turns 4 times out of 10. Support skills use the better of your magic and skill reductions. Cooldown reduction does not apply in the PvP ring yet.</li>
-        <li><strong>Professions</strong> tab: <em>Auto-Gathering efficiency</em> (units an hour for mining, woodcutting and herbalism at the best tier your skill opens, with time per attempt, find chance, haul and XP, and where the speed comes from), your Resource Bag, hide chance, every crafting level and the Master perks you hold.</li>
+        <li><strong>Professions</strong> view: <em>Auto-Gathering efficiency</em> (units an hour for mining, woodcutting and herbalism at the best tier your skill opens, with time per attempt, find chance, haul and XP, and where the speed comes from), your Resource Bag, hide chance, every crafting level and the Master perks you hold.</li>
       </ul>
       <p class="small muted">Every number here is a first guess and may be tuned.</p>
     </section>
@@ -829,6 +829,21 @@
         <li><strong>Rally</strong>: deal 15% of its health that turn and the rally breaks; otherwise it heals 15% of its bar.</li>
         <li>Auto fights and offline fights handle all of this on their own: your hero saves its big skills while a monster guards, stuns or defends against an unleashed blow, saves its guarding skills for the blows it sees coming, defends when dazed and falls back to plain attacks when its skills are sealed.</li>
       </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>🎲 Sizes and rarities</h2>
+      <p>No two monsters are quite alike. Each ordinary monster and ambusher you meet has a little more or less health (up to 10%) and hits a little harder or softer (up to 8%) than its ⓘ card says. Some also come in another <strong>size</strong> or of a rarer <strong>kind</strong>, shown as badges beside its name in the fight.</p>
+      <ul>
+        <li><strong>Size</strong>: Small (less health and damage, a little less reward), Large and Huge (more of all three). About one monster in five is small, one in five large and one in fifteen huge.</li>
+        <li><strong>Rarity</strong>: Uncommon, Rare, Epic and Legendary monsters are tougher, hit harder, pay much more XP and gold and drop gear more often. About one in seven is Uncommon, one in twenty Rare, one in eighty Epic and one in five hundred Legendary.</li>
+        <li>Size and rarity are rolled apart and multiply: a Huge Rare boar has about two and a half times the health of a plain one and pays almost three times as much.</li>
+        <li>Huge and Rare monsters appear from level 4, Epic from level 8 and Legendary from level 12, so the first lands stay gentle.</li>
+        <li>The exact numbers and chances for a monster are on its ⓘ card under <strong>No two are alike</strong>.</li>
+        <li><strong>Auto-Battle</strong> meets them too, also in the time worked out while you were away. A strong one can beat a hero that only just wins its usual fights, which stops Auto-Battle: keep some margin, or set it to flee at low health.</li>
+        <li>Bosses, monsters with two health bars, land and settlement guards and party fights are never rolled, and pack helpers keep their usual numbers.</li>
+      </ul>
+      <p class="small muted">Every number here is a first guess and may be tuned.</p>
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
@@ -1024,7 +1039,8 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>🧍 Your gear screen</h2>
       <ul>
-        <li>The Hero tab has three views: <strong>Gear &amp; bag</strong> (mannequin and bag), <strong>Stats</strong> (stats, resistances, combat record, proficiencies) and <strong>Materials</strong> (the Resource Bag).</li>
+        <li>The Hero tab has five views in one row of buttons: <strong>Gear &amp; bag</strong> (mannequin and bag), <strong>Stats</strong> (attributes, combat sheet, resistances, record), <strong>Professions</strong> (gathering and crafting), <strong>Materials</strong> (the Resource Bag) and <strong>Companions</strong>. On a phone the row shows icons, with the name on the open one; arrows at its edges mean it slides.</li>
+        <li>Gear you cannot wear yet has a <strong>lock</strong> on its picture and a red tag with what it asks for (a level, or attribute points), in the bag, at shops and at the auction.</li>
         <li>Your gear is shown on a <strong>mannequin</strong>: everything you wear is drawn on the figure in its rarity colour (helmet, pauldrons, chest, gloves, belt, trousers, boots, necklace), with your weapon, shield, bow or grimoire in hand. Tap a slot around it to see what is worn there and what in your bag fits it; that part of the body lights up. On a wide screen the list opens beside the slot you tapped and follows you as you scroll, so it is next to the tools at the bottom as well as the helmet at the top; on a phone it slides up from the bottom and the slot you tapped moves clear of it. The eleven tool slots are small tiles in two rows; <em>What do tools do?</em> above them opens the explanation.</li>
         <li><strong>The bag</strong> shows one line per item: tap it for the details. Filter by category (Weapons, Armor, Jewelry, Bags &amp; mounts, Tools &amp; tomes), search by name or rarity, or tick <strong>Usable now</strong> to hide what you can't equip yet. A red ✕ marks gear you can't use yet.</li>
         <li><strong>Sorting and filters</strong> work the same in every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house): category chips with counts, a Type picker (weapon type, armor category), search, and a sort (by category, newest, oldest, rarity, level, value, name). <strong>Filters ▾</strong> opens more: rarity, slot, a level range, stats the item must have, and other checks (can wear now, worn, has bonuses, enchanted, upgraded, locked, known curse, broken). Pick several in a row to see any of them; rows narrow each other down. Each list remembers its filters until you press Clear filters.</li>

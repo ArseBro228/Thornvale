@@ -1,6 +1,8 @@
 <script lang="ts">
   import { mechChips } from '../lib/classmech';
   import SkillFacts from './SkillFacts.svelte';
+  import VariantTag from './VariantTag.svelte';
+  import { times } from '../lib/variants.svelte';
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -101,6 +103,8 @@
 
   // --- v0.13.5: traits, special attacks and the second bar ----------------------
   const ms = $derived(((pf && active ? pf.m_state : battle.m_state) ?? {}) as MState);
+  // v0.22.20: the size and rarity belong to the monster you attacked, not to a pack helper that stepped up.
+  const foeVariant = $derived(!party && !ms.main ? (battle.variant ?? null) : null);
   const hs = $derived((battle.h_state ?? {}) as HState);
   // v0.17.1: your subclass mechanic (Grit, Chi, Aim...), forms, songs and souls.
   const mech = $derived(mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
@@ -173,6 +177,7 @@
     <h2>
       {#if battle.kind === 'boss'}<span class="epic">☠</span>{/if}
       {battle.monster_name} <span class="muted small">lv {battle.monster_level}{battle.kind === 'boss' ? ' · boss' : ''}</span>
+      <VariantTag v={foeVariant} />
       {#if fightQuests.length}
         <span class="qtag" title={fightQuests.map((q) => `${q.title}: ${q.progress}/${q.need}`).join('\n')}>📜 Quest</span>
       {/if}
@@ -199,6 +204,9 @@
 
   <div class="foe">
     <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} />
+    {#if foeVariant && (foeVariant.size !== 'normal' || foeVariant.rar !== 'common')}
+      <p class="small muted vline">Not a usual one: health {times(foeVariant.hp)}, damage {times(foeVariant.dmg)}, XP and gold {times(foeVariant.pay)}{foeVariant.loot !== 1 ? `, gear drops ${times(foeVariant.loot)}` : ''}.</p>
+    {/if}
     {#if intent}<p class="small intent" title="What the monster does this turn">Intent: <strong class:warned={!!nextMove?.warned || heavyNext}>{intent}</strong></p>{/if}
     {#if phases > 1}
       <div class="phases small" title="This boss has two health bars. The second is larger and it fights harder.">
@@ -456,6 +464,7 @@
 </div>
 
 <style>
+  .vline { margin: 0.2rem 0 0; }
   .qtag { font-size: max(0.75rem, var(--fs-min)); font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
   .foe, .you { display: grid; gap: 0.45rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }

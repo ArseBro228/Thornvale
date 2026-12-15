@@ -316,11 +316,13 @@
     <div class="canvas">
       <div class="tabs small" role="tablist" aria-label="Which tree">
         <button role="tab" aria-selected={view === 'web'} class:on={view === 'web'} onclick={() => { view = 'web'; selected = null; }}>
-          The Thornweb <span class="muted">{me.perk_points} pt{me.perk_points === 1 ? '' : 's'}</span>
+          The Thornweb <span class="ptb" class:have={me.perk_points > 0} title="Passive points to spend">{me.perk_points}</span>
         </button>
         <button role="tab" aria-selected={view === 'branch'} class:on={view === 'branch'} onclick={() => { view = 'branch'; selected = null; }}>
-          {myRole ? `${myRole.name} branch` : 'Subclass branch'} <span class="muted">{me.branch_points ?? 0} pt{(me.branch_points ?? 0) === 1 ? '' : 's'}</span>
+          {myRole ? `${myRole.name} branch` : 'Subclass branch'} <span class="ptb" class:have={(me.branch_points ?? 0) > 0} title="Subclass points to spend">{me.branch_points ?? 0}</span>
         </button>
+        <!-- v0.22.20: the points you can still spend on the tree in front of you, big and always on screen. -->
+        <span class="left" class:have={points > 0} role="status"><b>{points}</b> {plural(points, 'point to spend', 'points to spend').slice(String(points).length + 1)}</span>
       </div>
       {#if view === 'web' && !webStart}
         <p class="muted pad">Your place on the Thornweb appears once you join a class. Travel to Hearthmoor, walk to the class hall and finish a trainer's initiation quest. Your passive points wait for you until then.</p>
@@ -359,11 +361,13 @@
               {@const st = nodeState(p)}
               {@const r = rad(p)}
               {@const col = color(p)}
-              <g class="node {st} {p.kind}" class:selected={selected === p.id} class:route={routeIds.has(p.id)} class:dim={filtering && !lit(p)}
+              {@const hit = filtering && lit(p)}
+              <g class="node {st} {p.kind}" class:selected={selected === p.id} class:route={routeIds.has(p.id)} class:dim={filtering && !hit} class:lit={hit}
                 style="--c:{col}" transform="translate({p.x} {p.y})" role="button" tabindex="0"
                 aria-label="{p.kind === 'start' ? startName(p) : p.name}{st === 'owned' ? __t(', learned') : ''}"
                 onclick={() => pick(p.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selected = p.id)}>
                 <circle class="hit" r={r + 8} />
+                {#if hit && p.kind !== 'start'}<circle class="flare" r={r + 10} />{/if}
                 {#if p.kind === 'start'}
                   <circle r={r + 12} class="halo" />
                   <circle r={r} class="crest-bg" />
@@ -412,7 +416,7 @@
       <div class="head">
         <div class="spread">
           <h2>Skill tree</h2>
-          <span class="pts" class:good={points > 0}>{view === 'web' ? plural(points, 'passive point', 'passive points') : plural(points, 'subclass point', 'subclass points')}</span>
+          <span class="pts" class:have={points > 0}>{view === 'web' ? plural(points, 'passive point', 'passive points') : plural(points, 'subclass point', 'subclass points')}</span>
         </div>
         <div class="small muted">
           {webSpent} on the web · {branchSpent} on the branch{#if mine} · ★ {mine.name}{/if}
@@ -473,7 +477,7 @@
 
       <div class="sec">
         <button class="sec-h" onclick={() => (openFind = !openFind)} aria-expanded={openFind}>
-          <span>Find and filter</span><span class="small muted">{filtering ? 'on' : ''} {openFind ? '▾' : '▸'}</span>
+          <span>Find and filter</span><span class="small muted">{#if filtering}<span class="fon">{tagOn.size + (query.trim() ? 1 : 0) + (hl ? 1 : 0)} on</span>{/if} {openFind ? '▾' : '▸'}</span>
         </button>
         {#if openFind}
           <input class="find" type="search" placeholder="Search names and effects" bind:value={query} aria-label="Search nodes" />
@@ -481,7 +485,7 @@
             <div class="fx-g small muted">{fam}</div>
             <div class="chips">
               {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
-                <button class="chip small" aria-pressed={tagOn.has(t)} onclick={() => toggleTag(t)}><i style="background:{info.color}"></i>{tagName(t)}</button>
+                <button class="chip small" style="--t:{info.color}" aria-pressed={tagOn.has(t)} onclick={() => toggleTag(t)}><i></i>{tagName(t)}</button>
               {/each}
             </div>
           {/each}
@@ -522,7 +526,8 @@
 </div>
 
 <style>
-  .pts { font-weight: 600; }
+  .pts { font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .pts.have { background: var(--good); border-color: var(--good); color: #10200c; }
   .tree-root { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; }
   .ws { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 0; padding: 0; flex: 1 1 0; min-height: 30rem; overflow: hidden; }
   .canvas { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0.5rem; background: radial-gradient(circle at 50% 50%, #231e16 0, #16130f 60%, #100e0b 100%); }
@@ -547,8 +552,19 @@
   .find { width: 100%; margin: 0.35rem 0 0.1rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .chip { min-height: 28px; padding: 0 0.5rem; border-radius: 14px; display: inline-flex; gap: 0.3rem; align-items: center; }
-  .chip i { width: 0.55rem; height: 0.55rem; border-radius: 50%; display: inline-block; }
-  .chip[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); }
+  .chip i { width: 0.55rem; height: 0.55rem; border-radius: 50%; display: inline-block; background: var(--t); }
+  /* v0.22.20: a filter that is on is filled with its own colour, so it cannot be mistaken for one that is off. */
+  .chip[aria-pressed='true'] { border-color: #fff6d8; background: var(--t); color: #15110b; font-weight: 700; box-shadow: 0 0 0 2px color-mix(in srgb, var(--t) 45%, transparent), 0 0 12px color-mix(in srgb, var(--t) 55%, transparent); }
+  .chip[aria-pressed='true'] i { background: #15110b; }
+  .fon { color: #15110b; background: var(--accent); border-radius: 999px; padding: 0 0.45rem; font-weight: 700; }
+  /* v0.22.20: points left, on the tabs and beside them. */
+  .ptb { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.35rem; margin-left: 0.25rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+    font-family: var(--font-body); font-size: max(0.8rem, var(--fs-min)); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; vertical-align: middle; }
+  .ptb.have { background: var(--good); border-color: var(--good); color: #10200c; }
+  .left { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.7rem 0.15rem 0.2rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); white-space: nowrap; }
+  .left b { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 0.35rem; border-radius: 999px; border: 2px solid var(--line); font-family: var(--font-body); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .left.have { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); font-weight: 600; }
+  .left.have b { background: var(--good); border-color: var(--good); color: #10200c; }
   .quick { display: none; }
   .scroller { overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; touch-action: none; outline: none; border-radius: 6px; }
   .scroller:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
@@ -563,7 +579,7 @@
   .edge { stroke: #3d362b; stroke-width: 2.6; stroke-linecap: round; }
   .edge.on { stroke: #e2be62; stroke-width: 5; }
   .edge.path { stroke: var(--good); stroke-width: 4; stroke-dasharray: 8 6; }
-  svg.filtering .edge { opacity: 0.35; }
+  svg.filtering .edge { opacity: 0.22; }
 
   .node { cursor: pointer; outline: none; }
   .node .hit { fill: transparent; }
@@ -580,7 +596,15 @@
   .node.route .shape { stroke: var(--good); stroke-opacity: 1; stroke-width: 3; }
   .node.selected .shape { stroke: #f4e3b0; stroke-opacity: 1; stroke-width: 3.5; }
   .node:focus-visible .shape { stroke: var(--text); }
-  .node.dim, .lbl.dim { opacity: 0.18; }
+  .node.dim, .lbl.dim { opacity: 0.14; }
+  /* v0.22.20: what a filter finds is lit: a soft disc of the node's colour behind it and a bright, thick rim. */
+  .node .flare { fill: var(--c); fill-opacity: 0.3; stroke: var(--c); stroke-opacity: 0.9; stroke-width: 1.5; pointer-events: none; }
+  .node.lit .shape { stroke: color-mix(in srgb, var(--c) 45%, #fff6d8); stroke-opacity: 1; stroke-width: 4.5; }
+  .node.lit:not(.owned) .shape { fill: color-mix(in srgb, var(--c) 38%, #191510); }
+  .node.lit .glyph { fill: #fff6d8; }
+  .node.lit.owned .glyph { fill: #17130d; }
+  .node.lit.locked { opacity: 1; }
+  svg.filtering .lbl:not(.dim) { fill: #fff6d8; font-weight: 600; }
   .node .halo { fill: none; stroke: var(--c); stroke-opacity: 0.35; stroke-width: 1.5; stroke-dasharray: 2 6; }
   .node .crest-bg { fill: url(#tw-crest-bg); stroke: var(--c); stroke-width: 3; }
   .node.owned .crest-bg { stroke-width: 5; }

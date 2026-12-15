@@ -264,7 +264,7 @@
       {#each fits as e (e.id)}
         {@const off = displaced(e, active)}
         <div class="it">
-          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={38} />
+          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={38} locked={e.item.min_level > level || missing(e).length > 0} />
           {@render info(e)}
           <div class="act">
             <button disabled={game.busy || e.item.min_level > level || missing(e).length > 0} onclick={() => equip(e.id, active!)}>{activeItem ? 'Swap in' : 'Equip'}</button>
