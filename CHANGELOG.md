@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.26.1 — The People tab stays open (2026-12-15)
+
+- Opening the People tab of a place (or Here now, Ground or Journal) could throw you back to the first tab a moment later, so the People button seemed to do nothing. The map rebuilt its places whenever any guild building changed anywhere, and the open panel took that as a new place. Tabs now stay where you put them until you open another place, and dungeon floors you picked stay picked too.
+- The game no longer downloads every place and road of the world again each time a guild building changes.
+
 ## v0.26.0 — A way off the beach (2026-12-15)
 
 - New heroes could not leave the Wreck of the Gull: no path led from the beach anywhere else, so walking and travelling from there failed. The wreck is now a one-minute walk from Hearthmoor, and heroes already stuck there can walk to town at once.

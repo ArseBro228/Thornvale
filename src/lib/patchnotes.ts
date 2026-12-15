@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.1',
+    date: '2026-12-15',
+    title: "The People tab stays open",
+    changes: [
+      "Opening the People tab of a place (or Here now, Ground or Journal) could throw you back to the first tab a moment later, so the People button seemed to do nothing. The map rebuilt its places whenever any guild building changed anywhere, and the open panel took that as a new place. Tabs now stay where you put them until you open another place, and dungeon floors you picked stay picked too.",
+      "The game no longer downloads every place and road of the world again each time a guild building changes.",
+    ],
+  },
+  {
     version: '0.26.0',
     date: '2026-12-15',
     title: "A way off the beach",

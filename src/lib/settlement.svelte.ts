@@ -146,10 +146,15 @@ export async function loadSettlements() {
   s.settlements = s.settlements.map((x) => ({ ...x, x: Number(x.x), y: Number(x.y) }));
   // Building names and blurbs come from the server in English.
   s.types = s.types.map((t) => ({ ...t, name: trData(t.name, 'Settlement'), blurb: trData(t.blurb) }));
-  const placesBefore = new Set((settle.data?.settlements ?? []).map((x) => x.zone));
+  const placesOf = (list: Settlement[]) => new Set(list.map((x) => x.zone).filter((z): z is string => !!z));
+  const placesBefore = placesOf(settle.data?.settlements ?? []);
+  const placesNow = placesOf(s.settlements);
   settle.data = s;
   // A building went up or came down: its place appears or disappears.
-  if (s.settlements.length !== placesBefore.size || s.settlements.some((x) => !placesBefore.has(x.zone))) void reloadPlaces();
+  // v0.26.1: compared as sets of places. Counting buildings instead (works on a resource site share its place, and a
+  // building may have none) reloaded every place and road of the world on each settlement change, which also threw
+  // the open place panel back to its first tab.
+  if (placesNow.size !== placesBefore.size || [...placesNow].some((z) => !placesBefore.has(z))) void reloadPlaces();
 }
 
 let channel: RealtimeChannel | null = null;
