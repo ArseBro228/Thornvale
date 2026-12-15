@@ -634,6 +634,7 @@
         <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40, 42 by level 70). Each class learns three more skills at levels 45, 55 and 65. Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
         <li><strong>Skill details</strong>: every skill (Skills tab, the fight's skill list, specialization picker) lists plain facts: damage and its type, whether it stuns and for how many turns, mana cost, cooldown, heals, shields and buffs with their length.</li>
         <li><strong>Party skills</strong> (marked 👥 whole party on the Skills tab) also heal, shield, restore mana or buff every other member of your party who is still fighting, each by their own max HP and mana. Most Lightbringer and Lotus Sage skills work this way. <strong>Buffs</strong> from skills (more attack, crit chance or resistances for a few turns) show under your HP in the fight; a buff of the same kind replaces the old one.</li>
+        <li><strong>Help an ally</strong>: a heal, shield, mana or blessing for one (not a party skill, no damage) can go to someone else. In a solo or party fight, pick them under <strong>💚 Help</strong> above your skills before you cast; companions and summons can be picked too, but only for healing. Your skill then does nothing for you. In the ring and the battle for the land, tap the ally's card.</li>
       </ul>
     </section>
 
@@ -870,10 +871,10 @@
         <li><strong>One at a time</strong>: your blows go to the monster in front. When it falls the next helper steps up with <strong>60%</strong> of its health; stuns, weakening and damage over time start fresh on it, and it uses its own traits and special attacks.</li>
         <li><strong>Reward</strong>: loot comes from the monster you attacked, and each helper adds 60% of its own XP and gold on top. <strong>Every monster you kill counts on its own</strong>: two beetles killed in one fight count 2 for a beetle quest, a place quest counts every one, and each kind gets the kill on its record and in your tally, even if you lose the fight after. Halves of a monster that splits are pieces of one kill. The turn limit grows by 10 turns per helper.</li>
         <li><strong>Help that comes running</strong>: from the 2nd turn of a fight against an ordinary monster or an ambusher (heroes of level 3 and up), each turn there is a 15% chance that another monster of the same place hears the noise and comes to help, its packmates first, while the one you fight still stands. The log says so, and it joins at your flank the next turn and strikes from there. Up to two come per fight (the second half as often). Each counts as a pack helper: 60% of its health, it pays 60% of its XP and gold on top, and the fight gets 10 more turns.</li>
-        <li><strong>Choose your target</strong>: every enemy at your flank has a card with its health and a <strong>🎯 Target</strong> button. Turning on it is free and does not use your turn: it comes in front of you and strikes in full, and the one you leave keeps its wounds, stuns and burns and strikes from the flank. The monster you attacked is marked ★; the fight is won when all of them fall.</li>
+        <li><strong>Choose your target</strong>: every enemy at your flank has a card with its health and a <strong>🎯 Target</strong> button. Turning on it is free and does not use your turn: it comes in front of you and strikes in full, and the one you leave keeps its wounds, stuns and burns and strikes from the flank. The monster you attacked is marked ★; the fight is won when all of them fall. In a party fight every hero has the button too and picks their own foe: your blows and skills go to the one you picked, whatever the others chose.</li>
         <li><strong>A breath after each kill</strong>: when the one in front falls and the next steps up, nothing strikes you for the rest of that turn.</li>
         <li><strong>Tactics</strong>: kill the one in front quickly, above all a leader, or turn on a wounded helper to thin the flank; Defend on the turns the whole pack is on you; splitters and callers add to the queue mid-fight.</li>
-        <li><strong>Auto-Battle and party fights</strong> use the same rules. In a party each arrived helper picks one hero a turn. Auto-Battle fights the pack to the end, so check your flee and heal settings before you leave a hero among wolves. Cowards and hoarders do not run from a party.</li>
+        <li><strong>Auto-Battle and party fights</strong> use the same rules. In a party each arrived helper picks one hero a turn, and each hero picks their own target. Auto-Battle fights the pack to the end, so check your flee and heal settings before you leave a hero among wolves. Cowards and hoarders do not run from a party.</li>
       </ul>
       <p class="small muted">Every number here is a first guess and may be tuned.</p>
     </section>
@@ -991,7 +992,7 @@
         <li>Each hero follows their own <strong>group role</strong>, set under "role and strategy" in the Party panel:
           <ul>
             <li><strong>⚔ Damage</strong>: uses the strongest skill that is ready, as in Auto-Battle.</li>
-            <li><strong>✚ Support</strong>: when anyone in the group is under your "heal and shield below" level, casts the strongest party heal that is ready, then a party shield. Shields the party before a heavy strike, keeps party blessings up, and fights the rest of the time. It needs skills that reach the party (Priest's Mend, for example).</li>
+            <li><strong>✚ Support</strong>: when anyone in the group is under your "heal and shield below" level, casts the strongest party heal that is ready, else its strongest heal for one on whoever is hurt most, then a party shield. Shields the party before a heavy strike, keeps party blessings up, and fights the rest of the time. It needs skills that reach the party (Priest's Mend, for example).</li>
             <li><strong>🛡 Defender</strong>: defends on the monster's heavy strikes and whenever an ally is under your "defend below" level. A defending hero draws the monster's strikes, so the others get room to breathe. It fights the rest of the time.</li>
           </ul>
         </li>
@@ -1029,7 +1030,7 @@
       <ul>
         <li>The same actions as against monsters: <strong>Attack</strong> (as many as your attack speed gives), <strong>Skills</strong> from your loadout with their real mana costs and cooldowns, <strong>Defend</strong> (halves blows until your next turn), <strong>Items</strong> from your belt, <strong>Wait</strong>.</li>
         <li><strong>Duels have distance</strong>: you start <strong>3 steps apart</strong>. Out of reach, Attack becomes <strong>Advance</strong>; <strong>Fall back</strong> opens the gap (once every 4 turns). Weapon reach, long shot and point blank work as against monsters. Fights with more than two heroes have no distance: everyone can reach everyone.</li>
-        <li>With more than one enemy, tap an enemy's card to choose your <strong>target</strong>; healing and guarding skills work on yourself, and party skills on your whole side.</li>
+        <li>With more than one enemy, tap an enemy's card to choose your <strong>target</strong>. Tap a card on your own side to choose whom you <strong>help</strong>: heals, shields, mana and blessings for one go to that ally (to yourself if you pick no one), and party skills reach your whole side. This works the same in the battle for the land.</li>
         <li>On a keyboard: A attack or advance, D defend, 1-9 skills.</li>
       </ul>
       <h3>What is different from fighting monsters</h3>

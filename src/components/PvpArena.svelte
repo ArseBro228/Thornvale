@@ -11,6 +11,7 @@
   import DualMeter from './DualMeter.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import { clock, loadTurnClock } from '../lib/turnclock.svelte';
+  import { forOne } from '../lib/targeting';
 
   const f = $derived(pvp.fight);
   const meI = $derived(f?.me?.i ?? null);
@@ -38,6 +39,10 @@
   // The enemy you aim at (group fights). Falls back to the first one standing.
   let aim = $state<number | null>(null);
   const target = $derived(foes.find((x) => x.i === aim) ?? foes[0] ?? null);
+  // v0.25.7: the ally your heals, shields, mana and blessings for one go to (yourself unless you pick someone).
+  let help = $state<number | null>(null);
+  const friends = $derived(left.filter((x) => !x.out && !x.company && x.i !== meI));
+  const helpTarget = $derived(friends.find((x) => x.i === help) ?? null);
 
   let skillsOpen = $state(true);
   let itemsOpen = $state(false);
@@ -54,6 +59,7 @@
     if (f && f.id !== lastId) {
       lastId = f.id;
       aim = null;
+      help = null;
       confirmYield = false;
       itemsOpen = false;
       skillsOpen = true;
@@ -77,6 +83,13 @@
       .filter((s): s is typeof s & { sk: Skill } => !!s.sk),
   );
   const kit = $derived(f?.me?.kit ?? []);
+  const hasForOne = $derived(skills.some((s) => forOne(s.sk)));
+  /** A skill: support for one goes to the ally you picked, everything else to your target. */
+  const useSkill = (s: (typeof skills)[number]) => {
+    itemsOpen = false;
+    confirmYield = false;
+    void pvpAct(`skill:${s.id}`, forOne(s.sk) && helpTarget ? helpTarget.i : target?.i ?? null);
+  };
   const dist = $derived(f?.dist ?? 0);
   const inReach = $derived(!f?.duel || !mine || dist <= mine.reach);
   const fbLeft = $derived(f && f.me ? Math.max(0, f.me.fb - f.round) : 0);
@@ -113,7 +126,7 @@
     else if (k === 'd') act('guard');
     else if (k >= '1' && k <= '9') {
       const s = skills[Number(k) - 1];
-      if (s && !skillWhy(s)) act(`skill:${s.id}`);
+      if (s && !skillWhy(s)) useSkill(s);
     } else return;
     e.preventDefault();
   }
@@ -205,11 +218,14 @@
             {#if siege}<div class="sidename small muted">{sideName(group[0]?.side ?? (gi === 0 ? mySide : mySide === 'a' ? 'b' : 'a'))}</div>{/if}
             {#each group as x (x.i)}
               {@const isActor = active && f.actor === x.i}
-              {@const canAim = gi === 1 && myTurn && !x.out && foes.length > 1}
+              {@const canHelp = gi === 0 && myTurn && hasForOne && !x.out && !x.company && x.i !== meI}
+              {@const canAim = (gi === 1 && myTurn && !x.out && foes.length > 1) || canHelp}
               <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
               <div class="card" class:actor={isActor} class:out={!!x.out} class:aim={gi === 1 && target?.i === x.i && foes.length > 1 && active}
+                class:helped={gi === 0 && helpTarget?.i === x.i && active}
                 class:me={x.i === meI} role={canAim ? 'button' : undefined} tabindex={canAim ? 0 : undefined}
-                onclick={() => canAim && (aim = x.i)} onkeydown={(e) => canAim && e.key === 'Enter' && (aim = x.i)}>
+                onclick={() => { if (canHelp) help = help === x.i ? null : x.i; else if (canAim) aim = x.i; }}
+                onkeydown={(e) => { if (e.key !== 'Enter') return; if (canHelp) help = help === x.i ? null : x.i; else if (canAim) aim = x.i; }}>
                 <div class="spread small">
                   <span class="nm">{#if x.company}<span title="Garrison company, fights on its own">{x.icon ?? '🛡'}</span> {/if}<strong>{x.name}</strong> <span class="muted">{x.company ? `${men(x)}/${x.men} soldiers` : `${className(x.class)} ${x.level}`}</span>{#if x.ai && !x.company}<span class="muted" title="Played by the server until they take command">&nbsp;· on instinct</span>{/if}</span>
                   {#if isActor}
@@ -219,7 +235,8 @@
                   {/if}
                 </div>
                 <DualMeter hp={x.hp} maxHp={x.max} mana={x.mana} maxMana={x.mmax} shield={x.shield} ally={gi === 0 && x.i !== meI} labels={false} />
-                {#if canAim}<span class="aimhint small muted">{target?.i === x.i ? '◎ your target' : 'tap to aim'}</span>{/if}
+                {#if canHelp}<span class="aimhint small muted">{helpTarget?.i === x.i ? '💚 your heals and shields go here' : 'tap to help with heals and shields'}</span>
+                {:else if canAim}<span class="aimhint small muted">{target?.i === x.i ? '◎ your target' : 'tap to aim'}</span>{/if}
                 <div class="chips">
                   {#each chips(x) as c (c.t)}<span class="chip {c.c}" title={c.tip}>{c.t}</span>{/each}
                 </div>
@@ -278,10 +295,10 @@
             <div class="skills">
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
-                <button class="skill" disabled={pvp.acting || settling || !!why} onclick={() => act(`skill:${s.id}`)} title="{s.sk.description}{why ? `\n${why}` : ''}">
+                <button class="skill" disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
-                    <span class="t">{s.sk.name}</span>
+                    <span class="t">{s.sk.name}{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
                     <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`}</span>
                   </span>
                 </button>
@@ -399,4 +416,5 @@
     .kit, .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .skill { min-height: 44px; }
   }
+  .card.helped { outline: 2px solid var(--good, #5c5); outline-offset: -2px; }
 </style>

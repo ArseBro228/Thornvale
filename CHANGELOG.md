@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.25.7 — Pick your target (2026-12-15)
+
+- Pick your target, everywhere: in every kind of fight you choose whom you strike and whom you help. This is now a rule of combat in solo fights, party fights, duels, the battle for the land and Group Auto-Battle.
+- Help an ally: a heal, shield, mana or blessing for one (not a party skill) can go to someone else. In solo and party fights, pick them under 💚 Help above your skills (companions and summons take healing). In the ring and the battle for the land, tap the ally's card. The skill then does nothing for you.
+- Party fights: every hero now picks their own foe with 🎯 Target, as in solo fights. Your blows and skills go to the one you picked, whatever the others chose.
+- Group Auto-Battle healers use their heals for one on whoever is hurt most, and heroes fighting on instinct in the battle for the land heal a wounded ally.
+- The new texts are in Ukrainian too.
+
 ## v0.25.6 — Battle for the land fixes (2026-12-15)
 
 - The battle for the land: soldiers, ballistae, beasts and heroes on instinct no longer all pile onto the weakest besieger. Each picks a foe that few of its side are fighting yet and keeps at it until it falls. Ballistae aim at enemy engines and companies, soldiers and beasts at the heroes in front of them.

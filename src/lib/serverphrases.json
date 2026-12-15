@@ -800,6 +800,10 @@
    "battle_monster_strike_v0225"
   ],
   [
+   "^(You recover|A shield of)",
+   "battle_use_skill"
+  ],
+  [
    "+{0}% attack for {1} turns",
    "battle_use"
   ],
@@ -809,7 +813,7 @@
   ],
   [
    "+{0}% critical hit chance",
-   "battle_use_skill"
+   "battle_use_skill_v0188"
   ],
   [
    "+{0}% to all resistances for {1} turns",
@@ -817,7 +821,7 @@
   ],
   [
    "+{0}% to every resistance",
-   "battle_use_skill"
+   "battle_use_skill_v0188"
   ],
   [
    "A ballista of [{0}] goes back to the guild armoury.",
@@ -905,7 +909,7 @@
   ],
   [
    "Atonement: the light strikes it",
-   "battle_use_skill"
+   "battle_use_skill_v0188"
   ],
   [
    "attacked by another hero",
@@ -1422,11 +1426,11 @@
   ],
   [
    "other member",
-   "battle_use_skill"
+   "battle_use_skill_v0188"
   ],
   [
    "other members",
-   "battle_use_skill"
+   "battle_use_skill_v0188"
   ],
   [
    "Our siege of {0} failed. {1}",
@@ -1495,6 +1499,10 @@
   [
    "restocked the Junk Dealer",
    "admin_junk_restock"
+  ],
+  [
+   "restores {0} mana to {1}",
+   "pvp_use_skill_v0170"
   ],
   [
    "returned to {0}",
@@ -1607,6 +1615,10 @@
   [
    "Taken by {0} [{1}] in a siege.",
    "land_set_owner"
+  ],
+  [
+   "That ally is not standing in this fight",
+   "battle_use_skill"
   ],
   [
    "That spot lies outside {0}",
