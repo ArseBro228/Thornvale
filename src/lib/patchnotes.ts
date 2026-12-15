@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.22',
+    date: '2026-12-15',
+    title: 'Fixes from a full test pass',
+    changes: [
+      "On phones, walking up to a building in a city now opens its panel at full height, so the counter is not hidden under the map. Tap ▾ to see the map again.",
+      "A new hero whose race adds health now starts the story at full health instead of a little hurt.",
+      "In a trade, the other side's list says \"No items, only gold.\" when they offer gold alone.",
+      "Admin panel: setting a hero's side works again.",
+      "The new texts are in Ukrainian too, as are the notes of v0.22.21.",
+    ],
+  },
+  {
     version: '0.22.21',
     date: '2026-12-15',
     title: "One button to close What's new",

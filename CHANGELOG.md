@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.22 — Fixes from a full test pass (2026-12-15)
+
+- On phones, walking up to a building in a city now opens its panel at full height, so the counter is not hidden under the map. Tap ▾ to see the map again.
+- A new hero whose race adds health now starts the story at full health instead of a little hurt.
+- In a trade, the other side's list says "No items, only gold." when they offer gold alone.
+- Admin panel: setting a hero's side works again.
+- The new texts are in Ukrainian too, as are the notes of v0.22.21.
+
 ## v0.22.21 — One button to close What's new (2026-12-15)
 
 - The What's new window has no ✕ any more. Close it with Skip all (or Close when there is only one note) at the top, Onward at the bottom, or a tap outside the window.

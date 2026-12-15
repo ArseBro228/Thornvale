@@ -123,7 +123,7 @@
                     <button class="link small" onclick={() => (cmp = cmp === e.id ? null : e.id)}>{cmp === e.id ? 'hide' : '⇄ compare'}</button></div>
                   <ItemCompare {e} compare={cmp === e.id} />
                 </li>
-              {:else}<li class="muted small">Nothing yet.</li>{/each}
+              {:else}<li class="muted small">{t.their_gold > 0 ? 'No items, only gold.' : 'Nothing yet.'}</li>{/each}
             </ul>
             <p class="small muted">Shop value: you give {val(t.my_items).toLocaleString()}g in items, you get {val(t.their_items).toLocaleString()}g in items.</p>
           </section>

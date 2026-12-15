@@ -696,6 +696,18 @@
     areaKey = k;
     panel = 'area';
   });
+  // v0.22.22: on a phone the half-height sheet left only a line or two of a building's counter under the map.
+  // Arriving at a building in a city (not its gate) opens the sheet at full height; ▾ folds it back.
+  let lastSpot: string | null = null;
+  $effect(() => {
+    const spotId = city.town?.spot ?? c.city_spot;
+    if (!narrow || spotId === lastSpot) return;
+    lastSpot = spotId ?? null;
+    const sp = spotId ? city.spots.find((s) => s.id === spotId) : null;
+    if (!sp || sp.kind === 'gate' || c.action === 'travel') return;
+    sheetOpen = true;
+    sheetFull = true;
+  });
   // v0.18.2: the status line's window asks the map to show where you are and what you are doing there.
   $effect(() => {
     if (!game.mapHere || !scroller) return;
