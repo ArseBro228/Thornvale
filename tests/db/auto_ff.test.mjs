@@ -35,8 +35,8 @@ test('a night away is worked out in a few requests, not hundreds', async () => {
   console.log(`6 hours: ${s.fights} fights (${s.est} worked out) in ${calls} requests, ${ms} ms`);
   assert.ok(!state.catching_up, 'caught up');
   assert.ok(calls <= 4, `${calls} requests`);
-  // 10-second fights for six hours.
-  assert.ok(s.fights > 1900 && s.fights < 2300, `${s.fights} fights`);
+  // 10-second searches plus the fights themselves (2 s a turn, v0.22.24) for six hours.
+  assert.ok(s.fights > 1300 && s.fights < 1900, `${s.fights} fights`);
   assert.ok(s.est > s.fights * 0.9, `${s.est} of ${s.fights} worked out`);
   assert.equal(s.won, s.fights);
   const h = await p.hero();

@@ -756,7 +756,10 @@ export async function startFight(monster: string) {
   await act<Battle>('start_fight', { p_monster: monster });
 }
 
-/** One action in the current fight. The server answers with the updated battle. */
+/**
+ * One action in the current fight. The server answers with the updated battle.
+ * v0.22.24: 'tick' acts for nobody: it lets the server play a turn whose time ran out (on instinct).
+ */
 export async function fightAction(action: FightAction) {
   if (game.busy || !game.me?.battle) return;
   game.busy = true;
@@ -765,7 +768,7 @@ export async function fightAction(action: FightAction) {
     const prev = game.me.battle;
     const { data, error } = await supabase.rpc('fight_action', { p_action: action, p_since: logLength(prev), p_battle: prev.id });
     if (error) {
-      toast(errText(error), 'error');
+      if (action !== 'tick') toast(errText(error), 'error');
       return;
     }
     // Always glues on: the server cuts at exactly the length we sent, and only for this battle.

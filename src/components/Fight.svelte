@@ -14,6 +14,8 @@
   import Companions from './Companions.svelte';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
+  import TurnClock from './TurnClock.svelte';
+  import { clock, loadTurnClock, turnPhase } from '../lib/turnclock.svelte';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -76,10 +78,30 @@
   const isLeader = $derived(!!game.party?.party && game.party.party.leader_id === me.character.id);
   let now = $state(serverNow());
   $effect(() => {
-    if (!party) return;
-    const t = setInterval(() => (now = serverNow()), 500);
+    if (!active) return;
+    const t = setInterval(() => (now = serverNow()), 250);
     return () => clearInterval(t);
   });
+  // --- v0.22.24: the turn clock -------------------------------------------------
+  $effect(() => { void loadTurnClock(); });
+  /** When this turn began (server time, ms). */
+  const turnStart = $derived(pf ? new Date(pf.turn_ends_at).getTime() - clock.max * 1000 : battle.turn_at ? new Date(battle.turn_at).getTime() : null);
+  const tph = $derived(turnStart !== null ? turnPhase(turnStart, now) : null);
+  /** The turn has just begun: the first action waits for the shortest turn. */
+  const settling = $derived(active && !!tph && !tph.ready && battle.swings_left === battle.swings_total);
+  /** Buttons that act wait for this. */
+  const hold = $derived(game.busy || myTurnDone || settling);
+  // A solo turn left past its time: ask the server to play it on instinct (it checks the clock itself).
+  let tickAt = 0;
+  $effect(() => {
+    if (!active || party || turnStart === null || game.busy) return;
+    if (now < turnStart + clock.max * 1000 + 600 || Date.now() - tickAt < 2500) return;
+    tickAt = Date.now();
+    void fightAction('tick');
+  });
+  // A win that drew an ambusher at once: say how the last fight went before this one.
+  const justWon = $derived(active && battle.ambush && game.lastBattle && game.lastBattle.id !== battle.id && game.lastBattle.status === 'won'
+    && Date.now() - new Date(battle.started_at).getTime() < 120_000 ? game.lastBattle : null);
   const turnLeft = $derived(pf ? Math.max(0, Math.ceil((new Date(pf.turn_ends_at).getTime() - now) / 1000)) : 0);
   const monHp = $derived(pf && active ? pf.monster_hp : battle.monster_hp);
   const monMax = $derived(pf && active ? pf.monster_max_hp : battle.monster_max_hp);
@@ -152,7 +174,7 @@
   const pct = (n: number | undefined) => Math.round(Number(n ?? 0) * 100);
 
   function onKey(e: KeyboardEvent) {
-    if (!active || game.busy || myTurnDone || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (!active || game.busy || myTurnDone || settling || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
     if (skillsOpen && /^[0-9]$/.test(k)) {
       const sk = skills[k === '0' ? 9 : Number(k) - 1];
@@ -193,8 +215,14 @@
   {:else if active && turnNow <= 1}
     <p class="small muted limit tuck one">⏳ You have <strong>{turnMax} turns</strong> to win{phases > 1 ? ' (a boss with two health bars stays longer)' : ''}. After that the monster loses interest and slinks away: no reward, no penalty.</p>
   {/if}
+  {#if justWon}
+    <p class="small banner good">Victory over {justWon.monster_name}: +{justWon.xp} XP, +{justWon.gold} gold. But the noise drew something else.</p>
+  {/if}
   {#if battle.ambush && active}
-    <p class="bad small banner">Ambush! It struck first. Fight, or try to flee.</p>
+    <p class="bad small banner">Ambush! It struck first{battle.turn <= 1 ? ', but a first strike never knocks you out' : ''}. Fight, or try to flee.</p>
+  {/if}
+  {#if active && !party && ms.fresh === battle.turn && battle.turn > 1}
+    <p class="small banner breath">{battle.monster_name} has just stepped up: nothing strikes you for the rest of this turn.</p>
   {/if}
   {#if active && ms.rising}
     <p class="small banner rise"><strong>Second bar.</strong> {ms.text || 'It rises again, stronger.'} It spends this turn gathering strength: heal up or strike.</p>
@@ -232,10 +260,18 @@
       {#if active && ms.adapt && ms.adapt.n > 0}<span class="chip state" title="Switch damage type to clear it">{DMG_INFO[ms.adapt.t as DmgType]?.icon ?? ''} hardened +{Math.min(40, ms.adapt.n * 8)}%</span>{/if}
     </div>
     {#if pack.length}
-      <div class="pack small" title="Helpers strike from your flank while they wait and step up one by one when the monster in front of you falls">
-        <span class="muted">{ms.main ? 'Still to come' : 'Its pack'} ({pack.length}):</span>
+      <div class="pack small">
+        <span class="muted" title="Enemies at your flank strike at {Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% strength every turn; the one in front strikes in full. When the one in front falls, the next steps up.">Also in this fight ({pack.length}):</span>
         {#each pack as p, i (i)}
-          <span class="pm" class:in={p.in}>{p.name} <span class="muted">lv {p.level}</span> · {p.in ? `at your flank, ${Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% hits` : `arrives turn ${p.arrive ?? '?'}`}</span>
+          <div class="pm" class:in={p.in} class:main={p.main}>
+            <span class="pn">{#if p.main}<span title="The monster you attacked">★ </span>{/if}{p.name} <span class="muted">lv {p.level}</span></span>
+            {#if p.in}<span class="pbar"><Meter value={p.hp} max={p.mx ?? p.hp} kind="enemy" size="xs" floaters={false} /></span>{/if}
+            <span class="muted ps">{p.in ? `at your flank · ${Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% hits` : `on its way · turn ${p.arrive ?? '?'}`}{p.st?.stunned ? ' · stunned' : ''}{p.st?.dt ? ' · burning' : ''}</span>
+            {#if p.in && !party}
+              <button class="tgt" disabled={game.busy} onclick={() => act(`target:${i}`)}
+                title="Turn on it: it comes in front of you and strikes in full, while {battle.monster_name} keeps its wounds and strikes from the flank. Free: it does not use your turn.">🎯 Target</button>
+            {/if}
+          </div>
         {/each}
       </div>
     {/if}
@@ -329,7 +365,6 @@
     {#if myTurnDone}
       <p class="small banner wait">
         {waitingFor.length ? `Waiting for ${waitingFor.join(', ')}.` : 'The monster is about to act.'}
-        {#if turnLeft > 0}<span class="muted">Turn ends in {turnLeft}s.</span>{/if}
       </p>
     {:else}
       <div class="spread small turnline">
@@ -337,42 +372,43 @@
           Attacks this turn:
           {#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
         </span>
-        <span class="muted">{party && turnLeft > 0 ? `${turnLeft}s left · ` : ''}{#if arrowsLeft !== null}🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))} arrows · {/if}Attack speed {Number(battle.hero.speed).toFixed(2)}</span>
+        <span class="muted">{#if arrowsLeft !== null}🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))} arrows · {/if}Attack speed {Number(battle.hero.speed).toFixed(2)}</span>
       </div>
     {/if}
+    {#if turnStart !== null}<TurnClock start={turnStart} {now} waiting={myTurnDone} label={myTurnDone ? 'Turn ends' : ''} />{/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
-        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
+        <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
       {:else if !inReach}
-        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
+        <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
       {:else}
-        <button class="primary big" disabled={game.busy || myTurnDone || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
+        <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
       {/if}
-      <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} disabled={game.busy || myTurnDone || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
+      <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
         <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>
-      <button disabled={game.busy || myTurnDone} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
+      <button disabled={hold} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
       {#if kit}
-      <button class="drop" class:open={itemsOpen} aria-expanded={itemsOpen} disabled={game.busy || myTurnDone} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="Show or hide the medicine, potions, mana and other consumables you carry (key I). Opening the list does not use your turn.">
+      <button class="drop" class:open={itemsOpen} aria-expanded={itemsOpen} disabled={hold} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="Show or hide the medicine, potions, mana and other consumables you carry (key I). Opening the list does not use your turn.">
         <span>Items ({kitCount})</span><span class="caret" aria-hidden="true">{itemsOpen ? '▴' : '▾'}</span>
       </button>
       {:else}
-      <button disabled={game.busy || myTurnDone || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
+      <button disabled={hold || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
         {battle.hero.belt_name ?? 'Bandage'} ({battle.bandages})
       </button>
-      <button disabled={game.busy || myTurnDone || (battle.potions ?? 0) < 1} onclick={() => act('potion')} title="Drink the mana potion on your belt (set it at the Apothecary), ends your turn. {Math.round(Number(battle.hero.potion_mana ?? 0) * 100)}% mana">
+      <button disabled={hold || (battle.potions ?? 0) < 1} onclick={() => act('potion')} title="Drink the mana potion on your belt (set it at the Apothecary), ends your turn. {Math.round(Number(battle.hero.potion_mana ?? 0) * 100)}% mana">
         {battle.hero.potion_name ?? 'Mana potion'} ({battle.potions ?? 0})
       </button>
       {/if}
       {#if ranged}
         {#if newRange}
-        <button disabled={game.busy || myTurnDone || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {battle.h_move ?? 1} step(s){(rg.parting ?? 0) > 0 ? ` and loose a parting shot at ${Math.round((rg.parting ?? 0) * 100)}%` : ''}; ends your turn. A monster that has to step in again does not strike that turn. Once every 4 turns.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
+        <button disabled={hold || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {battle.h_move ?? 1} step(s){(rg.parting ?? 0) > 0 ? ` and loose a parting shot at ${Math.round((rg.parting ?? 0) * 100)}%` : ''}; ends your turn. A monster that has to step in again does not strike that turn. Once every 4 turns.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
         {:else}
-        <button disabled={game.busy || myTurnDone || dist >= 8} onclick={() => act('retreat')} title="Step back one step; ends your turn">Fall back</button>
+        <button disabled={hold || dist >= 8} onclick={() => act('retreat')} title="Step back one step; ends your turn">Fall back</button>
         {/if}
       {/if}
-      <button disabled={game.busy || myTurnDone} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
-      <button disabled={game.busy || myTurnDone} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
+      <button disabled={hold} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
+      <button disabled={hold} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
     </div>
     {#if buffs.length}
       <div class="buffs small">{#each buffs as bf (bf.k)}<span class="buff">{bf.name}: {Math.max(0, bf.until - battle.turn)} turn{bf.until - battle.turn === 1 ? '' : 's'}</span>{/each}</div>
@@ -389,7 +425,7 @@
               {@const ic = kitIcon(k)}
               {@const noMana = k.category === 'mana' && !hasMana}
               {@const quick = k.id === battle.hero.belt_id ? 'B' : k.id === battle.hero.potion_id ? 'M' : ''}
-              <button class="skill" disabled={game.busy || poolLeft(cat.pool) < 1 || noMana} onclick={() => act(`use:${k.id}`)}>
+              <button class="skill" disabled={hold || poolLeft(cat.pool) < 1 || noMana} onclick={() => act(`use:${k.id}`)}>
                 <ItemIcon kind={ic.kind} tint={ic.tint} size={34} />
                 <span class="skt">
                   <span class="spread"><strong>{trData(k.name, 'Consumable')} <span class="muted">×{k.qty}</span>{#if quick}{' '}<span class="tag">{quick}</span>{/if}</strong>
@@ -410,7 +446,7 @@
           {@const dt = (sk.dmg_type ?? 'physical') as DmgType}
           {@const r = battle.m_res?.[dt] ?? 0}
           {@const far = !skillReach(sk.kind)}
-          <button class="skill" disabled={game.busy || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}`)}>
+          <button class="skill" disabled={hold || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}`)}>
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
             <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
@@ -423,7 +459,8 @@
       </div>
     {/if}
     <p class="muted small hint tuck">
-      {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). The turn timer grows with the size of the fight (15 s for up to 6 fighters, 2 min for 20 or more); when it runs out, you fight on instinct.{/if}
+      {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often).{/if}
+      A turn lasts at least {clock.min} s and at most {clock.max} s; when the time runs out, you fight on instinct with your Auto-Battle settings.
       {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
       attack and most cost mana. Buttons with ▾ only open a list and never use your turn; choosing something from the list does. Defend, Skip and Flee end your turn. The skills list stays open between turns until you close it. Out of reach, Attack becomes Advance (the first one is a Charge); Fall back opens the distance once every 4 turns. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.
@@ -483,9 +520,16 @@
   .kitline .link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; background: none; border: 0; padding: 0; min-height: 0; text-align: left; color: var(--text); font-size: inherit; cursor: pointer; }
   .trait { border: 1px solid #8a5a20; color: #e8973a; border-radius: 4px; padding: 0 0.4rem; }
   .kitinfo { display: grid; gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
-  .pack { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: center; margin: 0.35rem 0; }
-  .pack .pm { border: 1px solid var(--border); border-radius: 999px; padding: 0.05rem 0.5rem; }
+  .pack { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; margin: 0.35rem 0; }
+  .pack .pm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; border: 1px solid var(--border); border-radius: 10px; padding: 0.2rem 0.5rem; min-width: 0; max-width: 100%; }
   .pack .pm.in { border-color: var(--danger, #c0564b); }
+  .pack .pm.main { border-style: double; border-width: 3px; }
+  .pack .pn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14rem; }
+  .pack .pbar { width: 5.5rem; flex: none; }
+  .pack .ps { white-space: nowrap; }
+  .pack .tgt { min-height: 0; padding: 0.1rem 0.5rem; font-size: inherit; }
+  .banner.breath { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
+  .banner.good { color: var(--good, #6a6); background: rgba(106, 170, 106, 0.12); }
   .rot { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
   .mv { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4rem; }
   .mv.nx { border-color: var(--accent); color: var(--accent); }
@@ -547,7 +591,7 @@
     .fight { display: flex; flex-direction: column; }
     .fight > :global(*) { flex: none; }
     .fight > :global(.blog) { order: 1; flex: 1 1 6.5rem; min-height: 6.5rem; max-height: none; font-size: 0.95rem; }
-    .fight > .heroes, .fight > .you, .fight > .ails, .fight > .mech, .fight > .range, .fight > .turnline, .fight > .banner.wait, .fight > .actions,
+    .fight > .heroes, .fight > .you, .fight > .ails, .fight > .mech, .fight > .range, .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
     .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
     .fight > .hint { order: 3; }
     .fight h2 { font-size: 1.2rem; margin: 0; }

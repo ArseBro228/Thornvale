@@ -13,6 +13,7 @@
   import ProfProgress from './ProfProgress.svelte';
   import BattleLog from './BattleLog.svelte';
   import GroupAuto from './GroupAuto.svelte';
+  import { clock, loadTurnClock } from '../lib/turnclock.svelte';
 
   type ActivityKind = 'travel' | 'walk' | 'gather' | 'craft' | 'group' | 'auto' | 'catchup';
   interface ActivityHead { kind: string; icon: string; text: string; detail?: string; time?: string; pct?: number }
@@ -89,6 +90,11 @@
     void loadAutoSessions();
     void loadBattles(1).then((b) => (lastFight = b[0]?.mode === 'auto' ? b[0] : null));
   });
+  // v0.22.24: an Auto-Battle fight takes 2 s a turn; while it lasts, its log is shown as it is played.
+  const liveFight = $derived(lastFight && lastFight.ended_at && new Date(lastFight.ended_at).getTime() > now ? lastFight : null);
+  const liveTurn = $derived(liveFight ? Math.max(1, Math.min(liveFight.turn, 1 + Math.floor((now - new Date(liveFight.started_at).getTime()) / 1000 / clock.auto))) : 0);
+  const liveLines = $derived(liveFight ? liveFight.log.filter((l) => Number(l.t ?? 0) <= liveTurn) : []);
+  $effect(() => { if (kind === 'auto') void loadTurnClock(); });
   function fullSummary() {
     const s = autoCurrent();
     if (!s) return;
@@ -219,7 +225,10 @@
             {/each}
           </div>
         {/if}
-        {#if lastFight}
+        {#if liveFight}
+          <h3 class="small">⚔ Fighting {liveFight.monster_name} · turn {liveTurn} of {liveFight.turn}</h3>
+          <div class="log"><BattleLog lines={liveLines} live /></div>
+        {:else if lastFight}
           <button class="link small" onclick={() => (showLog = !showLog)}>{showLog ? 'Hide the last fight' : 'Read the last fight'}</button>
           {#if showLog}<div class="log"><BattleLog lines={lastFight.log} /></div>{/if}
         {/if}

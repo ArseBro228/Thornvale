@@ -727,7 +727,8 @@ export interface Monster {
   pack_chance?: number;
 }
 
-export interface PackMember { name: string; level: number; hp: number; atk: number; dtype?: DmgType; arrive?: number; in?: boolean }
+/** v0.22.24: mx = full health of one you turned away from, main = the monster you attacked, st = its wounds. */
+export interface PackMember { name: string; level: number; hp: number; mx?: number; atk: number; dtype?: DmgType; arrive?: number; in?: boolean; main?: boolean; st?: { stunned?: boolean; dt?: number; wt?: number } }
 export interface MonsterTrait { id: string; name: string; blurb: string; sort: number }
 export interface MonsterMove { id: string; name: string; blurb: string; warned: boolean; sort: number }
 export interface MonsterPhase2 { hp?: number; atk?: number; every?: number; moves?: string[]; traits?: string[]; text?: string }
@@ -751,6 +752,9 @@ export interface MState {
    *  that stepped up, the monster you attacked, gold snatched so far. */
   pack?: PackMember[];
   pack_n?: number;
+  /** v0.22.24: the turn the monster in front stepped up (nothing strikes you then); helpers that came running. */
+  fresh?: number;
+  aid?: number;
   cur?: { name: string; level: number };
   main?: { name: string; level: number };
   stolen?: number;
@@ -813,6 +817,8 @@ export interface Battle {
   variant?: { size: string; rar: string; hp: number; dmg: number; pay: number; loot: number } | null;
   status: 'active' | 'won' | 'lost' | 'fled';
   turn: number;
+  /** v0.22.24: when the current turn of a solo fight began (the turn clock). */
+  turn_at?: string | null;
   hero_hp: number;
   hero_max_hp: number;
   monster_hp: number;
@@ -883,7 +889,7 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | `skill:${string}` | `use:${string}`;
+export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | 'tick' | `skill:${string}` | `use:${string}` | `target:${number}`;
 
 /** v0.7.0: a consumable you carry into a fight (battles.hero.kit). Mirrors battle_kit() in 0047. */
 export type ConsumableCategory = 'medical' | 'potion' | 'mana' | 'other';

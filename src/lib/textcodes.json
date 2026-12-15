@@ -1833,6 +1833,14 @@
    "kind": "err",
    "text": "Take it out of its item first"
   },
+  "e_target_in_party": {
+   "kind": "err",
+   "text": "In a party fight everyone faces the same foe"
+  },
+  "e_target_not_here": {
+   "kind": "err",
+   "text": "That one has not reached you yet"
+  },
   "e_targeted_enchanting_needs_enchanting": {
    "kind": "err",
    "text": "Targeted enchanting needs Enchanting {0} (you have {1})"
@@ -2145,6 +2153,10 @@
    "kind": "err",
    "text": "The treasury needs {0} gold for a {1} (it has {2})"
   },
+  "e_turn_too_soon": {
+   "kind": "err",
+   "text": "The turn has only just begun"
+  },
   "e_under_truce_after_its": {
    "kind": "err",
    "text": "{0} is under truce after its last siege, until {1}"
@@ -2325,6 +2337,10 @@
    "kind": "log",
    "text": "You advance ({0} {1} to go)."
   },
+  "l_aid_hears_fight": {
+   "kind": "log",
+   "text": "{0} (lv {1}) hears the fight and comes running to help. It joins next turn."
+  },
   "l_ambush_lv_leaps_at": {
    "kind": "log",
    "text": "Ambush! {0}{1} (lv {2}) leaps at you."
@@ -2408,6 +2424,10 @@
   "l_braced_behind_guard_keep": {
    "kind": "log",
    "text": "Braced behind your guard, you keep your wits."
+  },
+  "l_breath_sizes_up": {
+   "kind": "log",
+   "text": "{0} sizes you up and does not strike this turn."
   },
   "l_burn_for": {
    "kind": "log",
@@ -2713,9 +2733,17 @@
    "kind": "log",
    "text": "Your thorns tear it for {0}."
   },
+  "l_time_up_instinct": {
+   "kind": "log",
+   "text": "Time is up: you fight on instinct."
+  },
   "l_try_run_but_cuts": {
    "kind": "log",
    "text": "You try to run, but it cuts you off."
+  },
+  "l_turn_on": {
+   "kind": "log",
+   "text": "You turn on {0}."
   },
   "l_turns_on_hits_for": {
    "kind": "log",

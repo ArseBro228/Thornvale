@@ -6,10 +6,11 @@
   import { KIND_TEXT } from '../lib/social.svelte';
   import { mechChips } from '../lib/classmech';
   import {
-    pvp, pvpAct, closeFight, turnLeft, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
+    pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
   import DualMeter from './DualMeter.svelte';
   import SkillIcon from './SkillIcon.svelte';
+  import { clock, loadTurnClock } from '../lib/turnclock.svelte';
 
   const f = $derived(pvp.fight);
   const meI = $derived(f?.me?.i ?? null);
@@ -29,6 +30,10 @@
     return () => clearInterval(t);
   });
   const secs = $derived(f ? turnLeft(now) : 0);
+  // v0.22.24: a turn lasts at least clock.min seconds; your first action waits for it.
+  $effect(() => { void loadTurnClock(); });
+  const settling = $derived(myTurn && !!mine && (mine.swings_total == null || mine.swings >= mine.swings_total)
+    && turnElapsed(now) < clock.min * 1000 - 250);
 
   // The enemy you aim at (group fights). Falls back to the first one standing.
   let aim = $state<number | null>(null);
@@ -99,7 +104,7 @@
   };
 
   function onKey(e: KeyboardEvent) {
-    if (!f || !myTurn || pvp.acting) return;
+    if (!f || !myTurn || pvp.acting || settling) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -247,22 +252,23 @@
 
       {#if active && mine && !mine.out}
         {#if myTurn}
+          {#if settling}<p class="small muted ready">⏱ Get ready…</p>{/if}
           <div class="actions">
-            <button class="primary big" disabled={pvp.acting} onclick={() => act('attack')}
+            <button class="primary big" disabled={pvp.acting || settling} onclick={() => act('attack')}
               title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>
               {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}
             </button>
-            <button disabled={pvp.acting} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend</button>
+            <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend</button>
             {#if f.duel}
-              <button disabled={pvp.acting || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
+              <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
             {/if}
-            <button class="drop" class:open={itemsOpen} disabled={pvp.acting || !kit.length} aria-expanded={itemsOpen} onclick={() => (itemsOpen = !itemsOpen)} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
-            <button disabled={pvp.acting} onclick={() => act('skip')} title="End your turn without acting">Wait</button>
+            <button class="drop" class:open={itemsOpen} disabled={pvp.acting || settling || !kit.length} aria-expanded={itemsOpen} onclick={() => (itemsOpen = !itemsOpen)} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
+            <button disabled={pvp.acting || settling} onclick={() => act('skip')} title="End your turn without acting">Wait</button>
           </div>
           {#if itemsOpen}
             <div class="kit">
               {#each kit as k (k.id)}
-                <button disabled={pvp.acting || k.left < 1} onclick={() => act(`use:${k.id}`)} title={k.left < 1 ? 'Your belt has no more uses of this kind in this fight' : ''}>
+                <button disabled={pvp.acting || settling || k.left < 1} onclick={() => act(`use:${k.id}`)} title={k.left < 1 ? 'Your belt has no more uses of this kind in this fight' : ''}>
                   <strong>{k.name}</strong> <span class="muted">×{k.qty}</span><br /><span class="small muted">{itemText(k)}{k.left < 1 ? ' · belt used up' : ''}</span>
                 </button>
               {/each}
@@ -272,7 +278,7 @@
             <div class="skills">
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
-                <button class="skill" disabled={pvp.acting || !!why} onclick={() => act(`skill:${s.id}`)} title="{s.sk.description}{why ? `\n${why}` : ''}">
+                <button class="skill" disabled={pvp.acting || settling || !!why} onclick={() => act(`skill:${s.id}`)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
                     <span class="t">{s.sk.name}</span>
@@ -330,6 +336,7 @@
   .clock .fill { display: block; height: 100%; background: #5b9bd5; transition: width 0.25s linear; }
   .clock.mine .fill { background: var(--accent); }
   .clock.low .fill { background: var(--bad); }
+  .ready { margin: 0; }
   .clock .secs { font-variant-numeric: tabular-nums; min-width: 2.2rem; text-align: right; }
   .clock.low .secs { color: var(--bad); }
   .outcome { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.5rem 0.7rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }

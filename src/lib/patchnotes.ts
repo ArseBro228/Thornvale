@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.24',
+    date: '2026-12-15',
+    title: 'Steady turns',
+    changes: [
+      "Fix: you could win a fight and at once see a defeat screen. Two things did it. A win can draw an ambusher, and its free first strike could finish a wounded hero before they could act. And when the monster in front fell, the next one of its pack stepped up and struck, with the rest of the pack, in that same turn.",
+      "An ambusher's first strike now wounds but never knocks you out: every fight gives you at least one turn to fight, heal or flee. When the monster in front of you falls and the next steps up, nothing strikes you for the rest of that turn. If a win draws an ambusher, the fight window says how the win went before the new fight.",
+      "A turn clock for every fight. A turn lasts at least 2 seconds and at most 30, in solo fights, party fights, the ring and the battle for a land (party turns were 15 seconds to 2 minutes by size, land battles 60 seconds). A bar above the buttons shows the time left. When it runs out your hero fights on instinct with your Auto-Battle settings, also while you are away, so no fight hangs forever.",
+      "Auto-Battle fights now take 2 seconds a turn instead of no time at all, a little faster than the quickest hand. The next search starts when the fight is over. Open the Auto-Battle window to watch the fight turn by turn; the bar at the top says Fighting while it lasts. Group Auto-Battle works the same way.",
+      "Monsters come to each other's aid. From the 3rd turn of a fight against an ordinary monster or an ambusher (heroes of level 4 and up), another monster of the same place may hear the noise and come running to help, packmates first: a 6% chance each turn, at most one per fight. It joins at your flank and pays 60% of its XP and gold on top.",
+      "Choose your target: every enemy at your flank now has a card with its health and a 🎯 Target button. Turning on one is free; the one you leave keeps its wounds, stuns and burns and strikes from the flank. The monster you attacked is marked ★.",
+      "Guide: the turn clock, no knockout before you can act, help that comes running and choosing a target.",
+    ],
+  },
+  {
     version: '0.22.23',
     date: '2026-12-15',
     title: 'Second test pass: phone fixes',

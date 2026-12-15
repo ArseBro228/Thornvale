@@ -329,7 +329,7 @@
           <tr><th>Auctions</th><td>Your listings stay up for 48 hours and sell without you. Junk Dealer lots you lead are settled by the server every minute.</td></tr>
           <tr><th>Guild lands</th><td>Buildings make gold and goods for up to 3 days without a visit. Sieges run on their own clock: 12 hours of warning, 2 hours of assault.</td></tr>
           <tr><th>Timers</th><td>Boss returns (30 minutes), Bounty Board notices (20 hours), the Junk Dealer's cart (every hour) and raided buildings (6 hours) all run by the clock.</td></tr>
-          <tr><th>Does not go on</th><td>Manual fights, party fights and trades wait for you. A party fight's turn timer plays your turn on instinct if you do not act.</td></tr>
+          <tr><th>Does not wait</th><td>Fights: a turn lasts 30 seconds at most, then your hero acts on instinct with your Auto-Battle settings, also while you are away. Trades wait for you.</td></tr>
         </tbody>
       </table>
     </section>
@@ -701,6 +701,8 @@
         <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. Picking a skill or item from the list does. The <strong>skills list stays open</strong> between turns, and between fights, until you close it (key S).</li>
         <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
         <li>On a keyboard: A attack, R fall back, S skills (then 1-9, 0), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
+        <li><strong>The turn clock.</strong> Every turn lasts at least <strong>2 seconds</strong> and at most <strong>30 seconds</strong>, in every kind of fight: solo, party, the ring and the battle for a land. The bar above the buttons empties as the turn runs; for the first moments of a turn it says <em>Get ready</em> and the buttons wait. When the 30 seconds run out your hero <strong>fights on instinct</strong> with your Auto-Battle settings for that monster, and the next turn begins. A fight you leave open goes on the same way while you are away, one instinct turn every 30 seconds.</li>
+        <li><strong>No knockout before you can act.</strong> An ambusher's first strike can wound you but never knocks you out, so every fight gives you at least one turn: fight, drink, or flee. When the monster in front of you falls and another steps up, <strong>nothing strikes you for the rest of that turn</strong>.</li>
       </ul>
     </section>
 
@@ -795,7 +797,7 @@
         <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
         <li><strong>Flee</strong> works 50% of the time plus your dodge chance (slower past 90%). A failed try costs the turn.</li>
         <li><strong>Wear</strong>: after every fight each piece of gear you wear has a 10% chance to lose 1 durability.</li>
-        <li><strong>Ambush</strong> chance (level 3 and up): 4%, raised by how far below the ambusher's level you are and how wounded you are, never above 35%.</li>
+        <li><strong>Ambush</strong> chance (level 3 and up): 4%, raised by how far below the ambusher's level you are and how wounded you are, never above 35%. Its first strike never knocks you out.</li>
         <li><strong>Changing gear</strong> is allowed any time except in the middle of a fight, so you can swap weapons while travelling, gathering or between Auto-Battle fights.</li>
       </ul>
     </section>
@@ -855,7 +857,10 @@
         <li><strong>Flanking</strong>: a helper that has arrived strikes you every turn at <strong>35%</strong> of its strength (60% while a pack leader stands in front of you). Dodge, Defend, shields and armor all work on these blows, and they wait while the monster in front is still out of reach of you.</li>
         <li><strong>One at a time</strong>: your blows go to the monster in front. When it falls the next helper steps up with <strong>60%</strong> of its health; stuns, weakening and damage over time start fresh on it, and it uses its own traits and special attacks.</li>
         <li><strong>Reward</strong>: the win counts as one fight with the monster you attacked (quests, records, loot). Each helper adds 60% of its own XP and gold on top. The turn limit grows by 10 turns per helper.</li>
-        <li><strong>Tactics</strong>: kill the one in front quickly, above all a leader; Defend on the turns the whole pack is on you; splitters and callers add to the queue mid-fight.</li>
+        <li><strong>Help that comes running</strong>: from the 3rd turn of a fight against an ordinary monster or an ambusher (heroes of level 4 and up), each turn there is a 6% chance that another monster of the same place hears the noise and comes to help, its packmates first. The log says so, and it joins at your flank the next turn. At most one comes per fight. It counts as a pack helper: 60% of its health, it pays 60% of its XP and gold on top, and the fight gets 10 more turns.</li>
+        <li><strong>Choose your target</strong>: every enemy at your flank has a card with its health and a <strong>🎯 Target</strong> button. Turning on it is free and does not use your turn: it comes in front of you and strikes in full, and the one you leave keeps its wounds, stuns and burns and strikes from the flank. The monster you attacked is marked ★; the fight is won when all of them fall.</li>
+        <li><strong>A breath after each kill</strong>: when the one in front falls and the next steps up, nothing strikes you for the rest of that turn.</li>
+        <li><strong>Tactics</strong>: kill the one in front quickly, above all a leader, or turn on a wounded helper to thin the flank; Defend on the turns the whole pack is on you; splitters and callers add to the queue mid-fight.</li>
         <li><strong>Auto-Battle and party fights</strong> use the same rules. In a party each arrived helper picks one hero a turn. Auto-Battle fights the pack to the end, so check your flee and heal settings before you leave a hero among wolves. Cowards and hoarders do not run from a party.</li>
       </ul>
       <p class="small muted">Every number here is a first guess and may be tuned.</p>
@@ -866,7 +871,7 @@
       <ul>
         <li><strong class="epic">Bosses</strong> (☠) guard some places. They are much tougher, carry several traits and use a special attack every 3rd turn. A win always drops an item from the boss's own loot. After a win the boss returns in 30 minutes. Bosses are fought by hand only.</li>
         <li><strong>Two health bars.</strong> When you empty a boss's first bar it rises again at full health with a larger second bar, harder hits, a special attack every 2nd turn and new traits. Stuns, weakening and damage over time on it are cleared, and it spends that one turn gathering strength, so heal up. Beating both bars pays 50% more XP and gold. These fights can run 60 turns instead of 40.</li>
-        <li><strong class="bad">Ambushers</strong> (⚠) are rare monsters you cannot hunt. They find you: when you arrive somewhere, after you win a fight, and between auto fights. They strike first.</li>
+        <li><strong class="bad">Ambushers</strong> (⚠) are rare monsters you cannot hunt. They find you: when you arrive somewhere, after you win a fight, and between auto fights. They strike first, but that first strike never knocks you out: you always get a turn to fight, heal or flee.</li>
         <li>The weaker you are compared to them, and the more wounded, the more likely they come. Heroes below level 3 are left alone. They give more XP and gold and drop gear more often.</li>
       </ul>
     </section>
@@ -907,7 +912,7 @@
         <li>Unlocked <strong>per monster</strong>: win {AUTO_COMBAT_KILLS} fights against a monster to unlock it for that monster.</li>
         <li>On <strong>Hearthmoor Isle</strong> it unlocks after only {ISLE_AUTO_KILLS} wins, so new heroes can try it early (not in the Gnawed Deep).</li>
         <li>Each monster has its <strong>own style</strong>: use your skill or not, bandage below X% HP, flee below X% HP, how much HP to rest back to between fights, and whether to keep going after a defeat. Set it with the Auto button next to the monster.</li>
-        <li>Auto fights follow the same rules as yours, one fight per search (10 to 28 seconds) plus rest.</li>
+        <li>Auto fights follow the same rules as yours, one fight per search (10 to 28 seconds) plus rest. A fight takes <strong>2 seconds a turn</strong>, about as fast as the quickest hand can play; open the Auto-Battle window to watch it turn by turn.</li>
         <li>It <strong>keeps going when you close the game</strong>, for up to 12 hours. When you come back, the Journal sums up what happened.</li>
         <li><strong>Long absences are worked out, not replayed.</strong> The game remembers your hero's latest real fights against the monster (24 at most). When you come back far behind, it plays a few fights turn by turn and works the rest out in blocks: each missed fight goes like one of the remembered ones, picked at random, and loot, materials, food, essence, quest kills, proficiency, wear and used supplies are rolled with the same chances as in a played fight. A block ends at a level-up, at a defeat, or when bandages, potions or arrows run low, and real fights take over. New gear, skills, a new style or a level start a fresh memory. The summary says how many fights were worked out.</li>
         <li><strong>Session summary:</strong> from the moment you turn Auto-Battle on until it stops (you stop it, a defeat stops it, or you switch monster) the game keeps a tally: fights won and lost, XP, gold won and lost, every item that dropped (by rarity, and whether auto-dismantle took it apart) and every material and essence that went into your Resource Bag. When the session ends, even while you were away, the summary pops up over the map. Each drop is marked <strong>In your bag</strong> (with what kept it: no rule matched, kept by rarity, better than worn...), <strong>🔨 Dismantled</strong> (with the rule that did it) or <strong>Left behind</strong> (bag full). Auto-dismantle runs on the server for every Auto-Battle fight, also the ones fought while you were away, and a full bag doesn't stop it. While it runs, the Auto card on the map shows the totals so far; tap <strong>summary</strong> for the full list.</li>
@@ -954,7 +959,7 @@
         <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
         <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
         <li>In a party fight each hero has a card with their own HP and mana bar, and a tag that shows who has finished their turn.</li>
-        <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. The turn timer grows with the size of the fight (heroes, their companions and summons, and the monster): 15 seconds for up to 6, rising to 2 minutes for 20 or more. When it runs out, anyone who has not acted fights on instinct.</li>
+        <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. Every turn lasts at least 2 and at most 30 seconds, whatever the size of the fight. When the time runs out, anyone who has not acted fights on instinct.</li>
         <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes. It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
         <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
         <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>
@@ -1000,7 +1005,7 @@
       <h3>Turns and the clock</h3>
       <ul>
         <li>Heroes act one at a time, <strong>fastest first</strong> (by attack speed; ties are settled by chance). The order stays the same every round.</li>
-        <li>You have <strong>30 seconds</strong> for a turn. The clock at the top counts down; the card of the hero whose turn it is glows. When your turn begins the browser tab is renamed <strong>Your turn!</strong> and a phone buzzes briefly.</li>
+        <li>You have <strong>30 seconds</strong> for a turn (and at least 2: your first action waits a moment as the turn begins). The clock at the top counts down; the card of the hero whose turn it is glows. When your turn begins the browser tab is renamed <strong>Your turn!</strong> and a phone buzzes briefly.</li>
         <li>If your time runs out your hero <strong>fights on instinct</strong>: plain attacks, or a step forward when out of reach. <strong>Three missed turns in a row</strong> and you yield the fight. Closing the game does not pause the fight.</li>
         <li>A fight lasts at most <strong>30 rounds</strong>. After that the side with the larger share of its health left wins; exactly equal is a draw.</li>
         <li><strong>Yield</strong> gives up at once (your side loses if nobody else on it stands).</li>
@@ -1476,7 +1481,7 @@
           <ul>
             <li><strong>Muster, 5 minutes.</strong> Both guilds are told in guild chat and get 5 minutes to bring heroes into the land. The land's panel shows the countdown and who stands on the field. No new soldiers can be hired once the walls are down.</li>
             <li><strong>Who fights.</strong> Besiegers: every member of the besieging guild standing anywhere in the land with at least 1 HP. Defenders: every member of the holding guild standing in the land, plus the <strong>regional garrison</strong>: the soldiers of every building in the whole land, each building as one <strong>company</strong>. Heroes on Auto-Battle, Group Auto-Battle or gathering there are called to the field (those runs stop). Heroes on the road, at a workbench or in another fight are left out.</li>
-            <li><strong>A live battle, played by hand.</strong> When the muster ends, the battle opens on every fighter's screen as a live turn-based fight, like the ring (see Party &amp; PvP): the quicker move first each round, and on your turn you <strong>pick your target</strong> (tap an enemy card), then attack, use your skills and belt items, defend or wait. Each hero has <strong>60 seconds</strong> a turn. Everyone stands in reach, so there is no distance to close. Anyone standing in the land can watch from the siege panel.</li>
+            <li><strong>A live battle, played by hand.</strong> When the muster ends, the battle opens on every fighter's screen as a live turn-based fight, like the ring (see Party &amp; PvP): the quicker move first each round, and on your turn you <strong>pick your target</strong> (tap an enemy card), then attack, use your skills and belt items, defend or wait. Each hero has <strong>30 seconds</strong> a turn (at least 2). Everyone stands in reach, so there is no distance to close. Anyone standing in the land can watch from the siege panel.</li>
             <li><strong>Garrison companies</strong> act at once on their turn, played by the server. A company has the HP of all its soldiers; each soldier has 8% of the HP and 35% of the attack of the land's guard (Castles raise the HP, Archer Towers the damage). It strikes with as many soldiers as can reach: 2 per standing enemy hero, shared among the companies. They go for the weakest hero.</li>
             <li><strong>On instinct.</strong> A hero who is away when the battle begins, or lets the clock run out three turns in a row, is played by the server: it heals when low and otherwise uses its hardest-hitting skill on the weakest foe. Press <strong>Take command</strong> to play again, or <strong>Fight on instinct</strong> to hand your hero over. A single missed turn is played on instinct with plain attacks. <strong>Leave the field</strong> takes you out of the battle for good.</li>
             <li><strong>Damage</strong> follows the ring's rules: hits are scaled down with level (heals and shields by half), so a fight lasts many rounds.</li>
