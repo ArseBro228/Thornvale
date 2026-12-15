@@ -22,6 +22,8 @@ export interface FieldUnit {
   men: number; left: number; max: number; hp: number; dealt: number;
   /** The round it fell in, or 0. */
   fell: number;
+  /** v0.25.6: 'ballista' or 'beast' for siege engines fighting as companies. */
+  engine?: 'ballista' | 'beast' | null;
 }
 export interface FieldRound { r: number; a: number; d: number; hp: number[]; log: string[] }
 export interface FieldBattle {
@@ -60,6 +62,8 @@ export interface Siege {
   battle_at?: string | null;
   battle?: FieldBattle | null;
   field?: FieldNow | null;
+  /** v0.25.6: siege effects: walls burning until (fire pot), Bastion Crystal holding until, trebuchet fired at. */
+  sfx?: { burn_until?: string; bastion?: string; treb?: string } | null;
 }
 
 export interface SiegeState {

@@ -178,6 +178,10 @@
    "auto_ff_wins"
   ],
   [
+   "{0} ballistae of [{1}] go back to the guild armoury.",
+   "siege_engines_home"
+  ],
+  [
    "{0} beat you and took {1} gold. Nobody can attack you for 10 minutes.",
    "pvp_finish"
   ],
@@ -814,6 +818,10 @@
   [
    "+{0}% to every resistance",
    "battle_use_skill"
+  ],
+  [
+   "A ballista of [{0}] goes back to the guild armoury.",
+   "siege_engines_home"
   ],
   [
    "a city that has that workshop",

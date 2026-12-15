@@ -111,6 +111,16 @@
       </p>
       <div class="spread small"><span>{s.breached_at ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
       <div class="gbar"><div style="width:{pct}%"></div></div>
+      {#if s.sfx && (s.sfx.burn_until || s.sfx.bastion || s.sfx.treb)}
+        {@const burning = !!s.sfx.burn_until && new Date(s.sfx.burn_until).getTime() > now}
+        {@const holding = !!s.sfx.bastion && new Date(s.sfx.bastion).getTime() > now}
+        <div class="sfx small">
+          {#if burning}<span class="fxchip hot" title="A fire pot set the walls burning: the defenders' repairs are halved while they burn.">🔥 The walls are burning: repairs halved for {countdown(s.sfx.burn_until!, now)}</span>{/if}
+          {#if holding}<span class="fxchip hold" title="The defenders' Bastion Crystal: the garrison cannot drop below a tenth while it holds. Once per siege.">💎 Bastion Crystal holds the garrison at a tenth for {countdown(s.sfx.bastion!, now)}</span>
+          {:else if s.sfx.bastion}<span class="fxchip" title="The defenders' Bastion Crystal has held once in this siege. It will not hold again.">💎 Bastion Crystal spent</span>{/if}
+          {#if s.sfx.treb}<span class="fxchip" title="A trebuchet can strike only once per siege.">🪨 Trebuchet fired: no more trebuchet strikes in this siege</span>{/if}
+        </div>
+      {/if}
       {#if s.defender_kind === 'guild' && s.field}
         {@const f = s.field}
         <div class="field small" class:hot={!!s.breached_at}>
@@ -158,7 +168,7 @@
             {/if}
           {:else}
             <p class="small warn">Your guild {mySide === 'attack' ? 'is attacking' : 'is defending'} {land.name}. Travel there to take part.</p>
-            {#if mySide === 'attack' && (arm.trebuchet ?? 0) > 0 && nextLand}
+            {#if mySide === 'attack' && (arm.trebuchet ?? 0) > 0 && nextLand && !s.sfx?.treb}
               <div class="row"><button disabled={busy} onclick={() => trebuchet(land.id)}>🪨 Trebuchet strike from here ({arm.trebuchet})</button>
                 <span class="muted small">Once per siege: 8% of the garrison.</span></div>
             {/if}
@@ -223,4 +233,8 @@
   .field p { margin: 0; }
   .warn { color: var(--accent); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  .sfx { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
+  .fxchip { border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.5rem; background: rgba(0, 0, 0, 0.2); overflow-wrap: anywhere; }
+  .fxchip.hot { border-color: #d9692b; color: #f0a070; }
+  .fxchip.hold { border-color: #6fa8dc; color: #a9cdf0; }
 </style>
