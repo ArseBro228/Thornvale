@@ -95,6 +95,15 @@
   const liveTurn = $derived(liveFight ? Math.max(1, Math.min(liveFight.turn, 1 + Math.floor((now - new Date(liveFight.started_at).getTime()) / 1000 / clock.auto))) : 0);
   const liveLines = $derived(liveFight ? liveFight.log.filter((l) => Number(l.t ?? 0) <= liveTurn) : []);
   $effect(() => { if (kind === 'auto') void loadTurnClock(); });
+  // v0.22.25: the fight being replayed is already counted on the server; leave it out until its replay ends,
+  // so the tally does not give away how it goes.
+  const shown = $derived.by(() => {
+    if (!tally) return null;
+    const lf = liveFight;
+    const one = (st: string) => (lf && lf.status === st ? 1 : 0);
+    return { fights: Math.max(0, tally.fights - (lf ? 1 : 0)), won: Math.max(0, tally.won - one('won')),
+             lost: Math.max(0, tally.lost - one('lost')), fled: Math.max(0, tally.fled - one('fled')) };
+  });
   function fullSummary() {
     const s = autoCurrent();
     if (!s) return;
@@ -213,7 +222,7 @@
         <dl class="facts">
           <dt>Monster</dt><dd>{autoMon?.name ?? '?'}{autoMon ? ` · level ${autoMon.level}` : ''}{zoneName(c.location) ? ` · ${zoneName(c.location)}` : ''}</dd>
           {#if tally}
-            <dt>This session</dt><dd>{tally.won} won of {tally.fights}{tally.lost ? `, ${tally.lost} lost` : ''}{tally.fled ? `, ${tally.fled} fled` : ''}</dd>
+            <dt>This session</dt><dd>{shown?.won} won of {shown?.fights}{shown?.lost ? `, ${shown.lost} lost` : ''}{shown?.fled ? `, ${shown.fled} fled` : ''}{#if liveFight}<span class="muted uw">(+1 under way)</span>{/if}</dd>
             <dt>Earned</dt><dd>+{tally.xp.toLocaleString()} XP · +{tally.gold.toLocaleString()} gold{tally.gold_lost ? ` (−${tally.gold_lost.toLocaleString()} lost)` : ''}</dd>
           {/if}
         </dl>
@@ -268,6 +277,7 @@
   .legs li.now .lt { color: var(--text); }
   .facts { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.8rem; margin: 0; font-size: 0.9rem; }
   .facts dt { color: var(--muted); }
+  .facts .uw { margin-left: 0.35em; }
   .facts dd { margin: 0; }
   .haul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.2rem 0.8rem; font-size: 0.88rem; }
   .haul li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 0.1rem 0; }

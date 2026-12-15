@@ -143,6 +143,7 @@
   const phases = $derived(ms.phases ?? 1);
   // v0.15.4: the monster leaves when the last turn is over; say so from the first turn.
   const pack = $derived(active ? (ms.pack ?? []) : []);
+  const coming = $derived(pack.filter((p) => !p.in).sort((a, b) => (a.arrive ?? 99) - (b.arrive ?? 99)));
   const packLed = $derived((ms.traits ?? []).includes('pack_leader'));
   const turnMax = $derived(turnLimit(phases, ms.pack_n ?? 0, !pf && (ms.traits ?? []).includes('hoarder')));
   const turnsLeft = $derived(Math.max(0, turnMax - turnNow));
@@ -263,6 +264,7 @@
       <div class="pack small">
         <span class="muted" title="Enemies at your flank strike at {Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% strength every turn; the one in front strikes in full. When the one in front falls, the next steps up.">Also in this fight ({pack.length}):</span>
         {#each pack as p, i (i)}
+          {#if p.in}
           <div class="pm" class:in={p.in} class:main={p.main}>
             <span class="pn">{#if p.main}<span title="The monster you attacked">★ </span>{/if}{p.name} <span class="muted">lv {p.level}</span></span>
             {#if p.in}<span class="pbar"><Meter value={p.hp} max={p.mx ?? p.hp} kind="enemy" size="xs" floaters={false} /></span>{/if}
@@ -272,7 +274,12 @@
                 title="Turn on it: it comes in front of you and strikes in full, while {battle.monster_name} keeps its wounds and strikes from the flank. Free: it does not use your turn.">🎯 Target</button>
             {/if}
           </div>
+          {/if}
         {/each}
+        {#if coming.length}
+          <!-- v0.22.25: the ones still on their way share one line, so the cards that matter (and the buttons) stay high on a phone. -->
+          <span class="muted coming">On the way: {coming.map((p) => `${p.name} (lv ${p.level}, turn ${p.arrive ?? '?'})`).join(' · ')}</span>
+        {/if}
       </div>
     {/if}
     {#if hasKit}
@@ -527,6 +534,7 @@
   .pack .pn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14rem; }
   .pack .pbar { width: 5.5rem; flex: none; }
   .pack .ps { white-space: nowrap; }
+  .pack .coming { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
   .pack .tgt { min-height: 0; padding: 0.1rem 0.5rem; font-size: inherit; }
   .banner.breath { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
   .banner.good { color: var(--good, #6a6); background: rgba(106, 170, 106, 0.12); }
