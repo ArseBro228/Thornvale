@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.25.9 — Thornvale as an app (2026-12-15)
+
+- Install Thornvale as an app on your phone or computer: it gets its own icon and window, without the browser's bars. Find it in Settings under App, or in More on phones (on iPhone and iPad: Safari's Share, then Add to Home Screen). It is the same game and the same hero, and it updates itself like the website.
+- No more accidental reloads: pulling down or scrolling past the end of a screen on a phone no longer refreshes the game or makes the page bounce.
+- The game's files are downloaded once and kept on your device: it starts faster, every window (Guide, Skill tree, Admin) opens at once, and on a slow or lost connection the game starts from the copy on your device. A new version still arrives as soon as it is out.
+- More of the world is kept on your device: races, kingdoms, horses, companion trees and the Guide's tables are downloaded again only when they change.
+- In the installed app, the phone's Back button closes the open window instead of the whole game. With nothing open, press it twice to leave.
+- The new texts are in Ukrainian too.
+
 ## v0.25.8 — Bigger packs for bigger groups (2026-12-15)
 
 - Group Auto-Battle: a bigger group draws a bigger pack. For every hero past the first, one more monster of the land answers the call, one per turn from turn 2, with 60% of its health. What they pay is shared by the group, so a bigger group fights longer for a little more each.

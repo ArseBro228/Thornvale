@@ -1,5 +1,6 @@
 // v0.14.8: catalogs the guide's Tables tab shows that the game does not keep in memory otherwise.
 import { supabase } from './supabase';
+import { keptQuery } from './contentcache';
 
 export interface GuideConsumable {
   id: string; name: string; category: string; slot: string; min_level: number; price: number; heal_pct: number; mana_pct: number;
@@ -21,15 +22,16 @@ export async function loadGuideData(): Promise<void> {
   guideData.loading = true;
   try {
     const [c, m, r, b] = await Promise.all([
-      supabase.from('consumables').select('*').order('sort'),
-      supabase.from('mounts').select('*').order('sort'),
-      supabase.from('rune_kinds').select('*').order('sort'),
-      supabase.from('settlement_types').select('*').order('sort'),
+      // v0.25.9: kept on the device while unchanged (see contentcache.ts).
+      keptQuery<GuideConsumable>('consumables', 'consumables', () => supabase.from('consumables').select('*').order('sort')),
+      keptQuery<GuideMount>('mounts', 'mounts', () => supabase.from('mounts').select('*').order('sort')),
+      keptQuery<GuideRune>('rune_kinds', 'rune_kinds', () => supabase.from('rune_kinds').select('*').order('sort')),
+      keptQuery<GuideBuilding>('settlement_types', 'settlement_types', () => supabase.from('settlement_types').select('*').order('sort')),
     ]);
-    guideData.consumables = (c.data ?? []) as GuideConsumable[];
-    guideData.mounts = (m.data ?? []) as GuideMount[];
-    guideData.runes = (r.data ?? []) as GuideRune[];
-    guideData.buildings = (b.data ?? []) as GuideBuilding[];
+    guideData.consumables = c ?? [];
+    guideData.mounts = m ?? [];
+    guideData.runes = r ?? [];
+    guideData.buildings = b ?? [];
     guideData.ready = true;
   } finally {
     guideData.loading = false;

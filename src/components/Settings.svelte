@@ -4,6 +4,7 @@
   import { changePassword, game, saveGuest, signOut } from '../lib/game.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
   import { LANGS, i18n, setLang } from '../lib/i18n/index.svelte';
+  import { app, installApp } from '../lib/pwa.svelte';
 
   let { onclose, onnews }: { onclose: () => void; onnews: () => void } = $props();
 
@@ -111,6 +112,28 @@
       <label class="opt"><input type="checkbox" bind:checked={prefs.chatHidden} /> <span>Hide the chat panel on wide screens (the game uses the whole width; the 💬 button brings it back)</span></label>
     </section>
 
+    <!-- v0.25.9: the game as an installed app. -->
+    <section class="stack">
+      <h3>App</h3>
+      {#if app.standalone}
+        <p class="small">You are playing in the Thornvale app. New versions arrive on their own, like on the website.</p>
+      {:else if app.installed}
+        <p class="small">Thornvale is installed. Open it from your home screen or your apps.</p>
+      {:else if app.canInstall}
+        <p class="small">Install Thornvale as an app: it gets its own icon and window, starts faster and keeps more of the game on your device. It is still the same game and the same hero, and it updates itself.</p>
+        <button class="primary" onclick={() => void installApp()}>Install the app</button>
+      {:else if app.iosHint}
+        <p class="small">To play Thornvale as an app on iPhone or iPad, in Safari:</p>
+        <ol class="small steps">
+          <li>Tap the Share button (the square with an arrow).</li>
+          <li>Choose Add to Home Screen, then Add.</li>
+          <li>Open Thornvale from its new icon.</li>
+        </ol>
+      {:else}
+        <p class="small muted">To install Thornvale as an app, open it in Chrome, Edge or Samsung Internet (on iPhone: Safari) and use the browser's menu: Install app, or Add to Home Screen.</p>
+      {/if}
+    </section>
+
     <section class="row">
       <button onclick={() => { onclose(); game.guideOpen = true; }}>? Guide</button>
       <button onclick={() => { onclose(); onnews(); }}>What's new (v{__APP_VERSION__})</button>
@@ -137,6 +160,7 @@
   .seg { display: flex; gap: 0.3rem; flex: 1 1 14rem; }
   .seg button { flex: 1 1 0; min-width: 0; padding: 0.35rem 0.3rem; }
   .seg button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .steps { margin: 0; padding-left: 1.3rem; }
   .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
   section + section, section + button { border-top: 1px solid var(--line); padding-top: 0.75rem; }
 </style>

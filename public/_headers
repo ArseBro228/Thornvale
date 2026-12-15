@@ -1,0 +1,15 @@
+# v0.25.9: how long browsers may keep each file (Cloudflare Pages reads this file).
+# Fingerprinted code and styles never change under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# These must always be asked for again: they are how a new release is noticed.
+/sw.js
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

@@ -1,5 +1,6 @@
 // v0.20.0: the six kingdoms and the Free City of Ashcross. A hero picks a side once; changing later costs gold.
 import { supabase } from './supabase';
+import { keptQuery } from './contentcache';
 import { act } from './game.svelte';
 import { trData } from './i18n/index.svelte';
 
@@ -28,10 +29,11 @@ export const sides = $state<{ list: Side[]; loaded: boolean }>({ list: [], loade
 
 export async function loadSides() {
   if (sides.loaded) return;
-  const { data, error } = await supabase.from('sides')
-    .select('id, name, kind, dir, capital, towns, home_race, color, crest, blurb, lore, advantage, drawback, later, suits, sort, fx').order('sort');
-  if (error) return;
-  sides.list = (data ?? []) as Side[];
+  // v0.25.9: kept on the device while unchanged (see contentcache.ts).
+  const data = await keptQuery<Side>('sides', 'sides', () => supabase.from('sides')
+    .select('id, name, kind, dir, capital, towns, home_race, color, crest, blurb, lore, advantage, drawback, later, suits, sort, fx').order('sort'));
+  if (!data) return;
+  sides.list = data;
   sides.loaded = true;
 }
 

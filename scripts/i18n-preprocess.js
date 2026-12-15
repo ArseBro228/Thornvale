@@ -439,7 +439,7 @@ function cssClasses() {
 /** Words a player reads, in any case: "per fight", `${n} armor` (not an id, CSS class list, URL or key). */
 function wordy(n, pushed = false) {
   const text = n.type === 'Literal' ? (typeof n.value === 'string' ? n.value : '') : n.quasis.map((q) => q.value.cooked).join('\u0001');
-  if (/^[a-z_]+(,\s*[a-z_]+)+$/.test(text.trim()) || /^\((pointer|hover|max-width|min-width|prefers)/.test(text)) return false;
+  if (/^[a-z_]+(,\s*[a-z_]+)+$/.test(text.trim()) || /^\((pointer|hover|max-width|min-width|prefers|display-mode)/.test(text)) return false;
   if (!text || /:\/\/|^[#./]|[=<>{}\\]|^\s*[a-z0-9_-]+\s*$|\b(px|rem|em|deg|vh|vw)\b|^[a-z-]+\(|^--/.test(text)) return false;
   const words = text.split(/[^A-Za-z']+/).filter((w) => w.length >= 2);
   if (!words.some((w) => w.length >= 3)) return false;

@@ -1,5 +1,6 @@
 // v0.19.6: playable races. The list comes from the races table; a hero picks one once.
 import { supabase } from './supabase';
+import { keptQuery } from './contentcache';
 import { act } from './game.svelte';
 import { trData } from './i18n/index.svelte';
 
@@ -18,9 +19,10 @@ export const races = $state<{ list: Race[]; loaded: boolean }>({ list: [], loade
 
 export async function loadRaces() {
   if (races.loaded) return;
-  const { data, error } = await supabase.from('races').select('id, name, blurb, lore, bonus, drawback, home, sort').order('sort');
-  if (error) return;
-  races.list = (data ?? []) as Race[];
+  // v0.25.9: kept on the device while unchanged (see contentcache.ts).
+  const data = await keptQuery<Race>('races', 'races', () => supabase.from('races').select('id, name, blurb, lore, bonus, drawback, home, sort').order('sort'));
+  if (!data) return;
+  races.list = data;
   races.loaded = true;
 }
 

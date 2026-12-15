@@ -7,9 +7,11 @@
   import { salv } from './lib/autosalv.svelte';
   import PvpArena from './components/PvpArena.svelte';
   import NewVersion from './components/NewVersion.svelte';
+  import InstallHint from './components/InstallHint.svelte';
+  import { app, handleBackButton, installApp, installable } from './lib/pwa.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
-  import { game, initAuth, onIsle, refresh, signOut, wandererOpen } from './lib/game.svelte';
+  import { game, initAuth, onIsle, refresh, signOut, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
   // v0.21.0: big windows that most sessions never open (guide, admin, patch notes, skill tree) load on first use,
   // so the game starts from a much smaller download.
@@ -80,6 +82,8 @@
     if (!configured) return;
     void initAuth();
     startTicker();
+    // v0.25.9: in the installed app, the phone's Back button closes windows instead of the whole game.
+    handleBackButton((text) => toast(text));
     if (localStorage.getItem('tv-seen-version') !== __APP_VERSION__) notesOpen = true;
   });
 
@@ -311,6 +315,10 @@
             <button class="tile" onclick={() => { moreOpen = false; game.guideOpen = true; }}><span class="ic"><NavIcon name="guide" size={28} /></span><span class="tl">Guide</span></button>
             <button class="tile" onclick={() => { moreOpen = false; settingsOpen = true; }}><span class="ic"><NavIcon name="settings" size={28} /></span><span class="tl">Settings</span></button>
             <button class="tile" onclick={() => { moreOpen = false; allNotes = true; notesOpen = true; }}><span class="ic"><NavIcon name="news" size={28} /></span><span class="tl">What's new</span></button>
+            {#if installable()}
+              <!-- v0.25.9: install the game as an app (the iPhone steps are in Settings). -->
+              <button class="tile" onclick={() => { moreOpen = false; if (app.canInstall) void installApp(); else settingsOpen = true; }}><span class="ic"><NavIcon name="install" size={28} /></span><span class="tl">Install app</span></button>
+            {/if}
           </div>
           <p class="ver small muted">Thornvale v{__APP_VERSION__}</p>
         </div>
@@ -339,6 +347,7 @@
   <TradeWindow />
   <PvpArena />
   <NewVersion />
+  {#if !notesOpen}<InstallHint onsteps={() => (settingsOpen = true)} />{/if}
 {/if}
 
 {#if notesOpen}
