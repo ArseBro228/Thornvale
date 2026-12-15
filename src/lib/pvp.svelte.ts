@@ -176,6 +176,14 @@ export function turnLeft(now = Date.now()): number {
   return Math.max(0, Math.ceil((new Date(f.turn_ends_at).getTime() - serverNow) / 1000));
 }
 
+/** v0.22.24: milliseconds since the current turn began, by the server's clock. */
+export function turnElapsed(now = Date.now()): number {
+  const f = pvp.fight;
+  if (!f || f.status !== 'active' || !f.turn_ends_at) return 0;
+  const serverNow = new Date(f.now).getTime() + (now - pvp.fetchedAt);
+  return serverNow - (new Date(f.turn_ends_at).getTime() - (f.turn_secs ?? 30) * 1000);
+}
+
 export async function pvpAct(action: string, target: number | null = null) {
   const f = pvp.fight;
   if (!f || pvp.acting) return;

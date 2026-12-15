@@ -101,7 +101,9 @@ test('worked-out Auto-Battle wins roll their own size and rarity for the pay', a
   await p.call('start_auto', { p_monster: 'thornrat' });
   const back = (min) => sql(`update public.characters set action_ends_at = action_ends_at - $2::interval where id = $1`, [p.heroId, `${min} minutes`]);
   const session = async () => (await sql(`select * from public.auto_sessions where character_id = $1 order by id desc limit 1`, [p.heroId]))[0];
-  // A sample of plain fights.
+  // A sample of plain fights. Fights take no time here (v0.22.24 made them last 2 s a turn), so two minutes
+  // give the same dozen fights as before and the plain gold average is not left to a handful of rolls.
+  await sql(`update public.combat_tune set val = 0 where key = 'auto_turn'`);
   await back(2);
   for (let i = 0; i < 6 && (await p.call('sync'))?.catching_up; i++);
   let s = await session();

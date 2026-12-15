@@ -25,8 +25,16 @@ export function useDb(seed = 0.42) {
     await db.query('select setseed($1)', [seed]);
     // v0.22.20: monsters are rolled a size and a rarity. Tests fight plain ones unless they ask otherwise.
     await variant('normal/common');
+    // v0.22.24: a transaction keeps one clock, so the 2 s turn minimum would refuse every second action.
+    // Tests that check the turn clock turn it back on with turnClock().
+    await turnClock(0);
   });
   afterEach(() => db.query('rollback'));
+}
+
+/** Sets the shortest turn in seconds (0 = off, the game's 2 s in turnClock(2)). */
+export function turnClock(min) {
+  return db.query(`update public.combat_tune set val = $1 where key = 'turn_min'`, [min]);
 }
 
 /** Fixes what every new monster is ('huge/rare', 'normal/common'...); null lets the game roll. */

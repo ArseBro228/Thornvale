@@ -119,7 +119,7 @@
           </div>
           <p class="muted">
             {#if s.battle?.live && !s.battle.winner}The battle is being fought by hand, turn by turn: every hero picks their target and skills, the garrison companies fight on their own.
-            {:else if s.breached_at}Everyone of both guilds standing in {land.name} when the countdown ends is called to a live, hand-played battle (60 seconds a turn). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
+            {:else if s.breached_at}Everyone of both guilds standing in {land.name} when the countdown ends is called to a live, hand-played battle (30 seconds a turn). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
             {:else}When the garrison bar is broken, both guilds get {Math.round((d.muster_secs ?? 300) / 60)} minutes to gather in {land.name}. Then a live battle starts, played by hand turn by turn: the besiegers there against the defenders there and every soldier stationed in the land's buildings. The winner holds the land.{/if}
           </p>
           {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}

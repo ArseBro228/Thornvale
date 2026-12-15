@@ -136,12 +136,16 @@
     if (c.action === 'group') {
       const run = game.party?.auto?.run;
       const m = run?.monster_name;
+      if (aStart > snow) return { kind: 'group', icon: '⚔', text: `Group Auto-Battle · fighting${m ? ` ${m}` : ''}`, time: fmt(Math.ceil((aStart - snow) / 1000)) };   // v0.22.24
       return left > 0
         ? { kind: 'group', icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: run ? `${run.won}/${run.fights} won` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
         : { kind: 'group', icon: '👥', text: `Group Auto-Battle${m ? ` · ${m}` : ''}`, detail: 'next fight…' };
     }
     if (c.auto_monster) {
       const m = game.monsters.find((x) => x.id === c.auto_monster)?.name;
+      // v0.22.24: fights take time; the next search starts when the fight is over.
+      if (c.action === 'hunt' && aStart > snow)
+        return { kind: 'auto', icon: '⚔', text: `Auto-Battle · fighting${m ? ` ${m}` : ''}`, time: fmt(Math.ceil((aStart - snow) / 1000)) };
       return c.action === 'hunt' && left > 0
         ? { kind: 'auto', icon: '⟳', text: 'Auto-Battle · resting', detail: m ? `next: ${m}` : undefined, time: fmt(left), pct: pctOf(aStart, aEnd) }
         : { kind: 'auto', icon: '⟳', text: `Auto-Battle${m ? ` · ${m}` : ''}`, detail: c.action === 'hunt' ? 'next fight…' : undefined };
