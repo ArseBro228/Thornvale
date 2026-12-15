@@ -97,6 +97,7 @@
   .comp p { margin: 0; }
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
   .xp { display: flex; gap: 0.5rem; align-items: center; }
+  .xp > span:first-child { white-space: nowrap; flex: none; }   /* v0.22.27: "Lv 20/20" stays on one line on phones */
   .bar { flex: 1; max-width: 220px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--accent); }
   .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); }

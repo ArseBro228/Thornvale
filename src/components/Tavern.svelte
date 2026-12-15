@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.8.1: the tavern (Hearthmoor's Thorn & Tankard, or one a guild built in its city).
   import { onMount } from 'svelte';
+  import { plural } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { hireRecruit, loadTavern, rerollBoard, tavern, type Recruit } from '../lib/tavern.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
@@ -11,6 +12,8 @@
   onMount(() => void loadTavern());
 
   const c = $derived(game.me!.character);
+  // v0.22.27: a companion below your level fights at (its level + 5) / (your level + 5) of its strength (tavern_state's factor).
+  const recruitFactor = (lvl: number) => Math.min(1, (lvl + 5) / (c.level + 5));
   const st = $derived(tavern.state);
   const full = $derived(!!st && st.mine.length >= st.roster_max);
 
@@ -52,6 +55,7 @@
     </div>
     <div class="mercs">
       {#each st.board as r (r.slot)}
+        {@const f = recruitFactor(r.level)}
         <div class="merc {r.rarity}" class:taken={r.taken}>
           <div class="spread">
             <strong><span aria-hidden="true">{r.icon}</span> {r.name}</strong>
@@ -60,8 +64,9 @@
           <span class="muted small">{clsName(r.cls)} · {ROLE_NAMES[r.role]}{r.dmg_type !== 'physical' ? ` · ${r.dmg_type}` : ''} · up to level {r.cap}</span>
           <p class="small muted"><em>{r.blurb}</em></p>
           <p class="small">
-            {share(r.hp_share, r.mult)}% of your HP · {share(r.atk_share, r.mult)}% of your attack · {share(r.def_share, r.mult)}% of your armor{r.heal_pct > 0 ? ` · heals you ${share(r.heal_pct)}% HP a turn` : ''}{r.taunt ? " · draws the monster's blows" : ''}
+            {share(r.hp_share, r.mult * f)}% of your HP · {share(r.atk_share, r.mult * f)}% of your attack · {share(r.def_share, r.mult * f)}% of your armor{r.heal_pct > 0 ? ` · heals you ${share(r.heal_pct, f)}% HP a turn` : ''}{r.taunt ? " · draws the monster's blows" : ''}
           </p>
+          {#if f < 1 && !r.taken}<p class="small bad">Joins {plural(c.level - r.level, 'level', 'levels')} below you, so at {Math.round(f * 100)}% strength{r.cap < c.level ? ` until it ascends past level ${r.cap}` : ''}.</p>{/if}
           <div class="spread">
             <span class="small muted">{r.taken ? 'Hired' : `Joins at level ${r.level}`}</span>
             {#if !r.taken}<button disabled={game.busy || full || c.gold < r.cost} onclick={() => doHire(r)}>Hire {r.cost.toLocaleString()}g</button>{/if}

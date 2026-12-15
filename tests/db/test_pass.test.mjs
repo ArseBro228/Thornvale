@@ -1,7 +1,7 @@
 // v0.22.22: fixes from the full test pass of December 15.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, Player, sql } from './helpers.mjs';
+import { useDb, Player, sql, db } from './helpers.mjs';
 
 useDb();
 
@@ -38,4 +38,19 @@ test('a live duel opens with "The fight begins"', async () => {
   const [{ src }] = await sql(`select prosrc as src from pg_proc where oid = 'public.pvp_accept(bigint)'::regprocedure`);
   assert.ok(src.includes(`'The fight begins: %s against %s.%s'`));
   assert.ok(!src.includes(`'%s face %s.%s'`));
+});
+
+// v0.22.27: two purchases at the same moment could both pass the gold check and leave a hero in debt.
+test('gold never goes below zero, even when a price is taken twice', async () => {
+  const p = await Player.create('Spendthrift');
+  await sql(`update public.characters set gold = 100 where id = $1`, [p.heroId]);
+  await sql('savepoint g');
+  await assert.rejects(sql(`update public.characters set gold = gold - 150 where id = $1`, [p.heroId]), /Not enough gold/);
+  await db.query('rollback to savepoint g');
+  assert.equal(Number((await p.hero()).gold), 100);
+  await sql(`update public.characters set gold = gold - 100 where id = $1`, [p.heroId]);
+  assert.equal(Number((await p.hero()).gold), 0);
+  // gold that rises is never refused
+  await sql(`update public.characters set gold = gold + 5 where id = $1`, [p.heroId]);
+  assert.equal(Number((await p.hero()).gold), 5);
 });

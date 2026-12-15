@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.27 — Fourth test pass: safer gold, honest recruits (2026-12-15)
+
+- Gold can no longer drop below zero. Two purchases sent at the same moment (a double tap, or two open tabs) could both go through and leave a hero in debt; now the second one is refused with "Not enough gold" and nothing is paid or given for it.
+- Recruits on the tavern board now show their real strength. One whose rarity keeps it below your level says how far below and at what strength it would fight, instead of showing full numbers that dropped once hired.
+- Companion cards keep "Lv 20/20" on one line on phones.
+- The new texts are in Ukrainian too.
+
 ## v0.22.26 — Companions grow: rarities, classes and their own trees (2026-12-15)
 
 - Every hired companion now has a rarity: Common, Uncommon, Rare, Epic, Legendary or Mythical. Rarity sets the highest level it can reach (20, 30, 40, 50, 60, 70), makes it stronger (+8% Uncommon up to +50% Mythical) and decides how big its tree is. A companion is never higher level than you.

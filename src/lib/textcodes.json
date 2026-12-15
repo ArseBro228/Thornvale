@@ -1277,6 +1277,10 @@
    "kind": "err",
    "text": "Not your companion"
   },
+  "e_not_enough_gold": {
+   "kind": "err",
+   "text": "Not enough gold"
+  },
   "e_not_enough_gold_on": {
    "kind": "err",
    "text": "Not enough gold on one side"
