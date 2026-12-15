@@ -62,7 +62,7 @@
   .inside { border: 1px solid var(--border, #3a3226); border-left: 3px solid var(--g); border-radius: 8px; padding: 0.5rem 0.6rem; background: rgba(0, 0, 0, 0.18); }
   .head { margin-bottom: 0.35rem; }
   .ticon { font-size: 1.15rem; }
-  .tag { background: var(--g); color: #fff; border-radius: 4px; padding: 0 0.35rem; font-size: 0.75rem; font-weight: 700; }
+  .tag { background: var(--g); color: #fff; border-radius: 4px; padding: 0 0.35rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
   svg { width: 100%; height: auto; display: block; border-radius: 6px; }
   .land { fill: #d9c99a; }
   .blurb { margin: 0.4rem 0 0.2rem; }

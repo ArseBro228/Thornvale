@@ -31,7 +31,7 @@
   let langs = $state<LangInfo[]>([]);
   let lang = $state<string>('');
   let catalog = $state<{ ui: [string, string, string][]; code: [string, string, string][] } | null>(null);
-  // v0.22.16: big lists that are only ever replaced whole, so they are kept raw (no deep reactivity over
+  // v0.22.18: big lists that are only ever replaced whole, so they are kept raw (no deep reactivity over
   // 45,000 rows).
   let content = $state.raw<[string, string, string][] | null>(null);
   let rows = $state.raw<Row[]>([]);
@@ -154,10 +154,10 @@
     if (!lang && langs.length) lang = langs[0].code;
   }
 
-  // v0.22.16: the texts come in pages (admin_tr_content_page / admin_tr_rows_page), a few thousand rows per
+  // v0.22.18: the texts come in pages (admin_tr_content_page / admin_tr_rows_page), a few thousand rows per
   // request, instead of two huge answers that a busy server could not finish within its 8 second limit.
   type RpcError = { message: string; code?: string; details?: string | null };
-  /** The server does not have this function yet (the migration of v0.22.16 has not run): use the old call. */
+  /** The server does not have this function yet (the migration of v0.22.18 has not run): use the old call. */
   const missingFn = (e: RpcError) => e.code === 'PGRST202' || /could not find the function/i.test(e.message ?? '');
   /** Worth another try: the statement ran out of time, or the request never got an answer. */
   const passing = (e: RpcError) => e.code === '57014' || !e.code || /timeout|fetch|network/i.test(e.message ?? '');
@@ -342,7 +342,7 @@
   }
 
   /**
-   * v0.22.16: what was just saved goes into the list here, the way the server stored it, instead of downloading
+   * v0.22.18: what was just saved goes into the list here, the way the server stored it, instead of downloading
    * every translation of the language again after each save.
    */
   function applySaved(list: { s: Section; k: string; t: string; src: string }[]) {

@@ -113,7 +113,7 @@
     {#if ended}
       <div class="done">
         <p><strong>{kind === 'catchup' ? 'All caught up.' : 'This has finished.'}</strong></p>
-        <p class="muted small">{kind === 'catchup' ? 'Every fight from while you were away has been played. The Journal on the map lists them.' : 'Nothing of this kind is running any more. A notice at the top of the screen told you how it ended, and the Journal on the map keeps the details.'}</p>
+        <p class="muted small tuck">{kind === 'catchup' ? 'Every fight from while you were away has been played. The Journal on the map lists them.' : 'Nothing of this kind is running any more. A notice at the top of the screen told you how it ended, and the Journal on the map keeps the details.'}</p>
         <div class="row"><button class="primary" onclick={showOnMap}>🗺 Go to the map</button><button onclick={onclose}>Close</button></div>
       </div>
     {:else}
@@ -159,7 +159,7 @@
         {:else}
           <p class="small muted">From {zoneName(c.location) || regionName(zone(c.location)?.region)} to {zoneName(c.action_zone)}{isJourney ? `, in ${regionName(zone(c.action_zone)?.region)}` : ''}. You arrive even if you close the game.</p>
         {/if}
-        {#if isJourney}<p class="small muted">On a long road something may jump you; the fight waits for you if you are away. Your horse and its Barding training make the roads faster and safer.</p>{/if}
+        {#if isJourney}<p class="small muted tuck">On a long road something may jump you; the fight waits for you if you are away. Your horse and its Barding training make the roads faster and safer.</p>{/if}
         <div class="row">
           <button disabled={game.busy} onclick={cancelTravel} title="Go back to where you set out from">↩ Turn back</button>
           {#if c.route?.length}<button disabled={game.busy} onclick={stopRoute}>Stop at {regionName(zone(c.action_zone)?.region) || 'the next land'}</button>{/if}
@@ -194,7 +194,7 @@
         <div class="pieces" aria-hidden="true">
           {#each Array.from({ length: Math.min(job.n, 40) }) as _, i (i)}<i class:on={i < Math.floor((jobDone / job.n) * Math.min(job.n, 40))}></i>{/each}
         </div>
-        <p class="small muted">Materials are used and every piece is rolled when the job ends, also while you are away. Stop makes the pieces already finished and costs nothing for the rest.</p>
+        <p class="small muted tuck">Materials are used and every piece is rolled when the job ends, also while you are away. Stop makes the pieces already finished and costs nothing for the rest.</p>
         {#if job.prof}<ProfProgress prof={job.prof} />{/if}
         <div class="row">
           <button disabled={game.busy} onclick={() => void act('craft_stop')}>■ Stop</button>
@@ -249,7 +249,7 @@
   h3 { margin: 0.2rem 0 0; color: var(--muted); font-weight: 600; }
   .legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
   .legs li { display: flex; align-items: center; gap: 0.55rem; padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; font-size: 0.9rem; }
-  .legs .dot { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); font-size: 0.75rem; }
+  .legs .dot { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); font-size: max(0.75rem, var(--fs-min)); }
   .legs .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .legs .lt { flex: none; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
   .legs li.done { opacity: 0.6; }

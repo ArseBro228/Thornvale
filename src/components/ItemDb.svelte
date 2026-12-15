@@ -119,7 +119,7 @@
       {@render lines(current.uses, 'u')}
     </div>
   {:else}
-    <p class="small muted">Every item, material and consumable in the game: {itemdb.entries.length.toLocaleString()} entries. Search by name, or narrow the list down, then tap an entry to see every way to get it and everything it is used for.</p>
+    <p class="small muted tuck">Every item, material and consumable in the game: {itemdb.entries.length.toLocaleString()} entries. Search by name, or narrow the list down, then tap an entry to see every way to get it and everything it is used for.</p>
     <div class="row tools">
       <!-- svelte-ignore a11y_autofocus -->
       <input type="search" placeholder="Search: iron ore, pickaxe, salve, bow…" bind:value={q} aria-label="Search the item database" />

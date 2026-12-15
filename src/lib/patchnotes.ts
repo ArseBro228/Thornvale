@@ -10,13 +10,28 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: '0.22.16',
+    version: '0.22.18',
     date: '2026-12-15',
     title: "The Localization tab loads in pieces",
     changes: [
       "The admin Localization tab opens again. It used to ask the server for every game text and every translation in two huge answers, and on a busy server those ran past the time limit (\"canceling statement due to statement timeout\"). Now the texts arrive in small pieces, and a line counts them as they load.",
       "If the server is too busy, the tab asks for smaller pieces and tries again by itself. If that fails too, it says so and offers to try again instead of loading forever.",
       "Saving a translation no longer downloads the whole language again: the saved lines are updated in place and the list stays where it was.",
+    ],
+  },
+  {
+    version: '0.22.17',
+    date: '2026-12-15',
+    title: "A phone screen you can read",
+    changes: [
+      "On phones the game has a new look. Text is bigger and clearer everywhere, and the smallest labels are no longer tiny. The PC layout has not changed.",
+      "The two rows of text tabs at the bottom of a phone screen are now one row of icons: Adventure, Quests, Hero, Skills and More. More opens Guild, Social, Boss, Chat, Pouch, Guide, Settings and What's new.",
+      "The top bar is shorter on phones: name, level, gold and pouch on one line, thicker health and mana bars with a thin XP line under them, and one line for what your hero is doing. Tap your name to open the Hero tab.",
+      "Long explanations show only their first lines on phones. Tap one to read all of it.",
+      "A fight fills the whole phone screen, and the action buttons stay at the bottom where your thumb is.",
+      "The map has more room on phones. The floating Auto-Battle and travel strips are gone (tap the status line in the top bar instead), monsters are cards with big buttons, the list of first steps folds into one line, and in town the building you stand in opens first, with the other buildings one tap away.",
+      "Settings has a Text size choice (Standard, Bigger, Biggest). It works on phones and on PC.",
+      "The new labels are in Ukrainian too.",
     ],
   },
   {

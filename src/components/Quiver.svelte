@@ -26,7 +26,7 @@
     <span class="small muted">{total.toLocaleString()} arrow{total === 1 ? '' : 's'}</span>
   </div>
   {#if !compact}
-    <p class="small muted">
+    <p class="small muted tuck">
       Arrows have their own storage and take no bag space. A bow fills both hands and shoots one arrow per hit, used up when the fight ends.
       Buy quivers at the Fletcher or make them at the Ranged Workshop: each adds its arrows here. With an empty quiver a bow hits for 60%.
     </p>

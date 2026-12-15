@@ -20,7 +20,7 @@
 
 <div class="panel stack">
   <div class="spread"><h3>{title}</h3><span class="muted small">Marda Fenn, innkeeper</span></div>
-  <p class="muted small">
+  <p class="muted small tuck">
     <em>"Looking for steel? Half the people in here are for hire, and the other half owe me money."</em>
     Companions fight beside you as their own units: their own health, a strike every turn after yours, and the monster sometimes
     goes for them instead of you. One that falls sits out the rest of the fight and is back for the next one. A companion is as

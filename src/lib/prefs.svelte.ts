@@ -11,8 +11,10 @@ interface Prefs {
   confirmDismantle: boolean;
   /** v0.9.1: the chat panel is folded away on wide screens. */
   chatHidden: boolean;
+  /** v0.22.17: text size for the whole game (the root font size is scaled, app.css). */
+  textSize: 'normal' | 'large' | 'xlarge';
 }
-const DEFAULTS: Prefs = { compactBag: true, flavor: true, confirmSell: false, confirmDismantle: true, chatHidden: false };
+const DEFAULTS: Prefs = { compactBag: true, flavor: true, confirmSell: false, confirmDismantle: true, chatHidden: false, textSize: 'normal' };
 
 function load(): Prefs {
   try {
@@ -24,6 +26,15 @@ function load(): Prefs {
 
 export const prefs = $state<Prefs>(load());
 
+/** v0.22.17: html[data-text] switches the text scale in app.css. */
+function applyTextSize() {
+  if (typeof document === 'undefined') return;
+  if (prefs.textSize === 'large' || prefs.textSize === 'xlarge') document.documentElement.dataset.text = prefs.textSize;
+  else delete document.documentElement.dataset.text;
+}
+applyTextSize();
+
 export function savePrefs() {
   localStorage.setItem(KEY, JSON.stringify(prefs));
+  applyTextSize();
 }

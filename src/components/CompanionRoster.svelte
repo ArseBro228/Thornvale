@@ -20,7 +20,7 @@
 
 {#if st}
   {#if st.mine.length === 0}
-    <p class="muted small">{atTavern ? 'No one follows you yet.' : 'No companions. Hire one at a tavern: The Thorn & Tankard in Hearthmoor, or a guild city with a tavern.'}</p>
+    <p class="muted small tuck">{atTavern ? 'No one follows you yet.' : 'No companions. Hire one at a tavern: The Thorn & Tankard in Hearthmoor, or a guild city with a tavern.'}</p>
   {:else}
     <div class="roster">
       {#each st.mine as m (m.id)}

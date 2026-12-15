@@ -69,7 +69,7 @@
         {/each}
       </div>
       {#if party.invited.length}<p class="muted small">Invited: {party.invited.join(', ')}</p>{/if}
-      <p class="muted small">
+      <p class="muted small tuck">
         {#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if}
         The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold.
         {#if leader}<strong>👥⟳</strong> next to a regular monster starts Group Auto-Battle: the party keeps fighting it by itself, each hero in their own role.{/if}
@@ -104,9 +104,9 @@
   .nm { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .crown { color: var(--accent); margin-right: 0.15rem; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 0.25rem; vertical-align: middle; }
-  .where { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .where { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); white-space: nowrap; }
   .where.here { color: var(--good); }
-  .kick { justify-self: end; font-size: 0.75rem; }
+  .kick { justify-self: end; font-size: max(0.75rem, var(--fs-min)); }
   form input { flex: 1; min-width: 10rem; }
   button.small { min-height: 32px; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 </style>

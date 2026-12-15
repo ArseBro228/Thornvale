@@ -22,7 +22,7 @@
   .ic { font-size: 1.2rem; }
   .tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .tx .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .st { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--line); color: var(--muted); }
+  .st { font-size: max(0.75rem, var(--fs-min)); font-weight: 700; letter-spacing: 0.06em; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--line); color: var(--muted); }
   .strip.on .st { background: color-mix(in srgb, var(--good) 25%, transparent); color: var(--good); }
   .chev { color: var(--muted); font-size: 1.4rem; }
 </style>

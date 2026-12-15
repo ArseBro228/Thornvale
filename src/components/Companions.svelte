@@ -59,8 +59,8 @@
   .body { flex: 1; min-width: 0; display: grid; gap: 0.2rem; }
   .head { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
   .nm { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--good); font-weight: 600; }
-  .tag { flex: 0 0 auto; font-size: 0.72rem; white-space: nowrap; }
-  .compact .tag { font-size: 0.68rem; }
+  .tag { flex: 0 0 auto; font-size: max(0.72rem, var(--fs-min)); white-space: nowrap; }
+  .compact .tag { font-size: max(0.68rem, var(--fs-min)); }
   .turns { display: flex; gap: 3px; }
   .t { flex: 1; height: 6px; border-radius: 3px; background: var(--good); opacity: 0.85; }
   .t.gone { background: var(--line); opacity: 1; }

@@ -148,7 +148,7 @@
                   {#if !why && pv.area === 'open' && h.level <= me.character.level - pv.gank_gap}
                     <p class="bad small">{h.name} is far below you: you win no gold, and a bounty goes on your head.</p>
                   {/if}
-                  <p class="muted small">An attack starts a live fight at once, 30 seconds a turn. Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes.</p>
+                  <p class="muted small tuck">An attack starts a live fight at once, 30 seconds a turn. Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes.</p>
                 {/if}
                 {#if !h.same_party}
                   <div class="fight">
@@ -157,7 +157,7 @@
                       ⚔ Challenge{party && party.members.length > 1 ? ' with party' : ''}
                     </button>
                   </div>
-                  <p class="muted small">Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. Each hero puts in the stake and the winners share the pot.</p>
+                  <p class="muted small tuck">Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. Each hero puts in the stake and the winners share the pot.</p>
                 {/if}
               </div>
             {/if}
@@ -220,7 +220,7 @@
     background: transparent; border: 1px solid transparent; padding: 0.4rem 0.5rem; border-radius: 8px; min-height: 40px; }
   .row:hover, .row.on { border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); }
   .nm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; min-width: 0; }
-  .tag { font-size: 0.7rem; padding: 0 0.3rem; border: 1px solid #888; border-radius: 4px; }
+  .tag { font-size: max(0.7rem, var(--fs-min)); padding: 0 0.3rem; border: 1px solid #888; border-radius: 4px; }
   .acts { display: grid; gap: 0.4rem; padding: 0.4rem 0.5rem 0.6rem; }
   .acts > button { justify-self: start; }
   .fight { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }

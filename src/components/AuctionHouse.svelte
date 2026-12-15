@@ -346,7 +346,7 @@
           </div>
         </article>
       {:else}
-        <p class="muted small">Pick an item from your bag. The fee (2%, at least 1g; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</p>
+        <p class="muted small tuck">Pick an item from your bag. The fee (2%, at least 1g; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</p>
       {/if}
       {#if sellable.length === 0}<p class="empty muted">Nothing in your bag can be listed.</p>{:else}<ItemTools view={sellView} items={sellable} placeholder="Filter your bag" />{/if}
       {#each sellGroups as g (g.key)}
@@ -408,7 +408,7 @@
   .tabs { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--line); margin: 0 -1rem -1rem; padding: 0 0.6rem; }
   .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; position: relative; padding: 0.5rem 0.8rem; }
   .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
-  .badge { margin-left: 0.35rem; font-size: 0.7rem; background: var(--accent); color: #1a1408; border-radius: 999px; padding: 0 0.4rem; }
+  .badge { margin-left: 0.35rem; font-size: max(0.7rem, var(--fs-min)); background: var(--accent); color: #1a1408; border-radius: 999px; padding: 0 0.4rem; }
   .what { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
   .locked { display: flex; gap: 0.7rem; align-items: center; }
   .locked p { margin: 0; }
@@ -430,17 +430,17 @@
   .ttl { display: flex; flex-direction: column; min-width: 0; }
   .nm { font-weight: 600; color: var(--rc); overflow: hidden; text-overflow: ellipsis; }
   .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
-  .meta { font-size: 0.78rem; color: var(--muted); }
+  .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); }
   .rtag { color: var(--rc); text-transform: capitalize; margin-right: 0.25rem; }
   .scopetag { color: var(--accent); font-weight: 600; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-  .st { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+  .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
   .st.bonus { color: var(--uncommon); border-color: color-mix(in srgb, var(--uncommon) 35%, var(--line)); }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); }
   .price { display: flex; flex-direction: column; min-width: 0; }
   .gold { color: var(--accent); font-size: 1.05rem; }
   .good { color: var(--good); } .bad { color: var(--bad); }
-  .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em;
+  .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: max(0.68rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
     padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
   .st-live .ribbon { color: var(--accent); border-color: var(--accent); }
   .st-sold .ribbon { color: var(--good); border-color: var(--good); }
@@ -455,7 +455,7 @@
   .bagitem { color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.5rem 0.3rem; min-width: 0;
     border-color: color-mix(in srgb, var(--rc) 30%, var(--line)); }
   .bagitem.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
-  .bn { font-size: 0.78rem; color: var(--rc); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bn { font-size: max(0.78rem, var(--fs-min)); color: var(--rc); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* v0.22.12: on a phone a long name takes two lines instead of ending in "…" after a few letters. */
   @media (max-width: 500px) { .bn { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; line-height: 1.2; } }
   .pager { justify-content: center; }

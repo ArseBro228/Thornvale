@@ -113,7 +113,7 @@
   {/if}
 
   <h3>🚫 Blocked</h3>
-  <p class="muted small">A blocked hero's chat lines are hidden from you, and neither of you can send the other friend requests, party or guild invites, trades or duel challenges.</p>
+  <p class="muted small tuck">A blocked hero's chat lines are hidden from you, and neither of you can send the other friend requests, party or guild invites, trades or duel challenges.</p>
   <form class="row" onsubmit={async (e) => { e.preventDefault(); if (blockName.trim() && (await blockHero(blockName))) blockName = ''; }}>
     <input bind:value={blockName} maxlength="16" placeholder="Hero name" aria-label="Hero name to block" style="flex:1;min-width:0" />
     <button type="submit" disabled={game.busy || !blockName.trim()}>Block</button>

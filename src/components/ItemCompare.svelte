@@ -110,8 +110,8 @@
   .req.no { color: var(--bad, #e06a5a); border-color: color-mix(in srgb, #e06a5a 50%, transparent); }
   .cmp { border-top: 1px dashed var(--line); padding-top: 0.35rem; margin-top: 0.2rem; }
   .cols { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 0.15rem 0.6rem; font-size: 0.82rem; align-items: center; }
-  .hd { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; }
-  .hd select { font-size: 0.75rem; max-width: 100%; padding: 0.1rem; }
+  .hd { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; }
+  .hd select { font-size: max(0.75rem, var(--fs-min)); max-width: 100%; padding: 0.1rem; }
   .wn { display: inline-flex; gap: 0.25rem; align-items: center; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .lb { color: var(--muted); }
 </style>

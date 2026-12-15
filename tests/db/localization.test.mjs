@@ -102,7 +102,7 @@ test('v0.19.3: summons, sigil fits, tree rules, class roles and announcements ar
   }
 });
 
-// v0.22.16: the Localization tab reads its lists in pages.
+// v0.22.18: the Localization tab reads its lists in pages.
 async function contentPages(a, limit) {
   const out = [];
   let after = null, total = null, pages = 0;
@@ -117,7 +117,7 @@ async function contentPages(a, limit) {
   return { out, total, pages };
 }
 
-test('v0.22.16: the content list in pages is the whole list, each text once', async () => {
+test('v0.22.18: the content list in pages is the whole list, each text once', async () => {
   const a = await admin('Pager');
   await a.call('admin_tr_content_sync');
   const whole = await a.call('admin_tr_content');
@@ -129,7 +129,7 @@ test('v0.22.16: the content list in pages is the whole list, each text once', as
   assert.deepEqual(out.map(key).sort(), whole.map(key).sort());
 });
 
-test('v0.22.16: the stored content list follows the game: only changed texts are written', async () => {
+test('v0.22.18: the stored content list follows the game: only changed texts are written', async () => {
   const a = await admin('Syncer');
   await a.call('admin_tr_content_sync');
   assert.equal((await a.call('admin_tr_content_sync')).changed, 0);
@@ -151,7 +151,7 @@ test('v0.22.16: the stored content list follows the game: only changed texts are
   assert.equal((await a.call('admin_tr_content_sync')).changed, 0);
 });
 
-test('v0.22.16: a language\'s translations in pages are all of them, in key order', async () => {
+test('v0.22.18: a language\'s translations in pages are all of them, in key order', async () => {
   const a = await admin('RowPager');
   const whole = await a.call('admin_tr_rows', { p_lang: 'ru' });
   const out = [];
@@ -179,7 +179,7 @@ test('v0.22.16: a language\'s translations in pages are all of them, in key orde
   assert.deepEqual((await a.call('admin_tr_rows_page', { p_lang: 'xx' })).rows, []);
 });
 
-test('v0.22.16: players cannot read the paged lists', async () => {
+test('v0.22.18: players cannot read the paged lists', async () => {
   const p = await Player.create('Peeker');
   for (const [fn, args] of [['admin_tr_content_page', {}], ['admin_tr_rows_page', { p_lang: 'ru' }], ['admin_tr_content_sync', {}]]) {
     await assert.rejects(() => p.call(fn, args), /Admins only/);

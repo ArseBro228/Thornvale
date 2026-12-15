@@ -1,4 +1,4 @@
--- v0.22.16: the admin Localization tab loads its texts in small pieces.
+-- v0.22.18: the admin Localization tab loads its texts in small pieces.
 --
 -- The tab used to ask for everything in two statements: admin_tr_content() (every text of the game's data
 -- tables, about 18,600 texts / 1.6 MB after the dungeons of v0.22.10) and admin_tr_rows(lang) (every saved
@@ -127,7 +127,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.tr_content_rows() from public, anon, authenticated;
 
--- The whole list in one answer, as before v0.22.16 (old clients, tests).
+-- The whole list in one answer, as before v0.22.18 (old clients, tests).
 create or replace function public.admin_tr_content() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare who text := public.admin_check();
@@ -260,7 +260,7 @@ with t(k, uk) as (values
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'ui', t.k, t.uk, t.k, 'v0.22.16 migration'
+  select l.code, 'ui', t.k, t.uk, t.k, 'v0.22.18 migration'
     from t cross join langs l
   on conflict (lang, section, key) do nothing
   returning lang

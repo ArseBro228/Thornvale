@@ -95,7 +95,7 @@
 {#if works}
   <div class="panel stack works">
     <div class="spread"><h3>🏗 City works</h3><span class="small muted">Treasury <strong class="gold">{works.treasury.toLocaleString()}</strong></span></div>
-    <p class="small muted">
+    <p class="small muted tuck">
       {city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials,
       from their own bag or (officers) from the guild's treasury and storehouse. When everything is delivered the builders need time to finish.
       Up to {works.max_builds} buildings go up at once. Land now: {works.population} people, stability {works.stability}.

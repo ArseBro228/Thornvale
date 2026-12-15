@@ -16,7 +16,7 @@
 {/if}
 
 <style>
-  .tagrow { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; font-size: 0.75rem; min-width: 0; }
+  .tagrow { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; font-size: max(0.75rem, var(--fs-min)); min-width: 0; }
   .ribbon { padding: 0.08rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good);
     border: 1px solid color-mix(in srgb, var(--good) 55%, transparent); font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
   .ribbon.main { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }

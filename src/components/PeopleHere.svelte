@@ -71,7 +71,7 @@
   .face { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 1.35rem;
     background: radial-gradient(circle at 35% 30%, hsl(var(--h) 35% 32%), hsl(var(--h) 30% 13%)); border: 2px solid var(--line); }
   .compact .face { width: 36px; height: 36px; font-size: 1.1rem; }
-  .badge { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; font-size: 0.72rem; font-weight: 800; display: grid; place-items: center; }
+  .badge { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; font-size: max(0.72rem, var(--fs-min)); font-weight: 800; display: grid; place-items: center; }
   .badge.new { background: var(--accent); color: #1a1408; }
   .badge.ready { background: var(--good); color: #10200a; }
   .info { min-width: 0; overflow-wrap: anywhere; }
