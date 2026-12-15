@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.25',
+    date: '2026-12-15',
+    title: 'Third test pass: tidier fights',
+    changes: [
+      "In a fight, monsters still on their way now share one line (\"On the way: …\", soonest first), so the cards of the ones at your flank and the buttons sit higher on a phone.",
+      "The Auto-Battle window no longer gives away the fight it is replaying: the session count leaves that fight out until its replay ends and says \"(+1 under way)\" meanwhile.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.24',
     date: '2026-12-15',
     title: 'Steady turns',

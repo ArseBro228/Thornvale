@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.25 — Third test pass: tidier fights (2026-12-15)
+
+- In a fight, monsters still on their way now share one line ("On the way: …", soonest first), so the cards of the ones at your flank and the buttons sit higher on a phone.
+- The Auto-Battle window no longer gives away the fight it is replaying: the session count leaves that fight out until its replay ends and says "(+1 under way)" meanwhile.
+- The new texts are in Ukrainian too.
+
 ## v0.22.24 — Steady turns (2026-12-15)
 
 - Fix: you could win a fight and at once see a defeat screen. Two things did it. A win can draw an ambusher, and its free first strike could finish a wounded hero before they could act. And when the monster in front fell, the next one of its pack stepped up and struck, with the rest of the pack, in that same turn.
