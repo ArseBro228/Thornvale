@@ -32,6 +32,11 @@
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
 
   let { area, onclose, phone = false }: { area: Area; onclose?: () => void; phone?: boolean } = $props();
+  // v0.26.1: the map hands this panel a new `area` object whenever it rebuilds its places (a guild building, a land
+  // changing hands, the place list reloading), even when it is still the same place. Effects that should run only
+  // when you open a different place follow this key, which changes only then; following `area.key` directly
+  // re-ran them on every rebuild and threw you back to the first tab a moment after you opened People.
+  const placeKey = $derived(area.key);
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -54,7 +59,7 @@
   const myFloor = $derived(floors.find((f) => f.id === c.location)?.floor ?? 0);
   let floorPick = $state<number | null>(null);
   $effect(() => {
-    void area.key;
+    void placeKey;
     void myFloor;
     floorPick = null;
   });
@@ -92,7 +97,7 @@
   const peopleWork = $derived(people.some((p) => (city.state?.quests ?? []).some((q) => (p.gives ?? []).includes(q.npc) && (q.status === 'ready' || (!q.status && q.min_level <= c.level)))));
   let tab = $state<Tab>('main');
   $effect(() => {
-    void area.key;
+    void placeKey;
     tab = 'main';
   });
 
