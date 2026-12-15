@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.18 — The Localization tab loads in pieces (2026-12-15)
+
+- The admin Localization tab opens again. It used to ask the server for every game text and every translation in two huge answers, and on a busy server those ran past the time limit ("canceling statement due to statement timeout"). Now the texts arrive in small pieces, and a line counts them as they load.
+- If the server is too busy, the tab asks for smaller pieces and tries again by itself. If that fails too, it says so and offers to try again instead of loading forever.
+- Saving a translation no longer downloads the whole language again: the saved lines are updated in place and the list stays where it was.
+
 ## v0.22.17 — A phone screen you can read (2026-12-15)
 
 - On phones the game has a new look. Text is bigger and clearer everywhere, and the smallest labels are no longer tiny. The PC layout has not changed.
