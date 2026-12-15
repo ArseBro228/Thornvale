@@ -96,7 +96,7 @@
         {#if nFate.left}<button class="fchip left" class:on={show === 'left'} onclick={() => (show = 'left')}>✕ Left behind {nFate.left}</button>{/if}
       </div>
       {#if offHint}<p class="small hint">Nothing was dismantled because {offHint === 'no rules' ? 'you have no dismantle rules yet' : 'auto-dismantle is switched off'}. <button class="link small" onclick={openSalvage}>Set up auto-dismantle</button></p>{/if}
-      {#if nFate.left}<p class="small hint">Your bag was full, so {nFate.left} item{nFate.left === 1 ? '' : 's'} that no rule dismantles stayed on the ground.</p>{/if}
+      {#if nFate.left}<p class="small hint">Your bag was full, so {nFate.left} item{nFate.left === 1 ? '' : 's'} that no rule dismantles stayed on the ground where you fought. They lie there for 30 minutes: open the Ground tab of that place to pick them up.</p>{/if}
     {/if}
     {#if items.length}
       <ul class="list">
@@ -108,7 +108,7 @@
               <span class="muted small">{it.rarity ? rarityName(it.rarity) : ''}{it.fate === 'kept' && it.why && !offHint ? ` · ${it.why}` : ''}</span>
             </span>
             {#if it.fate === 'dismantled'}<span class="tag dis small" title={it.why ? `Rule: ${it.why}` : ''}>🔨 Dismantled{it.why ? ` · ${it.why}` : ''}</span>
-            {:else if it.fate === 'left'}<span class="tag left small">Left behind</span>{/if}
+            {:else if it.fate === 'left'}<span class="tag left small">⤓ On the ground</span>{/if}
             <span class="n">×{it.n}</span>
           </li>
         {/each}

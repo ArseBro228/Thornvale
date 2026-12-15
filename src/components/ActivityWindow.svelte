@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AutoDrops from './AutoDrops.svelte';
   // v0.18.2: tap the status line and this window opens on what your hero is doing right now: the journey
   // road by road, the gathering run and its haul, the crafting job, Auto-Battle with its tally, the Group
   // Auto-Battle run, or the replay of the fights from while you were away. Each shows its live progress,
@@ -228,11 +229,7 @@
         </dl>
         {#if tally?.items.length}
           <h3 class="small">Latest drops</h3>
-          <div class="drops">
-            {#each tally.items.slice(-12).reverse() as it, i (i)}
-              <ItemIcon kind={itemGlyph(game.itemBrief[it.id] ?? { slot: it.slot, name: it.name }, game.weaponTypes)} rarity={it.rarity ?? 'trash'} size={28} title="{it.name}{it.salvaged ? ' (dismantled)' : ''}" />
-            {/each}
-          </div>
+          <AutoDrops items={tally.items} max={12} size={28} />
         {/if}
         {#if liveFight}
           <h3 class="small">⚔ Fighting {liveFight.monster_name} · turn {liveTurn} of {liveFight.turn}</h3>

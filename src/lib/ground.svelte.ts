@@ -14,6 +14,8 @@ export interface GroundItem {
   quality: string | null;
   enchanted: boolean;
   upgrade: number;
+  /** v0.25.1: left here by a full bag after a fight. */
+  left_full?: boolean;
 }
 export const ground = $state({ items: [] as GroundItem[] });
 
