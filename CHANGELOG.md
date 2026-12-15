@@ -5,6 +5,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 ## v0.22.22 — Fixes from a full test pass (2026-12-15)
 
 - On phones, walking up to a building in a city now opens its panel at full height, so the counter is not hidden under the map. Tap ▾ to see the map again.
+- Uncommon and Large monsters now appear from level 3, so the first fights on Hearthmoor Isle are against plain monsters.
 - A new hero whose race adds health now starts the story at full health instead of a little hurt.
 - In a trade, the other side's list says "No items, only gold." when they offer gold alone.
 - Admin panel: setting a hero's side works again.

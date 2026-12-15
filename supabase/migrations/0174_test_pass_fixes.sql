@@ -5,7 +5,9 @@
 -- 2. Picking a race kept the hero's hit points but not their share of the new maximum, so a fresh castaway
 --    whose race adds Vitality began the story hurt (193 of 235 HP for a Stonekin). The share is kept now,
 --    as the comment in choose_race() always said: a hero at full health stays at full health.
--- 3. Ukrainian for the v0.22.21 patch note, the new texts and this patch's notes.
+-- 3. New players' first fights: Uncommon and Large monsters roll from level 3 (was 1), so the isle's level 1-2
+--    monsters are only small or normal and common (Arsen's call). Huge and Rare already wait for level 4.
+-- 4. Ukrainian for the v0.22.21 patch note, the new texts and this patch's notes.
 --
 -- Needs 0173. Re-runnable.
 
@@ -45,7 +47,12 @@ select pg_temp.patch('public.choose_race(text)'::regprocedure,
    where id = c.id;   /* v02222: same share of the new maximum */$$);
 
 -- ---------------------------------------------------------------------------------------------------------------
--- 3. Ukrainian
+-- 3. Gentler first fights
+-- ---------------------------------------------------------------------------------------------------------------
+update public.monster_variants set min_level = 3 where id in ('uncommon', 'large') and min_level < 3;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 4. Ukrainian
 -- ---------------------------------------------------------------------------------------------------------------
 with t(k, uk, src) as (values
   ('Thornvale v{0}', 'Thornvale v{0}', 'Thornvale v{0}'),
@@ -64,6 +71,7 @@ with t(k, uk, src) as (values
   ('In a trade, the other side''s list says "No items, only gold." when they offer gold alone.',
    'Під час обміну список іншої сторони каже «Речей немає, лише золото.», коли вона пропонує тільки золото.',
    'In a trade, the other side''s list says "No items, only gold." when they offer gold alone.'),
+  ('Uncommon and Large monsters now appear from level 3, so the first fights on Hearthmoor Isle are against plain monsters.', 'Незвичайні й великі монстри тепер з''являються з 3-го рівня, тож перші бої на острові Гартмур ідуть проти звичайних монстрів.', 'Uncommon and Large monsters now appear from level 3, so the first fights on Hearthmoor Isle are against plain monsters.'),
   ('Admin panel: setting a hero''s side works again.', 'Панель адміна: зміна сторони героя знову працює.', 'Admin panel: setting a hero''s side works again.'),
   ('The new texts are in Ukrainian too, as are the notes of v0.22.21.', 'Нові тексти теж українською, як і нотатки v0.22.21.', 'The new texts are in Ukrainian too, as are the notes of v0.22.21.')
 ), langs(code) as (
