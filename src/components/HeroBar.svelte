@@ -373,7 +373,8 @@
   .dname { all: unset; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 60%, transparent); }
   .dname:hover strong { color: var(--accent); }
   .dname:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .card-back { position: fixed; inset: 0; z-index: 22; background: rgba(0, 0, 0, 0.35); }
+  /* v0.22.30: above the phone tab bar (22), below modals (24-25), so a tab cannot change under an open card. */
+  .card-back { position: fixed; inset: 0; z-index: 23; background: rgba(0, 0, 0, 0.35); }
   .card { position: absolute; z-index: 23; top: calc(100% - 0.4rem); left: 0.6rem; width: min(22rem, calc(100vw - 1.2rem)); box-sizing: border-box;
     display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px;
     background: var(--panel); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }

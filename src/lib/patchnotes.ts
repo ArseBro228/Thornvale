@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.30',
+    date: '2026-12-15',
+    title: 'Fifth test pass: honest kill counts',
+    changes: [
+      "A monster's line in a place now says \"Kills\" instead of \"Won\", because the packmates and helpers of its kind you kill count there too. A monster you have only killed as a helper shows its kills instead of \"Never fought\".",
+      "The Auto-Battle setup says how many kills of a monster unlock auto-combat for it, and that its packmates and helpers count.",
+      "The hero card you open by tapping your name now also covers the tab bar on phones, so the screen can't change underneath it. Tap outside the card to close it.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.29',
     date: '2026-12-15',
     title: 'Every kill counts',

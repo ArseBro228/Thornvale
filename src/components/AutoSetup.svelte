@@ -40,8 +40,8 @@
     </div>
     {#if !unlocked}
       <p class="small">
-        Win {needKills} fights against the {monster.name} to unlock auto-combat for it ({kills} so far). You can
-        set up the style now.
+        Kill the {monster.name} {needKills} times to unlock auto-combat for it ({kills} so far; helpers and packmates of
+        its kind count too). You can set up the style now.
       </p>
     {/if}
     <p class="muted small tuck">

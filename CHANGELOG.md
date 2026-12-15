@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.30 — Fifth test pass: honest kill counts (2026-12-15)
+
+- A monster's line in a place now says "Kills" instead of "Won", because the packmates and helpers of its kind you kill count there too. A monster you have only killed as a helper shows its kills instead of "Never fought".
+- The Auto-Battle setup says how many kills of a monster unlock auto-combat for it, and that its packmates and helpers count.
+- The hero card you open by tapping your name now also covers the tab bar on phones, so the screen can't change underneath it. Tap outside the card to close it.
+- The new texts are in Ukrainian too.
+
 ## v0.22.29 — Every kill counts (2026-12-15)
 
 - Monsters come to each other's help much more often, while the one you fight is still standing: from the 2nd turn, 15% a turn (half that for a second one), up to two per fight, for heroes of level 3 and up. A helper joins at your flank the next turn and strikes from there; you can turn on it with 🎯 Target.
