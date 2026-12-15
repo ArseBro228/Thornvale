@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.26.2 — The People tab shows its people (2026-12-15)
+
+- In Ukrainian the People tab of Central Square stayed empty, and the town panel could go blank: a word used inside the game to link one conversation topic to the next was translated by mistake, the topic could not be found and the panel stopped drawing. Links like that are never translated now.
+- If one part of a screen ever fails to draw, only that part shows a short notice with Try again; the rest of the game keeps working.
+
 ## v0.26.1 — The People tab stays open (2026-12-15)
 
 - Opening the People tab of a place (or Here now, Ground or Journal) could throw you back to the first tab a moment later, so the People button seemed to do nothing. The map rebuilt its places whenever any guild building changed anywhere, and the open panel took that as a new place. Tabs now stay where you put them until you open another place, and dungeon floors you picked stay picked too.

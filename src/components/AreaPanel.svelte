@@ -23,6 +23,7 @@
   import Party from './Party.svelte';
   import City from './City.svelte';
   import PeopleHere from './PeopleHere.svelte';
+  import Safe from './Safe.svelte';
   import { peopleIn } from '../lib/townsfolk.svelte';
   import BattleLog from './BattleLog.svelte';
   import SettlementInside from './SettlementInside.svelte';
@@ -261,6 +262,7 @@
   </div>
 
   <div class="pb stack">
+    <Safe what="The place panel">
     {#if tab === 'main'}
       <FirstSteps />
       {#if here && !me.battle && area.type !== 'city'}<Party />{/if}
@@ -462,6 +464,7 @@
         </div>
       {/each}
     {/if}
+    </Safe>
   </div>
 </div>
 

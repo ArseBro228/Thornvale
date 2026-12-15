@@ -383,7 +383,10 @@ function trPieces(s: string, depth: number): string {
 
 const proxies = new WeakMap<object, object>();
 const ID_FIELDS = new Set(['id', 'key', 'kind', 'slot', 'type', 'stat', 'icon', 'prof', 'cls', 'class', 'group', 'family',
-  'tone', 'station', 'k', 'ref', 'code', 'skill', 'item', 'zone', 'region', 'tag', 'tags', 'attr', 'primary', 'start', 'mode']);
+  'tone', 'station', 'k', 'ref', 'code', 'skill', 'item', 'zone', 'region', 'tag', 'tags', 'attr', 'primary', 'start', 'mode',
+  // v0.26.2: links between table rows (townsfolk topics `after` / `quest`, `spot`, `npc`). `after: 'name'`
+  // came back as the Ukrainian word for "name", the topic it points to was not found, and the People tab crashed.
+  'after', 'quest', 'spot', 'npc', 'city', 'district', 'requires', 'needs', 'parent', 'next', 'prev', 'unlock', 'unlocks']);
 /**
  * Wraps a constant table of display text (labels, names, blurbs) so every string read from it is
  * translated at the moment it is read: CLASSES.warden.name is "Страж" in Russian.

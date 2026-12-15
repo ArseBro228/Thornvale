@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.2',
+    date: '2026-12-15',
+    title: "The People tab shows its people",
+    changes: [
+      "In Ukrainian the People tab of Central Square stayed empty, and the town panel could go blank: a word used inside the game to link one conversation topic to the next was translated by mistake, the topic could not be found and the panel stopped drawing. Links like that are never translated now.",
+      "If one part of a screen ever fails to draw, only that part shows a short notice with Try again; the rest of the game keeps working.",
+    ],
+  },
+  {
     version: '0.26.1',
     date: '2026-12-15',
     title: "The People tab stays open",
