@@ -25,9 +25,12 @@
 
   const BRANCHES: CharterBranch[] = ['mastery', 'guild', 'workshop'];
   const byBranch = (c: Charter, b: CharterBranch) => c.nodes.filter((n) => n.branch === b).sort((a, z) => a.slot - z.slot);
+  // v0.25.4: a perk needs the nearest perk before it that is already in force (stage-4 perks are skipped).
+  const prevNode = (c: Charter, branch: CharterBranch, slot: number) =>
+    c.nodes.filter((x) => x.branch === branch && x.slot < slot && x.stage <= 2).sort((a, z) => z.slot - a.slot)[0] ?? null;
   const prevOk = (c: Charter, n: CharterNode) => {
-    if (n.branch === 'capstone') return (c.nodes.find((x) => x.branch === (n.slot === 0 ? 'mastery' : 'guild') && x.slot === 3)?.rank ?? 0) > 0;
-    return n.slot === 0 || (c.nodes.find((x) => x.branch === n.branch && x.slot === n.slot - 1)?.rank ?? 0) > 0;
+    const p = n.branch === 'capstone' ? prevNode(c, n.slot === 0 ? 'mastery' : 'guild', 99) : prevNode(c, n.branch, n.slot);
+    return !p || p.rank > 0;
   };
   function canRaise(c: Charter, n: CharterNode): boolean {
     const k = n.cost;
@@ -112,11 +115,12 @@
       {#each BRANCHES as b (b)}
         <section class="branch b-{b}">
           <h4>{__t(BRANCH_LABEL[b])}</h4>
-          {#if b === 'guild'}<p class="muted small tuck">Arrives with the guild update: sieges, land battles and city building.</p>{/if}
+          {#if b === 'guild'}<p class="muted small tuck">Works for your whole guild in sieges, the battle for the land, guild cities and enterprises. For each perk the guild's best specialist counts.</p>{/if}
           {#each byBranch(one, b) as n (n.id)}
             <div class="node" class:later={n.stage > 2} class:lit={n.rank > 0}>
               <div class="spread"><strong>{n.name}</strong><span class="small rank">{n.rank}/{n.max_rank}</span></div>
               <p class="small tuck">{n.blurb}</p>
+              {#if n.stage > 2}<p class="muted small tuck">Arrives with the siege engines update.</p>{/if}
               {#if n.stage <= 2 && n.cost && one.unlocked}
                 <p class="small muted tuck cost">
                   {__t('Rank {0}', [n.rank + 1])}: <span class:bad={one.level < n.cost.level}>{__t('level {0}', [n.cost.level])}</span> ·
@@ -147,7 +151,7 @@
             <div class="spread"><strong>◆ {n.name}</strong>{#if mine}<span class="good small">Yours</span>{/if}</div>
             <p class="small tuck">{n.blurb}</p>
             {#if n.stage > 2}
-              <p class="muted small tuck">Arrives with the guild update.</p>
+              <p class="muted small tuck">Arrives with the siege engines update.</p>
             {:else if !mine && one.unlocked && s.at_master === one.prof}
               <button class="small primary" disabled={game.busy || !prevOk(one, n) || (one.capstone ? s.gold < s.swap_gold : one.level < s.cap_level || s.gold < s.cap_gold || s.rep < s.cap_rep || have('charter_3') < s.cap_codex)}
                 onclick={() => takeCapstone(n.id)}>

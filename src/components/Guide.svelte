@@ -1231,7 +1231,9 @@
         <li><strong>Raise perks</strong> at that profession's Master in any city, one rank at a time up to 10. Rank <em>r</em> needs profession level 45 + 5<em>r</em>, gold (1,000 for rank 1, about 1.55 times more each rank), charter relics (ranks 1-3 Guild Ciphers, 4-7 Master's Seals, 8-10 Founders' Codex) and 5<em>r</em> of the profession's materials of tier 6 to 10. Each perk needs the one before it in its branch at rank 1 or more.</li>
         <li><strong>Capstones</strong> need the last perk of their branch, profession level 80, 150,000 gold, 1,000 Royal Reputation and 3 Founders' Codex. Swapping to the other later costs 50,000 gold.</li>
         <li>Charter perks add to the same bonuses as the Masters' lessons, so the Masters' and workshops' windows show them in their numbers. Gear you craft now carries your name.</li>
-        <li>The <strong>Guild service</strong> branch and the guild capstones can be seen already; they come into force with the guild update (sieges, land battles and city building).</li>
+        <li><strong>Guild service</strong> perks work for the whole guild: for each perk the guild's best specialist counts, and perks of different professions that do the same thing add up. They make siege repairs and assault strikes stronger, the garrisons of lands the guild holds bigger, the guild's heroes and settlement soldiers tougher in the battle for the land, enemy companies weaker, guild city projects cheaper and quicker, and guild mines, sawmills, gardens and fishing huts richer.</li>
+        <li>Guild capstones that work now: <strong>Breaker of Gates</strong> (your assault strikes hit twice as hard), <strong>Collapse</strong> (your first assault strike of a siege also tears down 10% of the garrison), <strong>Rune of Thorns</strong> (attackers of your guild's walls take back 5% of the damage they deal) and <strong>Outriders</strong> (your guild's away heroes fight the battle for the land with +15% HP).</li>
+        <li>Siege engines, fire pots, rallies, revives, Work Orders and Supply Contracts and a few more perks are marked and arrive with the siege engines update.</li>
       </ul>
     </section>
 
