@@ -32,3 +32,10 @@ test('an admin can set and clear a hero side', async () => {
   assert.equal((await p.hero()).side, null);
   await assert.rejects(p.call('admin_set_side', { p_char: p.heroId, p_side: 'kaldmark' }));
 });
+
+// v0.22.23: the first line of a live duel no longer reads "A face B." for two single heroes.
+test('a live duel opens with "The fight begins"', async () => {
+  const [{ src }] = await sql(`select prosrc as src from pg_proc where oid = 'public.pvp_accept(bigint)'::regprocedure`);
+  assert.ok(src.includes(`'The fight begins: %s against %s.%s'`));
+  assert.ok(!src.includes(`'%s face %s.%s'`));
+});

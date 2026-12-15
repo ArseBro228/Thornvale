@@ -205,7 +205,7 @@
   <div class="foe">
     <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} />
     {#if foeVariant && (foeVariant.size !== 'normal' || foeVariant.rar !== 'common')}
-      <p class="small muted vline">Not a usual one: health {times(foeVariant.hp)}, damage {times(foeVariant.dmg)}, XP and gold {times(foeVariant.pay)}{foeVariant.loot !== 1 ? `, gear drops ${times(foeVariant.loot)}` : ''}.</p>
+      <p class="small muted vline tuck one">Not a usual one: health {times(foeVariant.hp)}, damage {times(foeVariant.dmg)}, XP and gold {times(foeVariant.pay)}{foeVariant.loot !== 1 ? `, gear drops ${times(foeVariant.loot)}` : ''}.</p>
     {/if}
     {#if intent}<p class="small intent" title="What the monster does this turn">Intent: <strong class:warned={!!nextMove?.warned || heavyNext}>{intent}</strong></p>{/if}
     {#if phases > 1}
@@ -468,6 +468,7 @@
   .qtag { font-size: max(0.75rem, var(--fs-min)); font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
   .foe, .you { display: grid; gap: 0.45rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .turns { white-space: nowrap; }   /* v0.22.23: "Turn 1 of 80" no longer breaks before the number on phones */
   .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: max(0.75rem, var(--fs-min)); background: color-mix(in srgb, var(--c) 10%, transparent); }
   .chip.weak { border-style: dashed; }
   .chip.state { --c: var(--accent); }

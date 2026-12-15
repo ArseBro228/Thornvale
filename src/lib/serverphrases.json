@@ -1591,6 +1591,10 @@
    "enchant_random"
   ],
   [
+   "The fight begins: {0} against {1}.{2}",
+   "pvp_accept"
+  ],
+  [
    "The fight begins: {0} vs {1}.",
    "pvp_accept"
   ],
