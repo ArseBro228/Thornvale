@@ -496,6 +496,10 @@
    "city_build_start"
   ],
   [
+   "{0} more finds did not fit and were lost.",
+   "auto_ff_wins"
+  ],
+  [
    "{0} moves first.",
    "siege_battle"
   ],
@@ -2424,11 +2428,11 @@
    "attack_label"
   ],
   [
-   "Your bag is full, so you leave the {0} behind.",
+   "Your bag is full, so the {0} stays on the ground here for 30 minutes.",
    "battle_auto_salvage"
   ],
   [
-   "Your bag was full, so {0} finds were left behind.",
+   "Your bag was full, so {0} finds were left on the ground here. They lie there for 30 minutes.",
    "auto_ff_wins"
   ],
   [

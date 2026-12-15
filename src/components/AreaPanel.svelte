@@ -19,6 +19,7 @@
   import HeroesHere from './HeroesHere.svelte';
   import FirstSteps from './FirstSteps.svelte';
   import Ground from './Ground.svelte';
+  import { ground, loadGround } from '../lib/ground.svelte';
   import Party from './Party.svelte';
   import City from './City.svelte';
   import PeopleHere from './PeopleHere.svelte';
@@ -143,6 +144,16 @@
   let history = $state<Battle[]>([]);
   let openId = $state<number | null>(null);
   $effect(() => { if (tab === 'journal') void loadBattles().then((b) => (history = b)); });
+  // v0.25.1: what lies on the ground here is loaded while you stand here (also after each fight, since a drop
+  // that does not fit a full bag lands there), so the Ground tab can show how many.
+  $effect(() => {
+    if (!here) return;
+    void game.lastBattle?.id; void c.action_started_at; void c.location;
+    void loadGround();
+    const t = setInterval(() => void loadGround(), 15000);
+    return () => clearInterval(t);
+  });
+  const groundN = $derived(here ? ground.items.filter((g) => new Date(g.expires_at).getTime() > now).length : 0);
   const ago = (iso: string) => {
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
     return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
@@ -239,7 +250,7 @@
       <button class:on={tab === 'main'} onclick={() => (tab = 'main')}>{mainLabel}{#if roaming.length} <span class="muted small">{roaming.length}</span>{/if}</button>
       <button class:on={tab === 'people'} onclick={() => (tab = 'people')} title="People you can talk to here">People <span class="muted small">{people.length}</span>{#if peopleWork}<span class="qdot" title="Someone here has a quest for you">!</span>{/if}</button>
       <button class:on={tab === 'here'} onclick={() => (tab = 'here')} disabled={!here} title={here ? '' : 'You see who is here once you stand here'}>Here now{#if here} <span class="muted small">{hereCount}</span>{/if}{#if helpOpen}<span class="sos" title="Someone here calls for help">🆘 {helpOpen}</span>{/if}</button>
-      <button class:on={tab === 'ground'} onclick={() => (tab = 'ground')} disabled={!here}>Ground</button>
+      <button class:on={tab === 'ground'} onclick={() => (tab = 'ground')} disabled={!here} title={here ? 'Items lying here: anyone in this place can pick them up' : 'You see what lies here once you stand here'}>Ground{#if groundN} <span class="gcount small">{groundN}</span>{/if}</button>
       <button class:on={tab === 'journal'} onclick={() => (tab = 'journal')}>Journal</button>
     </div>
   </div>
@@ -470,6 +481,7 @@
   .tabs button.on { color: var(--accent); border-color: var(--accent); }
   .qdot { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: max(0.7rem, var(--fs-min)); font-weight: 800; }
   .tabs button:disabled { opacity: 0.4; }
+  .gcount { display: inline-grid; place-items: center; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem; margin-left: 0.3rem; border-radius: 0.55rem; background: var(--accent); color: #1a1408; font-weight: 800; }
   .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
   .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
   .gfacts li > .muted:first-child { display: inline-block; min-width: 3.4rem; }

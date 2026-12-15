@@ -40,6 +40,7 @@
   import { callForHelp } from '../lib/social.svelte';
   import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen } from '../lib/auto.svelte';
   import AutoSummary from './AutoSummary.svelte';
+  import AutoDrops from './AutoDrops.svelte';
   import Fight from './Fight.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -255,13 +256,7 @@
               {#if lastAuto}<button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>{/if}
             </div>
           {/if}
-          {#if autoTally.items.length}
-            <div class="srow drops" title="Latest drops this session">
-              {#each autoTally.items.slice(-8).reverse() as it, i (i)}
-                <ItemIcon kind={itemGlyph(game.itemBrief[it.id] ?? { slot: it.slot, name: it.name }, game.weaponTypes)} rarity={it.rarity ?? 'trash'} size={22} title="{it.name}{it.salvaged ? ' (dismantled)' : ''}" />
-              {/each}
-            </div>
-          {/if}
+          {#if autoTally.items.length}<div class="srow drops"><AutoDrops items={autoTally.items} /></div>{/if}
           {#if showAutoLog && lastAuto}<BattleLog lines={lastAuto.log} />{/if}
         </div>
       {/if}

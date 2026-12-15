@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.25.1',
+    date: '2026-12-15',
+    title: "Full bag drops lie on the ground",
+    changes: [
+      "Loot that does not fit in a full bag no longer vanishes: it lands on the ground where you fought and lies there for 30 minutes, for you (or anyone there) to pick up. This works in hand-played fights, in Auto-Battle and in the fast-forward after time away (at most the last 30 finds of one hero stay in one place).",
+      "The Ground tab of a place shows how many items lie there, says when the ground is empty, and marks finds a full bag left behind.",
+      "Auto-Battle shows again what auto-dismantle did with each drop while it runs: on the Auto card and in the Auto-Battle window every recent drop is marked 🔨 dismantled, ⤓ on the ground or kept, the last drop's fate is spelled out (with the rule that took it apart), and a line counts kept, dismantled and on the ground.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.30',
     date: '2026-12-15',
     title: 'Fifth test pass: honest kill counts',

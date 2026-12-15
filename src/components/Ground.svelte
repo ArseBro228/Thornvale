@@ -8,16 +8,13 @@
   import { itemGlyph } from '../lib/icons';
   import { ground, loadGround } from '../lib/ground.svelte';
 
-  const me = $derived(game.me!);
   let now = $state(serverNow());
   let busy = $state(false);
-  const loc = $derived(me.character.location);
+  // v0.25.1: the area panel loads what lies here (it shows the count on its Ground tab); this keeps the clock.
   $effect(() => {
-    void loc;
     void loadGround();
-    const t = setInterval(() => void loadGround(), 15000);
     const n = setInterval(() => (now = serverNow()), 1000);
-    return () => { clearInterval(t); clearInterval(n); };
+    return () => clearInterval(n);
   });
   const items = $derived(ground.items.filter((g) => new Date(g.expires_at).getTime() > now));
   const left = (iso: string) => {
@@ -34,7 +31,9 @@
   }
 </script>
 
-{#if items.length}
+{#if !items.length}
+  <p class="muted small">Nothing lies on the ground here. A drop that does not fit in a full bag lands here for 30 minutes, and so does anything a hero drops with ⤓.</p>
+{:else}
   <div class="panel ground">
     <h3>On the ground <span class="muted small">{items.length}</span></h3>
     {#each items as g (g.id)}
@@ -43,7 +42,7 @@
         {#if t}<ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={g.rarity ?? t.rarity} size={26} />{/if}
         <div class="grow">
           <span class={g.rarity ?? ''} class:ench={g.enchanted}>{g.enchanted ? '✦ ' : ''}{g.name}</span>
-          <span class="muted small">{rarityName(g.rarity ?? 'common')}{t ? ` · Tier ${itemTier(t)} · lv ${t.min_level}` : ''} · {g.mine ? 'you dropped it' : `dropped by ${g.dropper ?? 'someone'}`} · crumbles in {left(g.expires_at)}</span>
+          <span class="muted small">{rarityName(g.rarity ?? 'common')}{t ? ` · Tier ${itemTier(t)} · lv ${t.min_level}` : ''} · {g.left_full ? (g.mine ? 'your bag was full' : `${g.dropper ?? 'someone'}'s bag was full`) : g.mine ? 'you dropped it' : `dropped by ${g.dropper ?? 'someone'}`} · crumbles in {left(g.expires_at)}</span>
         </div>
         <button disabled={busy || game.busy} onclick={() => pick(g.id)}>Pick up</button>
       </div>
