@@ -100,6 +100,12 @@
     void fightAction('tick');
   });
   // A win that drew an ambusher at once: say how the last fight went before this one.
+  /** v0.22.29: every monster killed in the fight, when more than one fell. */
+  const slainList = $derived.by(() => {
+    const sl = battle.m_state?.slain ?? {};
+    const list = Object.entries(sl).map(([id, n]) => ({ name: game.monsters.find((m) => m.id === id)?.name ?? id, n: Number(n) }));
+    return list.reduce((a, x) => a + x.n, 0) > 1 ? list : [];
+  });
   const justWon = $derived(active && battle.ambush && game.lastBattle && game.lastBattle.id !== battle.id && game.lastBattle.status === 'won'
     && Date.now() - new Date(battle.started_at).getTime() < 120_000 ? game.lastBattle : null);
   const turnLeft = $derived(pf ? Math.max(0, Math.ceil((new Date(pf.turn_ends_at).getTime() - now) / 1000)) : 0);
@@ -486,6 +492,9 @@
         {#if party} · Party fight: full XP, 75% gold{/if}
         {#if battle.status === 'won' && phases > 1} · Two bars beaten: +50% XP and gold{/if}
       </div>
+      {#if slainList.length}
+        <div class="muted small">Slain in this fight: {slainList.map((s) => s.n > 1 ? `${s.name} ×${s.n}` : s.name).join(', ')} (each counts for quests)</div>
+      {/if}
     </div>
     {#if battle.mode === 'manual'}
       <div class="row again">

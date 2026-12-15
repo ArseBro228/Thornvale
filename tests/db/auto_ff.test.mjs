@@ -42,9 +42,12 @@ test('a night away is worked out in a few requests, not hundreds', async () => {
   const h = await p.hero();
   assert.equal(h.action, 'hunt');
   assert.ok(new Date(h.action_ends_at) > new Date(state.server_time), 'the next fight is ahead');
-  assert.equal(h.kills, s.won);
+  // v0.22.29: helpers that came running and fell count as kills of their own.
+  assert.ok(h.kills >= s.won, `${h.kills} kills, ${s.won} won fights`);
+  const [all] = await sql(`select sum(kills)::int k from public.monster_records where character_id = $1`, [p.heroId]);
+  assert.equal(all.k - 100, h.kills, 'every kill is on some monster record');
   const [rec] = await sql(`select fights, kills from public.monster_records where character_id = $1 and monster_id = 'thornrat'`, [p.heroId]);
-  assert.equal(rec.kills, 100 + s.won - s.ambushes);
+  assert.ok(rec.kills >= 100 + s.won - s.ambushes);
   // The client's list of sessions does not carry the sample.
   const mine = await p.call('auto_sessions_mine', { p_limit: 5 });
   assert.equal(mine[0].est, s.est);

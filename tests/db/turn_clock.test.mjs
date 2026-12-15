@@ -119,6 +119,7 @@ test('a fight left open while away is finished on instinct by sync', async () =>
 test('another monster of the place can come to help, and you can turn on it', async () => {
   const p = await hero('Beset');
   await tune('aid_chance', 1);
+  await tune('aid_max', 1);
   await p.call('start_fight', { p_monster: 'thornrat' });
   await sql(`update public.battles set monster_hp = monster_max_hp * 40, monster_max_hp = monster_max_hp * 40, distance = 0
              where character_id = $1 and status = 'active'`, [p.heroId]);
@@ -126,7 +127,7 @@ test('another monster of the place can come to help, and you can turn on it', as
   for (let i = 0; i < 4; i++) b = await p.call('fight_action', { p_action: 'guard' });
   const heard = b.log.find((l) => l.k === 'l_aid_hears_fight');
   assert.ok(heard, 'a helper came');
-  assert.equal(heard.t, 3, 'from turn 3');
+  assert.equal(heard.t, 2, 'from turn 2 (v0.22.29)');
   assert.equal(b.m_state.aid, 1, 'only one helper');
   assert.equal(b.m_state.pack_n, 1);
   assert.ok(b.m_state.pack[0].in, 'it reached the flank');
@@ -160,13 +161,20 @@ test('another monster of the place can come to help, and you can turn on it', as
 });
 
 test('monsters do not come to help a new hero or in the first turns', async () => {
-  const p = await hero('Fresh', 3);
+  const p = await hero('Fresh', 2);
   await tune('aid_chance', 1);
   await p.call('start_fight', { p_monster: 'thornrat' });
   await sql(`update public.battles set monster_hp = monster_max_hp * 40, monster_max_hp = monster_max_hp * 40 where character_id = $1 and status = 'active'`, [p.heroId]);
   let b;
   for (let i = 0; i < 5; i++) b = await p.call('fight_action', { p_action: 'guard' });
-  assert.ok(!codes(b).includes('l_aid_hears_fight'));
+  assert.ok(!codes(b).includes('l_aid_hears_fight'), 'not below level 3');
+  // A level 3 hero: nobody comes in turn 1, someone does from turn 2.
+  const q = await hero('Fresher', 3);
+  await q.call('start_fight', { p_monster: 'thornrat' });
+  await sql(`update public.battles set monster_hp = monster_max_hp * 40, monster_max_hp = monster_max_hp * 40 where character_id = $1 and status = 'active'`, [q.heroId]);
+  for (let i = 0; i < 3; i++) b = await q.call('fight_action', { p_action: 'guard' });
+  assert.ok(b.log.filter((l) => l.k === 'l_aid_hears_fight').every((l) => l.t >= 2));
+  assert.ok(codes(b).includes('l_aid_hears_fight'));
 });
 
 test('Auto-Battle fights take 2 seconds a turn, and the next search starts after the fight', async () => {
