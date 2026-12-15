@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.28',
+    date: '2026-12-15',
+    title: "A cleaner top bar on phones",
+    changes: [
+      "The top bar on phones is redesigned. Your level sits in a round badge whose ring fills with XP, your name and class are under each other so neither gets cut off, gold is a coin and a number, and a full bag shows as a red bag icon instead of a squeezed label.",
+      "Tap your name (on PC too) to open your hero card: level, race and class, XP, gold and anything that blocks you, with buttons to the Hero screen, Skills and Settings.",
+      "The status line on phones is quieter: its progress is a thin line along the bottom instead of a block behind the words.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.27',
     date: '2026-12-15',
     title: 'Fourth test pass: safer gold, honest recruits',
