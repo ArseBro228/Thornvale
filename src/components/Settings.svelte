@@ -21,6 +21,7 @@
     void prefs.confirmSell;
     void prefs.confirmDismantle;
     void prefs.chatHidden;
+    void prefs.textSize;
     savePrefs();
   });
 </script>
@@ -94,6 +95,14 @@
 
     <section class="stack">
       <h3>Display</h3>
+      <div class="tsize">
+        <span>Text size</span>
+        <div class="seg" role="group" aria-label="Text size">
+          <button class:on={prefs.textSize === 'normal'} onclick={() => (prefs.textSize = 'normal')} style="font-size: 0.9rem">Standard</button>
+          <button class:on={prefs.textSize === 'large'} onclick={() => (prefs.textSize = 'large')} style="font-size: 1.02rem">Bigger</button>
+          <button class:on={prefs.textSize === 'xlarge'} onclick={() => (prefs.textSize = 'xlarge')} style="font-size: 1.15rem">Biggest</button>
+        </div>
+      </div>
       <label class="opt"><input type="checkbox" bind:checked={prefs.compactBag} /> <span>Compact bag: one line per item, tap an item for details</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmSell} /> <span>Ask before selling a single item</span></label>
@@ -124,6 +133,10 @@
   .opt { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
   .opt input { margin-top: 0.2rem; width: 18px; height: 18px; flex: none; }
   .x { min-width: 38px; }
+  .tsize { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; }
+  .seg { display: flex; gap: 0.3rem; flex: 1 1 14rem; }
+  .seg button { flex: 1 1 0; min-width: 0; padding: 0.35rem 0.3rem; }
+  .seg button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
   section + section, section + button { border-top: 1px solid var(--line); padding-top: 0.75rem; }
 </style>

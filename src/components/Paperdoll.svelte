@@ -233,7 +233,7 @@
 
     <h4 class="toolhead">Tools <button class="link small" onclick={() => (toolsHelp = !toolsHelp)} aria-expanded={toolsHelp}>{toolsHelp ? 'Hide' : 'What do tools do?'}</button></h4>
     <div class="line tools">{#each TOOLS as s (s)}{@render cell(s)}{/each}</div>
-    {#if toolsHelp}<p class="small muted">Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>{/if}
+    {#if toolsHelp}<p class="small muted tuck">Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>{/if}
   </div>
 
   <div class="detail" class:open={active} bind:this={detailEl}>
@@ -257,7 +257,7 @@
       {/if}
       <h4 class="sub">From your bag</h4>
       {#if fits.length === 0}
-        <p class="muted small">
+        <p class="muted small tuck">
           Nothing in your bag fits here.{active === 'hand1' || active === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow takes both hands; its arrows sit in your quiver.' : ''} The market stalls in Hearthmoor sell plain gear of every kind.
         </p>
       {/if}
@@ -280,7 +280,7 @@
   .doll-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: start; }
   @media (max-width: 720px) { .doll-wrap { grid-template-columns: minmax(0, 1fr); } }
   .doll { display: flex; flex-direction: column; gap: 0.35rem; max-width: 360px; width: 100%; margin: 0 auto; }
-  h4 { margin: 0.4rem 0 0.1rem; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  h4 { margin: 0.4rem 0 0.1rem; font-size: max(0.78rem, var(--fs-min)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
     border-bottom: 1px solid var(--line); padding-bottom: 0.2rem; }
   .apparel { display: grid; grid-template-columns: auto 1fr auto; gap: 0.4rem; align-items: stretch; }
   .col { display: flex; flex-direction: column; justify-content: space-between; gap: 0.4rem; }
@@ -315,10 +315,10 @@
   .cell:not(.empty) .ic { filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 45%, transparent)); }
   .cell .ic { color: #efe3c4; }
   .cell.held { opacity: 0.45; border-style: dashed; }
-  .ammo { position: absolute; top: 2px; right: 4px; font-size: 0.62rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .ammo { position: absolute; top: 2px; right: 4px; font-size: max(0.62rem, var(--fs-min)); color: var(--accent); font-variant-numeric: tabular-nums; }
   .grip { margin: 0.2rem 0 0; max-width: 170px; }
   .act { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; }
-  .cell .nm { font-size: 0.66rem; line-height: 1.15; text-align: center; color: var(--text); overflow: hidden; display: -webkit-box;
+  .cell .nm { font-size: max(0.66rem, var(--fs-min)); line-height: 1.15; text-align: center; color: var(--text); overflow: hidden; display: -webkit-box;
     -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
   .cell.empty { color: var(--line); border-style: dashed; border-width: 1px; }
   .cell.empty .ic { color: #6f6553; }
@@ -343,7 +343,7 @@
   /* Tools are small tiles: eleven of them fit in two rows instead of three tall ones. */
   .tools { gap: 0.3rem; }
   .tools :global(.cell) { width: 55px; min-height: 58px; padding: 0.25rem 0.1rem 0.2rem; gap: 0.1rem; }
-  .tools :global(.cell .nm) { font-size: 0.56rem; -webkit-line-clamp: 2; line-clamp: 2; }
+  .tools :global(.cell .nm) { font-size: max(0.56rem, var(--fs-min)); -webkit-line-clamp: 2; line-clamp: 2; }
   .cell { scroll-margin-top: 4.2rem; }
   .hint { margin-top: 1.2rem; }
   .here { color: var(--accent); border: 0; font-size: 0.9rem; }
@@ -357,4 +357,10 @@
       padding: 0.6rem 1rem calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6); }
   }
   @media (max-width: 380px) { .cell { width: 68px; min-height: 70px; } }
+  /* v0.22.17: phones. Tool tiles are four to a row and as wide as the row allows, so their names fit in readable letters. */
+  @media (max-width: 860px) {
+    .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+    .tools :global(.cell) { width: auto; min-height: 4.4rem; }
+    .cell .nm, .tools :global(.cell .nm) { hyphens: auto; overflow-wrap: break-word; }
+  }
 </style>

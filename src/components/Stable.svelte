@@ -23,7 +23,7 @@
 
 <div class="panel stack">
   <h3>Stables</h3>
-  <p class="muted small">
+  <p class="muted small tuck">
     Hobb Tanner sells horses, and he does not haggle. A horse is gear: it goes in your <strong>Mount</strong> slot on the Hero tab, and only
     the horse you have equipped counts. It makes every journey shorter (walks in the city, paths between places and the long roads between
     lands), and its saddlebags give you more bag slots. Spare horses wait in your bag. Sell one for half its price, or trade it at the auction

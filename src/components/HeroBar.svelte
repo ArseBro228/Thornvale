@@ -7,7 +7,10 @@
   import Meter from './Meter.svelte';
   import ActivityWindow from './ActivityWindow.svelte';
 
-  let { adminActive = false, onsettings }: { adminActive?: boolean; onsettings?: () => void } = $props();
+  // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
+  // with the XP as a thin line under it, and one line for what you are doing. Guide, settings and admin are
+  // tiles of the "More" sheet there.
+  let { phone = false, onsettings, onhero }: { phone?: boolean; onsettings?: () => void; onhero?: () => void } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -177,21 +180,23 @@
   );
 </script>
 
-<div class="bar-wrap">
+<div class="bar-wrap" class:phone>
   <div class="spread">
     <span class="who">
-      <strong>{c.name}</strong>
+      {#if phone}<button class="name" onclick={() => onhero?.()} title="Hero"><strong>{c.name}</strong></button>{:else}<strong>{c.name}</strong>{/if}
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
       {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon} {w.text}</button>{/each}
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
-      {#if game.isAdmin}<button class="guide admin-btn" class:active={adminActive} onclick={() => (game.wantTab = 'admin')} title="Admin panel" aria-label="Admin panel">🛡<span class="lbl">Admin</span></button>{/if}
       <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">Pouch</span></button>
-      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
-      <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
+      {#if !phone}
+        <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
+        <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
+      {/if}
     </span>
   </div>
+  <div class="lines" class:both={!!status && !!game.catchup}>
   {#if status}
     <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
       <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted"> · {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
@@ -211,18 +216,28 @@
   {#if game.catchup}
     <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
       <span class="rt">⏳ Replaying the fights from while you were away</span>
-      <span class="rp">{replayPct}% · {replayLeft} left</span>
+      {#if phone && status}<span class="rp">⏳ {replayPct}%</span>{:else}<span class="rp">{replayPct}% · {replayLeft} left</span>{/if}
     </button>
   {/if}
+  </div>
   {#if game.activityOpen && winKind}
     <ActivityWindow kind={winKind} head={status && status.kind === winKind ? status : null} segs={winKind === 'travel' ? segs : null} {tripLeft}
       replay={game.catchup ? { pct: replayPct, left: replayLeft } : null} onclose={closeWin} />
   {/if}
   <!-- v0.12.1: labels sit inside the bars; out of a fight the bars are slimmer (the fight has its own). -->
+  {#if phone}
+    <div class="pmeters">
+      <DualMeter hp={hpNow.hp} maxHp={hpNow.max} {mana} {maxMana} label="HP" floaters={false} size="lg" />
+      <div class="xpline" role="meter" aria-label="XP" aria-valuenow={me.character.xp} aria-valuemin={0} aria-valuemax={me.xp_to_next} title="XP {me.character.xp.toLocaleString()} / {me.xp_to_next.toLocaleString()}">
+        <i style="width:{Math.max(0, Math.min(100, (me.character.xp / Math.max(1, me.xp_to_next)) * 100))}%"></i>
+      </div>
+    </div>
+  {:else}
   <div class="meters" class:slim={!fight}>
     <DualMeter hp={hpNow.hp} maxHp={hpNow.max} {mana} {maxMana} label="HP" floaters={false} size={fight ? 'md' : 'xs'} />
     <Meter value={me.character.xp} max={me.xp_to_next} kind="xp" label="XP" size={fight ? 'md' : 'xs'} />
   </div>
+  {/if}
 </div>
 
 <style>
@@ -248,9 +263,6 @@
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }
   .lbl { margin-left: 0.3em; }
-  .admin-btn { display: none; }
-  .admin-btn.active { border-color: var(--accent); color: var(--accent); }
-  @media (max-width: 860px) { .admin-btn { display: inline-block; } }
   @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } .lbl { display: none; } .guide { min-width: 34px; } }
   .right { flex: none; }
   button.replay { width: 100%; min-height: 0; font: inherit; text-align: left; cursor: pointer; }
@@ -261,7 +273,7 @@
   /* v0.16.9: one segment per road of a long journey, as wide as its time. */
   .legs { display: flex; gap: 3px; margin-top: 0.25rem; }
   .leg { flex: 1 1 0; min-width: 2.2rem; display: flex; justify-content: space-between; align-items: center; gap: 0.3rem; padding: 0.05rem 0.4rem;
-    border: 1px solid var(--line); border-radius: 6px; font-size: 0.72rem; overflow: hidden; white-space: nowrap;
+    border: 1px solid var(--line); border-radius: 6px; font-size: max(0.72rem, var(--fs-min)); overflow: hidden; white-space: nowrap;
     background: linear-gradient(to right, color-mix(in srgb, var(--accent) 30%, var(--panel-2)) var(--p), var(--panel-2) var(--p)); }
   .leg .ln { overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--muted); }
   .leg .lt { flex: none; font-variant-numeric: tabular-nums; }
@@ -272,4 +284,26 @@
   .leg.next .lt { color: var(--muted); }
   @media (max-width: 480px) { .leg .ln { display: none; } .leg { justify-content: center; } }
   .gear { min-width: 34px; font-size: 1rem; }
+  .lines { display: contents; }
+  /* v0.22.17: the phone bar */
+  .phone.bar-wrap { padding: 0.45rem 0.7rem 0.5rem; }
+  .phone .who { flex-wrap: nowrap; gap: 0.45rem; overflow: hidden; }
+  .phone .who > * { flex: none; }
+  .phone .who > .small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phone .name { all: unset; flex: 0 0 auto; cursor: pointer; font-family: var(--font-title); font-size: 1.1rem; line-height: 1.2; max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phone .gold { font-size: 0.95rem; font-weight: 600; }
+  .phone .right { gap: 0.5rem; }
+  .phone .guide { min-height: 2.2rem; min-width: 2.4rem; padding: 0 0.5rem; font-size: 1rem; }
+  .phone .lbl { display: none; }
+  .phone .pmeters { margin-top: 0.4rem; }
+  .xpline { height: 4px; margin: 3px 0.55rem 0; border-radius: 2px; background: #0d0c0a; overflow: hidden; }
+  .xpline i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #9c7a2c, #e0b95a); transition: width 0.4s ease; }
+  .phone .lines { display: flex; gap: 0.35rem; align-items: stretch; margin-top: 0.4rem; }
+  .phone .lines { flex-wrap: wrap; }
+  .phone .legs { flex: 1 0 100%; order: 5; margin-top: 0; }
+  .phone .lines:empty { display: none; }
+  .phone .status, .phone .replay { margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; padding: 0.25rem 0.65rem; align-items: center; }
+  .phone .status { flex: 1; min-width: 0; }
+  .phone .lines.both .replay { flex: none; width: auto; }
+  .phone .lines.both .replay .rt { display: none; }
 </style>

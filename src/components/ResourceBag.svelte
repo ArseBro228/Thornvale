@@ -44,12 +44,12 @@
   </div>
   {#if open}
     {#if parts}
-      <p class="small muted">
+      <p class="small muted tuck">
         {#if full}<span class="bad">Full: nothing more fits until you use or sell some. </span>{/if}Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.
       </p>
     {/if}
     {#if !held.length}
-      <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides and gems from monsters, or dismantle gear from your bag (🔨).</p>
+      <p class="small muted tuck">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides and gems from monsters, or dismantle gear from your bag (🔨).</p>
     {/if}
     {#if Object.keys(me.resources ?? {}).length}
       <div class="row small tools">
@@ -77,8 +77,8 @@
         </div>
       </div>
     {/each}
-    {#if held.length}<p class="small muted">T1 to T7 is a material's tier: tier 1 comes from lands of level 1-4, tier 7 from level 30 and up, and gear of a tier is made from materials of that tier.</p>{/if}
-    {#if held.length && !atCurios}<p class="small muted">The Junk Dealer at any city's market buys materials, and the auction house sells them to other heroes. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p>{/if}
+    {#if held.length}<p class="small muted tuck">T1 to T7 is a material's tier: tier 1 comes from lands of level 1-4, tier 7 from level 30 and up, and gear of a tier is made from materials of that tier.</p>{/if}
+    {#if held.length && !atCurios}<p class="small muted tuck">The Junk Dealer at any city's market buys materials, and the auction house sells them to other heroes. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p>{/if}
   {/if}
 </div>
 

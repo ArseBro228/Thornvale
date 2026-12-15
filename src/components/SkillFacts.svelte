@@ -12,9 +12,9 @@
 </span>
 
 <style>
-  .facts { display: flex; flex-wrap: wrap; gap: 0.2rem 0.35rem; margin-top: 0.2rem; font-size: 0.78rem; line-height: 1.25; }
+  .facts { display: flex; flex-wrap: wrap; gap: 0.2rem 0.35rem; margin-top: 0.2rem; font-size: max(0.78rem, var(--fs-min)); line-height: 1.25; }
   .f { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 0.05rem 0.4rem; }
-  .compact .f { font-size: 0.72rem; }
+  .compact .f { font-size: max(0.72rem, var(--fs-min)); }
   .f b { font-weight: 600; color: var(--muted); }
   .dmg b { color: #e0a060; }
   .stun { border-color: #c9a14a; }

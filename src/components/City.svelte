@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { screen } from '../lib/screen.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
   import FallenBoard from './FallenBoard.svelte';
   import { __t, U } from '../lib/i18n/index.svelte';
@@ -100,6 +101,10 @@
   let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
+  // v0.22.17: on phones, once you stand at a building its district shows one line (where you are) and the
+  // building itself comes right under it; the other buildings open from that line.
+  let tilesOpen = $state(false);
+  $effect(() => { void spot?.id; void walking; tilesOpen = false; });
   const target = $derived(walking ? spots.find((s) => s.id === (town?.walk_to ?? c.walk_to)) : undefined);
   const openDistrict = $derived<District>(area ?? district ?? (spot ? districtOf(target ?? spot) : 'square'));
   /** In district mode, a building's service only shows while you stand in that district. */
@@ -274,13 +279,22 @@
         <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
         <div class="bar"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
       {/if}
-      <div class="tiles">{#each spots.filter((s) => districtOf(s) === area) as s (s.id)}{@render spotButton(s)}{/each}</div>
+      {#if screen.phone && !walking && spot && districtOf(spot) === area && spot.kind !== 'gate' && !tilesOpen}
+        <button class="herebar" onclick={() => (tilesOpen = true)} aria-expanded="false">
+          <PlaceIcon {spot} size={26} />
+          <span class="grow"><strong>{__t(spot.name)}</strong></span>
+          <span class="small other">Other buildings ▾</span>
+        </button>
+      {:else}
+        <div class="tiles">{#each spots.filter((s) => districtOf(s) === area) as s (s.id)}{@render spotButton(s)}{/each}</div>
+        {#if tilesOpen}<button class="link small" onclick={() => (tilesOpen = false)}>Hide the list ▴</button>{/if}
+      {/if}
     </div>
   {:else}
   <div class="panel hero-panel">
     {#if gcity}
       <h2>{gcity.name} <span class="muted small">· city of {gcity.guild_name} [{gcity.guild_tag}]</span></h2>
-      <p class="muted small intro">
+      <p class="muted small intro tuck">
         A guild city: its shops, smithy, auction house and workshop serve anyone{gcity.policy && !gcity.policy.open ? ' in its guild' : ''}. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
       </p>
       {#if gcity.policy}
@@ -288,7 +302,7 @@
       {/if}
     {:else}
     <h2>{town ? (here?.name ?? 'Hearthmoor') : 'Hearthmoor'} <span class="muted small">· the Starting City</span></h2>
-    <p class="muted small intro">
+    <p class="muted small intro tuck">
       The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other
       adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
     </p>
@@ -397,7 +411,7 @@
     {#if mine || (!c.class && (town?.stats_spent ?? 0) > 0)}
       <div class="panel stack">
         <h3>Training</h3>
-        <p class="muted small">
+        <p class="muted small tuck">
           {mine ? 'Only your own class trainer can reset you.' : 'Without a class any trainer can reset your stats.'} Each reset costs
           25 gold per level.
         </p>
@@ -575,7 +589,7 @@
         {#if cs.belt_item}You wear a <strong>{cs.belt_item}</strong>{:else}You wear no belt{/if}: <strong>{cs.belt_per_fight}</strong>
         use{cs.belt_per_fight === 1 ? '' : 's'} per fight from each slot, carries <strong>{cs.pouch_max}</strong> of each consumable.
       </p>
-      <p class="muted small">
+      <p class="muted small tuck">
         Your belt has two slots. The medicine slot holds bandages, salves and tonics; the mana slot holds mana potions. In a fight each slot has its own
         button. Auto-combat uses medicine at your heal threshold, and drinks a mana potion when skills are on and your mana is under 30%.
         Consumables sit in your pouch and take no bag space. Better belts (loot, the auction house, Smith upgrades) give more uses per fight and
@@ -631,7 +645,7 @@
           <button class="small" disabled={game.busy || gold < totalRepair} onclick={() => repair()}>Repair all ({totalRepair}g)</button>
         {/if}
       </div>
-      <p class="muted small">
+      <p class="muted small tuck">
         Each upgrade adds {Math.round(cs.upgrade_step * 100)}% to an item's base stats (attack, armor, attributes, bag slots, resource capacity, belt carry). There is no limit, but every level costs a lot more than the last (about 1.5 times, on top of the item's growing value). Belts also carry 4 more of each consumable per level and get an extra use per fight every second level.
         Rolled bonuses stay the same. Upgrades always succeed and raise the item's sale value.
         {#if inFight}<span class="bad">Finish your fight first.</span>{/if}
@@ -687,7 +701,7 @@
   .quest p { margin: 0.25rem 0; }
   .quest .row { margin-top: 0.4rem; }
   .quest.ready strong { color: var(--good); }
-  .qmk { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: 0.7rem; font-weight: 800; }
+  .qmk { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: max(0.7rem, var(--fs-min)); font-weight: 800; }
   .quest.beginner { padding: 0.6rem 0.7rem; margin: 0.4rem 0; border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line)); border-left: 4px solid var(--good); border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--good) 8%, transparent), transparent 60%); }
   .board-ship { margin-top: 0.5rem; padding: 0.5rem 0.6rem; border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 8px; display: grid; gap: 0.4rem; }
   .board-ship p { margin: 0; }
@@ -698,7 +712,7 @@
   .district.open { border-color: var(--accent); color: var(--accent); background: var(--panel-2); }
   .dicon { font-size: 1.25rem; line-height: 1; }
   .dname { font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .district .you { position: absolute; top: 0.15rem; right: 0.3rem; font-size: 0.65rem; }
+  .district .you { position: absolute; top: 0.15rem; right: 0.3rem; font-size: max(0.65rem, var(--fs-min)); }
   .district .dot { position: absolute; top: 0.3rem; left: 0.35rem; }
   .dblurb { margin: 0.4rem 0 0.4rem; }
   .sicon { display: inline-block; width: 1.3em; text-align: center; }
@@ -715,6 +729,16 @@
   .dbig { display: grid; place-items: center; flex: none; }
   .dtitle { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.03em; }
   .dsub { color: #cfc4ad; }
+  .herebar { display: flex; align-items: center; gap: 0.55rem; width: 100%; text-align: left; min-height: 3rem; background: rgba(40, 60, 30, 0.55); border-color: var(--good); border-radius: 10px; }
+  .herebar .grow { flex: 1; min-width: 0; }
+  .herebar .other { flex: none; color: var(--accent); }
+  @media (max-width: 860px) {
+    .district-card { padding: 0.55rem; }
+    .dhead { margin-bottom: 0.4rem; }
+    .dhead .dsub, .dhead .gold { display: none; }
+    .dhead .dbig :global(svg) { width: 30px; height: 30px; }
+    .tiles .spot { min-height: 3.6rem; }
+  }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
   .tiles .spot { background: rgba(20, 18, 15, 0.75); border-radius: 10px; padding: 0.55rem 0.6rem; min-height: 4.4rem; }
   .tiles .spot .sicon { font-size: 1.3rem; width: 1.6em; }

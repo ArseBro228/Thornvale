@@ -144,7 +144,7 @@
             <p class="small warn">Your guild {mySide === 'attack' ? 'is attacking' : 'is defending'} {land.name}. Travel there to take part.</p>
           {/if}
         {:else if ph === 'warning'}
-          <p class="small muted">
+          <p class="small muted tuck">
             {mySide === 'attack' ? 'Gather your guild in' : 'Your land is under threat. Be in'} {land.name} when the assault opens.
             {mySide === 'attack' ? 'Members assault the garrison; if it falls inside the 2 hours, the land is yours.' : 'Members repair the garrison; if it stands for 2 hours, the siege fails.'}
           </p>
@@ -178,7 +178,7 @@
       {:else if holdsIt}
         <p class="small good">Your guild holds {land.name}. Other guilds can besiege it; you will get 12 hours of warning.</p>
       {:else}
-        <p class="small muted">A guild can besiege this land: declare, wait 12 hours, then break its garrison within 2 hours.{land.owner_kind === 'guild' ? ` Then comes the battle for the land against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}.` : ''}</p>
+        <p class="small muted tuck">A guild can besiege this land: declare, wait 12 hours, then break its garrison within 2 hours.{land.owner_kind === 'guild' ? ` Then comes the battle for the land against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}.` : ''}</p>
         <div class="row">
           <button disabled={!!declareBlock || busy} onclick={doDeclare}>⚔ Declare a siege ({d.cost.toLocaleString()}g)</button>
           {#if declareBlock}<span class="small muted">{declareBlock}.</span>{/if}
@@ -192,7 +192,7 @@
   .siege { border-left: 3px solid var(--a); padding: 0.5rem 0 0.5rem 0.6rem; margin: 0.5rem 0; }
   .siege > * + * { margin-top: 0.4rem; }
   .siege.compact { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--a); border-radius: 12px; padding: 0.75rem 1rem; margin: 0; }
-  .tag { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.05rem 0.35rem; border-radius: 4px; background: var(--a); color: #14110a; }
+  .tag { display: inline-block; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; padding: 0.05rem 0.35rem; border-radius: 4px; background: var(--a); color: #14110a; }
   .gbar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .gbar > div { height: 100%; background: linear-gradient(90deg, #8a6d3b, #c9a14a); transition: width 0.4s ease; }
   .hands > div { margin-top: 0.2rem; }

@@ -38,7 +38,7 @@
   {:else if !sheet}
     <p class="small muted">Counting…</p>
   {:else}
-    <p class="small muted">What an hour of gathering brings at the best tier your skill opens, with the tool you carry. Auto-Gathering keeps going while you are away (up to 12 hours) until the Resource Bag is full.</p>
+    <p class="small muted tuck">What an hour of gathering brings at the best tier your skill opens, with the tool you carry. Auto-Gathering keeps going while you are away (up to 12 hours) until the Resource Bag is full.</p>
     <div class="gs">
       {#each KINDS.filter((k) => sheet?.gather[k]) as k (k)}
         {@const g = sheet.gather[k]}
@@ -88,7 +88,7 @@
 
 <div class="panel stack">
   <h3>Item quality</h3>
-  <p class="small muted">Every piece of gear has a make that scales its base numbers. Drops and shop goods roll the plain chances. What you craft rolls with your <strong>quality bonus</strong>: it moves chance away from Crude and Normal to the better makes. The Guide (Gathering and crafting, Item quality) has the whole rule.</p>
+  <p class="small muted tuck">Every piece of gear has a make that scales its base numbers. Drops and shop goods roll the plain chances. What you craft rolls with your <strong>quality bonus</strong>: it moves chance away from Crude and Normal to the better makes. The Guide (Gathering and crafting, Item quality) has the whole rule.</p>
   <div class="qt-wrap">
     <table class="qt small">
       <thead><tr><th>Make</th>{#each QUALITIES as k (k)}<th>{QUALITY_LABEL[k]}</th>{/each}<th title="Average base stats of a piece">Average</th></tr></thead>
@@ -139,7 +139,7 @@
   .qt th, .qt td { border-bottom: 1px dotted var(--border); padding: 0.2rem 0.5rem; text-align: right; white-space: nowrap; }
   .qt th:first-child { text-align: left; }
   .chances { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; text-align: center; }
-  .chances div { border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.1rem; display: flex; flex-direction: column; min-width: 0; font-size: 0.72rem; overflow: hidden; }
+  .chances div { border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.1rem; display: flex; flex-direction: column; min-width: 0; font-size: max(0.72rem, var(--fs-min)); overflow: hidden; }
   .chances b { font-size: 0.85rem; }
   .chances .dim { opacity: 0.45; }
   .gs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; }

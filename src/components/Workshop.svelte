@@ -192,7 +192,7 @@
 
 <div class="panel stack">
   <h2>{station === 'alchemy' ? '⚗ Alchemy' : S.name} <span class="muted small">· {station === 'alchemy' && npc === 'mag' ? 'Old Mag\'s bench' : S.who}</span></h2>
-  <p class="small muted"><em>"{S.quote}"</em>
+  <p class="small muted tuck"><em>"{S.quote}"</em>
     Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}.</p>
   <p class="small muted">Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p>
   {#if job}
@@ -220,7 +220,7 @@
     {/each}
   </div>
   {/if}
-  <p class="small muted">{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes: tier, stats and what you need to wear it.</p>
+  <p class="small muted tuck">{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes: tier, stats and what you need to wear it.</p>
   {#if tab === 'medicine'}
     <p class="small">Extra brew chance: <strong>{extraPct}%</strong> <span class="muted">(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {profLevel(me.profs?.alchemy)} × 0.25%, max 60%)</span></p>
   {/if}

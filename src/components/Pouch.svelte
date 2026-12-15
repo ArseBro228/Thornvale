@@ -77,7 +77,7 @@
       </div>
 
       {#if carried.length === 0}
-        <p class="muted small">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the Herb Garden.</p>
+        <p class="muted small tuck">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the Herb Garden.</p>
       {:else if shown.length === 0}
         <p class="muted small">Nothing of this kind in your pouch.</p>
       {:else}
@@ -109,7 +109,7 @@
         </ul>
         <p class="muted small">{total.toLocaleString()} items in all. They take no bag space.</p>
       {/if}
-      <p class="muted small">
+      <p class="muted small tuck">
         In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too.
         Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.
       </p>
@@ -132,7 +132,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .chips button { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; border-radius: 999px; }
   .chips button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
-  .chips .n { opacity: 0.7; font-size: 0.78rem; }
+  .chips .n { opacity: 0.7; font-size: max(0.78rem, var(--fs-min)); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
   .list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem; border: 1px solid var(--line); border-radius: 10px; }
   .list li.belted { border-color: color-mix(in srgb, var(--good, #8cc06a) 55%, var(--line)); }

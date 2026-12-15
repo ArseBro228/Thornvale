@@ -1220,8 +1220,8 @@
         {#if !focus}<span class="muted small hint">{narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
       </div>
       <div class="ov tools">
-        <button onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in">＋</button>
-        <button onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out">－</button>
+        <button class="zoomb" onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in">＋</button>
+        <button class="zoomb" onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out">－</button>
         <button onclick={() => { focus = null; fitAll(); }} title="Show the whole map">⛶</button>
         <button onclick={() => (focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
       </div>
@@ -1533,7 +1533,7 @@
   .land-side .detail { border: none; border-left: 4px solid var(--c); box-shadow: none; margin: 0; }
   .open-region { width: 100%; margin: 0.4rem 0; }
   .area-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
-  .area-chips .chip { font-size: 0.78rem; padding: 0.15rem 0.55rem; border-radius: 999px; }
+  .area-chips .chip { font-size: max(0.78rem, var(--fs-min)); padding: 0.15rem 0.55rem; border-radius: 999px; }
   .grab-row { position: relative; flex: none; }
   .grab { display: block; width: 100%; background: none; border: none; padding: 0.55rem 0 0.35rem; touch-action: none; min-height: 0; }
   .grow-btn { position: absolute; right: 0.7rem; top: 0.15rem; font-size: 1rem; }
@@ -1548,7 +1548,10 @@
   .umap.narrow .ov.crumbs { font-size: 0.8rem; padding: 0.25rem 0.5rem; left: 0.4rem; top: 0.4rem; max-width: calc(100% - 0.8rem); gap: 0.3rem; }
   .umap.narrow .ov.crumbs .hint { display: none; }
   .umap.narrow .ov.floats { left: 0.4rem; top: 2.5rem; width: calc(100% - 3.6rem); gap: 0.3rem; }
-  .umap.narrow .ov.tools button { width: 2.1rem; height: 2.1rem; }
+  .umap.narrow .ov.tools button { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
+  /* v0.22.17: on phones you zoom with two fingers, so the + and - buttons go and the map is clearer. */
+  .umap.narrow .ov.tools .zoomb { display: none; }
+  .umap.narrow .ov.crumbs { font-size: 0.9rem; padding: 0.35rem 0.6rem; }
   .umap.narrow.folded .ov.tools { bottom: 4rem; }
   .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* areas */

@@ -172,7 +172,7 @@
     {@const ch = choices(s, sockPick)}
     <div class="sigpick">
       {#if ch.length === 0}
-        <p class="small muted">{owned.length ? 'None of your Sigils fits this skill.' : 'You have no Sigils yet.'} Sigils are unlocked on the diamond ◆ nodes of the Thornweb (Skill tree tab), in the mixed areas between two classes.</p>
+        <p class="small muted tuck">{owned.length ? 'None of your Sigils fits this skill.' : 'You have no Sigils yet.'} Sigils are unlocked on the diamond ◆ nodes of the Thornweb (Skill tree tab), in the mixed areas between two classes.</p>
       {:else}
         {#each ch as g (g.id)}
           <button class="sigopt" onclick={() => putSigil(s, sockPick!, g.id)}><strong>◆ {g.name}</strong><span class="small muted">{g.description}</span></button>
@@ -247,7 +247,7 @@
         </div>
       {/if}
       {#if help}
-      <p class="small muted">
+      <p class="small muted tuck">
         Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels plus a bonus point every 10 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
         You get 2 slots, plus 1 every 5 levels (up to 10){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
         Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers {Math.round((me.stats.mregen ?? 0.05) * 1000) / 10}% each turn in a fight (more with Spirit) and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
@@ -358,7 +358,7 @@
   .chip { border-radius: 999px; padding: 0.15rem 0.7rem; min-height: 34px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
   .chip.small { min-height: 30px; font-size: 0.8rem; padding: 0.1rem 0.6rem; }
   .chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
-  .chip .n { color: var(--muted); font-size: 0.75rem; }
+  .chip .n { color: var(--muted); font-size: max(0.75rem, var(--fs-min)); }
   .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.2rem; }
   @media (max-width: 600px) {
     .chiprow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -0.25rem; padding: 0 0.25rem 0.15rem; }
@@ -368,12 +368,12 @@
   .skill.on strong { color: var(--accent); }
   .skill.dim { opacity: 0.55; }
   .grow { flex: 1; min-width: 12rem; }
-  .tag { font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; }
+  .tag { font-size: max(0.75rem, var(--fs-min)); border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; }
   .full { color: var(--accent); }
   .pts { font-weight: 600; }
   .party { color: #8fd1a0; }
   .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.2rem 0; }
-  .ttag { font-size: 0.7rem; border: 1px solid var(--t); color: var(--t); border-radius: 999px; padding: 0 0.45rem; }
+  .ttag { font-size: max(0.7rem, var(--fs-min)); border: 1px solid var(--t); color: var(--t); border-radius: 999px; padding: 0 0.45rem; }
   .socks { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.35rem; }
   .sock { font-size: 0.8rem; border-radius: 8px; border: 1px dashed var(--line); background: var(--panel); color: var(--muted); padding: 0.15rem 0.55rem; min-height: 30px; }
   .sock.on { border: 1px solid #7fd1c7; color: #7fd1c7; }

@@ -38,7 +38,7 @@
         <h2>The {boss.name}</h2>
         <span class="muted small">Awakening #{boss.generation}</span>
       </div>
-      <p class="muted small">
+      <p class="muted small tuck">
         The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood
         shares the spoils, and it regrows stronger.
       </p>
@@ -74,7 +74,7 @@
               <p class="small muted">Learn and equip skills on the Skills tab to use them here.</p>
             {/if}
           </div>
-          <p class="small muted">
+          <p class="small muted tuck">
             A skill strike takes the place of your plain strike and uses the skill's own damage, hits and effects. Skills
             with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's
             answer, Defend-style skills halve it and a shield soaks it up. Each skill recovers on its own clock (its

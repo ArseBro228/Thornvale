@@ -1775,7 +1775,7 @@
   .cats button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); font-weight: 600; }
   .cats .ci { width: 1.3rem; text-align: center; flex: none; }
   .toc { display: flex; flex-direction: column; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
-  .toc .tl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 0.6rem 0.3rem; }
+  .toc .tl { font-size: max(0.72rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 0.6rem 0.3rem; }
   .tlink { background: transparent; border: none; text-align: left; min-height: 0; padding: 0.22rem 0.6rem; font-size: 0.82rem; color: var(--muted); border-radius: 6px; }
   .tlink:hover { color: var(--accent); background: var(--panel-2); }
   /* Content. */
@@ -1829,7 +1829,7 @@
   .cbody strong { color: var(--accent); font-size: 1.02rem; }
   .cbody .muted { line-height: 1.35; }
   .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-  .chips .gchip, .found .gchip { display: inline-block; height: auto; width: auto; line-height: 1.4; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-size: 0.76rem; white-space: nowrap; }
+  .chips .gchip, .found .gchip { display: inline-block; height: auto; width: auto; line-height: 1.4; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-size: max(0.76rem, var(--fs-min)); white-space: nowrap; }
   .gchip.sub { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   td .good { color: var(--good, #7fbf7f); }
   td .bad { color: var(--bad, #d98a7a); }

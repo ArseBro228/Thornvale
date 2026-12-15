@@ -116,7 +116,7 @@
   .run { display: grid; gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: rgba(91, 125, 71, 0.12); border: 1px solid #5b7d47; }
   .run.ended { background: var(--panel-2); border-color: var(--line); }
   .run p { margin: 0; }
-  .tm { font-size: 0.78rem; color: var(--accent); white-space: nowrap; }
+  .tm { font-size: max(0.78rem, var(--fs-min)); color: var(--accent); white-space: nowrap; }
   .shares { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.4rem; }
   .share { min-width: 0; display: grid; gap: 0.2rem; padding: 0.35rem 0.5rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
   .share.out { opacity: 0.55; }

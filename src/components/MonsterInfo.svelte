@@ -183,7 +183,7 @@
         {/if}
       </tbody>
     </table>
-    <p class="small muted">
+    <p class="small muted tuck">
       {#if monster.kind === 'boss'}XP and gold are for one win{monster.phase2 ? ' with both bars beaten' : ''}. A boss always drops one of these. Tap an item to see everything about it.
       {:else}XP and gold are for one win by yourself{monster.phase2 ? ' with both bars beaten' : ''}{packs ? `; each pack member that joins adds ${Math.round(PACK.pay * 100)}% of its own` : ''}. In a party each hero gets full XP and 75% of the gold. <strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else; a <strong>land's name</strong> means only places in that land drop it; <strong>N places</strong> is common gear found in many places. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
     </p>
@@ -205,13 +205,13 @@
   .drop:hover td, .drop.on td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .dn { padding: 0; min-height: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; }
   .dn:hover { color: var(--accent); }
-  .caret { font-size: 0.7rem; }
+  .caret { font-size: max(0.7rem, var(--fs-min)); }
   .det td { padding: 0.4rem 0.2rem 0.8rem; border-bottom: 1px solid var(--line); }
   .head h2 { margin: 0; }
   .lv { font-size: 0.9rem; font-weight: 400; }
   .av { width: 48px; height: 48px; border-radius: 10px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 26px; flex: none; }
   .grow { flex: 1; }
-  .tag { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; border: 1px solid; margin-left: 6px; font-weight: 400; vertical-align: middle; }
+  .tag { font-size: max(0.7rem, var(--fs-min)); padding: 1px 7px; border-radius: 999px; border: 1px solid; margin-left: 6px; font-weight: 400; vertical-align: middle; }
   .tag.ag { color: #f0a090; border-color: #7a3d31; }
   .tag.boss { color: #e8973a; border-color: #8a5a20; }
   .tag.own { color: #9fd38a; border-color: #3f6a32; }
@@ -219,18 +219,18 @@
   .tag.land { color: #d8b878; border-color: #6e5a2e; }
   .tag.wide { color: var(--muted, #999); border-color: #555; }
   .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .stats div { background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 0.75rem; color: var(--muted); }
+  .stats div { background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: max(0.75rem, var(--fs-min)); color: var(--muted); }
   .stats b { display: block; font-size: 1rem; color: var(--text); }
   @media (max-width: 500px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: 0.75rem; background: #221e18; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: max(0.75rem, var(--fs-min)); background: #221e18; }
   .chip.wk { color: #f0a090; border-color: #7a3d31; }
   .chip.rs { color: #a8d890; border-color: #4b6b3c; }
   .p2hp { color: #e8973a; font-size: 0.85rem; white-space: nowrap; margin-left: 4px; }
   .kit { display: grid; gap: 5px; font-size: 0.85rem; background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-  .kh { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .kh { font-size: max(0.7rem, var(--fs-min)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
   .kh:first-child { margin-top: 0; }
-  .kh .muted { text-transform: none; letter-spacing: 0; font-size: 0.78rem; }
+  .kh .muted { text-transform: none; letter-spacing: 0; font-size: max(0.78rem, var(--fs-min)); }
   .kh.two { color: #e8973a; }
   .kr { display: flex; gap: 8px; align-items: baseline; }
   .kr .tr, .kr .mv { flex: none; border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
@@ -238,7 +238,7 @@
   @media (max-width: 500px) { .kr { flex-direction: column; gap: 2px; align-items: flex-start; } }
   table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   td, th { padding: 5px 6px; border-bottom: 1px solid #2e2922; text-align: left; }
-  th { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; font-weight: 400; text-transform: uppercase; }
+  th { font-size: max(0.7rem, var(--fs-min)); color: var(--muted); letter-spacing: 0.08em; font-weight: 400; text-transform: uppercase; }
   .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* v0.22.12: on a phone the table must fit the window: names and "every win" wrap, less padding. */
   td:first-child { overflow-wrap: anywhere; }

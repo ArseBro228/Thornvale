@@ -82,7 +82,7 @@
         <span class:used={i < quests.length} class:done={i < ready.length}></span>
       {/each}
     </div>
-    <p class="muted small">
+    <p class="muted small tuck">
       You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in.
       Quest givers live in Hearthmoor; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the
       Adventure tab.
@@ -99,7 +99,7 @@
       </div>
       <div class="pbar" aria-hidden="true"><div style="width:{(triedCount / pathIds.length) * 100}%"></div></div>
       {#if pathOpen}
-        <p class="muted small">Story quests (gold) carry the tale of the isle; errands (green) are a first try of one thing each. Do as many as you like before you sail: whatever you try here, you will know how to do over the water.</p>
+        <p class="muted small tuck">Story quests (gold) carry the tale of the isle; errands (green) are a first try of one thing each. Do as many as you like before you sail: whatever you try here, you will know how to do over the water.</p>
         {#each CHAPTERS as ch (ch.n)}
           {@const ids = pathIds.filter((id) => STORY[id].chapter === ch.n)}
           <div class="chap">
@@ -193,7 +193,7 @@
   .step { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem 0.15rem 0.2rem; border-radius: 999px; font-size: 0.8rem;
     border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); color: var(--text); }
   .step.main { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-  .si { width: 1.2rem; height: 1.2rem; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.72rem; font-weight: 800; background: var(--panel-2); }
+  .si { width: 1.2rem; height: 1.2rem; border-radius: 50%; display: inline-grid; place-items: center; font-size: max(0.72rem, var(--fs-min)); font-weight: 800; background: var(--panel-2); }
   .step.done { background: color-mix(in srgb, var(--good) 16%, transparent); }
   .step.done .si { background: var(--good); color: #10200a; }
   .step.open .si { background: var(--accent); color: #1a1408; }
