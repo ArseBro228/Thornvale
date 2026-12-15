@@ -77,6 +77,9 @@
       <div><b class="gold">+{s.gold.toLocaleString()}</b><span>gold{#if s.gold_lost} (−{s.gold_lost.toLocaleString()} lost){/if}</span></div>
       {#if s.ambushes}<div><b>{s.ambushes}</b><span>ambushes</span></div>{/if}
     </div>
+    {#if s.est}
+      <p class="small muted est">{s.est.toLocaleString()} of these fights happened while you were away and were worked out from your hero's latest real fights, with the same chances for loot and materials.</p>
+    {/if}
 
     <h3>Materials <span class="muted small">into the Resource Bag</span></h3>
     {#if res.length}

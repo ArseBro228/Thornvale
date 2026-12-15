@@ -2369,6 +2369,10 @@
    "kind": "log",
    "text": "{0} attacks. You dodge."
   },
+  "l_auto_ff_lost": {
+   "kind": "log",
+   "text": "This fight was not played out turn by turn: it went the way of one you lost not long ago."
+  },
   "l_away": {
    "kind": "log",
    "text": "{0} {1} ({2} {3} away)."
