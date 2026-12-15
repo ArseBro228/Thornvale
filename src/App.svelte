@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Safe from './components/Safe.svelte';
   import { onMount } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
@@ -281,6 +282,7 @@
     </nav>
     {/if}
     <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
+      <Safe what="The {tab} screen">
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
@@ -295,6 +297,7 @@
       {#if tab === 'friends'}<Social />{/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}{#await loadAdmin() then m}<m.default />{/await}{/if}
+      </Safe>
     </main>
     <aside class:show-on-mobile={tab === 'chat'} class:folded={chatFolded}>
       <Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} />

@@ -1099,7 +1099,9 @@ export function loadHeard() {
   }
 }
 
-export function heard(p: Townsperson, t: Topic): boolean {
+export function heard(p: Townsperson, t: Topic | undefined): boolean {
+  // v0.26.2: a topic that is not found counts as heard (never throws in the People tab or the city map).
+  if (!t) return true;
   return !!talk.heard[`${p.id}:${t.id}`];
 }
 
@@ -1117,7 +1119,7 @@ export function questDone(id: string): boolean {
 /** Topics this hero can ask about right now. */
 export function openTopics(p: Townsperson, level: number): Topic[] {
   return p.topics.filter(
-    (t) => (t.level ?? 1) <= level && (!t.after || heard(p, p.topics.find((x) => x.id === t.after)!)) && (!t.quest || questDone(t.quest)),
+    (t) => (t.level ?? 1) <= level && (!t.after || heard(p, p.topics.find((x) => x.id === t.after))) && (!t.quest || questDone(t.quest)),
   );
 }
 
