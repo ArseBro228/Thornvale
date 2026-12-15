@@ -45,7 +45,9 @@
     // v0.21.7: the Grocer (a basket of goods)
     grocer: ['M5 14h22l-3 13H8z', 'M10 14l4-8M22 14l-4-8', 'M11 19v4M16 19v4M21 19v4'],
     // v0.21.8: the Kitchen (a pot over a flame)
-    kitchen: ['M6 13h20v6a8 8 0 01-8 8h-4a8 8 0 01-8-8z', 'M4 13h24', 'M12 8c0-2 2-2 2-4M18 8c0-2 2-2 2-4']
+    kitchen: ['M6 13h20v6a8 8 0 01-8 8h-4a8 8 0 01-8-8z', 'M4 13h24', 'M12 8c0-2 2-2 2-4M18 8c0-2 2-2 2-4'],
+    // v0.25.2: the Royal Court (a crown)
+    court: ['M5 26h22', 'M6 26L4 10l7 6 5-10 5 10 7-6-2 16', 'M16 18a2 2 0 110 4 2 2 0 010-4z']
   };
   const BY_SPOT: Record<string, string> = {
     hm_workshop: 'workshop', hm_workshop_melee: 'melee', hm_workshop_ranged: 'ranged', hm_workshop_arcane: 'arcane', hm_workshop_jewelry: 'jewelry', hm_smithy: 'enhance', hm_tools: 'tools',
@@ -55,7 +57,7 @@
   };
   const BY_KIND: Record<string, string> = {
     craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
-    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen'
+    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court'
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
@@ -65,7 +67,7 @@
   const TINT: Record<string, string> = {
     workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
     weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', kitchen: '#e0a35a',
-    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a'
+    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', court: '#f0c96a'
   };
   /** The icon key of a city place (by id, then the person working there, then its kind). */
   export function placeKey(s: { id: string; kind?: string | null; npc?: string | null }): string {

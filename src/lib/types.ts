@@ -510,7 +510,7 @@ export interface GatherRun {
   /** v0.22.11: ambushes fought during the run (wild sites), how many were won, and what a guild's works kept. */
   fights?: number; won?: number; tithe?: number;
 }
-export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence' | 'food' | 'oath';
+export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence' | 'food' | 'oath' | 'charter';
 /** v0.21.7: a cooking ingredient (a resource of kind food) and its numbers for the Cooking formula. */
 export interface Ingredient {
   id: string; family: string; source: 'fishing' | 'monster' | 'herbs' | 'forest' | 'mine' | 'farm'; waters: string[] | null;
@@ -634,7 +634,7 @@ export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool:
   water: { name: 'Fishing spot', icon: '🎣', tool: 'fishing rod', gives: 'fish, shellfish, roe and seaweed' },
 });
 export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
-  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials',
+  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials', charter: 'Charter relics',
 });
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-41', '42-51', '52-61', '62+'];
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).

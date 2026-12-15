@@ -569,6 +569,30 @@
    "kind": "err",
    "text": "Count must be 1 to 50"
   },
+  "e_court_done": {
+   "kind": "err",
+   "text": "You have already done that task. New ones come with the next day or week"
+  },
+  "e_court_have": {
+   "kind": "err",
+   "text": "You already have that task"
+  },
+  "e_court_no_side": {
+   "kind": "err",
+   "text": "Only heroes sworn to a side serve its Court"
+  },
+  "e_court_no_task": {
+   "kind": "err",
+   "text": "The Herald has no such task for you today"
+  },
+  "e_court_none": {
+   "kind": "err",
+   "text": "Your side has no Court yet"
+  },
+  "e_court_other_side": {
+   "kind": "err",
+   "text": "This Court serves another side. Yours is in {0}"
+  },
   "e_create_hero_chat": {
    "kind": "err",
    "text": "Create a hero to chat"
