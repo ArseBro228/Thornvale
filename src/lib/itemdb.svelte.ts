@@ -379,6 +379,11 @@ function build(
       const band = ({ 1: '1-14', 4: '15-29', 7: '30-41', 8: '42-54', 9: '55+' } as Record<number, string>)[r.tier] ?? lv;
       sources.push({ icon: '⛓', head: 'Dungeons', text: `Only in dungeons, from monsters of level ${band}: a floor's guardian always leaves 1-2 (and often one of the band below), other dungeon monsters now and then (5%, +1% per floor).` });
     }
+    if (r.kind === 'charter') {
+      const from = ({ 3: 'a floor guardian in a dungeon of level 10 and up (30%), now and then any dungeon monster there (1%)', 6: 'a guardian on floor 4 or deeper of a dungeon of level 25 and up (15%)', 9: 'the last guardian of a dungeon of level 40 and up (20%)' } as Record<number, string>)[r.tier] ?? 'dungeon guardians';
+      sources.push({ icon: '⛓', head: 'Dungeons', text: `From ${from}.` });
+      sources.push({ icon: '👑', head: 'Royal Court', text: r.tier === 3 ? 'The reward for a hard daily task, and for weekly tasks below level 25.' : r.tier === 6 ? 'The reward for a weekly task from level 25.' : 'A 25% chance on a weekly task from level 40.' });
+    }
     for (const rc of recipesOut[`resource:${r.id}`] ?? []) sources.push(recipeLine(rc, ref));
     if (SALVAGE_FROM[r.kind]) sources.push({ icon: '🔨', head: 'Dismantling', text: `Take apart ${SALVAGE_FROM[r.kind]} of level ${lv} (🔨 in your bag, or auto-dismantle rules).${r.kind === 'essence' ? ' Disenchanting gear at the Enhancement Center gives essence too.' : ''}` });
     for (const st of stypes.filter((s) => s.res_kind === r.kind)) {
@@ -399,6 +404,7 @@ function build(
         refs: list.slice(0, 40).map(outRef).filter((x): x is { key: string; label: string } => !!x),
       });
     }
+    if (r.kind === 'charter') uses.push({ icon: '📜', head: 'Specialist Charters', text: 'Coming next: ranks in the profession Specialist Charters, unlocked at the Royal Court.' });
     if (r.kind === 'oath') uses.push({ icon: '🍺', head: 'Companion Ascension', text: 'At a tavern, a companion at the top level of its rarity ascends one rarity for gold and Oath materials.' });
     if (r.kind === 'essence') {
       uses.push({ icon: '✧', head: 'Enchanting', text: `Enchanting gear of level ${lv}: 2 per line for a random enchant, 6 per line (plus a cut gem) for a targeted one.` });

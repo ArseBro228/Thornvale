@@ -589,6 +589,18 @@
         <li><strong>Ashcross sellswords:</strong> Ashcross fights in no war, but its war board pays neutral heroes for contracts on <em>any</em> front. Their kills never move a meter; the contract pays gold only.</li>
       </ul>
     </section>
+    <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
+      <h2>👑 The Royal Court</h2>
+      <ul>
+        <li>Every capital has a <strong>Royal Court</strong> beside the Steward's hall (in Ashcross the <strong>Free Council</strong>). Its Herald gives tasks only to heroes of that side.</li>
+        <li>Each day you are offered <strong>3 daily tasks</strong> and <strong>1 hard task</strong>, and each week <strong>2 weekly tasks</strong>, picked for your level. Days turn at midnight Kyiv time, weeks on Monday. Tasks you took and did not finish run out with their day or week.</li>
+        <li>Take a task at the Court, do it anywhere, and hand it in at the Court. Kill tasks count monsters in your own kingdom's lands no more than 5 levels below you; Auto-Battle and the fast-forward for time away count too. Other tasks count dungeon guardians, land rulers, gathering, crafting jobs, cooking, dismantling or bounties.</li>
+        <li><strong>Rewards</strong> grow with your level: gold, XP, <strong>Royal Reputation</strong> (10 for a daily task, 25 for the hard one, 100 for a weekly one) and sometimes an item for your level (always for weekly tasks).</li>
+        <li>The hard task pays a <strong>Guild Cipher</strong>. A weekly task pays a <strong>Master's Seal</strong> (two Guild Ciphers below level 25), and from level 40 has a 25% chance of a <strong>Founders' Codex</strong>.</li>
+        <li><strong>Royal Reputation</strong> is a currency kept per side: you earn it with the side you serve. It will open the profession <strong>Specialist Charters</strong>, together with gold.</li>
+        <li><strong>Charter relics</strong> (Guild Cipher, Master's Seal, Founders' Codex) also come from dungeons: a floor guardian of a dungeon of level 10 and up leaves a Guild Cipher 30% of the time, a guardian on floor 4 or deeper of level 25 and up a Master's Seal 15% of the time, and the last guardian of a dungeon of level 40 and up a Founders' Codex 20% of the time. They go in your Resource Bag and can be sold on the auction's Materials side.</li>
+      </ul>
+    </section>
 
 
     <section data-tab="hero" class:off={tab !== 'hero'}>

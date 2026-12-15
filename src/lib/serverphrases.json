@@ -576,6 +576,10 @@
    "prof_gain"
   ],
   [
+   "{0} Royal Reputation",
+   "court_claim"
+  ],
+  [
    "{0} saved, {1} removed",
    "admin_tr_set"
   ],
@@ -1325,6 +1329,10 @@
    "siege_declare"
   ],
   [
+   "no room in your Resource Bag for the rest",
+   "court_claim"
+  ],
+  [
    "no rule matched",
    "auto_salvage_check"
   ],
@@ -1431,6 +1439,10 @@
   [
    "Rot Colossus",
    "summon_shape"
+  ],
+  [
+   "Royal task done: {0}. Reward: {1}.",
+   "court_claim"
   ],
   [
    "runs at you",
@@ -2072,6 +2084,10 @@
    "party_text"
   ],
   [
+   "You find a charter relic in the dungeon: {0}.",
+   "battle_charter_drop"
+  ],
+  [
    "You find an Oath material in the dungeon: {0}.",
    "battle_oath_drop"
   ],
@@ -2434,6 +2450,10 @@
   [
    "Your bag was full, so {0} finds were left on the ground here. They lie there for 30 minutes.",
    "auto_ff_wins"
+  ],
+  [
+   "your bag was too full for the item",
+   "court_claim"
   ],
   [
    "your bare hands",

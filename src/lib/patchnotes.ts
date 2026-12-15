@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.25.2',
+    date: '2026-12-15',
+    title: "The Royal Court",
+    changes: [
+      "Every capital has a new place: the Royal Court, beside the Steward's hall (in Ashcross the Free Council). Its Herald gives tasks for the crown only to heroes of that side.",
+      "Each day the Herald offers you 3 daily tasks and 1 hard task, and each week 2 weekly tasks, picked for your level: clear your kingdom's roads, stock the royal stores, work for the crown, beat dungeon guardians or a land ruler, reach the bottom of a dungeon and more. Days turn at midnight Kyiv time, weeks on Monday.",
+      "Take a task at the Court, do it anywhere, and hand it in there. Kill tasks count monsters in your own kingdom's lands no more than 5 levels below you, Auto-Battle and the fast-forward for time away included. Your open tasks are also listed on the Quests tab.",
+      "Tasks pay gold and XP by your level, sometimes an item (always for weekly tasks) and a new currency, Royal Reputation: 10 for a daily task, 25 for the hard one, 100 for a weekly one. Reputation is kept per side and will open the profession Specialist Charters.",
+      "New charter relics: Guild Cipher, Master's Seal and Founders' Codex. The hard task pays a Guild Cipher and weekly tasks a Master's Seal (two Ciphers below level 25), with a chance of a Founders' Codex from level 40. Dungeon guardians drop them too, deeper and harder dungeons the rarer ones.",
+      "The guide has a new section on the Royal Court (Kingdoms tab), and the item database says where charter relics come from.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.25.1',
     date: '2026-12-15',
     title: "Full bag drops lie on the ground",

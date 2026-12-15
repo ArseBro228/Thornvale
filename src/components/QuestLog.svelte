@@ -23,11 +23,15 @@
   import { CHAPTERS, STORY } from '../lib/storyline';
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
   import { dialogue } from '../lib/city.svelte';
+  import { court, loadCourt } from '../lib/court.svelte';
 
   onMount(() => {
     void loadCity();
     void loadSides();
+    if (game.me?.character.side) void loadCourt();
   });
+  // v0.25.2: Royal Court tasks taken and not handed in yet.
+  const royal = $derived((court.state?.tasks ?? []).filter((t) => t.status === 'active' || t.status === 'ready'));
 
   const cs = $derived(city.state);
   const quests = $derived(cs ? myQuests() : []);
@@ -136,6 +140,18 @@
   {#if active.length}
     <h3 class="sect">In progress</h3>
     {#each active as q (q.id)}{@render questCard(q)}{/each}
+  {/if}
+  {#if royal.length}
+    <h3 class="sect">👑 Royal Court tasks</h3>
+    <div class="panel stack">
+      {#each royal as t (t.id)}
+        <div class="spread small">
+          <span><strong>{t.title}</strong></span>
+          <span class={t.status === 'ready' ? 'good' : 'muted'}>{t.status === 'ready' ? 'Ready to hand in' : `${t.progress}/${t.need}`}</span>
+        </div>
+      {/each}
+      <p class="muted small tuck">Hand them in at the {court.state?.side === 'ashcross' ? 'Free Council' : 'Royal Court'} in {court.state?.city_name ?? capitalName}. Unfinished tasks run out with their day or week.</p>
+    </div>
   {/if}
 </div>
 

@@ -31,7 +31,7 @@ test('points, slots and sockets run on to 70', async () => {
 test('tiers 8-10: level tiers, materials, refining and tools', async () => {
   const [t] = await sql('select public.level_tier(41) a, public.level_tier(42) b, public.level_tier(52) c, public.level_tier(70) d');
   assert.deepEqual(t, { a: 7, b: 8, c: 9, d: 10 });
-  const kinds = await sql("select kind, count(*)::int n from public.resources where tier between 8 and 10 and kind not in ('food', 'oath') group by 1");
+  const kinds = await sql("select kind, count(*)::int n from public.resources where tier between 8 and 10 and kind not in ('food', 'oath', 'charter') group by 1");
   assert.equal(kinds.length, 10);
   assert.ok(kinds.every((k) => k.n === 3));
   // every raw-to-refined chain reaches tier 10, and each recipe's inputs exist

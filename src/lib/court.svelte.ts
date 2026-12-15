@@ -1,0 +1,65 @@
+// v0.25.2: the Royal Court in every capital: tasks for the crown, Royal Reputation and charter relics.
+import { supabase } from './supabase';
+import { act, toast } from './game.svelte';
+import { errText } from './logtext.svelte';
+
+export type CourtPeriod = 'daily' | 'hard' | 'weekly';
+export interface CourtReward {
+  gold: number;
+  xp: number;
+  rep: number;
+  /** Chance of an item for your level (1 = always). */
+  item: number;
+  /** Charter relics by resource id. */
+  relics?: Record<string, number>;
+  /** Chance of a Founders' Codex on top. */
+  codex?: number;
+}
+export interface CourtTask {
+  id: string;
+  period: CourtPeriod;
+  title: string;
+  intro: string;
+  act: string;
+  need: number;
+  progress: number;
+  /** null = offered, not taken yet. */
+  status: 'active' | 'ready' | 'claimed' | null;
+  reward: CourtReward;
+}
+export interface CourtState {
+  side: string | null;
+  court: string | null;
+  city: string | null;
+  city_name: string | null;
+  here: boolean;
+  rep: number;
+  reps: Record<string, number>;
+  day_ends: string;
+  week_ends: string;
+  tasks: CourtTask[];
+  relics: Record<string, number>;
+}
+
+export const court = $state<{ state: CourtState | null }>({ state: null });
+
+export const PERIOD_LABEL: Record<CourtPeriod, string> = { daily: 'Daily tasks', hard: 'Hard task of the day', weekly: 'Weekly tasks' };
+
+export async function loadCourt() {
+  const { data, error } = await supabase.rpc('court_state');
+  if (error) {
+    toast(errText(error), 'error');
+    return;
+  }
+  court.state = data as CourtState;
+}
+async function run(fn: string, task: string, done?: string) {
+  const s = await act<CourtState>(fn, { p_task: task }, fn === 'court_claim');
+  if (s) {
+    court.state = s;
+    if (done) toast(done);
+  }
+}
+export const takeTask = (id: string) => run('court_take', id, 'Task taken. Hand it in here at the Court when it is done.');
+export const dropTask = (id: string) => run('court_drop', id);
+export const claimTask = (id: string) => run('court_claim', id, 'The Herald enters your service in the ledger. Rewards are in your journal.');
