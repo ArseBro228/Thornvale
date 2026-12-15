@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.25.7',
+    date: '2026-12-15',
+    title: "Pick your target",
+    changes: [
+      "Pick your target, everywhere: in every kind of fight you choose whom you strike and whom you help. This is now a rule of combat in solo fights, party fights, duels, the battle for the land and Group Auto-Battle.",
+      "Help an ally: a heal, shield, mana or blessing for one (not a party skill) can go to someone else. In solo and party fights, pick them under 💚 Help above your skills (companions and summons take healing). In the ring and the battle for the land, tap the ally's card. The skill then does nothing for you.",
+      "Party fights: every hero now picks their own foe with 🎯 Target, as in solo fights. Your blows and skills go to the one you picked, whatever the others chose.",
+      "Group Auto-Battle healers use their heals for one on whoever is hurt most, and heroes fighting on instinct in the battle for the land heal a wounded ally.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.25.6',
     date: '2026-12-15',
     title: "Battle for the land fixes",

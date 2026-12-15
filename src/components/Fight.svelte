@@ -16,6 +16,7 @@
   import Meter from './Meter.svelte';
   import TurnClock from './TurnClock.svelte';
   import { clock, loadTurnClock, turnPhase } from '../lib/turnclock.svelte';
+  import { forOne, helpSuffix, type HelpAim } from '../lib/targeting';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -178,6 +179,20 @@
   const silenced = $derived(active && (hs.silence ?? 0) > 0);
   let kitOpen = $state(false);
   const hasKit = $derived(traits.length > 0 || moves.length > 0 || phases > 1);
+  // --- v0.25.7: whom your heals, shields, mana and blessings for one go to ---------------
+  /** Party members still standing, and your companions and summons (healing only). */
+  const allies = $derived.by((): HelpAim[] => {
+    const out: HelpAim[] = [];
+    for (const h of pf?.heroes ?? []) if (h.character_id !== me.character.id && h.status === 'active') out.push({ k: 'a', id: h.character_id, name: h.name });
+    (battle.pets ?? []).forEach((p, i) => { if (p.max_hp && (p.hp ?? 0) > 0) out.push({ k: 'p', i, name: p.name }); });
+    return out;
+  });
+  const hasForOne = $derived(skills.some((x) => forOne(x)));
+  let helpAim = $state<HelpAim | null>(null);
+  const sameAim = (a: HelpAim | null, b: HelpAim | null) => !!a && !!b && a.k === b.k && (a.k === 'a' ? a.id === (b as { id: string }).id : a.i === (b as { i: number }).i);
+  // An ally who fell or left is no longer aimed at.
+  $effect(() => { if (helpAim && !allies.some((x) => sameAim(x, helpAim))) helpAim = null; });
+  const helpName = (sk: { heal_pct?: number }) => (helpAim && (helpAim.k === 'a' || (sk.heal_pct ?? 0) > 0) ? helpAim.name : null);
   const pct = (n: number | undefined) => Math.round(Number(n ?? 0) * 100);
 
   function onKey(e: KeyboardEvent) {
@@ -185,7 +200,7 @@
     const k = e.key.toLowerCase();
     if (skillsOpen && /^[0-9]$/.test(k)) {
       const sk = skills[k === '0' ? 9 : Number(k) - 1];
-      if (sk && usable(sk) && !silenced && !dazed) { e.preventDefault(); act(`skill:${sk.id}`); }
+      if (sk && usable(sk) && !silenced && !dazed) { e.preventDefault(); act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`); }
       return;
     }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
@@ -275,9 +290,9 @@
             <span class="pn">{#if p.main}<span title="The monster you attacked">★ </span>{/if}{p.name} <span class="muted">lv {p.level}</span></span>
             {#if p.in}<span class="pbar"><Meter value={p.hp} max={p.mx ?? p.hp} kind="enemy" size="xs" floaters={false} /></span>{/if}
             <span class="muted ps">{p.in ? `at your flank · ${Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% hits` : `on its way · turn ${p.arrive ?? '?'}`}{p.st?.stunned ? ' · stunned' : ''}{p.st?.dt ? ' · burning' : ''}</span>
-            {#if p.in && !party}
+            {#if p.in}
               <button class="tgt" disabled={game.busy} onclick={() => act(`target:${i}`)}
-                title="Turn on it: it comes in front of you and strikes in full, while {battle.monster_name} keeps its wounds and strikes from the flank. Free: it does not use your turn.">🎯 Target</button>
+                title={party ? 'Turn on it: your blows and skills go to it, while the rest of your party keeps its own pick. Free: it does not use your turn.' : `Turn on it: it comes in front of you and strikes in full, while ${battle.monster_name} keeps its wounds and strikes from the flank. Free: it does not use your turn.`}>🎯 Target</button>
             {/if}
           </div>
           {/if}
@@ -451,6 +466,15 @@
         {/each}
       </div>
     {/if}
+    {#if skillsOpen && !myTurnDone && !silenced && !dazed && hasForOne && allies.length}
+      <div class="help small" role="group" aria-label="Whom your support skills help">
+        <span class="muted" title="Heals, shields, mana and blessings for one go to whoever you pick here. Companions and summons only take healing. Party skills always reach everyone.">💚 Help:</span>
+        <button class="hchip" class:on={!helpAim} onclick={() => (helpAim = null)}>You</button>
+        {#each allies as a (a.k === 'a' ? a.id : `p${a.i}`)}
+          <button class="hchip" class:on={sameAim(a, helpAim)} onclick={() => (helpAim = a)}>{a.k === 'p' ? '🐾 ' : ''}{a.name}</button>
+        {/each}
+      </div>
+    {/if}
     {#if skillsOpen && !myTurnDone && !silenced && !dazed}
       <div class="skills">
         {#each skills as sk, i (sk.id)}
@@ -459,10 +483,11 @@
           {@const dt = (sk.dmg_type ?? 'physical') as DmgType}
           {@const r = battle.m_res?.[dt] ?? 0}
           {@const far = !skillReach(sk.kind)}
-          <button class="skill" disabled={hold || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}`)}>
+          {@const to = forOne(sk) ? helpName(sk) : null}
+          <button class="skill" disabled={hold || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`)}>
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
-            <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
             <span class="small muted">{__t(sk.description)}</span>
             <SkillFacts skill={sk} compact />
             </span>
@@ -627,4 +652,7 @@
   .track .cell.theirs { background: rgba(199, 84, 64, 0.3); }
   .track .cell.me { background: var(--good); }
   .track .cell.mon { background: var(--bad); }
+  .help { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0.2rem 0; }
+  .hchip { min-height: 30px; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.85rem; overflow-wrap: anywhere; }
+  .hchip.on { border-color: var(--good, #5c5); color: var(--good, #8e8); }
 </style>

@@ -13,6 +13,10 @@
    "kind": "err",
    "text": "All {0} sockets are full"
   },
+  "e_ally_not_here": {
+   "kind": "err",
+   "text": "That ally is not standing in this fight"
+  },
   "e_already_as_strong_as": {
    "kind": "err",
    "text": "{0} is already as strong as you"
@@ -1601,6 +1605,10 @@
    "kind": "err",
    "text": "That is a starting point: it is yours or it is not"
   },
+  "e_pet_heal_only": {
+   "kind": "err",
+   "text": "Only healing reaches companions and summons"
+  },
   "e_pick_amount": {
    "kind": "err",
    "text": "Pick an amount"
@@ -2040,10 +2048,6 @@
   "e_take_out_its_item": {
    "kind": "err",
    "text": "Take it out of its item first"
-  },
-  "e_target_in_party": {
-   "kind": "err",
-   "text": "In a party fight everyone faces the same foe"
   },
   "e_target_not_here": {
    "kind": "err",
@@ -2560,6 +2564,22 @@
   "l_aid_hears_fight": {
    "kind": "log",
    "text": "{0} (lv {1}) hears the fight and comes running to help. It joins next turn."
+  },
+  "l_ally_bless": {
+   "kind": "log",
+   "text": "{0} blesses {1} for {2} turns."
+  },
+  "l_ally_heal": {
+   "kind": "log",
+   "text": "{0} heals {1} for {2} HP."
+  },
+  "l_ally_mana": {
+   "kind": "log",
+   "text": "{0} gives {1} {2} mana."
+  },
+  "l_ally_shield": {
+   "kind": "log",
+   "text": "{0} shields {1} for {2}."
   },
   "l_ambush_lv_leaps_at": {
    "kind": "log",
