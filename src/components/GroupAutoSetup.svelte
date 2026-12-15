@@ -32,7 +32,7 @@
       <p class="small">You, the leader, need {needKills} wins against the {monster.name} first ({kills} so far).</p>
     {/if}
     <p class="muted small tuck">
-      Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, a second strike from 3 heroes).
+      Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, a second strike from 3 heroes). A bigger group draws a bigger pack: one more monster comes for every hero past the first.
       Each hero follows their own group role and strategy, set in the Party panel. It keeps going with everyone offline, until you stop it,
       fewer than two are left, the group is beaten, or nobody has opened the game for {OFFLINE_HOURS} hours.
     </p>
@@ -51,7 +51,7 @@
       <input type="checkbox" bind:checked={keep_going} />
       Keep going after a defeat (everyone who falls loses 10% of their gold each time)
     </label>
-    <p class="muted small tuck">Everyone gets full XP, 75% of the gold and their own roll for drops. Each member sees their own share in the Party panel and in their Auto-Battle summaries.</p>
+    <p class="muted small tuck">Everyone gets their own roll for drops, XP and 75% of the gold, times the group's farming efficiency: 0.95 for each hero in the group ({Math.round(Math.pow(0.95, Math.max(2, ready.length)) * 100)}% with {Math.max(2, ready.length)} heroes). The same efficiency lowers the chance of a drop. Each member sees their own share in the Party panel and in their Auto-Battle summaries.</p>
     <div class="row">
       <button class="primary" disabled={game.busy || !unlocked || ready.length < 2} onclick={start}>⟳ Start with {ready.length} heroes</button>
       <button onclick={onclose}>Cancel</button>

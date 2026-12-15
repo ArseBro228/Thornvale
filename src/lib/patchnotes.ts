@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.25.8',
+    date: '2026-12-15',
+    title: "Bigger packs for bigger groups",
+    changes: [
+      "Group Auto-Battle: a bigger group draws a bigger pack. For every hero past the first, one more monster of the land answers the call, one per turn from turn 2, with 60% of its health. What they pay is shared by the group, so a bigger group fights longer for a little more each.",
+      "Group farming efficiency: in Group Auto-Battle, XP, gold and the chance of an item drop are multiplied by 0.95 for each hero in the group (0.95^n): 90% for two heroes, 86% for three, 77% for five, 60% for ten.",
+      "Hand-played party fights are not changed.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.25.7',
     date: '2026-12-15',
     title: "Pick your target",
