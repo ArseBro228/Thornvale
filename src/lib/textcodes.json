@@ -2729,6 +2729,34 @@
    "kind": "log",
    "text": "You use a {0} (+{1} HP{2})."
   },
+  "l_var_epic": {
+   "kind": "log",
+   "text": "It is an epic one, and few have seen its like: far tougher than usual, and it pays several times over."
+  },
+  "l_var_huge": {
+   "kind": "log",
+   "text": "This one is huge: far more health and a much heavier blow than most of its kind."
+  },
+  "l_var_large": {
+   "kind": "log",
+   "text": "This one is large: more health and a heavier blow than most of its kind."
+  },
+  "l_var_legendary": {
+   "kind": "log",
+   "text": "It is a legendary one! Many times tougher than usual, and so is the reward."
+  },
+  "l_var_rare": {
+   "kind": "log",
+   "text": "It is a rare one: much tougher than usual, and worth twice as much."
+  },
+  "l_var_small": {
+   "kind": "log",
+   "text": "This one is small: less health and a lighter blow than most of its kind."
+  },
+  "l_var_uncommon": {
+   "kind": "log",
+   "text": "It is an uncommon one: tougher than usual, and worth more."
+  },
   "l_w_counter": {
    "kind": "log",
    "text": "{0} drops into a counter stance: every blow you land this turn will be answered. Defend, wait or use your belt."

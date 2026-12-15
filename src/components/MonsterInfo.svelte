@@ -5,6 +5,9 @@
   import { supabase } from '../lib/supabase';
   import { monsterIcon } from '../lib/areas';
   import ItemDetails from './ItemDetails.svelte';
+  import VariantTag from './VariantTag.svelte';
+  import { screen } from '../lib/screen.svelte';
+  import { variants, loadVariants, variantOdds, variantLine, times } from '../lib/variants.svelte';
   import { xpGap, dungeonMult, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
@@ -100,6 +103,14 @@
   const p2Moves = $derived((p2?.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
   const nth = (n: number) => (n === 1 ? 'every' : n === 2 ? 'every 2nd' : n === 3 ? 'every 3rd' : `every ${n}th`);
   const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
+  // v0.22.20: ordinary monsters and ambushers come in sizes and rarities; bosses and two-bar monsters do not.
+  const rolls = $derived((monster.kind === 'normal' || monster.kind === 'aggressive') && !monster.phase2);
+  $effect(() => { if (rolls) void loadVariants(); });
+  const vinfo = $derived(rolls ? variants.info : null);
+  const sizes = $derived(vinfo ? variantOdds(vinfo, monster.level, 'size').filter((r) => r.id !== 'normal') : []);
+  const rars = $derived(vinfo ? variantOdds(vinfo, monster.level, 'rarity').filter((r) => r.id !== 'common') : []);
+  const spread = (n: number) => `±${Math.round(Number(n) * 100)}%`;
+  let showKinds = $state(false);
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
@@ -114,8 +125,8 @@
       <button onclick={onclose} aria-label="Close">✕</button>
     </div>
     <div class="stats">
-      <div>HP<b>{monster.hp.toLocaleString()}{#if p2} <span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
-      <div>Attack<b>{monster.atk.toLocaleString()}</b></div>
+      <div>HP<b>{monster.hp.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet has a little more or less">{spread(vinfo.hp_spread)}</span>{/if}{#if p2} <span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
+      <div>Attack<b>{monster.atk.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet hits a little harder or softer">{spread(vinfo.dmg_spread)}</span>{/if}</b></div>
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
     </div>
@@ -126,6 +137,40 @@
         {#each resistList(monster.resist) as r (r.type)}
           <span class="chip {r.v < 0 ? 'wk' : 'rs'}">{DMG_INFO[r.type].icon} {r.v < 0 ? 'weak to' : 'resists'} {DMG_INFO[r.type].name.toLowerCase()} {Math.round(Math.abs(r.v) * 100)}%</span>
         {/each}
+      </div>
+    {/if}
+    {#if vinfo && (sizes.length || rars.length)}
+      <div class="kinds" class:open={showKinds}>
+        <button class="kb" aria-expanded={showKinds} onclick={() => (showKinds = !showKinds)}>
+          <span class="kt">🎲 <strong>No two are alike.</strong> <span class="muted">The numbers above are the usual ones. Some come smaller, larger or of a rarer kind.</span></span>
+          <span class="muted caret">{showKinds ? '▴' : '▾'}</span>
+        </button>
+        {#if showKinds}
+          {#if screen.phone}
+            <!-- A phone has no room for six columns: one kind per line, its numbers under it. -->
+            <div class="kl">
+              {#each [...sizes.map((r) => ({ r, v: { size: r.id, rar: 'common', hp: r.hp, dmg: r.dmg, pay: r.pay, loot: r.loot } })), ...rars.map((r) => ({ r, v: { size: 'normal', rar: r.id, hp: r.hp, dmg: r.dmg, pay: r.pay, loot: r.loot } }))] as k (k.r.id)}
+                <div class="ki"><VariantTag v={k.v} /><span class="kc">{pct(k.r.pct)} <span class="muted">of fights</span></span>
+                  <span class="kd muted">{variantLine(k.r)}</span></div>
+              {/each}
+            </div>
+          {:else}
+            <table class="kv">
+              <thead><tr><th>Kind</th><th class="n">Chance</th><th class="n">Health</th><th class="n">Damage</th><th class="n">XP, gold</th><th class="n">Gear</th></tr></thead>
+              <tbody>
+                {#each sizes as r (r.id)}
+                  <tr><td><VariantTag v={{ size: r.id, rar: 'common', hp: r.hp, dmg: r.dmg, pay: r.pay, loot: r.loot }} /></td>
+                    <td class="n">{pct(r.pct)}</td><td class="n">{times(r.hp)}</td><td class="n">{times(r.dmg)}</td><td class="n">{times(r.pay)}</td><td class="n">{times(r.loot)}</td></tr>
+                {/each}
+                {#each rars as r (r.id)}
+                  <tr><td><VariantTag v={{ size: 'normal', rar: r.id, hp: r.hp, dmg: r.dmg, pay: r.pay, loot: r.loot }} /></td>
+                    <td class="n">{pct(r.pct)}</td><td class="n">{times(r.hp)}</td><td class="n">{times(r.dmg)}</td><td class="n">{times(r.pay)}</td><td class="n">{times(r.loot)}</td></tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+          <p class="small muted kn">Size and rarity are rolled apart and multiply, so a Huge Rare one has both. Gear is the chance of an item drop. Weak monsters have fewer kinds. Auto-Battle meets them too.</p>
+        {/if}
       </div>
     {/if}
     {#if packs}
@@ -226,6 +271,20 @@
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-size: max(0.75rem, var(--fs-min)); background: #221e18; }
   .chip.wk { color: #f0a090; border-color: #7a3d31; }
   .chip.rs { color: #a8d890; border-color: #4b6b3c; }
+  .sp { color: var(--muted); font-size: max(0.75rem, var(--fs-min)); font-weight: 400; white-space: nowrap; }
+  .kinds { background: #141210; border: 1px solid var(--line); border-radius: 8px; }
+  .kinds.open { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .kb { display: flex; gap: 0.6rem; align-items: center; width: 100%; padding: 7px 10px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; min-height: 0; }
+  .kt { flex: 1; min-width: 0; }
+  .kv { font-size: 0.85rem; }
+  .kv td, .kv th { padding: 4px 6px; }
+  .kv td:first-child, .kv th:first-child { padding-left: 10px; }
+  .kv td:last-child, .kv th:last-child { padding-right: 10px; }
+  .kn { margin: 0; padding: 6px 10px 8px; }
+  .kl { display: grid; border-top: 1px solid #2e2922; }
+  .ki { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #2e2922; font-size: 0.85rem; }
+  .kc { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .kd { flex-basis: 100%; font-size: max(0.8rem, var(--fs-min)); }
   .p2hp { color: #e8973a; font-size: 0.85rem; white-space: nowrap; margin-left: 4px; }
   .kit { display: grid; gap: 5px; font-size: 0.85rem; background: #141210; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   .kh { font-size: max(0.7rem, var(--fs-min)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }

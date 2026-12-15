@@ -131,7 +131,7 @@ __t.w = (n: number, one: string, other: string): string => {
   const list = forms.split('|');
   let idx = 0;
   try {
-    idx = pluralCategories(i18n.lang).indexOf(new Intl.PluralRules(i18n.lang).select(n));
+    idx = pluralCategories(i18n.lang).indexOf(new Intl.PluralRules(localeOf(i18n.lang)).select(n));
   } catch { /* unknown locale */ }
   return list[Math.min(Math.max(idx, 0), list.length - 1)];
 };
@@ -149,13 +149,20 @@ export function __tH(key: string, args?: unknown[]): string {
 }
 
 /** Locale for dates and numbers: the chosen language's (English keeps the browser's own). */
-export const dateLocale = (): string | undefined => (i18n.lang === 'en' ? undefined : i18n.lang);
+export const dateLocale = (): string | undefined => (i18n.lang === 'en' ? undefined : localeOf(i18n.lang));
+/**
+ * v0.22.20: a language's code as browsers know it. The game's Ukrainian is stored as "ua", which is no
+ * language tag (Ukrainian is "uk"): a browser set to another language then counted and dated the English way.
+ */
+export function localeOf(lang: string): string {
+  return lang.toLowerCase() === 'ua' ? 'uk' : lang;
+}
 
 const PLURAL_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'];
 /** The plural categories of a language, in the order their forms are written: "one|few|many" for Russian. */
 export function pluralCategories(lang: string): string[] {
   try {
-    const have = new Intl.PluralRules(lang).resolvedOptions().pluralCategories as string[];
+    const have = new Intl.PluralRules(localeOf(lang)).resolvedOptions().pluralCategories as string[];
     return PLURAL_ORDER.filter((c) => have.includes(c));
   } catch {
     return ['one', 'other'];
@@ -172,7 +179,7 @@ export function plural(n: number, one: string, other: string): string {
   const list = forms.split('|');
   let idx = 0;
   try {
-    idx = pluralCategories(i18n.lang).indexOf(new Intl.PluralRules(i18n.lang).select(n));
+    idx = pluralCategories(i18n.lang).indexOf(new Intl.PluralRules(localeOf(i18n.lang)).select(n));
   } catch { /* unknown locale */ }
   return `${n} ${list[Math.min(Math.max(idx, 0), list.length - 1)]}`;
 }

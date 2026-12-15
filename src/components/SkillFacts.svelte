@@ -19,7 +19,6 @@
   .dmg b { color: #e0a060; }
   .stun { border-color: #c9a14a; }
   .stun b { color: #e8c25a; }
-  .nostun { opacity: 0.7; }
   .heal b { color: var(--good); }
   .debuff b { color: #c98ad8; }
   .buff b { color: #7fb4e6; }

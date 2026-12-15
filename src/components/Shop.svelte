@@ -1,5 +1,6 @@
 <script lang="ts">
   import ItemIcon from './ItemIcon.svelte';
+  import ReqTag from './ReqTag.svelte';
   import { itemGlyph } from '../lib/icons';
   // v0.5.7: a market stall. Plain common gear of every category, priced at three times what a shop pays you.
   import { onMount } from 'svelte';
@@ -71,14 +72,13 @@
       {@const miss = missingReqs(t, me.stats, me.profs)}
       {@const low = t.min_level > c.level}
       <div class="item">
-        <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={t.rarity} size={34} />
+        <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={t.rarity} size={34} locked={low || miss.length > 0} />
         <div class="grow">
           <span class={t.rarity}>{t.name}</span>
           <span class="muted small"><span class="tier" title={tierFull(itemTier(t))}>Tier {itemTier(t)}</span> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
           <div class="small cat">{categoryText(t, game.weaponTypes)}</div>
           <div class="small muted">{stats(t)}</div>
-          {#if miss.length}<div class="small bad">You need {miss.join(' and ')} to equip it.</div>{/if}
-          {#if low}<div class="small bad">You need level {t.min_level} to equip it.</div>{/if}
+          <div><ReqTag item={t} /></div>
         </div>
         <div class="buy">
           {#if t.slot === 'arrows'}

@@ -10,7 +10,7 @@ export interface SkillFact {
   k: string;
   /** the value, e.g. "180% of attack (≈ 240)" */
   v: string;
-  /** for styling: dmg, stun, nostun, cd, mana, heal, debuff, buff */
+  /** for styling: dmg, stun, cd, mana, heal, debuff, buff */
   tone: string;
 }
 
@@ -49,11 +49,8 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
     if (s.summon) out.push({ k: 'Summon', v: `${s.summon} fight for you for ${s.dot_turns} turns (${pct(Number(s.dot_pct ?? 0))} of attack each turn)`, tone: 'buff' });
     else out.push({ k: 'Over time', v: `${pct(Number(s.dot_pct ?? 0))} of attack as ${dname} every turn for ${s.dot_turns} turns${tick}`, tone: 'dmg' });
   }
-  if (s.kind !== 'support' || s.stun) {
-    out.push(s.stun
-      ? { k: 'Stun', v: 'yes, 1 turn: the foe misses its next attack', tone: 'stun' }
-      : { k: 'Stun', v: __t('no'), tone: 'nostun' });
-  }
+  // v0.22.20: only what a skill does is listed; "Stun: no" said nothing.
+  if (s.stun) out.push({ k: 'Stun', v: 'yes, 1 turn: the foe misses its next attack', tone: 'stun' });
   if (Number(s.weak_turns ?? 0) > 0) out.push({ k: 'Weaken', v: `foe deals ${pct(Number(s.weak_pct ?? 0))} less damage for ${s.weak_turns} turns`, tone: 'debuff' });
   if (Number(s.heal_pct ?? 0) > 0) out.push({ k: 'Heal', v: `${pct(Number(s.heal_pct))} of max HP${me?.stats ? ` (≈ ${Math.round(me.stats.max_hp * Number(s.heal_pct)).toLocaleString()})` : ''}`, tone: 'heal' });
   if (Number(s.drain_pct ?? 0) > 0) out.push({ k: 'Drain', v: `heal ${pct(Number(s.drain_pct))} of the damage dealt`, tone: 'heal' });

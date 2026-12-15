@@ -5,6 +5,7 @@
   // v0.8.9: the auction house, redrawn as a market board: tabs for buying, selling and your own
   // listings, item cards tinted by rarity, slot chips with icons, quick prices and a clear payout.
   import ItemIcon from './ItemIcon.svelte';
+  import ReqTag from './ReqTag.svelte';
   import ItemCompare from './ItemCompare.svelte';
   import MaterialMarket from './MaterialMarket.svelte';
   import AuctionScope from './AuctionScope.svelte';
@@ -167,7 +168,8 @@
         <span class="rtag {r}">{rarityName(r)}</span>
         {SLOT_LABEL[e.item.slot] ?? e.item.slot}
         · <span class="tier" title={tierFull(itemTier(e.item))}>Tier {itemTier(e.item)}</span>
-        {#if e.item.min_level > 1}<span class:bad={e.item.min_level > c.level}> · lv {e.item.min_level}</span>{/if}
+        {#if e.item.min_level > 1 && e.item.min_level <= c.level}<span> · lv {e.item.min_level}</span>{/if}
+        <ReqTag item={e.item} short />
       </span>
     </div>
   </div>

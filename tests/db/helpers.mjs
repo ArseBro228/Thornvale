@@ -23,8 +23,15 @@ export function useDb(seed = 0.42) {
   beforeEach(async () => {
     await db.query('begin');
     await db.query('select setseed($1)', [seed]);
+    // v0.22.20: monsters are rolled a size and a rarity. Tests fight plain ones unless they ask otherwise.
+    await variant('normal/common');
   });
   afterEach(() => db.query('rollback'));
+}
+
+/** Fixes what every new monster is ('huge/rare', 'normal/common'...); null lets the game roll. */
+export function variant(v) {
+  return db.query(`select set_config('tv.mvar_force', $1, true)`, [v ?? '']);
 }
 
 /** Runs SQL as the database owner (for arranging a test: moving a hero, giving gold...). */

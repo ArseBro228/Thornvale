@@ -67,6 +67,8 @@
   /** Level at which slot n (counted from 1) opens: 2 to start, then one every 5 levels. */
   const slotLevel = (n: number) => (n <= 2 ? 1 : (n - 2) * 5);
   let picked = $state<string | null>(null);
+  // v0.22.20: a skill in the lists shows its name, cost and description; tags and numbers open on a tap.
+  let openSkill = $state<string | null>(null);
   let picking = $state(false);
   let help = $state(false);
   const pickedSkill = $derived(equipped.find((s) => s.id === picked) ?? null);
@@ -224,7 +226,7 @@
             <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span></div>
             <div class="small">{__t(pickedSkill.description)}</div>
             {@render tagRow(pickedSkill)}
-            <SkillFacts skill={effSkill(pickedSkill)} />
+            <SkillFacts skill={effSkill(pickedSkill)} compact />
             {@render treeLine(pickedSkill)}
             {@render socketRow(pickedSkill)}
           </div>
@@ -287,18 +289,25 @@
         {#if g.note}<p class="muted small">{g.note}</p>{/if}
         {#each g.list as s (s.id)}
           {@const st = stateOf(s)}
+          {@const isOpen = openSkill === s.id}
           <div class="skill" class:on={st === 'equipped'} class:dim={st === 'locked'}>
             <SkillIcon skill={s} size={40} dim={st === 'locked'} />
             <div class="grow">
-              <div>
-                <strong>{__t(s.name)}</strong>
-                <span class="muted small">
-                  {kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}{#if s.party}{' · '}<span class="party">👥 whole party</span>{/if}
+              <button class="shead" aria-expanded={isOpen} title={isOpen ? 'Hide the details' : 'Show tags and exact numbers'} onclick={() => (openSkill = isOpen ? null : s.id)}>
+                <span class="st">
+                  <strong>{__t(s.name)}</strong>
+                  <span class="muted small">
+                    {kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}{#if s.party}{' · '}<span class="party">👥 whole party</span>{/if}
+                  </span>
                 </span>
-              </div>
+                <span class="chev" aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
+              </button>
               <div class="small">{__t(s.description)}</div>
-              {@render tagRow(s)}
-              <SkillFacts skill={st === 'equipped' || st === 'learned' ? effSkill(s) : s} />
+              {#if isOpen}
+                {@render tagRow(s)}
+                <SkillFacts skill={st === 'equipped' || st === 'learned' ? effSkill(s) : s} compact />
+                {#if st === 'equipped' || st === 'learned'}{@render treeLine(s)}{/if}
+              {/if}
               {#if sigOf(s.id).length}<div class="small sigline">◆ {sigOf(s.id).map((g) => sigil(g)?.name ?? g).join(' · ')}</div>{/if}
             </div>
             <div class="row">
@@ -366,6 +375,10 @@
   }
   .skill { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .skill.on strong { color: var(--accent); }
+  .shead { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .shead .st { min-width: 0; }
+  .shead .chev { flex: none; color: var(--muted); padding: 0 0.3rem; }
+  .shead:hover .chev, .shead[aria-expanded='true'] .chev { color: var(--accent); }
   .skill.dim { opacity: 0.55; }
   .grow { flex: 1; min-width: 12rem; }
   .tag { font-size: max(0.75rem, var(--fs-min)); border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; }
