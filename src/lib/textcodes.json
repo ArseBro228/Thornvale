@@ -461,6 +461,46 @@
    "kind": "err",
    "text": "Changing your subclass costs {0} gold"
   },
+  "e_charter_cap_have": {
+   "kind": "err",
+   "text": "That capstone is already yours"
+  },
+  "e_charter_have": {
+   "kind": "err",
+   "text": "You already hold that charter"
+  },
+  "e_charter_later": {
+   "kind": "err",
+   "text": "That perk arrives with the guild update"
+  },
+  "e_charter_level": {
+   "kind": "err",
+   "text": "The charter needs {0} level {1}"
+  },
+  "e_charter_locked": {
+   "kind": "err",
+   "text": "Unlock the {0} charter at the Royal Court first"
+  },
+  "e_charter_max": {
+   "kind": "err",
+   "text": "That perk is at its top rank"
+  },
+  "e_charter_prev": {
+   "kind": "err",
+   "text": "Learn the perk before it in this branch first"
+  },
+  "e_charter_rep": {
+   "kind": "err",
+   "text": "The charter needs {0} Royal Reputation (you have {1})"
+  },
+  "e_charter_trial_item": {
+   "kind": "err",
+   "text": "For the Master's Trial, hand in one exceptional piece of tier 7 or higher that you made yourself"
+  },
+  "e_charter_unknown": {
+   "kind": "err",
+   "text": "There is no such charter"
+  },
   "e_choose_side_first": {
    "kind": "err",
    "text": "Choose your side first"

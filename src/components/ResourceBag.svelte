@@ -45,7 +45,7 @@
   {#if open}
     {#if parts}
       <p class="small muted tuck">
-        {#if full}<span class="bad">Full: nothing more fits until you use or sell some. </span>{/if}Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.
+        {#if full}<span class="bad">Full: nothing more fits until you use or sell some. </span>{/if}Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.{#if parts.charter} Charters add {parts.charter.toLocaleString()}.{/if}
       </p>
     {/if}
     {#if !held.length}

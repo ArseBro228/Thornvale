@@ -597,7 +597,7 @@
         <li>Take a task at the Court, do it anywhere, and hand it in at the Court. Kill tasks count monsters in your own kingdom's lands no more than 5 levels below you; Auto-Battle and the fast-forward for time away count too. Other tasks count dungeon guardians, land rulers, gathering, crafting jobs, cooking, dismantling or bounties.</li>
         <li><strong>Rewards</strong> grow with your level: gold, XP, <strong>Royal Reputation</strong> (10 for a daily task, 25 for the hard one, 100 for a weekly one) and sometimes an item for your level (always for weekly tasks).</li>
         <li>The hard task pays a <strong>Guild Cipher</strong>. A weekly task pays a <strong>Master's Seal</strong> (two Guild Ciphers below level 25), and from level 40 has a 25% chance of a <strong>Founders' Codex</strong>.</li>
-        <li><strong>Royal Reputation</strong> is a currency kept per side: you earn it with the side you serve. It will open the profession <strong>Specialist Charters</strong>, together with gold.</li>
+        <li><strong>Royal Reputation</strong> is a currency kept per side: you earn it with the side you serve. It opens the profession <strong>Specialist Charters</strong>, together with gold.</li>
         <li><strong>Charter relics</strong> (Guild Cipher, Master's Seal, Founders' Codex) also come from dungeons: a floor guardian of a dungeon of level 10 and up leaves a Guild Cipher 30% of the time, a guardian on floor 4 or deeper of level 25 and up a Master's Seal 15% of the time, and the last guardian of a dungeon of level 40 and up a Founders' Codex 20% of the time. They go in your Resource Bag and can be sold on the auction's Materials side.</li>
       </ul>
     </section>
@@ -1220,6 +1220,18 @@
         <li><strong>Skill:</strong> Mining, Woodcutting and Herbalism grow as you gather: 4 XP per tier on a find, 1 XP on a miss. A place only teaches in full up to a point: tier 1 until skill 15, tier 2 until 20, then 30, 40, 50 and 60 for tiers 3 to 6; past that every try there gives 1 XP, so move on to richer ground to keep learning. Tier 7 places always teach in full. Level L needs 5 × L × L XP in all (level 10: 500, level 25: 3,125, level 50: 12,500, level 100: 50,000). Every herb you gather also teaches a little Alchemy. Hides are not gathered: beasts leave them, more often with Skinning and a skinning knife.</li>
         <li><strong>The panel</strong> at a gathering area shows your own numbers for that place: chance, seconds per try with the skill and tool bonuses, the average haul and about how much you will bring home in an hour.</li>
         <li><strong>Gather</strong> makes one try. <strong>×10</strong> and <strong>×50</strong> queue that many. All of them need you to stand in the area, with at least 1 HP, not on Auto-Battle and with room in the Resource Bag.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>📜 Specialist Charters</h2>
+      <ul>
+        <li>Every gathering and crafting profession has a <strong>Specialist Charter</strong>: three branches of 4 perks (<strong>Mastery</strong> for your own work, <strong>Guild service</strong> for sieges and cities, <strong>Workshop</strong> for helping your guild) and two <strong>capstones</strong>, of which you hold one. You may hold any number of charters.</li>
+        <li><strong>Unlock</strong> a charter at your side's <strong>Royal Court</strong>: profession level 50, 200,000 gold for the first charter and 400,000 more for each further one, 1,500 Royal Reputation for each charter you would then hold (1,500 for the first, 3,000 for the second...), and the <strong>Master's Trial</strong>: Smithing, Woodworking, Leatherworking, Tailoring, Gemcutting and Enchanting ask one exceptional (superior or better) piece of tier 7 or higher that you made yourself; the others ask 200 to 500 of their materials of tier 7 or higher.</li>
+        <li><strong>Raise perks</strong> at that profession's Master in any city, one rank at a time up to 10. Rank <em>r</em> needs profession level 45 + 5<em>r</em>, gold (1,000 for rank 1, about 1.55 times more each rank), charter relics (ranks 1-3 Guild Ciphers, 4-7 Master's Seals, 8-10 Founders' Codex) and 5<em>r</em> of the profession's materials of tier 6 to 10. Each perk needs the one before it in its branch at rank 1 or more.</li>
+        <li><strong>Capstones</strong> need the last perk of their branch, profession level 80, 150,000 gold, 1,000 Royal Reputation and 3 Founders' Codex. Swapping to the other later costs 50,000 gold.</li>
+        <li>Charter perks add to the same bonuses as the Masters' lessons, so the Masters' and workshops' windows show them in their numbers. Gear you craft now carries your name.</li>
+        <li>The <strong>Guild service</strong> branch and the guild capstones can be seen already; they come into force with the guild update (sieges, land battles and city building).</li>
       </ul>
     </section>
 

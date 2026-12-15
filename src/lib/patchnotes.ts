@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.25.3',
+    date: '2026-12-15',
+    title: "Specialist Charters",
+    changes: [
+      "Specialist Charters: every gathering and crafting profession (13 of them) now has a charter that makes you its specialist: a top craftsman, or the Siege Engineer, Field Medic or Master Builder a guild needs. Each charter has three branches of 4 perks (Mastery, Guild service, Workshop) and two capstones, of which you hold one.",
+      "Unlock a charter at your side's Royal Court: profession level 50, 200,000 gold for your first charter and 400,000 more for each further one (200k, 600k, 1M...), 1,500 Royal Reputation for each charter you would then hold, and the Master's Trial: gear crafters hand in one exceptional piece of tier 7 or higher that they made themselves, the others bring 200 to 500 materials of tier 7 or higher.",
+      "Perks have 10 ranks and are raised at the profession's Master in any city. A rank needs profession level 50 to 95, gold (1,000 for rank 1 up to about 52,000 for rank 10), charter relics (Guild Ciphers, then Master's Seals, then Founders' Codex) and the profession's materials of tier 6 to 10. Each perk needs the one before it in its branch.",
+      "Mastery perks for crafters: fewer failed crafts, more exceptional results, better quality, materials kept. For gatherers: more units per haul, finds from the next tier up, faster work and fewer ambushes at wild sites. Cooking, Alchemy, Fishing and Skinning have perks that fit their work.",
+      "Workshop perks: Maker's Mark (one more bonus property on gear you make), Apprentices (your whole guild learns the profession faster), Fair Prices (lower workshop fees and aimed-craft costs), Haggler (lower auction fees on your materials) and Pack Mule (a bigger Resource Bag).",
+      "Capstones: Grandmaster (exceptional gear may rise one more rarity, and one aimed craft a day has no extra cost) or Motherlode (a 2% chance that a haul is worth five) for level 80, 150,000 gold, 1,000 Royal Reputation and 3 Founders' Codex. The Guild service branch and the guild capstones are shown already and come into force with the guild update.",
+      "Crafted gear now carries the name of the hero who made it.",
+      "The guide has a new section on charters (Gathering & crafting tab).",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.25.2',
     date: '2026-12-15',
     title: "The Royal Court",
