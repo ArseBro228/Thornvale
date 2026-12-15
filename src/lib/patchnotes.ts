@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.29',
+    date: '2026-12-15',
+    title: 'Every kill counts',
+    changes: [
+      "Monsters come to each other's help much more often, while the one you fight is still standing: from the 2nd turn, 15% a turn (half that for a second one), up to two per fight, for heroes of level 3 and up. A helper joins at your flank the next turn and strikes from there; you can turn on it with 🎯 Target.",
+      "Every monster you kill counts on its own. Two beetles killed in one fight count 2 for a beetle quest, place and land quests count every monster, and each kind gets the kill on its record and in your kill tally, even when you lose the fight afterwards. Halves of a monster that splits are pieces of one kill.",
+      "Auto-Battle, Group fights and the fast-forward for time away count every kill the same way.",
+      "The fight result lists everyone slain when more than one fell.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.28',
     date: '2026-12-15',
     title: "A cleaner top bar on phones",

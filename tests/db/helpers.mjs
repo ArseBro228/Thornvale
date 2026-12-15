@@ -28,6 +28,8 @@ export function useDb(seed = 0.42) {
     // v0.22.24: a transaction keeps one clock, so the 2 s turn minimum would refuse every second action.
     // Tests that check the turn clock turn it back on with turnClock().
     await turnClock(0);
+    // v0.22.29: monsters come to help often now; tests that want them call monsterAid(chance).
+    await monsterAid(0);
   });
   afterEach(() => db.query('rollback'));
 }
@@ -35,6 +37,11 @@ export function useDb(seed = 0.42) {
 /** Sets the shortest turn in seconds (0 = off, the game's 2 s in turnClock(2)). */
 export function turnClock(min) {
   return db.query(`update public.combat_tune set val = $1 where key = 'turn_min'`, [min]);
+}
+
+/** Chance each turn that another monster comes to help a solo fight (the game's is 0.15). */
+export function monsterAid(chance) {
+  return db.query(`update public.combat_tune set val = $1 where key = 'aid_chance'`, [chance]);
 }
 
 /** Fixes what every new monster is ('huge/rare', 'normal/common'...); null lets the game roll. */

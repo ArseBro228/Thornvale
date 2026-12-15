@@ -755,6 +755,8 @@ export interface MState {
   /** v0.22.24: the turn the monster in front stepped up (nothing strikes you then); helpers that came running. */
   fresh?: number;
   aid?: number;
+  /** v0.22.29: every monster killed in this fight, by monster id (split halves are not counted). */
+  slain?: Record<string, number>;
   cur?: { name: string; level: number };
   main?: { name: string; level: number };
   stolen?: number;
