@@ -166,6 +166,10 @@
    "pvp_hit_v0170"
   ],
   [
+   "{0} ascends to {1}! Their tree grows and they can reach level {2}.",
+   "companion_ascend"
+  ],
+  [
    "{0} attacks you! The fight is on.",
    "pvp_attack"
   ],
@@ -282,6 +286,10 @@
   [
    "{0} falls, and the stair down to floor {1} of {2} stands open. In its chest: {3} gold. Your bag was too full for the rest.",
    "dungeon_floor_cleared"
+  ],
+  [
+   "{0} forgets their training for {1} gold. All points are free again.",
+   "companion_tree_reset"
   ],
   [
    "{0} found {1} ({2}) in {3}!",
@@ -528,6 +536,10 @@
    "{0} reached level {1}!",
    "auto_ff",
    "chat"
+  ],
+  [
+   "{0} reached level {1}.",
+   "companion_give_xp"
   ],
   [
    "{0} reached the bottom of {1} and beat {2}!",
@@ -2056,6 +2068,10 @@
    "party_text"
   ],
   [
+   "You find an Oath material in the dungeon: {0}.",
+   "battle_oath_drop"
+  ],
+  [
    "you for",
    "party_text"
   ],
@@ -2090,6 +2106,14 @@
   [
    "You have reached the bottom of {0}. In the last chest: {1} gold. Your bag was too full for the rest.",
    "dungeon_floor_cleared"
+  ],
+  [
+   "You hired {0} ({1}) for {2} gold. They wait at the tavern until you call them.",
+   "tavern_hire_recruit"
+  ],
+  [
+   "You hired {0} ({1}) for {2} gold. They will fight at your side.",
+   "tavern_hire_recruit"
   ],
   [
    "You hired {0} the {1} for {2} gold. They wait at the tavern until you call them.",

@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.26 — Companions grow: rarities, classes and their own trees (2026-12-15)
+
+- Every hired companion now has a rarity: Common, Uncommon, Rare, Epic, Legendary or Mythical. Rarity sets the highest level it can reach (20, 30, 40, 50, 60, 70), makes it stronger (+8% Uncommon up to +50% Mythical) and decides how big its tree is. A companion is never higher level than you.
+- Companions have the hero classes now. Five new people come to the taverns: the Temple Acolyte (Priest), Wandering Bard (Bard), Wandering Monk (Monk), Grave Scholar (Necromancer) and Grove Keeper (Druid). The old ten are Wardens, Rangers, Arcanists and Druids.
+- Each companion has its own tree and its own points (1 per level). It holds the two branches of its class (Bulwark and Warlord for Wardens, Elementalist and Occultist for Arcanists, and so on) plus Guard, Might, Bond (bonuses for you), Instinct and Ascendant, opening with rarity. Deeper branches reach notables, companion skills the companion uses on its own every few turns, and keystones. Open it from Hero › Companions or the tavern with the Tree button.
+- Companions level up with you: they get the XP you get from every won fight (half if they fell), on Auto-Battle and while you are away too. Gold training at a tavern still works, up to your level and the rarity's cap.
+- The tavern now has a board of 4 recruits with rolled rarities (Common 55%, Uncommon 27%, Rare 12%, Epic 5%, Legendary 1%), new every 6 hours or now for a little gold. Rarer recruits cost more.
+- Ascension: a companion at the top level of its rarity can climb one rarity at a tavern, for gold and Oath materials. The five Oath materials (Fealty Shard, Oathstone, Heartbound Ember, Kingsworn Seal, Thornfather's Tear) drop only in dungeons: floor guardians always leave some, other dungeon monsters now and then. Mythical companions come only this way.
+- Companions you already have keep their level and get the lowest rarity that fits it, with all their points free to spend.
+- Guide: companions, rarities, trees, the recruit board, Ascension and Oath materials. The new texts are in Ukrainian too.
+
 ## v0.22.25 — Third test pass: tidier fights (2026-12-15)
 
 - In a fight, monsters still on their way now share one line ("On the way: …", soonest first), so the cards of the ones at your flank and the buttons sit higher on a phone.
