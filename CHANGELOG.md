@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.25.5 — Siege engines (2026-12-15)
+
+- Siege engines: every charter perk now works. Woodworking specialists build battering rams, ballistae and trebuchets at the Woodworking Master, Alchemy specialists brew fire pots at the Alchemy Master. They go to the guild armoury, and Quick Assembly makes them cheaper.
+- In an assault, any member can strike with a ram (adds 3% of the garrison) or throw a fire pot (a 50% stronger strike). Wildfire pots burn through wall wards and halve the defenders' repairs for a minute. A trebuchet strikes 8% off a garrison from a neighbouring land, once per siege. Up to 3 ballistae of each side join the battle for the land as companies.
+- The battle for the land: Engine Crews toughen ballistae and beasts, Beast Pit sends a caught beast to fight for the guild, Second Wind may get fallen heroes up, Lifeline gets them all up once, Rally brings the broken companies back once, Field Packs make belt healing stronger, Landing Party calls heroes from lands with a ship passage, Bastion Crystal holds the garrison at a tenth for two minutes once per siege, and Scouts lengthen the muster.
+- Everywhere: Potent Brews (potions heal more), Bound Essence (cheaper enchanting), Sea Lanes (shorter sea passages), Muster Kits (quicker roads to your guild's sieges), Net Haul (more fish in your guild's lands), Victory Feast (+10% XP and gold for an hour after a siege won or a land held) and Raised Overnight (finish a guild city project in its last quarter, once a day).
+- Guild orders: a new order board in the Guild tab. Post an order for gear, potions, dishes or materials with the gold put aside; a specialist with Work Orders or Supply Contracts in that profession's charter fills it by parcel to your post, is paid for each piece and earns profession XP.
+- The new texts are in Ukrainian too.
+
 ## v0.25.4 — Guild service (2026-12-15)
 
 - Guild service: most perks of the charters' Guild service branch now work, for the whole guild. For each perk the guild's best specialist counts, and perks of different professions that do the same thing add up.

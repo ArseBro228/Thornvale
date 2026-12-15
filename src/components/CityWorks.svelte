@@ -3,11 +3,12 @@
   // is a construction project: an officer marks out the ground, members bring gold and materials (from
   // their own bag or, for officers, from the guild), then the builders need time. Trainers are still
   // hired or invited.
-  import { addFacility, buildCancel, buildGive, buildStart, cityWorks, type CityFacility, type CityWorks, type Settlement } from '../lib/settlement.svelte';
+  import { addFacility, buildCancel, buildGive, buildRush, buildStart, cityWorks, type CityFacility, type CityWorks, type Settlement } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { loadCity, reloadSpots, DISTRICTS, districtOf, type CitySpot, type District } from '../lib/city.svelte';
   import { fmtDur } from '../lib/i18n/index.svelte';
+  import { charters, loadCharters } from '../lib/charters.svelte';
 
   let { city, district }: { city: Settlement; district?: District } = $props();
   let works = $state<CityWorks | null>(null);
@@ -48,6 +49,14 @@
   }
   async function add(id: string, invite: boolean) {
     if (await addFacility(city.id, id, invite)) await after();
+  }
+  // v0.25.5: Raised Overnight.
+  $effect(() => {
+    if (works?.facilities.some((f) => f.build?.ends_at) && !charters.state) void loadCharters();
+  });
+  const rusher = $derived(!!charters.state?.charters.some((x) => x.capstone === 'woodcutting_k1'));
+  async function rush(f: CityFacility) {
+    if (await buildRush(city.id, f.id)) await after();
   }
   async function start(f: CityFacility) {
     if (await buildStart(city.id, f.id)) await load();
@@ -114,6 +123,9 @@
             {:else}<span class="small muted">{Math.round(progress(f) * 100)}% delivered{b.by ? ` · started by ${b.by}` : ''}</span>{/if}
           </div>
           <div class="bar"><i style="width:{Math.round((secs !== null && f.build_secs ? 1 - secs / f.build_secs : progress(f)) * 100)}%" class:work={secs !== null}></i></div>
+          {#if rusher && secs !== null && secs > 0 && secs <= f.build_secs * 0.25}
+            <button class="small" disabled={game.busy} onclick={() => rush(f)}>🌙 Raise it overnight</button>
+          {/if}
           {#if secs === null}
             {#each ['gold', ...Object.keys(f.res)] as what (what)}
               {@const total = what === 'gold' ? f.cost : f.res[what]}

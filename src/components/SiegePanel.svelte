@@ -14,7 +14,10 @@
     serverMs,
     siege,
     strike,
+    strikeWith,
+    trebuchet,
   } from '../lib/siege.svelte';
+  import { engines, loadEngines } from '../lib/charters.svelte';
   import type { Region } from '../lib/types';
   import SiegeBattle from './SiegeBattle.svelte';
   import { watchFight } from '../lib/pvp.svelte';
@@ -58,6 +61,13 @@
   );
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
   const pct = $derived(s ? Math.max(0, Math.min(100, (s.garrison_hp / s.garrison_max) * 100)) : 0);
+  // v0.25.5: the guild armoury.
+  $effect(() => {
+    if (mySide === 'attack' && ph === 'assault') void loadEngines();
+  });
+  const arm = $derived(engines.state?.armoury ?? {});
+  const nextLand = $derived(!!hereLand && !inLand &&
+    game.roads.some((rd) => (rd.a === hereLand && rd.b === land.id) || (rd.b === hereLand && rd.a === land.id)));
 
   /** Why this hero can't declare a siege here, or null. Mirrors siege_declare() on the server. */
   const declareBlock = $derived.by(() => {
@@ -140,8 +150,18 @@
               </button>
               <span class="muted small">Once a minute. {mySide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>
             </div>
+            {#if mySide === 'attack' && ((arm.ram ?? 0) > 0 || (arm.fire_pot ?? 0) > 0)}
+              <div class="row">
+                {#if (arm.ram ?? 0) > 0}<button disabled={busy || cooldownLeft > 0 || liveHp() < 1} onclick={() => strikeWith('ram')}>🪵 Strike with a ram ({arm.ram})</button>{/if}
+                {#if (arm.fire_pot ?? 0) > 0}<button disabled={busy || cooldownLeft > 0 || liveHp() < 1} onclick={() => strikeWith('fire_pot')}>🔥 Throw a fire pot ({arm.fire_pot})</button>{/if}
+              </div>
+            {/if}
           {:else}
             <p class="small warn">Your guild {mySide === 'attack' ? 'is attacking' : 'is defending'} {land.name}. Travel there to take part.</p>
+            {#if mySide === 'attack' && (arm.trebuchet ?? 0) > 0 && nextLand}
+              <div class="row"><button disabled={busy} onclick={() => trebuchet(land.id)}>🪨 Trebuchet strike from here ({arm.trebuchet})</button>
+                <span class="muted small">Once per siege: 8% of the garrison.</span></div>
+            {/if}
           {/if}
         {:else if ph === 'warning'}
           <p class="small muted tuck">

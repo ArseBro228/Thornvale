@@ -244,6 +244,9 @@ export const buildStart = (id: number, fac: string) =>
 export const buildGive = (id: number, fac: string, what: string, qty: number, from: 'bag' | 'store') =>
   call<{ given: number; left: Record<string, number>; ends_at: string | null }>(
     'city_build_give', { p_id: id, p_fac: fac, p_what: what, p_qty: qty, p_from: from });
+/** v0.25.5: Raised Overnight (woodcutting capstone): finish a project in its last quarter, once a day. */
+export const buildRush = (id: number, fac: string) =>
+  call('city_build_rush', { p_id: id, p_fac: fac }, 'Raised overnight: the building is open.');
 export const buildCancel = (id: number, fac: string) =>
   call('city_build_cancel', { p_id: id, p_fac: fac }, 'Called off. What was delivered went to the treasury and storehouse.');
 /** The city of a land, if one stands there. */

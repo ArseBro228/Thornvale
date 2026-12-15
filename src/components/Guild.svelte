@@ -25,6 +25,7 @@
   import { countdown, phase, siege } from '../lib/siege.svelte';
   import { donate, settle, storeDonate, storeGive, typeOf } from '../lib/settlement.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import GuildOrders from './GuildOrders.svelte';
   import { sideOf, sideName, loadSides, sides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -232,6 +233,8 @@
         {/if}
       </div>
     {/if}
+
+    <GuildOrders />
 
     {#if officer && (mine.requests?.length ?? 0) > 0}
       <div class="panel stack">

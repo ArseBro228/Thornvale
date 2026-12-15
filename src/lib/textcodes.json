@@ -653,6 +653,30 @@
    "kind": "err",
    "text": "The stair down is barred. Beat {0} on the floor above first."
   },
+  "e_engine_attack_only": {
+   "kind": "err",
+   "text": "Siege engines are for the besiegers"
+  },
+  "e_engine_gold": {
+   "kind": "err",
+   "text": "{0} × {1} costs {2} gold. You have {3}"
+  },
+  "e_engine_no_guild": {
+   "kind": "err",
+   "text": "Siege engines go to a guild armoury. Join a guild first"
+  },
+  "e_engine_none": {
+   "kind": "err",
+   "text": "Your guild armoury has no {0} left"
+  },
+  "e_engine_perk": {
+   "kind": "err",
+   "text": "Building a {0} needs its perk in your {1} charter"
+  },
+  "e_engine_unknown": {
+   "kind": "err",
+   "text": "There is no such engine"
+  },
   "e_english_source_language": {
    "kind": "err",
    "text": "English is the source language"
@@ -1505,6 +1529,54 @@
    "kind": "err",
    "text": "Only the {0} trainer can reset {1}"
   },
+  "e_order_at_post": {
+   "kind": "err",
+   "text": "Post orders at a post in a city or village: the parcels wait there"
+  },
+  "e_order_fill_post": {
+   "kind": "err",
+   "text": "Hand orders in at a post in a city or village"
+  },
+  "e_order_gold": {
+   "kind": "err",
+   "text": "Offer between 0 and 10,000,000 gold"
+  },
+  "e_order_gone": {
+   "kind": "err",
+   "text": "That order is gone"
+  },
+  "e_order_max": {
+   "kind": "err",
+   "text": "You can have at most 8 open orders"
+  },
+  "e_order_need_gold": {
+   "kind": "err",
+   "text": "You need {0} gold to put aside for this order"
+  },
+  "e_order_no_guild": {
+   "kind": "err",
+   "text": "Join a guild to use its order board"
+  },
+  "e_order_own": {
+   "kind": "err",
+   "text": "You cannot fill your own order"
+  },
+  "e_order_perk": {
+   "kind": "err",
+   "text": "Filling orders needs Work Orders or Supply Contracts in that charter"
+  },
+  "e_order_qty": {
+   "kind": "err",
+   "text": "Order between 1 and {0} pieces"
+  },
+  "e_order_short": {
+   "kind": "err",
+   "text": "You have {0} of {1}"
+  },
+  "e_order_what": {
+   "kind": "err",
+   "text": "That cannot be ordered from this profession"
+  },
   "e_out_reach_advance_first": {
    "kind": "err",
    "text": "{0} is out of reach. Advance first"
@@ -1728,6 +1800,26 @@
   "e_route_visits_same_place": {
    "kind": "err",
    "text": "The route visits the same place twice in a row"
+  },
+  "e_rush_capstone": {
+   "kind": "err",
+   "text": "That needs the Raised Overnight capstone"
+  },
+  "e_rush_not_building": {
+   "kind": "err",
+   "text": "The builders are not at work on that yet"
+  },
+  "e_rush_not_ours": {
+   "kind": "err",
+   "text": "That is not your guild's city"
+  },
+  "e_rush_today": {
+   "kind": "err",
+   "text": "You have raised a building overnight today already"
+  },
+  "e_rush_too_early": {
+   "kind": "err",
+   "text": "Raised Overnight works when a quarter or less of the building time is left"
   },
   "e_saddle_horse_first_hobb": {
    "kind": "err",
@@ -2268,6 +2360,18 @@
   "e_treasury_needs_gold_for_2": {
    "kind": "err",
    "text": "The treasury needs {0} gold for a {1} (it has {2})"
+  },
+  "e_treb_attack_only": {
+   "kind": "err",
+   "text": "Only the besiegers can use a trebuchet"
+  },
+  "e_treb_next_land": {
+   "kind": "err",
+   "text": "A trebuchet is set up in a land next to {0}"
+  },
+  "e_treb_used": {
+   "kind": "err",
+   "text": "A trebuchet has already struck in this siege"
   },
   "e_turn_too_soon": {
    "kind": "err",

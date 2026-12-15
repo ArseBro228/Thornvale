@@ -214,6 +214,10 @@
    "settlement_build"
   ],
   [
+   "{0} built {1} × {2} for the armoury.",
+   "engine_build"
+  ],
+  [
    "{0} burned {1}! It is out for 6 hours.",
    "battle_raid_result"
   ],
@@ -288,6 +292,10 @@
    "dungeon_floor_cleared"
   ],
   [
+   "{0} filled {1} × {2} of your order.",
+   "order_fill"
+  ],
+  [
    "{0} forgets their training for {1} gold. All points are free again.",
    "companion_tree_reset"
   ],
@@ -327,6 +335,10 @@
   [
    "{0} gave {1} gold to the treasury.",
    "guild_donate"
+  ],
+  [
+   "{0} gets a second wind and stands up again.",
+   "siege_round"
   ],
   [
    "{0} gold each is on the line.",
@@ -537,6 +549,10 @@
    "chat"
   ],
   [
+   "{0} posted an order: {1} × {2} for {3} gold.",
+   "order_post"
+  ],
+  [
    "{0} raised {1} to level {2} for {3} gold.",
    "settlement_upgrade"
   ],
@@ -732,6 +748,10 @@
    "pvp_hit_v0170"
   ],
   [
+   "{0}'s trebuchet strikes the walls of {1}.",
+   "siege_trebuchet"
+  ],
+  [
    "{0}{1} {2} in the storehouse (now {3})",
    "admin_guild_resource"
   ],
@@ -912,8 +932,16 @@
    "auto_ff_wins"
   ],
   [
+   "Ballista of [{0}]",
+   "siege_engines_field"
+  ],
+  [
    "Barrow Wight",
    "battle_use_skill_core"
+  ],
+  [
+   "Battering Ram",
+   "engine_name"
   ],
   [
    "battle fought",
@@ -990,6 +1018,10 @@
   [
    "cannot be dismantled",
    "auto_salvage_check"
+  ],
+  [
+   "Caught beast of [{0}]",
+   "siege_engines_field"
   ],
   [
    "chat filter",
@@ -1106,6 +1138,10 @@
   [
    "Failed: {0}.",
    "craft_untaxed"
+  ],
+  [
+   "Fire Pot",
+   "engine_name"
   ],
   [
    "fish and ingredients",
@@ -1301,6 +1337,10 @@
    "craft_untaxed"
   ],
   [
+   "Lifeline: {0} fallen heroes get back up.",
+   "siege_round"
+  ],
+  [
    "Loot from the Briar King:",
    "attack_boss"
   ],
@@ -1369,6 +1409,10 @@
    "city_set_policy"
   ],
   [
+   "Order: {0} × {1}",
+   "order_fill"
+  ],
+  [
    "other member",
    "battle_use_skill"
   ],
@@ -1411,6 +1455,10 @@
   [
    "rakes",
    "battle_monster_strike_v0170"
+  ],
+  [
+   "Rally: {0} broken companies take the field again.",
+   "siege_round"
   ],
   [
    "random roll",
@@ -1584,6 +1632,10 @@
   [
    "the auction house",
    "city_require"
+  ],
+  [
+   "The Bastion Crystal flares: the garrison holds for two minutes.",
+   "siege_bastion"
   ],
   [
    "The battle for {0} begins: {1} against {2}{3}.",
@@ -1862,6 +1914,10 @@
    "battle_monster_strike_v0170"
   ],
   [
+   "Victory Feast for {0}: +10% XP and gold for an hour for everyone who fought.",
+   "siege_feast"
+  ],
+  [
    "walls broken",
    "admin_siege_step"
   ],
@@ -2008,6 +2064,10 @@
    "city_build_give"
   ],
   [
+   "You build {0} × {1} for the guild armoury.",
+   "engine_build"
+  ],
+  [
    "You burn {0} Hex into the blow (+{1}%).",
    "cm_pre_skill"
   ],
@@ -2106,6 +2166,10 @@
   [
    "You fall",
    "party_text"
+  ],
+  [
+   "You fill {0} × {1} of {2}'s order and earn {3} gold.",
+   "order_fill"
   ],
   [
    "You find a charter relic in the dungeon: {0}.",
@@ -2494,6 +2558,10 @@
   [
    "Your companion",
    "party_text"
+  ],
+  [
+   "Your crews raise the {0} overnight.",
+   "city_build_rush"
   ],
   [
    "Your defeat on the quest \"{0}\" is posted on the board of the fallen.",
