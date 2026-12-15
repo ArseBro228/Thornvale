@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.25.4 — Guild service (2026-12-15)
+
+- Guild service: most perks of the charters' Guild service branch now work, for the whole guild. For each perk the guild's best specialist counts, and perks of different professions that do the same thing add up.
+- Sieges: Wall Mender makes repairs stronger, Undermine makes assault strikes stronger (Countermine answers it), Wall Runes let the garrison take less (Unbinding answers it), Rune of Haste shortens the breather between strikes, and Palisades and Ward Stones give lands your guild holds a bigger garrison.
+- The battle for the land: your guild's heroes get more HP, armor, dodge, accuracy, spell power, HP and mana each round and tenacity from Standard Bearer, Siege Rations, Field Forge, Light Harness, Prism Lenses, Focusing Gems, Battlefield Herbs, Field Tonics, Tents and Bedrolls, Camp Cook and Antidotes. Garrison Arms, Guild Colours, War Banner, Garrison Kitchens and Salted Stores make your settlement soldiers stronger; Snare Lines and Smoke Screens weaken the enemy's.
+- Guild cities and enterprises: Gatehouse Smith and Ore Tithe lower the ingots and gems projects need, Swift Raising builds faster, Scaffolds lets one more project go up at ranks 5 and 10; Deep Shafts, Gem Tithe, Sawmill Foreman, Garden Steward and Fishing Fleet make guild mines, sawmills, gardens and fishing huts bring home more. Lair Hunter weakens lair broods and Tanner's Trade gives the whole guild more hides.
+- Guild capstones that work now: Breaker of Gates, Collapse, Rune of Thorns and Outriders. Hunter's Cover and Hearty Fare help you yourself.
+- Siege engines, fire pots, rallies, revives, Work Orders and Supply Contracts and a few more perks are marked and come with the siege engines update. A perk no longer waits for a perk before it that is not in force yet.
+- The new texts are in Ukrainian too.
+
 ## v0.25.3 — Specialist Charters (2026-12-15)
 
 - Specialist Charters: every gathering and crafting profession (13 of them) now has a charter that makes you its specialist: a top craftsman, or the Siege Engineer, Field Medic or Master Builder a guild needs. Each charter has three branches of 4 perks (Mastery, Guild service, Workshop) and two capstones, of which you hold one.

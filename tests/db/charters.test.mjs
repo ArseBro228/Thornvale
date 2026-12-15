@@ -30,7 +30,7 @@ async function give(p, res, n) {
   await sql(`select public.res_add($1::uuid, $2::text, $3::int)`, [p.heroId, res, n]);
 }
 
-test('13 charters of 14 perks; guild service waits for the guild update', async () => {
+test('13 charters of 14 perks; nothing left at the old guild-update stage', async () => {
   const rows = await sql(`select prof, count(*)::int n, count(*) filter (where branch = 'guild')::int g,
       count(*) filter (where stage = 2 and effect is null)::int dead from public.charter_nodes group by prof`);
   assert.equal(rows.length, 13);
@@ -39,7 +39,7 @@ test('13 charters of 14 perks; guild service waits for the guild update', async 
     assert.equal(r.g, 4, r.prof);
     assert.equal(r.dead, 0, r.prof);
   }
-  const [{ g3 }] = await sql(`select count(*)::int g3 from public.charter_nodes where branch = 'guild' and stage <> 3`);
+  const [{ g3 }] = await sql(`select count(*)::int g3 from public.charter_nodes where stage = 3`);
   assert.equal(g3, 0);
 });
 
@@ -96,7 +96,7 @@ test('perks are raised one rank at a time at the Master, in order, and feed trai
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /Walk to/);
   await walkTo(p, 'master', 'smithing');
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m1' }), /perk before it/);
-  await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_g0' }), /guild update/);
+  await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_w1' }), /siege engines update/);
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /Guild Cipher/);
   await give(p, 'charter_1', 3);
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /ingots of tier 6\+/);
@@ -141,7 +141,6 @@ test('one capstone at a time; swapping costs 50,000', async () => {
   assert.equal(g0 - (await p.hero()).gold, 150000);
   assert.equal(s.rep, 10000 - 1000);
   await assert.rejects(p.call('charter_capstone', { p_node: 'smithing_k0' }), /already yours/);
-  await assert.rejects(p.call('charter_capstone', { p_node: 'smithing_k1' }), /guild update/);
   const [{ v }] = await sql(`select public.train_bonus($1, 'grandmaster', 'smithing') v`, [p.heroId]);
   assert.equal(Number(v), 1);
 });

@@ -469,10 +469,6 @@
    "kind": "err",
    "text": "You already hold that charter"
   },
-  "e_charter_later": {
-   "kind": "err",
-   "text": "That perk arrives with the guild update"
-  },
   "e_charter_level": {
    "kind": "err",
    "text": "The charter needs {0} level {1}"
@@ -492,6 +488,10 @@
   "e_charter_rep": {
    "kind": "err",
    "text": "The charter needs {0} Royal Reputation (you have {1})"
+  },
+  "e_charter_soon": {
+   "kind": "err",
+   "text": "That perk arrives with the siege engines update"
   },
   "e_charter_trial_item": {
    "kind": "err",
