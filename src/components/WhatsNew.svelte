@@ -31,8 +31,8 @@
     <div class="head spread">
       <h1>{first ? __t('Welcome to Thornvale') : __t("What's new")}</h1>
       <span class="row">
-        {#if notes.length > 1 || first}<button class="primary small" onclick={close}>{first ? __t('Start playing') : __t('Skip all')}</button>{/if}
-        <button class="x" onclick={close} aria-label="Close">✕</button>
+        <!-- v0.22.21: one button only (the ✕ beside it is gone): Skip all, or Close when there is a single note. -->
+        <button class="primary small" onclick={close}>{first ? __t('Start playing') : notes.length > 1 ? __t('Skip all') : __t('Close')}</button>
       </span>
     </div>
     <div class="body stack">

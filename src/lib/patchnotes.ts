@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.21',
+    date: '2026-12-15',
+    title: "One button to close What's new",
+    changes: [
+      "The What's new window has no ✕ any more. Close it with Skip all (or Close when there is only one note) at the top, Onward at the bottom, or a tap outside the window.",
+    ],
+  },
+  {
     version: '0.22.20',
     date: '2026-12-15',
     title: "Monsters of every size, and a tidier Hero screen",
