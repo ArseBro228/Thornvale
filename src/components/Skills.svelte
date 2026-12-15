@@ -197,22 +197,22 @@
           · <button class="link small" onclick={() => (help = !help)}>{help ? 'Hide help' : 'How skills work'}</button>
         </span>
       </div>
-      <div class="tiles" role="list" aria-label="Equipped skills">
+      <div class="tiles" role="group" aria-label="Equipped skills">
         {#each Array.from({ length: MAX_SLOTS }, (_, i) => i) as i (i)}
           {@const sk = equipped[i]}
           {#if sk}
-            <button class="tile on" class:sel={picked === sk.id} style="--c:{typeColor(sk)}" role="listitem"
+            <button class="tile on" class:sel={picked === sk.id} style="--c:{typeColor(sk)}"
               onclick={() => { picked = picked === sk.id ? null : sk.id; picking = false; }} title={__t(sk.description)}>
               <SkillIcon skill={sk} size={38} />
               <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted">{tileLine(sk)}</span></span>
             </button>
           {:else if i < slots}
-            <button class="tile empty" class:sel={picking} role="listitem" onclick={() => { picking = !picking; picked = null; }}>
+            <button class="tile empty" class:sel={picking} onclick={() => { picking = !picking; picked = null; }}>
               <span class="plus">+</span>
               <span class="tx"><strong>Empty slot</strong><span class="small muted">{bench.length ? 'tap to equip' : 'learn a skill below'}</span></span>
             </button>
           {:else}
-            <div class="tile locked" role="listitem">
+            <div class="tile locked">
               <span class="plus">🔒</span>
               <span class="tx"><span class="small muted">Slot {i + 1}</span><span class="small muted">level {slotLevel(i + 1)}</span></span>
             </div>

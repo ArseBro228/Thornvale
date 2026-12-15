@@ -39,7 +39,10 @@ test('low monsters are spared the dangerous rolls', async () => {
   const rows = await sql(`select distinct v ->> 'size' size, v ->> 'rar' rar from (select public.mvar_roll(2) v from generate_series(1, 6000)) r`);
   assert.ok(!rows.some((r) => r.size === 'huge'), 'no huge monsters under level 4');
   assert.ok(!rows.some((r) => ['rare', 'epic', 'legendary'].includes(r.rar)), 'nothing past uncommon under level 4');
-  assert.ok(rows.some((r) => r.rar === 'uncommon') && rows.some((r) => r.size === 'large'));
+  // v0.22.22: Uncommon and Large wait for level 3 too, so the isle's first fights are plain (Arsen's call).
+  assert.ok(!rows.some((r) => r.rar === 'uncommon' || r.size === 'large'), 'nothing tougher than normal/common under level 3');
+  const at3 = await sql(`select distinct v ->> 'size' size, v ->> 'rar' rar from (select public.mvar_roll(3) v from generate_series(1, 6000)) r`);
+  assert.ok(at3.some((r) => r.rar === 'uncommon') && at3.some((r) => r.size === 'large'));
 });
 
 test('a huge rare monster has the health, the blow and the pay of one', async () => {
