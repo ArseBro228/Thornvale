@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.27',
+    date: '2026-12-15',
+    title: 'Fourth test pass: safer gold, honest recruits',
+    changes: [
+      "Gold can no longer drop below zero. Two purchases sent at the same moment (a double tap, or two open tabs) could both go through and leave a hero in debt; now the second one is refused with \"Not enough gold\" and nothing is paid or given for it.",
+      "Recruits on the tavern board now show their real strength. One whose rarity keeps it below your level says how far below and at what strength it would fight, instead of showing full numbers that dropped once hired.",
+      "Companion cards keep \"Lv 20/20\" on one line on phones.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.26',
     date: '2026-12-15',
     title: "Companions grow: rarities, classes and their own trees",
