@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.25.8 — Bigger packs for bigger groups (2026-12-15)
+
+- Group Auto-Battle: a bigger group draws a bigger pack. For every hero past the first, one more monster of the land answers the call, one per turn from turn 2, with 60% of its health. What they pay is shared by the group, so a bigger group fights longer for a little more each.
+- Group farming efficiency: in Group Auto-Battle, XP, gold and the chance of an item drop are multiplied by 0.95 for each hero in the group (0.95^n): 90% for two heroes, 86% for three, 77% for five, 60% for ten.
+- Hand-played party fights are not changed.
+- The new texts are in Ukrainian too.
+
 ## v0.25.7 — Pick your target (2026-12-15)
 
 - Pick your target, everywhere: in every kind of fight you choose whom you strike and whom you help. This is now a rule of combat in solo fights, party fights, duels, the battle for the land and Group Auto-Battle.

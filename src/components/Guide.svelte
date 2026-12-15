@@ -989,6 +989,7 @@
       <ul>
         <li>A party can fight on its own. The <strong>leader</strong> presses <strong>👥⟳</strong> next to a regular monster (the leader needs Auto-Battle unlocked for it), picks how long the group rests and whether it keeps going after a defeat, and starts. Every party member who is in the same place, free and has HP joins.</li>
         <li>From then on the group fights that monster again and again by the <strong>party fight rules</strong> above. Nobody needs to press anything, and it <strong>keeps running with everyone offline</strong>.</li>
+        <li><strong>Bigger groups draw bigger packs.</strong> For every hero past the first, one more monster of the land (of the same pack where it has one) answers the call, one per turn from turn 2, with 60% of its health. What they pay is shared by the group (each hero gets their part of 60% of a kill), so a bigger group fights longer for a little more each. This comes on top of any pack the monster brings anyway. Bosses and two-phase monsters come alone.</li>
         <li>Each hero follows their own <strong>group role</strong>, set under "role and strategy" in the Party panel:
           <ul>
             <li><strong>⚔ Damage</strong>: uses the strongest skill that is ready, as in Auto-Battle.</li>
@@ -997,7 +998,7 @@
           </ul>
         </li>
         <li>Every role also has its own <strong>bandage level</strong> and a switch for <strong>mana potions</strong>. Changes count from the next fight. Untick "Join when my party leader starts" if you do not want to be pulled in.</li>
-        <li><strong>Rewards are the same for every role</strong>: full XP, 75% of the gold and your own roll for drops, with your auto-dismantle rules. The run panel shows what each member has earned, and each member gets their own Auto-Battle summary.</li>
+        <li><strong>Rewards are the same for every role</strong>: XP, 75% of the gold and your own roll for drops, with your auto-dismantle rules. All three are multiplied by the group's <strong>farming efficiency</strong>, 0.95 for each hero in the group (0.95^n): 90% for two heroes, 86% for three, 77% for five, 60% for ten. The run panel shows what each member has earned, and each member gets their own Auto-Battle summary.</li>
         <li>Between fights the group <strong>rests until everyone</strong> has the HP share the leader chose, then walks at the pace of its slowest member.</li>
         <li>The run <strong>ends</strong> when the leader stops it, when fewer than two members are left, when the group is beaten (unless the leader ticked "keep going"), or when nobody of the group has opened the game for 12 hours. Any member can leave on their own; leaving the party leaves the run too.</li>
         <li>While on a run you cannot travel, gather, craft or start another fight. Leave the run first. Ambushers do not join group fights.</li>

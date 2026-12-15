@@ -2841,6 +2841,10 @@
    "kind": "log",
    "text": "Group Auto-Battle: {0} face {1}{2} (lv {3})."
   },
+  "l_group_pack_more": {
+   "kind": "log",
+   "text": "A group of {0} draws a bigger pack: {1} more are coming."
+  },
   "l_held_up_by": {
    "kind": "log",
    "text": "{0} is held up by {1}."

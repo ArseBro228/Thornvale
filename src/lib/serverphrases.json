@@ -1617,10 +1617,6 @@
    "land_set_owner"
   ],
   [
-   "That ally is not standing in this fight",
-   "battle_use_skill"
-  ],
-  [
    "That spot lies outside {0}",
    "settlement_spot_error"
   ],

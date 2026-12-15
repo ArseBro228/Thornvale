@@ -106,7 +106,7 @@
       </label>
       <label class="check small"><input type="checkbox" checked={style.potions} onchange={(e) => save({ potions: e.currentTarget.checked })} /> Drink mana potions from my belt when mana is low</label>
       <label class="check small"><input type="checkbox" checked={style.join} onchange={(e) => save({ join: e.currentTarget.checked })} /> Join when my party leader starts Group Auto-Battle</label>
-      <p class="muted small">Changes count from the next fight. Everyone gets full XP, 75% of the gold and their own roll for drops, whatever their role.</p>
+      <p class="muted small">Changes count from the next fight. Everyone gets the same share whatever their role: XP, 75% of the gold and their own roll for drops, times 0.95 for each hero in the group.</p>
     {/if}
   </div>
 {/if}
