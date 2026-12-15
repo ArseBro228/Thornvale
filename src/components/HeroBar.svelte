@@ -6,11 +6,15 @@
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
   import ActivityWindow from './ActivityWindow.svelte';
+  import NavIcon from './NavIcon.svelte';
+  import { raceName, loadRaces } from '../lib/races.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
   // with the XP as a thin line under it, and one line for what you are doing. Guide, settings and admin are
   // tiles of the "More" sheet there.
-  let { phone = false, onsettings, onhero }: { phone?: boolean; onsettings?: () => void; onhero?: () => void } = $props();
+  // v0.22.28: on phones the name block is a level badge (its ring is the XP) with the name and class under
+  // each other; the purse is a coin and a number. Tapping the name (any device) opens a small hero card.
+  let { phone = false, onsettings, onnav }: { phone?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -178,6 +182,19 @@
   const statusTitle = $derived(
     !status ? '' : status.kind === 'fight' ? 'Back to the fight' : status.kind === 'pvp' ? 'The fight is on screen' : 'Open: progress, details and what you can do',
   );
+  // v0.22.28: the hero card under the name.
+  let cardOpen = $state(false);
+  const xpPct = $derived(Math.max(0, Math.min(100, (c.xp / Math.max(1, me.xp_to_next)) * 100)));
+  const ladderLine = $derived([game.roles.find((r) => r.id === c.role)?.name, game.subclasses.find((x) => x.id === c.subclass)?.name].filter(Boolean).join(' · '));
+  function go(tab: 'hero' | 'perks') { cardOpen = false; onnav?.(tab); }
+  function goSettings() { cardOpen = false; onsettings?.(); }
+  $effect(() => {
+    if (!cardOpen) return;
+    loadRaces();
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') cardOpen = false; };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  });
   /** 1,234 below 100k, then 123k and 1.2M, so a rich purse fits a phone. */
   const goldText = $derived(
     c.gold < 100_000 ? c.gold.toLocaleString() : c.gold < 1_000_000 ? `${Math.floor(c.gold / 1000)}k` : `${(c.gold / 1_000_000).toFixed(1)}M`,
@@ -185,21 +202,62 @@
 </script>
 
 <div class="bar-wrap" class:phone>
+  {#if phone}
+  <div class="ptop">
+    <button class="me" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero">
+      <span class="lvl" style="--x:{xpPct}%" title="XP {c.xp.toLocaleString()} / {me.xp_to_next.toLocaleString()}"><b>{c.level}</b></span>
+      <span class="id">
+        <span class="nm"><strong>{c.name}</strong><span class="chev" aria-hidden="true">▾</span></span>
+        <span class="cl">{className(c.class)}</span>
+      </span>
+    </button>
+    <span class="pright">
+      {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon}<i></i></button>{/each}
+      <span class="coin" title="{c.gold.toLocaleString()} gold"><i aria-hidden="true"></i>{goldText}</span>
+      <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={20} /></button>
+    </span>
+  </div>
+  {:else}
   <div class="spread">
     <span class="who">
-      {#if phone}<button class="name" onclick={() => onhero?.()} title="Hero"><strong>{c.name}</strong></button>{:else}<strong>{c.name}</strong>{/if}
+      <button class="dname" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero"><strong>{c.name}</strong></button>
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
       {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon} {w.text}</button>{/each}
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
       <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">Pouch</span></button>
-      {#if !phone}
-        <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
-        <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
-      {/if}
+      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
+      <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>
   </div>
+  {/if}
+  {#if cardOpen}
+    <div class="card-back" role="presentation" onclick={() => (cardOpen = false)}></div>
+    <div class="card" role="dialog" aria-label={c.name}>
+      <div class="ch">
+        <span class="lvl big" style="--x:{xpPct}%"><b>{c.level}</b></span>
+        <span class="id">
+          <strong class="cn">{c.name}</strong>
+          <span class="muted">{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}</span>
+          {#if ladderLine}<span class="muted small">{ladderLine}</span>{/if}
+        </span>
+      </div>
+      <div class="xp">
+        <span class="muted small">XP {c.xp.toLocaleString()} / {me.xp_to_next.toLocaleString()}</span>
+        <Meter value={c.xp} max={me.xp_to_next} kind="xp" size="xs" text={false} floaters={false} />
+      </div>
+      <div class="facts">
+        <span class="coin"><i aria-hidden="true"></i>{c.gold.toLocaleString()} gold</span>
+        {#each warns as w (w.text)}<span class="warn small">{w.icon} {w.text}</span>{/each}
+      </div>
+      <div class="go">
+        <button onclick={() => go('hero')}><NavIcon name="hero" size={22} /><span>Hero</span></button>
+        <button onclick={() => go('perks')}><NavIcon name="skills" size={22} /><span>Skills</span></button>
+        <button onclick={goSettings}><NavIcon name="settings" size={22} /><span>Settings</span></button>
+      </div>
+    </div>
+  {/if}
   <div class="lines" class:both={!!status && !!game.catchup}>
   {#if status}
     <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
@@ -232,9 +290,6 @@
   {#if phone}
     <div class="pmeters">
       <DualMeter hp={hpNow.hp} maxHp={hpNow.max} {mana} {maxMana} label="HP" floaters={false} size="lg" />
-      <div class="xpline" role="meter" aria-label="XP" aria-valuenow={me.character.xp} aria-valuemin={0} aria-valuemax={me.xp_to_next} title="XP {me.character.xp.toLocaleString()} / {me.xp_to_next.toLocaleString()}">
-        <i style="width:{Math.max(0, Math.min(100, (me.character.xp / Math.max(1, me.xp_to_next)) * 100))}%"></i>
-      </div>
     </div>
   {:else}
   <div class="meters" class:slim={!fight}>
@@ -291,23 +346,54 @@
   .lines { display: contents; }
   /* v0.22.17: the phone bar */
   .phone.bar-wrap { padding: 0.45rem 0.7rem 0.5rem; }
-  .phone .who { flex-wrap: nowrap; gap: 0.45rem; overflow: hidden; }
-  .phone .who > * { flex: none; }
-  .phone .who > .small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .phone .name { all: unset; flex: 0 0 auto; cursor: pointer; font-family: var(--font-title); font-size: 1.1rem; line-height: 1.2; max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .phone .gold { font-size: 0.95rem; font-weight: 600; }
-  .phone .right { gap: 0.5rem; }
-  .phone .guide { min-height: 2.2rem; min-width: 2.4rem; padding: 0 0.5rem; font-size: 1rem; }
-  .phone .lbl { display: none; }
-  .phone .pmeters { margin-top: 0.4rem; }
-  .xpline { height: 4px; margin: 3px 0.55rem 0; border-radius: 2px; background: #0d0c0a; overflow: hidden; }
-  .xpline i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #9c7a2c, #e0b95a); transition: width 0.4s ease; }
+  /* v0.22.28: the phone top row: level badge with the XP as its ring, name over class, coin purse, pouch. */
+  .bar-wrap { position: relative; }
+  .ptop { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+  .me { all: unset; display: flex; align-items: center; gap: 0.55rem; flex: 1 1 auto; min-width: 0; cursor: pointer; border-radius: 10px; padding: 0.1rem 0.3rem 0.1rem 0; }
+  .me:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .lvl { --x: 0%; flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+    background: radial-gradient(closest-side, var(--panel-2) 76%, transparent 78% 100%), conic-gradient(#e0b95a var(--x), color-mix(in srgb, var(--accent) 22%, #1a1814) 0);
+    font-variant-numeric: tabular-nums; }
+  .lvl b { font-size: 1rem; color: var(--accent); font-weight: 700; line-height: 1; }
+  .lvl.big { width: 3.2rem; height: 3.2rem; }
+  .lvl.big b { font-size: 1.25rem; }
+  .id { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .nm { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; }
+  .nm strong { font-family: var(--font-title); font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .chev { flex: none; font-size: 0.75rem; color: var(--accent); }
+  .cl { font-size: max(0.8rem, var(--fs-min)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pright { flex: none; display: flex; align-items: center; gap: 0.45rem; }
+  .coin { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .coin i { width: 0.85em; height: 0.85em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f6dc8a, #c8962e 60%, #8a6418); box-shadow: inset 0 0 0 1px #6b4c10; }
+  .pouch { display: grid; place-items: center; min-height: 2.3rem; min-width: 2.3rem; padding: 0; border-radius: 10px; color: var(--accent); }
+  .pwarn { position: relative; display: grid; place-items: center; min-height: 2.1rem; min-width: 2.1rem; padding: 0; font-size: 1rem; border-radius: 10px;
+    border-color: color-mix(in srgb, var(--bad) 70%, var(--line)); background: color-mix(in srgb, var(--bad) 14%, var(--panel-2)); }
+  .pwarn i { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+  /* the hero card */
+  .dname { all: unset; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 60%, transparent); }
+  .dname:hover strong { color: var(--accent); }
+  .dname:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card-back { position: fixed; inset: 0; z-index: 22; background: rgba(0, 0, 0, 0.35); }
+  .card { position: absolute; z-index: 23; top: calc(100% - 0.4rem); left: 0.6rem; width: min(22rem, calc(100vw - 1.2rem)); box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px;
+    background: var(--panel); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
+  .card .ch { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+  .card .cn { font-family: var(--font-title); font-size: 1.3rem; overflow-wrap: anywhere; }
+  .card .facts { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; }
+  .card .go { display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)); gap: 0.4rem; }
+  .card .xp { display: flex; flex-direction: column; gap: 0.2rem; }
+  .card .go button { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; min-height: 3.4rem; padding: 0.35rem 0.15rem; border-radius: 10px; font-size: max(0.8rem, var(--fs-min)); }
+  .card .go button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .go button :global(svg) { color: var(--accent); }
+  .phone .pmeters { margin-top: 0.45rem; }
   .phone .lines { display: flex; gap: 0.35rem; align-items: stretch; margin-top: 0.4rem; }
   .phone .lines { flex-wrap: wrap; }
   .phone .legs { flex: 1 0 100%; order: 5; margin-top: 0; }
   .phone .lines:empty { display: none; }
   .phone .status, .phone .replay { margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; padding: 0.25rem 0.65rem; align-items: center; }
-  .phone .status { flex: 1; min-width: 0; }
+  .phone .status { flex: 1; min-width: 0; border-color: var(--line); }
+  /* v0.22.28: on phones the progress is a thin line along the bottom, not a block behind the words. */
+  .phone .status.timed { background: linear-gradient(var(--accent), var(--accent)) left bottom / var(--p) 3px no-repeat, var(--panel-2); }
   .phone .lines.both .replay { flex: none; width: auto; }
   .phone .lines.both .replay .rt { display: none; }
 </style>

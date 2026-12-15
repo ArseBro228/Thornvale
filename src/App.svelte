@@ -243,7 +243,7 @@
 {:else}
   <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
     <header>
-      <HeroBar phone={narrow} onsettings={() => (settingsOpen = true)} onhero={() => openTab('hero')} />
+      <HeroBar phone={narrow} onsettings={() => (settingsOpen = true)} onnav={(t) => openTab(t)} />
     </header>
     {#if narrow}
       <nav class="tabbar" bind:clientHeight={navH}>
