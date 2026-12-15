@@ -183,7 +183,7 @@
       <div class="small muted">
         {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
         {:else if m.kind === 'boss'}Boss{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
-        {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
+        {:else if r?.fights || r?.kills}Kills {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
         {:else}Never fought{/if}
         {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
         {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
@@ -387,7 +387,7 @@
               <div class="small muted">
                 {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
                 {:else if m.kind === 'boss'}{dungeon ? 'Floor guardian' : 'Boss'}{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
-                {:else if r?.fights}Won {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
+                {:else if r?.fights || r?.kills}Kills {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
                 {:else}Never fought{/if}
                 {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
                 {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
