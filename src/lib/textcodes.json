@@ -469,6 +469,50 @@
    "kind": "err",
    "text": "Choose your subclass first"
   },
+  "e_cmp_ascend_gold": {
+   "kind": "err",
+   "text": "Ascension costs {0} gold"
+  },
+  "e_cmp_ascend_level": {
+   "kind": "err",
+   "text": "{0} must reach level {1} to ascend"
+  },
+  "e_cmp_at_cap": {
+   "kind": "err",
+   "text": "{0} is at the top of their rarity. Ascend them first"
+  },
+  "e_cmp_mastered": {
+   "kind": "err",
+   "text": "Already mastered"
+  },
+  "e_cmp_need_prev": {
+   "kind": "err",
+   "text": "Learn the node before it first"
+  },
+  "e_cmp_no_points": {
+   "kind": "err",
+   "text": "{0} has no points left. Points come with levels"
+  },
+  "e_cmp_not_in_tree": {
+   "kind": "err",
+   "text": "That is not in {0} tree"
+  },
+  "e_cmp_recruit_gone": {
+   "kind": "err",
+   "text": "That recruit is no longer here"
+  },
+  "e_cmp_reroll_gold": {
+   "kind": "err",
+   "text": "New recruits cost {0} gold"
+  },
+  "e_cmp_reset_gold": {
+   "kind": "err",
+   "text": "A reset costs {0} gold"
+  },
+  "e_cmp_top_rarity": {
+   "kind": "err",
+   "text": "{0} is already Mythical"
+  },
   "e_connect_node_already_own": {
    "kind": "err",
    "text": "Connect {0} to a node you already own first"
@@ -1246,6 +1290,10 @@
    "text": "{0} is not here"
   },
   "e_not_in_middle_fight": {
+   "kind": "err",
+   "text": "Not in the middle of a fight"
+  },
+  "e_not_middle_fight": {
    "kind": "err",
    "text": "Not in the middle of a fight"
   },
@@ -2472,6 +2520,38 @@
   "l_closes_in_can_reach": {
    "kind": "log",
    "text": "{0} closes in. It can reach you now."
+  },
+  "l_cmp_avatar": {
+   "kind": "log",
+   "text": "{0} rises like a legend: double damage for 3 turns!"
+  },
+  "l_cmp_breath": {
+   "kind": "log",
+   "text": "{0} gives you a second breath (+{1} HP)."
+  },
+  "l_cmp_crit": {
+   "kind": "log",
+   "text": "{0} {1} it for {2}{3}{4} (critical)."
+  },
+  "l_cmp_dodge": {
+   "kind": "log",
+   "text": "{0} turns on {1}, but it dodges."
+  },
+  "l_cmp_last_stand": {
+   "kind": "log",
+   "text": "{0} refuses to fall!"
+  },
+  "l_cmp_martyr": {
+   "kind": "log",
+   "text": "{0} pulls you back from the brink (+{1} HP) and falls."
+  },
+  "l_cmp_skill": {
+   "kind": "log",
+   "text": "{0} uses {1}!"
+  },
+  "l_cmp_thorns": {
+   "kind": "log",
+   "text": "Thorns on {0} tear the foe for {1}."
   },
   "l_comes_apart_into_two": {
    "kind": "log",

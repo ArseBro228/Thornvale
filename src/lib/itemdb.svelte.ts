@@ -375,6 +375,10 @@ function build(
           : `Every monster of level ${lv} that deals fire, frost, lightning, shadow or arcane damage always leaves essence: 1, 2 from an ambusher, 5 from a boss. Other monsters leave 1 about 15% of the time.`;
       sources.push({ icon: '⚔', head: `Monster drop (${ms.length} monsters)`, text, more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}${r.kind === 'essence' ? (MAGICAL.has(m.dmg_type ?? 'physical') ? ' (always)' : ' (15%)') : ''}`) });
     }
+    if (r.kind === 'oath') {
+      const band = ({ 1: '1-14', 4: '15-29', 7: '30-41', 8: '42-54', 9: '55+' } as Record<number, string>)[r.tier] ?? lv;
+      sources.push({ icon: '⛓', head: 'Dungeons', text: `Only in dungeons, from monsters of level ${band}: a floor's guardian always leaves 1-2 (and often one of the band below), other dungeon monsters now and then (5%, +1% per floor).` });
+    }
     for (const rc of recipesOut[`resource:${r.id}`] ?? []) sources.push(recipeLine(rc, ref));
     if (SALVAGE_FROM[r.kind]) sources.push({ icon: '🔨', head: 'Dismantling', text: `Take apart ${SALVAGE_FROM[r.kind]} of level ${lv} (🔨 in your bag, or auto-dismantle rules).${r.kind === 'essence' ? ' Disenchanting gear at the Enhancement Center gives essence too.' : ''}` });
     for (const st of stypes.filter((s) => s.res_kind === r.kind)) {
@@ -395,6 +399,7 @@ function build(
         refs: list.slice(0, 40).map(outRef).filter((x): x is { key: string; label: string } => !!x),
       });
     }
+    if (r.kind === 'oath') uses.push({ icon: '🍺', head: 'Companion Ascension', text: 'At a tavern, a companion at the top level of its rarity ascends one rarity for gold and Oath materials.' });
     if (r.kind === 'essence') {
       uses.push({ icon: '✧', head: 'Enchanting', text: `Enchanting gear of level ${lv}: 2 per line for a random enchant, 6 per line (plus a cut gem) for a targeted one.` });
       uses.push({ icon: 'ᚱ', head: 'Runes', text: r.tier === 1 ? 'Inscribing a rank I rune takes 4 (with 1 Cut Quartz and 40 gold). Combining and refining runes take essence too.' : (r.tier === 7 ? 'Combining runes of rank VI and above takes it (twice the rank).' : `Combining three rank ${r.tier - 1} runes takes ${(r.tier - 1) * 2}; refining runes of ranks ${2 * r.tier - 3} and ${2 * r.tier - 2} takes it too.`) });
