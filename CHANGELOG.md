@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.21 — One button to close What's new (2026-12-15)
+
+- The What's new window has no ✕ any more. Close it with Skip all (or Close when there is only one note) at the top, Onward at the bottom, or a tap outside the window.
+
 ## v0.22.20 — Monsters of every size, and a tidier Hero screen (2026-12-15)
 
 - No two monsters are alike any more. Each ordinary monster and ambusher has a little more or less health (up to 10%) and hits a little harder or softer (up to 8%). Some are Small, Large or Huge, and some are of a rarer kind: Uncommon, Rare, Epic or Legendary. Bigger and rarer ones are tougher and hit harder, and they pay more XP and gold; rarer ones also drop gear more often.
