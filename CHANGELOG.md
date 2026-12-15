@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.25.6 — Battle for the land fixes (2026-12-15)
+
+- The battle for the land: soldiers, ballistae, beasts and heroes on instinct no longer all pile onto the weakest besieger. Each picks a foe that few of its side are fighting yet and keeps at it until it falls. Ballistae aim at enemy engines and companies, soldiers and beasts at the heroes in front of them.
+- Heroes now strike soldiers, ballistae and beasts at 75% instead of the 45% meant for fights between heroes. Garrisons and siege engines hit as hard as before.
+- Ballistae still standing when the battle for the land ends go back to their guild's armoury. The battle report shows which came back and which were destroyed.
+- The siege panel now shows when the walls are burning after a fire pot, when the Bastion Crystal holds the garrison and when a trebuchet has already struck.
+- The new texts are in Ukrainian too.
+
 ## v0.25.5 — Siege engines (2026-12-15)
 
 - Siege engines: every charter perk now works. Woodworking specialists build battering rams, ballistae and trebuchets at the Woodworking Master, Alchemy specialists brew fire pots at the Alchemy Master. They go to the guild armoury, and Quick Assembly makes them cheaper.

@@ -48,8 +48,8 @@
           {#each liveSide(side) as u, i (i)}
             <div class="unit" class:down={u.left <= 0}>
               <div class="spread">
-                <span>{u.kind === 'company' ? '🛡' : '🧝'} {u.name}{u.kind === 'hero' ? ` (${u.level})` : ''}</span>
-                <span class="muted">{u.kind === 'company' ? `${u.left}/${u.men}` : u.left > 0 ? Math.round(u.hp).toLocaleString() : 'down'}</span>
+                <span>{u.engine === 'ballista' ? '🏹' : u.engine ? '🐗' : u.kind === 'company' ? '🛡' : '🧝'} {u.name}{u.kind === 'hero' ? ` (${u.level})` : ''}</span>
+                <span class="muted">{u.engine === 'ballista' ? (u.left > 0 ? 'back in the armoury' : 'destroyed') : u.kind === 'company' && !u.engine ? `${u.left}/${u.men}` : u.left > 0 ? Math.round(u.hp).toLocaleString() : 'down'}</span>
               </div>
               <div class="bar"><i class={side} style="width:{pct(u.hp, u.max)}%"></i></div>
             </div>
@@ -58,7 +58,7 @@
       {/each}
     </div>
     <p class="muted">Most damage: {[...b.units].sort((x, y) => y.dealt - x.dealt).slice(0, 3).map((u) => `${u.name} ${Math.round(u.dealt).toLocaleString()}`).join(' · ')}.
-      {#if b.soldiers}The regional garrison brought {b.soldiers} soldiers; {b.units.filter((u) => u.kind === 'company').reduce((n, u) => n + u.left, 0)} were left standing.{/if}</p>
+      {#if b.soldiers}The regional garrison brought {b.soldiers} soldiers; {b.units.filter((u) => u.kind === 'company' && !u.engine).reduce((n, u) => n + u.left, 0)} were left standing.{/if}</p>
     {#if b.log?.length}
       <details><summary class="muted">The whole fight ({b.round} rounds)</summary><ul class="log scroll">{#each b.log as l, i (i)}<li>{l}</li>{/each}</ul></details>
     {/if}
@@ -88,7 +88,7 @@
     {#if lines.length}<ul class="log">{#each lines as l, i (i)}<li>{l}</li>{/each}</ul>{/if}
     {#if shown === last}
       <p class="muted">Most damage: {[...b.units].sort((x, y) => y.dealt - x.dealt).slice(0, 3).map((u) => `${u.name} ${u.dealt.toLocaleString()}`).join(' · ')}.
-        {#if b.soldiers}The regional garrison brought {b.soldiers} soldiers; {b.units.filter((u) => u.kind === 'company').reduce((n, u) => n + u.left, 0)} were left standing.{/if}</p>
+        {#if b.soldiers}The regional garrison brought {b.soldiers} soldiers; {b.units.filter((u) => u.kind === 'company' && !u.engine).reduce((n, u) => n + u.left, 0)} were left standing.{/if}</p>
     {/if}
   {/if}
 </div>

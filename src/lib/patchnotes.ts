@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.25.6',
+    date: '2026-12-15',
+    title: "Battle for the land fixes",
+    changes: [
+      "The battle for the land: soldiers, ballistae, beasts and heroes on instinct no longer all pile onto the weakest besieger. Each picks a foe that few of its side are fighting yet and keeps at it until it falls. Ballistae aim at enemy engines and companies, soldiers and beasts at the heroes in front of them.",
+      "Heroes now strike soldiers, ballistae and beasts at 75% instead of the 45% meant for fights between heroes. Garrisons and siege engines hit as hard as before.",
+      "Ballistae still standing when the battle for the land ends go back to their guild's armoury. The battle report shows which came back and which were destroyed.",
+      "The siege panel now shows when the walls are burning after a fire pot, when the Bastion Crystal holds the garrison and when a trebuchet has already struck.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.25.5',
     date: '2026-12-15',
     title: "Siege engines",

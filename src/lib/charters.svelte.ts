@@ -116,7 +116,7 @@ export const ENGINE_LABEL: Record<EngineKind, string> = {
 export const ENGINE_ICON: Record<EngineKind, string> = { ram: '🪵', ballista: '🏹', trebuchet: '🪨', fire_pot: '🔥' };
 export const ENGINE_BLURB: Record<EngineKind, string> = {
   ram: 'Adds 3% of the garrison to one assault strike.',
-  ballista: 'Up to 3 join each battle for the land as companies.',
+  ballista: 'Up to 3 join each battle for the land as companies. Those still standing come back to the armoury.',
   trebuchet: 'Strikes 8% off a garrison from a neighbouring land, once per siege.',
   fire_pot: 'Makes one assault strike 50% stronger.',
 };
