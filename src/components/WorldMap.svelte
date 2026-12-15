@@ -1560,6 +1560,10 @@
   .umap.narrow .ov.crumbs { font-size: 0.8rem; padding: 0.25rem 0.5rem; left: 0.4rem; top: 0.4rem; max-width: calc(100% - 0.8rem); gap: 0.3rem; }
   .umap.narrow .ov.crumbs .hint { display: none; }
   .umap.narrow .ov.floats { left: 0.4rem; top: 2.5rem; width: calc(100% - 3.6rem); gap: 0.3rem; }
+  /* v0.22.23: a siege card (or several strips) taller than the map above the sheet scrolls instead of running under
+     the sheet, where its Assault button could not be reached. */
+  .umap.narrow .ov.floats { max-height: max(7rem, calc(38% - 3rem)); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
+  .umap.narrow.folded .ov.floats { max-height: calc(100% - 8rem); }
   .umap.narrow .ov.tools button { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
   /* v0.22.17: on phones you zoom with two fingers, so the + and - buttons go and the map is clearer. */
   .umap.narrow .ov.tools .zoomb { display: none; }

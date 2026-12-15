@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.23 — Second test pass: phone fixes (2026-12-15)
+
+- On phones, the line that says a monster is not a usual one (its size and rarity) folds to one line in a fight; tap it to read it all. "Turn 1 of 80" no longer breaks before the number.
+- On phones, a siege card on the map scrolls when it is taller than the space above the panel, so the Assault the walls button can always be reached.
+- The first line of a live duel now reads "The fight begins: A against B." instead of "A face B.", which sounded wrong for two single heroes.
+- The new texts are in Ukrainian too.
+
 ## v0.22.22 — Fixes from a full test pass (2026-12-15)
 
 - On phones, walking up to a building in a city now opens its panel at full height, so the counter is not hidden under the map. Tap ▾ to see the map again.

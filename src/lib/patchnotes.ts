@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.22.23',
+    date: '2026-12-15',
+    title: 'Second test pass: phone fixes',
+    changes: [
+      "On phones, the line that says a monster is not a usual one (its size and rarity) folds to one line in a fight; tap it to read it all. \"Turn 1 of 80\" no longer breaks before the number.",
+      "On phones, a siege card on the map scrolls when it is taller than the space above the panel, so the Assault the walls button can always be reached.",
+      "The first line of a live duel now reads \"The fight begins: A against B.\" instead of \"A face B.\", which sounded wrong for two single heroes.",
+      "The new texts are in Ukrainian too.",
+    ],
+  },
+  {
     version: '0.22.22',
     date: '2026-12-15',
     title: 'Fixes from a full test pass',
