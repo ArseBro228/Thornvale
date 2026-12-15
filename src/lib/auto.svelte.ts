@@ -9,6 +9,8 @@ export interface AutoSession {
   ended_at: string | null;
   end_reason: 'stopped' | 'defeat' | 'switched' | null;
   fights: number;
+  /** v0.22.19: how many of the fights were worked out from the hero's latest real fights (long absences). */
+  est?: number;
   won: number;
   lost: number;
   fled: number;

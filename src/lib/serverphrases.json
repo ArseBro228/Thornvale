@@ -171,7 +171,7 @@
   ],
   [
    "{0} avenged you: {1} is dead.",
-   "battle_quest_progress"
+   "auto_ff_wins"
   ],
   [
    "{0} beat you and took {1} gold. Nobody can attack you for 10 minutes.",
@@ -285,7 +285,7 @@
   ],
   [
    "{0} found {1} ({2}) in {3}!",
-   "battle_conclude",
+   "auto_ff_wins",
    "chat"
   ],
   [
@@ -526,7 +526,7 @@
   ],
   [
    "{0} reached level {1}!",
-   "battle_conclude",
+   "auto_ff",
    "chat"
   ],
   [
@@ -877,11 +877,11 @@
   ],
   [
    "auto-dismantle is off",
-   "battle_auto_salvage"
+   "auto_ff_wins"
   ],
   [
    "bag full",
-   "battle_auto_salvage"
+   "auto_ff_wins"
   ],
   [
    "Barrow Wight",
@@ -997,7 +997,7 @@
   ],
   [
    "could not dismantle: {0}",
-   "battle_auto_salvage"
+   "auto_ff_wins"
   ],
   [
    "Crown of Thorns",
@@ -1270,11 +1270,11 @@
   ],
   [
    "Loot: {0} ({1}, bonuses: {2}).",
-   "battle_conclude"
+   "auto_ff_wins"
   ],
   [
    "Loot: {0} ({1}).",
-   "battle_conclude"
+   "auto_ff_wins"
   ],
   [
    "made admin",
@@ -1905,7 +1905,7 @@
   ],
   [
    "You avenged {0}, who fell to {1}. The Watch pays you a purse of {2} gold.",
-   "battle_quest_progress"
+   "auto_ff_wins"
   ],
   [
    "You beat {0} and won {1} gold.",
@@ -2373,7 +2373,7 @@
   ],
   [
    "Your {0} broke! It gives nothing until you repair it (Hero tab).",
-   "battle_conclude"
+   "auto_ff"
   ],
   [
    "Your {0} hits again",
@@ -2398,6 +2398,10 @@
   [
    "Your bag is full, so you leave the {0} behind.",
    "battle_auto_salvage"
+  ],
+  [
+   "Your bag was full, so {0} finds were left behind.",
+   "auto_ff_wins"
   ],
   [
    "your bare hands",

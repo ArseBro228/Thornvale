@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.19 — Time away is worked out at once (2026-12-15)
+
+- Coming back after hours of Auto-Battle no longer means minutes of catching up. The game used to replay every missed fight turn by turn. Now it plays a few fights for real and works the rest out at once from your hero's latest real fights, so a whole night arrives in a second or two.
+- The worked-out fights give what played fights give: XP, gold, gear drops (auto-dismantle rules still apply), hides, gems, food, essence, quest kills, proficiency, wear on your gear and used bandages, potions and arrows, all rolled with the same chances. Ambushes and defeats happen as often as they did in your recent fights.
+- A level-up, a defeat or supplies running low end the working-out, and real fights take over until the game knows how your hero fares now. Changing gear, skills or the Auto-Battle style does the same.
+- The Auto-Battle summary says how many of the fights were worked out.
+- Everything answers faster. Every refresh of your hero (after each action and each timer) used to cost the server about nine times more work than needed; the same goes for starting a fight and for each Auto-Battle fight played for real.
+- Auto-Gathering after a long time away is worked out about ten times faster.
+- The new texts are in Ukrainian too.
+
 ## v0.22.18 — The Localization tab loads in pieces (2026-12-15)
 
 - The admin Localization tab opens again. It used to ask the server for every game text and every translation in two huge answers, and on a busy server those ran past the time limit ("canceling statement due to statement timeout"). Now the texts arrive in small pieces, and a line counts them as they load.
