@@ -420,17 +420,17 @@
         </div>
         {#if freeWeek}<p class="small good">Resets and single-node refunds are free until {new Date(me.free_respec_until!).toLocaleDateString()}.</p>{/if}
         {#if help}
-          <p class="small muted">
+          <p class="small muted tuck">
             <strong>The Thornweb</strong> is one great tree shared by every class. You start at your class crest and grow outward:
             any node that touches one you own can be learned, so you can wander toward a neighbouring class's land for a hybrid build.
             You get 1 passive point a level and 1 more every 5 levels (48 by level 40). Travel nodes give attributes, notables are the
             named powers, keystones on the far ring give a lot and cost something, and diamond Sigil nodes unlock skill Sigils.
           </p>
-          <p class="small muted">
+          <p class="small muted tuck">
             <strong>Your subclass branch</strong> opens with your subclass: its own points (1 at level 10, then 1 every 3 levels),
             a trunk with your class masteries, and at level 20 a twig for your specialization with its capstone, masteries and apex.
           </p>
-          <p class="small muted">
+          <p class="small muted tuck">
             Click a far node to see the cheapest route and learn it in one go. Give back one node at your class trainer
             ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free now'}), or reset everything there.
           </p>
@@ -537,12 +537,12 @@
   .sec { border-top: 1px solid var(--line); padding-top: 0.5rem; }
   .sec-h { display: flex; justify-content: space-between; align-items: baseline; width: 100%; background: none; border: 0; padding: 0.1rem 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; min-height: 0; }
   .sec p { margin: 0.3rem 0; }
-  .fx-g { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; }
+  .fx-g { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: max(0.72rem, var(--fs-min)); }
   .fx { display: flex; gap: 0.35rem; align-items: baseline; width: 100%; min-height: 0; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.15rem 0.3rem; color: var(--text); cursor: pointer; font: inherit; line-height: 1.3; }
   .fx:hover { border-color: var(--line); }
   .fx.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .fx.bad, .totals li.bad, .fxl li.bad { color: var(--bad, #e07a6a); }
-  .fx .src { font-size: 0.72rem; white-space: nowrap; }
+  .fx .src { font-size: max(0.72rem, var(--fs-min)); white-space: nowrap; }
   .grow { flex: 1; min-width: 0; }
   .find { width: 100%; margin: 0.35rem 0 0.1rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
@@ -601,7 +601,7 @@
   .detail .rule { border-left: 2px solid var(--c); padding-left: 0.5rem; }
   .detail .name { font-size: 1.1rem; color: var(--c); }
   .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.35rem 0 0.1rem; }
-  .tag { font-size: 0.75rem; padding: 0 0.45rem; border-radius: 10px; border: 1px solid var(--t); color: var(--t); }
+  .tag { font-size: max(0.75rem, var(--fs-min)); padding: 0 0.45rem; border-radius: 10px; border: 1px solid var(--t); color: var(--t); }
   .fxl { list-style: none; padding: 0; margin: 0.35rem 0; }
   .fxl .g, .totals .g { color: var(--accent); display: inline-block; width: 1.3rem; flex: none; }
   .warn { color: var(--muted); }

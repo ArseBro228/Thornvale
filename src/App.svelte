@@ -29,6 +29,7 @@
   import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
   import NewPassword from './components/NewPassword.svelte';
   import HeroBar from './components/HeroBar.svelte';
+  import NavIcon, { type NavIconName } from './components/NavIcon.svelte';
   import Adventure from './components/Adventure.svelte';
   import Hero from './components/Hero.svelte';
   import Boss from './components/Boss.svelte';
@@ -154,6 +155,18 @@
   });
   const questsReady = $derived(city.state ? myQuests().some((q) => q.status === 'ready') : false);
 
+  // v0.22.17: phones get a bar of four main screens with icons and a "More" sheet for the rest, so every
+  // label is readable and the bar is one row. Wide screens keep the row of text tabs.
+  const TAB_ICON: Record<Tab, NavIconName> = { adventure: 'map', quests: 'quests', hero: 'hero', perks: 'skills', guild: 'guild', friends: 'social', boss: 'boss', chat: 'chat', admin: 'admin' };
+  const MAIN_TABS: Tab[] = ['adventure', 'quests', 'hero', 'perks'];
+  let moreOpen = $state(false);
+  let navH = $state(56);
+  const tabDot = (id: Tab) =>
+    (id === 'quests' && questsReady) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
+    (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
+  function openTab(id: Tab) { tab = id; moreOpen = false; }
+  $effect(() => { if (!narrow) moreOpen = false; });
+
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
     { id: 'quests', label: 'Quests' },
@@ -163,9 +176,13 @@
     { id: 'friends', label: 'Social' },
     { id: 'boss', label: 'Boss' },
     { id: 'chat', label: 'Chat', mobileOnly: true },
-    // v0.5.5: on phones the Admin tab moves to a small button in the hero bar, so 8 tabs never overflow.
+    // v0.5.5: on phones the Admin tab is not in the row of tabs (v0.22.17: it is a tile of the "More" sheet).
     ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin', desktopOnly: true }] : []),
   ]);
+  const mainTabs = $derived(tabs.filter((t) => MAIN_TABS.includes(t.id)));
+  const moreTabs = $derived(tabs.filter((t) => !MAIN_TABS.includes(t.id)));
+  const moreDot = $derived(moreTabs.some((t) => tabDot(t.id)));
+  const inMore = $derived(!MAIN_TABS.includes(tab));
 
   // v0.8.4: P opens or closes the consumables pouch from anywhere (not while typing).
   // v0.8.6: Escape closes the open window even when nothing inside it has focus.
@@ -174,7 +191,8 @@
     if (e.ctrlKey || e.metaKey || e.altKey || !game.me) return;
     if (e.key === 'Escape') {
       if (t?.closest?.('[role="dialog"]')) return; // the window handles its own Escape
-      if (settingsOpen) settingsOpen = false;
+      if (moreOpen) moreOpen = false;
+      else if (settingsOpen) settingsOpen = false;
       else if (game.guideOpen) game.guideOpen = false;
       else if (game.pouchOpen) game.pouchOpen = false;
       return;
@@ -198,6 +216,12 @@
 </script>
 
 <svelte:window onkeydown={onKey} />
+<!-- v0.22.17: on phones long explanations (class "tuck") show two lines; a tap opens or folds them. -->
+<svelte:document onclick={(e) => {
+  const t = e.target as HTMLElement | null;
+  if (!narrow || !t?.closest || t.closest('button, a, input, select, label')) return;
+  t.closest('.tuck')?.toggleAttribute('data-open');
+}} />
 
 {#if !configured}
   <SetupNeeded />
@@ -219,13 +243,28 @@
 {:else}
   <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
     <header>
-      <HeroBar adminActive={tab === 'admin'} onsettings={() => (settingsOpen = true)} />
+      <HeroBar phone={narrow} onsettings={() => (settingsOpen = true)} onhero={() => openTab('hero')} />
     </header>
+    {#if narrow}
+      <nav class="tabbar" bind:clientHeight={navH}>
+        {#each mainTabs as t (t.id)}
+          <button class:active={tab === t.id && !moreOpen} aria-current={tab === t.id ? 'page' : undefined} onclick={() => openTab(t.id)}>
+            <span class="ic"><NavIcon name={TAB_ICON[t.id]} />{#if tabDot(t.id)}<span class="dot"></span>{/if}</span>
+            <span class="tl">{t.label}</span>
+          </button>
+        {/each}
+        <button class:active={inMore || moreOpen} aria-haspopup="dialog" aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)}>
+          <span class="ic"><NavIcon name="grid" />
+            {#if chat.unreadTotal > 0 && tab !== 'chat'}<span class="cnt">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{:else if moreDot}<span class="dot"></span>{/if}</span>
+          <span class="tl">More</span>
+        </button>
+      </nav>
+    {:else}
     <nav>
       {#each tabs as t (t.id)}
         <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} class:desktop-only={t.desktopOnly} onclick={() => (tab = t.id)}>
           {t.label}
-          {#if (t.id === 'quests' && questsReady) || (t.id === 'guild' && guildAsks) || (t.id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) || (t.id === 'hero' && game.me.character.stat_points > 0) || (t.id === 'perks' && skillsDot)}<span class="dot"></span>{/if}
+          {#if tabDot(t.id)}<span class="dot"></span>{/if}
         </button>
       {/each}
       <button
@@ -236,6 +275,7 @@
         }}>v{__APP_VERSION__}</button
       >
     </nav>
+    {/if}
     <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
       {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
@@ -255,6 +295,27 @@
     <aside class:show-on-mobile={tab === 'chat'} class:folded={chatFolded}>
       <Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} />
     </aside>
+    {#if moreOpen && narrow}
+      <!-- v0.22.17: everything that is not one of the four main screens, as big tiles above the tab bar. -->
+      <div class="more-back" style="bottom:{navH}px" role="presentation" onclick={() => (moreOpen = false)}>
+        <div class="more" role="dialog" aria-label="More" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (moreOpen = false)}>
+          <div class="tiles">
+            {#each moreTabs as t (t.id)}
+              <button class="tile" class:active={tab === t.id} onclick={() => openTab(t.id)}>
+                <span class="ic"><NavIcon name={TAB_ICON[t.id]} size={28} />
+                  {#if t.id === 'chat' && chat.unreadTotal > 0}<span class="cnt">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{:else if tabDot(t.id)}<span class="dot"></span>{/if}</span>
+                <span class="tl">{t.label}</span>
+              </button>
+            {/each}
+            <button class="tile" onclick={() => { moreOpen = false; game.pouchOpen = true; }}><span class="ic"><NavIcon name="pouch" size={28} /></span><span class="tl">Pouch</span></button>
+            <button class="tile" onclick={() => { moreOpen = false; game.guideOpen = true; }}><span class="ic"><NavIcon name="guide" size={28} /></span><span class="tl">Guide</span></button>
+            <button class="tile" onclick={() => { moreOpen = false; settingsOpen = true; }}><span class="ic"><NavIcon name="settings" size={28} /></span><span class="tl">Settings</span></button>
+            <button class="tile" onclick={() => { moreOpen = false; allNotes = true; notesOpen = true; }}><span class="ic"><NavIcon name="news" size={28} /></span><span class="tl">What's new</span></button>
+          </div>
+          <p class="ver small muted">Thornvale v{__APP_VERSION__}</p>
+        </div>
+      </div>
+    {/if}
     {#if chatFolded && !narrow}
       <button class="chat-open" class:left={treeView} title="Show the chat" onclick={() => setChatHidden(false)}>
         💬 Chat{#if chat.unreadTotal > 0}<span class="cn">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{/if}
@@ -330,7 +391,7 @@
   aside.folded { display: none; }
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
-  .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: 0.75rem; font-weight: 700; }
+  .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
   .chat-open.left { right: auto; left: 1.6rem; bottom: 1.6rem; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
   .layout.mapmode { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'nav' 'main'; max-width: none; }
@@ -347,7 +408,7 @@
   nav button.active { border-color: var(--accent); color: var(--accent); }
   .news { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
   .mobile-only { display: none; }
-  @media (max-width: 380px) { nav button { font-size: 0.78rem; } }
+  @media (max-width: 380px) { nav button { font-size: max(0.78rem, var(--fs-min)); } }
   .subnav { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
   .subnav button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
@@ -360,15 +421,37 @@
     }
     .layout.mapmode { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'header' 'main' 'nav'; }
     main.mapmain { padding: 0; }
-    nav {
+    /* v0.22.17: one row of five icon tabs; the rest of the screens open from "More". */
+    nav.tabbar {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
       border-top: 1px solid var(--line);
       background: var(--panel);
-      padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
-      gap: 0.25rem;
+      padding: 0.2rem 0.25rem calc(0.2rem + env(safe-area-inset-bottom));
+      position: relative; z-index: 22;
     }
-    /* v0.22.12: tabs keep their whole label; when they do not fit in one row (long words, narrow phone) they take a second row instead of shrinking to "Б…". */
-    nav { flex-wrap: wrap; }
-    nav button { flex: 1 1 auto; max-width: 100%; min-height: 36px; padding: 0.3rem 0.4rem; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    nav.tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-width: 0; min-height: 3.1rem;
+      padding: 0.25rem 0.1rem 0.15rem; background: none; border: none; border-radius: 10px; color: var(--muted); }
+    nav.tabbar button.active { color: var(--accent); }
+    nav.tabbar button.active .ic { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+    nav.tabbar .ic { position: relative; display: grid; place-items: center; padding: 0.1rem 0.9rem; border-radius: 999px; }
+    nav.tabbar .tl { font-size: calc(0.74rem / var(--fs-scale)); line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    nav.tabbar .dot, .tile .dot { top: 0; right: 0.55rem; width: 9px; height: 9px; border: 2px solid var(--panel); box-sizing: content-box; }
+    .cnt { position: absolute; top: -0.2rem; right: 0.25rem; min-width: 1.1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--accent); color: #1a1408;
+      font-size: 0.68rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+    .more-back { position: fixed; left: 0; right: 0; top: 0; z-index: 21; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; animation: more-fade 0.15s ease-out; }
+    .more { width: 100%; background: var(--panel); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 0.9rem 0.7rem 0.5rem; box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
+      max-height: 80%; overflow-y: auto; animation: more-up 0.18s ease-out; }
+    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+    .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.3rem; min-width: 0; min-height: 4.6rem; padding: 0.6rem 0.15rem 0.45rem;
+      border-radius: 12px; background: var(--panel-2); }
+    .tile.active { border-color: var(--accent); color: var(--accent); }
+    .tile .ic { position: relative; display: grid; place-items: center; color: var(--accent); }
+    .tile .tl { font-size: calc(0.85rem / var(--fs-scale) * min(var(--fs-scale), 1.08)); line-height: 1.15; text-align: center; max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+    .tile .dot { top: -2px; right: -4px; border-color: var(--panel-2); }
+    .tile .cnt { top: -0.35rem; right: -0.6rem; }
+    .ver { text-align: center; margin: 0.6rem 0 0; }
+    @keyframes more-up { from { transform: translateY(1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes more-fade { from { opacity: 0; } to { opacity: 1; } }
     .desktop-only { display: none; }
     .news { display: none; }
     .mobile-only { display: inline-block; }
@@ -401,6 +484,8 @@
     min-height: 0; text-align: center; color: inherit; font-size: 0.95rem;
   }
   .toast.error { border: 2px solid var(--bad); color: #f3c2b8; font-weight: 600; }
+  /* v0.22.17: on phones the toast sits at the top, clear of the tab bar and of the fight buttons. */
+  @media (max-width: 860px) { .toast { bottom: auto; top: 0.6rem; width: max-content; max-width: 94vw; } }
   .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }
   .banned .row { justify-content: center; }
 </style>

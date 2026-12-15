@@ -355,7 +355,7 @@
   .pip { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-left: 3px; }
   .pip.spent { background: var(--line); }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1.2rem; }
-  .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.02rem 0.45rem; font-size: 0.72rem; background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.02rem 0.45rem; font-size: max(0.72rem, var(--fs-min)); background: color-mix(in srgb, var(--c) 10%, transparent); }
   .chip.state { --c: var(--accent); } .chip.danger { --c: var(--bad); } .chip.good { --c: var(--good); }
   .range { display: grid; gap: 0.25rem; justify-items: center; }
   .cells { display: flex; gap: 3px; }
@@ -366,7 +366,7 @@
   .cell.me { background: var(--good); } .cell.foe { background: var(--bad); }
   .log { list-style: none; margin: 0; padding: 0.4rem 0.6rem; height: clamp(110px, 24vh, 230px); overflow: auto; background: var(--bg); border-radius: 8px; font-size: 0.9rem; }
   .log li { padding: 0.1rem 0; }
-  .log .rnd { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
+  .log .rnd { color: var(--muted); font-size: max(0.72rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
   .log .theirs { color: #e0a090; } .log .info { color: var(--muted); font-style: italic; }
   .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
   .actions .big { grid-column: 1 / -1; min-height: 50px; font-size: 1.1rem; }

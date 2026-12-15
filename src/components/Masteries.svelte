@@ -63,7 +63,7 @@
 
 {#if embedded}
   <div class="emb">
-    <p class="small muted">
+    <p class="small muted tuck">
       The strongest perks in the game. Wear up to 3 (slots open at levels 10, 25 and 40) and swap them freely whenever you are not fighting.
     </p>
     <div class="slots one">
@@ -100,7 +100,7 @@
       <h2>Masteries</h2>
       <span class="small">{worn.length} / {slots} worn</span>
     </div>
-    <p class="small muted">
+    <p class="small muted tuck">
       Masteries are the strongest perks in the game: each gives several big bonuses at once, and a few ask for something in
       return. You can wear <strong>up to 3</strong>: slots open at levels <strong>10</strong>, <strong>25</strong> and
       <strong>40</strong>. Put them on and take them off for free whenever you are not fighting, so you can try builds.
@@ -148,7 +148,7 @@
   .emb p { margin: 0; }
   .slots.one, .grid.one { grid-template-columns: 1fr; gap: 0.4rem; margin-top: 0; }
   .slots.one .slot { min-height: 2.6rem; }
-  .fx-g { margin-top: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; }
+  .fx-g { margin-top: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: max(0.72rem, var(--fs-min)); }
   .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem; }
   .slot { border: 1px dashed var(--line); border-radius: 10px; min-height: 5.5rem; display: grid; align-items: center; justify-items: center; padding: 0.2rem; }
   .slot:has(.m) { border-style: solid; border-color: transparent; padding: 0; justify-items: stretch; align-items: stretch; }

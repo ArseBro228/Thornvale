@@ -36,13 +36,13 @@
 <div class="panel stack">
   {#if second}
     <h3>{ready ? 'Choose a second specialization' : `A second specialization opens at level ${secondAt}`}</h3>
-    <p class="small muted">
+    <p class="small muted tuck">
       From level {secondAt} you can follow a second family of skills next to your first. Its skills, capstones and masteries
       open too. Your class trainer can switch either one later ({me.switch_spec_cost ?? c.level * 10} gold), and you keep every skill you learned.
     </p>
   {:else}
     <h3>{ready ? 'Which skills do you want to master?' : `Specializations open at level ${firstAt}`}</h3>
-    <p class="small muted">
+    <p class="small muted tuck">
       {#if ladder && myRole}As a <strong>{myRole.name}</strong> you can specialize in one of these families of skills.{:else}Every {className(c.class)} can specialize in a family of skills.{/if}
       Pick the one you want to learn: it opens its 8 skills on
       the Skills tab (you still buy and equip each one), the capstone and apex at the end of its branch in the tree, and its

@@ -19,7 +19,7 @@
 
 <div class="panel stack">
   <h3>{ready ? 'Choose your subclass' : `Subclasses open at level ${at}`}</h3>
-  <p class="small muted">
+  <p class="small muted tuck">
     Every {className(c.class)} takes one of two paths at level {at}. A subclass is a role: it changes your stat sheet for good or ill,
     opens four skills of its own, and decides which specializations you can pick at level {specAt}.
     {ready ? `Your class trainer can change it later (${me.switch_spec_cost ?? c.level * 10} gold).` : `You are level ${c.level}.`}
@@ -57,7 +57,7 @@
   .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .role { display: grid; gap: 0.4rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
   .nm { font-size: 1.1rem; }
-  .tag { font-size: 0.72rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; }
+  .tag { font-size: max(0.72rem, var(--fs-min)); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; }
   .role p { margin: 0; }
   .mech { border-left: 3px solid var(--accent); padding-left: 0.5rem; }
   .fx { display: flex; flex-wrap: wrap; gap: 0.3rem; }

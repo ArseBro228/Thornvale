@@ -122,7 +122,7 @@
   h2 { margin: 0; font-size: 1.2rem; } h3 { margin: 0.4rem 0 0; font-size: 0.95rem; }
   .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
   .stats div { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; }
-  .stats b { font-size: 1.15rem; } .stats span { font-size: 0.75rem; color: var(--muted); }
+  .stats b { font-size: 1.15rem; } .stats span { font-size: max(0.75rem, var(--fs-min)); color: var(--muted); }
   .gold { color: var(--accent); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
   .list li { display: flex; gap: 0.5rem; align-items: center; padding: 0.25rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
@@ -130,7 +130,7 @@
   .list li.dismantled .name, .list li.left .name { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.35); opacity: 0.7; }
   .list li.dismantled :global(.tile), .list li.left :global(.tile) { opacity: 0.5; filter: grayscale(0.6); }
   .ic { position: relative; display: inline-flex; flex: none; }
-  .hm { position: absolute; right: -5px; bottom: -5px; font-size: 0.72rem; line-height: 1; }
+  .hm { position: absolute; right: -5px; bottom: -5px; font-size: max(0.72rem, var(--fs-min)); line-height: 1; }
   .nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
   .tag.dis { border-color: rgba(224, 163, 90, 0.6); color: #e0a35a; white-space: nowrap; }
   .tag.left { border-color: rgba(200, 90, 90, 0.6); color: #d98080; white-space: nowrap; }

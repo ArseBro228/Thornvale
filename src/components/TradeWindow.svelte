@@ -81,7 +81,7 @@
       {#if !t.joined}
         <p class="muted">Waiting for {t.other.name} to accept your request… (they see it under Heroes here and as a card on their screen)</p>
       {:else}
-        <p class="small muted">Put in items and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
+        <p class="small muted tuck">Put in items and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
         <div class="sides">
           <section class="side">
             <h3>You give {#if t.my_ok}<span class="good small">✓ accepted</span>{/if}</h3>
@@ -177,7 +177,7 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.3rem; max-height: 15rem; overflow-y: auto; margin-top: 0.3rem; }
   .cell { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem 0.2rem; min-width: 0; color: var(--text); }
   .cell.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
-  .cell .nm { font-size: 0.7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cell .nm { font-size: max(0.7rem, var(--fs-min)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .goldc { color: var(--accent); }
   .warn { color: var(--accent); }
   .end { justify-content: flex-end; }

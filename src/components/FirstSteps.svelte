@@ -3,6 +3,7 @@
   // It reads the hero's own progress, ticks itself off and goes away when done (or when dismissed).
   import { game } from '../lib/game.svelte';
   import { city } from '../lib/city.svelte';
+  import { screen } from '../lib/screen.svelte';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -60,19 +61,30 @@
   const next = $derived(steps.findIndex((s) => !s.done));
   const show = $derived(!hidden && c.level <= 12 && doneCount < steps.length);
 
+  // v0.22.17: on phones the list is one line (how far you are and the next step) until you tap it.
+  let open = $state(false);
+  const folded = $derived(screen.phone && !open);
+
   function dismiss() {
     localStorage.setItem(key, 'off');
     hidden = true;
   }
 </script>
 
-{#if show}
+{#if show && folded}
+  <button class="first line" onclick={() => (open = true)} aria-expanded="false">
+    <span class="mark" aria-hidden="true">{next + 1}</span>
+    <span class="lt"><span class="muted">First steps {doneCount}/{steps.length}</span> · {steps[next]?.title ?? ''}</span>
+    <span class="chev" aria-hidden="true">▾</span>
+  </button>
+{:else if show}
   <div class="first">
     <div class="spread">
       <strong>First steps <span class="muted small">{doneCount}/{steps.length}</span></strong>
       <span class="row">
         <button class="link small" onclick={() => (game.guideOpen = true)}>Open the guide</button>
         <button class="link small" onclick={dismiss} title="Hide this list for good">Hide</button>
+        {#if screen.phone}<button class="link fold" onclick={() => (open = false)} aria-label="Hide the list">▴</button>{/if}
       </span>
     </div>
     <ol>
@@ -95,9 +107,14 @@
   li { display: grid; grid-template-columns: 1.5rem 1fr; gap: 0.45rem; align-items: start; color: var(--muted); }
   li.next { color: var(--text); }
   li.done .t { text-decoration: line-through; }
-  .mark { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 0.75rem; }
+  .mark { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: max(0.75rem, var(--fs-min)); }
   li.done .mark { color: var(--good); border-color: var(--good); }
   li.next .mark { color: var(--accent); border-color: var(--accent); }
   .t { display: block; }
   .how { display: block; color: var(--muted); margin-top: 0.1rem; }
+  .first.line { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; min-height: 2.6rem; padding: 0.35rem 0.6rem; color: var(--text); }
+  .first.line .mark { flex: none; color: var(--accent); border-color: var(--accent); }
+  .first.line .lt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+  .chev { flex: none; color: var(--accent); }
+  .fold { padding: 0 0.4rem; font-size: 1rem; }
 </style>

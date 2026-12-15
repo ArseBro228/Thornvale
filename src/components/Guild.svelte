@@ -173,7 +173,7 @@
     {#if g.treasury !== undefined}
       <div class="panel stack">
         <div class="spread"><h3>Treasury</h3><strong class="gold">{(g.treasury ?? 0).toLocaleString()} gold</strong></div>
-        <p class="small muted">
+        <p class="small muted tuck">
           Pays for settlements and strategic points in lands your guild holds, and for their garrisons.
           {#if upkeepDay}Garrisons cost <strong>{upkeepDay.toLocaleString()} gold a day</strong>; soldiers leave if it runs dry.{/if}
         </p>
@@ -197,7 +197,7 @@
       {@const myRes = Object.entries(game.me?.resources ?? {}).filter(([, n]) => n > 0)}
       <div class="panel stack">
         <div class="spread"><h3>Storehouse</h3><span class="small muted">{store.reduce((a, [, n]) => a + n, 0).toLocaleString()} goods</span></div>
-        <p class="small muted">Ore, gems, logs and herbs from your mines, sawmills and gardens land here when someone collects them. Officers hand them out to members' Resource Bags; anyone can give.</p>
+        <p class="small muted tuck">Ore, gems, logs and herbs from your mines, sawmills and gardens land here when someone collects them. Officers hand them out to members' Resource Bags; anyone can give.</p>
         {#if !store.length}<p class="small muted">Empty for now.</p>{/if}
         <div class="store">
           {#each store as [id, n] (id)}
@@ -392,7 +392,7 @@
   .item:first-of-type { border-top: none; }
   .grow { flex: 1; min-width: 10rem; }
   .tag {
-    display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; padding: 0.05rem 0.35rem;
+    display: inline-block; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; letter-spacing: 0.05em; padding: 0.05rem 0.35rem;
     border-radius: 4px; background: var(--gc, var(--accent)); color: #14110a; vertical-align: middle;
   }
   .banner { border-left: 4px solid var(--gc, var(--accent)); }

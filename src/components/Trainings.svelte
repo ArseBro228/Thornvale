@@ -35,13 +35,13 @@
 {:else}
   <div class="tr stack">
     <div class="spread small"><strong>Training</strong><span class="muted">{spent} of {total} ranks · you have {c.gold.toLocaleString()} gold</span></div>
-    <p class="small muted">
+    <p class="small muted tuck">
       {#if kind === 'class'}Each rank is paid in gold and needs a hero level. What you learn here works while you are of this class{list.some((t) => t.role) ? ' (and of the subclass a lesson names)' : ''}; it waits for you if you switch away.
       {:else}Each rank is paid in gold and needs a level of {PROF_LABEL[master] ?? master} (you have <strong>{have}</strong>). The bonus is permanent.{/if}
     </p>
     {#each groups as g (g.title)}
       {#if g.title}<div class="gh small">{g.title}</div>{/if}
-      {#if g.id === 'mastery'}<p class="small muted">Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</p>{/if}
+      {#if g.id === 'mastery'}<p class="small muted tuck">Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</p>{/if}
       {#each g.items as t (t.id)}
         {@const r = rank(t)}
         {@const why = blocked(t)}

@@ -76,7 +76,7 @@
   .meter.ally { --c1: #5d9a4e; --c2: #8cc777; }
   .meter.low { --c1: #a8452f; --c2: #e07b4f; }
 
-  .label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-bottom: 2px; }
+  .label { display: flex; justify-content: space-between; font-size: max(0.75rem, var(--fs-min)); color: var(--muted); margin-bottom: 2px; }
   .track {
     position: relative;
     height: var(--h);

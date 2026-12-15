@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.22.17 — A phone screen you can read (2026-12-15)
+
+- On phones the game has a new look. Text is bigger and clearer everywhere, and the smallest labels are no longer tiny. The PC layout has not changed.
+- The two rows of text tabs at the bottom of a phone screen are now one row of icons: Adventure, Quests, Hero, Skills and More. More opens Guild, Social, Boss, Chat, Pouch, Guide, Settings and What's new.
+- The top bar is shorter on phones: name, level, gold and pouch on one line, thicker health and mana bars with a thin XP line under them, and one line for what your hero is doing. Tap your name to open the Hero tab.
+- Long explanations show only their first lines on phones. Tap one to read all of it.
+- A fight fills the whole phone screen, and the action buttons stay at the bottom where your thumb is.
+- The map has more room on phones. The floating Auto-Battle and travel strips are gone (tap the status line in the top bar instead), monsters are cards with big buttons, the list of first steps folds into one line, and in town the building you stand in opens first, with the other buildings one tap away.
+- Settings has a Text size choice (Standard, Bigger, Biggest). It works on phones and on PC.
+- The new labels are in Ukrainian too.
+
 ## v0.22.15 — Hearthmoor Isle, the long way round (2026-12-14)
 
 - Talking to people is a conversation now. Each person has a portrait, what they said stays on screen, and your answers are buttons: their quests come first (❗ new, ? to hand in, … in progress), then what you can ask them. You can take and hand in quests right in the conversation.

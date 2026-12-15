@@ -213,7 +213,7 @@
         </div>
       </article>
     {:else}
-      <p class="muted small">Pick a material from your Resource Bag, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</p>
+      <p class="muted small tuck">Pick a material from your Resource Bag, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</p>
     {/if}
     {#if held.length === 0}
       <p class="empty muted">Your Resource Bag is empty.</p>
@@ -279,7 +279,7 @@
   .top { display: flex; gap: 0.6rem; align-items: center; }
   .ttl { display: flex; flex-direction: column; min-width: 0; }
   .nm { font-weight: 600; }
-  .meta { font-size: 0.78rem; color: var(--muted); }
+  .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); }
   .tier { color: var(--accent); font-weight: 600; }
   .more { align-self: flex-start; }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); flex-wrap: wrap; }
@@ -288,7 +288,7 @@
   .good { color: var(--good); } .bad { color: var(--bad); }
   .buy { display: flex; gap: 0.3rem; align-items: center; }
   .buy input { width: 5.5rem; min-height: 36px; }
-  .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em;
+  .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: max(0.68rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
     padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
   .st-live .ribbon { color: var(--accent); border-color: var(--accent); }
   .st-sold .ribbon { color: var(--good); border-color: var(--good); }
@@ -305,7 +305,7 @@
   .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: 0.4rem; }
   .bagitem { color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.5rem 0.3rem; min-width: 0; }
   .bagitem.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
-  .bn { font-size: 0.78rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bn { font-size: max(0.78rem, var(--fs-min)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pager { justify-content: center; }
   @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
 </style>

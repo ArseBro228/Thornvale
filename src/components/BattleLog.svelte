@@ -35,11 +35,11 @@
 <style>
   .blog { list-style: none; margin: 0; padding: 0.4rem 0.6rem; max-height: 32vh; overflow: auto; background: var(--bg); border-radius: 8px; font-size: 0.9rem; }
   .blog li { padding: 0.12rem 0; }
-  .turn { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
+  .turn { color: var(--muted); font-size: max(0.75rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
   .hero { color: var(--text); }
   .hero.ally { color: #c9d6e8; }
   .monster { color: #e0a090; }
   .pet { color: var(--good); }
   .info { color: var(--accent); }
-  .who { display: inline-block; font-size: 0.72rem; padding: 0 0.4em; margin-right: 0.4em; border-radius: 4px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); }
+  .who { display: inline-block; font-size: max(0.72rem, var(--fs-min)); padding: 0 0.4em; margin-right: 0.4em; border-radius: 4px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); }
 </style>

@@ -191,7 +191,7 @@
   .tags, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .tag { padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; white-space: nowrap; }
   .tag.tier { border-color: var(--accent); color: var(--accent); font-weight: 600; text-transform: none; }
-  .st { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+  .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
   .st.neg { color: var(--bad); }
   .st.bonus { color: var(--accent); }
   .cursed { color: #e58a77; }

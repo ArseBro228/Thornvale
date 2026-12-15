@@ -241,7 +241,7 @@
       </div>
     {/each}
     {#if !compact && only == null && list.some((s) => s.guild_id !== myGuild) && !inLand}
-      <p class="small muted">Every building is a place in {land.name}: travel there to raid it. Anyone outside the owning guild can raid at any time; settlements recover for 6 hours after a raid.</p>
+      <p class="small muted tuck">Every building is a place in {land.name}: travel there to raid it. Anyone outside the owning guild can raid at any time; settlements recover for 6 hours after a raid.</p>
     {/if}
 
     {#if holds && officer && !compact && only == null}
@@ -258,7 +258,7 @@
             {/each}
           </div>
           {#if d.site_rules}
-            <p class="small muted">⛏ Mines, sawmills, gardens and fishing huts are founded at resource sites: walk to a wild mine, timberwood, herb glade or fishing spot of this land, clear its lair, and found the works there.</p>
+            <p class="small muted tuck">⛏ Mines, sawmills, gardens and fishing huts are founded at resource sites: walk to a wild mine, timberwood, herb glade or fishing spot of this land, clear its lair, and found the works there.</p>
           {/if}
           {#if pick}
             {@const t = typeOf(pick)!}
@@ -313,7 +313,7 @@
           background: #f3e6c4; border: 2px solid var(--g); flex: none; }
   .grow { flex: 1; min-width: 12rem; }
   .acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-  .tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0 0.3rem; border-radius: 4px; background: var(--g); color: #14110a; }
+  .tag { display: inline-block; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; padding: 0 0.3rem; border-radius: 4px; background: var(--g); color: #14110a; }
   button.tiny { min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
   button.ghost { opacity: 0.8; }
   button.raid { border-color: var(--bad); color: var(--bad); }

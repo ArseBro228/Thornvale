@@ -186,7 +186,7 @@
   {#if active && turnsLeft <= 10}
     <p class="small banner warn" class:hurry={turnsLeft <= 3}>⏳ {turnsLeft === 0 ? `Last turn: ${battle.monster_name} slinks away after it, and you get nothing.` : `${battle.monster_name} is losing interest: it slinks away in ${turnsLeft} more turn${turnsLeft === 1 ? '' : 's'}, and you get nothing.`}</p>
   {:else if active && turnNow <= 1}
-    <p class="small muted limit">⏳ You have <strong>{turnMax} turns</strong> to win{phases > 1 ? ' (a boss with two health bars stays longer)' : ''}. After that the monster loses interest and slinks away: no reward, no penalty.</p>
+    <p class="small muted limit tuck one">⏳ You have <strong>{turnMax} turns</strong> to win{phases > 1 ? ' (a boss with two health bars stays longer)' : ''}. After that the monster loses interest and slinks away: no reward, no penalty.</p>
   {/if}
   {#if battle.ambush && active}
     <p class="bad small banner">Ambush! It struck first. Fight, or try to flee.</p>
@@ -306,7 +306,7 @@
         {/each}
       </div>
       <span class="who">{battle.monster_name}{mReach > 1 ? ` · reach ${mReach}` : ''}</span>
-      <span class="small muted gap">
+      <span class="small muted gap tuck">
         {dist === 0 ? 'Face to face.' : __t('{0} apart.', [plural(dist, 'step', 'steps')])}
         {inReach ? 'You can strike.' : `Out of your reach: Attack advances ${newRange ? advanceBy : battle.h_move ?? 1}${newRange && !hs.charged ? ' (charge)' : ''}.`}
         {dist > mReach ? `It must close in (${battle.m_move ?? 1} per turn${newRange ? ', one more while it is far off' : ''}) before it can hit you.` : 'It can hit you.'}
@@ -324,7 +324,7 @@
         {#if turnLeft > 0}<span class="muted">Turn ends in {turnLeft}s.</span>{/if}
       </p>
     {:else}
-      <div class="spread small">
+      <div class="spread small turnline">
         <span>
           Attacks this turn:
           {#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
@@ -414,7 +414,7 @@
         <div class="skill locked small muted">Learn and equip skills on the Skills tab.</div>
       </div>
     {/if}
-    <p class="muted small hint">
+    <p class="muted small hint tuck">
       {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often). The turn timer grows with the size of the fight (15 s for up to 6 fighters, 2 min for 20 or more); when it runs out, you fight on instinct.{/if}
       {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
       Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
@@ -436,7 +436,7 @@
       </div>
     </div>
     {#if battle.mode === 'manual'}
-      <div class="row">
+      <div class="row again">
         {#if party && isLeader && canAgain}
           <button class="primary" disabled={game.busy || !!me.character.action} onclick={() => partyFight(battle.monster_id)}>
             Fight another together
@@ -456,10 +456,10 @@
 </div>
 
 <style>
-  .qtag { font-size: 0.75rem; font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
+  .qtag { font-size: max(0.75rem, var(--fs-min)); font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
   .foe, .you { display: grid; gap: 0.45rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.75rem; background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: max(0.75rem, var(--fs-min)); background: color-mix(in srgb, var(--c) 10%, transparent); }
   .chip.weak { border-style: dashed; }
   .chip.state { --c: var(--accent); }
   .chip.danger { --c: var(--bad); }
@@ -486,7 +486,7 @@
   .hero-card.mine { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 1px rgba(201, 161, 74, 0.15); }
   .hero-card.out { opacity: 0.55; }
   .hname { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .state { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .state { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); white-space: nowrap; }
   .state.done { color: var(--good); }
   .state.lost { color: var(--bad); }
   .dt { font-size: 0.85em; }
@@ -497,7 +497,7 @@
   .actions .drop.open { border-style: solid; border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .skills, .kit { display: grid; gap: 0.4rem; }
   .kitcat { text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.3rem; }
-  .tag { font-size: 0.7rem; padding: 0 0.35rem; border: 1px solid var(--line); border-radius: 4px; color: var(--accent); }
+  .tag { font-size: max(0.7rem, var(--fs-min)); padding: 0 0.35rem; border: 1px solid var(--line); border-radius: 4px; color: var(--accent); }
   .buffs { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .buff { padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--good) 50%, var(--line)); color: var(--good); }
   .skill { display: flex; align-items: center; text-align: left; gap: 0.6rem; }
@@ -528,11 +528,27 @@
     .actions .drop { gap: 0.15rem; }
     .actions .drop > span:first-child { min-width: 0; flex: 1; text-align: center; }
     /* "(recovering)" and the like go on a line of their own, smaller, instead of breaking mid-word. */
-    .actions .drop .st { display: block; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .actions .drop .st { display: block; font-size: max(0.72rem, var(--fs-min)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .heroes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   }
+  /* v0.22.17: phones. The fight fills the screen (see Adventure.svelte): the log sits between the foe and your own
+     bars and takes the room that is left, so the buttons stay at the bottom of the screen. */
+  @media (max-width: 860px) {
+    .fight { display: flex; flex-direction: column; }
+    .fight > :global(*) { flex: none; }
+    .fight > :global(.blog) { order: 1; flex: 1 1 6.5rem; min-height: 6.5rem; max-height: none; font-size: 0.95rem; }
+    .fight > .heroes, .fight > .you, .fight > .ails, .fight > .mech, .fight > .range, .fight > .turnline, .fight > .banner.wait, .fight > .actions,
+    .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
+    .fight > .hint { order: 3; }
+    .fight h2 { font-size: 1.2rem; margin: 0; }
+    .fight .chip { font-size: 0.82rem; padding: 0.1rem 0.55rem; }
+    .actions button { min-height: 2.75rem; }
+    .actions .big { min-height: 3.3rem; font-size: 1.15rem; }
+    .again button { flex: 1 1 100%; min-height: 2.9rem; }
+    .range { margin: 0.2rem 0; }
+  }
   .range { display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 0.6rem; align-items: center; margin: 0.5rem 0; }
-  .range .who { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+  .range .who { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); white-space: nowrap; }
   .range .gap { grid-column: 1 / -1; }
   .track { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
   .track .cell { height: 10px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); }

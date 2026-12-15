@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { screen } from '../lib/screen.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
@@ -208,7 +209,9 @@
 <div class="adventure">
   <WorldMap>
     {#snippet overlay()}
-      {#if c.action === 'travel'}
+      {#if screen.phone && (c.action === 'travel' || autoMonster)}
+        <!-- v0.22.17: on phones the status line of the hero bar shows this and opens the same controls. -->
+      {:else if c.action === 'travel'}
         <!-- v0.13.0: one slim strip instead of two cards, so the map stays visible on a phone. -->
         <div class="panel float strip">
           <div class="srow">
@@ -236,7 +239,7 @@
           </div>
         </div>
       {/if}
-      {#if autoMonster}
+      {#if autoMonster && !screen.phone}
         <div class="panel float strip">
           <div class="srow">
             <span class="ico">⟳</span>
@@ -286,7 +289,7 @@
   .srow { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
   .srow .ttl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.88rem; }
   .srow .tm { flex: none; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
-  .srow.tiny .ttl { font-size: 0.76rem; }
+  .srow.tiny .ttl { font-size: max(0.76rem, var(--fs-min)); }
   .srow button { flex: none; min-height: 0; }
   .bar.thin { height: 4px; }
   .drops { gap: 0.25rem; flex-wrap: wrap; }
@@ -296,5 +299,13 @@
   .fight-bar { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
   .fight-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 22; border-color: var(--accent); color: var(--accent);
     background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
-  @media (max-width: 860px) { .fight-backdrop { padding: 0.4rem; align-items: end; } .fight-window { max-height: calc(100dvh - 0.8rem); } }
+  /* v0.22.17: on phones the fight is the whole screen: its bar on top, the foe, the log in the middle (it takes the room
+     that is left and scrolls by itself) and your bars and buttons at the bottom, always in reach. */
+  @media (max-width: 860px) {
+    .fight-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
+    .fight-window { width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+    .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 2.9rem; }
+    .fight-bar button { min-height: 2.2rem; }
+    .fight-window :global(.fight) { flex: 1; min-height: 0; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom)); }
+  }
 </style>

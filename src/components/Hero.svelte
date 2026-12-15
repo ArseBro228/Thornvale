@@ -269,7 +269,7 @@
       <p class="good small">{c.stat_points} stat points to spend.{c.class ? " ★ marks your class's usual main attribute." : ''} Points are permanent: only your class trainer in a city can reset them.</p>
     {/if}
     {#if newSheet}
-      <p class="small muted legend">⚔ marks the attribute your weapon in hand strikes with. An attribute above <strong>{cap}</strong> (20 + 4 per level) counts at half value past that point, so spreading points pays. <strong>Base</strong> is what you put in with level-up points; <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
+      <p class="small muted legend tuck">⚔ marks the attribute your weapon in hand strikes with. An attribute above <strong>{cap}</strong> (20 + 4 per level) counts at half value past that point, so spreading points pays. <strong>Base</strong> is what you put in with level-up points; <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
     {:else}
       <p class="small muted legend"><strong>Base</strong> is what you put in with level-up points. <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
     {/if}
@@ -307,7 +307,7 @@
         <div title="How much sooner Auto-Battle finds the next monster (also your walking speed). Past 40% it grows more slowly."><span>Auto-Battle speed</span><b>+{p1(me.perk_effects?.hunt_speed ?? 0)}</b></div>
         <div><span>Kills</span><b>{c.kills}</b></div>
       </div>
-      {#if sh}<p class="small muted">Cooldown reduction tops out at 50% and never takes a cooldown below 1 turn; a part of a turn is rolled each time (a 4-turn skill at −10% comes back in 3 turns 4 times out of 10). Spell and skill damage, cooldowns and Auto-Battle speed are trained at your Class Master in the Hall of Masters.</p>{/if}
+      {#if sh}<p class="small muted tuck">Cooldown reduction tops out at 50% and never takes a cooldown below 1 turn; a part of a turn is rolled each time (a 4-turn skill at −10% comes back in 3 turns 4 times out of 10). Spell and skill damage, cooldowns and Auto-Battle speed are trained at your Class Master in the Hall of Masters.</p>{/if}
     {:else}
       <p class="small muted">
         Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
@@ -339,7 +339,7 @@
           </div>
         {/each}
       </div>
-      <p class="muted small">Resistances: <strong>Physical</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × level), slower past 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear can add more; past 75% it rises slowly and never reaches 100%.</p>
+      <p class="muted small tuck">Resistances: <strong>Physical</strong> comes from your armor (gear armor, Vitality, a Warden's Strength and armor perks): armor ÷ (armor + 40 + 8 × level), slower past 60%. Intellect raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear can add more; past 75% it rises slowly and never reaches 100%.</p>
     {/if}
   </div>
 
@@ -412,7 +412,7 @@
       </p>
     {/if}
     {#if !canSell && bag.length}
-      <p class="muted small">🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p>
+      <p class="muted small tuck">🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p>
     {/if}
     {#if selecting}
       <div class="quick stack">
@@ -502,7 +502,13 @@
   .cursed { color: #d0644f; }
   .bad { color: var(--bad); margin: 0; }
   .views { display: flex; flex-wrap: wrap; gap: 0.4rem; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
-  @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; } }
+  @media (max-width: 860px) {
+    .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; }
+    /* v0.22.17: the views stay on one row and slide sideways instead of wrapping into two. */
+    .views:not(.sub) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -0.2rem; margin-right: -0.2rem; padding-left: 0.2rem; padding-right: 0.2rem; }
+    .views:not(.sub)::-webkit-scrollbar { display: none; }
+    .views:not(.sub) button { flex: 0 0 auto; padding-left: 0.8rem; padding-right: 0.8rem; }
+  }
   .views.sub { position: static; padding-top: 0; }
   .views button { position: relative; flex: 1 1 auto; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
   .views button.active { border-color: var(--accent); color: var(--accent); }
@@ -531,7 +537,7 @@
   .attr { display: grid; gap: 0.15rem; align-content: start; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
   .attr.main { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
   .attr .blurb { line-height: 1.3; }
-  .over { font-size: 0.72rem; color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.3rem; }
+  .over { font-size: max(0.72rem, var(--fs-min)); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.3rem; }
   .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem 0.9rem; }
   .sheet div { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px dotted var(--line); padding: 0.1rem 0; }
   .sheet span { color: var(--muted); }

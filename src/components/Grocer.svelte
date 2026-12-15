@@ -33,7 +33,7 @@
 
 <div class="panel">
   <h3>🧺 Grocer</h3>
-  <p class="small muted">
+  <p class="small muted tuck">
     Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to tier {tier} here
     (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing. Everything goes into your Resource Bag
     ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering.

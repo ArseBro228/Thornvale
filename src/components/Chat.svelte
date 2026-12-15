@@ -261,13 +261,13 @@
   .chan.on { color: #16130e; background: var(--c); border-color: var(--c); font-weight: 600; }
   .chan.off:not(.on) { opacity: 0.5; }
   .ci { font-size: 0.85rem; }
-  .unread { background: var(--c); color: #16130e; border-radius: 8px; padding: 0 0.35rem; font-size: 0.7rem; font-weight: 700; }
+  .unread { background: var(--c); color: #16130e; border-radius: 8px; padding: 0 0.35rem; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; }
   .msgs { list-style: none; margin: 0; padding: 0.3rem 0.5rem; overflow-y: auto; flex: 1; min-height: 0; word-wrap: break-word;
     border-left: 3px solid var(--cc); background: color-mix(in srgb, var(--cc) 4%, transparent); border-radius: 0 6px 6px 0; }
   li { padding: 0.2rem 0; }
   li.system { color: var(--cc); font-style: italic; }
   .who { color: var(--cc); }
-  .t { color: var(--muted); font-size: 0.75rem; margin-right: 0.25rem; }
+  .t { color: var(--muted); font-size: max(0.75rem, var(--fs-min)); margin-right: 0.25rem; }
   .empty { padding: 1rem 0; text-align: center; font-style: normal; }
   .ro { margin: 0; text-align: center; }
   .tag { display: grid; place-items: center; width: 2rem; }
@@ -277,7 +277,7 @@
   .acts { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0.5rem; border: 1px solid var(--line); border-radius: 6px;
     flex-shrink: 0; max-height: 55%; overflow-y: auto; }
   .acts .row { gap: 0.25rem; }
-  .chip { min-height: 26px; padding: 0.05rem 0.5rem; font-size: 0.75rem; border-radius: 999px; }
+  .chip { min-height: 26px; padding: 0.05rem 0.5rem; font-size: max(0.75rem, var(--fs-min)); border-radius: 999px; }
   .chip.on { border-color: var(--accent); color: var(--accent); }
   .msgs { min-height: 5rem; }
   .wrap { flex-wrap: wrap; }

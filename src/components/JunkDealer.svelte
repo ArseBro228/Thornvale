@@ -275,7 +275,7 @@
           <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>
           <button class="small" title="Put every material shown into the sale, all of each" onclick={() => { for (const x of matsShown) resPick[x.id] = x.n; }}>Pick all shown</button>
         </div>
-        <p class="muted small">Type how many of each to sell (any amount), then use the Sell button above to sell them with everything else you picked, or sell one kind at once.</p>
+        <p class="muted small tuck">Type how many of each to sell (any amount), then use the Sell button above to sell them with everything else you picked, or sell one kind at once.</p>
         <div class="mats">
           {#each matsShown as x (x.id)}
             <span class="mat">
@@ -327,16 +327,16 @@
   .offer.out { opacity: 0.45; }
   .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
   .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }
-  .kind { position: absolute; top: 0.45rem; right: 0.5rem; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em;
+  .kind { position: absolute; top: 0.45rem; right: 0.5rem; font-size: max(0.66rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
     padding: 0.05rem 0.4rem; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); background: var(--bg); }
   .k-oddity { color: #d9a5e8; border-color: #8a5a9c; }
   .k-find { color: var(--accent); border-color: var(--accent); }
   .top { display: flex; gap: 0.6rem; align-items: center; padding-right: 4.8rem; }
   .ttl { display: flex; flex-direction: column; min-width: 0; }
   .nm { font-weight: 600; color: var(--rc); }
-  .meta { font-size: 0.78rem; color: var(--muted); text-transform: capitalize; }
+  .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); text-transform: capitalize; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-  .st { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+  .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
   .st.neg { color: var(--bad); }
   .flavor { margin: 0; font-style: italic; color: #cdbf9c; }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 0.4rem; border-top: 1px dashed var(--line); }

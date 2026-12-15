@@ -209,7 +209,7 @@
       <h2>{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}</h2>
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
     </div>
-    <div class="small muted sub">
+    <div class="small muted sub tuck one">
       {land?.name ?? ''}{area.type === 'settlement' ? '' : area.type === 'city' ? ` · ${z.name}` : dungeon ? ` · ${DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon'} · ${dungeon.floors} floors · Lv ${area.level}+ · ${dungeon.description}` : ` · Lv ${area.level}+${z.description ? ` · ${z.description}` : ''}`}
     </div>
     <div class="where">
@@ -253,7 +253,7 @@
         {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
         {#if z.city}
           {@const quartered = city.spots.some((sp) => sp.city === z.id && districtOf(sp) !== 'square')}
-          {#if here}<City area={quartered ? 'square' : undefined} />{:else}<p class="small muted">Walk into the city to use its shops, workshops and trainers{quartered ? '. Its quarters are marked inside the walls on the map' : ''}.</p>{/if}
+          {#if here}<City area={quartered ? 'square' : undefined} />{:else}<p class="small muted tuck">Walk into the city to use its shops, workshops and trainers{quartered ? '. Its quarters are marked inside the walls on the map' : ''}.</p>{/if}
         {/if}
       {:else if area.type === 'city'}
         {#if here}<City area={area.district} />{#if !me.battle}<Party />{/if}
@@ -272,7 +272,7 @@
             <div class="spread"><strong>{SITE_LABEL[site].icon} {site === 'enterprise' && works ? `${works.name} · [${works.guild_tag}]` : SITE_LABEL[site].name}</strong>
               {#if site === 'cleared' && cleared}<span class="small muted">monsters back in {U(hoursLeft(cleared.until), 'h')}</span>{/if}</div>
             {#if site === 'wild'}
-              <p class="small muted">Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.</p>
+              <p class="small muted tuck">Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.</p>
               {#if holdsLand}
                 <div class="row">
                   <button class="primary" disabled={!here || busy || liveHp() < 1} onclick={siteClear} title={here ? '' : 'Walk here first'}>⚔ Clear the lair</button>
@@ -298,7 +298,7 @@
                 {/if}
               {/if}
             {:else if works}
-              <p class="small muted">{worksMine
+              <p class="small muted tuck">{worksMine
                 ? `Your guild's works: safe ground, and members keep the ${Math.round(rules.rich * 100)}% chance of one more unit a find.`
                 : `Safe ground under the guard of ${works.guild_name}. You may gather here, but ${Math.round(rules.tithe * 100)}% of the ore, logs or herbs you find goes to their works.`}</p>
             {/if}
@@ -307,7 +307,7 @@
         <div class="row-card stack">
           <div class="spread"><strong>{gi.icon} {gi.name} · tier {tier}</strong>
             <span class="small muted">Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></div>
-          <p class="small muted">Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.</p>
+          <p class="small muted tuck">Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.</p>
           {#if here && g}
             <p class="small">With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
               <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each.
@@ -367,7 +367,7 @@
           </div>
           <div class="row-card stack floor-card">
             <div class="spread"><strong>Floor {floorNo} of {floors.length}: {trData(dungeon.floor_names[floorNo - 1] ?? '')}</strong><span class="small muted">Lv {z.min_level}+</span></div>
-            <p class="small muted">
+            <p class="small muted tuck">
               Everything on this floor pays <strong class="good">+{Math.round((dungeonMult(floorNo) - 1) * 100)}%</strong> XP and gold and drops loot that much more often.
               {#if floorNo < floors.length}Beat its guardian once to open the stair to floor {floorNo + 1} for good; the first win also opens a chest.
               {:else}This is the bottom. The first win over its guardian gives <strong class="epic">{(dungeon.relic && game.itemBrief[dungeon.relic]?.name) || 'the relic of this dungeon'}</strong>, which drops nowhere else.{/if}
@@ -463,12 +463,12 @@
   .ph { padding: 0.8rem 0.9rem 0; }
   .top h2 { margin: 0; font-size: 1.3rem; }
   .where { margin: 0.45rem 0 0.2rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-  .chip { border: 1px solid #4b6b3c; border-radius: 999px; padding: 1px 9px; font-size: 0.75rem; }
+  .chip { border: 1px solid #4b6b3c; border-radius: 999px; padding: 1px 9px; font-size: max(0.75rem, var(--fs-min)); }
   .tabs { display: flex; gap: 2px; margin-top: 0.5rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
   .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.6rem; color: var(--muted); white-space: nowrap; }
   .tabs button :global(.small) { margin-left: 0.3rem; }
   .tabs button.on { color: var(--accent); border-color: var(--accent); }
-  .qdot { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: 0.7rem; font-weight: 800; }
+  .qdot { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: max(0.7rem, var(--fs-min)); font-weight: 800; }
   .tabs button:disabled { opacity: 0.4; }
   .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
   .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
@@ -505,7 +505,24 @@
   .log li.level, .log li.boss { color: var(--accent); }
   .hist { padding: 0.2rem 0; }
   .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
-  .phone .ph { padding-top: 0.4rem; }
+  .phone .ph { padding: 0.1rem 0.8rem 0; }
+  /* v0.22.17: phones. The description is one line until tapped; a monster is a card with its buttons on a row of their own. */
+  .phone .top h2 { font-size: 1.25rem; }
+  .phone .where { margin: 0.3rem 0 0; }
+  .phone .chip { font-size: 0.8rem; padding: 2px 10px; }
+  .phone .tabs { margin-top: 0.35rem; gap: 0; scrollbar-width: none; }
+  .phone .tabs::-webkit-scrollbar { display: none; }
+  .phone .tabs button { padding: 0.5rem 0.7rem; font-size: 0.95rem; min-height: 2.6rem; }
+  .phone .pb { padding: 0.6rem 0.6rem 1rem; }
+  .phone .mon { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.5rem 0.6rem; padding: 0.6rem; border-radius: 12px; }
+  .phone .mon .grow { min-width: 0; }
+  .phone .mon .grow > div:first-child { font-size: 1.02rem; }
+  .phone .av { width: 42px; height: 42px; font-size: 22px; }
+  .phone .acts { grid-column: 1 / -1; margin: 0; gap: 0.4rem; }
+  .phone .acts button { min-height: 2.7rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
+  .phone .acts .primary { flex: 1; }
+  .phone .acts .auto { min-width: 5.2rem; }
+  .phone .acts .info { min-width: 2.9rem; font-size: 1.1rem; }
   @media (max-width: 420px) { .acts button { padding: 0.35rem 0.45rem; } }
   .sos { margin-left: 0.3rem; color: #e8735a; font-size: 0.8em; }
   .help h3 { margin: 0; }

@@ -24,7 +24,7 @@
     <h3>☠ Board of the fallen</h3>
     <button class="link small" disabled={game.busy} onclick={() => void loadFallen()}>Refresh</button>
   </div>
-  <p class="muted small">
+  <p class="muted small tuck">
     Heroes beaten by a monster their quest asked for. A Bounty Board contract is lost with the fight and has to be taken again; quests from people keep their progress.
     <strong>Avenge them:</strong> beat the same monster within a day of the posting and the Watch pays you the purse.
   </p>
