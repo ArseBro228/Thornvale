@@ -63,7 +63,7 @@
 
   let now = $state(serverNow());
   $effect(() => {
-    const t = setInterval(() => (now = serverNow()), 250);
+    const t = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(t);
   });
 

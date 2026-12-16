@@ -92,6 +92,32 @@
     });
     return out.length > 1 ? out : null;
   });
+  // v0.27.2: a walk inside a land over several stops shows the time to the last stop, not only to the next one.
+  // The stops ahead are timed from the path lengths, scaled like the leg under way (mount, race, weather).
+  const pathSecs = (a: string | null, b: string | null) => game.paths.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b))?.seconds ?? 0;
+  const walkAhead = $derived.by(() => {
+    const stops = c.walk_route ?? [];
+    if (c.action !== 'travel' || !stops.length) return 0;
+    const base = pathSecs(c.location, c.action_zone);
+    const ratio = base > 0 ? Math.max(0.2, Math.min(3, span / 1000 / base)) : 1;
+    let s = 0;
+    stops.forEach((id, i) => { s += Math.max(10, Math.round(pathSecs(i ? stops[i - 1] : c.action_zone, id) * ratio)); });
+    return s;
+  });
+  // When this walk began (remembered per destination), for one progress fill over the whole walk.
+  let walkFrom = $state<{ to: string; at: number } | null>(null);
+  $effect(() => {
+    const stops = c.walk_route ?? [];
+    const to = c.action === 'travel' && stops.length ? stops[stops.length - 1] : null;
+    if (!to) { walkFrom = null; return; }
+    if (walkFrom?.to === to) return;
+    const key = `tv-walk-${c.id}`;
+    let w: { to: string; at: number } | null = null;
+    try { w = JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { w = null; }
+    if (!w || w.to !== to || !(w.at <= aStart)) w = { to, at: aStart || Date.now() };
+    walkFrom = w;
+    try { localStorage.setItem(key, JSON.stringify(w)); } catch { /* private mode */ }
+  });
   const segTotal = $derived(segs ? segs.reduce((a, x) => a + x.secs, 0) : 0);
   const tripLeft = $derived(segs ? segs.reduce((a, x) => a + x.left, 0) : 0);
   const segIdx = $derived(segs ? segs.findIndex((x) => x.state === 'now') : -1);
@@ -113,9 +139,18 @@
       const walks = c.walk_route?.length ?? 0;
       if (segs && left > 0)
         return { kind: 'travel', icon: '🧭', text: `Travelling to ${destName}`, detail: `road ${segIdx + 1} of ${segs.length} · journey to ${regionName(segs[segs.length - 1].to)}`, time: `${fmt(tripLeft)} in all` };
+      if (walks && left > 0) {
+        const total = left + walkAhead;
+        const from = walkFrom?.at ?? aStart;
+        return { kind: 'travel', icon: '🚶', text: `Walking to ${zoneName(c.walk_route![walks - 1])}`,
+          detail: `next stop ${destName} in ${fmt(left)} · ${walks + 1} ${walks + 1 === 1 ? 'stop' : 'stops'} left`,
+          time: `${fmt(total)} in all`, pct: pctOf(from, snow + total * 1000) };
+      }
+      if (left > 0 && regionOf(c.action_zone) === regionOf(c.location))
+        return { kind: 'travel', icon: '🚶', text: `Walking to ${destName}`, time: fmt(left), pct: pctOf(aStart, aEnd) };
       return left > 0
-        ? { kind: 'travel', icon: '🧭', text: `${walks ? 'Walking' : 'Travelling'} to ${destName}`,
-            detail: more ? `then ${more} more ${more === 1 ? 'land' : 'lands'}` : walks ? `then ${walks} more ${walks === 1 ? 'stop' : 'stops'}, to ${zoneName(c.walk_route![walks - 1])}` : undefined,
+        ? { kind: 'travel', icon: '🧭', text: `Travelling to ${destName}`,
+            detail: more ? `then ${more} more ${more === 1 ? 'land' : 'lands'}` : undefined,
             time: fmt(left), pct: pctOf(aStart, aEnd) }
         : { kind: 'travel', icon: '🧭', text: `Arriving at ${destName}…`, pct: 100 };
     }
