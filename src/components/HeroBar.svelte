@@ -8,7 +8,7 @@
   import ActivityWindow from './ActivityWindow.svelte';
   import NavIcon from './NavIcon.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
-  import { climeData, gloomBite, seasonOf, sky, weatherOf } from '../lib/clime.svelte';
+  import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
   // with the XP as a thin line under it, and one line for what you are doing. Guide, settings and admin are
@@ -235,9 +235,11 @@
   const cl = $derived(sky());
   const skyIcons = $derived(cl ? `${cl.night ? '🌙' : '☀'}${cl.weather && cl.weather !== 'clear' ? weatherOf(cl.weather).icon : ''}` : '');
   const skyTitle = $derived(cl ? `${cl.night ? __t('Night') : __t('Day')} · ${seasonOf(cl.season).name()} · ${weatherOf(cl.weather).name()}` : '');
-  const bite = $derived(fight ? 0 : gloomBite(hpNow.max));
+  const ward = $derived(wardLeft(now));
+  const bite = $derived(fight || ward > 0 ? 0 : gloomBite(hpNow.max));
   const dark = $derived.by<{ icon: string; text: string; detail: string } | null>(() => {
     if (!cl || fight) return null;
+    if (ward > 0 && (cl.tick ?? 0) > 0) return { icon: '🛡', text: __t('Warded: the gloom takes nothing'), detail: __t('{0} left', [fmtDur(ward)]) };
     if (bite > 0) return { icon: '🌑', text: __t('The gloom: −{0} HP every 5 s', [bite.toLocaleString()]),
       detail: (cl.regen ?? 1) <= 0 ? __t('no natural healing') : cl.camp ? __t('your fire holds it back') : __t('slow healing') };
     if (cl.aggro) return { icon: '🌙', text: __t('Night: the monsters here hunt you'), detail: __t('do not stand idle') };
@@ -326,9 +328,12 @@
     </div>
   {/if}
   {#if dark}
-    <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
-      <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted"> · {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
-    </button>
+    <div class="darkrow">
+      <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
+        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted"> · {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
+      </button>
+      {#if bite > 0}<button class="tend small" onclick={() => (game.pouchOpen = true)} title="Use medicine, potions and healing skills outside a fight">🩹 Tend</button>{/if}
+    </div>
   {/if}
   {#if game.catchup}
     <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
@@ -399,6 +404,11 @@
   @media (max-width: 480px) { .leg .ln { display: none; } .leg { justify-content: center; } }
   .gear { min-width: 34px; font-size: 1rem; }
   /* v0.27.1: the sky chip and the night / gloom warning */
+  .darkrow { display: flex; gap: 0.35rem; align-items: stretch; width: 100%; margin-top: 0.3rem; }
+  .darkrow .dark { margin-top: 0; flex: 1; min-width: 0; }
+  .tend { flex: none; min-height: 0; padding: 0.2rem 0.6rem; border-radius: 8px; white-space: nowrap; }
+  .phone .darkrow { flex: 1 0 100%; order: 4; margin-top: 0; }
+  .phone .tend { min-height: 2.2rem; border-radius: 10px; }
   .sky { min-height: 0; padding: 0 0.5rem; border-radius: 999px; font: inherit; font-size: 0.8rem; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     background: transparent; color: var(--muted); border: 1px solid var(--line); cursor: pointer; }
   .sky.night { color: #aab8f0; border-color: color-mix(in srgb, #7f93e6 55%, var(--line)); }

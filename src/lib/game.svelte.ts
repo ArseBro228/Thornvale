@@ -191,7 +191,9 @@ export function heroHp(now = Date.now()): { hp: number; max: number } {
   const cl = game.me.clime;
   if (cl?.on && (cl.gloom ?? 0) > 0) {
     const t = Math.max(0, Math.floor(secs / 5) * 5);
-    const hp = game.me.hp + ((cl.regen ?? 1) / 120 - (cl.tick ?? 0) / 5) * max * t;
+    // v0.27.7: a ward keeps the dark off until it runs out
+    const ward = cl.ward_until ? Math.max(0, (Date.parse(cl.ward_until) - game.fetchedAt) / 1000) : 0;
+    const hp = game.me.hp + ((cl.regen ?? 1) / 120) * max * t - ((cl.tick ?? 0) / 5) * max * Math.max(0, t - ward);
     return { hp: Math.max(0, Math.min(max, Math.floor(hp))), max };
   }
   const regen = Math.floor(secs * (max / 120));
@@ -915,6 +917,17 @@ export function equippedSkills(level = game.me?.character.level ?? 1): Skill[] {
   // v0.18.7: as fights see them, with their Sigils (mana, cooldown and damage type can change).
   return list.sort((a, b) => rank(a) - rank(b) || a.min_level - b.min_level || a.sort - b.sort).map(effSkill);
 }
+
+/** v0.27.7: outside a fight an equipped support skill that heals, restores mana or raises a shield can be used. */
+export const fieldSkill = (s: Skill) => !(Number(s.mult) > 0) && !s.summon && (Number(s.heal_pct) > 0 || Number(s.mana_pct) > 0 || Number(s.shield_pct) > 0);
+/** Seconds until a skill ('item' for the pouch) is ready again outside a fight. */
+export function fieldWait(key: string, now = Date.now()): number {
+  const at = game.me?.character.field_cd?.[key];
+  return at ? Math.max(0, Math.ceil((Date.parse(at) - now) / 1000)) : 0;
+}
+export interface FieldResult { hp: number; healed: number; mana: number; mana_gain: number; ward_secs?: number; cooldown?: number; name: string }
+export const fieldUse = (id: string) => act<FieldResult>('field_use', { p_id: id });
+export const fieldCast = (id: string) => act<FieldResult>('field_cast', { p_skill: id });
 
 export const learnSkill = (id: string) => act('learn_skill', { p_skill: id });
 export const equipSkill = (id: string, on: boolean) => act('equip_skill', { p_skill: id, p_equip: on });

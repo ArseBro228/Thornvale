@@ -81,7 +81,9 @@
           {#if (c.tick ?? 0) > 0}
             <div class="small"><span class="eff bad">−{bite.toLocaleString()} HP every 5 s ({pctOf(c.tick)}% of your HP)</span>
               <span class="eff" class:bad={(c.regen ?? 1) < 1}>{(c.regen ?? 1) <= 0 ? 'no natural healing' : `natural healing at ${Math.round((c.regen ?? 1) * 100)}%`}</span></div>
-            {#if c.camp}<div class="small muted">Your fire (a camp fire on Auto-Battle and while gathering, a torch on the road) halves the damage and keeps some healing going.</div>{/if}
+            {#if c.camp && c.fire_heals === false}<div class="small muted">Your fire halves the damage while you gather, but it does not heal. Open the Pouch to use medicine or a healing skill.</div>
+            {:else if c.camp}<div class="small muted">Your fire (a camp fire on Auto-Battle, a torch on the road) halves the damage and keeps some healing going.</div>
+            {:else}<div class="small muted">Open the Pouch to use medicine, potions or a healing or shield skill outside a fight.</div>{/if}
             <div class="small muted">A hero who drops to 0 HP out here is carried to the nearest hearth and loses a little gold (none if it happens while you are away). Villages keep a hearth-stone: rest there.</div>
           {/if}
         </div>
@@ -98,7 +100,7 @@
             {/each}
           </tbody>
         </table>
-        <p class="small muted">On Auto-Battle, while gathering and on the road you keep a fire at night: the dark takes half as much, and you heal at {Math.round(Number(tune?.gloom_camp_regen ?? 0.35) * 100)}% of the usual speed. If even that cannot keep up, Auto-Battle stops.</p>
+        <p class="small muted">On Auto-Battle and on the road you keep a fire at night: the dark takes half as much, and you heal at {Math.round(Number(tune?.gloom_camp_regen ?? 0.35) * 100)}% of the usual speed. If even that cannot keep up, Auto-Battle stops. While gathering in the wild the fire halves the damage but does not heal. A town's own works and a guild's works are hearth places. From the Pouch you can use medicine, potions and healing or shield skills outside a fight; a shield wards off the gloom for a while.</p>
       {/if}
       <p class="small">Night: from dusk to dawn every ordinary monster outside a hearth place turns aggressive: they ambush about {Number(tune?.night_ambush ?? 2.5)}× as often, come to the noise of a fight more often, and find a hero who stands idle in the wild. A fight won at night out there pays +{Math.round(Number(tune?.night_xp ?? 0.15) * 100)}% XP, and {Math.round(Number(tune?.night_xp_gloom ?? 0.02) * 100)}% more for every step of gloom. Dungeons are underground: no night, no gloom and no weather there.</p>
       <p class="small muted">The map shows the gloom of each land and which hearth is nearest.</p>
