@@ -103,3 +103,14 @@ test('a post sells only what it deals in, only to a free hero standing there', a
   assert.equal(b.size, 'city');
   assert.ok(b.goods.length >= 10);
 });
+
+test('v0.27.4: buying or selling 0 asks for an amount, even with a full bag', async () => {
+  const [{ zone }] = await posts('village');
+  const p = await trader('Zeroqty', zone);
+  const g = (await p.call('trade_post')).goods[0];
+  await sql(`update public.characters set gold = 0 where id = $1`, [p.heroId]);
+  for (const q of [0, -5, null]) {
+    await assert.rejects(p.call('trade_buy', { p_res: g.id, p_qty: q }), /Pick an amount/);
+    await assert.rejects(p.call('trade_sell', { p_res: g.id, p_qty: q }), /Pick an amount/);
+  }
+});

@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.27.4',
+    date: '2026-12-16',
+    title: "Pick an amount",
+    changes: [
+      "Buying or selling 0 goods at a trade post now asks you to pick an amount, instead of saying that your Resource Bag is full.",
+    ],
+  },
+  {
     version: '0.27.3',
     date: '2026-12-16',
     title: "Walking, timed",

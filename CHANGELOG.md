@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.27.4 — Pick an amount (2026-12-16)
+
+- Buying or selling 0 goods at a trade post now asks you to pick an amount, instead of saying that your Resource Bag is full.
+
 ## v0.27.3 — Walking, timed (2026-12-16)
 
 - Walking inside a land over several stops: the status line now shows the time to your last stop ("6m 24s in all") with one progress fill for the whole walk, and the next stop with its own time under it. The walk window lists every stop with its time.
