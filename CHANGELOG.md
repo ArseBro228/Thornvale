@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.26.5 — Login no longer gets stuck (2026-12-16)
+
+- If the server is busy while you log in, the game now asks again a few times by itself instead of staying on the loading screen. If it still cannot load your hero, you get a Try again button (your progress is always safe).
+
 ## v0.26.4 — A faster map (2026-12-16)
 
 - Coming back to the Adventure tab is instant: the map is now built once and kept while you look at other tabs (it was rebuilt every time, up to 2-3 seconds on a phone). It also stays where you left it, with the region and place you had open.
