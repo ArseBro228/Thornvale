@@ -49,6 +49,7 @@
     // v0.25.2: the Royal Court (a crown)
     // v0.26.6: a Market (a crate on a cart)
     market: ['M4 12h20v9H4z', 'M4 16h20M14 12v9', 'M24 15h4v6', 'M9 25a2 2 0 110-4 2 2 0 010 4zM21 25a2 2 0 110-4 2 2 0 010 4z'],
+    embassy: ['M4 26h24', 'M6 26V13h20v13', 'M4 13l12-7 12 7', 'M10 17v6M16 17v6M22 17v6'],
     court: ['M5 26h22', 'M6 26L4 10l7 6 5-10 5 10 7-6-2 16', 'M16 18a2 2 0 110 4 2 2 0 010-4z']
   };
   const BY_SPOT: Record<string, string> = {
@@ -59,7 +60,7 @@
   };
   const BY_KIND: Record<string, string> = {
     craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
-    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market'
+    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market', embassy: 'embassy'
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
@@ -68,7 +69,7 @@
   /** Colour family per district, so a place's tile says where it belongs. */
   const TINT: Record<string, string> = {
     workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
-    weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', market: '#7fc8b8', kitchen: '#e0a35a',
+    weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', market: '#7fc8b8', embassy: '#e0c06a', kitchen: '#e0a35a',
     warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', court: '#f0c96a'
   };
   /** The icon key of a city place (by id, then the person working there, then its kind). */

@@ -16,6 +16,8 @@ export interface TradeBoard {
   free: number; spread: number; goods: TradeGood[];
   /** v0.26.7: events on this post, its land or its crown. */
   events?: TradeEvent[];
+  /** v0.26.8: merchant rank (0 = not registered), cargo carried, the load limit, the open contract. */
+  rank?: number; cargo?: number; load_limit?: number; contract?: TradeContract | null;
 }
 export interface TradeSeen { zone: string; name: string; region: string; seen_at: string; prices: Record<string, [number, number]> }
 
@@ -35,4 +37,24 @@ export function effectLine(effects: Record<string, number>): string[] {
   return Object.entries(effects)
     .sort((a, b) => Math.abs(b[1] - 1) - Math.abs(a[1] - 1))
     .map(([g, m]) => `${TRADE_GROUP[g] ?? g} ${m >= 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%`);
+}
+
+// v0.26.8: Merchant Embassies (server: 0200_merchant_embassies.sql).
+export interface TradeContract {
+  id: number; offer: number; zone: string; zone_name: string; region: string; land: string;
+  res: string; res_name: string; qty: number; reward: number; expires_at: string;
+}
+export interface ContractOffer {
+  offer: number; zone: string; zone_name: string; region: string; land: string;
+  res: string; res_name: string; qty: number; reward: number; taken: boolean;
+}
+export interface MerchantRank { rank: number; name: string; volume: number; blurb: string }
+export interface PackMount {
+  id: string; name: string; flavor: string; min_level: number; rank: number; price: number;
+  drag: number; units: number; slots: number; owned: boolean;
+}
+export interface EmbassyState {
+  merchant: boolean; fee: number; min_level: number; rank: number; volume: number; contracts_done: number;
+  embassy: string | null; spread: number; load_limit: number; cargo: number;
+  ranks: MerchantRank[]; mounts: PackMount[]; offers: ContractOffer[]; contract: TradeContract | null; hours: number;
 }

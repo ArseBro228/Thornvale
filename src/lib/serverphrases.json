@@ -1064,6 +1064,10 @@
    "junk_sell_bulk_v0206"
   ],
   [
+   "Contract delivered: {0} × {1} at {2}. You are paid {3} gold.",
+   "contract_deliver"
+  ],
+  [
    "Contract done on {0}: Ashcross pays you {1} gold.",
    "war_kill"
   ],
@@ -2073,6 +2077,10 @@
    "auction_buy_core"
   ],
   [
+   "You bought the {0} for {1} gold and harnessed it. Your Resource Bag holds {2} more units, but every road takes longer.",
+   "embassy_buy_mount"
+  ],
+  [
    "You bought the {0} for {1} gold and saddled it. Travel is {2}% faster and you have {3} more bag slots.",
    "buy_mount"
   ],
@@ -2427,6 +2435,10 @@
   [
    "You shift into a wolf.",
    "cm_pre_skill"
+  ],
+  [
+   "You sign the Embassy's ledger and pay {0} gold. You are now a Peddler of the merchants' league.",
+   "embassy_register"
   ],
   [
    "You slip away",
