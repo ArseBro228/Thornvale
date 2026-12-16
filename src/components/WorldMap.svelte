@@ -16,6 +16,8 @@
   import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { loadSides, sideName, sideOf } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
+  import { geoCached } from '../lib/geocache';
+  import { hashOf } from '../lib/bake';
   import AreaPanel from './AreaPanel.svelte';
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
   import { areaLinks, areasOf, inArea, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
@@ -208,16 +210,27 @@
     return pts.map(([x, y], i) => ({ id: `~sea${i}`, name: 'The Open Sea', description: '', min_level: 41, x, y, entry: null, open: false,
       sort: 0, terrain: 'coast', water: true, owner_kind: 'none' }) as Region);
   });
+  type Cell = { poly: Pt[]; across: number[] | null; d: string };
   const territories = $derived.by(() => {
     if (!game.regions.length) return [];
-    if (hasSea) {
-      const all = [...game.regions, ...sea];
-      const cs = cellsNear(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline, 4 * STEP);
-      return all.map((r, i) => ({ r, poly: cs[i].poly, across: cs[i].across, d: wobblyPath(cs[i].poly, 7) }));
-    }
-    const sites: Pt[] = game.regions.map((r) => [r.x * STEP, r.y * STEP]);
-    const cs = cells(sites, outline);
-    return game.regions.map((r, i) => ({ r, poly: cs[i], across: null as number[] | null, d: wobblyPath(cs[i], 7) }));
+    const all = hasSea ? [...game.regions, ...sea] : game.regions;
+    // v0.26.4: the shapes only depend on where the lands are, so they are kept on the device (lib/geocache.ts).
+    const key = hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`);
+    const geo = geoCached<Cell[]>(
+      'territories',
+      key,
+      () => {
+        if (hasSea) {
+          const cs = cellsNear(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline, 4 * STEP);
+          return cs.map((c) => ({ poly: c.poly, across: c.across, d: wobblyPath(c.poly, 7) }));
+        }
+        const cs = cells(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline);
+        return cs.map((poly) => ({ poly, across: null, d: wobblyPath(poly, 7) }));
+      },
+      (v) => v,
+      (v) => (Array.isArray(v) && v.length === all.length ? (v as Cell[]) : null),
+    );
+    return all.map((r, i) => ({ r, poly: geo[i].poly, across: geo[i].across, d: geo[i].d }));
   });
   /** v0.21.4: the coastlines of the round world and the continents (edges between land and the open sea). */
   const coast = $derived.by(() => {
@@ -603,15 +616,26 @@
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   });
-  /** Every open land split into its areas (same split for everyone). */
+  /**
+   * Every open land split into its areas (same split for everyone).
+   * v0.26.4: worked out per land when it is first needed (a land near the screen, the land you open or stand in),
+   * not for all 500+ lands while the map opens.
+   */
   const areaCells = $derived.by(() => {
-    const m = new Map<string, AreaCell[]>();
-    for (const t of territories) {
-      if (t.r.water || !t.r.open) continue;
-      const cs = splitLand(t.r.id, t.poly, areasOf(t.r.id, game.zones, game.monsters, city.spots));
-      if (cs.length) m.set(t.r.id, cs);
-    }
-    return m;
+    const zones = game.zones, monsters = game.monsters, spots = city.spots;
+    const terr = new Map(territories.filter((t) => !t.r.water && t.r.open).map((t) => [t.r.id, t]));
+    const memo = new Map<string, AreaCell[] | undefined>();
+    return {
+      ids: [...terr.keys()],
+      get(id: string): AreaCell[] | undefined {
+        if (!memo.has(id)) {
+          const t = terr.get(id);
+          const cs = t ? splitLand(t.r.id, t.poly, areasOf(t.r.id, zones, monsters, spots)) : [];
+          memo.set(id, cs.length ? cs : undefined);
+        }
+        return memo.get(id);
+      },
+    };
   });
   /** v0.16.6: every guild building's own plot, by land. A plot is an area you can walk to and enter. */
   const plots = $derived.by(() => {
@@ -639,17 +663,35 @@
     return m;
   });
   const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b) });
-  const seenAreas = $derived([...areaCells.entries()].filter(([id]) => seen(byId[id])));
   // v0.22.4: only the places of lands on screen are in the page (a well-travelled hero has some 2,600 of them, most
   // of the map's elements); the others are added as the map moves.
   // A land that has its places stays a while after it scrolls away, so moving to and fro changes little.
   let hadAreas = new Set<string>();
   const shownAreas = $derived.by(() => {
-    const out = seenAreas.filter(([id]) => landNear(id) || (hadAreas.has(id) && landNear(id, 8)));
+    const out: [string, AreaCell[]][] = [];
+    for (const id of areaCells.ids) {
+      if (!(landNear(id) || (hadAreas.has(id) && landNear(id, 8))) || !seen(byId[id])) continue;
+      const cs = areaCells.get(id);
+      if (cs) out.push([id, cs]);
+    }
     hadAreas = new Set(out.map(([id]) => id));
     return out;
   });
-  const allAreas = $derived([...areaCells.values(), ...plots.values(), ...quarters.values()].flat());
+  /** v0.26.4: the area with this key (`zone`, `zone:district`, `zone:lair` or `dungeon:id`), found in its own land. */
+  function findArea(key: string | null): AreaCell | null {
+    if (!key) return null;
+    const head = key.split(':')[0];
+    const z = head === 'dungeon' ? game.zones.find((x) => x.dungeon === key.slice(8)) : game.zones.find((x) => x.id === head);
+    const lands = z?.region ? [z.region] : [];
+    for (const land of lands)
+      for (const list of [areaCells.get(land), plots.get(land), quarters.get(land)]) {
+        const hit = list?.find((x) => x.area.key === key);
+        if (hit) return hit;
+      }
+    // A guild's own place may sit outside the land its zone belongs to: look through all plots and quarters.
+    for (const m of [plots, quarters]) for (const cs of m.values()) for (const x of cs) if (x.area.key === key) return x;
+    return null;
+  }
   /** The land shown in the region layer, or null for the world layer. */
   let focus = $state<string | null>(null);
   /** What the side panel shows: an area (by key) or the selected land. */
@@ -686,7 +728,7 @@
     const spotId = city.town?.spot ?? c.city_spot;
     const sp = city.spots.find((s) => s.id === spotId && s.city === z.id) ?? city.spots.find((s) => s.city === z.id && s.kind === 'gate');
     const k = sp ? `${z.id}:${districtOf(sp)}` : z.id;
-    return allAreas.some((x) => x.area.key === k) ? k : z.id;
+    return findArea(k) ? k : z.id;
   });
   let lastLoc: string | null = null;
   $effect(() => {
@@ -719,7 +761,7 @@
       sheetOpen = true;
     })();
   });
-  const pickedArea = $derived(allAreas.find((x) => x.area.key === areaKey) ?? null);
+  const pickedArea = $derived(findArea(areaKey));
   const k = $derived(1 / zoom);
   const walkMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
@@ -990,9 +1032,11 @@
             </radialGradient>
           </defs>
           <!-- v0.21.0: --k (1 / zoom) is set only on the groups whose lines keep their width on screen, so a zoom
-               restyles those lines and not every element of the map. -->
+               restyles those lines and not every element of the map.
+               v0.26.4: lands, roads, fog and place marks exist only near the part of the map on screen (landNear), so
+               zooming and scrolling restyle and repaint a few hundred shapes instead of the whole world's ten thousand. -->
           <g class="lands" style="--k:{k}">
-          {#each territories.filter((t) => !t.r.water) as t (t.r.id)}
+          {#each territories.filter((t) => !t.r.water && landNear(t.r.id, 1.5)) as t (t.r.id)}
             {@const st = landState(t.r)}
             <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => !fogged(t.r) && !focus && pickLand(t.r.id)} role="presentation">
               <path d={t.d} class="hitarea" />
@@ -1025,7 +1069,7 @@
             {/each}
           </g>
           <!-- v0.6.0 fog: unknown lands are clouded over, lands at the edge of what you know are veiled. -->
-          {#each territories as t (t.r.id)}
+          {#each territories.filter((t) => t.r.water || landNear(t.r.id, 1.5)) as t (t.r.id)}
             {#if fogged(t.r)}<path d={t.d} class="fog" />{:else if !t.r.water && !seen(t.r)}<path d={t.d} class="veil" />{/if}
           {/each}
           {#if settle.picking && settle.spot}
@@ -1037,7 +1081,7 @@
           <!-- v0.21.0: the world layer stays built while a region is open (hidden), so going back and forth is instant. -->
           <g class="world-layer" style:display={focus ? 'none' : null}>
           <g class="roads" style="--k:{k}">
-          {#each edges.filter((e) => knownRoad(e.a.id, e.b.id)) as e (e.road.a + e.road.b)}
+          {#each edges.filter((e) => (landNear(e.a.id, 3) || landNear(e.b.id, 3)) && knownRoad(e.a.id, e.b.id)) as e (e.road.a + e.road.b)}
             {@const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|'))}
             {@const sealed = !e.a.open || !e.b.open}
             {@const mine = e.a.id === hereRegion || e.b.id === hereRegion}
@@ -1095,7 +1139,7 @@
             <text class="kingdom-name continent-name" x={ct.x} y={ct.y}>{ct.name}</text>
           {/each}
           {#if hasSea}<text class="sea-name" x={Math.sin(2.36) * (DISC_R + 1.8) * STEP} y={-Math.cos(2.36) * (DISC_R + 1.8) * STEP}>The Open Sea</text>{/if}
-          {#each game.regions.filter((r) => !r.water && !fogged(r)) as r (r.id)}
+          {#each game.regions.filter((r) => !r.water && landNear(r.id, 1.5) && !fogged(r)) as r (r.id)}
             {@const st = landState(r)}
             {@const R = r.parent ? RP : RL}
             <g

@@ -220,19 +220,24 @@ export function wobblyEdge(a: Pt, b: Pt, amp: number, seg = 18): Pt[] {
  */
 export function groupBorder(polys: Pt[][], group: (string | null)[], key: string, amp: number): string {
   let d = '';
+  // v0.26.4: each cell's bounding box, so the "which cell is this point in" test skips the hundreds that are far away.
+  const boxes = polys.map(bboxOf);
   polys.forEach((poly, i) => {
     if (group[i] !== key || poly.length < 3) return;
+    const c = centroid(poly);
     for (let k = 0; k < poly.length; k++) {
       const a = poly[k], b = poly[(k + 1) % poly.length];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (len < 0.5) continue;
       // A point just outside the middle of the edge: which cell is it in?
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-      const c = centroid(poly);
       let nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
       if ((mx - c[0]) * nx + (my - c[1]) * ny < 0) [nx, ny] = [-nx, -ny];
       const probe: Pt = [mx + nx * 4, my + ny * 4];
-      const j = polys.findIndex((p, jj) => jj !== i && inside(probe, p));
+      const j = polys.findIndex((p, jj) => {
+        const bb = boxes[jj];
+        return jj !== i && probe[0] >= bb[0] && probe[0] <= bb[2] && probe[1] >= bb[1] && probe[1] <= bb[3] && inside(probe, p);
+      });
       // '~' marks open water: a realm on the coast has no border line against the sea.
       if (j !== -1 && (group[j] === key || group[j] === '~')) continue;
       const pts = wobblyEdge(a, b, amp);
@@ -240,6 +245,18 @@ export function groupBorder(polys: Pt[][], group: (string | null)[], key: string
     }
   });
   return d;
+}
+
+/** The box around a polygon: [x0, y0, x1, y1]. */
+export function bboxOf(poly: Pt[]): [number, number, number, number] {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of poly) {
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  return [x0, y0, x1, y1];
 }
 
 /** Middle of a polygon (average of its corners), for placing a label. */
