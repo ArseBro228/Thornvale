@@ -17,6 +17,11 @@
 //   Across the Sound: Fenwick (Weeping Fen, drowned 26 years ago), Thornspire (now in Valdremar's lands; the
 //   Wardens fell back from it 22 years ago, Ser Aldous stayed and is the Thornwarden), the Ashen Steppe and the
 //   Glasswater Mire (Varnholt; the Burning was 30 years ago), the Briar Throne (deep in the Thornwild).
+// - v0.27.1: the hearth-fire is why cities are safe. Every city keeps a Great Hearth lit from a coal of the old
+//   fire; its light is a barrier over the city's own land (a capital's reaches one land further; Hearthmoor's
+//   covers the isle). Villages keep a hearth-stone with one ember. Beyond the barriers lies the gloom, the dark
+//   that came with the thorns: it drains warmth (HP), more the farther out and far more at night. Lamp-wardens
+//   carry in the fallen. From dusk to dawn every beast hunts; dusk is 20:00 at midwinter, 22:00 at midsummer.
 // - Old Mag is 57 (17 at the Waking) and has been "Old Mag" since she was thirty.
 // - Mag's notion, never confirmed: thorns grow where something was left unfinished.
 import { game } from './game.svelte';
@@ -74,6 +79,16 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         say: [
           "Because the thorns grow at night. Not much. A finger's width, maybe. But a finger's width every night for forty years is how the valley over the water was lost.",
           "And they don't grow alone. Things walk about in the dark that are very fond of a wall with a hole in it.",
+        ],
+      },
+      {
+        id: 'night_things',
+        after: 'why_shut',
+        ask: 'What walks about in the dark?',
+        say: [
+          'Everything. By day a beast keeps to its own patch and you go looking for it. Come dusk it goes looking for you. Rats, wolves, beetles, the lot: bold as bailiffs, from the last light to the first.',
+          "Stand still out there at night and something will find you. Walk, and it finds you a little later. Fight, and its cousins hear it. The hunters like that, mind. They say a beast teaches you more when it comes at you angry.",
+          "Dusk moves, too. In the Long Night of winter I wind this gate shut at eight. Midsummer, not till ten. Nobody tells the beasts. They just know.",
         ],
       },
       {
@@ -515,6 +530,17 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         say: [
           'The hearth-fire. A flame carried from the first chapel at Fenwick, lit, they say, before there was an empire. Every town kept a coal from it, and this town took its name from its coal. When the valley fled across the Sound, ours was the only one still burning.',
           "We don't pray to the fire. We keep it. It reminds us that the dark has an edge.",
+        ],
+      },
+      {
+        id: 'edge',
+        after: 'hearth',
+        ask: 'What do you mean, the dark has an edge?',
+        say: [
+          'Walk out of the gate at night and keep walking. Here on the isle you will be cold, and hunted, and nothing worse. That is the edge. The Great Hearth holds the dark back as far as the shore, all the way round. It is why this isle was still here for the valley to flee to.',
+          'Every city over the water keeps a Great Hearth, lit from a coal of the old fire. Each holds a barrier over its own land. A capital, where a hundred keepers feed the fire, holds it one land further. And every village worth the name keeps a hearth-stone with one ember in it: enough to make the green itself safe, and no more.',
+          'Past the barriers is what we call the gloom. It is not only night. It is the dark that came with the thorns, and it takes the warmth out of you: a little with every few breaths, more the farther you are from a hearth, and far more after dusk. Wounds do not close out there at night. A camp fire helps. A hearth-stone helps more.',
+          'When it has taken everything, the lamp-wardens go out and carry you in to the nearest hearth. They do not ask much for it. Thank them anyway.',
         ],
       },
       {

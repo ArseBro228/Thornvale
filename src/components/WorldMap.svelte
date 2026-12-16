@@ -24,6 +24,7 @@
   import { areaLinks, areasOf, inArea, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
+  import { loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
   import WorldNews from './WorldNews.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, tick, type Snippet } from 'svelte';
@@ -617,6 +618,7 @@
   let narrow = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
   onMount(() => {
     void loadNews();
+    void loadSkyMap();
     const mq = window.matchMedia('(max-width: 860px)');
     const on = () => (narrow = mq.matches);
     mq.addEventListener('change', on);
@@ -1507,6 +1509,15 @@
         {#if sel.id !== hereRegion && sel.entry}
           <p class="small muted">The road arrives at {game.zones.find((z) => z.id === sel.entry)?.name}.</p>
         {/if}
+      {/if}
+      {#if sky() && sel.open && !sel.water}
+        {@const hn = game.zones.find((z) => z.id === sel.hearth)?.name ?? ''}
+        {@const wt = weatherOf(weatherIn(sel.id))}
+        <p class="small">
+          {#if (sel.gloom ?? 0) <= 0}🕯 Inside the barrier of the Great Hearth of {hn}: the dark takes nothing here.
+          {:else}🌑 {sel.gloom === 1 ? __t('One land beyond the barrier of {0}.', [hn]) : __t('{0} lands beyond the barrier of {1}.', [sel.gloom, hn])} The gloom takes HP every 5 s outside villages, more at night.{/if}
+          {wt.icon} {wt.name()} now.
+        </p>
       {/if}
       {#if why && sel.id !== hereRegion}<p class="small warn">{why}.</p>{/if}
       {#if sel.id !== hereRegion && sel.open}

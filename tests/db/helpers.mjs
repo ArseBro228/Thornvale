@@ -30,6 +30,9 @@ export function useDb(seed = 0.42) {
     await turnClock(0);
     // v0.22.29: monsters come to help often now; tests that want them call monsterAid(chance).
     await monsterAid(0);
+    // v0.27.1: night, gloom, weather and seasons follow the real clock. Tests run under a plain daytime sky
+    // unless they call clime({ on: true, night: ... }).
+    await clime({ on: false });
   });
   afterEach(() => db.query('rollback'));
 }
@@ -42,6 +45,15 @@ export function turnClock(min) {
 /** Chance each turn that another monster comes to help a solo fight (the game's is 0.15). */
 export function monsterAid(chance) {
   return db.query(`update public.combat_tune set val = $1 where key = 'aid_chance'`, [chance]);
+}
+
+/**
+ * Night, gloom, weather and seasons (v0.27.1). `on: false` turns all of it off; `night: true / false` fixes
+ * night or day whatever the clock says (null = by the clock, Kyiv time).
+ */
+export async function clime({ on = true, night = null } = {}) {
+  await db.query(`update public.combat_tune set val = $1 where key = 'clime_on'`, [on ? 1 : 0]);
+  await db.query(`update public.combat_tune set val = $1 where key = 'clime_force_night'`, [night == null ? -1 : night ? 1 : 0]);
 }
 
 /** Fixes what every new monster is ('huge/rare', 'normal/common'...); null lets the game roll. */

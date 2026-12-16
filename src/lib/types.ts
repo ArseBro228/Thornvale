@@ -439,6 +439,8 @@ export interface MyState {
   mana?: number;
   /** Seconds for mana to refill from empty outside fights. */
   mana_regen_secs?: number;
+  /** v0.27.1: the sky over the hero: clock, season, weather, hearth-light and gloom (missing on older servers). */
+  clime?: import('./clime.svelte').Clime;
   magic_power?: number;
   /** v0.5.7: what the hands and armor add up to. */
   gear?: GearInfo;
@@ -690,6 +692,9 @@ export interface Region {
   water?: boolean;
   /** v0.21.4: the continent across the Open Sea the land lies on (varrowmere, kharzul, cradle); null in the round world. */
   continent?: string | null;
+  /** v0.27.1: lands beyond the nearest hearth barrier (0 = inside one), and that hearth's city (zone id). */
+  gloom?: number;
+  hearth?: string | null;
 }
 
 export type Terrain =
