@@ -55,6 +55,8 @@ test('a night away is worked out in a few requests, not hundreds', async () => {
 });
 
 test('worked-out fights bring what real fights bring, at the same rates', async () => {
+  // v0.27.0: the rates below are the thornrat's own; switch the level-gap falloff off (rolled back after the test).
+  await sql(`update public.combat_tune set val = 1 where key = 'reward_gap_step'`);
   const p = await autoHero('Ratcatcher');
   await sql(`update public.characters set auto_salvage = '{"on": true, "keep": {}, "rules": [{"name": "Simple", "on": true, "rarities": ["trash", "common", "uncommon", "rare", "epic", "legendary", "mythical"]}]}'::jsonb where id = $1`, [p.heroId]);
   await passTime(p, 5 * 60);
@@ -78,7 +80,9 @@ test('worked-out fights bring what real fights bring, at the same rates', async 
   assert.ok(Math.abs(res.ing_stringy_meat / wins - 0.30) < 0.05, `meat ${res.ing_stringy_meat / wins}`);
   assert.ok(Number(p_any) > 0.3);
   const h = await p.hero();
-  assert.equal(Number(h.xp), Number(s.xp));
+  // With the falloff off the hero levels up: count the XP the new levels took.
+  const [{ spent }] = await sql(`select coalesce(sum(public.xp_to_next(l)), 0)::bigint spent from generate_series(12, $1::int - 1) l`, [h.level]);
+  assert.equal(Number(h.xp) + Number(spent), Number(s.xp));
   // Proficiency with the weapon in hand: 2 a win at tier 1.
   const [prof] = await sql(`select max(xp)::int xp from public.character_proficiencies where character_id = $1 and prof_id not in ('skinning', 'enchanting')`, [p.heroId]);
   assert.ok(prof.xp >= 2 * s.won, `weapon practice ${prof.xp} for ${s.won} wins`);

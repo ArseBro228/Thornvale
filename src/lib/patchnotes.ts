@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.27.0',
+    date: '2026-12-16',
+    title: "Hunt your own size",
+    changes: [
+      "Monsters far below your level now pay much less. Up to 2 levels below you still pay in full; each level further down pays a quarter less than the one before: 5 levels below 42%, 10 below 10%, 15 below 2.4%. This now counts for gold too, not only XP.",
+      "Gear drops from monsters far below you fall too, more gently: 10 levels below, an item drops at about a third of the usual chance. Materials and quest kills are unchanged.",
+      "Auto-Battle and the time-away fast-forward use the same rules. The monster card shows what a win pays you now, with your level gap and bonuses.",
+      "Fixed the v0.26.7 note: there are 46 kinds of world events, not 45.",
+    ],
+  },
+  {
     version: '0.26.9',
     date: '2026-12-16',
     title: "Roads and rivals",
@@ -38,7 +49,7 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-16',
     title: "Prices that move",
     changes: [
-      "Prices now move. Droughts, floods, plague, mine collapses, wolves at the farms, storms at sea, festivals, noble weddings, bandits on the roads, royal taxes and more: 45 kinds of world events strike one trade post, a whole land or a whole kingdom for some hours to a few days, and make some goods dearer or cheaper there.",
+      "Prices now move. Droughts, floods, plague, mine collapses, wolves at the farms, storms at sea, festivals, noble weddings, bandits on the roads, royal taxes and more: 46 kinds of world events strike one trade post, a whole land or a whole kingdom for some hours to a few days, and make some goods dearer or cheaper there.",
       "About twenty events are going on at any time. Kingdom-wide events and some land events are announced in the System channel.",
       "Each kingdom's price levels drift a little every 6 hours and are always pulled back towards the usual.",
       "World news (📰 on the world map, and a tab of every trade post) lists what is happening where, how each event moves prices and when it ends, plus each kingdom's dearest and cheapest goods. Lands with an event show its sign on the map.",

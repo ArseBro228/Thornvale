@@ -36,7 +36,7 @@ test('every kingdom has lands to grow up in and lands for its veterans', async (
 test('a new land can be hunted and its monster drops its own piece', async () => {
   const [m] = await sql(`select m.id, m.zone_id from public.monsters m where m.zone_id like 'kp\\_%' and m.kind = 'normal' order by m.level, m.id limit 1`);
   const p = await Player.create('Pathfinder');
-  await sql(`update public.characters set level = 30 where id = $1`, [p.heroId]);
+  await sql(`update public.characters set level = (select level from public.monsters where id = $2) where id = $1`, [p.heroId, m.id]); // v0.27.0: no drop falloff
   await p.moveTo(m.zone_id);
   await sql(`update public.zone_loot set chance = 0.000001 where zone_id = $1`, [m.zone_id]);
   await sql(`update public.monster_loot set chance = 1 where monster_id = $1 and chance is not null`, [m.id]);

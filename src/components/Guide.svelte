@@ -268,7 +268,7 @@
         <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
         <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
         <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 70, and every level takes longer than the one before.</li>
-        <li>Monsters far below your level give much less XP (down to 10%). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
+        <li>Monsters far below your level give much less XP and gold (10 levels below: a tenth, and less the further you go). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
@@ -290,8 +290,8 @@
       <h2>⬆ Levels, experience and rewards</h2>
       <ul>
         <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
-        <li><strong>Level gap:</strong> a monster up to 2 levels below you gives full XP. Each level further below takes 15% off, down to 10%. Each level above you adds 8%, up to +40%.</li>
-        <li><strong>Gold for a win</strong> is between 3 and 6 gold per monster level (3 × level, plus a random 0 to 3 × level + 3), times the same kind multiplier, times gold bonuses. In a party every winner gets full XP and 75% of the gold.</li>
+        <li><strong>Level gap</strong> (XP and gold alike): a monster up to 2 levels below you pays in full. Each level further below pays a quarter less than the one before: 3 levels below 75%, 5 below 42%, 8 below 18%, 10 below 10%, 15 below 2.4%. Gear drops from such monsters fall more gently (10 levels below: 32% of the usual chance). Each level above you adds 8%, up to +40%. Farming monsters far below you is not worth it: hunt near your own level.</li>
+        <li><strong>Gold for a win</strong> is between 3 and 6 gold per monster level (3 × level, plus a random 0 to 3 × level + 3), times the same kind multiplier, times the level gap, times gold bonuses. In a party every winner gets full XP and 75% of the gold.</li>
         <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39. Past level 40 the climb is gentler: each level needs the level-40 amount times (level ÷ 40)<sup>1.3</sup>, about 541,000 at level 50 and 823,000 at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 22.7 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
@@ -805,8 +805,8 @@
       <p><strong>Tenacity</strong> (from Resolve and some perks, slower past 60%) gives that chance to shrug off a stun or seal and shortens what does land.</p>
       <h3>How a fight ends</h3>
       <ul>
-        <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level x 3, plus a random 0 to (level x 3 + 4). Bosses with two bars pay 50% more of both. Then loot is rolled: the place's items and the monster's own piece together, at most one item (see Gear, Where gear drops).</li>
-        <li><strong>Level gap</strong>: a monster more than 2 levels below you gives 15% less XP for each further level (never below 10%). A monster above your level gives 8% more per level, up to +40%.</li>
+        <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level x 3, plus a random 0 to (level x 3 + 4), x your gold bonuses x the level gap rule. Bosses with two bars pay 50% more of both. Then loot is rolled: the place's items and the monster's own piece together, at most one item (see Gear, Where gear drops).</li>
+        <li><strong>Level gap</strong>: a monster more than 2 levels below you pays a quarter less XP and gold for each further level (x0.75 a level, so 10 levels below pays 10%), and its gear drops come at the square root of that. A monster above your level gives 8% more per level, up to +40%.</li>
         <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
         <li><strong>Flee</strong> works 50% of the time plus your dodge chance (slower past 90%). A failed try costs the turn.</li>
         <li><strong>Wear</strong>: after every fight each piece of gear you wear has a 10% chance to lose 1 durability.</li>

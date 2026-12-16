@@ -44,7 +44,7 @@ test('new pieces sit on the named-drop curve and can be worn at their level', as
 
 test('a win rolls the monster\'s own piece with the place\'s list', async () => {
   const p = await Player.create('Collector');
-  await sql(`update public.characters set level = 25 where id = $1`, [p.heroId]);
+  await sql(`update public.characters set level = 3 where id = $1`, [p.heroId]); // v0.27.0: near the thornrat, no drop falloff
   await p.moveTo('mossy_hollow');
   // Only the thornrat's own piece can drop, every time.
   await sql(`update public.zone_loot set chance = 0.000001 where zone_id = 'mossy_hollow'`);

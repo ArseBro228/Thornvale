@@ -1394,12 +1394,17 @@ export function describeEffect(effect: PerkEffect, v: number, cls?: string | nul
   }
 }
 
-/** XP multiplier from the level gap, same as the server's xp_gap(). */
+/** XP and gold multiplier from the level gap, same as the server's xp_gap() (v0.27.0: x0.75 a level past 2 below, gold too). */
 export function xpGap(heroLevel: number, monsterLevel: number): number {
   const d = heroLevel - monsterLevel;
-  if (d > 2) return Math.max(0.1, 1 - 0.15 * (d - 2));
+  if (d > 2) return Math.pow(0.75, d - 2);
   if (monsterLevel > heroLevel) return Math.min(1.4, 1 + 0.08 * (monsterLevel - heroLevel));
   return 1;
+}
+
+/** Gear drop chance multiplier from monsters below you, same as the server's drop_gap(). */
+export function dropGap(heroLevel: number, monsterLevel: number): number {
+  return Math.min(1, Math.sqrt(xpGap(heroLevel, monsterLevel)));
 }
 
 // ---------------------------------------------------------------------------
