@@ -42,6 +42,10 @@ export interface Clime {
   hearth?: string | null;
   hearth_name?: string | null;
   camp?: boolean;
+  /** v0.27.7: the fire also heals (Auto-Battle, the road); at a gathering site it only halves the damage */
+  fire_heals?: boolean;
+  /** v0.27.7: a ward from a shield skill: the gloom takes nothing until then */
+  ward_until?: string | null;
   /** natural healing, share of the usual */
   regen?: number;
   /** share of max HP the gloom takes every 5 s */
@@ -119,7 +123,14 @@ export function worldClock(now = serverNow()): string {
 /** HP per 5 s the gloom takes where the hero stands (0 when none). */
 export function gloomBite(maxHp: number): number {
   const c = sky();
+  if (wardLeft() > 0) return 0;
   return c && (c.tick ?? 0) > 0 ? Math.max(1, Math.round((c.tick ?? 0) * maxHp)) : 0;
+}
+
+/** Seconds the hero's ward against the gloom still lasts (0 when none). */
+export function wardLeft(now = Date.now()): number {
+  const w = sky()?.ward_until;
+  return w ? Math.max(0, Math.ceil((Date.parse(w) - now) / 1000)) : 0;
 }
 
 /** Where the hero stands, in words. */

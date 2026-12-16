@@ -717,6 +717,38 @@
    "kind": "err",
    "text": "Everyone on your side needs {0} gold for that stake"
   },
+  "e_field_equip_first": {
+   "kind": "err",
+   "text": "Equip the skill first"
+  },
+  "e_field_fight_only": {
+   "kind": "err",
+   "text": "{0} only works in a fight"
+  },
+  "e_field_in_fight": {
+   "kind": "err",
+   "text": "You are in a fight: use the fight's own buttons"
+  },
+  "e_field_item_wait": {
+   "kind": "err",
+   "text": "You need a moment before the next one ({0} s)"
+  },
+  "e_field_no_need": {
+   "kind": "err",
+   "text": "{0} would do nothing now"
+  },
+  "e_field_none_left": {
+   "kind": "err",
+   "text": "You have no {0} left"
+  },
+  "e_field_only_medicine": {
+   "kind": "err",
+   "text": "Only medicine and potions work outside a fight"
+  },
+  "e_field_skill_wait": {
+   "kind": "err",
+   "text": "{0} is not ready yet ({1} s)"
+  },
   "e_fight_over": {
    "kind": "err",
    "text": "The fight is over"

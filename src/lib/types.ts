@@ -57,6 +57,9 @@ export const rarityName = (r: string | null | undefined) => (r ? (RARITY_LABEL[r
 export type StatId = 'str' | 'dex' | 'agi' | 'intellect' | 'spirit' | 'vit' | 'resolve';
 
 export interface Character {
+  /** v0.27.7: when a skill ('item' for the pouch) is ready again outside a fight; the gloom takes nothing until ward_until. */
+  field_cd?: Record<string, string>;
+  ward_until?: string | null;
   id: string;
   name: string;
   /** null until a trainer in the class hall initiates the hero. */

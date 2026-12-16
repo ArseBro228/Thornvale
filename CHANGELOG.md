@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.27.7 — A light of your own (2026-12-16)
+
+- You can tend yourself outside a fight. The Pouch (key P, or the new Tend button beside the gloom warning) has a Use button on medicine, healing potions and mana potions: one every 20 seconds, with no per-fight limit.
+- Skills outside a fight. Equipped support skills that heal, restore mana or raise a shield can be used from the Pouch for their mana. Each turn of cooldown lasts 15 seconds. A shield becomes a ward against the gloom: a 30% shield keeps the dark off for a minute and a half.
+- The dark now reaches gathering sites. While you gather in the wild at night (by hand or on Auto-Gathering) your fire still halves what the gloom takes, but it no longer heals you, so your HP goes down. Before, the fire out-healed the dark and the night did nothing.
+- Protected works are safe at any hour: a town's own mine, timber yard, garden and fishing place, and a guild's works founded on a site. No gloom and no night ambushes there.
+- A hero felled by the dark while gathering keeps everything gathered up to then.
+
 ## v0.27.6 — A longer field (2026-12-16)
 
 - The battle for the land lasts up to 120 rounds instead of 30 (duels in the ring keep 30). Long stretches played by the server are fought in short slices, so the battle never stalls the game.

@@ -2,7 +2,10 @@
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
   import { onMount } from 'svelte';
-  import { game } from '../lib/game.svelte';
+  import { equippedSkills, fieldCast, fieldSkill, fieldUse, fieldWait, game, heroHp, liveMana, toast, type FieldResult } from '../lib/game.svelte';
+  import { wardLeft } from '../lib/clime.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import type { Skill } from '../lib/types';
   import { city, equipBelt, loadCity, type Consumable } from '../lib/city.svelte';
   import { CONSUMABLE_CATS, type ConsumableCategory } from '../lib/types';
   import { catOf, conIcon, effectText, isMana, isOther } from '../lib/consumables';
@@ -12,9 +15,38 @@
 
   let { onclose }: { onclose: () => void } = $props();
 
+  let now = $state(Date.now());
   onMount(() => {
     void loadCity();
+    const t = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(t);
   });
+
+  // v0.27.7: medicine, potions and support skills work outside a fight too.
+  const inFight = $derived(game.me?.battle?.status === 'active' || game.me?.character.action === 'fight' || game.me?.character.action === 'pvp');
+  const hp = $derived(heroHp(now));
+  const mana = $derived(liveMana(now));
+  const itemWait = $derived(fieldWait('item', now));
+  const ward = $derived(wardLeft(now));
+  const skills = $derived(equippedSkills().filter(fieldSkill));
+  const pc = (v: number | undefined) => Math.round(Number(v ?? 0) * 100);
+  function skillText(s: Skill): string {
+    const p: string[] = [];
+    if (Number(s.heal_pct) > 0) p.push(__t('heals {0}% HP', [pc(s.heal_pct)]));
+    if (Number(s.mana_pct) > 0) p.push(__t('restores {0}% mana', [pc(s.mana_pct)]));
+    if (Number(s.shield_pct) > 0) p.push(__t('wards off the gloom for {0}', [fmtDur(Math.round(Number(s.shield_pct) * 300))]));
+    return p.join(' · ');
+  }
+  function told(r: FieldResult | null) {
+    if (!r) return;
+    const p: string[] = [];
+    if (r.healed > 0) p.push(__t('+{0} HP', [r.healed.toLocaleString()]));
+    if (r.mana_gain > 0) p.push(__t('+{0} mana', [r.mana_gain.toLocaleString()]));
+    if ((r.ward_secs ?? 0) > 0) p.push(__t('warded for {0}', [fmtDur(r.ward_secs ?? 0)]));
+    toast(`${r.name}: ${p.join(', ')}`);
+  }
+  async function useItem(k: Consumable) { const r = await fieldUse(k.id); if (r) await loadCity(); told(r); }
+  async function cast(s: Skill) { told(await fieldCast(s.id)); }
 
   const cs = $derived(city.state);
   const inCity = $derived(game.zones.some((z) => z.city && z.id === game.me?.character.location));
@@ -69,6 +101,30 @@
         {#if cs.belt_item}Belt: <strong>{cs.belt_item}</strong>{:else}No belt worn{/if} · {cs.belt_per_fight} per fight from each pool · carries {cs.pouch_max.toLocaleString()} of each
       </p>
 
+      {#if game.me}
+        <p class="small vitals"><span>❤ {hp.hp.toLocaleString()} / {hp.max.toLocaleString()} HP</span> <span>💧 {mana.toLocaleString()} / {(game.me.max_mana ?? 0).toLocaleString()} mana</span>{#if ward > 0} <span class="good">🛡 warded for {fmtDur(ward)}</span>{/if}</p>
+      {/if}
+      {#if skills.length && !inFight}
+        <section class="stack fskills">
+          <strong>Skills outside a fight</strong>
+          <ul class="list">
+            {#each skills as s (s.id)}
+              {@const wait = fieldWait(s.id, now)}
+              <li>
+                <div class="grow">
+                  <div class="spread nowrap"><strong>{s.name}</strong><span class="qty muted">{s.mana} mana</span></div>
+                  <div class="small">{skillText(s)}</div>
+                </div>
+                <div class="act">
+                  <button class="small use" disabled={game.busy || wait > 0 || mana < s.mana} onclick={() => cast(s)}>{wait > 0 ? __t('Use ({0} s)', [wait]) : __t('Use')}</button>
+                </div>
+              </li>
+            {/each}
+          </ul>
+          <p class="muted small">Equipped support skills that heal, restore mana or raise a shield. Outside a fight a shield becomes a ward against the gloom, and each turn of cooldown lasts 15 seconds.</p>
+        </section>
+      {/if}
+
       <div class="chips" role="tablist" aria-label="Consumable groups">
         <button role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
         {#each CONSUMABLE_CATS as g (g.id)}
@@ -95,6 +151,9 @@
                 {#if prefs.flavor && k.flavor}<div class="muted small"><em>{k.flavor}</em></div>{/if}
               </div>
               <div class="act">
+                {#if !isOther(k) && !inFight}
+                  <button class="small use" disabled={game.busy || itemWait > 0} onclick={() => useItem(k)}>{itemWait > 0 ? __t('Use ({0} s)', [itemWait]) : __t('Use')}</button>
+                {/if}
                 {#if isOther(k)}
                   <span class="muted small">Items panel</span>
                 {:else if onBelt(k)}
@@ -110,6 +169,7 @@
         <p class="muted small">{total.toLocaleString()} items in all. They take no bag space.</p>
       {/if}
       <p class="muted small tuck">
+        Outside a fight, Use takes medicine, healing potions and mana potions straight from here, one every 20 seconds.
         In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too.
         Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.
       </p>
@@ -145,5 +205,8 @@
   .gauge span.bad { background: var(--bad); }
   .qty.bad { color: var(--bad); }
   .good { color: var(--good, #8cc06a); }
+  .vitals { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin: 0; font-variant-numeric: tabular-nums; }
+  .fskills { gap: 0.4rem; }
+  .use { min-width: 4.5rem; }
   @media (max-width: 420px) { .belt { grid-template-columns: 1fr; } .list li { flex-wrap: wrap; } .act { width: 100%; grid-auto-flow: column; justify-content: end; align-items: center; } }
 </style>
