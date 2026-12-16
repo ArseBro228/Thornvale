@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.27.6',
+    date: '2026-12-16',
+    title: "A longer field",
+    changes: [
+      "The battle for the land lasts up to 120 rounds instead of 30 (duels in the ring keep 30). Long stretches played by the server are fought in short slices, so the battle never stalls the game.",
+      "Tavern companions now fight in the ring and in the battle for the land: your active companions strike after your turn with their share of your attack, and healer companions mend you. Like pets and summons, they cannot be struck.",
+      "Phones: the live battle screen scrolls as one column, so on your turn the list of fighters stays in view above your skills instead of shrinking to a sliver.",
+    ],
+  },
+  {
     version: '0.27.5',
     date: '2026-12-16',
     title: "Shields on the field",

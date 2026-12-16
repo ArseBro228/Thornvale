@@ -753,6 +753,10 @@
    "pvp_turn_over_v0170"
   ],
   [
+   "{0}'s {1} mends them for {2} HP.",
+   "pvp_turn_over_v0170"
+  ],
+  [
    "{0}'s {1} wears off.",
    "pvp_begin"
   ],
