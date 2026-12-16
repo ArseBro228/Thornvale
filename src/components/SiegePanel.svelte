@@ -95,62 +95,9 @@
   }
 </script>
 
-{#if d && !siege.missing && land.open}
-  <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
-    {#if s}
-      <div class="spread">
-        <strong>⚔ Siege of {land.name}</strong>
-        <span class="small {ph === 'assault' ? 'bad' : 'muted'}">
-          {ph === 'warning' ? `assault opens in ${countdown(s.starts_at, now)}` : ph === 'assault' ? `${countdown(s.ends_at, now)} left` : ph === 'muster' ? `battle in ${countdown(s.battle_at!, now)}` : s.breached_at ? 'the battle is being fought…' : 'ending…'}
-        </span>
-      </div>
-      <p class="small">
-        <span class="tag">{s.attacker_tag}</span> <strong>{s.attacker_name}</strong> besieges {land.name}, held by
-        <strong>{s.defender_name ?? 'no one'}</strong>.
-        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })} and lasts 2 hours.{/if}
-      </p>
-      <div class="spread small"><span>{s.breached_at ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
-      <div class="gbar"><div style="width:{pct}%"></div></div>
-      {#if s.sfx && (s.sfx.burn_until || s.sfx.bastion || s.sfx.treb)}
-        {@const burning = !!s.sfx.burn_until && new Date(s.sfx.burn_until).getTime() > now}
-        {@const holding = !!s.sfx.bastion && new Date(s.sfx.bastion).getTime() > now}
-        <div class="sfx small">
-          {#if burning}<span class="fxchip hot" title="A fire pot set the walls burning: the defenders' repairs are halved while they burn.">🔥 The walls are burning: repairs halved for {countdown(s.sfx.burn_until!, now)}</span>{/if}
-          {#if holding}<span class="fxchip hold" title="The defenders' Bastion Crystal: the garrison cannot drop below a tenth while it holds. Once per siege.">💎 Bastion Crystal holds the garrison at a tenth for {countdown(s.sfx.bastion!, now)}</span>
-          {:else if s.sfx.bastion}<span class="fxchip" title="The defenders' Bastion Crystal has held once in this siege. It will not hold again.">💎 Bastion Crystal spent</span>{/if}
-          {#if s.sfx.treb}<span class="fxchip" title="A trebuchet can strike only once per siege.">🪨 Trebuchet fired: no more trebuchet strikes in this siege</span>{/if}
-        </div>
-      {/if}
-      {#if s.defender_kind === 'guild' && s.field}
-        {@const f = s.field}
-        <div class="field small" class:hot={!!s.breached_at}>
-          <div class="spread"><strong>{s.breached_at ? '⚔ The battle for the land' : 'If the walls fall: the battle for the land'}</strong>
-            {#if ph === 'muster'}<span class="bad">{countdown(s.battle_at!, now)}</span>{/if}</div>
-          <div class="sides">
-            <div>
-              <div class="muted">Besiegers on the field</div>
-              <div>{f.attackers.length ? f.attackers.map((h) => `${h.name} (${h.level})`).join(', ') : 'nobody yet'}</div>
-            </div>
-            <div>
-              <div class="muted">Defenders on the field</div>
-              <div>{f.defenders.length ? f.defenders.map((h) => `${h.name} (${h.level})`).join(', ') : 'no heroes'}</div>
-              <div>🛡 Regional garrison: <strong>{f.soldiers}</strong> {f.soldiers === 1 ? 'soldier' : 'soldiers'}{f.companies.length ? ` from ${f.companies.map((c) => `${c.icon} ${c.name} (${c.soldiers})`).join(', ')}` : ''}</div>
-            </div>
-          </div>
-          <p class="muted">
-            {#if s.battle?.live && !s.battle.winner}The battle is being fought by hand, turn by turn: every hero picks their target and skills, the garrison companies fight on their own.
-            {:else if s.breached_at}Everyone of both guilds standing in {land.name} when the countdown ends is called to a live, hand-played battle (30 seconds a turn). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
-            {:else}When the garrison bar is broken, both guilds get {Math.round((d.muster_secs ?? 300) / 60)} minutes to gather in {land.name}. Then a live battle starts, played by hand turn by turn: the besiegers there against the defenders there and every soldier stationed in the land's buildings. The winner holds the land.{/if}
-          </p>
-          {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
-            <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {mySide ? 'Open the battle' : 'Watch the battle'}</button>
-          {/if}
-          {#if mySide && s.breached_at && !s.battle?.live}
-            <p class={inLand ? 'good' : 'warn'}>{inLand ? 'You are in the land: you will fight.' : `Travel to ${land.name} before the countdown ends to fight.`}</p>
-          {/if}
-        </div>
-      {/if}
-
+<!-- v0.27.5: the assault buttons; on the Adventure tab they come right under the garrison bar so phones see them first. -->
+{#snippet actions()}
+  {#if s}
       {#if mySide}
         {#if ph === 'assault'}
           {#if inLand}
@@ -185,6 +132,73 @@
       {:else if !compact}
         <p class="small muted">Only {s.attacker_name}{s.defender_kind === 'guild' ? ` and ${s.defender_name}` : ''} can take part.</p>
       {/if}
+  {/if}
+{/snippet}
+
+
+{#if d && !siege.missing && land.open}
+  <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
+    {#if s}
+      <div class="spread">
+        <strong>⚔ Siege of {land.name}</strong>
+        <span class="small {ph === 'assault' ? 'bad' : 'muted'}">
+          {ph === 'warning' ? `assault opens in ${countdown(s.starts_at, now)}` : ph === 'assault' ? `${countdown(s.ends_at, now)} left` : ph === 'muster' ? `battle in ${countdown(s.battle_at!, now)}` : s.breached_at ? 'the battle is being fought…' : 'ending…'}
+        </span>
+      </div>
+      <p class="small">
+        <span class="tag">{s.attacker_tag}</span> <strong>{s.attacker_name}</strong> besieges {land.name}, held by
+        <strong>{s.defender_name ?? 'no one'}</strong>.
+        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })} and lasts 2 hours.{/if}
+      </p>
+      <div class="spread small"><span>{s.breached_at ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
+      <div class="gbar"><div style="width:{pct}%"></div></div>
+      {#if compact}{@render actions()}{/if}
+      {#if s.sfx && (s.sfx.burn_until || s.sfx.bastion || s.sfx.treb)}
+        {@const burning = !!s.sfx.burn_until && new Date(s.sfx.burn_until).getTime() > now}
+        {@const holding = !!s.sfx.bastion && new Date(s.sfx.bastion).getTime() > now}
+        <div class="sfx small">
+          {#if burning}<span class="fxchip hot" title="A fire pot set the walls burning: the defenders' repairs are halved while they burn.">🔥 The walls are burning: repairs halved for {countdown(s.sfx.burn_until!, now)}</span>{/if}
+          {#if holding}<span class="fxchip hold" title="The defenders' Bastion Crystal: the garrison cannot drop below a tenth while it holds. Once per siege.">💎 Bastion Crystal holds the garrison at a tenth for {countdown(s.sfx.bastion!, now)}</span>
+          {:else if s.sfx.bastion}<span class="fxchip" title="The defenders' Bastion Crystal has held once in this siege. It will not hold again.">💎 Bastion Crystal spent</span>{/if}
+          {#if s.sfx.treb}<span class="fxchip" title="A trebuchet can strike only once per siege.">🪨 Trebuchet fired: no more trebuchet strikes in this siege</span>{/if}
+        </div>
+      {/if}
+      {#if s.defender_kind === 'guild' && s.field}
+        {@const f = s.field}
+        <!-- v0.27.5: on the Adventure tab the field list folds away until the walls fall, so the assault buttons stay in view on phones. -->
+        <svelte:element this={compact && !s.breached_at ? 'details' : 'div'} class="field small" class:hot={!!s.breached_at}>
+          {#if compact && !s.breached_at}
+            <summary><strong>If the walls fall: the battle for the land</strong> <span class="muted">({f.attackers.length} vs {f.defenders.length}{f.soldiers ? ` + ${f.soldiers} ${f.soldiers === 1 ? 'soldier' : 'soldiers'}` : ''})</span></summary>
+          {:else}
+          <div class="spread"><strong>{s.breached_at ? '⚔ The battle for the land' : 'If the walls fall: the battle for the land'}</strong>
+            {#if ph === 'muster'}<span class="bad">{countdown(s.battle_at!, now)}</span>{/if}</div>
+          {/if}
+          <div class="sides">
+            <div>
+              <div class="muted">Besiegers on the field</div>
+              <div>{f.attackers.length ? f.attackers.map((h) => `${h.name} (${h.level})`).join(', ') : 'nobody yet'}</div>
+            </div>
+            <div>
+              <div class="muted">Defenders on the field</div>
+              <div>{f.defenders.length ? f.defenders.map((h) => `${h.name} (${h.level})`).join(', ') : 'no heroes'}</div>
+              <div>🛡 Regional garrison: <strong>{f.soldiers}</strong> {f.soldiers === 1 ? 'soldier' : 'soldiers'}{f.companies.length ? ` from ${f.companies.map((c) => `${c.icon} ${c.name} (${c.soldiers})`).join(', ')}` : ''}</div>
+            </div>
+          </div>
+          <p class="muted">
+            {#if s.battle?.live && !s.battle.winner}The battle is being fought by hand, turn by turn: every hero picks their target and skills, the garrison companies fight on their own.
+            {:else if s.breached_at}Everyone of both guilds standing in {land.name} when the countdown ends is called to a live, hand-played battle (30 seconds a turn). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
+            {:else}When the garrison bar is broken, both guilds get {Math.round((d.muster_secs ?? 300) / 60)} minutes to gather in {land.name}. Then a live battle starts, played by hand turn by turn: the besiegers there against the defenders there and every soldier stationed in the land's buildings. The winner holds the land.{/if}
+          </p>
+          {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
+            <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {mySide ? 'Open the battle' : 'Watch the battle'}</button>
+          {/if}
+          {#if mySide && s.breached_at && !s.battle?.live}
+            <p class={inLand ? 'good' : 'warn'}>{inLand ? 'You are in the land: you will fight.' : `Travel to ${land.name} before the countdown ends to fight.`}</p>
+          {/if}
+        </svelte:element>
+      {/if}
+
+      {#if !compact}{@render actions()}{/if}
 
       {#if !compact && (s.attackers.length || s.defenders.length)}
         <div class="hands small">
@@ -229,6 +243,7 @@
   .field { border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.55rem; background: rgba(0, 0, 0, 0.15); }
   .field.hot { border-color: var(--a); }
   .field > * + * { margin-top: 0.3rem; }
+  details.field > summary { cursor: pointer; }
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .field p { margin: 0; }
   .warn { color: var(--accent); }

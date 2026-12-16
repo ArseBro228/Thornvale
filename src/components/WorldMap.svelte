@@ -1696,6 +1696,8 @@
   .ov.tools button { width: 2.3rem; height: 2.3rem; padding: 0; background: rgba(29, 26, 22, 0.94); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
   .ov.floats { left: 0.6rem; top: 3.4rem; width: min(360px, calc(100% - 4.5rem)); display: flex; flex-direction: column; gap: 0.4rem; pointer-events: none; }
   .ov.floats > :global(*) { pointer-events: auto; }
+  /* v0.27.5: on a wide screen the docked chat sits over the bottom-left of the map: the floating panels stop above it and scroll. */
+  :global(.layout.mapmode:has(aside:not(.folded))) .umap:not(.narrow) .ov.floats { max-height: calc(100% - 3.4rem - min(34vh, 320px) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
   .float { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); background: rgba(29, 26, 22, 0.96); padding: 0.55rem 0.7rem; margin: 0; }
   .side { width: 410px; flex: none; padding: 0; margin: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .land-side { overflow-y: auto; padding: 0.2rem; }

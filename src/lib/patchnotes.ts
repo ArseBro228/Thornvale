@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.27.5',
+    date: '2026-12-16',
+    title: "Shields on the field",
+    changes: [
+      "Sieges: a healer's or bard's party heal and shield was a share of each target's max HP, so garrison companies and ballistae (far bigger than any hero) got huge shields that stacked every cast. Aid on them now counts from the biggest hero on their side.",
+      "Sieges: night prowlers no longer ambush the heroes of the two guilds in a land whose assault is open. Before, a hero caught in a night fight was left out of the battle for the land.",
+      "The battle report no longer counts ballistae and caught beasts as garrison soldiers.",
+      "On a wide screen the siege panel on the map stops above the chat and scrolls, instead of hiding under it.",
+      "On phones the assault buttons come right under the garrison bar, and the list of who will fight folds away until the walls fall.",
+    ],
+  },
+  {
     version: '0.27.4',
     date: '2026-12-16',
     title: "Pick an amount",

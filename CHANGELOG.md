@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.27.5 — Shields on the field (2026-12-16)
+
+- Sieges: a healer's or bard's party heal and shield was a share of each target's max HP, so garrison companies and ballistae (far bigger than any hero) got huge shields that stacked every cast. Aid on them now counts from the biggest hero on their side.
+- Sieges: night prowlers no longer ambush the heroes of the two guilds in a land whose assault is open. Before, a hero caught in a night fight was left out of the battle for the land.
+- The battle report no longer counts ballistae and caught beasts as garrison soldiers.
+- On a wide screen the siege panel on the map stops above the chat and scrolls, instead of hiding under it.
+- On phones the assault buttons come right under the garrison bar, and the list of who will fight folds away until the walls fall.
+
 ## v0.27.4 — Pick an amount (2026-12-16)
 
 - Buying or selling 0 goods at a trade post now asks you to pick an amount, instead of saying that your Resource Bag is full.
