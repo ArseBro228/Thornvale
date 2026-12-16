@@ -264,7 +264,13 @@ const looksLikeText = (v) => LETTERS.test(v) && (/\s/.test(v) || /^[A-Z]/.test(v
  */
 function argSource(e, src, keys) {
   const raw = src.slice(e.start, e.end);
-  const word = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[a-z][a-z ]{2,}$/.test(n.value);
+  const word = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Za-z][a-z -]{2,}$/.test(n.value);   // v0.27.2: 'Walking', 'Auto-gathering' too
+  // v0.27.2: a fallback word or phrase after ?? or || ("${name ?? 'Someone'} calls") is translated too.
+  if (e.type === 'LogicalExpression' && (e.operator === '??' || e.operator === '||') && e.right.type === 'Literal' &&
+      typeof e.right.value === 'string' && /^[A-Z][A-Za-z' -]{2,}$/.test(e.right.value)) {
+    keys.add(e.right.value);
+    return `(${src.slice(e.left.start, e.left.end)} ${e.operator} __t(${JSON.stringify(e.right.value)}))`;
+  }
   if (e.type !== 'ConditionalExpression') return raw;
   const t = e.test;
   if (word(e.consequent) && word(e.alternate) && t.type === 'BinaryExpression' && ['===', '!=='].includes(t.operator) &&

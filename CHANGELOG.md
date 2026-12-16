@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.27.3 — Walking, timed (2026-12-16)
+
+- Walking inside a land over several stops: the status line now shows the time to your last stop ("6m 24s in all") with one progress fill for the whole walk, and the next stop with its own time under it. The walk window lists every stop with its time.
+- Fixed English words left in Ukrainian lines, such as "Walking" on the status line, "Auto-gathering", "Someone calls for help" and "The defenders hold".
+- The trade post says how many goods you bought or sold ("You buy 10 × Pottery Crates for 90 gold").
+- The turn clock settings could not be read by the game and fell back to built-in numbers on every login (the numbers were the same, so fights were not affected). Fixed.
+- The Adventure tab redraws its timers once a second instead of four times, which is lighter on phones.
+
 ## v0.27.2 — Night at the walls (2026-12-16)
 
 - The gloom now starts at the city walls. Outside cities, villages and guild settlements the dark takes HP at night everywhere, Hearthmoor Isle included: 0.6% of your HP every 5 seconds in the land around a city, and more with every land farther out. Before, a city's whole land and the whole isle were covered.

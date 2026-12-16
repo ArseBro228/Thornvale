@@ -63,6 +63,18 @@
 
   // --- Walking inside a land: the stops ahead ---
   const stops = $derived(kind === 'travel' && !segs ? [c.action_zone, ...(c.walk_route ?? [])].filter((x): x is string => !!x) : []);
+  // v0.27.2: the time to each stop (the leg under way from the server, the ones after from the path lengths,
+  // scaled like the leg under way).
+  const pathSecs = (a: string | null, b: string | null) => game.paths.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b))?.seconds ?? 0;
+  const stopSecs = $derived.by(() => {
+    if (stops.length < 2) return [];
+    const st = c.action_started_at ? new Date(c.action_started_at).getTime() : 0;
+    const en = c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0;
+    const base = pathSecs(c.location, stops[0]);
+    const ratio = base > 0 && en > st ? Math.max(0.2, Math.min(3, (en - st) / 1000 / base)) : 1;
+    return stops.map((z, i) => (i === 0 ? Math.max(0, Math.ceil((en - now) / 1000)) : Math.max(10, Math.round(pathSecs(stops[i - 1], z) * ratio))));
+  });
+  const walkLeftAll = $derived(stopSecs.reduce((x, y) => x + y, 0));
   const isJourney = $derived(kind === 'travel' && (!!segs || zone(c.action_zone)?.region !== zone(c.location)?.region));
 
   // --- Walking in town: the building you head for ---
@@ -165,11 +177,11 @@
             {/each}
           </ol>
         {:else if stops.length > 1}
-          <h3 class="small">Your walk, stop by stop</h3>
+          <h3 class="small">Your walk, stop by stop · {fmt(walkLeftAll)} in all</h3>
           <ol class="legs">
             <li class="done"><span class="dot">✓</span><span class="ln">{zoneName(c.location)}</span><span class="lt">you set out here</span></li>
             {#each stops as z, i (i)}
-              <li class={i === 0 ? 'now' : 'next'}><span class="dot">{i === 0 ? '➜' : i + 1}</span><span class="ln">{zoneName(z)}</span><span class="lt">{i === 0 ? 'walking there now' : ''}</span></li>
+              <li class={i === 0 ? 'now' : 'next'}><span class="dot">{i === 0 ? '➜' : i + 1}</span><span class="ln">{zoneName(z)}</span><span class="lt">{i === 0 ? `${fmt(stopSecs[0] ?? 0)} left` : `about ${fmt(stopSecs[i] ?? 0)}`}</span></li>
             {/each}
           </ol>
         {:else}

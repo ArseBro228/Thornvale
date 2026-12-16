@@ -1,0 +1,38 @@
+// v0.27.3: every table the client reads straight from the database API (supabase.from('...')) must be readable by
+// players. Live, combat_tune had its "content is public" policy but no SELECT grant, so every login failed to read
+// the turn clock ("permission denied for table combat_tune"). New tables on Supabase no longer get that grant on
+// their own: a migration that adds a table the client reads must grant it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { useDb, sql } from './helpers.mjs';
+
+useDb();
+
+function files(dir) {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? files(p) : /\.(svelte|ts)$/.test(f) ? [p] : [];
+  });
+}
+const ROOT = new URL('../../', import.meta.url).pathname;
+const tables = new Set();
+for (const f of files(join(ROOT, 'src'))) for (const m of readFileSync(f, 'utf8').matchAll(/\.from\('([a-z_]+)'\)/g)) tables.add(m[1]);
+
+test('tables the client reads are granted to players', async () => {
+  assert.ok(tables.has('combat_tune'));
+  const bad = [];
+  for (const t of tables) {
+    const [r] = await sql(`select to_regclass('public.' || $1) is not null as ok, has_table_privilege('authenticated', 'public.' || $1, 'select') as granted
+                            where to_regclass('public.' || $1) is not null`, [t]);
+    if (r && !r.granted) bad.push(t);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('the migrations grant SELECT on combat_tune', () => {
+  const dir = join(ROOT, 'supabase/migrations');
+  const all = readdirSync(dir).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+  assert.match(all, /grant select on public\.combat_tune to anon, authenticated/);
+});

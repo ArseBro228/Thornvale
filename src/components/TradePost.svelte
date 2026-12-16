@@ -41,15 +41,21 @@
     if (g.stock >= 1.35) return 'scarce';
     return '';
   }
+  // v0.27.2: the toast says how many changed hands (the server may take fewer than asked when the bag is nearly full).
+  const haveOf = (id: string) => board?.goods.find((x) => x.id === id)?.have ?? 0;
   async function buy(g: TradeGood, n: number) {
+    const before = haveOf(g.id);
     const paid = await act<number>('trade_buy', { p_res: g.id, p_qty: n });
-    if (paid) game.toast = { text: `You buy ${g.name} for ${paid} gold.`, kind: 'ok' };
     await load();
+    const k = Math.max(0, haveOf(g.id) - before) || n;
+    if (paid) game.toast = { text: `You buy ${k} × ${g.name} for ${paid} gold.`, kind: 'ok' };
   }
   async function sell(g: TradeGood, n: number) {
+    const before = haveOf(g.id);
     const got = await act<number>('trade_sell', { p_res: g.id, p_qty: Math.min(n, g.have) });
-    if (got) game.toast = { text: `You sell ${g.name} for ${got} gold.`, kind: 'ok' };
     await load();
+    const k = Math.max(0, before - haveOf(g.id)) || Math.min(n, g.have);
+    if (got) game.toast = { text: `You sell ${k} × ${g.name} for ${got} gold.`, kind: 'ok' };
   }
 
   async function deliver() {
