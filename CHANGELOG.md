@@ -6,7 +6,6 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 
 - Monsters far below your level now pay much less. Up to 2 levels below you still pay in full; each level further down pays a quarter less than the one before: 5 levels below 42%, 10 below 10%, 15 below 2.4%. This now counts for gold too, not only XP.
 - Gear drops from monsters far below you fall too, more gently: 10 levels below, an item drops at about a third of the usual chance. Materials and quest kills are unchanged.
-- XP and gold bonuses have a knee, not a cap: they count in full up to +50% and keep growing more slowly past it (+100% counts as +85%, +300% as +140%, +1,400% as +217%).
 - Auto-Battle and the time-away fast-forward use the same rules. The monster card shows what a win pays you now, with your level gap and bonuses.
 - Fixed the v0.26.7 note: there are 46 kinds of world events, not 45.
 

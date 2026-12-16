@@ -8,7 +8,7 @@
   import VariantTag from './VariantTag.svelte';
   import { screen } from '../lib/screen.svelte';
   import { variants, loadVariants, variantOdds, variantLine, times } from '../lib/variants.svelte';
-  import { xpGap, dropGap, rewardBonus, dungeonMult, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
+  import { xpGap, dropGap, dungeonMult, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -74,7 +74,7 @@
   // v0.18.5: what a win pays, by the server's battle_conclude: XP = (level x 12 + 6) x the kind's
   // multiplier (boss 6, ambusher 2.5) x 1.5 for a boss with two bars x your XP bonus x the level gap;
   // gold = level x 3 + a random 0 to (level x 3 + 3), same multipliers, x3 for a hoarder, x your gold bonus.
-  // v0.27.0: gold gets the level gap too, and both bonuses count in full only up to +50% (rewardBonus).
+  // v0.27.0: gold gets the level gap too.
   // v0.22.10: a dungeon monster pays more with every floor (XP, gold and drop chances alike).
   const deep = $derived(dungeonMult(game.zones.find((z) => z.id === monster.zone_id)?.floor));
   const xpPct = $derived(Number(me.perk_effects?.xp_pct ?? 0));
@@ -83,9 +83,9 @@
     const L = monster.level;
     const mult = (monster.kind === 'boss' ? 6 : monster.kind === 'aggressive' ? 2.5 : 1) * (monster.phase2 ? 1.5 : 1) * deep;
     const gap = xpGap(me.character.level, L);
-    const g = mult * ((monster.traits ?? []).includes('hoarder') ? 3 : 1) * (1 + rewardBonus(goldPct)) * gap;
+    const g = mult * ((monster.traits ?? []).includes('hoarder') ? 3 : 1) * (1 + goldPct) * gap;
     return {
-      xp: Math.max(1, Math.round((L * 12 + 6) * mult * (1 + rewardBonus(xpPct)) * gap)),
+      xp: Math.max(1, Math.round((L * 12 + 6) * mult * (1 + xpPct) * gap)),
       baseXp: Math.round((L * 12 + 6) * mult), gap,
       goldMin: Math.round(L * 3 * g), goldMax: Math.round((L * 6 + 3) * g),
     };
@@ -205,10 +205,10 @@
       <thead><tr><th>Possible drops</th><th>Base rarity</th><th class="n">Chance</th></tr></thead>
       <tbody>
         <tr class="pay"><td>★ <b>{reward.xp.toLocaleString()} XP</b>
-            <span class="muted small">{reward.baseXp.toLocaleString()} base{reward.gap !== 1 ? ` · ${reward.gap > 1 ? '+' : '−'}${Math.round(Math.abs(reward.gap - 1) * 100)}% level gap (you are lv ${me.character.level})` : ''}{xpPct ? ` · +${Math.round(rewardBonus(xpPct) * 100)}% from your bonuses` : ''}{xpPct > 0.5 ? ` (+${Math.round(xpPct * 100)}% past the +50% knee)` : ''}</span></td>
+            <span class="muted small">{reward.baseXp.toLocaleString()} base{reward.gap !== 1 ? ` · ${reward.gap > 1 ? '+' : '−'}${Math.round(Math.abs(reward.gap - 1) * 100)}% level gap (you are lv ${me.character.level})` : ''}{xpPct ? ` · +${Math.round(xpPct * 100)}% from your bonuses` : ''}</span></td>
           <td class="muted">—</td><td class="n">every win</td></tr>
         <tr class="pay"><td>🪙 <b>{reward.goldMin.toLocaleString()}–{reward.goldMax.toLocaleString()} gold</b>
-            <span class="muted small">{hoarder ? 'hoarder: x3 · ' : ''}{reward.gap !== 1 ? `${reward.gap > 1 ? '+' : '−'}${Math.round(Math.abs(reward.gap - 1) * 100)}% level gap · ` : ''}{goldPct ? `+${Math.round(rewardBonus(goldPct) * 100)}% from your bonuses` : 'random in this range'}{goldPct > 0.5 ? ` (+${Math.round(goldPct * 100)}% past the +50% knee)` : ''}</span></td>
+            <span class="muted small">{hoarder ? 'hoarder: x3 · ' : ''}{reward.gap !== 1 ? `${reward.gap > 1 ? '+' : '−'}${Math.round(Math.abs(reward.gap - 1) * 100)}% level gap · ` : ''}{goldPct ? `+${Math.round(goldPct * 100)}% from your bonuses` : 'random in this range'}</span></td>
           <td class="muted">—</td><td class="n">every win</td></tr>
         {#if drops === null}
           <tr><td colspan="3" class="muted small">Looking it up…</td></tr>

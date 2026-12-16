@@ -1407,11 +1407,6 @@ export function dropGap(heroLevel: number, monsterLevel: number): number {
   return Math.min(1, Math.sqrt(xpGap(heroLevel, monsterLevel)));
 }
 
-/** XP or gold bonus as it counts (v0.27.0): in full up to +50%, then more slowly (server reward_bonus()). */
-export function rewardBonus(x: number): number {
-  return softLog(x || 0, 0.5);
-}
-
 // ---------------------------------------------------------------------------
 // Damage types and resistances (v0.2.5)
 // ---------------------------------------------------------------------------

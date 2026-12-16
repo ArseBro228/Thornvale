@@ -6,7 +6,7 @@ import { useDb, Player, sql } from './helpers.mjs';
 
 useDb();
 
-test('the level gap and the bonus knee', async () => {
+test('the level gap', async () => {
   const gap = async (h, m) => Number((await sql(`select public.xp_gap($1, $2) g`, [h, m]))[0].g);
   assert.equal(await gap(20, 18), 1);
   assert.equal(await gap(20, 17), 0.75);
@@ -15,12 +15,6 @@ test('the level gap and the bonus knee', async () => {
   assert.equal(await gap(20, 25), 1.4);
   const drop = Number((await sql(`select public.drop_gap(20, 10) g`))[0].g);
   assert.ok(Math.abs(drop - Math.sqrt(0.1001)) < 0.002);
-  const bonus = async (x) => Number((await sql(`select public.reward_bonus($1) b`, [x]))[0].b);
-  assert.equal(await bonus(0.3), 0.3, 'small bonuses count in full');
-  assert.equal(await bonus(0.5), 0.5);
-  assert.ok(Math.abs((await bonus(14)) - 2.166) < 0.01, 'x15 counts as about x3.2');
-  assert.ok((await bonus(100)) > (await bonus(14)), 'no cap: more is still more');
-  assert.equal(await bonus(-0.2), -0.2, 'curses are untouched');
 });
 
 async function farmer(name, level) {
@@ -47,7 +41,7 @@ test('Auto-Battle against a monster 10 levels below pays about a tenth, also whe
   console.log(`cave troll lv10: lv10 hero ${xpEven.toFixed(0)} XP, ${gEven.toFixed(1)} gold a win; lv20 hero ${xpHigh.toFixed(1)} XP, ${gHigh.toFixed(1)} gold a win`);
   assert.ok(Math.abs(xpHigh / xpEven - 0.1) < 0.02, `XP ratio ${xpHigh / xpEven}`);
   assert.ok(Math.abs(gHigh / gEven - 0.1) < 0.025, `gold ratio ${gHigh / gEven}`);
-  // The sample keeps the gold factor (bonus after the knee x level gap) that worked-out fights reroll gold with.
+  // The sample keeps the gold factor (bonus x level gap) that worked-out fights reroll gold with.
   const won = high.sample.filter((f) => f.st === 'won');
   assert.ok(won.length > 0 && won.every((f) => Math.abs(Number(f.g[3]) - 0.1001) < 0.001), JSON.stringify(won[0]?.g));
 });
