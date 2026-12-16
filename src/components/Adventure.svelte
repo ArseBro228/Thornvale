@@ -58,7 +58,7 @@
   function xpTag(monsterLevel: number): string {
     const g = xpGap(game.me?.character.level ?? 1, monsterLevel);
     if (g === 1) return '';
-    return g < 1 ? __t(' · only {0}% XP', [Math.round(g * 100)]) : __t(' · +{0}% XP', [Math.round((g - 1) * 100)]);
+    return g < 1 ? __t(' · only {0}% XP and gold', [g < 0.1 ? (g * 100).toFixed(1) : Math.round(g * 100)]) : __t(' · +{0}% XP and gold', [Math.round((g - 1) * 100)]);
   }
 
   let now = $state(serverNow());
