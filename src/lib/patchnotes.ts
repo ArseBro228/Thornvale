@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.27.8',
+    date: '2026-12-16',
+    title: "Room on the field",
+    changes: [
+      "Phones: at night outside a city, the gloom warning beside the Tend button no longer makes the page wider than the screen (the whole game slid sideways and the left edge was cut off).",
+      "Phones: in a battle with many fighters, the second column of fighter cards stays on screen. Long names and the damage dealt wrap inside the card.",
+      "The battle screen no longer throws an error when two fighters, pets or effects share a name, such as two ballistae of one guild in the report of a battle for the land.",
+    ],
+  },
+  {
     version: '0.27.7',
     date: '2026-12-16',
     title: "A light of your own",

@@ -217,7 +217,7 @@
         <div class="sides">
           {#each ['a', 'b'] as side (side)}
             <div class="side" class:won={f.winner === side}>
-              {#each f.result.filter((r) => r.side === side) as r (r.name)}
+              {#each f.result.filter((r) => r.side === side) as r, ri (ri)}
                 <div class="hp small">
                   <span>{r.name}</span>
                   <span class="muted">{Math.max(1, Math.round(r.hp))}/{r.max}</span>
