@@ -27,6 +27,10 @@ export interface HeroHere {
   bounty?: number;
   safe_until?: string | null;
   hit_again?: string | null;
+  /** v0.26.9: Wanted for robbery, hauling trade goods, riding with an escort. */
+  wanted?: boolean;
+  loaded?: boolean;
+  escort?: boolean;
 }
 
 /** v0.20.5: open-world PvP where you stand. none = safe place, kingdom = enemies only, open = everyone (neutral lands). */
@@ -37,6 +41,8 @@ export interface PvpHere {
   side: string | null;
   safe_until: string | null;
   bounty: number;
+  /** v0.26.9: until when you are Wanted for robbery. */
+  wanted_until?: string | null;
   level_gap: number;
   gank_gap: number;
 }
@@ -189,7 +195,7 @@ export async function challenge(h: HeroHere, stake: number) {
 export function attackBlock(h: HeroHere, me: { id: string; level: number; side: string | null }, guildId: string | null, now = Date.now()): string | null {
   const p = social.data?.pvp;
   if (!p || p.area === 'none') return 'Nobody may fight here: this is a safe place';
-  if (p.area === 'kingdom') {
+  if (p.area === 'kingdom' && !h.wanted) {
     if (!me.side || !h.side) return 'Heroes who have not chosen a side can only fight in the neutral lands';
     if (me.side === h.side) return `${h.name} serves your own side`;
     if (guildId && h.guild_id === guildId) return `${h.name} is in your guild`;
@@ -201,6 +207,23 @@ export function attackBlock(h: HeroHere, me: { id: string; level: number; side: 
 }
 export async function attack(h: HeroHere) {
   const ok = await attackLive(h.id);
+  await loadNearby();
+  return ok;
+}
+/** v0.26.9: why you cannot rob this hero's caravan right now (null = you can). Mirrors pvp_rob(). */
+export function robBlock(h: HeroHere, me: { id: string; level: number }, guildId: string | null, villageHere: boolean, now = Date.now()): string | null {
+  const p = social.data?.pvp;
+  if (!p || p.area === 'none') return 'Nobody may fight here: this is a safe place';
+  if (!h.loaded) return `${h.name} carries no load worth robbing`;
+  if (villageHere) return `The village watch is looking. Wait until ${h.name} is out on the road`;
+  if (guildId && h.guild_id === guildId) return `${h.name} is in your guild`;
+  if (h.level <= me.level - p.level_gap) return `${h.name} is too far below your level to rob`;
+  if (h.safe_until && new Date(h.safe_until).getTime() > now) return `${h.name} was beaten a moment ago and cannot be attacked yet`;
+  if (h.hit_again && new Date(h.hit_again).getTime() > now) return `You attacked ${h.name} less than 30 minutes ago`;
+  return null;
+}
+export async function rob(h: HeroHere) {
+  const ok = await attackLive(h.id, 'pvp_rob');
   await loadNearby();
   return ok;
 }

@@ -6,9 +6,10 @@
   import { PARTY_MAX, className, type ClassId } from '../lib/types';
   import {
     KIND_TEXT, acceptChallenge, answerGuild, attack, attackBlock, cancelChallenge, challenge, declineChallenge, inviteGuild, inviteParty,
-    social, watchNearby, type HeroHere,
+    rob, robBlock, social, watchNearby, type HeroHere,
   } from '../lib/social.svelte';
   import { sideOf } from '../lib/sides.svelte';
+  import { fmtDur } from '../lib/i18n/index.svelte';
   import { openLadder, pvp, watchFight } from '../lib/pvp.svelte';
   import PvpLadder from './PvpLadder.svelte';
 
@@ -51,6 +52,12 @@
   async function hit(h: HeroHere) {
     if (await attack(h)) picked = null;
   }
+  async function robIt(h: HeroHere) {
+    if (await rob(h)) picked = null;
+  }
+  const villageHere = $derived(!!game.zones.find((z) => z.id === me.character.location)?.trade);
+  const wantedLeft = $derived(pv?.wanted_until ? left(pv.wanted_until, now) : 0);
+  const hhmm = (s: number) => fmtDur(s >= 3600 ? Math.floor(s / 60) * 60 : s);
   async function fight(h: HeroHere) {
     if (await challenge(h, Math.max(0, Math.floor(stake || 0)))) picked = null;
   }
@@ -72,6 +79,7 @@
         <span class="muted">{pv.ranked ? 'Duels here are ranked.' : 'Duels here are friendly; ranked duels are fought in the capitals and Ashcross.'}</span>
         {#if safeLeft > 0}<span class="good">You are safe from attacks for {mmss(safeLeft)}.</span>{/if}
         {#if pv.bounty > 0}<span class="bad">A bounty of {pv.bounty.toLocaleString()} gold is on your head.</span>{/if}
+        {#if wantedLeft > 0}<span class="bad">⚠ You are Wanted for robbery for {hhmm(wantedLeft)} more: anyone may attack you, and no city will let you in.</span>{/if}
       </div>
     {/if}
 
@@ -120,6 +128,8 @@
                 <span class="muted small">{className(h.class as ClassId | null)} {h.level}</span>
                 {#if sideOf(h.side)}{@const sd = sideOf(h.side)!}<span class="small" style:color={sd.color} title={sd.name}>{sd.crest} {sd.name}</span>{/if}
                 {#if h.bounty}<span class="bad small" title="Beat them in the open world to claim it">💰 {h.bounty.toLocaleString()}</span>{/if}
+                {#if h.wanted}<span class="bad small" title="Wanted for robbery: anyone may attack them, anywhere outside safe places">⚠ Wanted</span>{/if}
+                {#if h.loaded}<span class="small cargo" title="Hauling trade goods">🐂 caravan{h.escort ? ' · 🛡 escort' : ''}</span>{/if}
                 {#if h.same_party}<span class="good small">your party</span>{:else if h.party}<span class="muted small">in a party</span>{/if}
               </span>
               <span class="muted small">{b ?? ''}{#if h.pvp_wins || h.pvp_losses} · {h.pvp_wins}W {h.pvp_losses}L{/if}</span>
@@ -147,6 +157,20 @@
                   </div>
                   {#if !why && pv.area === 'open' && h.level <= me.character.level - pv.gank_gap}
                     <p class="bad small">{h.name} is far below you: you win no gold, and a bounty goes on your head.</p>
+                  {/if}
+                  {#if h.loaded}
+                    {@const rwhy = robBlock(h, meLite, myGuildId, villageHere, now)}
+                    <div class="fight">
+                      <button class="danger" disabled={game.busy || !!rwhy || !!me.battle || (!!me.character.action && !['hunt', 'gather', 'walk'].includes(me.character.action)) || h.action === 'pvp' || h.action === 'fight' || h.action === 'group'}
+                        title={rwhy ?? 'Fall on their caravan: win and you take a quarter of their trade goods'} onclick={() => robIt(h)}>💰 Rob caravan</button>
+                      {#if rwhy}<span class="muted small">{rwhy}.</span>{/if}
+                    </div>
+                    <p class="small tuck" class:bad={pv.area === 'kingdom'} class:muted={pv.area !== 'kingdom'}>
+                      {pv.area === 'kingdom'
+                        ? 'Robbery in the kingdom lands is a crime: you will be Wanted for 6 hours, a bounty goes on your head, and no city will let you in.'
+                        : 'In the neutral lands robbery is no crime.'}
+                      Win and you take a quarter of each trade good they carry{h.escort ? ' (an eighth: they ride with an escort)' : ''}.
+                    </p>
                   {/if}
                   <p class="muted small tuck">An attack starts a live fight at once, 30 seconds a turn. Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes.</p>
                 {/if}
@@ -242,4 +266,5 @@
   .meter span { display: block; height: 100%; background: #b33; }
   .log { margin: 0; padding-left: 1.4rem; max-height: 45vh; overflow: auto; display: grid; gap: 0.1rem; }
   @media (max-width: 420px) { .sides { grid-template-columns: 1fr; } }
+  .cargo { color: #e0c06a; }
 </style>
