@@ -1514,8 +1514,7 @@
         {@const hn = game.zones.find((z) => z.id === sel.hearth)?.name ?? ''}
         {@const wt = weatherOf(weatherIn(sel.id))}
         <p class="small">
-          {#if (sel.gloom ?? 0) <= 0}🕯 Inside the barrier of the Great Hearth of {hn}: the dark takes nothing here.
-          {:else}🌑 {sel.gloom === 1 ? __t('One land beyond the barrier of {0}.', [hn]) : __t('{0} lands beyond the barrier of {1}.', [sel.gloom, hn])} The gloom takes HP every 5 s outside villages, more at night.{/if}
+          {#if (sel.gloom ?? 0) > 0}🌑 {__t('Gloom {0}, nearest Great Hearth: {1}.', [sel.gloom, hn])} At night the dark takes HP every 5 s outside cities and villages.{/if}
           {wt.icon} {wt.name()} now.
         </p>
       {/if}

@@ -30,7 +30,7 @@ export interface Clime {
   /** season x weather where the hero is */
   fx?: Fx;
   region?: string;
-  /** lands beyond the nearest barrier where the hero stands (0 by a hearth or inside a barrier) */
+  /** lands beyond the nearest barrier where the hero stands (0 by a hearth) */
   gloom?: number;
   /** the same for the land as a whole */
   land_gloom?: number;
@@ -127,10 +127,8 @@ export function gloomWords(c: Clime): string {
   const h = c.hearth_name ?? '';
   if (c.underground) return __t('Underground: no day, no night and no weather down here.');
   if (c.safe) return __t('By a hearth. The dark does not come here.');
-  if ((c.land_gloom ?? 0) <= 0) return h ? __t('Inside the barrier of the Great Hearth of {0}. The dark takes nothing here, but at night the beasts still hunt outside the walls.', [h]) : __t('Inside a hearth barrier.');
-  return (c.land_gloom ?? 0) === 1
-    ? __t('One land beyond the barrier of {0}.', [h])
-    : __t('{0} lands beyond the barrier of {1}.', [c.land_gloom, h]);
+  const where = __t('Gloom {0}, nearest Great Hearth: {1}.', [c.land_gloom ?? 0, h]);
+  return where + ' ' + (c.night ? __t('Until dawn the dark takes HP out here.') : __t('By day the dark takes nothing.'));
 }
 
 // --- the almanac (guide) and the weather over the map -------------------------------------------------------

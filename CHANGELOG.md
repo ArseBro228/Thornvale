@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.27.2 — Night at the walls (2026-12-16)
+
+- The gloom now starts at the city walls. Outside cities, villages and guild settlements the dark takes HP at night everywhere, Hearthmoor Isle included: 0.6% of your HP every 5 seconds in the land around a city, and more with every land farther out. Before, a city's whole land and the whole isle were covered.
+- By day the dark takes nothing at all, and you heal at the usual speed everywhere. Dungeons are free of the gloom at any hour.
+- Heroes below level 3 are spared by the gloom, as they are by night ambushes. Auto-Battle, gathering and travel still keep a fire that halves the damage and keeps you healing.
+- The sky window, the map and the guide now show the gloom of a land as a number: 1 around a city, growing with distance.
+
 ## v0.27.1 — The dark has an edge (2026-12-16)
 
 - The world has a clock now, the same for every player: Kyiv time. Night falls at dusk and ends at dawn, about 21:00 to 05:00. A new sky chip in the top bar shows night or day, the season and the weather; tap it for the full picture.

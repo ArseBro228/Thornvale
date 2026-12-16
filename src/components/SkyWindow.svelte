@@ -24,16 +24,14 @@
   const weatherFx = $derived(al?.weather.find((w) => w.id === c?.weather)?.fx ?? null);
   const landName = $derived(trData(game.regions.find((r) => r.id === c?.region)?.name ?? ''));
   const pctOf = (v: number | undefined) => Math.round((v ?? 0) * 1000) / 10;
-  // The gloom table: what one to nine lands beyond a barrier cost, by day and at night.
+  // The gloom table: what the dark takes at night, by the gloom of the land (v0.27.2: nothing by day).
   const tune = $derived(al?.tune ?? null);
   const rows = $derived.by(() => {
     if (!tune) return [];
-    const exp = Number(tune.gloom_exp), dt = Number(tune.gloom_day_tick), nt = Number(tune.gloom_night_tick), dr = Number(tune.gloom_day_regen);
-    return [1, 2, 3, 5, 7, 9].map((g) => ({
+    const exp = Number(tune.gloom_exp), nt = Number(tune.gloom_night_tick);
+    return [1, 2, 3, 5, 7, 10].map((g) => ({
       g,
-      day: Math.round(dt * Math.pow(g, exp) * 1000) / 10,
       night: Math.round(nt * Math.pow(g, exp) * 1000) / 10,
-      heal: Math.round(100 / (1 + dr * g)),
     }));
   });
   function close() { climeData.open = false; }
@@ -76,11 +74,11 @@
         </div>
       </div>
       <div class="card" class:danger={bite > 0}>
-        <span class="big" aria-hidden="true">{c.safe ? '🔥' : (c.gloom ?? 0) > 0 ? '🌑' : '🕯'}</span>
+        <span class="big" aria-hidden="true">{c.safe ? '🔥' : (c.tick ?? 0) > 0 ? '🌑' : '🕯'}</span>
         <div class="grow">
-          <strong>{c.safe ? 'By the hearth' : (c.gloom ?? 0) > 0 ? 'In the gloom' : 'In the hearth-light'}</strong>
+          <strong>{c.safe ? 'By the hearth' : (c.tick ?? 0) > 0 ? 'In the gloom' : c.underground ? 'Underground' : 'Beyond the walls'}</strong>
           <div class="small">{gloomWords(c)}</div>
-          {#if (c.gloom ?? 0) > 0}
+          {#if (c.tick ?? 0) > 0}
             <div class="small"><span class="eff bad">−{bite.toLocaleString()} HP every 5 s ({pctOf(c.tick)}% of your HP)</span>
               <span class="eff" class:bad={(c.regen ?? 1) < 1}>{(c.regen ?? 1) <= 0 ? 'no natural healing' : `natural healing at ${Math.round((c.regen ?? 1) * 100)}%`}</span></div>
             {#if c.camp}<div class="small muted">Your fire (a camp fire on Auto-Battle and while gathering, a torch on the road) halves the damage and keeps some healing going.</div>{/if}
@@ -89,21 +87,21 @@
         </div>
       </div>
     {:else if view === 'dark'}
-      <p class="small">Every city keeps a Great Hearth, lit from the old hearth-fire. Its light makes a barrier the dark cannot cross: it covers the city's own land, and a capital's reaches one land further. Hearthmoor's covers its whole isle. Villages and guild settlements keep a hearth-stone with one ember: the place itself is safe.</p>
-      <p class="small">Beyond the barriers lies the gloom. Out there your wounds close slowly by day and not at all at night, and the dark takes a share of your HP every 5 seconds. The farther from a barrier, the more it takes. Weather and season change it too.</p>
+      <p class="small">Every city keeps a Great Hearth, lit from the old hearth-fire. Its light makes a barrier the dark cannot cross, and the barrier ends at the city walls. Villages and guild settlements keep a hearth-stone with one ember: the place itself is safe. Everywhere else is the gloom.</p>
+      <p class="small">By day the sun holds the gloom down: it takes nothing and you heal as usual. At night, outside a hearth place, your wounds do not close and the dark takes a share of your HP every 5 seconds. It is weakest in the land around a city (gloom 1) and grows with every land farther out. Weather and season change it too. Heroes below level 3 are spared.</p>
       {#if rows.length}
         <table class="small">
-          <thead><tr><th>Lands beyond a barrier</th><th>By day, every 5 s</th><th>At night, every 5 s</th><th>Healing by day</th></tr></thead>
+          <thead><tr><th>Gloom of the land</th><th>At night, every 5 s</th></tr></thead>
           <tbody>
             {#each rows as r (r.g)}
-              <tr class:me={r.g === (c.land_gloom ?? 0)}><td>{r.g}</td><td>−{r.day}% HP</td><td>−{r.night}% HP</td><td>{r.heal}%</td></tr>
+              <tr class:me={r.g === (c.land_gloom ?? 0)}><td>{r.g}</td><td>−{r.night}% HP</td></tr>
             {/each}
           </tbody>
         </table>
-        <p class="small muted">At night there is no natural healing beyond a barrier. On Auto-Battle, while gathering and on the road you keep a fire: the dark takes half as much, and you heal at {Math.round(Number(tune?.gloom_camp_regen ?? 0.35) * 100)}% of the usual speed at least. If even that cannot keep up, Auto-Battle stops.</p>
+        <p class="small muted">On Auto-Battle, while gathering and on the road you keep a fire at night: the dark takes half as much, and you heal at {Math.round(Number(tune?.gloom_camp_regen ?? 0.35) * 100)}% of the usual speed. If even that cannot keep up, Auto-Battle stops.</p>
       {/if}
-      <p class="small">Night: from dusk to dawn every ordinary monster outside a hearth place turns aggressive: they ambush about {Number(tune?.night_ambush ?? 2.5)}× as often, come to the noise of a fight more often, and find a hero who stands idle in the wild. A fight won at night out there pays +{Math.round(Number(tune?.night_xp ?? 0.15) * 100)}% XP, and {Math.round(Number(tune?.night_xp_gloom ?? 0.02) * 100)}% more for every land beyond the barrier. Dungeons are underground: no night and no weather there.</p>
-      <p class="small muted">The map shows how far each land lies beyond a barrier, and which hearth is nearest.</p>
+      <p class="small">Night: from dusk to dawn every ordinary monster outside a hearth place turns aggressive: they ambush about {Number(tune?.night_ambush ?? 2.5)}× as often, come to the noise of a fight more often, and find a hero who stands idle in the wild. A fight won at night out there pays +{Math.round(Number(tune?.night_xp ?? 0.15) * 100)}% XP, and {Math.round(Number(tune?.night_xp_gloom ?? 0.02) * 100)}% more for every step of gloom. Dungeons are underground: no night, no gloom and no weather there.</p>
+      <p class="small muted">The map shows the gloom of each land and which hearth is nearest.</p>
     {:else if view === 'year'}
       <p class="small tuck">A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p>
       {#each SEASONS as s (s.id)}
