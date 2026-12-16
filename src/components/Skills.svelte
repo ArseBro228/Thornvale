@@ -360,7 +360,10 @@
     .tile { min-height: 2.9rem; }
     .tile.locked { display: none; }
     .loadout { position: static; }
+    .tile { padding: 0.35rem 0.4rem; gap: 0.35rem; }
   }
+  /* v0.26.2: narrow tiles cut a skill name to "Тяжёл…"; names and the line under them take up to two lines. */
+  .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .filt { display: flex; flex-direction: column; gap: 0.4rem; }
   .filt p { margin: 0; }
   .chiprow { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }

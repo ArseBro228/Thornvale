@@ -754,15 +754,43 @@
    * v0.15.1: labels that would run into each other are put above their node instead of below.
    * Greedy, top to bottom; sizes are estimated from the text length.
    */
-  const labelPos = $derived.by(() => {
+  type LBox = { x0: number; x1: number; y0: number; y1: number };
+  const lhit = (a: LBox, b: LBox) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  /** v0.26.2: rough length of the small line under a place's name, in characters (translations run ~15% longer). */
+  function subLen(x: (typeof focusCells)[number]): number {
+    const n = x.area.type === 'city' ? 12
+      : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].name.length + 16
+      : x.area.type === 'dungeon' ? 16 : 20;
+    return Math.ceil(n * 1.15);
+  }
+  /** v0.26.2: the walking times written on the paths between places, as boxes the place names keep clear of. */
+  const walkBoxes = $derived.by(() => {
+    const kk = k;
+    const out: { i: number; b: LBox }[] = [];
+    focusLinks.forEach((l, i) => {
+      const toPlot = l.a.area.type === 'settlement' || l.b.area.type === 'settlement';
+      if (toPlot || !(l.s > 0)) return;
+      const mx = (l.a.c[0] + l.b.c[0]) / 2, my = (l.a.c[1] + l.b.c[1]) / 2 - 5 * kk;
+      const w = 10 * 6.4 * kk;
+      out.push({ i, b: { x0: mx - w / 2, x1: mx + w / 2, y0: my - 11 * kk, y1: my + 3 * kk } });
+    });
+    return out;
+  });
+  /**
+   * v0.15.1: labels that would run into each other are put above their node instead of below.
+   * Greedy, top to bottom; sizes are estimated from the text length.
+   * v0.26.2: the box covers the longer of the name and the line under it, and also keeps clear of walking times;
+   * a walking time that still sits under a name is left out (see hiddenWalk).
+   */
+  const labelLayout = $derived.by(() => {
     const pos = new Map<string, 'b' | 'a' | 'r' | 'l'>();
-    const kk = k, rr = (narrow ? 15 : 19) * kk, ch = (narrow ? 6.8 : 7.8) * kk, lh = (narrow ? 16 : 31) * kk;
-    type Box = { x0: number; x1: number; y0: number; y1: number };
-    const placed: Box[] = [];
-    const discs: Box[] = focusCells.map((x) => ({ x0: x.c[0] - rr, x1: x.c[0] + rr, y0: x.c[1] - rr, y1: x.c[1] + rr }));
-    const hit = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-    const box = (x: (typeof focusCells)[number], at: 'b' | 'a' | 'r' | 'l'): Box => {
-      const w = Math.max(shortName(x).length, narrow ? 0 : 13) * ch;
+    const mute = new Set<string>();
+    const kk = k, rr = (narrow ? 15 : 19) * kk, ch = (narrow ? 7.4 : 7.8) * kk, chs = 6.2 * kk, lh = (narrow ? 16 : 31) * kk;
+    const placed: LBox[] = [];
+    const discs: LBox[] = focusCells.map((x) => ({ x0: x.c[0] - rr, x1: x.c[0] + rr, y0: x.c[1] - rr, y1: x.c[1] + rr }));
+    const walks = walkBoxes.map((w) => w.b);
+    const box = (x: (typeof focusCells)[number], at: 'b' | 'a' | 'r' | 'l'): LBox => {
+      const w = Math.max(shortName(x).length * ch, narrow ? 0 : Math.max(13 * ch, subLen(x) * chs));
       if (at === 'r') return { x0: x.c[0] + rr + 5 * kk, x1: x.c[0] + rr + 5 * kk + w, y0: x.c[1] - lh / 2, y1: x.c[1] + lh / 2 };
       if (at === 'l') return { x0: x.c[0] - rr - 5 * kk - w, x1: x.c[0] - rr - 5 * kk, y0: x.c[1] - lh / 2, y1: x.c[1] + lh / 2 };
       const y0 = at === 'a' ? x.c[1] - rr - lh - 4 * kk : x.c[1] + rr + 3 * kk;
@@ -770,12 +798,55 @@
     };
     for (const x of [...focusCells].sort((a, b) => a.c[1] - b.c[1])) {
       const own = discs[focusCells.indexOf(x)];
-      const clash = (b: Box) => placed.some((q) => hit(b, q)) || discs.some((d) => d !== own && hit(b, d));
-      const at = (['b', 'a', 'r', 'l'] as const).find((o) => !clash(box(x, o))) ?? 'b';
+      const clash = (b: LBox, soft: boolean) =>
+        placed.some((q) => lhit(b, q)) || discs.some((d) => d !== own && lhit(b, d)) || (!soft && walks.some((q) => lhit(b, q)));
+      const order = ['b', 'a', 'r', 'l'] as const;
+      const free = order.find((o) => !clash(box(x, o), false)) ?? order.find((o) => !clash(box(x, o), true));
+      const at = free ?? 'b';
       pos.set(x.area.key, at);
+      // On a phone a name with no free spot at all is left off (it would sit on another place); tap the place to see it.
+      if (!free && narrow && !isYou(x) && x.area.key !== areaKey) { mute.add(x.area.key); continue; }
       placed.push(box(x, at));
     }
-    return pos;
+    const hidden = new Set(walkBoxes.filter((w) => placed.some((q) => lhit(w.b, q)) || discs.some((d) => lhit(w.b, d))).map((w) => w.i));
+    return { pos, placed, hidden, mute };
+  });
+  const labelPos = $derived(labelLayout.pos);
+  const hiddenWalk = $derived(labelLayout.hidden);
+  const mutedNames = $derived(labelLayout.mute);
+  /**
+   * v0.26.2: where each long road's sign stands. Several roads often leave the land from the same place (the isle's
+   * north shore has five), so their signs piled up on one spot. Each sign now slides out along its own road, past
+   * the border, until it clears the signs already placed and the place names.
+   */
+  const exitSigns = $derived.by(() => {
+    const out = new Map<string, { at: [number, number]; below: boolean }>();
+    if (!focus) return out;
+    const kk = k;
+    const taken: LBox[] = [...labelLayout.placed, ...walkBoxes.filter((w) => !labelLayout.hidden.has(w.i)).map((w) => w.b)];
+    for (const e of edges.filter((e) => e.a.id === focus || e.b.id === focus)) {
+      const to = e.a.id === focus ? e.b : e.a;
+      const ex = exitOf(to);
+      if (!ex || fogged(to)) continue;
+      const dx = to.x * STEP - ex.from[0], dy = to.y * STEP - ex.from[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const below = ex.at[1] > ex.from[1];
+      const name = `➜ ${to.name}`;
+      const w = Math.max(name.length * 7.4, 22 * 6) * kk;
+      const boxAt = (p: [number, number]): LBox =>
+        below ? { x0: p[0] - w / 2, x1: p[0] + w / 2, y0: p[1] + 8 * kk, y1: p[1] + 38 * kk }
+        : { x0: p[0] - w / 2, x1: p[0] + w / 2, y0: p[1] - 36 * kk, y1: p[1] - 4 * kk };
+      let at: [number, number] = ex.at;
+      for (let step = 0; step <= 12; step++) {
+        const p: [number, number] = [ex.at[0] + ux * step * 26 * kk, ex.at[1] + uy * step * 26 * kk];
+        if (!taken.some((q) => lhit(boxAt(p), q))) { at = p; break; }
+        if (step === 12) at = [ex.at[0] + ux * 26 * kk, ex.at[1] + uy * 26 * kk];
+      }
+      taken.push(boxAt(at));
+      out.set(e.road.a + e.road.b, { at, below });
+    }
+    return out;
   });
   /** v0.13.0: a city's districts drawn as a walled town (paving, houses, walls, towers, gates). */
   const town = $derived(focusCells.length ? townLook(focusCells, focusLinks) : null);
@@ -1101,10 +1172,11 @@
             {#each edges.filter((e) => e.a.id === focus || e.b.id === focus) as e (e.road.a + e.road.b)}
               {@const to = e.a.id === focus ? e.b : e.a}
               {@const ex = exitOf(to)}
-              {#if ex && !fogged(to)}
-                {@const below = ex.at[1] > ex.from[1]}
+              {@const sign = exitSigns.get(e.road.a + e.road.b)}
+              {#if ex && sign && !fogged(to)}
+                {@const below = sign.below}
                 <line x1={ex.from[0]} y1={ex.from[1]} x2={to.x * STEP} y2={to.y * STEP} class="road mine" class:planned={routeRoads.has([e.a.id, e.b.id].sort().join('|'))} />
-                <g class="exit" transform="translate({ex.at[0]} {ex.at[1]})" onclick={() => pickLand(to.id)} role="presentation">
+                <g class="exit" transform="translate({sign.at[0]} {sign.at[1]})" onclick={() => pickLand(to.id)} role="presentation">
                   <circle r={6 * k} />
                   <text class="exit-t" y={(below ? 20 : -22) * k} style="font-size:{13 * k}px;stroke-width:{4 * k}px">➜ {to.name}</text>
                   <text class="exit-s" y={(below ? 34 : -8) * k} style="font-size:{11 * k}px;stroke-width:{3 * k}px">{to.open ? `long road · ${fmt(secs(e.road.seconds))}` : 'sealed'}</text>
@@ -1117,9 +1189,9 @@
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk lane" />
               {:else if l.s > 0}
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk" />
-                <text class="walk-t" x={(l.a.c[0] + l.b.c[0]) / 2} y={(l.a.c[1] + l.b.c[1]) / 2 - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
+                {#if !hiddenWalk.has(i)}<text class="walk-t" x={(l.a.c[0] + l.b.c[0]) / 2} y={(l.a.c[1] + l.b.c[1]) / 2 - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
                   {fmt(Math.max(10, Math.round(l.s * walkMul)))}
-                </text>
+                </text>{/if}
               {:else}
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk near" />
               {/if}
@@ -1146,7 +1218,7 @@
                   <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 9 ? 36 : 30) * k} height={17 * k} />
                     <text class="badge-t" x={5 * k} y={4 * k} style="font-size:{11 * k}px">👥{hereCount}</text></g>
                 {/if}
-                <text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>
+                {#if !mutedNames.has(x.area.key)}<text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>{/if}
                 {#if !narrow}
                   <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
                     {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? ' · wild' : st === 'safe' ? ' · safe' : st === 'cleared' ? ' · cleared' : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}

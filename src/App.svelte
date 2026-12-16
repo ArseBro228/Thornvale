@@ -9,7 +9,7 @@
   import PvpArena from './components/PvpArena.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
-  import { app, handleBackButton, installApp, installable } from './lib/pwa.svelte';
+  import { app, escapeClosesTopWindow, handleBackButton, installApp, installable } from './lib/pwa.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
   import { game, initAuth, onIsle, refresh, signOut, toast, wandererOpen } from './lib/game.svelte';
@@ -85,6 +85,7 @@
     startTicker();
     // v0.25.9: in the installed app, the phone's Back button closes windows instead of the whole game.
     handleBackButton((text) => toast(text));
+    escapeClosesTopWindow();
     if (localStorage.getItem('tv-seen-version') !== __APP_VERSION__) notesOpen = true;
   });
 

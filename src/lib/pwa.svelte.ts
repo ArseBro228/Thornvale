@@ -141,3 +141,23 @@ export function handleBackButton(say: (text: string) => void) {
     }, 2000);
   });
 }
+
+/**
+ * v0.26.2: Escape closes the window on top even when the keyboard focus is not inside it. Several windows (monster
+ * info, item details...) listen for Escape on themselves only, so Escape did nothing until you clicked into them.
+ * The key goes to the top window the way the phone's Back button sends it, unless that window already closed.
+ */
+export function escapeClosesTopWindow() {
+  if (typeof window === 'undefined') return;
+  const open = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"], [aria-modal="true"]')].filter((d) => d.getClientRects().length > 0);
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !e.isTrusted) return;
+    const t = e.target as HTMLElement | null;
+    if (t?.closest?.('[role="dialog"], [aria-modal="true"]')) return;
+    const top = open().at(-1);
+    if (!top) return;
+    setTimeout(() => {
+      if (top.isConnected && open().at(-1) === top) top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    }, 0);
+  });
+}

@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.26.3 — Clearer maps and fewer cut-off labels (2026-12-16)
+
+- Region maps no longer pile labels on top of each other: when several long roads leave from the same place (the north shore of Hearthmoor Isle has five), each road sign slides out along its own road, place names keep clear of the walking times, and on phones a name with no free spot folds away until you tap the place.
+- Phones: building cards in a town no longer push their 💬 sign past the right edge of the screen.
+- Skill slots show names and costs on up to two lines instead of cutting them to a few letters.
+- Escape now closes the window on top (monster info, item details and others) even when you have not clicked into it first.
+- On wide screens the tabs of a place (Buildings, People, Here now, Ground, Journal) wrap onto a second row instead of hiding behind a scroll bar.
+
 ## v0.26.2 — The People tab shows its people (2026-12-15)
 
 - In Ukrainian the People tab of Central Square stayed empty, and the town panel could go blank: a word used inside the game to link one conversation topic to the next was translated by mistake, the topic could not be found and the panel stopped drawing. Links like that are never translated now.
