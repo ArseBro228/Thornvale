@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.6',
+    date: '2026-12-16',
+    title: "Villages and trade posts",
+    changes: [
+      "161 villages, hamlets and market towns now dot the world, in every kingdom, the neutral lands and the three continents. Each is a short walk from its land's way in and has a trade post. Every city also has a Market in its market square.",
+      "Every trade post has its own prices. What a place makes is cheap there, and what it lacks sells for much more. Kingdoms differ too: each crown has its own cheap and dear goods. Buy where goods are made and sell where they are wanted.",
+      "Trade posts deal in materials, food and 16 new bulk goods for traders: grain sacks, salt, wool, coal, ale, pottery, lamp oil, timber beams, cloth, tools, wine, dyes, medicine, glassware, spices and silk.",
+      "A post sells 12% above its price and buys 12% below it, so trading in one place always loses. Selling a lot of one good gluts that post and lowers its price for a few hours, so big loads sell best spread over several towns.",
+      "The Price ledger remembers the prices at every trade post you have stood at, with when you saw them, and shows the best offer you have seen for each good you carry.",
+    ],
+  },
+  {
     version: '0.26.5',
     date: '2026-12-16',
     title: "Login no longer gets stuck",

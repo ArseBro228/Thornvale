@@ -1,4 +1,6 @@
 <script lang="ts">
+  import TradePost from './TradePost.svelte';
+  import { TRADE_SIZE } from '../lib/trade';
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
   // lies on the ground, and your journal.
@@ -184,7 +186,7 @@
     if (hadBattle && !fighting && area.type === 'gather') void loadSettlements();
     hadBattle = fighting;
   });
-  const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : 'Monsters');
+  const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : area.type === 'village' ? 'Trade' : 'Monsters');
 </script>
 
 {#snippet monsterList()}
@@ -281,6 +283,9 @@
             <ul class="blist">{#each city.spots.filter((sp) => sp.city === z.id && districtOf(sp) === area.district) as sp (sp.id)}<li>{sp.name}</li>{/each}</ul>
           {/if}
         {/if}
+      {:else if area.type === 'village'}
+        {#if here}<TradePost />
+        {:else}<p class="small muted tuck">{TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
       {:else if area.type === 'gather' && z.gather}
         {@const gi = GATHER_INFO[z.gather]}
         {@const g = me.gather}

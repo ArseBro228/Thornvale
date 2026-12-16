@@ -2092,6 +2092,10 @@
    "battle_raid_result"
   ],
   [
+   "You buy {0} × {1} for {2} gold.",
+   "trade_buy"
+  ],
+  [
    "You buy a border writ for {0}: {1} gold, good for 24 hours.",
    "journey_leg_v0214"
   ],
@@ -2390,6 +2394,10 @@
   [
    "You root yourself and bark closes over your skin.",
    "cm_pre_skill"
+  ],
+  [
+   "You sell {0} × {1} for {2} gold.",
+   "trade_sell"
   ],
   [
    "You sell {0} × {1} to the Junk Dealer for {2} gold.",
