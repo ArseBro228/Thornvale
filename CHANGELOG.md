@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.27.6 — A longer field (2026-12-16)
+
+- The battle for the land lasts up to 120 rounds instead of 30 (duels in the ring keep 30). Long stretches played by the server are fought in short slices, so the battle never stalls the game.
+- Tavern companions now fight in the ring and in the battle for the land: your active companions strike after your turn with their share of your attack, and healer companions mend you. Like pets and summons, they cannot be struck.
+- Phones: the live battle screen scrolls as one column, so on your turn the list of fighters stays in view above your skills instead of shrinking to a sliver.
+
 ## v0.27.5 — Shields on the field (2026-12-16)
 
 - Sieges: a healer's or bard's party heal and shield was a share of each target's max HP, so garrison companies and ballistae (far bigger than any hero) got huge shields that stacked every cast. Aid on them now counts from the biggest hero on their side.

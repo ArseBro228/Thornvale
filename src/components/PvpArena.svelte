@@ -406,11 +406,15 @@
   .danger { border-color: var(--bad); color: var(--bad); }
   @media (max-width: 640px) {
     .ring-backdrop { padding: 0; align-items: stretch; }
-    .ring { max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; padding: 0.6rem; grid-template-rows: auto auto auto auto 1fr auto; align-content: start; }
+    /* v0.27.6: one column that scrolls as a whole. The old fixed grid rows squeezed the fighter list to a sliver
+       when a hero had many skills, so on your turn you could not see who you were fighting. */
+    .ring { max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .ring > * { flex-shrink: 0; }
     .sides { gap: 0.35rem; }
+    .sides.big { max-height: 40dvh; }
     .card { padding: 0.35rem 0.4rem; }
     .cell { width: 22px; }
-    .log { height: auto; min-height: 90px; }
+    .log { height: clamp(90px, 20dvh, 170px); }
     .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .actions button { min-width: 0; padding: 0.45rem 0.3rem; line-height: 1.2; overflow-wrap: anywhere; }
     .kit, .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
