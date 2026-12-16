@@ -1,0 +1,136 @@
+<script lang="ts">
+  // v0.26.6: a trade post (a village's, or a city's Market): goods at this place's own prices, and the price ledger.
+  import { onMount } from 'svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import { act, game } from '../lib/game.svelte';
+  import { supabase } from '../lib/supabase';
+  import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
+  import { TRADE_GROUP, TRADE_SIZE, type TradeBoard, type TradeGood, type TradeSeen } from '../lib/trade';
+
+  let board = $state<TradeBoard | null>(null);
+  let err = $state('');
+  let view = $state<'post' | 'ledger'>('post');
+  let ledger = $state<TradeSeen[]>([]);
+  let qty = $state<Record<string, number>>({});
+  const gold = $derived(game.me?.character.gold ?? 0);
+
+  async function load() {
+    const { data, error } = await supabase.rpc('trade_post');
+    if (error) { err = error.message; board = null; return; }
+    err = '';
+    board = data as TradeBoard;
+  }
+  async function loadLedger() {
+    const { data } = await supabase.rpc('trade_ledger');
+    ledger = (data as TradeSeen[]) ?? [];
+  }
+  onMount(() => void load());
+  $effect(() => { if (view === 'ledger') void loadLedger(); });
+
+  const groups = $derived(board ? ([
+    { rel: 'makes', label: 'Made here: cheap to buy', goods: board.goods.filter((g) => g.rel === 'makes') },
+    { rel: 'needs', label: 'Wanted here: they pay well', goods: board.goods.filter((g) => g.rel === 'needs') },
+    { rel: 'other', label: 'Other goods', goods: board.goods.filter((g) => g.rel === 'other') },
+  ] as const).filter((x) => x.goods.length) : []);
+
+  function stockNote(g: TradeGood): string {
+    if (g.stock <= 0.75) return 'glutted';
+    if (g.stock >= 1.35) return 'scarce';
+    return '';
+  }
+  async function buy(g: TradeGood, n: number) {
+    const paid = await act<number>('trade_buy', { p_res: g.id, p_qty: n });
+    if (paid) game.toast = { text: `You buy ${g.name} for ${paid} gold.`, kind: 'ok' };
+    await load();
+  }
+  async function sell(g: TradeGood, n: number) {
+    const got = await act<number>('trade_sell', { p_res: g.id, p_qty: Math.min(n, g.have) });
+    if (got) game.toast = { text: `You sell ${g.name} for ${got} gold.`, kind: 'ok' };
+    await load();
+  }
+
+  // The ledger: for each good you carry, the best offer you have seen and where.
+  const carried = $derived(board ? board.goods.filter((g) => g.have > 0) : []);
+  function best(id: string): { name: string; bid: number; seen: string } | null {
+    let b: { name: string; bid: number; seen: string } | null = null;
+    for (const l of ledger) {
+      const p = l.prices[id];
+      if (p && (!b || p[1] > b.bid)) b = { name: l.name, bid: p[1], seen: l.seen_at };
+    }
+    return b;
+  }
+  function ago(iso: string): string {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    return m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+  }
+  const landName = (id: string) => game.regions?.find((r) => r.id === id)?.name ?? '';
+</script>
+
+<div class="panel stack trade">
+  <div class="spread">
+    <h3>⚖ {board ? `${board.name} trade post` : 'Trade post'}</h3>
+    <div class="tabs small">
+      <button class:on={view === 'post'} onclick={() => (view = 'post')}>Prices here</button>
+      <button class:on={view === 'ledger'} onclick={() => (view = 'ledger')}>Price ledger</button>
+    </div>
+  </div>
+  {#if err}
+    <p class="small muted">{err}</p>
+  {:else if view === 'post' && board}
+    <p class="small muted tuck">
+      {TRADE_SIZE[board.size] ?? board.size} · {board.land}.
+      Makes {board.makes.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'little'}; short of {board.needs.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'nothing'}.
+      The post sells {Math.round(board.spread * 100)}% above its price and buys {Math.round(board.spread * 100)}% below it.
+      Selling many of one good drives its price down here for a few hours. Resource Bag: {board.free} free.
+    </p>
+    {#each groups as grp (grp.rel)}
+      <div class="small muted head">{grp.label}</div>
+      {#each grp.goods as g (g.id)}
+        {@const n = qty[g.id] ?? 10}
+        {@const note = stockNote(g)}
+        <div class="item">
+          <ItemIcon kind={RESOURCE_GLYPH[g.kind] ?? 'herb'} tint={RESOURCE_TINT[g.kind]} size={28} />
+          <div class="grow">
+            <strong>{g.name}</strong>
+            <span class="muted small">tier {g.tier} · {TRADE_GROUP[g.grp] ?? g.grp}{note === 'glutted' ? ' · glutted' : note === 'scarce' ? ' · scarce' : ''}{g.have ? ` · you have ${g.have}` : ''}</span>
+            <div class="small"><span title="What you pay here">buy {g.ask}g</span> · <span class="good" title="What you get here">sell {g.bid}g</span></div>
+          </div>
+          <div class="row">
+            <select class="small" aria-label="How many" value={n} onchange={(e) => (qty[g.id] = Number((e.target as HTMLSelectElement).value))}>
+              {#each [1, 10, 50, 100, 250] as o (o)}<option value={o}>{o}</option>{/each}
+            </select>
+            <button disabled={game.busy || board.free <= 0 || gold < g.ask} onclick={() => buy(g, n)}>Buy</button>
+            <button disabled={game.busy || g.have <= 0} onclick={() => sell(g, n)}>Sell</button>
+          </div>
+        </div>
+      {/each}
+    {/each}
+  {:else if view === 'ledger'}
+    <p class="small muted tuck">Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</p>
+    {#if carried.length}
+      <div class="small muted head">Best offers you have seen for what you carry</div>
+      {#each carried as g (g.id)}
+        {@const b = best(g.id)}
+        <div class="small">{g.name} × {g.have}: {#if b}<strong class="good">{b.bid}g</strong> at {b.name} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
+      {/each}
+    {/if}
+    <div class="small muted head">Posts you have visited ({ledger.length})</div>
+    {#each ledger as l (l.zone)}
+      <div class="small">{l.name} <span class="muted">· {landName(l.region)} · {ago(l.seen_at)} · {Object.keys(l.prices).length} goods</span></div>
+    {:else}
+      <p class="small muted">No trade posts visited yet.</p>
+    {/each}
+  {:else}
+    <p class="small muted">Loading…</p>
+  {/if}
+</div>
+
+<style>
+  .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
+  .tabs { display: flex; gap: 0.25rem; }
+  .tabs button { white-space: nowrap; }
+  .tabs button.on { border-color: var(--gold, #c9a14a); }
+  .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 9rem; }
+  .row { display: flex; gap: 0.25rem; align-items: center; }
+</style>

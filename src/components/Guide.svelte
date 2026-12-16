@@ -26,7 +26,7 @@
     { id: 'party', label: 'Party & PvP', icon: '👥', blurb: 'Friends, mail and blocking, fighting together, Group Auto-Battle, meeting and trading with other heroes, and the live PvP ring.' },
     { id: 'kingdoms', label: 'Kingdoms & races', icon: '👑', blurb: 'From Hearthmoor Isle to a banner: the six races, the six kingdoms and the Free City, open-world PvP and the endless wars.' },
     { id: 'gear', label: 'Gear', icon: '🛡', blurb: 'Your mannequin and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.' },
-    { id: 'world', label: 'World & travel', icon: '🗺', blurb: 'The map, walking routes inside a land, long roads between lands, ambushes and horses.' },
+    { id: 'world', label: 'World & travel', icon: '🗺', blurb: 'The map, walking routes inside a land, long roads between lands, ambushes, horses, dungeons, villages and trade.' },
     { id: 'craft', label: 'Gathering & crafting', icon: '⛏', blurb: 'The Resource Bag, gathering and Auto-Gathering, crafting at the workshops, dismantling, enchanting, runes and item quality.' },
     { id: 'city', label: 'Cities', icon: '🏰', blurb: 'Hearthmoor and its districts: quests and bounties, shops and services, the Junk Dealer and the auction house.' },
     { id: 'guilds', label: 'Guilds & lands', icon: '⚑', blurb: 'Guilds, sieges and the battle for a land, buildings and their economy, and guild cities built from scratch.' },
@@ -1193,6 +1193,18 @@
         <li><strong>Deeper pays better</strong>: everything in a dungeon gives <strong>+10% XP and gold per floor</strong> (floor 1 +10%, floor 5 +50%, floor 7 +70%) and drops its loot that much more often. Floors also carry a few pieces from places up to four levels higher than the floor itself.</li>
         <li><strong>Chests</strong>: the first time you beat a floor's guardian you open its chest: gold (the guardian's level x 60, plus half of that again per floor) and the best piece that floor can drop. The chest of the last floor holds the dungeon's <strong>relic</strong>, a named ring, necklace or artifact that drops nowhere else; after that first win the last guardian may drop it again like any of its other loot.</li>
         <li><strong>Defeat</strong>: lose a fight in a dungeon and you are carried back up to its entrance (with the usual loss of a tenth of your gold), and any Auto-Battle down there stops. The stairs you opened stay open.</li>
+      </ul>
+    </section>
+
+    <section data-tab="world" class:off={tab !== 'world'}>
+      <h2>⚖ Villages and trade</h2>
+      <ul>
+        <li><strong>Villages</strong>: about one land in three has a hamlet, a village or a market town, a minute and a half's walk from the land's way in, marked 🏡 or 🏘 on the map. Each has a <strong>trade post</strong>. Every city has a <strong>Market</strong> in its market square, which deals in more goods than any village.</li>
+        <li><strong>Local prices</strong>: each place <em>makes</em> some kinds of goods and is <em>short of</em> others, depending on its land (coasts make fish and salt and want timber, mining hills want food, deserts trade spices and glass and want drink). What a place makes is about half price there; what it lacks sells for about 1.6 times as much. Each kingdom also has its own cheap and dear goods.</li>
+        <li><strong>Goods</strong>: ores, metals, gems, timber, hides, herbs, food, and 16 bulk goods made for trade (grain sacks, salt, wool, coal, ale, pottery, lamp oil, timber beams, cloth, tools, wine, dyes, medicine, glassware, spices and silk). Everything goes into your Resource Bag. A post deals in goods near its land's level: a small hamlet in about 8, a market town in about 20.</li>
+        <li><strong>The spread</strong>: a post sells 12% above its price and buys 12% below it, so buying and selling in the same place always loses gold. It never sells for less than 1.1 times what the Junk Dealer pays. Profit comes only from carrying goods to where they are wanted.</li>
+        <li><strong>Glut and scarcity</strong>: selling many of one good to one post lowers its price there, and buying many raises it (the board says <em>glutted</em> or <em>scarce</em>). The effect fades by half every 6 hours. Big loads sell best spread over several towns.</li>
+        <li><strong>The Price ledger</strong> (a tab of every trade post) remembers the prices at every post you have stood at and when you saw them, and shows the best offer you have seen for each good you carry. Prices move, so old notes can be wrong.</li>
       </ul>
     </section>
 

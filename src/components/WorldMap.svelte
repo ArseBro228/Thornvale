@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { TRADE_SIZE } from '../lib/trade';
   import { trObj, fmtDur, __t, plural, trData } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
@@ -802,7 +803,7 @@
   function subLen(x: (typeof focusCells)[number]): number {
     const n = x.area.type === 'city' ? 12
       : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].name.length + 16
-      : x.area.type === 'dungeon' ? 16 : 20;
+      : x.area.type === 'dungeon' ? 16 : x.area.type === 'village' ? 14 : 20;
     return Math.ceil(n * 1.15);
   }
   /** v0.26.2: the walking times written on the paths between places, as boxes the place names keep clear of. */
@@ -963,9 +964,9 @@
   const siteOf = (x: AreaCell) => (x.area.type === 'gather' ? siteState(x.area.zone) : null);
   const worksOf = (x: AreaCell) => (x.area.type === 'gather' ? siteWorks(x.area.zone) : null);
   const areaIcon = (x: AreaCell) =>
-    worksOf(x) ? (typeOf(worksOf(x)!.type)?.icon ?? '🏗') : x.area.type === 'settlement' ? (typeOf(stlOf(x)?.type ?? '')?.icon ?? '🏗') : x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : x.area.type === 'dungeon' ? (DUNGEON_KIND[game.dungeons.find((d) => d.id === x.area.dungeon)?.kind ?? 'crypt']?.icon ?? '🕳️') : '⚔';
+    worksOf(x) ? (typeOf(worksOf(x)!.type)?.icon ?? '🏗') : x.area.type === 'settlement' ? (typeOf(stlOf(x)?.type ?? '')?.icon ?? '🏗') : x.area.type === 'city' ? (DISTRICTS.find((d) => d.id === x.area.district)?.icon ?? '🏰') : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].icon : x.area.type === 'lair' ? '☠' : x.area.type === 'dungeon' ? (DUNGEON_KIND[game.dungeons.find((d) => d.id === x.area.dungeon)?.kind ?? 'crypt']?.icon ?? '🕳️') : x.area.type === 'village' ? (x.area.zone.trade === 'town' ? '🏘' : '🏡') : '⚔';
   const areaFill = (x: AreaCell) =>
-    x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : x.area.type === 'dungeon' ? '#4a3f5c' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
+    x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : x.area.type === 'dungeon' ? '#4a3f5c' : x.area.type === 'village' ? '#b8864a' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
   const isYou = (x: AreaCell) =>
     x.area.district || x.area.dungeon ? x.area.key === myAreaKey : x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
 
@@ -1265,7 +1266,7 @@
                 {#if !mutedNames.has(x.area.key)}<text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>{/if}
                 {#if !narrow}
                   <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? ' · wild' : st === 'safe' ? ' · safe' : st === 'cleared' ? ' · cleared' : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
+                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? ' · wild' : st === 'safe' ? ' · safe' : st === 'cleared' ? ' · cleared' : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : x.area.type === 'village' ? `${TRADE_SIZE[x.area.zone.trade ?? ''] ?? ''} · trade post` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
                   </text>
                 {/if}
               </g>

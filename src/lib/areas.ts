@@ -7,7 +7,7 @@ import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
 import { plotPolys, plotRadius } from './plots';
 
-export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon';
+export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon' | 'village';
 export interface Area {
   /** Unique key: the zone id, or `<zone>:lair` for a boss lair. */
   key: string;
@@ -70,6 +70,9 @@ export function areasOf(landId: string, zones: Zone[], monsters: Monster[], spot
       if (!ds.length) out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'city', level: z.min_level, monsters: [] });
       for (const d of ds)
         out.push({ key: `${z.id}:${d.id}`, zone: z, land: landId, name: d.name, type: 'city', level: z.min_level, monsters: [], district: d.id });
+    } else if (z.trade) {
+      // v0.26.6: a village with a trade post.
+      out.push({ key: z.id, zone: z, land: landId, name: z.name, type: 'village', level: z.min_level, monsters: [] });
     } else if (z.gather) {
       // v0.22.11: the land's ordinary monsters roam a wild site (the panel hides them while the lair is cleared).
       const roam = z.site === 'wild' && z.roam ? (monstersByZone(monsters).get(z.roam) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'aggressive') : [];

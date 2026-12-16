@@ -473,6 +473,8 @@ export interface Zone {
   /** v0.22.10: a floor of a dungeon (the dungeon's id) and how deep it is, from 1. */
   dungeon?: string | null;
   floor?: number | null;
+  /** v0.26.6: a village with a trade post (its size). */
+  trade?: 'hamlet' | 'village' | 'town' | null;
 }
 
 // --- Dungeons (v0.22.10) ----------------------------------------------------------------------

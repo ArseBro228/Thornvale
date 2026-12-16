@@ -2337,6 +2337,18 @@
    "kind": "err",
    "text": "Too many settings"
   },
+  "e_trade_no_post": {
+   "kind": "err",
+   "text": "There is no trade post here"
+  },
+  "e_trade_none": {
+   "kind": "err",
+   "text": "You have none to sell"
+  },
+  "e_trade_not_here": {
+   "kind": "err",
+   "text": "This post does not deal in that"
+  },
   "e_traders_deal_only_with": {
    "kind": "err",
    "text": "The traders of {0} deal only with its guild"
