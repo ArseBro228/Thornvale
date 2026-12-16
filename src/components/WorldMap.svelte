@@ -23,6 +23,8 @@
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
   import { areaLinks, areasOf, inArea, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
+  import { eventsIn, loadNews, news } from '../lib/news.svelte';
+  import WorldNews from './WorldNews.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, tick, type Snippet } from 'svelte';
 
@@ -359,6 +361,8 @@
   /** Lands next to you: their rings pulse. */
   const pulsing = $derived(game.regions.filter((r) => !r.water && !fogged(r) && landState(r) === 'open'));
   const sieged = $derived(game.regions.filter((r) => activeSiege(r.id) && !fogged(r)));
+  // v0.26.7: lands with a world event going on (in the land or at one of its trade posts).
+  const evLands = $derived(news.data ? game.regions.filter((r) => !r.water && !fogged(r) && eventsIn(r.id).length) : []);
   /** The long road you are on, trimmed to the rims of the two lands' rings so it runs under them as before. */
   const goingLine = $derived.by(() => {
     if (!headingTo || !hereRegion) return null;
@@ -612,6 +616,7 @@
   // --- v0.12.6: areas, the region layer and the side panel ----------------------------------
   let narrow = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
   onMount(() => {
+    void loadNews();
     const mq = window.matchMedia('(max-width: 860px)');
     const on = () => (narrow = mq.matches);
     mq.addEventListener('change', on);
@@ -1068,6 +1073,15 @@
                 <circle r="11" />
               </g>
             {/each}
+            <!-- v0.26.7: world events on a land or its trade posts. -->
+            {#each evLands as r (r.id)}
+              {@const evs = eventsIn(r.id)}
+              <g class="event-hit" role="button" tabindex="-1" transform="translate({r.x * STEP - R * 1.05} {r.y * STEP - R * 1.05})"
+                onclick={(e) => { e.stopPropagation(); news.open = true; }} onkeydown={() => {}}>
+                <title>{evs.map((e) => `${trData(e.name)} (${trData(e.place)})`).join(', ')}</title>
+                <circle r="13" />
+              </g>
+            {/each}
           </g>
           <!-- v0.6.0 fog: unknown lands are clouded over, lands at the edge of what you know are veiled. -->
           {#each territories.filter((t) => t.r.water || landNear(t.r.id, 1.5)) as t (t.r.id)}
@@ -1328,6 +1342,16 @@
             </svg>
           {/if}
         {/if}
+        {#if evLands.length}
+          <svg class="fx news" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
+            {#each evLands as r (r.id)}
+              <g class="event-mark" transform="translate({r.x * STEP - R * 1.05} {r.y * STEP - R * 1.05})">
+                <circle r="11" />
+                <text dy="0.36em">{eventsIn(r.id)[0].icon}</text>
+              </g>
+            {/each}
+          </svg>
+        {/if}
         {#if sieged.length}
           <svg class="fx siege" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
             {#each sieged as r (r.id)}
@@ -1353,7 +1377,9 @@
         <button class="zoomb" onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out">－</button>
         <button onclick={() => { focus = null; fitAll(); }} title="Show the whole map">⛶</button>
         <button onclick={() => (focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
+        <button onclick={() => (news.open = true)} title="World news" aria-label="World news">📰</button>
       </div>
+      {#if news.open}<WorldNews modal />{/if}
       <div class="ov floats">
         {@render overlay?.()}
   {#if walkPlan.on && walkPlan.dest}
@@ -1532,6 +1558,10 @@
   .siege-mark text { font-size: 13px; text-anchor: middle; fill: #3a2a12; }
   .fx.siege { animation: siege-pulse 1.6s ease-in-out infinite; }
   .siege-hit circle { fill: transparent; }
+  .event-hit { cursor: pointer; }
+  .event-hit circle { fill: transparent; }
+  .event-mark circle { fill: #f3e6c4; stroke: #b0562e; stroke-width: 2; }
+  .event-mark text { font-size: 12px; text-anchor: middle; }
   @keyframes siege-pulse { 50% { opacity: 0.55; } }
   @media (max-width: 600px) { .intro { display: none; } }
   .map-panel { padding: 0.5rem; }

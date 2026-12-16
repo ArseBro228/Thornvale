@@ -5,11 +5,14 @@
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  import { TRADE_GROUP, TRADE_SIZE, type TradeBoard, type TradeGood, type TradeSeen } from '../lib/trade';
+  import { effectLine, TRADE_GROUP, TRADE_SIZE, type TradeBoard, type TradeGood, type TradeSeen } from '../lib/trade';
+  import { trData } from '../lib/i18n/index.svelte';
+  import { endsIn } from '../lib/news.svelte';
+  import WorldNews from './WorldNews.svelte';
 
   let board = $state<TradeBoard | null>(null);
   let err = $state('');
-  let view = $state<'post' | 'ledger'>('post');
+  let view = $state<'post' | 'ledger' | 'news'>('post');
   let ledger = $state<TradeSeen[]>([]);
   let qty = $state<Record<string, number>>({});
   const gold = $derived(game.me?.character.gold ?? 0);
@@ -67,11 +70,12 @@
 </script>
 
 <div class="panel stack trade">
-  <div class="spread">
+  <div class="top">
     <h3>⚖ {board ? `${board.name} trade post` : 'Trade post'}</h3>
     <div class="tabs small">
       <button class:on={view === 'post'} onclick={() => (view = 'post')}>Prices here</button>
       <button class:on={view === 'ledger'} onclick={() => (view = 'ledger')}>Price ledger</button>
+      <button class:on={view === 'news'} onclick={() => (view = 'news')}>World news</button>
     </div>
   </div>
   {#if err}
@@ -83,6 +87,12 @@
       The post sells {Math.round(board.spread * 100)}% above its price and buys {Math.round(board.spread * 100)}% below it.
       Selling many of one good drives its price down here for a few hours. Resource Bag: {board.free} free.
     </p>
+    {#each board.events ?? [] as e (e.id)}
+      <div class="ev small">
+        <span aria-hidden="true">{e.icon}</span>
+        <span><strong>{trData(e.name)}</strong>{e.scope === 'nation' ? ' (across the kingdom)' : e.scope === 'land' ? ' (across this land)' : ''}: {effectLine(e.effects).join(', ')}. <span class="muted">{trData(e.blurb)} Ends in {endsIn(e.ends_at)}.</span></span>
+      </div>
+    {/each}
     {#each groups as grp (grp.rel)}
       <div class="small muted head">{grp.label}</div>
       {#each grp.goods as g (g.id)}
@@ -93,6 +103,7 @@
           <div class="grow">
             <strong>{g.name}</strong>
             <span class="muted small">tier {g.tier} · {TRADE_GROUP[g.grp] ?? g.grp}{note === 'glutted' ? ' · glutted' : note === 'scarce' ? ' · scarce' : ''}{g.have ? ` · you have ${g.have}` : ''}</span>
+            {#if (g.ev ?? 1) >= 1.05}<span class="evtag up small" title="World events here make this dearer">▲ events</span>{:else if (g.ev ?? 1) <= 0.95}<span class="evtag small" title="World events here make this cheaper">▼ events</span>{/if}
             <div class="small"><span title="What you pay here">buy {g.ask}g</span> · <span class="good" title="What you get here">sell {g.bid}g</span></div>
           </div>
           <div class="row">
@@ -105,6 +116,8 @@
         </div>
       {/each}
     {/each}
+  {:else if view === 'news'}
+    <WorldNews />
   {:else if view === 'ledger'}
     <p class="small muted tuck">Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</p>
     {#if carried.length}
@@ -127,10 +140,15 @@
 
 <style>
   .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
-  .tabs { display: flex; gap: 0.25rem; }
+  .top { display: grid; gap: 0.4rem; }
+  .top h3 { margin: 0; }
+  .tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; }
   .tabs button { white-space: nowrap; }
   .tabs button.on { border-color: var(--gold, #c9a14a); }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 9rem; }
   .row { display: flex; gap: 0.25rem; align-items: center; }
+  .ev { display: flex; gap: 0.45rem; align-items: flex-start; padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 144, 106, 0.08); }
+  .evtag { margin-left: 0.35rem; color: #8fc27a; white-space: nowrap; }
+  .evtag.up { color: #e0906a; }
 </style>

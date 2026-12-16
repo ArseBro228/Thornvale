@@ -1,9 +1,14 @@
 // v0.26.6: villages and trade posts: local prices, the spread, stock that saturates and fades, the ledger.
-import { test } from 'node:test';
+import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, Player, sql } from './helpers.mjs';
 
 useDb();
+// v0.26.7: world events and kingdom drift would move these prices; the checks here are about the post alone.
+before(async () => {
+  await sql(`delete from public.trade_events`);
+  await sql(`update public.trade_nation set mult = base where base is not null`);
+});
 
 async function trader(name, zone, gold = 100000, level = 30) {
   const p = await Player.create(name);
