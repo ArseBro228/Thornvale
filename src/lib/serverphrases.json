@@ -1177,6 +1177,10 @@
    "craft_untaxed"
   ],
   [
+   "Eyes open in the dark around you. Something has found you.",
+   "night_watch"
+  ],
+  [
    "Failed: {0}.",
    "craft_untaxed"
   ],
@@ -1722,6 +1726,14 @@
   [
    "The Crown seals your {0} charter. You are now a {1}.",
    "charter_unlock"
+  ],
+  [
+   "The dark beyond the hearth-light takes the last of your strength. Lamp-wardens carry you to the hearth of {0}. It costs you {1} gold.",
+   "gloom_fall"
+  ],
+  [
+   "The dark presses in faster than your camp fire can mend you. Auto-Battle stops: hunt nearer a hearth until the night or the weather turns.",
+   "auto_schedule"
   ],
   [
    "The defenders held the field after {0} rounds{1}.",
