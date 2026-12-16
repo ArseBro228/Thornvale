@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// v0.26.7: appends the Ukrainian for world events and kingdom prices to supabase/migrations/0199_world_events.sql.
+// Ukrainian only (Arsen, Dec 14). Interface keys are checked against the client catalog, codes against
+// src/lib/textcodes.json and content against the database, so a typo stops the script.
+//
+//   KEEP_DB=1 npm run test:db      (a database with every migration up to 0199)
+//   node scripts/l10n0199/gen.mjs
+import pg from 'pg';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { buildCatalog } from '../i18n-catalog.mjs';
+import { UI, CODE, CONTENT as HAND } from './uk.mjs';
+const CONTENT = HAND;
+
+const ROOT = new URL('../../', import.meta.url).pathname;
+const OUT = ROOT + 'supabase/migrations/0199_world_events.sql';
+const MARK = '-- ---- Ukrainian (written by scripts/l10n0199/gen.mjs) ----';
+const url = process.env.TEST_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54329/postgres';
+const ph = (s) => (s.match(/\{\d\}/g) ?? []).sort().join();
+const problems = [];
+const uiKeys = new Set(buildCatalog(ROOT).ui.map((r) => r[0]));
+for (const [en, uk] of UI) {
+  if (!uiKeys.has(en)) problems.push(`not an interface key: "${en.slice(0, 80)}"`);
+  if (ph(en) !== ph(uk)) problems.push(`placeholders differ: "${en.slice(0, 60)}"`);
+}
+const codes = JSON.parse(readFileSync(ROOT + 'src/lib/textcodes.json', 'utf8')).codes;
+for (const [k, uk, en] of CODE) {
+  if (!codes[k] || codes[k].text !== en) problems.push(`code ${k} text differs`);
+  if (ph(en) !== ph(uk)) problems.push(`placeholders differ: ${k}`);
+}
+const db = new pg.Client({ connectionString: url });
+await db.connect();
+const content = new Set((await db.query('select txt from public.tr_content_rows()')).rows.map((r) => r.txt));
+await db.end();
+for (const [en] of CONTENT) if (!content.has(en)) problems.push(`not content: "${en.slice(0, 60)}"`);
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+
+const q = (s) => `'${s.replace(/'/g, "''")}'`;
+const block = (section, rows) => `with t(k, uk, src) as (values
+${rows.map(([k, uk, src]) => `  (${q(k)}, ${q(uk)}, ${q(src)})`).join(',\n')}
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, '${section}', t.k, t.uk, t.src, 'v0.26.7 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do nothing
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+`;
+const seed = [MARK,
+  `-- Interface, patch notes and journal lines (${UI.length})`, block('ui', UI.map(([en, uk]) => [en, uk, en])),
+  ...(CODE.length ? [`-- Error codes (${CODE.length})`, block('code', CODE)] : []),
+  ...(CONTENT.length ? [`-- Game content (${CONTENT.length})`, block('content', CONTENT.map(([en, uk]) => [en, uk, en]))] : []),
+  'notify pgrst, \'reload schema\';', ''].join('\n');
+let sql = readFileSync(OUT, 'utf8');
+const at = sql.indexOf(MARK);
+sql = at >= 0 ? sql.slice(0, at) : sql.replace(/\nnotify pgrst, 'reload schema';\n$/, '\n');
+writeFileSync(OUT, sql + seed);
+console.log(`0199: ${UI.length} ui, ${CODE.length} codes, ${CONTENT.length} content rows`);

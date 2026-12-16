@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.7',
+    date: '2026-12-16',
+    title: "Prices that move",
+    changes: [
+      "Prices now move. Droughts, floods, plague, mine collapses, wolves at the farms, storms at sea, festivals, noble weddings, bandits on the roads, royal taxes and more: 45 kinds of world events strike one trade post, a whole land or a whole kingdom for some hours to a few days, and make some goods dearer or cheaper there.",
+      "About twenty events are going on at any time. Kingdom-wide events and some land events are announced in the System channel.",
+      "Each kingdom's price levels drift a little every 6 hours and are always pulled back towards the usual.",
+      "World news (📰 on the world map, and a tab of every trade post) lists what is happening where, how each event moves prices and when it ends, plus each kingdom's dearest and cheapest goods. Lands with an event show its sign on the map.",
+      "A trade post shows the events that touch it, and marks goods that events made dearer (▲) or cheaper (▼).",
+    ],
+  },
+  {
     version: '0.26.6',
     date: '2026-12-16',
     title: "Villages and trade posts",

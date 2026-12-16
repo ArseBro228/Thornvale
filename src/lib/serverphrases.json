@@ -1719,6 +1719,10 @@
    "pvp_accept"
   ],
   [
+   "the free lands",
+   "trade_event_place"
+  ],
+  [
    "The garrison held.",
    "siege_tick"
   ],
@@ -1884,6 +1888,11 @@
   [
    "trade cancelled",
    "admin_trade_cancel"
+  ],
+  [
+   "Trade news from {0}: {1}.",
+   "trade_spawn",
+   "chat"
   ],
   [
    "Trade with {0} done: you gave {1} item(s) and {2} gold, got {3} item(s) and {4} gold.",

@@ -1205,6 +1205,9 @@
         <li><strong>The spread</strong>: a post sells 12% above its price and buys 12% below it, so buying and selling in the same place always loses gold. It never sells for less than 1.1 times what the Junk Dealer pays. Profit comes only from carrying goods to where they are wanted.</li>
         <li><strong>Glut and scarcity</strong>: selling many of one good to one post lowers its price there, and buying many raises it (the board says <em>glutted</em> or <em>scarce</em>). The effect fades by half every 6 hours. Big loads sell best spread over several towns.</li>
         <li><strong>The Price ledger</strong> (a tab of every trade post) remembers the prices at every post you have stood at and when you saw them, and shows the best offer you have seen for each good you carry. Prices move, so old notes can be wrong.</li>
+        <li><strong>World events</strong>: droughts, floods, plague, mine collapses, wolves at the farms, storms at sea, festivals, noble weddings, bandits, royal taxes and more (45 kinds). Each strikes one trade post, a whole land or a whole kingdom for some hours to a few days and makes some kinds of goods dearer or cheaper there; several events add up, but never past three times or below 0.4 times the price. About twenty are going on at any time.</li>
+        <li><strong>Kingdom prices</strong> drift a little every 6 hours, always pulled back towards each crown's usual level (from 0.75 to 1.35 times the middle price).</li>
+        <li><strong>World news</strong> (📰 on the world map, or a tab of any trade post) lists every event, where it is, how it moves prices and when it ends, and each kingdom's dearest and cheapest goods. Lands with an event show its sign on the map, and a post marks goods that events made dearer (▲) or cheaper (▼). Kingdom-wide events are also announced in the System channel.</li>
       </ul>
     </section>
 
