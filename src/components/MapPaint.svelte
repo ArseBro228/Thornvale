@@ -3,9 +3,12 @@
   // valley, each land's terrain drawn as little ink-and-wash symbols (trees, reeds, hills, dead trees,
   // peaks, fog), the river Lisle, a title cartouche and a compass. Everything is generated from the
   // land shapes with a fixed seed, so it looks the same for everyone and follows any new land.
+  import { untrack } from 'svelte';
   import type { Region, Terrain } from '../lib/types';
   import { inside, rng, seedOf, smoothPath, type Pt } from '../lib/mapgeo';
   import { bakeSvg, hashOf } from '../lib/bake';
+  import { drawTile, initSprites, tilesSupported } from '../lib/terraintiles';
+  import { geoCached } from '../lib/geocache';
 
   type Land = { r: Region; poly: Pt[]; d: string };
   let {
@@ -253,31 +256,60 @@
     `<use href="#tvs-${s.k}" transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) scale(${(s.f ? -s.s : s.s).toFixed(3)} ${s.s.toFixed(3)})"/>`;
   const BIG = new Set(Object.values(LANDMARK) as string[]);
   /** Every symbol in drawing order: the mountain ring, the terrain, then the landmarks on top. */
-  const drawn = $derived([...ring, ...symbols.filter((s) => !nearLandmark([s.x, s.y])), ...landmarks]);
+  // v0.26.4: placing them is a lot of geometry, and the same world always gives the same places: kept on the device.
+  const drawn = $derived.by((): Sym[] => {
+    const key = hashOf(
+      `${step}|${box.x0},${box.y0},${box.w},${box.h}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}|` +
+        lands.map((l) => `${l.r.id}:${terrainOf(l.r)}:${l.r.water ? 1 : 0}:${l.r.parent ?? ''}:${l.r.x}:${l.r.y}:${l.poly.length}`).join(';'),
+    );
+    return geoCached<Sym[]>(
+      'terrain',
+      key,
+      () => [...ring, ...symbols.filter((s) => !nearLandmark([s.x, s.y])), ...landmarks],
+      (v) => {
+        const kinds = [...new Set(v.map((s) => s.k))];
+        const at = new Map(kinds.map((k, i) => [k, i]));
+        const nums = new Float32Array(v.length * 5);
+        v.forEach((s, i) => nums.set([at.get(s.k)!, s.x, s.y, s.s, s.f ? 1 : 0], i * 5));
+        return { kinds, nums };
+      },
+      (raw) => {
+        const { kinds, nums } = raw as { kinds: string[]; nums: Float32Array };
+        if (!Array.isArray(kinds) || !(nums instanceof Float32Array)) return null;
+        const out: Sym[] = new Array(nums.length / 5);
+        for (let i = 0; i < out.length; i++) {
+          const o = i * 5;
+          out[i] = { k: kinds[nums[o]], x: nums[o + 1], y: nums[o + 2], s: nums[o + 3], f: nums[o + 4] === 1 };
+        }
+        return out;
+      },
+    );
+  });
+  /** How far a symbol can reach from its anchor, its soft glow included. */
+  const reach = (s: Sym) => (BIG.has(s.k) ? 90 : 52) * s.s;
   /** Side of one piece in map units. */
   const PIECE = 640;
-  /** Zoomed out, pieces are shown in blocks of 2x2 and 4x4 as ready-made bitmaps this many pixels across. */
-  const BLOCK = [1, 2, 4] as const;
+  /** Every bitmap tile is this many pixels across. */
   const TILE = 1024;
-  type Piece = { kinds: Set<string>; uses: string[] };
+  type Piece = { kinds: Set<string>; uses: string[]; idx: number[] };
   /** The symbols of each piece. A symbol on an edge is in every piece it reaches into. */
   const pieces = $derived.by(() => {
     const out = new Map<string, Piece>();
-    for (const s of drawn) {
+    drawn.forEach((s, n) => {
       const u = useOf(s);
-      // How far a symbol can reach from its anchor, its soft glow included.
-      const r = (BIG.has(s.k) ? 90 : 52) * s.s;
+      const r = reach(s);
       const i0 = Math.floor((s.x - r - box.x0) / PIECE), i1 = Math.floor((s.x + r - box.x0) / PIECE);
       const j0 = Math.floor((s.y - r - box.y0) / PIECE), j1 = Math.floor((s.y + r - box.y0) / PIECE);
       for (let i = i0; i <= i1; i++)
         for (let j = j0; j <= j1; j++) {
           const k = `${i},${j}`;
           let p = out.get(k);
-          if (!p) out.set(k, (p = { kinds: new Set(), uses: [] }));
+          if (!p) out.set(k, (p = { kinds: new Set(), uses: [], idx: [] }));
           p.kinds.add(s.k);
           p.uses.push(u);
+          p.idx.push(n);
         }
-    }
+    });
     return out;
   });
   /** The markup of each symbol kind, read once from the <defs> below. */
@@ -315,28 +347,64 @@
     }
     return url;
   }
+
+  // v0.26.4: the terrain is shown as bitmap tiles at every zoom up to quite close (see lib/terraintiles.ts). A worker
+  // draws them from one sheet of the symbol kinds, so nothing is parsed or redrawn on the page while zooming or
+  // scrolling. Each step of zoom has its own tiles, all TILE pixels across: the farther out, the more map one covers.
+  // Closer than the last step the symbols are drawn as SVG pieces as before (only a few are on screen there).
+  /** Pixels per map unit of each step: 0.4 and 0.8 are the old zoomed-out blocks, 1.6 one tile per piece, 3.2 a quarter. */
+  const TIERS = [0.4, 0.8, 1.6, 3.2] as const;
+  const tileSize = (t: number) => (t < 0 ? PIECE : TILE / TIERS[t]);
+  let spriteIdx = $state.raw<Map<string, number> | null>(null);
+  let tilesOff = $state(!tilesSupported());
+  $effect(() => {
+    if (!shapeMarkup.size || tilesOff) return;
+    const m = shapeMarkup;
+    let live = true;
+    void initSprites(m, SOFT).then((idx) => {
+      if (!live) return;
+      if (idx) spriteIdx = idx;
+      else tilesOff = true;
+    });
+    return () => (live = false);
+  });
+
   /**
-   * How the terrain is shown at this zoom. Close up, a screen holds a few hundred symbols and the pieces are drawn
-   * as they are (level 0). Zoomed out, a screen holds thousands of tiny ones: there blocks of pieces are drawn once
-   * into bitmaps that are kept on the device, so moving and zooming the far map only moves pictures. A bitmap is
-   * used while it has at least about as many pixels as the screen shows; until one is ready its place is bare paper.
+   * How the terrain is shown at this zoom (a step of TIERS, or -1 for the SVG pieces). A tile is used while it has at
+   * least about as many pixels as the screen shows. Where the worker can't run, only the two far steps are bitmaps
+   * (baked the old way, kept on the device) and the rest are SVG pieces.
    */
   const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
   /** Set if this browser can't make the bitmaps: then the pieces are drawn at every zoom, as before. */
   let noBitmaps = $state(false);
   const level = $derived.by(() => {
-    if (noBitmaps) return 0;
     const d = zoom * dpr;
-    return d <= (TILE / (PIECE * BLOCK[2])) * 1.15 ? 2 : d <= (TILE / (PIECE * BLOCK[1])) * 1.15 ? 1 : 0;
+    const last = spriteIdx ? TIERS.length - 1 : noBitmaps ? -1 : 1;
+    for (let t = 0; t <= last; t++) if (d <= TIERS[t] * 1.15) return t;
+    return -1;
   });
-  /** Bitmaps ready to show, by level and block. */
-  let bitmaps = $state.raw<Record<string, string>>({});
-  $effect(() => {
+  /** Bitmap tiles made so far, by `step:i,j` (null: nothing to draw there, or it failed). */
+  let bitmaps = $state.raw<Record<string, string | null>>({});
+  const tilesOf = $derived.by(() => {
     void pieces;
     void shapeMarkup;
-    bitmaps = {};
+    void spriteIdx;
+    return {};
   });
-  /** Pieces and blocks kept a while after they scroll away (not rebuilt when the player comes straight back), newest last. */
+  $effect(() => {
+    void tilesOf;
+    const old = untrack(() => bitmaps);
+    bitmaps = {};
+    return () => setTimeout(() => Object.values(old).forEach((u) => u && URL.revokeObjectURL(u)), 5000);
+  });
+  /** True if any piece lies in the square of `size` map units at x,y (relative to the map's corner). */
+  function anyPiece(x: number, y: number, size: number): boolean {
+    const i0 = Math.floor(x / PIECE), i1 = Math.floor((x + size - 0.01) / PIECE);
+    const j0 = Math.floor(y / PIECE), j1 = Math.floor((y + size - 0.01) / PIECE);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (pieces.has(`${i},${j}`)) return true;
+    return false;
+  }
+  /** Pieces and tiles kept a while after they scroll away (not rebuilt when the player comes straight back), newest last. */
   let recent = new Map<string, { i: number; j: number }>();
   let recentOf: unknown = null;
   const KEEP = 36;
@@ -344,7 +412,7 @@
   const shown = $derived.by((): Shown[] => {
     // (Until the map has measured what is on screen there is nothing to show: never the whole world at once.)
     if (useLow || !shapeMarkup.size || !view) return [];
-    const lv = level, n = BLOCK[lv], size = PIECE * n;
+    const lv = level, size = tileSize(lv);
     if (recentOf !== pieceUrls || !recent.keys().next().value?.startsWith(lv + ':')) recent = new Map();
     recentOf = pieceUrls;
     const v = view;
@@ -353,9 +421,7 @@
     const near = new Set<string>();
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
-        let any = false;
-        for (let a = 0; a < n && !any; a++) for (let b = 0; b < n && !any; b++) any = pieces.has(`${i * n + a},${j * n + b}`);
-        if (!any) continue;
+        if (!anyPiece(i * size, j * size, size)) continue;
         const key = `${lv}:${i},${j}`;
         near.add(key);
         recent.delete(key);
@@ -367,30 +433,103 @@
     }
     const out: Shown[] = [];
     for (const [key, { i, j }] of recent)
-      out.push({ key, lv, i, j, x: box.x0 + i * size, y: box.y0 + j * size, size, url: lv ? bitmaps[key] ?? null : pieceUrl(i, j), near: near.has(key) });
+      out.push({ key, lv, i, j, x: box.x0 + i * size, y: box.y0 + j * size, size, url: lv >= 0 ? bitmaps[key] ?? null : pieceUrl(i, j), near: near.has(key) });
     return out.sort((a, b) => (a.key < b.key ? -1 : 1));
   });
-  // Bitmaps for the blocks on screen: one at a time, in quiet moments, from the device's store when it has them.
-  let baking = false;
+  /**
+   * v0.26.4: while the tiles of a new zoom step are being drawn, the ones of other steps that are already made stay
+   * under them, so zooming shows a slightly soft map for a moment instead of bare paper.
+   */
+  const under = $derived.by(() => {
+    const out = new Map<string, { key: string; x: number; y: number; size: number; url: string }>();
+    for (const p of shown) {
+      if (p.url || !p.near || p.lv < 0 || bitmaps[p.key] === null) continue;
+      const x0 = p.x - box.x0, y0 = p.y - box.y0;
+      for (let t = 0; t < TIERS.length; t++) {
+        if (t === p.lv) continue;
+        const sz = tileSize(t);
+        for (let j = Math.floor(y0 / sz); j <= Math.floor((y0 + p.size - 0.01) / sz); j++)
+          for (let i = Math.floor(x0 / sz); i <= Math.floor((x0 + p.size - 0.01) / sz); i++) {
+            const key = `${t}:${i},${j}`, url = bitmaps[key];
+            if (url && !out.has(key)) out.set(key, { key, x: box.x0 + i * sz, y: box.y0 + j * sz, size: sz, url });
+          }
+      }
+    }
+    // Coarse ones first, so finer ones lie on top.
+    return [...out.values()].sort((a, b) => b.size - a.size);
+  });
+  /** The symbols of a square of the map, five numbers each (kind, x, y, x scale, y scale), in drawing order. */
+  function tileSyms(x0: number, y0: number, size: number, idx: Map<string, number>): Float32Array {
+    const set = new Set<number>();
+    const rx = x0 - box.x0, ry = y0 - box.y0;
+    for (let i = Math.floor(rx / PIECE); i <= Math.floor((rx + size - 0.01) / PIECE); i++)
+      for (let j = Math.floor(ry / PIECE); j <= Math.floor((ry + size - 0.01) / PIECE); j++) for (const n of pieces.get(`${i},${j}`)?.idx ?? []) set.add(n);
+    const list = [...set].sort((a, b) => a - b);
+    const out = new Float32Array(list.length * 5);
+    let o = 0;
+    for (const n of list) {
+      const s = drawn[n], r = reach(s), k = idx.get(s.k);
+      if (k === undefined || s.x + r < x0 || s.x - r > x0 + size || s.y + r < y0 || s.y - r > y0 + size) continue;
+      out.set([k, s.x, s.y, s.f ? -s.s : s.s, s.s], o);
+      o += 5;
+    }
+    return out.subarray(0, o);
+  }
+  // Tiles for the squares on screen: a few at a time from the worker, or (without one) baked the old way.
+  let inflight = new Set<string>();
   let baked = $state(0);
   $effect(() => {
     void baked;
-    const want = shown.filter((p) => p.lv > 0 && p.near && bitmaps[p.key] === undefined);
-    if (!want.length || baking) return;
-    const p = want[0], mine = pieceUrls, n = BLOCK[p.lv];
-    const parts: { box: ReturnType<typeof pieceBox>; inner: string }[] = [];
-    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) parts.push({ box: pieceBox(p.i * n + a, p.j * n + b), inner: pieceInner(p.i * n + a, p.j * n + b) });
-    baking = true;
-    const key = `piece:${TILE}:${p.key}:${hashOf(parts.map((q) => q.inner).join('|'))}`;
-    void bakeSvg(key, pieceBox(p.i * n, p.j * n, n), () => parts, TILE / (PIECE * n), 'image/webp').then((u) => {
-      baking = false;
-      if (mine === pieceUrls) {
-        if (u) bitmaps = { ...bitmaps, [p.key]: u };
-        else noBitmaps = true;
+    const mine = tilesOf, idx = spriteIdx;
+    const want = shown.filter((p) => p.lv >= 0 && p.near && bitmaps[p.key] === undefined && !inflight.has(p.key));
+    for (const p of want.slice(0, Math.max(0, (idx ? 4 : 1) - inflight.size))) {
+      inflight.add(p.key);
+      const done = (u: string | null) => {
+        inflight.delete(p.key);
+        if (mine !== tilesOf) {
+          if (u) URL.revokeObjectURL(u);
+        } else {
+          if (!u && !idx) noBitmaps = true;
+          bitmaps = { ...bitmaps, [p.key]: u };
+          pruneTiles();
+        }
+        baked++;
+      };
+      if (idx) {
+        const syms = tileSyms(p.x, p.y, p.size, idx);
+        if (!syms.length) {
+          queueMicrotask(() => done(null));
+          continue;
+        }
+        void drawTile(p.x, p.y, TILE, TILE, TIERS[p.lv], syms.slice()).then((b) => done(b ? URL.createObjectURL(b) : null));
+      } else {
+        const n = p.size / PIECE;
+        const parts: { box: ReturnType<typeof pieceBox>; inner: string }[] = [];
+        for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) parts.push({ box: pieceBox(p.i * n + a, p.j * n + b), inner: pieceInner(p.i * n + a, p.j * n + b) });
+        const key = `piece:${TILE}:${p.key}:${hashOf(parts.map((q) => q.inner).join('|'))}`;
+        void bakeSvg(key, pieceBox(p.i * n, p.j * n, n), () => parts, TILE / (PIECE * n), 'image/webp').then(done);
       }
-      baked++;
-    });
+    }
   });
+  /** Keeps at most this many tiles in memory, dropping the ones not on screen. */
+  const MAX_TILES = 140;
+  function pruneTiles() {
+    const keys = Object.keys(bitmaps);
+    if (keys.length <= MAX_TILES) return;
+    const keepKeys = new Set([...shown.map((p) => p.key), ...under.map((u) => u.key)]);
+    const next: Record<string, string | null> = {};
+    const drop: string[] = [];
+    let n = keys.length;
+    for (const k of keys) {
+      if (n > MAX_TILES && !keepKeys.has(k)) {
+        n--;
+        const u = bitmaps[k];
+        if (u) drop.push(u);
+      } else next[k] = bitmaps[k];
+    }
+    bitmaps = next;
+    setTimeout(() => drop.forEach((u) => URL.revokeObjectURL(u)), 2000);
+  }
   // Zoomed out as far as it goes on an ordinary screen, the whole world is in view: one small bitmap of all of it
   // (the blocks above would be 25 big pictures at once). Made the first time the player zooms out that far, piece
   // by piece. (Only where it can be used: on sharp phone screens even the farthest zoom needs the blocks.)
@@ -401,8 +540,16 @@
   $effect(() => {
     if (!shapeMarkup.size || !outlinePath || !(lowWanted || lowStarted)) return;
     lowStarted = true;
-    const b = { ...box }, sc = lowScale;
+    const b = { ...box }, sc = lowScale, idx = spriteIdx;
     let live = true;
+    if (idx) {
+      const syms = tileSyms(b.x0, b.y0, Math.max(b.w, b.h), idx);
+      void drawTile(b.x0, b.y0, Math.max(1, Math.round(b.w * sc)), Math.max(1, Math.round(b.h * sc)), sc, syms.slice()).then((bl) => {
+        if (live && bl) symLowUrl = URL.createObjectURL(bl);
+      });
+      return () => (live = false);
+    }
+    if (tilesSupported() && !tilesOff) return; // wait for the worker
     const ni = Math.ceil(b.w / PIECE), nj = Math.ceil(b.h / PIECE);
     const parts: { box: ReturnType<typeof pieceBox>; inner: string }[] = [];
     for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) if (pieces.has(`${i},${j}`)) parts.push({ box: pieceBox(i, j), inner: pieceInner(i, j) });
@@ -489,6 +636,7 @@
     <path d={lake.d} fill="none" stroke="#3f6873" stroke-width="7" stroke-linecap="round" opacity="0.55" />
     <path d={lake.d} fill="none" stroke="#7fa9ad" stroke-width="4" stroke-linecap="round" />
   {/if}
+  {#each under as u (u.key)}<image href={u.url} x={u.x} y={u.y} width={u.size} height={u.size} />{/each}
   {#each shown as p (p.key)}
     {#if p.url}<image href={p.url} x={p.x} y={p.y} width={p.size} height={p.size} />{/if}
   {/each}

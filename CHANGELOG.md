@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.26.4 — A faster map (2026-12-16)
+
+- Coming back to the Adventure tab is instant: the map is now built once and kept while you look at other tabs (it was rebuilt every time, up to 2-3 seconds on a phone). It also stays where you left it, with the region and place you had open.
+- Zooming is much smoother: the terrain (trees, hills, peaks, landmarks) is drawn as ready-made pictures in the background, and only the lands near the screen are kept on the page instead of the whole world.
+- Scrolling to parts of the map you have not seen yet no longer stutters while the new terrain appears.
+- The map opens sooner after you log in: the shapes of the lands and the places of the terrain are kept on your device, and each land is only split into its areas when you come near it.
+
 ## v0.26.3 — Clearer maps and fewer cut-off labels (2026-12-16)
 
 - Region maps no longer pile labels on top of each other: when several long roads leave from the same place (the north shore of Hearthmoor Isle has five), each road sign slides out along its own road, place names keep clear of the walking times, and on phones a name with no free spot folds away until you tap the place.

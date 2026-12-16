@@ -52,6 +52,9 @@
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
+  /** v0.26.4: true once the Adventure tab was opened; from then on the map stays mounted (hidden on other tabs). */
+  let advSeen = $state(true);
+  $effect(() => { if (tab === 'adventure' || tab === 'chat') advSeen = true; });
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
   let perksView = $state<'skills' | 'perks'>('skills');
@@ -284,7 +287,9 @@
     {/if}
     <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
       <Safe what="The {tab} screen">
-      {#if tab === 'adventure' || tab === 'chat'}<Adventure />{/if}
+      <!-- v0.26.4: the map is built once and kept: other tabs only hide it, so coming back to Adventure is instant
+           instead of rebuilding the whole map (it took 1-2 s). -->
+      {#if advSeen}<div class="advhost" class:off={tab !== 'adventure' && tab !== 'chat'}><Adventure /></div>{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
@@ -411,6 +416,9 @@
   .layout.mapmode aside:not(.folded) { position: fixed; left: 1rem; bottom: 1rem; width: 340px; height: min(34vh, 320px); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0 1rem 1rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
+  .advhost { display: flex; flex-direction: column; min-height: 0; }
+  .advhost > :global(*) { flex: 1; min-height: 0; }
+  .advhost.off { display: none; }
   main.treemain { display: flex; flex-direction: column; }
   main.treemain > :global(.tree-root) { flex: 1 0 auto; min-height: 0; }
   header { grid-area: header; }
