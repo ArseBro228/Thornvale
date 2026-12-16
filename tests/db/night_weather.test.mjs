@@ -114,12 +114,32 @@ test('moving between the gloom and a hearth keeps the HP already lost', async ()
 test('the dark fells a hero: carried to the nearest hearth, a little gold lighter', async () => {
   await clime({ on: true, night: true });
   const p = await hero('Fallen', { zone: FAR });
-  await sql(`update public.characters set hp_updated_at = now() - interval '3 hours' where id = $1`, [p.heroId]);
+  await sql(`update public.characters set hp_updated_at = now() - interval '3 hours', watch_at = now() where id = $1`, [p.heroId]);
   const s = await p.call('sync');
   assert.equal(s.character.location, 'v_kl_hollow_wildlands');
   assert.equal(s.character.gold, 950);
   assert.ok(s.hp >= 1);
   assert.ok(s.log.some((l) => /Lamp-wardens carry you/.test(l.body)), s.log[0]?.body);
+});
+
+test('a hero felled while the player was away keeps their gold', async () => {
+  await clime({ on: true, night: true });
+  const p = await hero('AwayFallen', { zone: FAR });
+  await sql(`update public.characters set hp_updated_at = now() - interval '3 hours', watch_at = now() - interval '3 hours' where id = $1`, [p.heroId]);
+  const s = await p.call('sync');
+  assert.equal(s.character.location, 'v_kl_hollow_wildlands');
+  assert.equal(s.character.gold, 1000);
+  assert.ok(s.log.some((l) => /While you were away/.test(l.body)), s.log[0]?.body);
+});
+
+test('a traveller carries a torch: wounds still close on the road at night', async () => {
+  await clime({ on: true, night: true });
+  const p = await hero('Torch');
+  const half = Math.floor((await maxHp(p)) / 2);
+  await sql(`update public.characters set hp = $2, hp_updated_at = now() where id = $1`, [p.heroId, half]);
+  assert.ok((await hpIn(p, 60)) < half, 'standing idle the dark takes HP');
+  await sql(`update public.characters set action = 'travel', action_started_at = now(), action_ends_at = now() + interval '1 hour', hp_updated_at = now() where id = $1`, [p.heroId]);
+  assert.ok((await hpIn(p, 60)) > half, 'with a torch the hero mends, slowly');
 });
 
 test('at night every ordinary monster ambushes; by day only the aggressive ones', async () => {

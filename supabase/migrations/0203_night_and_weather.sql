@@ -18,8 +18,9 @@
 --   places: fully safe.
 -- * The gloom (lands with gloom > 0, outside hearth places): natural healing is slower by day and stops at night,
 --   and the dark takes a share of max HP every 5 seconds (gloom_day_tick / gloom_night_tick x gloom ^ gloom_exp).
---   A hero on Auto-Battle or gathering keeps a camp fire: slow healing and half the damage. A hero who drops to
---   0 HP out there is carried to the nearest hearth and loses a little gold.
+--   A hero on Auto-Battle or gathering keeps a camp fire, and one on the road a torch: slow healing and half the
+--   damage. A hero who drops to 0 HP out there is carried to the nearest hearth and loses a little gold (none if
+--   the player was away).
 -- * Night aggression: outside hearth places, at night, every ordinary monster ambushes like the "aggressive"
 --   ones, more often; monsters come to a fight's noise more often; a hero standing idle in the wild gets attacked.
 --   Fights won at night beyond the hearth places pay more XP.
@@ -172,6 +173,7 @@ alter table public.regions add column if not exists gloom integer not null defau
 alter table public.regions add column if not exists hearth text;
 alter table public.regions add column if not exists wcell text;
 alter table public.characters add column if not exists prowl_at timestamptz;
+alter table public.characters add column if not exists watch_at timestamptz;   -- when the hero's player last looked in (sync)
 
 create table if not exists public.hearths (
   zone   text primary key,
@@ -338,9 +340,9 @@ begin
           * power(g, public.ct('gloom_exp')) * coalesce(wmult, 1) * case when camp then public.ct('gloom_camp_drain') else 1 end;
 end $$;
 
--- A hero by a camp fire: on Auto-Battle, gathering or crafting.
+-- A hero with a fire: a camp fire on Auto-Battle, gathering or crafting, a torch on the road.
 create or replace function public.hero_camp(c public.characters) returns boolean language sql immutable as $$
-  select c.auto_monster is not null or c.group_auto is not null or coalesce(c.action in ('hunt', 'gather', 'craft', 'group'), false)
+  select c.auto_monster is not null or c.group_auto is not null or coalesce(c.action in ('hunt', 'gather', 'craft', 'group', 'travel'), false)
 $$;
 
 create or replace function public.gloom_hp(c public.characters, m integer, g integer, t timestamptz) returns integer
@@ -429,7 +431,8 @@ create trigger characters_gloom_stamp before update of location, action, action_
   for each row execute function public.characters_gloom_stamp();
 
 -- The dark fells a hero: carried to the nearest hearth (a village of the same land, else the nearest city).
-create or replace function public.gloom_fall(cid uuid) returns boolean
+drop function if exists public.gloom_fall(uuid);
+create or replace function public.gloom_fall(cid uuid, p_away boolean default false) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare c public.characters; reg text; dest public.zones; loss bigint; m int;
 begin
@@ -443,7 +446,8 @@ begin
   end if;
   if dest.id is null then return false; end if;
   select max_hp into m from public.char_stats(cid);
-  loss := case when public.side_fx(cid, 'no_death_gold') > 0 or public.on_isle(reg) then 0
+  -- a hero whose player was away is carried in for nothing
+  loss := case when p_away or public.side_fx(cid, 'no_death_gold') > 0 or public.on_isle(reg) then 0
                else floor(greatest(0, c.gold) * public.ct('gloom_fall_gold')) end;
   update public.characters
      set location = dest.id, city_spot = null, walk_to = null, walk_route = '{}', route = '{}', road_from = null,
@@ -453,10 +457,14 @@ begin
          gold = gold - loss, hp = greatest(1, m / 10), hp_updated_at = now(),
          discovered = case when dest.id = any(discovered) then discovered else discovered || dest.id end
    where id = cid;
-  perform public.write_log(cid, 'loss', format('The dark beyond the hearth-light takes the last of your strength. Lamp-wardens carry you to the hearth of %s. It costs you %s gold.', dest.name, loss));
+  if p_away then
+    perform public.write_log(cid, 'loss', format('While you were away the dark beyond the hearth-light took the last of your strength. Lamp-wardens found you and carried you to the hearth of %s.', dest.name));
+  else
+    perform public.write_log(cid, 'loss', format('The dark beyond the hearth-light takes the last of your strength. Lamp-wardens carry you to the hearth of %s. It costs you %s gold.', dest.name, loss));
+  end if;
   return true;
 end $$;
-revoke all on function public.gloom_fall(uuid) from public, anon, authenticated;
+revoke all on function public.gloom_fall(uuid, boolean) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Night aggression
@@ -528,16 +536,21 @@ select pg_temp.patch('public.battle_aid(battles)'::regprocedure,
 -- every sync(); everything is worked out from stored times, nothing is scheduled.
 create or replace function public.night_watch(cid uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare c public.characters; z public.zones; m public.monsters; g int; at timestamptz; secs numeric;
+declare c public.characters; z public.zones; m public.monsters; g int; at timestamptz; secs numeric; away boolean;
 begin
   if cid is null or not public.clime_on() then return; end if;
   select * into c from public.characters where id = cid;
   if c.id is null or c.group_auto is not null then return; end if;
   g := public.hero_gloom(c);
+  -- the player was away if nothing asked for this hero for five minutes (written down once a minute at most)
+  away := c.watch_at is null or now() - c.watch_at > interval '5 minutes';
+  if c.watch_at is null or now() - c.watch_at > interval '1 minute' then
+    update public.characters set watch_at = now() where id = cid;
+  end if;
 
   -- felled by the dark
   if g > 0 and coalesce(c.action, '') in ('', 'hunt', 'gather') and public.hp_at(cid, now()) <= 0 then
-    perform public.gloom_fall(cid);
+    perform public.gloom_fall(cid, away);
     return;
   end if;
 
@@ -566,7 +579,9 @@ begin
      and public.monster_here(mo.id, z.id)
    order by random() limit 1;
   if m.id is null then return; end if;
-  update public.characters set action = 'fight', action_zone = z.id, action_ends_at = null where id = cid;
+  -- HP as it was when the beast came (written with the same update, so the gloom is not counted twice)
+  update public.characters set action = 'fight', action_zone = z.id, action_ends_at = null,
+         hp = public.hp_at(cid, at), hp_updated_at = at where id = cid;
   perform public.write_log(cid, 'info', 'Eyes open in the dark around you. Something has found you.');
   perform public.battle_new(cid, m.id, 'manual', at, true);
 end $$;
@@ -762,5 +777,148 @@ revoke all on function public.clime_almanac() from public;
 grant execute on function public.clime_almanac() to anon, authenticated;
 
 revoke all on function public.rest_secs(public.characters, integer, integer, integer, timestamptz) from public, anon, authenticated;
+
+-- ---- Ukrainian (written by scripts/l10n0203/gen.mjs) ----
+-- Interface, patch notes and journal lines (128)
+with t(k, uk, src) as (values
+  ('🌙 Night, hearths and weather', '🌙 Ніч, вогнища та погода', '🌙 Night, hearths and weather'),
+  ('<strong>The world clock</strong> (v0.27.1) is the same for every player: Kyiv time. The sky chip in the top bar shows night or day, the season and the weather where you are; tap it to open <strong>The sky</strong> with the exact times and every number below.', '<strong>Світовий годинник</strong> (v0.27.1) один для всіх гравців: київський час. Позначка неба у верхній панелі показує ніч чи день, пору року та погоду там, де ви є; торкніться її, щоб відкрити <strong>Небо</strong> з точним часом і всіма числами нижче.', '<strong>The world clock</strong> (v0.27.1) is the same for every player: Kyiv time. The sky chip in the top bar shows night or day, the season and the weather where you are; tap it to open <strong>The sky</strong> with the exact times and every number below.'),
+  ('<strong>Night</strong> runs from dusk to dawn, about 21:00 to 05:00. Until dawn every ordinary monster outside a hearth place is aggressive: they ambush about 2.5 times as often (on arrival, on the road, while gathering, on Auto-Battle), come to the noise of a fight more often, and find a hero who stands idle in the wild within a few minutes. A fight won out there at night pays 15% more XP, plus 2% for every land beyond a hearth barrier. Heroes below level 3 are left alone.', '<strong>Ніч</strong> триває від сутінок до світанку, приблизно з 21:00 до 05:00. До світанку кожен звичайний монстр поза місцями з вогнищем агресивний: вони влаштовують засідки приблизно у 2,5 раза частіше (після прибуття, в дорозі, під час збирання, в Автобої), частіше збігаються на шум бою і за кілька хвилин знаходять героя, який стоїть без діла в дикій місцевості. Бій, виграний там уночі, дає на 15% більше досвіду, плюс 2% за кожну землю поза бар''єром вогнища. Героїв до 3 рівня не чіпають.', '<strong>Night</strong> runs from dusk to dawn, about 21:00 to 05:00. Until dawn every ordinary monster outside a hearth place is aggressive: they ambush about 2.5 times as often (on arrival, on the road, while gathering, on Auto-Battle), come to the noise of a fight more often, and find a hero who stands idle in the wild within a few minutes. A fight won out there at night pays 15% more XP, plus 2% for every land beyond a hearth barrier. Heroes below level 3 are left alone.'),
+  ('<strong>Hearths.</strong> Every city keeps a Great Hearth. Its light is a barrier over the city''s own land; a capital''s reaches one land further, and Hearthmoor''s covers its whole isle. Inside a barrier the dark takes nothing. Cities, villages (each keeps a hearth-stone) and guild settlements are <strong>hearth places</strong>: nothing hunts you there, by day or night.', '<strong>Вогнища.</strong> Кожне місто береже Велике Вогнище. Його світло стоїть бар''єром над власною землею міста; бар''єр столиці сягає на одну землю далі, а гартмурський накриває весь острів. Усередині бар''єра темрява не забирає нічого. Міста, села (кожне береже вогнищевий камінь) і поселення гільдій — це <strong>місця з вогнищем</strong>: там на вас ніхто не полює ні вдень, ні вночі.', '<strong>Hearths.</strong> Every city keeps a Great Hearth. Its light is a barrier over the city''s own land; a capital''s reaches one land further, and Hearthmoor''s covers its whole isle. Inside a barrier the dark takes nothing. Cities, villages (each keeps a hearth-stone) and guild settlements are <strong>hearth places</strong>: nothing hunts you there, by day or night.'),
+  ('<strong>The gloom</strong> is everything beyond the barriers. Out there the dark takes a share of your max HP every 5 seconds: 0.2% by day and 0.6% at night one land out, growing with every land farther (about 1.2% at night three lands out, 2.5% nine lands out). Natural healing is slower by day and stops at night. Dungeons are underground: the day numbers count there at any hour, and there is no weather.', '<strong>Морок</strong> — це все, що за бар''єрами. Там темрява кожні 5 секунд забирає частку вашого максимального HP: 0,2% удень і 0,6% уночі за одну землю від бар''єра, і більше з кожною дальшою землею (близько 1,2% уночі за три землі, 2,5% за дев''ять). Природне загоєння вдень повільніше, а вночі зупиняється. Підземелля лежать під землею: там о будь-якій годині діють денні числа і немає погоди.', '<strong>The gloom</strong> is everything beyond the barriers. Out there the dark takes a share of your max HP every 5 seconds: 0.2% by day and 0.6% at night one land out, growing with every land farther (about 1.2% at night three lands out, 2.5% nine lands out). Natural healing is slower by day and stops at night. Dungeons are underground: the day numbers count there at any hour, and there is no weather.'),
+  ('<strong>Camp fire and torch.</strong> On Auto-Battle, while gathering or crafting and on the road between places the dark takes half as much and you heal at 35% of the usual speed at least, so they keep going through the night, slower. If even that cannot keep up (deep in the wild, in a blizzard), Auto-Battle stops with a note in the journal.', '<strong>Табірне вогнище і смолоскип.</strong> В Автобої, під час збирання чи ремесла та в дорозі між місцями темрява забирає вдвічі менше, а ви гоїтеся щонайменше на 35% звичної швидкості, тож вони тривають і вночі, лише повільніше. Якщо й цього не досить (у глибокій глушині, в хуртовину), Автобій зупиняється із записом у журналі.', '<strong>Camp fire and torch.</strong> On Auto-Battle, while gathering or crafting and on the road between places the dark takes half as much and you heal at 35% of the usual speed at least, so they keep going through the night, slower. If even that cannot keep up (deep in the wild, in a blizzard), Auto-Battle stops with a note in the journal.'),
+  ('<strong>Felled by the dark.</strong> At 0 HP in the gloom the lamp-wardens carry you to the nearest hearth: a village of the same land if it has one, else the nearest city. It costs 5% of your gold (nothing on Hearthmoor Isle, and nothing if it happens while you are away from the game).', '<strong>Здолані темрявою.</strong> При 0 HP у мороці ліхтарники несуть вас до найближчого вогнища: до села тієї ж землі, якщо воно є, інакше до найближчого міста. Це коштує 5% вашого золота (на острові Гартмур нічого, і нічого, якщо це сталося, поки вас не було у грі).', '<strong>Felled by the dark.</strong> At 0 HP in the gloom the lamp-wardens carry you to the nearest hearth: a village of the same land if it has one, else the nearest city. It costs 5% of your gold (nothing on Hearthmoor Isle, and nothing if it happens while you are away from the game).'),
+  ('<strong>Seasons</strong> last a week each and turn at midnight on Monday: <strong>Winter</strong> (longest nights, 20:00 to 06:00 at its middle; the dark takes 20% more, ore +15%, herbs −10%), <strong>Spring</strong> (herbs +20%, wood +10%, rain), <strong>Summer</strong> (shortest nights, 22:00 to 04:00; roads 10% quicker, fish +15%, the dark takes 10% less) and <strong>Autumn</strong> (food found while gathering +50%, herbs +10%, XP +5%, fog).', '<strong>Пори року</strong> тривають по тижню і змінюються опівночі в понеділок: <strong>Зима</strong> (найдовші ночі, з 20:00 до 06:00 посеред неї; темрява забирає на 20% більше, руда +15%, трави −10%), <strong>Весна</strong> (трави +20%, деревина +10%, дощі), <strong>Літо</strong> (найкоротші ночі, з 22:00 до 04:00; дороги на 10% швидші, риба +15%, темрява забирає на 10% менше) та <strong>Осінь</strong> (їжа, знайдена під час збирання, +50%, трави +10%, досвід +5%, тумани).', '<strong>Seasons</strong> last a week each and turn at midnight on Monday: <strong>Winter</strong> (longest nights, 20:00 to 06:00 at its middle; the dark takes 20% more, ore +15%, herbs −10%), <strong>Spring</strong> (herbs +20%, wood +10%, rain), <strong>Summer</strong> (shortest nights, 22:00 to 04:00; roads 10% quicker, fish +15%, the dark takes 10% less) and <strong>Autumn</strong> (food found while gathering +50%, herbs +10%, XP +5%, fog).'),
+  ('<strong>Weather</strong> is the same for everyone in a land and its neighbours, and may turn about every 3 hours. Fair weather changes nothing. <strong>Bright skies</strong>: the dark takes 40% less, a little more of everything gathered. <strong>Fair wind</strong>: roads 12% quicker. <strong>Rain</strong>: herbs +25%, fish +15%, food +20%, wood +10%. <strong>Fog</strong>: ambushes +50%, XP +5%. <strong>Thunderstorm</strong>: roads 20% slower, the dark +25%, XP +10%, fewer ambushes and fish. <strong>Snow</strong>: roads 15% slower, the dark +20%, monsters found 10% faster. <strong>Blizzard</strong>: roads 35% slower, the dark +50%, XP +15%. <strong>Heatwave</strong>: the dark −20%, ore +10%, herbs −15%. <strong>Sandstorm</strong> and <strong>Ashfall</strong> come only to deserts and volcanoes. Season and weather multiply each other.', '<strong>Погода</strong> однакова для всіх у землі та в сусідніх землях і може змінюватися приблизно кожні 3 години. Гарна погода нічого не змінює. <strong>Ясне небо</strong>: темрява забирає на 40% менше, трохи більше всього зібраного. <strong>Попутний вітер</strong>: дороги на 12% швидші. <strong>Дощ</strong>: трави +25%, риба +15%, їжа +20%, деревина +10%. <strong>Туман</strong>: засідки +50%, досвід +5%. <strong>Гроза</strong>: дороги на 20% повільніші, темрява +25%, досвід +10%, менше засідок і риби. <strong>Сніг</strong>: дороги на 15% повільніші, темрява +20%, монстри знаходяться на 10% швидше. <strong>Хуртовина</strong>: дороги на 35% повільніші, темрява +50%, досвід +15%. <strong>Спека</strong>: темрява −20%, руда +10%, трави −15%. <strong>Піщана буря</strong> та <strong>Попелопад</strong> бувають лише в пустелях і біля вулканів. Пора року й погода перемножуються.', '<strong>Weather</strong> is the same for everyone in a land and its neighbours, and may turn about every 3 hours. Fair weather changes nothing. <strong>Bright skies</strong>: the dark takes 40% less, a little more of everything gathered. <strong>Fair wind</strong>: roads 12% quicker. <strong>Rain</strong>: herbs +25%, fish +15%, food +20%, wood +10%. <strong>Fog</strong>: ambushes +50%, XP +5%. <strong>Thunderstorm</strong>: roads 20% slower, the dark +25%, XP +10%, fewer ambushes and fish. <strong>Snow</strong>: roads 15% slower, the dark +20%, monsters found 10% faster. <strong>Blizzard</strong>: roads 35% slower, the dark +50%, XP +15%. <strong>Heatwave</strong>: the dark −20%, ore +10%, herbs −15%. <strong>Sandstorm</strong> and <strong>Ashfall</strong> come only to deserts and volcanoes. Season and weather multiply each other.'),
+  ('The land panel on the world map shows how many lands a land lies beyond a barrier, which hearth is nearest, and the weather there now.', 'Панель землі на карті світу показує, за скільки земель від бар''єра лежить земля, яке вогнище найближче і яка там зараз погода.', 'The land panel on the world map shows how many lands a land lies beyond a barrier, which hearth is nearest, and the weather there now.'),
+  ('The map, walking routes inside a land, long roads between lands, ambushes, night and weather, horses, dungeons, villages and trade.', 'Карта, маршрути всередині землі, довгі дороги між землями, засідки, ніч і погода, коні, підземелля, села й торгівля.', 'The map, walking routes inside a land, long roads between lands, ambushes, night and weather, horses, dungeons, villages and trade.'),
+  ('The sky: clock, season, weather, hearths and the dark', 'Небо: годинник, пора року, погода, вогнища й темрява', 'The sky: clock, season, weather, hearths and the dark'),
+  ('Night', 'Ніч', 'Night'),
+  ('Day', 'День', 'Day'),
+  ('The gloom: −{0} HP every 5 s', 'Морок: −{0} HP кожні 5 с', 'The gloom: −{0} HP every 5 s'),
+  ('no natural healing', 'без природного загоєння', 'no natural healing'),
+  ('your fire holds it back', 'ваш вогонь стримує її', 'your fire holds it back'),
+  ('slow healing', 'повільне загоєння', 'slow healing'),
+  ('Night: the monsters here hunt you', 'Ніч: тутешні монстри полюють на вас', 'Night: the monsters here hunt you'),
+  ('do not stand idle', 'не стійте без діла', 'do not stand idle'),
+  ('The sky', 'Небо', 'The sky'),
+  ('{0} The sky', '{0} Небо', '{0} The sky'),
+  ('Now', 'Зараз', 'Now'),
+  ('Hearths and the dark', 'Вогнища й темрява', 'Hearths and the dark'),
+  ('The year', 'Рік', 'The year'),
+  ('Weather', 'Погода', 'Weather'),
+  ('The sky is quiet.', 'Небо спокійне.', 'The sky is quiet.'),
+  ('World time {0}', 'Світовий час {0}', 'World time {0}'),
+  ('Dawn in {0}.', 'Світанок через {0}.', 'Dawn in {0}.'),
+  ('Dusk in {0}.', 'Сутінки через {0}.', 'Dusk in {0}.'),
+  ('{0}Tonight: dusk {1}, dawn {2}.', '{0}Сьогодні: сутінки о {1}, світанок о {2}.', '{0}Tonight: dusk {1}, dawn {2}.'),
+  ('Until dawn every monster outside a hearth place hunts on its own: ambushes on arrival, on the road, while gathering and on Auto-Battle, and a hero standing idle is found. Fights won out there pay more XP.', 'До світанку кожен монстр поза місцями з вогнищем полює сам: засідки після прибуття, в дорозі, під час збирання та в Автобої, а героя, що стоїть без діла, знаходять. Виграні там бої дають більше досвіду.', 'Until dawn every monster outside a hearth place hunts on its own: ambushes on arrival, on the road, while gathering and on Auto-Battle, and a hero standing idle is found. Fights won out there pay more XP.'),
+  ('By day only the aggressive monsters ambush. At dusk that changes.', 'Удень у засідках чатують лише агресивні монстри. У сутінках це змінюється.', 'By day only the aggressive monsters ambush. At dusk that changes.'),
+  ('day {0} of 7 · {1} left', 'день {0} із 7 · залишилося {1}', 'day {0} of 7 · {1} left'),
+  ('{0}· may turn in {1}', '{0}· може змінитися через {1}', '{0}· may turn in {1}'),
+  ('No weather reaches underground.', 'Під землю погода не сягає.', 'No weather reaches underground.'),
+  ('By the hearth', 'Біля вогнища', 'By the hearth'),
+  ('In the gloom', 'У мороці', 'In the gloom'),
+  ('In the hearth-light', 'У світлі вогнища', 'In the hearth-light'),
+  ('−{0} HP every 5 s ({1}% of your HP)', '−{0} HP кожні 5 с ({1}% вашого HP)', '−{0} HP every 5 s ({1}% of your HP)'),
+  ('natural healing at {0}%', 'природне загоєння {0}%', 'natural healing at {0}%'),
+  ('Your fire (a camp fire on Auto-Battle and while gathering, a torch on the road) halves the damage and keeps some healing going.', 'Ваш вогонь (табірне вогнище в Автобої та під час збирання, смолоскип у дорозі) вдвічі зменшує шкоду і підтримує трохи загоєння.', 'Your fire (a camp fire on Auto-Battle and while gathering, a torch on the road) halves the damage and keeps some healing going.'),
+  ('A hero who drops to 0 HP out here is carried to the nearest hearth and loses a little gold (none if it happens while you are away). Villages keep a hearth-stone: rest there.', 'Героя, який тут падає до 0 HP, несуть до найближчого вогнища, і він втрачає трохи золота (нічого, якщо це сталося, поки вас не було). Села бережуть вогнищевий камінь: відпочивайте там.', 'A hero who drops to 0 HP out here is carried to the nearest hearth and loses a little gold (none if it happens while you are away). Villages keep a hearth-stone: rest there.'),
+  ('Every city keeps a Great Hearth, lit from the old hearth-fire. Its light makes a barrier the dark cannot cross: it covers the city''s own land, and a capital''s reaches one land further. Hearthmoor''s covers its whole isle. Villages and guild settlements keep a hearth-stone with one ember: the place itself is safe.', 'Кожне місто береже Велике Вогнище, запалене від давнього вогнищевого вогню. Його світло стоїть бар''єром, якого темрява не може перетнути: він накриває власну землю міста, а бар''єр столиці сягає на одну землю далі. Гартмурський накриває весь острів. Села й поселення гільдій бережуть вогнищевий камінь з однією жариною: саме це місце безпечне.', 'Every city keeps a Great Hearth, lit from the old hearth-fire. Its light makes a barrier the dark cannot cross: it covers the city''s own land, and a capital''s reaches one land further. Hearthmoor''s covers its whole isle. Villages and guild settlements keep a hearth-stone with one ember: the place itself is safe.'),
+  ('Beyond the barriers lies the gloom. Out there your wounds close slowly by day and not at all at night, and the dark takes a share of your HP every 5 seconds. The farther from a barrier, the more it takes. Weather and season change it too.', 'За бар''єрами лежить морок. Там ваші рани вдень гояться повільно, а вночі не гояться зовсім, і темрява кожні 5 секунд забирає частку вашого HP. Що далі від бар''єра, то більше вона забирає. Погода й пора року теж на це впливають.', 'Beyond the barriers lies the gloom. Out there your wounds close slowly by day and not at all at night, and the dark takes a share of your HP every 5 seconds. The farther from a barrier, the more it takes. Weather and season change it too.'),
+  ('Lands beyond a barrier', 'Земель від бар''єра', 'Lands beyond a barrier'),
+  ('By day, every 5 s', 'Удень, кожні 5 с', 'By day, every 5 s'),
+  ('At night, every 5 s', 'Уночі, кожні 5 с', 'At night, every 5 s'),
+  ('Healing by day', 'Загоєння вдень', 'Healing by day'),
+  ('−{0}% HP', '−{0}% HP', '−{0}% HP'),
+  ('At night there is no natural healing beyond a barrier. On Auto-Battle, while gathering and on the road you keep a fire: the dark takes half as much, and you heal at {0}% of the usual speed at least. If even that cannot keep up, Auto-Battle stops.', 'Уночі за бар''єром природного загоєння немає. В Автобої, під час збирання та в дорозі ви тримаєте вогонь: темрява забирає вдвічі менше, а ви гоїтеся щонайменше на {0}% звичної швидкості. Якщо й цього не досить, Автобій зупиняється.', 'At night there is no natural healing beyond a barrier. On Auto-Battle, while gathering and on the road you keep a fire: the dark takes half as much, and you heal at {0}% of the usual speed at least. If even that cannot keep up, Auto-Battle stops.'),
+  ('Night: from dusk to dawn every ordinary monster outside a hearth place turns aggressive: they ambush about {0}× as often, come to the noise of a fight more often, and find a hero who stands idle in the wild. A fight won at night out there pays +{1}% XP, and {2}% more for every land beyond the barrier. Dungeons are underground: no night and no weather there.', 'Ніч: від сутінок до світанку кожен звичайний монстр поза місцями з вогнищем стає агресивним: вони влаштовують засідки приблизно в {0}× частіше, частіше збігаються на шум бою і знаходять героя, який стоїть без діла в дикій місцевості. Бій, виграний там уночі, дає +{1}% досвіду і ще {2}% за кожну землю поза бар''єром. Підземелля лежать під землею: там немає ні ночі, ні погоди.', 'Night: from dusk to dawn every ordinary monster outside a hearth place turns aggressive: they ambush about {0}× as often, come to the noise of a fight more often, and find a hero who stands idle in the wild. A fight won at night out there pays +{1}% XP, and {2}% more for every land beyond the barrier. Dungeons are underground: no night and no weather there.'),
+  ('The map shows how far each land lies beyond a barrier, and which hearth is nearest.', 'Карта показує, як далеко кожна земля лежить від бар''єра і яке вогнище найближче.', 'The map shows how far each land lies beyond a barrier, and which hearth is nearest.'),
+  ('A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.', 'Рік — це 28 днів: чотири пори року по тижню, що змінюються опівночі в понеділок за світовим часом. Ніч найдовша посеред Зими й найкоротша посеред Літа і щодня трохи змінюється.', 'A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.'),
+  ('now · day {0} of 7', 'зараз · день {0} із 7', 'now · day {0} of 7'),
+  ('Night: {0} on the first day, {1} mid-season, {2} on the last.', 'Ніч: {0} першого дня, {1} посеред пори, {2} останнього.', 'Night: {0} on the first day, {1} mid-season, {2} on the last.'),
+  ('The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.', 'Погода однакова для всіх у землі та в сусідніх землях. Вона може змінюватися приблизно кожні 3 години; одна погода рідко тримається довше ніж пів дня. Що може прийти, залежить від землі й пори року: у пустелі не буває снігу, на льоду бувають хуртовини, а під землею немає нічого.', 'The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.'),
+  ('over you now', 'над вами зараз', 'over you now'),
+  ('🕯 Inside the barrier of the Great Hearth of {0}: the dark takes nothing here.', '🕯 Усередині бар''єра Великого Вогнища міста {0}: темрява тут нічого не забирає.', '🕯 Inside the barrier of the Great Hearth of {0}: the dark takes nothing here.'),
+  ('🌑 {0} The gloom takes HP every 5 s outside villages, more at night.', '🌑 {0} Морок забирає HP кожні 5 с поза селами, уночі більше.', '🌑 {0} The gloom takes HP every 5 s outside villages, more at night.'),
+  ('{0} {1} now.', 'Зараз: {0} {1}.', '{0} {1} now.'),
+  ('One land beyond the barrier of {0}.', 'За одну землю від бар''єра міста {0}.', 'One land beyond the barrier of {0}.'),
+  ('{0} lands beyond the barrier of {1}.', 'Земель від бар''єра міста {1}: {0}.', '{0} lands beyond the barrier of {1}.'),
+  ('Winter', 'Зима', 'Winter'),
+  ('The Long Night. Dusk comes early and the cold bites deeper beyond the hearths; folk go below ground and the mines give more.', 'Довга Ніч. Сутінки настають рано, а холод за вогнищами кусає глибше; люди йдуть під землю, і копальні дають більше.', 'The Long Night. Dusk comes early and the cold bites deeper beyond the hearths; folk go below ground and the mines give more.'),
+  ('Spring', 'Весна', 'Spring'),
+  ('The Thaw. Rain is common, and herbs and timber grow thick.', 'Відлига. Дощі часті, а трави й ліс ростуть густо.', 'The Thaw. Rain is common, and herbs and timber grow thick.'),
+  ('Summer', 'Літо', 'Summer'),
+  ('The High Sun. Short nights, dry roads and full nets.', 'Високе Сонце. Короткі ночі, сухі дороги й повні сіті.', 'The High Sun. Short nights, dry roads and full nets.'),
+  ('Autumn', 'Осінь', 'Autumn'),
+  ('The Harvest. Fog on the fields, full larders, and beasts fat enough to be worth the hunt.', 'Жнива. Туман на полях, повні комори і звірі, досить вгодовані, щоб на них полювати.', 'The Harvest. Fog on the fields, full larders, and beasts fat enough to be worth the hunt.'),
+  ('Fair weather', 'Гарна погода', 'Fair weather'),
+  ('Nothing out of the ordinary.', 'Нічого незвичайного.', 'Nothing out of the ordinary.'),
+  ('Bright skies', 'Ясне небо', 'Bright skies'),
+  ('A clear sky: sun by day, moon and stars by night. The dark has less to hide in, and everything grows.', 'Чисте небо: сонце вдень, місяць і зорі вночі. Темряві ніде сховатися, і все росте.', 'A clear sky: sun by day, moon and stars by night. The dark has less to hide in, and everything grows.'),
+  ('Fair wind', 'Попутний вітер', 'Fair wind'),
+  ('A steady wind at your back. Roads and sea lanes are quicker.', 'Рівний вітер у спину. Дороги й морські шляхи швидші.', 'A steady wind at your back. Roads and sea lanes are quicker.'),
+  ('Rain', 'Дощ', 'Rain'),
+  ('Steady rain. Good for herbs, trees, fish and the larder; the roads turn a little soft.', 'Рівний дощ. Добре для трав, дерев, риби й комори; дороги трохи розкисають.', 'Steady rain. Good for herbs, trees, fish and the larder; the roads turn a little soft.'),
+  ('Fog', 'Туман', 'Fog'),
+  ('You cannot see ten paces. Things that hunt come much closer before you know it.', 'За десять кроків нічого не видно. Ті, що полюють, підходять значно ближче, перш ніж ви помітите.', 'You cannot see ten paces. Things that hunt come much closer before you know it.'),
+  ('Thunderstorm', 'Гроза', 'Thunderstorm'),
+  ('Wind, thunder and driving rain. Slow roads and a deeper dark, but the beasts take shelter, and what you do fight teaches you more.', 'Вітер, грім і злива. Повільні дороги й глибша темрява, але звірі ховаються, а ті, з ким ви таки б''єтеся, вчать вас більшого.', 'Wind, thunder and driving rain. Slow roads and a deeper dark, but the beasts take shelter, and what you do fight teaches you more.'),
+  ('Snow', 'Сніг', 'Snow'),
+  ('Snow lies on the ground. Slow going and bitter cold, but tracks are easy to follow.', 'На землі лежить сніг. Іти повільно й люто холодно, зате сліди легко читати.', 'Snow lies on the ground. Slow going and bitter cold, but tracks are easy to follow.'),
+  ('Blizzard', 'Хуртовина', 'Blizzard'),
+  ('A white wall of wind. Very slow roads and a murderous cold; almost nothing stirs out in it.', 'Біла стіна вітру. Дуже повільні дороги й убивчий холод; у ній майже ніщо не ворушиться.', 'A white wall of wind. Very slow roads and a murderous cold; almost nothing stirs out in it.'),
+  ('Heatwave', 'Спека', 'Heatwave'),
+  ('The air shimmers. Tiring to walk in and hard on green things, but the nights stay light.', 'Повітря мерехтить. Іти втомливо, зелені важко, зате ночі лишаються світлими.', 'The air shimmers. Tiring to walk in and hard on green things, but the nights stay light.'),
+  ('Sandstorm', 'Піщана буря', 'Sandstorm'),
+  ('The desert is in the air. Slow roads, a dim sun, and raiders who know how to use it.', 'Пустеля висить у повітрі. Повільні дороги, тьмяне сонце і наїзники, які вміють цим користатися.', 'The desert is in the air. Slow roads, a dim sun, and raiders who know how to use it.'),
+  ('Ashfall', 'Попелопад', 'Ashfall'),
+  ('Grey ash drifts down and darkens the day. The shaken ground shows fresh ore.', 'Сірий попіл сиплеться згори й затемнює день. Струшена земля відкриває свіжу руду.', 'Grey ash drifts down and darkens the day. The shaken ground shows fresh ore.'),
+  ('travel time', 'час у дорозі', 'travel time'),
+  ('damage of the dark', 'шкода від темряви', 'damage of the dark'),
+  ('time to find a monster', 'час пошуку монстра', 'time to find a monster'),
+  ('XP from fights', 'досвід із боїв', 'XP from fights'),
+  ('herbs gathered', 'зібрані трави', 'herbs gathered'),
+  ('wood gathered', 'зібрана деревина', 'wood gathered'),
+  ('ore mined', 'видобута руда', 'ore mined'),
+  ('fish caught', 'спіймана риба', 'fish caught'),
+  ('food found while gathering', 'їжа, знайдена під час збирання', 'food found while gathering'),
+  ('Underground: no day, no night and no weather down here.', 'Під землею: тут немає ні дня, ні ночі, ні погоди.', 'Underground: no day, no night and no weather down here.'),
+  ('By a hearth. The dark does not come here.', 'Біля вогнища. Темрява сюди не заходить.', 'By a hearth. The dark does not come here.'),
+  ('Inside the barrier of the Great Hearth of {0}. The dark takes nothing here, but at night the beasts still hunt outside the walls.', 'Усередині бар''єра Великого Вогнища міста {0}. Темрява тут нічого не забирає, але вночі звірі однаково полюють за мурами.', 'Inside the barrier of the Great Hearth of {0}. The dark takes nothing here, but at night the beasts still hunt outside the walls.'),
+  ('Inside a hearth barrier.', 'Усередині бар''єра вогнища.', 'Inside a hearth barrier.'),
+  ('The dark has an edge', 'У темряви є край', 'The dark has an edge'),
+  ('The world has a clock now, the same for every player: Kyiv time. Night falls at dusk and ends at dawn, about 21:00 to 05:00. A new sky chip in the top bar shows night or day, the season and the weather; tap it for the full picture.', 'Тепер у світу є годинник, один для всіх гравців: київський час. Ніч настає в сутінках і закінчується на світанку, приблизно з 21:00 до 05:00. Нова позначка неба у верхній панелі показує ніч чи день, пору року та погоду; торкніться її, щоб побачити все.', 'The world has a clock now, the same for every player: Kyiv time. Night falls at dusk and ends at dawn, about 21:00 to 05:00. A new sky chip in the top bar shows night or day, the season and the weather; tap it for the full picture.'),
+  ('Night is dangerous. From dusk to dawn every ordinary monster outside cities, villages and guild settlements turns aggressive: they ambush you when you arrive, on the road, while you gather and on Auto-Battle, they come running to the noise of a fight more often, and a hero standing idle in the wild is found and attacked. In return a fight won out there at night pays 15% more XP, and more the farther you are from a city.', 'Ніч небезпечна. Від сутінок до світанку кожен звичайний монстр поза містами, селами й поселеннями гільдій стає агресивним: вони влаштовують засідки, коли ви прибуваєте, в дорозі, під час збирання та в Автобої, частіше збігаються на шум бою, а героя, який стоїть без діла в дикій місцевості, знаходять і атакують. Натомість бій, виграний там уночі, дає на 15% більше досвіду, і то більше, що далі ви від міста.', 'Night is dangerous. From dusk to dawn every ordinary monster outside cities, villages and guild settlements turns aggressive: they ambush you when you arrive, on the road, while you gather and on Auto-Battle, they come running to the noise of a fight more often, and a hero standing idle in the wild is found and attacked. In return a fight won out there at night pays 15% more XP, and more the farther you are from a city.'),
+  ('Hearths and the gloom. Every city keeps a Great Hearth whose light is a barrier over the city''s own land (a capital''s reaches one land further, Hearthmoor''s covers the whole isle). Beyond the barriers the dark takes a share of your HP every 5 seconds, and more with every land farther out: by day a little, with slower natural healing; at night three times as much, with no natural healing at all.', 'Вогнища й морок. Кожне місто береже Велике Вогнище, світло якого стоїть бар''єром над власною землею міста (бар''єр столиці сягає на одну землю далі, гартмурський накриває весь острів). За бар''єрами темрява кожні 5 секунд забирає частку вашого HP, і більше з кожною дальшою землею: удень трохи, з повільнішим природним загоєнням; уночі втричі більше і зовсім без природного загоєння.', 'Hearths and the gloom. Every city keeps a Great Hearth whose light is a barrier over the city''s own land (a capital''s reaches one land further, Hearthmoor''s covers the whole isle). Beyond the barriers the dark takes a share of your HP every 5 seconds, and more with every land farther out: by day a little, with slower natural healing; at night three times as much, with no natural healing at all.'),
+  ('Villages and guild settlements keep a hearth-stone: the place itself is safe, so rest there. A hero who drops to 0 HP in the gloom is carried to the nearest hearth and loses 5% of their gold (nothing on Hearthmoor Isle, and nothing if it happens while you are away from the game).', 'Села й поселення гільдій бережуть вогнищевий камінь: саме це місце безпечне, тож відпочивайте там. Героя, який у мороці падає до 0 HP, несуть до найближчого вогнища, і він втрачає 5% золота (на острові Гартмур нічого, і нічого, якщо це сталося, поки вас не було у грі).', 'Villages and guild settlements keep a hearth-stone: the place itself is safe, so rest there. A hero who drops to 0 HP in the gloom is carried to the nearest hearth and loses 5% of their gold (nothing on Hearthmoor Isle, and nothing if it happens while you are away from the game).'),
+  ('Auto-Battle and gathering keep a camp fire, and travellers carry a torch: the dark takes half as much and you still heal at a third of the usual speed, so a night away still works, only slower and with more ambushes. Where even the camp fire cannot keep up, Auto-Battle stops and says so.', 'Автобій і збирання тримають табірне вогнище, а мандрівники несуть смолоскип: темрява забирає вдвічі менше, а ви все одно гоїтеся на третину звичної швидкості, тож ніч без вас і далі працює, лише повільніше і з більшою кількістю засідок. Де навіть табірного вогнища не досить, Автобій зупиняється і каже про це.', 'Auto-Battle and gathering keep a camp fire, and travellers carry a torch: the dark takes half as much and you still heal at a third of the usual speed, so a night away still works, only slower and with more ambushes. Where even the camp fire cannot keep up, Auto-Battle stops and says so.'),
+  ('Seasons: Winter, Spring, Summer and Autumn, one week each. Each has its own bonuses (Spring herbs and timber, Summer fast roads and full nets, Autumn food and XP, Winter ore) and its own weather. Nights are longest at midwinter (20:00 to 06:00) and shortest at midsummer (22:00 to 04:00), and change a little every day.', 'Пори року: Зима, Весна, Літо й Осінь, по тижню кожна. Кожна має свої бонуси (Весна — трави й деревина, Літо — швидкі дороги й повні сіті, Осінь — їжа й досвід, Зима — руда) і свою погоду. Ночі найдовші посеред зими (з 20:00 до 06:00) і найкоротші посеред літа (з 22:00 до 04:00) і щодня трохи змінюються.', 'Seasons: Winter, Spring, Summer and Autumn, one week each. Each has its own bonuses (Spring herbs and timber, Summer fast roads and full nets, Autumn food and XP, Winter ore) and its own weather. Nights are longest at midwinter (20:00 to 06:00) and shortest at midsummer (22:00 to 04:00), and change a little every day.'),
+  ('Weather: fair skies, bright skies, fair wind, rain, fog, thunderstorms, snow, blizzards, heatwaves, sandstorms and ashfall, depending on the land and the season. It is the same for everyone in a land, turns about every 3 hours, and changes travel time, ambushes, the damage of the dark, XP and what you gather: rain gives 25% more herbs and more fish and food, fog brings ambushes, a blizzard slows the road by a third.', 'Погода: гарна погода, ясне небо, попутний вітер, дощ, туман, грози, сніг, хуртовини, спека, піщані бурі й попелопад, залежно від землі та пори року. Вона однакова для всіх у землі, змінюється приблизно кожні 3 години і впливає на час у дорозі, засідки, шкоду від темряви, досвід і те, що ви збираєте: дощ дає на 25% більше трав і більше риби та їжі, туман приносить засідки, хуртовина сповільнює дорогу на третину.', 'Weather: fair skies, bright skies, fair wind, rain, fog, thunderstorms, snow, blizzards, heatwaves, sandstorms and ashfall, depending on the land and the season. It is the same for everyone in a land, turns about every 3 hours, and changes travel time, ambushes, the damage of the dark, XP and what you gather: rain gives 25% more herbs and more fish and food, fog brings ambushes, a blizzard slows the road by a third.'),
+  ('The map''s land panel shows how far a land lies beyond a hearth barrier and its weather. Tobin at the gate and Sister Wren in the chapel have new things to say about the night and the hearth-fire. The guide has a new section, Night, hearths and weather.', 'Панель землі на карті показує, як далеко земля лежить від бар''єра вогнища, і її погоду. Тобін біля брами та сестра Рен у каплиці мають що нового сказати про ніч і вогнищевий вогонь. У довіднику є новий розділ «Ніч, вогнища та погода».', 'The map''s land panel shows how far a land lies beyond a hearth barrier and its weather. Tobin at the gate and Sister Wren in the chapel have new things to say about the night and the hearth-fire. The guide has a new section, Night, hearths and weather.'),
+  ('What walks about in the dark?', 'Що ходить у темряві?', 'What walks about in the dark?'),
+  ('Everything. By day a beast keeps to its own patch and you go looking for it. Come dusk it goes looking for you. Rats, wolves, beetles, the lot: bold as bailiffs, from the last light to the first.', 'Усе. Удень звір тримається своєї латки, і це ти його шукаєш. А як смеркне, він шукає тебе. Щури, вовки, жуки, вся братія: нахабні, як судові пристави, від останнього світла до першого.', 'Everything. By day a beast keeps to its own patch and you go looking for it. Come dusk it goes looking for you. Rats, wolves, beetles, the lot: bold as bailiffs, from the last light to the first.'),
+  ('Stand still out there at night and something will find you. Walk, and it finds you a little later. Fight, and its cousins hear it. The hunters like that, mind. They say a beast teaches you more when it comes at you angry.', 'Стань там уночі на місці, і щось тебе знайде. Іди, і воно знайде тебе трохи згодом. Бийся, і це почують його родичі. Мисливцям, зауваж, це до вподоби. Кажуть, звір учить більшого, коли сам кидається на тебе злий.', 'Stand still out there at night and something will find you. Walk, and it finds you a little later. Fight, and its cousins hear it. The hunters like that, mind. They say a beast teaches you more when it comes at you angry.'),
+  ('Dusk moves, too. In the Long Night of winter I wind this gate shut at eight. Midsummer, not till ten. Nobody tells the beasts. They just know.', 'Сутінки теж рухаються. У Довгу Ніч узимку я закручую цю браму о восьмій. Посеред літа не раніше десятої. Звірам ніхто не каже. Вони просто знають.', 'Dusk moves, too. In the Long Night of winter I wind this gate shut at eight. Midsummer, not till ten. Nobody tells the beasts. They just know.'),
+  ('What do you mean, the dark has an edge?', 'Що означає «у темряви є край»?', 'What do you mean, the dark has an edge?'),
+  ('Walk out of the gate at night and keep walking. Here on the isle you will be cold, and hunted, and nothing worse. That is the edge. The Great Hearth holds the dark back as far as the shore, all the way round. It is why this isle was still here for the valley to flee to.', 'Вийди вночі за браму і йди собі. Тут, на острові, тобі буде холодно, на тебе полюватимуть, і нічого гіршого. Оце і є край. Велике Вогнище стримує темряву аж до берега, довкола всього острова. Тому цей острів і лишився, щоб долині було куди тікати.', 'Walk out of the gate at night and keep walking. Here on the isle you will be cold, and hunted, and nothing worse. That is the edge. The Great Hearth holds the dark back as far as the shore, all the way round. It is why this isle was still here for the valley to flee to.'),
+  ('Every city over the water keeps a Great Hearth, lit from a coal of the old fire. Each holds a barrier over its own land. A capital, where a hundred keepers feed the fire, holds it one land further. And every village worth the name keeps a hearth-stone with one ember in it: enough to make the green itself safe, and no more.', 'Кожне місто за водою береже Велике Вогнище, запалене від жарини давнього вогню. Кожне тримає бар''єр над своєю землею. Столиця, де вогонь годує сотня хранителів, тримає його на одну землю далі. А кожне село, варте цієї назви, береже вогнищевий камінь з однією жариною: досить, щоб сам вигін був безпечний, і не більше.', 'Every city over the water keeps a Great Hearth, lit from a coal of the old fire. Each holds a barrier over its own land. A capital, where a hundred keepers feed the fire, holds it one land further. And every village worth the name keeps a hearth-stone with one ember in it: enough to make the green itself safe, and no more.'),
+  ('Past the barriers is what we call the gloom. It is not only night. It is the dark that came with the thorns, and it takes the warmth out of you: a little with every few breaths, more the farther you are from a hearth, and far more after dusk. Wounds do not close out there at night. A camp fire helps. A hearth-stone helps more.', 'За бар''єрами те, що ми звемо мороком. Це не просто ніч. Це темрява, яка прийшла з тернами, і вона забирає з тебе тепло: потроху з кожними кількома подихами, більше що далі ти від вогнища і значно більше після сутінок. Уночі рани там не гояться. Табірне вогнище допомагає. Вогнищевий камінь допомагає більше.', 'Past the barriers is what we call the gloom. It is not only night. It is the dark that came with the thorns, and it takes the warmth out of you: a little with every few breaths, more the farther you are from a hearth, and far more after dusk. Wounds do not close out there at night. A camp fire helps. A hearth-stone helps more.'),
+  ('When it has taken everything, the lamp-wardens go out and carry you in to the nearest hearth. They do not ask much for it. Thank them anyway.', 'Коли вона забере все, ліхтарники виходять і несуть тебе до найближчого вогнища. Багато за це не просять. Подякуй їм однаково.', 'When it has taken everything, the lamp-wardens go out and carry you in to the nearest hearth. They do not ask much for it. Thank them anyway.'),
+  ('Eyes open in the dark around you. Something has found you.', 'У темряві довкола вас розплющуються очі. Щось вас знайшло.', 'Eyes open in the dark around you. Something has found you.'),
+  ('The dark beyond the hearth-light takes the last of your strength. Lamp-wardens carry you to the hearth of {0}. It costs you {1} gold.', 'Темрява поза світлом вогнища забирає рештки ваших сил. Ліхтарники несуть вас до вогнища в {0}. Це коштує вам {1} золота.', 'The dark beyond the hearth-light takes the last of your strength. Lamp-wardens carry you to the hearth of {0}. It costs you {1} gold.'),
+  ('The dark presses in faster than your camp fire can mend you. Auto-Battle stops: hunt nearer a hearth until the night or the weather turns.', 'Темрява тисне швидше, ніж ваше табірне вогнище встигає вас гоїти. Автобій зупинено: полюйте ближче до вогнища, доки не зміниться ніч чи погода.', 'The dark presses in faster than your camp fire can mend you. Auto-Battle stops: hunt nearer a hearth until the night or the weather turns.'),
+  ('While you were away the dark beyond the hearth-light took the last of your strength. Lamp-wardens found you and carried you to the hearth of {0}.', 'Поки вас не було, темрява за світлом вогнища забрала останні ваші сили. Ліхтарники знайшли вас і віднесли до вогнища: {0}.', 'While you were away the dark beyond the hearth-light took the last of your strength. Lamp-wardens found you and carried you to the hearth of {0}.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, t.uk, t.src, 'v0.27.1 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do nothing
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
 
 notify pgrst, 'reload schema';

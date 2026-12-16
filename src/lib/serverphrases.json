@@ -2017,6 +2017,10 @@
    "road_plunder"
   ],
   [
+   "While you were away the dark beyond the hearth-light took the last of your strength. Lamp-wardens found you and carried you to the hearth of {0}.",
+   "gloom_fall"
+  ],
+  [
    "Wild Companion",
    "summon_shape"
   ],

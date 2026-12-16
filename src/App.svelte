@@ -45,6 +45,8 @@
   import Pouch from './components/Pouch.svelte';
   import { prefs, savePrefs } from './lib/prefs.svelte';
   import { chat } from './lib/chat.svelte';
+  import { climeData } from './lib/clime.svelte';
+  import SkyWindow from './components/SkyWindow.svelte';
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
@@ -371,6 +373,10 @@
 
 {#if settingsOpen && game.me}
   <Settings onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} />
+{/if}
+
+{#if climeData.open && game.me}
+  <SkyWindow />
 {/if}
 
 {#if game.pouchOpen && game.me}

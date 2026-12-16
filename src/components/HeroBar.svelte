@@ -8,6 +8,7 @@
   import ActivityWindow from './ActivityWindow.svelte';
   import NavIcon from './NavIcon.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
+  import { climeData, gloomBite, seasonOf, sky, weatherOf } from '../lib/clime.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
   // with the XP as a thin line under it, and one line for what you are doing. Guide, settings and admin are
@@ -195,6 +196,18 @@
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   });
+  // v0.27.1: the sky chip (night or day, season, weather) and the warning when the night or the gloom is on you.
+  const cl = $derived(sky());
+  const skyIcons = $derived(cl ? `${cl.night ? '🌙' : '☀'}${cl.weather && cl.weather !== 'clear' ? weatherOf(cl.weather).icon : ''}` : '');
+  const skyTitle = $derived(cl ? `${cl.night ? __t('Night') : __t('Day')} · ${seasonOf(cl.season).name()} · ${weatherOf(cl.weather).name()}` : '');
+  const bite = $derived(fight ? 0 : gloomBite(hpNow.max));
+  const dark = $derived.by<{ icon: string; text: string; detail: string } | null>(() => {
+    if (!cl || fight) return null;
+    if (bite > 0) return { icon: '🌑', text: __t('The gloom: −{0} HP every 5 s', [bite.toLocaleString()]),
+      detail: (cl.regen ?? 1) <= 0 ? __t('no natural healing') : cl.camp ? __t('your fire holds it back') : __t('slow healing') };
+    if (cl.aggro) return { icon: '🌙', text: __t('Night: the monsters here hunt you'), detail: __t('do not stand idle') };
+    return null;
+  });
   /** 1,234 below 100k, then 123k and 1.2M, so a rich purse fits a phone. */
   const goldText = $derived(
     c.gold < 100_000 ? c.gold.toLocaleString() : c.gold < 1_000_000 ? `${Math.floor(c.gold / 1000)}k` : `${(c.gold / 1_000_000).toFixed(1)}M`,
@@ -213,6 +226,7 @@
     </button>
     <span class="pright">
       {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon}<i></i></button>{/each}
+      {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcons}</button>{/if}
       <span class="coin" title="{c.gold.toLocaleString()} gold"><i aria-hidden="true"></i>{goldText}</span>
       <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={20} /></button>
     </span>
@@ -223,6 +237,7 @@
       <button class="dname" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero"><strong>{c.name}</strong></button>
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
       {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon} {w.text}</button>{/each}
+      {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
@@ -274,6 +289,11 @@
         </div>
       {/each}
     </div>
+  {/if}
+  {#if dark}
+    <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
+      <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted"> · {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
+    </button>
   {/if}
   {#if game.catchup}
     <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
@@ -343,6 +363,22 @@
   .leg.next .lt { color: var(--muted); }
   @media (max-width: 480px) { .leg .ln { display: none; } .leg { justify-content: center; } }
   .gear { min-width: 34px; font-size: 1rem; }
+  /* v0.27.1: the sky chip and the night / gloom warning */
+  .sky { min-height: 0; padding: 0 0.5rem; border-radius: 999px; font: inherit; font-size: 0.8rem; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    background: transparent; color: var(--muted); border: 1px solid var(--line); cursor: pointer; }
+  .sky.night { color: #aab8f0; border-color: color-mix(in srgb, #7f93e6 55%, var(--line)); }
+  .sky:hover { border-color: var(--accent); }
+  @media (max-width: 700px) { .skyt { display: none; } }
+  .psky { display: grid; place-items: center; min-height: 2.1rem; min-width: 2.1rem; padding: 0 0.3rem; font-size: 0.95rem; border-radius: 10px; white-space: nowrap; }
+  .psky.night { border-color: color-mix(in srgb, #7f93e6 60%, var(--line)); background: color-mix(in srgb, #7f93e6 14%, var(--panel-2)); }
+  .dark { display: flex; align-items: center; gap: 0.45rem; width: 100%; min-height: 0; margin-top: 0.3rem; padding: 0.2rem 0.65rem; border-radius: 8px; font-size: 0.8rem; text-align: left;
+    border-color: color-mix(in srgb, #7f93e6 55%, var(--line)); background: color-mix(in srgb, #7f93e6 12%, var(--panel-2)); color: var(--text); }
+  .dark.bite { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); background: color-mix(in srgb, var(--bad) 12%, var(--panel-2)); }
+  .dark .st { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .dark .st strong { font-weight: 600; color: #aab8f0; }
+  .dark.bite .st strong { color: var(--bad); }
+  .dark .open { flex: none; color: var(--accent); font-size: 1rem; line-height: 1; }
+  .phone .dark { flex: 1 0 100%; order: 4; margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; }
   .lines { display: contents; }
   /* v0.22.17: the phone bar */
   .phone.bar-wrap { padding: 0.45rem 0.7rem 0.5rem; }

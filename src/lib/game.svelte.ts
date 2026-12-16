@@ -185,7 +185,16 @@ export function heroHp(now = Date.now()): { hp: number; max: number } {
     return { hp: Math.max(0, b.hero_hp), max: b.hero_max_hp };
   }
   const max = game.me.stats.max_hp;
-  const regen = Math.floor(((now - game.fetchedAt) / 1000) * (max / 120));
+  const secs = (now - game.fetchedAt) / 1000;
+  // v0.27.1: beyond a hearth barrier healing is slower (none at night) and the gloom bites every 5 seconds,
+  // like the server's hp_at().
+  const cl = game.me.clime;
+  if (cl?.on && (cl.gloom ?? 0) > 0) {
+    const t = Math.max(0, Math.floor(secs / 5) * 5);
+    const hp = game.me.hp + ((cl.regen ?? 1) / 120 - (cl.tick ?? 0) / 5) * max * t;
+    return { hp: Math.max(0, Math.min(max, Math.floor(hp))), max };
+  }
+  const regen = Math.floor(secs * (max / 120));
   return { hp: Math.min(max, game.me.hp + regen), max };
 }
 

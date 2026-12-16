@@ -1,7 +1,7 @@
 // v0.13.1: the game keeps moving on every tab. Timers (walks, long roads, routes, gathering, auto-combat
 // rests) are resolved as soon as they run out, whatever tab is open, and auctions you bid on are settled
 // and refreshed without the Junk Dealer open.
-import { catchUp, game, refresh, serverNow } from './game.svelte';
+import { catchUp, game, heroHp, refresh, serverNow } from './game.svelte';
 import { junk, loadCity, loadJunk } from './city.svelte';
 import { loadTrade, trade } from './trade.svelte';
 
@@ -13,6 +13,7 @@ let tries = 0;
 let lastPoll = 0;
 let lastJunk = 0;
 let lastTrade = 0;
+let lastSky = 0;
 
 async function tick() {
   const me = game.me;
@@ -44,6 +45,20 @@ async function tick() {
     lastPoll = now;
     await catchUp();
     return;
+  }
+  // v0.27.1: the sky. Dusk, dawn or the weather turned; something is on its way to a hero standing idle in the
+  // wild at night (the server starts that fight when asked); or the gloom has taken the last of the hero's HP.
+  const cl = me.clime;
+  if (cl?.on && me.battle?.status !== 'active') {
+    const turn = Math.min(cl.until ? new Date(cl.until).getTime() : Infinity, cl.weather_until ? new Date(cl.weather_until).getTime() : Infinity);
+    const idle = !c.action && !c.auto_monster;
+    const felled = (cl.gloom ?? 0) > 0 && (cl.tick ?? 0) > 0 && heroHp().hp <= 0;
+    if ((now >= turn + 1000 && now - lastSky > 20_000) || (idle && cl.aggro && now - lastSky > 20_000) || (felled && now - lastSky > 10_000)) {
+      lastSky = now;
+      lastPoll = now;
+      await catchUp();
+      return;
+    }
   }
   // Trades: quick while a window is open, otherwise now and then for new requests.
   if (now - lastTrade > (trade.current ? 2_500 : 12_000)) {

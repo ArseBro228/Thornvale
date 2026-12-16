@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.27.1 — The dark has an edge (2026-12-16)
+
+- The world has a clock now, the same for every player: Kyiv time. Night falls at dusk and ends at dawn, about 21:00 to 05:00. A new sky chip in the top bar shows night or day, the season and the weather; tap it for the full picture.
+- Night is dangerous. From dusk to dawn every ordinary monster outside cities, villages and guild settlements turns aggressive: they ambush you when you arrive, on the road, while you gather and on Auto-Battle, they come running to the noise of a fight more often, and a hero standing idle in the wild is found and attacked. In return a fight won out there at night pays 15% more XP, and more the farther you are from a city.
+- Hearths and the gloom. Every city keeps a Great Hearth whose light is a barrier over the city's own land (a capital's reaches one land further, Hearthmoor's covers the whole isle). Beyond the barriers the dark takes a share of your HP every 5 seconds, and more with every land farther out: by day a little, with slower natural healing; at night three times as much, with no natural healing at all.
+- Villages and guild settlements keep a hearth-stone: the place itself is safe, so rest there. A hero who drops to 0 HP in the gloom is carried to the nearest hearth and loses 5% of their gold (nothing on Hearthmoor Isle, and nothing if it happens while you are away from the game).
+- Auto-Battle and gathering keep a camp fire, and travellers carry a torch: the dark takes half as much and you still heal at a third of the usual speed, so a night away still works, only slower and with more ambushes. Where even the camp fire cannot keep up, Auto-Battle stops and says so.
+- Seasons: Winter, Spring, Summer and Autumn, one week each. Each has its own bonuses (Spring herbs and timber, Summer fast roads and full nets, Autumn food and XP, Winter ore) and its own weather. Nights are longest at midwinter (20:00 to 06:00) and shortest at midsummer (22:00 to 04:00), and change a little every day.
+- Weather: fair skies, bright skies, fair wind, rain, fog, thunderstorms, snow, blizzards, heatwaves, sandstorms and ashfall, depending on the land and the season. It is the same for everyone in a land, turns about every 3 hours, and changes travel time, ambushes, the damage of the dark, XP and what you gather: rain gives 25% more herbs and more fish and food, fog brings ambushes, a blizzard slows the road by a third.
+- The map's land panel shows how far a land lies beyond a hearth barrier and its weather. Tobin at the gate and Sister Wren in the chapel have new things to say about the night and the hearth-fire. The guide has a new section, Night, hearths and weather.
+
 ## v0.27.0 — Hunt your own size (2026-12-16)
 
 - Monsters far below your level now pay much less. Up to 2 levels below you still pay in full; each level further down pays a quarter less than the one before: 5 levels below 42%, 10 below 10%, 15 below 2.4%. This now counts for gold too, not only XP.
