@@ -483,7 +483,9 @@
   .top h2 { margin: 0; font-size: 1.3rem; }
   .where { margin: 0.45rem 0 0.2rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .chip { border: 1px solid #4b6b3c; border-radius: 999px; padding: 1px 9px; font-size: max(0.75rem, var(--fs-min)); }
-  .tabs { display: flex; gap: 2px; margin-top: 0.5rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  /* v0.26.2: on wide screens the tabs wrap to a second row instead of hiding Journal behind a scroll bar. */
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 0.5rem; border-bottom: 1px solid var(--line); }
+  .phone .tabs { flex-wrap: nowrap; overflow-x: auto; }
   .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.6rem; color: var(--muted); white-space: nowrap; }
   .tabs button :global(.small) { margin-left: 0.3rem; }
   .tabs button.on { color: var(--accent); border-color: var(--accent); }

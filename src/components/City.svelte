@@ -731,7 +731,10 @@
   .spot.at { border-color: var(--good); opacity: 1; }
   .spot.going { border-color: var(--accent); }
   .ph { display: flex; align-items: center; gap: 0.5rem; }
-  .sname { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+  .sname { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+  /* v0.26.2: a long building name ("Городські ворота 💬") wraps inside its card instead of pushing the 💬 past the screen edge. */
+  .spot > * { max-width: 100%; }
+  .sname :global(svg), .sname .talk, .sname .qmk, .sname .dot { flex: none; }
   /* v0.12.7: a district of the city as an area on the unified map */
   .district-card { border-radius: 12px; padding: 0.7rem; border: 1px solid var(--line); background: linear-gradient(160deg, var(--dc, #3a3020) 0%, var(--panel) 70%); }
   .d-square { --dc: #4a3c22; } .d-market { --dc: #24403a; } .d-crafts { --dc: #4a2f22; } .d-hall { --dc: #2f2c4a; } .d-masters { --dc: #23404a; }

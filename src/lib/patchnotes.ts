@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.3',
+    date: '2026-12-16',
+    title: "Clearer maps and fewer cut-off labels",
+    changes: [
+      "Region maps no longer pile labels on top of each other: when several long roads leave from the same place (the north shore of Hearthmoor Isle has five), each road sign slides out along its own road, place names keep clear of the walking times, and on phones a name with no free spot folds away until you tap the place.",
+      "Phones: building cards in a town no longer push their \ud83d\udcac sign past the right edge of the screen.",
+      "Skill slots show names and costs on up to two lines instead of cutting them to a few letters.",
+      "Escape now closes the window on top (monster info, item details and others) even when you have not clicked into it first.",
+      "On wide screens the tabs of a place (Buildings, People, Here now, Ground, Journal) wrap onto a second row instead of hiding behind a scroll bar.",
+    ],
+  },
+  {
     version: '0.26.2',
     date: '2026-12-15',
     title: "The People tab shows its people",
