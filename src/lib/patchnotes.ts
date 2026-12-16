@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.8',
+    date: '2026-12-16',
+    title: "The merchants' league",
+    changes: [
+      "Merchant Embassies open in every capital, Ashcross and the three continent ports. Register there as a merchant (level 10, 2,000 gold) and you trade at every post at a narrower margin.",
+      "Five merchant ranks, from Peddler to Merchant Prince, rise with your trade volume. Each rank takes one more point off the margin (11% down to 7%).",
+      "Pack beasts, sold only at an Embassy: the Pack Mule, Ox Cart, Covered Wagon and Merchant Caravan add 4,000 to 60,000 units to your Resource Bag, but make every road 15% to 60% slower. Each needs a merchant rank.",
+      "Hauling more than 200 units of trade goods means no Auto-Battle, no dungeons and 20% less XP from fights until you sell down.",
+      "Delivery contracts: three offers a day, one at a time, a load of trade goods to a village near your level within 48 hours. They pay well over the goods' price and count towards your rank. The trade post shows your contract and a Deliver button.",
+    ],
+  },
+  {
     version: '0.26.7',
     date: '2026-12-16',
     title: "Prices that move",

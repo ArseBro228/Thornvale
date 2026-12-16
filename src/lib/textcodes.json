@@ -561,6 +561,26 @@
    "kind": "err",
    "text": "Connect {0} to a node you already own first"
   },
+  "e_contract_gone": {
+   "kind": "err",
+   "text": "That contract is no longer on offer"
+  },
+  "e_contract_none": {
+   "kind": "err",
+   "text": "You have no open contract"
+  },
+  "e_contract_not_here": {
+   "kind": "err",
+   "text": "This load is wanted at {0}"
+  },
+  "e_contract_open": {
+   "kind": "err",
+   "text": "Finish or give up your contract first"
+  },
+  "e_contract_short": {
+   "kind": "err",
+   "text": "You carry {0} of the {1} asked"
+  },
   "e_cook_bake_needs": {
    "kind": "err",
    "text": "Baking needs grain or flour"
@@ -1124,6 +1144,26 @@
   "e_masteries_on_branch": {
    "kind": "err",
    "text": "Masteries now grow on your subclass branch of the Skill tree"
+  },
+  "e_merchant_already": {
+   "kind": "err",
+   "text": "You are already a registered merchant"
+  },
+  "e_merchant_level": {
+   "kind": "err",
+   "text": "You need level {0} to register as a merchant"
+  },
+  "e_merchant_no_mount": {
+   "kind": "err",
+   "text": "There is no such pack beast"
+  },
+  "e_merchant_not": {
+   "kind": "err",
+   "text": "Register as a merchant first"
+  },
+  "e_merchant_rank": {
+   "kind": "err",
+   "text": "Only a merchant of rank {0} may drive the {1}"
   },
   "e_messages_are_1_280": {
    "kind": "err",
@@ -2336,6 +2376,14 @@
   "e_too_many_settings": {
    "kind": "err",
    "text": "Too many settings"
+  },
+  "e_trade_loaded": {
+   "kind": "err",
+   "text": "You are hauling trade goods. Sell or drop the load to {0} units first"
+  },
+  "e_trade_loaded_dungeon": {
+   "kind": "err",
+   "text": "No cart goes down a dungeon stair. Leave the load ({0} units at most) first"
   },
   "e_trade_no_post": {
    "kind": "err",

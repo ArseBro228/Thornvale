@@ -1,0 +1,162 @@
+<script lang="ts">
+  // v0.26.8: the Merchant Embassy: register as a merchant, rank by trade volume, pack beasts, delivery contracts.
+  import { act, game } from '../lib/game.svelte';
+  import { supabase } from '../lib/supabase';
+  import { trData } from '../lib/i18n/index.svelte';
+  import { endsIn } from '../lib/news.svelte';
+  import type { EmbassyState } from '../lib/trade';
+
+  let st = $state<EmbassyState | null>(null);
+  let err = $state('');
+  const gold = $derived(game.me?.character.gold ?? 0);
+  const level = $derived(game.me?.character.level ?? 1);
+
+  async function load() {
+    const { data, error } = await supabase.rpc('embassy_state');
+    if (error) { err = error.message; st = null; return; }
+    err = '';
+    st = data as EmbassyState;
+  }
+  $effect(() => {
+    void game.me?.character.city_spot;
+    void load();
+  });
+
+  const rankName = (r: number) => trData(st?.ranks.find((x) => x.rank === r)?.name ?? '');
+  const next = $derived(st ? st.ranks.find((r) => r.rank === st!.rank + 1) ?? null : null);
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+  async function register() {
+    if (await act('embassy_register')) game.toast = { text: 'You are now a Peddler of the merchants\' league.', kind: 'ok' };
+    await load();
+  }
+  async function buyMount(id: string, name: string) {
+    if (await act('embassy_buy_mount', { p_id: id })) game.toast = { text: `The ${name} is yours.`, kind: 'ok' };
+    await load();
+  }
+  async function take(offer: number) {
+    await act('contract_take', { p_offer: offer });
+    await load();
+  }
+  async function drop() {
+    await act('contract_drop');
+    await load();
+  }
+</script>
+
+<div class="panel stack embassy">
+  <h3>🏛 Merchant Embassy</h3>
+  {#if err}
+    <p class="small muted">{err}</p>
+  {:else if !st}
+    <p class="small muted">Loading…</p>
+  {:else}
+    <p class="small muted tuck">
+      The merchants' league keeps its books here. Registered merchants trade at every post at a narrower margin, rise in rank as their trade grows, may buy pack beasts that carry thousands of units, and take delivery contracts.
+      The price of a pack beast: every road is slower, and with more than {st.load_limit} units of trade goods in your bag you cannot use Auto-Battle or enter dungeons, and you earn 20% less XP from fights.
+    </p>
+
+    {#if !st.merchant}
+      <div class="card">
+        <strong>Sign the ledger</strong>
+        <p class="small">Registration costs {st.fee.toLocaleString()} gold and needs level {st.min_level}. You start as a {rankName(1)} and trade at a {pct(st.spread - 0.01)} margin instead of {pct(st.spread)}.</p>
+        <button disabled={game.busy || level < st.min_level || gold < st.fee} onclick={register}>
+          {level < st.min_level ? `Needs level ${st.min_level}` : `Register (${st.fee.toLocaleString()} gold)`}
+        </button>
+      </div>
+    {:else}
+      <div class="card">
+        <div class="spread">
+          <strong>⚖ {rankName(st.rank)}</strong>
+          <span class="small muted">{st.contracts_done} contracts · margin {pct(st.spread)}</span>
+        </div>
+        <div class="small">Trade volume: {st.volume.toLocaleString()} gold</div>
+        {#if next}
+          <div class="small muted">Next rank: {trData(next.name)} at {next.volume.toLocaleString()} gold</div>
+          <div class="bar" aria-hidden="true"><span style:width={`${Math.min(100, (st.volume / next.volume) * 100)}%`}></span></div>
+        {/if}
+        <p class="small muted tuck">Every gold you pay or take at a trade post, and every contract you deliver, counts.</p>
+      </div>
+    {/if}
+
+    <div class="small muted head">Ranks</div>
+    <div class="ranks">
+      {#each st.ranks as r (r.rank)}
+        <div class="rank small" class:on={st.merchant && r.rank === st.rank} class:past={st.merchant && r.rank < st.rank}>
+          <strong>{trData(r.name)}</strong>
+          <span class="muted">{r.volume ? `${r.volume.toLocaleString()} gold traded` : 'on registering'} · margin {pct(Math.max(0.02, 0.12 - 0.01 * r.rank))}</span>
+          <span class="muted">{trData(r.blurb)}</span>
+        </div>
+      {/each}
+    </div>
+
+    {#if st.merchant}
+      <div class="small muted head">Delivery contracts</div>
+      {#if st.contract}
+        {@const k = st.contract}
+        <div class="card open">
+          <div><strong>{k.qty} × {trData(k.res_name)}</strong> to <strong>{k.zone_name}</strong> <span class="muted small">({k.land})</span></div>
+          <div class="small good">Pays {k.reward.toLocaleString()} gold on delivery</div>
+          <div class="small muted">Ends in {endsIn(k.expires_at)}</div>
+          <p class="small muted tuck">Buy the goods at any trade post, carry them there and hand them over at its trade post.</p>
+          <button class="small" disabled={game.busy} onclick={drop}>Give it up</button>
+        </div>
+      {:else}
+        <p class="small muted tuck">Three offers a day, one at a time. Each pays well over what the goods would sell for at the post. You have {st.hours} hours to deliver.</p>
+      {/if}
+      {#each st.offers as o (o.offer)}
+        <div class="item" class:done={o.taken}>
+          <div class="grow">
+            <strong>{o.qty} × {trData(o.res_name)}</strong> <span class="muted small">to {o.zone_name} · {o.land}</span>
+            <div class="small good">Pays {o.reward.toLocaleString()} gold</div>
+          </div>
+          {#if o.taken}
+            <span class="small muted">taken today</span>
+          {:else}
+            <button disabled={game.busy || !!st.contract} onclick={() => take(o.offer)}>Take</button>
+          {/if}
+        </div>
+      {:else}
+        <p class="small muted">No posts near your level to send you to.</p>
+      {/each}
+    {/if}
+
+    <div class="small muted head">Pack beasts</div>
+    <p class="small muted tuck">Worn in the Mount slot instead of a horse. They add to your Resource Bag, not your gear bag.</p>
+    {#each st.mounts as m (m.id)}
+      {@const locked = !st.merchant || st.rank < m.rank}
+      <div class="item">
+        <div class="grow">
+          <strong>{trData(m.name)}</strong>
+          <span class="muted small">level {m.min_level} · {rankName(m.rank)}</span>
+          <div class="small">Resource Bag +{m.units.toLocaleString()} · roads {Math.round((m.drag - 1) * 100)}% slower</div>
+          <div class="small muted">{trData(m.flavor)}</div>
+        </div>
+        {#if m.owned}
+          <span class="small muted">owned</span>
+        {:else}
+          <button disabled={game.busy || locked || level < m.min_level || gold < m.price} onclick={() => buyMount(m.id, m.name)}>
+            {locked ? `${rankName(m.rank)} only` : `${m.price.toLocaleString()} gold`}
+          </button>
+        {/if}
+      </div>
+    {/each}
+  {/if}
+</div>
+
+<style>
+  .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
+  .card { display: grid; gap: 0.3rem; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(224, 192, 106, 0.08); border: 1px solid rgba(224, 192, 106, 0.2); }
+  .card.open { background: rgba(127, 200, 184, 0.08); border-color: rgba(127, 200, 184, 0.25); }
+  .card button { justify-self: start; }
+  .spread { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; align-items: baseline; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: #e0c06a; }
+  .ranks { display: grid; gap: 0.25rem; }
+  .rank { display: grid; padding: 0.3rem 0.5rem; border-radius: 8px; border-left: 3px solid rgba(255, 255, 255, 0.08); }
+  .rank.past { border-left-color: rgba(224, 192, 106, 0.45); }
+  .rank.on { border-left-color: #e0c06a; background: rgba(224, 192, 106, 0.08); }
+  .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
+  .item.done { opacity: 0.55; }
+  .grow { flex: 1; min-width: 10rem; }
+</style>

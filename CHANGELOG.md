@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.26.8 — The merchants' league (2026-12-16)
+
+- Merchant Embassies open in every capital, Ashcross and the three continent ports. Register there as a merchant (level 10, 2,000 gold) and you trade at every post at a narrower margin.
+- Five merchant ranks, from Peddler to Merchant Prince, rise with your trade volume. Each rank takes one more point off the margin (11% down to 7%).
+- Pack beasts, sold only at an Embassy: the Pack Mule, Ox Cart, Covered Wagon and Merchant Caravan add 4,000 to 60,000 units to your Resource Bag, but make every road 15% to 60% slower. Each needs a merchant rank.
+- Hauling more than 200 units of trade goods means no Auto-Battle, no dungeons and 20% less XP from fights until you sell down.
+- Delivery contracts: three offers a day, one at a time, a load of trade goods to a village near your level within 48 hours. They pay well over the goods' price and count towards your rank. The trade post shows your contract and a Deliver button.
+
 ## v0.26.7 — Prices that move (2026-12-16)
 
 - Prices now move. Droughts, floods, plague, mine collapses, wolves at the farms, storms at sea, festivals, noble weddings, bandits on the roads, royal taxes and more: 45 kinds of world events strike one trade post, a whole land or a whole kingdom for some hours to a few days, and make some goods dearer or cheaper there.

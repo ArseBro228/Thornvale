@@ -52,6 +52,12 @@
     await load();
   }
 
+  async function deliver() {
+    const paid = await act<number>('contract_deliver');
+    if (paid) game.toast = { text: `Contract delivered. You are paid ${paid} gold.`, kind: 'ok' };
+    await load();
+  }
+
   // The ledger: for each good you carry, the best offer you have seen and where.
   const carried = $derived(board ? board.goods.filter((g) => g.have > 0) : []);
   function best(id: string): { name: string; bid: number; seen: string } | null {
@@ -86,7 +92,24 @@
       Makes {board.makes.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'little'}; short of {board.needs.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'nothing'}.
       The post sells {Math.round(board.spread * 100)}% above its price and buys {Math.round(board.spread * 100)}% below it.
       Selling many of one good drives its price down here for a few hours. Resource Bag: {board.free} free.
+      {#if board.rank}You trade here as a registered merchant.{/if}
     </p>
+    {#if (board.cargo ?? 0) > (board.load_limit ?? Infinity)}
+      <p class="small note">🐂 You haul {board.cargo} units of trade goods (over {board.load_limit}): no Auto-Battle, no dungeons, and 20% less XP from fights until you sell down.</p>
+    {/if}
+    {#if board.contract}
+      {@const k = board.contract}
+      {@const here = k.zone === board.zone}
+      {@const have = board.goods.find((g) => g.id === k.res)?.have ?? 0}
+      <div class="ev k small">
+        <span aria-hidden="true">📜</span>
+        <span class="grow">
+          <strong>Contract: {k.qty} × {trData(k.res_name)} to {k.zone_name} for {k.reward.toLocaleString()} gold.</strong>
+          <span class="muted">{here ? `You carry ${have} of ${k.qty}.` : `Wanted at ${k.zone_name} (${k.land}).`} Ends in {endsIn(k.expires_at)}.</span>
+        </span>
+        {#if here}<button disabled={game.busy || have < k.qty} onclick={deliver}>Deliver</button>{/if}
+      </div>
+    {/if}
     {#each board.events ?? [] as e (e.id)}
       <div class="ev small">
         <span aria-hidden="true">{e.icon}</span>
@@ -149,6 +172,8 @@
   .grow { flex: 1; min-width: 9rem; }
   .row { display: flex; gap: 0.25rem; align-items: center; }
   .ev { display: flex; gap: 0.45rem; align-items: flex-start; padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 144, 106, 0.08); }
+  .ev.k { background: rgba(127, 200, 184, 0.08); align-items: center; flex-wrap: wrap; }
+  .note { padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 192, 106, 0.08); }
   .evtag { margin-left: 0.35rem; color: #8fc27a; white-space: nowrap; }
   .evtag.up { color: #e0906a; }
 </style>
