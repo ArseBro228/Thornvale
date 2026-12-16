@@ -131,6 +131,8 @@ export const game = $state({
   isAdmin: false,
   /** v0.20.1: why this hero may not play (ban text from the server), or null. */
   banned: null as string | null,
+  /** v0.26.5: the hero could not be loaded at login (server busy); the app shows a Try again screen instead of hero creation. */
+  loadFailed: false,
   /** v0.20.1: your chat mute and moderation notices you have not seen. */
   chatStatus: null as ChatStatus | null,
   /** True after opening a password reset link: the app asks for a new password. */
@@ -225,8 +227,14 @@ async function afterLogin() {
     stopPartyPoll();
     return;
   }
-  await Promise.all([loadContent(), refresh(), checkAdmin()]);
-  if (game.banned) return;
+  let [, ok] = await Promise.all([loadContent(), refresh(true), checkAdmin()]);
+  // v0.26.5: a busy server once left players on the loading screen for good. Ask again a few times before giving up.
+  for (let i = 1; !ok && !game.banned && i <= 3; i++) {
+    await new Promise((r) => setTimeout(r, 1500 * i));
+    ok = await refresh(i < 3);
+  }
+  game.loadFailed = !ok && !game.banned;
+  if (game.banned || !ok) return;
   await Promise.all([loadChat(), loadBoss(), loadChatStatus()]);
   startRealtime();
   startPartyPoll();
@@ -567,15 +575,23 @@ async function replay() {
   if (game.session && game.me && !game.me.catching_up) void loadSkillPoints();
 }
 
-/** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile. */
-export async function refresh() {
+export async function retryLogin() {
+  game.loadFailed = false;
+  game.ready = false;
+  await afterLogin();
+  game.ready = true;
+}
+
+/** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile.
+ *  Returns false when the server call failed (quiet: no error toast, the caller retries). */
+export async function refresh(quiet = false): Promise<boolean> {
   // The background replay is already asking the server; wait for its current step instead of asking twice.
   if (replaying && hold === 0) {
     if (replayStep) await replayStep;
-    return;
+    return true;
   }
   // v0.17.9: a catch-up batch just failed; wait out the pause instead of asking again at once.
-  if (game.me?.catching_up && Date.now() < replayBackoffUntil) return;
+  if (game.me?.catching_up && Date.now() < replayBackoffUntil) return true;
   const [{ data, error }] = await Promise.all([supabase.rpc('sync'), loadSkillPoints()]);
   if (error) {
     // v0.20.1: a banned hero gets the reason on a screen of its own instead of the game.
@@ -583,15 +599,16 @@ export async function refresh() {
       game.banned = errText(error);
       game.me = null;
       stopRealtime();
-      return;
+      return true;
     }
-    toast(errText(error), 'error');
-    return;
+    if (!quiet) toast(errText(error), 'error');
+    return false;
   }
   game.banned = null;
   const s = data as MyState | null;
   applyState(s);
   if (s?.catching_up) void replay();
+  return true;
 }
 
 async function checkAdmin() {

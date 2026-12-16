@@ -12,7 +12,7 @@
   import { app, escapeClosesTopWindow, handleBackButton, installApp, installable } from './lib/pwa.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
   import { configured } from './lib/supabase';
-  import { game, initAuth, onIsle, refresh, signOut, toast, wandererOpen } from './lib/game.svelte';
+  import { game, initAuth, onIsle, refresh, retryLogin, signOut, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
   // v0.21.0: big windows that most sessions never open (guide, admin, patch notes, skill tree) load on first use,
   // so the game starts from a much smaller download.
@@ -246,6 +246,12 @@
     <p>{game.banned}</p>
     <p class="small muted">If you think this is a mistake, contact the admins.</p>
     <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void signOut()}>Log out</button></div>
+  </div>
+{:else if game.loadFailed && !game.me}
+  <div class="panel stack banned">
+    <h2>The road is blocked</h2>
+    <p>The server is busy and could not load your hero. Your progress is safe.</p>
+    <div class="row"><button onclick={() => void retryLogin()}>Try again</button><button onclick={() => void signOut()}>Log out</button></div>
   </div>
 {:else if !game.me}
   <CreateHero />

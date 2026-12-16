@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.5',
+    date: '2026-12-16',
+    title: "Login no longer gets stuck",
+    changes: [
+      "If the server is busy while you log in, the game now asks again a few times by itself instead of staying on the loading screen. If it still cannot load your hero, you get a Try again button (your progress is always safe).",
+    ],
+  },
+  {
     version: '0.26.4',
     date: '2026-12-16',
     title: "A faster map",
