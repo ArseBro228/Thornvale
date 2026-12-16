@@ -18,9 +18,9 @@
 //   Wardens fell back from it 22 years ago, Ser Aldous stayed and is the Thornwarden), the Ashen Steppe and the
 //   Glasswater Mire (Varnholt; the Burning was 30 years ago), the Briar Throne (deep in the Thornwild).
 // - v0.27.1: the hearth-fire is why cities are safe. Every city keeps a Great Hearth lit from a coal of the old
-//   fire; its light is a barrier over the city's own land (a capital's reaches one land further; Hearthmoor's
-//   covers the isle). Villages keep a hearth-stone with one ember. Beyond the barriers lies the gloom, the dark
-//   that came with the thorns: it drains warmth (HP), more the farther out and far more at night. Lamp-wardens
+//   fire; its barrier ends at the city walls (v0.27.2), its glow thins the dark over the land around (a capital's
+//   one land further). Villages keep a hearth-stone with one ember. Outside lies the gloom, the dark that came
+//   with the thorns: the sun holds it down by day; at night it drains warmth (HP), more the farther out. Lamp-wardens
 //   carry in the fallen. From dusk to dawn every beast hunts; dusk is 20:00 at midwinter, 22:00 at midsummer.
 // - Old Mag is 57 (17 at the Waking) and has been "Old Mag" since she was thirty.
 // - Mag's notion, never confirmed: thorns grow where something was left unfinished.
@@ -537,9 +537,9 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         after: 'hearth',
         ask: 'What do you mean, the dark has an edge?',
         say: [
-          'Walk out of the gate at night and keep walking. Here on the isle you will be cold, and hunted, and nothing worse. That is the edge. The Great Hearth holds the dark back as far as the shore, all the way round. It is why this isle was still here for the valley to flee to.',
-          'Every city over the water keeps a Great Hearth, lit from a coal of the old fire. Each holds a barrier over its own land. A capital, where a hundred keepers feed the fire, holds it one land further. And every village worth the name keeps a hearth-stone with one ember in it: enough to make the green itself safe, and no more.',
-          'Past the barriers is what we call the gloom. It is not only night. It is the dark that came with the thorns, and it takes the warmth out of you: a little with every few breaths, more the farther you are from a hearth, and far more after dusk. Wounds do not close out there at night. A camp fire helps. A hearth-stone helps more.',
+          'Walk out of the gate at night and keep walking. You will be cold, and hunted, and the dark will take a little of you with every few breaths. That is the edge, and it lies at the wall. The Great Hearth keeps the dark off these streets, and thins it as far as the shore. It is why this isle was still here for the valley to flee to.',
+          'Every city over the water keeps a Great Hearth, lit from a coal of the old fire. Each holds a barrier as far as its own walls, and its glow thins the dark over the land around. A capital, where a hundred keepers feed the fire, thins it one land further. And every village worth the name keeps a hearth-stone with one ember in it: enough to make the green itself safe, and no more.',
+          'Past the walls is what we call the gloom. It is the dark that came with the thorns. The sun holds it down, so by day it takes nothing. After dusk it takes the warmth out of you: a little with every few breaths, and more the farther you are from a hearth. Wounds do not close out there at night. A camp fire helps. A hearth-stone helps more.',
           'When it has taken everything, the lamp-wardens go out and carry you in to the nearest hearth. They do not ask much for it. Thank them anyway.',
         ],
       },

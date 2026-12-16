@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.27.2',
+    date: '2026-12-16',
+    title: "Night at the walls",
+    changes: [
+      "The gloom now starts at the city walls. Outside cities, villages and guild settlements the dark takes HP at night everywhere, Hearthmoor Isle included: 0.6% of your HP every 5 seconds in the land around a city, and more with every land farther out. Before, a city's whole land and the whole isle were covered.",
+      "By day the dark takes nothing at all, and you heal at the usual speed everywhere. Dungeons are free of the gloom at any hour.",
+      "Heroes below level 3 are spared by the gloom, as they are by night ambushes. Auto-Battle, gathering and travel still keep a fire that halves the damage and keeps you healing.",
+      "The sky window, the map and the guide now show the gloom of a land as a number: 1 around a city, growing with distance.",
+    ],
+  },
+  {
     version: '0.27.1',
     date: '2026-12-16',
     title: "The dark has an edge",

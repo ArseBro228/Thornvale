@@ -8,7 +8,7 @@ useDb();
 const one = async (q, params = []) => (await sql(q, params))[0];
 const num = async (q, params = []) => Number((await one(`select (${q}) as v`, params)).v);
 
-// kl_heathley: one land beyond Crownwatch's barrier (gloom 1), with a hunting place and a hamlet.
+// kl_heathley: one land beyond Crownwatch's barrier (gloom 2 since v0.27.2), with a hunting place and a hamlet.
 // kl_hollow_wildlands: four lands out.
 const NEAR = 'kp_heathley', NEAR_VILLAGE = 'v_kl_heathley', FAR = 'kp_hollow_wildlands';
 
@@ -50,15 +50,17 @@ test('the clock: Kyiv time, a 28-day year, nights that grow and shrink', async (
   assert.ok(Math.abs(Number(u.h) - 9) < 0.02, `noon to dusk ${u.h} h`);
 });
 
-test('hearths: every land knows its nearest hearth; cities, villages and barrier lands are out of the gloom', async () => {
+test('hearths: every land knows its nearest hearth; cities and villages are out of the gloom, which starts at the walls', async () => {
   const [bad] = await sql(`select count(*)::int n from public.regions where open and not water and hearth is null`);
   assert.equal(bad.n, 0);
-  assert.equal(await num(`select gloom from public.regions where id = 'crownwatch_land'`), 0);
-  assert.equal(await num(`select gloom from public.regions where id = 'kl_heathley'`), 1);
-  assert.ok((await num(`select gloom from public.regions where id = 'kl_hollow_wildlands'`)) >= 4);
-  assert.equal(await num(`select max(gloom) from public.regions where public.on_isle(id)`), 0, 'Hearthmoor Isle is under its own hearth');
+  assert.equal(await num(`select gloom from public.regions where id = 'crownwatch_land'`), 1);
+  assert.equal(await num(`select gloom from public.regions where id = 'kl_heathley'`), 2);
+  assert.ok((await num(`select gloom from public.regions where id = 'kl_hollow_wildlands'`)) >= 5);
+  assert.equal(await num(`select max(gloom) from public.regions where public.on_isle(id)`), 1, 'Hearthmoor Isle: the land around its city');
+  assert.equal(await num(`select min(gloom) from public.regions where open and not water`), 1, 'no land is free of the gloom');
   await clime({ on: true, night: true });
-  assert.equal(await num(`public.zone_gloom($1)`, [NEAR]), 1);
+  assert.equal(await num(`public.zone_gloom($1)`, [NEAR]), 2);
+  assert.equal(await num(`public.zone_gloom('old_mill_road')`), 1, 'right outside Hearthmoor');
   assert.equal(await num(`public.zone_gloom($1)`, [NEAR_VILLAGE]), 0, 'a village keeps a hearth-stone');
   assert.equal(await num(`public.zone_gloom('crownwatch')`), 0);
 });
@@ -70,9 +72,9 @@ test('the gloom takes HP every 5 seconds at night, more the farther out; none by
   assert.equal(await hpIn(near, 4), m, 'nothing before the first 5 seconds');
   const lostNear = m - (await hpIn(near, 100)), lostFar = (await maxHp(far)) - (await hpIn(far, 100));
   const wNear = await num(`public.clime_fx('kl_heathley', 'gloom', now())`), wFar = await num(`public.clime_fx('kl_hollow_wildlands', 'gloom', now())`);
-  // 20 bites of 0.6% x weather and season one land out
-  assert.ok(Math.abs(lostNear / m - 20 * 0.006 * wNear) < 0.01, `near lost ${lostNear} of ${m}`);
-  assert.ok(lostFar / (await maxHp(far)) / wFar > 2 * lostNear / m / wNear, `far lost ${lostFar}`);
+  // 20 bites of 0.6% x 2^0.65 x weather and season at gloom 2
+  assert.ok(Math.abs(lostNear / m - 20 * 0.006 * Math.pow(2, 0.65) * wNear) < 0.01, `near lost ${lostNear} of ${m}`);
+  assert.ok(lostFar / (await maxHp(far)) / wFar > 1.5 * lostNear / m / wNear, `far lost ${lostFar}`);
   assert.equal(await hpIn(safe, 600), await maxHp(safe));
   assert.equal(await hpIn(far, 3 * 3600), 0, 'hours in the deep dark fell anyone');
   // a wounded hero does not mend out there at night, but does by the hearth-stone
@@ -81,20 +83,35 @@ test('the gloom takes HP every 5 seconds at night, more the farther out; none by
   assert.ok((await hpIn(safe, 60)) > m * 0.4);
 });
 
-test('by day the wild only slows healing near a barrier', async () => {
+test('by day the dark takes nothing and wounds close as usual', async () => {
   await clime({ on: true, night: false });
-  const p = await hero('DayWalker');
+  const p = await hero('DayWalker', { zone: FAR });
   const m = await maxHp(p);
+  assert.equal(await hpIn(p, 3 * 3600), m, 'no damage by day, however far out');
   await sql(`update public.characters set hp = 10, hp_updated_at = now() where id = $1`, [p.heroId]);
   const h = await hpIn(p, 60);
-  assert.ok(h > m * 0.2 && h < m * 0.4, `after a minute ${h} of ${m}`);
+  assert.ok(h > m * 0.45 && h < m * 0.55, `after a minute ${h} of ${m}`);
   const s = (await p.call('get_my_state')).clime;
   assert.equal(s.on, true);
   assert.equal(s.night, false);
-  assert.equal(s.gloom, 1);
-  assert.ok(Math.abs(s.regen - 1 / 1.5) < 0.001 && s.tick > 0, JSON.stringify(s));
+  assert.ok(s.gloom >= 5);
+  assert.equal(s.regen, 1);
+  assert.equal(s.tick, 0);
   assert.ok(['winter', 'spring', 'summer', 'autumn'].includes(s.season));
-  assert.equal(s.hearth, 'crownwatch');
+});
+
+test('right outside the city walls the night takes HP, on Hearthmoor Isle too; new heroes are spared', async () => {
+  await clime({ on: true, night: true });
+  const p = await hero('IsleNight', { zone: 'old_mill_road' });
+  const m = await maxHp(p);
+  const w = await num(`public.clime_fx('hearthmoor_vale', 'gloom', now())`);
+  assert.ok(Math.abs((m - (await hpIn(p, 100))) / m - 20 * 0.006 * w) < 0.01);
+  const s = (await p.call('get_my_state')).clime;
+  assert.equal(s.gloom, 1);
+  assert.ok(s.tick > 0 && s.regen === 0, JSON.stringify(s));
+  assert.equal(s.hearth, 'hearthmoor');
+  await sql(`update public.characters set level = 2, hp = 10, hp_updated_at = now() where id = $1`, [p.heroId]);
+  assert.ok((await hpIn(p, 60)) > 10, 'below level 3 the dark leaves a hero alone');
 });
 
 test('moving between the gloom and a hearth keeps the HP already lost', async () => {
@@ -258,7 +275,7 @@ test('Auto-Battle keeps a camp fire at night; in the deep dark with no fire to s
   assert.ok((await hpIn(p, 60)) > m / 4, 'the camp fire mends, slowly');
   const s = (await p.call('get_my_state')).clime;
   assert.equal(s.camp, true);
-  assert.ok(s.regen >= 0.35 && s.tick > 0 && s.tick < 0.006);
+  assert.ok(s.regen >= 0.35 && s.tick > 0 && s.tick < 0.012);
   // a run of fights, the hero away for an hour
   await sql(`update public.characters set action_ends_at = action_ends_at - interval '1 hour' where id = $1`, [p.heroId]);
   let r, calls = 0;
