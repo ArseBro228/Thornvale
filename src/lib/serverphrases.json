@@ -288,6 +288,10 @@
    "pvp_do_v0170"
   ],
   [
+   "{0} falls on your caravan to rob it!",
+   "pvp_rob"
+  ],
+  [
    "{0} falls, and the stair down to floor {1} of {2} stands open. In its chest: {3} gold and {4}.",
    "dungeon_floor_cleared"
   ],
@@ -451,6 +455,11 @@
    "pvp_use_skill_v0170"
   ],
   [
+   "{0} is Wanted for robbing caravans in {1}. Bounty: {2} gold.",
+   "pvp_rob",
+   "chat"
+  ],
+  [
    "{0} joined the guild.",
    "guild_join_now"
   ],
@@ -514,6 +523,10 @@
   [
    "{0} more finds did not fit and were lost.",
    "auto_ff_wins"
+  ],
+  [
+   "{0} more units are left scattered on the road.",
+   "rob_settle"
   ],
   [
    "{0} moves first.",
@@ -604,6 +617,10 @@
    "charter_rank_up"
   ],
   [
+   "{0} robbed your caravan: {1} units of trade goods are gone.",
+   "rob_settle"
+  ],
+  [
    "{0} Royal Reputation",
    "court_claim"
   ],
@@ -652,8 +669,16 @@
    "guild_join_kingdom"
   ],
   [
+   "{0} takes {1} units of trade goods from {2}'s load.",
+   "rob_settle"
+  ],
+  [
    "{0} takes {1}{2} every turn for {3} turns",
    "pvp_use_skill_v0170"
+  ],
+  [
+   "{0} takes a caravan toll of {1} gold ({2}% of your load) on the roads of {3}.",
+   "journey_leg"
   ],
   [
    "{0} took {1} × {2} from the storehouse for {3}.",
@@ -1803,6 +1828,10 @@
    "city_require"
   ],
   [
+   "The robbery fails. {0} drives {1} off.",
+   "rob_settle"
+  ],
+  [
    "The sand has run out after {0} rounds. The side in better shape takes it.",
    "pvp_time_up"
   ],
@@ -1970,6 +1999,10 @@
   [
    "Where the land's roads meet the walls. Everything else here is built by its guild.",
    "city_make_town"
+  ],
+  [
+   "While you lie in the dust, your load is plundered: {0} units of trade goods are gone.",
+   "road_plunder"
   ],
   [
    "Wild Companion",
@@ -2205,6 +2238,14 @@
    "party_text"
   ],
   [
+   "You fall on {0}'s caravan.",
+   "pvp_rob"
+  ],
+  [
+   "You fall on {0}'s caravan. Robbery in the kingdom lands is a crime: you are Wanted, a bounty of {1} gold is on your head, and no city will let you in.",
+   "pvp_rob"
+  ],
+  [
    "You fill {0} × {1} of {2}'s order and earn {3} gold.",
    "order_fill"
   ],
@@ -2251,6 +2292,10 @@
   [
    "You have reached the bottom of {0}. In the last chest: {1} gold. Your bag was too full for the rest.",
    "dungeon_floor_cleared"
+  ],
+  [
+   "You hire guards for {0} gold. They ride with your load for {1} hours.",
+   "escort_hire"
   ],
   [
    "You hired {0} ({1}) for {2} gold. They wait at the tavern until you call them.",

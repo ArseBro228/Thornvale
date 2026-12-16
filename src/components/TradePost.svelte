@@ -95,7 +95,7 @@
       {#if board.rank}You trade here as a registered merchant.{/if}
     </p>
     {#if (board.cargo ?? 0) > (board.load_limit ?? Infinity)}
-      <p class="small note">🐂 You haul {board.cargo} units of trade goods (over {board.load_limit}): no Auto-Battle, no dungeons, and 20% less XP from fights until you sell down.</p>
+      <p class="small note">🐂 You haul {board.cargo} units of trade goods (over {board.load_limit}): no Auto-Battle, no dungeons, and 20% less XP from fights until you sell down. Bandits watch the roads for caravans, and other heroes may rob you outside cities and villages.{board.escort_until ? ' 🛡 Your guards ride with you.' : ' Hire guards at a Merchant Embassy.'}</p>
     {/if}
     {#if board.contract}
       {@const k = board.contract}

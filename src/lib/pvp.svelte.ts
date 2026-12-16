@@ -277,11 +277,11 @@ export async function acceptLive(id: number) {
 }
 
 /** v0.20.5: attack a hero in the open world. The fight starts at once, no answer needed. */
-export async function attackLive(target: string) {
+export async function attackLive(target: string, rpc: 'pvp_attack' | 'pvp_rob' = 'pvp_attack') {
   if (pvp.acting) return false;
   pvp.acting = true;
   try {
-    const { data, error } = await supabase.rpc('pvp_attack', { p_target: target });
+    const { data, error } = await supabase.rpc(rpc, { p_target: target });
     if (error) {
       toast(errText(error), 'error');
       return false;

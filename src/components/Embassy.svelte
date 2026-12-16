@@ -38,6 +38,11 @@
     await act('contract_take', { p_offer: offer });
     await load();
   }
+  let hours = $state(2);
+  async function hire() {
+    if (await act('escort_hire', { p_hours: hours })) game.toast = { text: `Your guards ride with you.`, kind: 'ok' };
+    await load();
+  }
   async function drop() {
     await act('contract_drop');
     await load();
@@ -121,6 +126,23 @@
       {/each}
     {/if}
 
+    {#if st.wanted_until}
+      <p class="small bad">⚠ You are Wanted for robbery until {new Date(st.wanted_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Anyone may attack you on the roads.</p>
+    {/if}
+    {#if st.merchant && st.escort_cost}
+      <div class="small muted head">Escort</div>
+      <div class="card">
+        <p class="small tuck">Hired guards ride with your load. While they do, bandits find you half as often, and bandits or robbers who beat you carry off half as much. {st.escort_cost.toLocaleString()} gold an hour, up to {st.escort_max ?? 6} hours.</p>
+        {#if st.escort_until}<div class="small good">🛡 Your guards ride with you until {new Date(st.escort_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</div>{/if}
+        <div class="row">
+          <select class="small" aria-label="Hours" bind:value={hours}>
+            {#each [1, 2, 3, 4, 5, 6] as h (h)}<option value={h}>{h} h</option>{/each}
+          </select>
+          <button disabled={game.busy || gold < st.escort_cost * hours} onclick={hire}>Hire guards ({(st.escort_cost * hours).toLocaleString()} gold)</button>
+        </div>
+      </div>
+    {/if}
+
     <div class="small muted head">Pack beasts</div>
     <p class="small muted tuck">Worn in the Mount slot instead of a horse. They add to your Resource Bag, not your gear bag.</p>
     {#each st.mounts as m (m.id)}
@@ -159,4 +181,5 @@
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
   .item.done { opacity: 0.55; }
   .grow { flex: 1; min-width: 10rem; }
+  .row { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
 </style>

@@ -29,6 +29,22 @@
   import { sideOf, sideName, loadSides, sides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
+  import { supabase } from '../lib/supabase';
+  import { act } from '../lib/game.svelte';
+
+  // v0.26.9: the toll this guild takes from outsiders' caravans in its lands.
+  let toll = $state<{ pct: number; can_set: boolean; lands: number } | null>(null);
+  let tollPick = $state(0);
+  async function loadToll() {
+    const { data } = await supabase.rpc('caravan_toll_state');
+    toll = (data as typeof toll) ?? null;
+    tollPick = toll?.pct ?? 0;
+  }
+  onMount(() => void loadToll());
+  async function setToll() {
+    if ((await act('guild_set_caravan_toll', { p_pct: tollPick })) !== null) game.toast = { text: `Caravan toll set to ${tollPick}%.`, kind: 'ok' };
+    await loadToll();
+  }
 
   let { embedded = false }: { embedded?: boolean } = $props();
 
@@ -183,6 +199,19 @@
           <button disabled={game.busy || gift < 1 || gift > c.gold} onclick={() => donate(Math.floor(gift))}>Give gold</button>
           <span class="small muted">You have {c.gold.toLocaleString()}.</span>
         </div>
+        {#if toll}
+          <div class="toll small">
+            <span>🐂 Caravan toll: {toll.pct}% of the value of the trade goods outsiders carry into your lands ({toll.lands} held). It goes to the treasury.</span>
+            {#if toll.can_set}
+              <span class="row">
+                <select class="small" aria-label="Caravan toll" bind:value={tollPick}>
+                  {#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}<option value={v}>{v}%</option>{/each}
+                </select>
+                <button class="small" disabled={game.busy || tollPick === toll.pct} onclick={setToll}>Set toll</button>
+              </span>
+            {/if}
+          </div>
+        {/if}
         {#if ours.length}
           <div class="small">
             {#each ours as x (x.id)}
@@ -411,4 +440,5 @@
   .sres { display: flex; gap: 0.4rem; align-items: center; }
   .tiny { min-height: 28px; padding: 0.1rem 0.5rem; font-size: 0.8rem; }
   .sideinfo .bad { color: var(--bad, #d98a7a); }
+  .toll { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; }
 </style>

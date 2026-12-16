@@ -1837,6 +1837,18 @@
    "kind": "err",
    "text": "Your Resource Bag has room for {0} more"
   },
+  "e_rob_not_loaded": {
+   "kind": "err",
+   "text": "{0} carries no load worth robbing"
+  },
+  "e_rob_too_low": {
+   "kind": "err",
+   "text": "{0} is too far below your level to rob"
+  },
+  "e_rob_village": {
+   "kind": "err",
+   "text": "The village watch is looking. Wait until {0} is out on the road"
+  },
   "e_route_breaks_at_no": {
    "kind": "err",
    "text": "The route breaks at {0}: no road leads there"
@@ -2357,6 +2369,10 @@
    "kind": "err",
    "text": "Those are not arrows"
   },
+  "e_toll_rank": {
+   "kind": "err",
+   "text": "Only the guild leader and officers can set the caravan toll"
+  },
   "e_tomes_are_read_not": {
    "kind": "err",
    "text": "Tomes are read, not worn. Use one to learn a skill"
@@ -2576,6 +2592,10 @@
   "e_walls_are_down_battle": {
    "kind": "err",
    "text": "The walls are down. The battle for the land decides it now"
+  },
+  "e_wanted_city": {
+   "kind": "err",
+   "text": "The guards of {0} turn you away: you are Wanted for robbery"
   },
   "e_war_at_capital": {
    "kind": "err",

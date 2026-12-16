@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.26.9',
+    date: '2026-12-16',
+    title: "Roads and rivals",
+    changes: [
+      "Bandits watch the trade roads. A hero hauling trade goods meets highwaymen, raiders or cutthroats on one long road in four, and loses a fifth of the load if beaten.",
+      "Escorts: registered merchants can hire guards at any Merchant Embassy (25 gold × level an hour, up to 6 hours). Escorted, you meet bandits half as often and lose half as much.",
+      "Rob a caravan: any hero may attack a hero hauling trade goods anywhere outside cities and villages, even on their own side. Win and you take a quarter of the load.",
+      "Robbery in the kingdom lands is a crime. The robber is Wanted for 6 hours with a bounty on their head: anyone may attack them, and no city will let them in. In the neutral lands it is no crime.",
+      "Guild caravan tolls: a guild that holds lands can take 0 to 10% of the value of the trade goods that outsiders carry into them, paid into the guild treasury.",
+    ],
+  },
+  {
     version: '0.26.8',
     date: '2026-12-16',
     title: "The merchants' league",

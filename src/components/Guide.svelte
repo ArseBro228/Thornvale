@@ -1220,7 +1220,19 @@
         <li><strong>Pack beasts</strong> are sold only at an Embassy and worn in the Mount slot instead of a horse. They add to your Resource Bag but make every road slower: Pack Mule (Peddler, level 10, 4,000 gold) +4,000 units, 15% slower; Ox Cart (Trader, level 15, 30,000) +10,000, 25% slower; Covered Wagon (Merchant, level 25, 160,000) +25,000, 40% slower; Merchant Caravan (Master Merchant, level 35, 900,000) +60,000, 60% slower. Only a merchant of the right rank can harness one.</li>
         <li><strong>Hauling</strong>: with more than 200 units of trade goods (the 16 bulk goods) in your Resource Bag you cannot start Auto-Battle or enter a dungeon, and you earn 20% less XP from fights. Sell down to fight freely again.</li>
         <li><strong>Delivery contracts</strong>: each day the Embassy offers a merchant three contracts: a load of one trade good to a village or town near your level. Take one at a time and deliver it within 48 hours at that place's trade post (press Deliver). A contract pays about 1.3 times the goods' price there, well over what they would sell for, and counts towards your rank. You can give one up at any time.</li>
+              <li><strong>Escorts</strong>: a merchant can hire guards at any Embassy, 25 gold × your level an hour, for up to 6 hours. While they ride with you, bandits find you half as often, and bandits or robbers who beat you carry off half as much.</li>
       </ul>
+    </section>
+
+    <section data-tab="world" class:off={tab !== 'world'}>
+      <h2>🗡 Roads and rivals</h2>
+      <ul>
+        <li><strong>Bandits</strong>: a hero hauling trade goods (more than 200 units) has a 25% chance on every long road of meeting bandits, a highwayman, raider or cutthroat near their level, on top of the usual ambushes.</li>
+        <li><strong>Plunder</strong>: beaten on the road while hauling, you lose a fifth of every trade good you carry (a tenth with an escort).</li>
+        <li><strong>Robbing caravans</strong>: any hero may fall on a hero hauling trade goods (🐂 caravan in Heroes here) anywhere outside cities, villages and other safe places, whatever side they serve, but not a guildmate and not a hero far below their own level. Win and you take a quarter of every trade good they carry (an eighth if they ride with an escort), as much as your Resource Bag holds; the rest is left on the road. Lose and you get nothing.</li>
+        <li><strong>Wanted</strong>: robbery in the kingdom lands is a crime. The robber is Wanted for 6 hours (more robberies add up, to 24 at most), a bounty of 50 gold × their level goes on their head, and the System channel says so. Anyone may attack a Wanted hero anywhere outside safe places, even on their own side, and beat them to claim the bounty. City guards turn a Wanted hero away: no road or walk leads into a city until the mark runs out. In the neutral lands (Ashcross's lands and the continents across the sea) robbery is no crime.</li>
+        <li><strong>Caravan tolls</strong>: a guild that holds lands can set a toll of 0 to 10% (Guild tab, Treasury; leader and officers). Heroes from outside the guild who carry trade goods into its lands pay that share of the goods' value in gold, and it goes to the guild treasury.</li>
+</ul>
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>

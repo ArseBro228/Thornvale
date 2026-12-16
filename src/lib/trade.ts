@@ -18,6 +18,8 @@ export interface TradeBoard {
   events?: TradeEvent[];
   /** v0.26.8: merchant rank (0 = not registered), cargo carried, the load limit, the open contract. */
   rank?: number; cargo?: number; load_limit?: number; contract?: TradeContract | null;
+  /** v0.26.9 */
+  escort_until?: string | null; wanted_until?: string | null;
 }
 export interface TradeSeen { zone: string; name: string; region: string; seen_at: string; prices: Record<string, [number, number]> }
 
@@ -57,4 +59,6 @@ export interface EmbassyState {
   merchant: boolean; fee: number; min_level: number; rank: number; volume: number; contracts_done: number;
   embassy: string | null; spread: number; load_limit: number; cargo: number;
   ranks: MerchantRank[]; mounts: PackMount[]; offers: ContractOffer[]; contract: TradeContract | null; hours: number;
+  /** v0.26.9: hired guards, and the Wanted mark. */
+  escort_until?: string | null; escort_cost?: number; escort_max?: number; wanted_until?: string | null;
 }
