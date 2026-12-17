@@ -306,7 +306,7 @@
             </div>
           {/if}
         {:else}
-          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">{siege ? `Each hero has ${f.turn_secs} seconds. A hero who lets the clock run out fights on instinct; after three missed turns in a row the hero keeps fighting on instinct until they take command again. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</span></p>
+          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">{siege ? `Each hero has ${f.turn_secs} seconds this round (20 s + 3 s for each hero playing, shared out). A hero who lets the clock run out is played by the server for that turn and keeps command. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</span></p>
         {/if}
         <div class="foot">
           {#if confirmYield}
