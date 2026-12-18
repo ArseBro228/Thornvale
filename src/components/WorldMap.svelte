@@ -12,6 +12,7 @@
   import SettlementsPanel from './SettlementsPanel.svelte';
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
   import SettlementArt from './SettlementArt.svelte';
+  import { heroArt } from '../lib/art';
   import { plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
@@ -35,6 +36,8 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
+  // v0.29.6: your portrait marks where you stand (the 🧝 until you pick one).
+  const myPic = $derived(heroArt(c.race, c.class, c.portrait));
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
@@ -1028,6 +1031,7 @@
         <svg class="live" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} role="group" aria-label="World map"
           bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
           <defs>
+            <clipPath id="tv-you-clip" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath>
             <pattern id="tv-paving" patternUnits="userSpaceOnUse" width="9" height="6">
               <rect width="9" height="6" fill="#b7ab93" />
               <path d="M0 0H9M0 3H9M0 6H9M2.5 0V3M7 0V3M0.5 3V6M5 3V6" stroke="#857a65" stroke-width="0.45" fill="none" />
@@ -1273,7 +1277,7 @@
                 {#if x.area.key === areaKey}<circle r={rr + 7 * k} class="ring" />{/if}
                 <circle r={rr} class="disc" class:lair={x.area.type === 'lair' || st === 'wild'} style="stroke-width:{2.5 * k}px{wk ? `;stroke:${wk.color}` : ''}" />
                 {#if st && st !== 'enterprise' && known}<text class="sitemark" x={-rr * 0.85} y={-rr * 0.55} style="font-size:{11 * k}px">{SITE_LABEL[st].icon}</text>{/if}
-                <text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>
+                {#if you && myPic}<image class="youpic" href={myPic} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>{/if}
                 {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
                 {#if you && hereCount}
                   <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 9 ? 36 : 30) * k} height={17 * k} />
@@ -1295,7 +1299,7 @@
                 <g class="plabel" class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="presentation">
                   {#if x.area.key === areaKey}<circle r={pr + 3 * k} class="pring" style="stroke-width:{2.5 * k}px" />{/if}
                   {#if you}
-                    <circle r={11 * k} class="pyou" style="stroke-width:{2 * k}px" /><text dy="0.36em" style="font-size:{14 * k}px">🧝</text>
+                    <circle r={11 * k} class="pyou" style="stroke-width:{2 * k}px" />{#if myPic}<image class="youpic" href={myPic} x={-11 * k} y={-11 * k} width={22 * k} height={22 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{14 * k}px">🧝</text>{/if}
                   {/if}
                   <text class="aname pname" y={pr + 11 * k} style="text-anchor:middle;font-size:{(x.area.key === areaKey ? 13 : 11) * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.icon} {b.name}</text>
                   {#if !narrow && x.area.key === areaKey}
@@ -1322,7 +1326,7 @@
                 <circle r={15 * k} class="hit" />
                 {#if x.area.key === areaKey}<circle r={13 * k} class="ring" />{/if}
                 <circle r={10 * k} class="disc" style="stroke-width:{1.8 * k}px" />
-                <text dy="0.36em" style="font-size:{11.5 * k}px">{you ? '🧝' : areaIcon(x)}</text>
+                {#if you && myPic}<image class="youpic" href={myPic} x={-10 * k} y={-10 * k} width={20 * k} height={20 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{11.5 * k}px">{you ? '🧝' : areaIcon(x)}</text>{/if}
                 {#if x.area.key === areaKey}
                   <text class="aname" y={-12 * k} style="text-anchor:middle;font-size:{11 * k}px;stroke-width:{3 * k}px">{x.area.name}</text>
                 {/if}
@@ -1774,6 +1778,7 @@
   .anode .disc.lair { stroke: #9b2d14; }
   .anode.unknown .disc { fill: #e4d5b0; stroke-dasharray: 3 3; }
   .anode.you .disc { fill: #c9a14a; }
+  .youpic { pointer-events: none; }
   .anode .ring { fill: rgba(201, 161, 74, 0.35); stroke: #c9a14a; }
   .anode text { text-anchor: middle; pointer-events: none; }
   .anode:focus-visible .disc { stroke: var(--text); }
