@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.5',
+    date: '2026-12-18',
+    title: 'Faces of Hearthmoor',
+    changes: [
+      'The people of Hearthmoor have painted portraits in the talk window: the gatekeeper, the Watch, the herbalist, the smith, the trainers, the harbourmaster and the rest of the twenty townsfolk.',
+    ],
+  },
+  {
     version: '0.28.4',
     date: '2026-12-18',
     title: 'Lands in paint',
