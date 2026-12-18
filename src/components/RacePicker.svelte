@@ -5,6 +5,7 @@
   import { game } from '../lib/game.svelte';
   import { races, loadRaces, chooseRace } from '../lib/races.svelte';
   import { trData } from '../lib/i18n/index.svelte';
+  import ArtSlot from './ArtSlot.svelte';
 
   let pick = $state<string | null>(null);
   const chosen = $derived(races.list.find((r) => r.id === pick) ?? null);
@@ -27,6 +28,7 @@
 
 <div class="backdrop">
   <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="race-title">
+    <ArtSlot slot="race-picker" />
     <h2 id="race-title">Choose your race</h2>
     {#if veteran}
       <p class="small">The world of Thornvale is growing: its peoples now differ. Choose the race of {game.me?.character.name}. You choose once, and it cannot be changed later.</p>

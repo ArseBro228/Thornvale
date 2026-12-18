@@ -6,6 +6,7 @@
   import { sides, loadSides, chooseSide, changeSide, sideChangeCost, sideName } from '../lib/sides.svelte';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
   import { trData, __t } from '../lib/i18n/index.svelte';
+  import ArtSlot from './ArtSlot.svelte';
 
   let { mode = 'first', onclose }: { mode?: 'first' | 'change'; onclose?: () => void } = $props();
 
@@ -32,6 +33,7 @@
 
 <div class="backdrop">
   <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="side-title">
+    <ArtSlot slot="side-picker" />
     <div class="spread">
       <h2 id="side-title">{mode === 'first' ? 'Choose your side' : 'Change sides'}</h2>
       {#if mode === 'change' || onclose}<button onclick={() => onclose?.()} aria-label="Close">✕</button>{/if}

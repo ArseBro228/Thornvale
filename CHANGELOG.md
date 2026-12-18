@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.1 — Painted pictures (2026-12-18)
+
+- The login screen, the race picker and the town of Hearthmoor now have painted pictures, the first of a series. More places, lands and the people of Hearthmoor will get theirs over the coming updates.
+- Pictures load only when you see them and are kept on your device after that, so the game starts as fast as before on phones.
+
 ## v0.28.0 — A lantern in the thorns (2026-12-18)
 
 - The game has a new icon: a hearth lantern in a ring of thorns. You see it on the browser tab, and on your home screen or desktop if you installed the game as an app (an installed app may keep the old picture until you reinstall it or your phone refreshes it).

@@ -69,6 +69,8 @@
   import Enchanting from './Enchanting.svelte';
   import Runes from './Runes.svelte';
   import CityWorks from './CityWorks.svelte';
+  import ArtSlot from './ArtSlot.svelte';
+  import { artSlug } from '../lib/art';
   import { CLASSES, itemTier, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
@@ -273,8 +275,10 @@
       <div class="row"><button class="primary" onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
     </div>
   {:else}
+  {#if here && !area}<ArtSlot slot={`city-${artSlug(here.name)}`} />{/if}
   {#if area && town}
     {@const d = DISTRICTS.find((x) => x.id === area)!}
+    <ArtSlot slot={`district-${area}`} />
     <div class="district-card d-{area}">
       <div class="dhead">
         <span class="dbig"><PlaceIcon name={DGLYPH[d.id]} size={44} /></span>

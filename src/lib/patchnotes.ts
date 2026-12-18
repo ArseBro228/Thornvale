@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.1',
+    date: '2026-12-18',
+    title: 'Painted pictures',
+    changes: [
+      'The login screen, the race picker and the town of Hearthmoor now have painted pictures, the first of a series. More places, lands and the people of Hearthmoor will get theirs over the coming updates.',
+      'Pictures load only when you see them and are kept on your device after that, so the game starts as fast as before on phones.',
+    ],
+  },
+  {
     version: '0.28.0',
     date: '2026-12-18',
     title: "A lantern in the thorns",

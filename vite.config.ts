@@ -24,9 +24,10 @@ function serviceWorker(): Plugin {
     name: 'thornvale-service-worker',
     apply: 'build',
     generateBundle(_opts, bundle) {
-      // Admin screens (admins only) and the old Russian guide are fetched when opened, not ahead for everyone.
+      // Admin screens (admins only), the old Russian guide and painted pictures (.webp, v0.28.1) are fetched when
+      // opened, not ahead for everyone.
       const files = Object.keys(bundle)
-        .filter((f) => f.startsWith('assets/') && !/^assets\/(Admin|GuideRu)/.test(f))
+        .filter((f) => f.startsWith('assets/') && !/^assets\/(Admin|GuideRu)/.test(f) && !f.endsWith('.webp'))
         .sort()
         .map((f) => `/${f}`);
       const source = readFileSync(new URL('./pwa/sw.js', import.meta.url), 'utf8')

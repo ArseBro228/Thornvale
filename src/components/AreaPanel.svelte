@@ -6,6 +6,8 @@
   // lies on the ground, and your journal.
   import { __t, U, fmtDur, trData } from '../lib/i18n/index.svelte';
   import ProfProgress from './ProfProgress.svelte';
+  import ArtSlot from './ArtSlot.svelte';
+  import { artSlug, artUrl } from '../lib/art';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
@@ -74,6 +76,10 @@
   const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
+  // v0.28.1: the most specific painting there is: this place's own, else its land's, else its terrain's.
+  const landArt = $derived(
+    [`place-${artSlug(z.name)}`, land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`,
+  );
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
@@ -264,6 +270,7 @@
   </div>
 
   <div class="pb stack">
+    <ArtSlot slot={landArt} />
     <Safe what="The place panel">
     {#if tab === 'main'}
       <FirstSteps />

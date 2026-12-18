@@ -1,6 +1,7 @@
 <script lang="ts">
   import { game, logIn, playAsGuest, sendPasswordReset, signUp } from '../lib/game.svelte';
   import LangPicker from './LangPicker.svelte';
+  import ArtSlot from './ArtSlot.svelte';
 
   let mode = $state<'login' | 'signup' | 'forgot'>('login');
   let login = $state('');
@@ -18,6 +19,7 @@
   }
 </script>
 
+<ArtSlot slot="login" mode="backdrop" />
 <div class="wrap">
   <div class="panel stack">
     <div class="spread top">
@@ -109,7 +111,7 @@
 </div>
 
 <style>
-  .wrap { max-width: 480px; margin: 8vh auto; padding: 1rem; }
+  .wrap { position: relative; z-index: 1; max-width: 480px; margin: 8vh auto; padding: 1rem; }
   .top h1 { margin: 0; }
   hr { border: none; border-top: 1px solid var(--line); width: 100%; }
   .tabs { display: flex; gap: 0.25rem; }
