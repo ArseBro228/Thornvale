@@ -3,7 +3,8 @@
   // worked out from the same loot tables the server rolls on.
   import { game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
-  import { monsterIcon } from '../lib/areas';
+  import { mobArt, monsterIcon } from '../lib/areas';
+  import { artUrl } from '../lib/art';
   import ItemDetails from './ItemDetails.svelte';
   import VariantTag from './VariantTag.svelte';
   import { screen } from '../lib/screen.svelte';
@@ -117,7 +118,7 @@
 <div class="backdrop" role="presentation" onclick={onclose}>
   <div class="panel modal stack" role="dialog" aria-label="{monster.name}" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="head">
-      <span class="av">{monsterIcon(monster)}</span>
+      {#if mobArt(monster.name)}<span class="av pic"><img src={artUrl(mobArt(monster.name)!)} alt="" /></span>{:else}<span class="av">{monsterIcon(monster)}</span>{/if}
       <div class="grow">
         <h2>{monster.name} <span class="muted lv">lv {monster.level}</span>
           {#if monster.kind === 'boss'}<span class="tag boss">boss</span>{:else if monster.kind === 'aggressive'}<span class="tag ag">ambusher</span>{/if}</h2>
@@ -255,6 +256,8 @@
   .det td { padding: 0.4rem 0.2rem 0.8rem; border-bottom: 1px solid var(--line); }
   .head h2 { margin: 0; }
   .lv { font-size: 0.9rem; font-weight: 400; }
+  .av.pic { width: 96px; height: 96px; overflow: hidden; padding: 0; }
+  .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .av { width: 48px; height: 48px; border-radius: 10px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 26px; flex: none; }
   .grow { flex: 1; }
   .tag { font-size: max(0.7rem, var(--fs-min)); padding: 1px 7px; border-radius: 999px; border: 1px solid; margin-left: 6px; font-weight: 400; vertical-align: middle; }

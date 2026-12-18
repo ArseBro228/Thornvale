@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.1 — Faces of the wild (2026-12-18)
+
+- Monsters can now show a painted portrait in their info window, in the list of monsters in a place, and next to their name in a fight. Each of 36 kinds of monster (wolves, wraiths, the undead, drakes, golems, witches and more) gets one painting, and any monster can get its own. Pictures arrive as they are painted.
+
 ## v0.29.0 — Painted halls and workshops (2026-12-18)
 
 - 39 new paintings are in: the guild hall, war board, battle for a land, siege engines, city works, all nine guild buildings, the royal court, embassy, charters, shops, forge, alchemy, enchanting, runes, kitchen, campfire, grocer, junk dealer, stables, trade post, trainers, the PvP ring and ladder, companions, quest log, mail, friends, keepsakes, world news and the sky by day and night.

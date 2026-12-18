@@ -2,6 +2,7 @@
 // the land already has: each hunting place, a lair for its bosses, each gathering place and the city.
 // An area is a place on the server (a zone); a lair is the boss corner of its hunting place, so walking
 // between a hunting place and its lair is free.
+import { artSlug, artUrl } from './art';
 import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
@@ -354,3 +355,38 @@ function segHit(p: Pt, q: Pt, a: Pt, b: Pt): Pt | null {
   const u = ((a[0] - p[0]) * (q[1] - p[1]) - (a[1] - p[1]) * (q[0] - p[0])) / d;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])] : null;
 }
+
+// v0.29.1: painted monster portraits (src/assets/art/mob-*.webp). A monster shows its own picture
+// (mob-<name slug>) if one exists, else its family's (mob-<family>), else the emoji above.
+const FAMILIES: [string, RegExp][] = [
+  ['wolf', /wolf|hound|jackal|howler/i], ['spider', /spider|weaver|\bweb|widow|threads/i],
+  ['ghost', /ghost|shade|wisp|wraith|spirit|ghast|phantom|mourner|banshee/i],
+  ['undead', /skeleton|bone|dead|ghoul|ghul|zombie|drowned|corpse|knight|wight|mummy|revenant|husk|barrow|draugr/i],
+  ['bandit', /bandit|brigand|captain|highway|smuggler|cutthroat|raider|bruiser|wrecker|footpad|reaver|thief|robber/i],
+  ['soldier', /guard|sentry|huskarl|warden|keeper|miner|delver|master|\bboss\b|soldier|marauder|templar|nomad|champion/i],
+  ['boar', /boar/i], ['beetle', /beetle|crawler|creeper|\btick|scarab|grub/i], ['bear', /\bbear|owlbear|yeti/i],
+  ['stag', /stag\b|\belk\b|deer/i], ['cat', /lynx|\bcat\b|panther|sphinx/i],
+  ['beast', /mammoth|walrus|\bseal\b|\bbull\b|\bmole\b|burrower|\bbeast|\bape\b|brute|\bram\b/i],
+  ['serpent', /serpent|wyrm|wurm|snake|\beel\b|drake|dragon|viper|wyvern|leviathan|\basp\b/i],
+  ['reptile', /toad|turtle|tortoise|snapper|crocodile|skink|salamander|lizard|\bfrog/i],
+  ['giant', /troll|ogre|giant|colossus|titan/i],
+  ['construct', /golem|construct|sentinel|gargoyle|guardian|automaton|walking stone/i],
+  ['elemental', /elemental|djinn|devil|whirlwind|spawn/i],
+  ['bat', /\bbat\b/i], ['rat', /rat\b|rats/i], ['crab', /crab|shell|barnacle/i], ['demon', /\bimp\b|demon|fiend/i],
+  ['fae', /sprite|pixie|\bfae|bogle|siren|selkie/i],
+  ['caster', /\bhag\b|witch|acolyte|cultist|priest|monk|mage|shaman|caller|granny|abbot|cantor|choir/i],
+  ['bird', /\bcrow\b|raven|harpy|gull|bird|hawk|gryphon|\broc\b|\bowl\b|petrel|magpie|harrier/i],
+  ['fungus', /mushroom|fung|spore|mycel|myconid|\bcap\b|puffball|puffcap|shambler/i],
+  ['swarm', /leech|swarm|\bfly\b|wasp|hive|drone|gnat/i], ['moth', /\bmoth\b/i],
+  ['ooze', /ooze|slime|slug|bloat|spitter/i], ['horror', /horror|lurker|stalker|hunter|\bmaw\b/i],
+  ['plant', /thorn|briar|bramble|vine|\broot|reed|treant|dryad|bloom|bark/i],
+  ['fire', /ember|flame|fire|\bash\b|cinder|magma|lava|scorched|charred|molten|burnt/i],
+  ['ice', /\bice\b|frost|frozen|snow|rime|white silence/i],
+  ['crystal', /crystal|glass|shard|prism|quartz|\bgem|geode|mirror|reflection|refractor/i],
+  ['storm', /storm|thunder|lightning|spark|gale/i], ['scorpion', /scorpion|venomtail/i], ['fish', /\bfish|shark|\bpike\b|kelp|reef/i],
+];
+export const monsterFamily = (name: string) => FAMILIES.find(([, re]) => re.test(name))?.[0] ?? null;
+export const mobArt = (name: string): string | null => {
+  const f = monsterFamily(name);
+  return [`mob-${artSlug(name)}`, f ? `mob-${f}` : ''].find((k) => k && artUrl(k)) ?? null;
+};

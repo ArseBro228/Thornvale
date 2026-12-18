@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.1',
+    date: '2026-12-18',
+    title: 'Faces of the wild',
+    changes: [
+      'Monsters can now show a painted portrait in their info window, in the list of monsters in a place, and next to their name in a fight. Each of 36 kinds of monster gets one painting, and any monster can get its own. Pictures arrive as they are painted.',
+    ],
+  },
+  {
     version: '0.29.0',
     date: '2026-12-18',
     title: 'Painted halls and workshops',
