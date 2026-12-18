@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.8 — Slower mana springs (2026-12-18)
+
+- Mana comes back much more slowly in fights. Spirit counted twice before: it made your mana bar bigger and also raised the share of that bar you got back each turn, so a level 70 Priest regained about 240 mana a turn and a level 70 Arcanist about 180, more than any skill costs.
+- Mana recovery is now 4% a turn plus 0.02% per Spirit (was 5% plus 0.05%), bending past 12% (was 15%), and it counts your mana bar only up to 100 + 5 per level (150 at level 10, 450 at level 70). A bigger bar is a reserve to spend, not a faster spring. A level 70 Priest now regains about 43 mana a turn, an Arcanist about 41.
+- A blow that lands on you gives 4% of the same counted bar (was 4% of the whole bar).
+- Warriors with small mana bars lose little: a Warden or Ranger gets back about 4% a turn (was about 5%).
+
+
 ## v0.28.7 — One picture in town (2026-12-18)
 
 - In a city, the land's painting no longer shows above the city's own picture: only the city or district picture is shown.
