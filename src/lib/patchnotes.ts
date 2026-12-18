@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.0',
+    date: '2026-12-18',
+    title: 'Painted halls and workshops',
+    changes: [
+      '39 new paintings are in: the guild hall, war board, battle for a land, siege engines, city works, all nine guild buildings, the royal court, embassy, shops, forge, alchemy, enchanting, runes, kitchen, campfire, stables, trainers, the PvP ring and ladder, quest log, mail, world news, the sky by day and night, and more.',
+    ],
+  },
+  {
     version: '0.28.9',
     date: '2026-12-18',
     title: 'More paintings',
