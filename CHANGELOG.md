@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.6 — A new front door (2026-12-18)
+
+- The game's page on GitHub has a new look, with the paintings of the world, the heroes and the war for the lands.
+
 ## v0.28.5 — Faces of Hearthmoor (2026-12-18)
 
 - The people of Hearthmoor have painted portraits in the talk window: the gatekeeper, the Watch, the herbalist, the smith, the trainers, the harbourmaster and the rest of the twenty townsfolk.

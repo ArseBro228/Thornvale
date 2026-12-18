@@ -1,132 +1,106 @@
-# Thornvale
+<p align="center">
+  <img src="docs/icon-160.png" width="120" alt="Thornvale icon: a hearth lantern in a ring of thorns">
+</p>
 
-A free online multiplayer text fantasy RPG that runs in the browser on PC and phones (installable as a PWA).
+<h1 align="center">Thornvale</h1>
 
-**Stage 1 (this version):** heroes with three classes and stat builds, timed hunts in four zones, gear drops,
-world chat with an online list, and the Briar King, a world boss that every player fights together.
+<p align="center">
+  <em>The thorns took the valley. Keep your lantern lit.</em><br>
+  A free online multiplayer fantasy RPG, told in text and painted pictures, that plays in the browser on PC and phones.
+</p>
 
-## How it is built
+<p align="center">
+  <a href="https://thornvale.pages.dev"><img alt="Play free in your browser" src="https://img.shields.io/badge/play-free%20in%20your%20browser-c9a14a?style=for-the-badge&labelColor=1d1a16"></a>
+  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/github/package-json/v/arsebro228/thornvale?style=for-the-badge&label=version&color=4b5a3c&labelColor=1d1a16"></a>
+  <img alt="PC and mobile" src="https://img.shields.io/badge/PC%20%26%20mobile-installable%20app-5b6670?style=for-the-badge&labelColor=1d1a16">
+</p>
+
+<p align="center">
+  <img src="src/assets/art/login.webp" alt="A traveller with a lantern on a cliff above the thorn-choked valley" width="100%">
+</p>
+
+---
+
+## The world
+
+A ship called the *Gull* breaks on the rocks of Hearthmoor Isle, and you wash up on the beach with nothing but your
+name. Beyond the harbour lies the mainland: six kingdoms, the free town of Ashcross, and a wild that the thorns
+creep back into every night. Hearth fires keep the gloom away. Out past the walls, you are on your own, unless you
+bring friends.
+
+<table>
+  <tr>
+    <td width="50%"><img src="src/assets/art/place-the-wreck-of-the-gull.webp" alt="The Wreck of the Gull"><br><sub><b>The Wreck of the Gull</b>: where every story starts</sub></td>
+    <td width="50%"><img src="src/assets/art/city-hearthmoor.webp" alt="Hearthmoor harbour town"><br><sub><b>Hearthmoor</b>: the harbour town of the isle</sub></td>
+  </tr>
+</table>
+
+## Make your hero
+
+Pick one of six peoples and one of eight classes (Warden, Ranger, Arcanist, Priest, Monk, Necromancer, Druid,
+Bard), then grow a build on the **Thornweb**, a passive tree shared by every class, with subclasses,
+specializations, skill sockets and Sigils that change how a skill works. No hard stat caps: stack what you like.
+
+<p align="center"><img src="src/assets/art/race-picker.webp" alt="The six peoples around a camp fire" width="80%"></p>
+
+## Fight, alone or together
+
+Turn-based fights where you read the monster's next move, pick targets and spend mana with care. Multi-floor
+dungeons with guardians and relics, a world boss that the whole server fights at once, a live PvP ring with a duel
+ladder, and Auto-Battle for the grind while you are away.
+
+<table>
+  <tr>
+    <td width="50%"><img src="src/assets/art/scene-dungeon.webp" alt="Stairs down into a dungeon"><br><sub><b>Dungeons</b>: 60 of them, 3 to 7 floors deep</sub></td>
+    <td width="50%"><img src="src/assets/art/scene-briar-king.webp" alt="The Briar King on his throne of thorns"><br><sub><b>The Briar King</b>: a world boss for everyone</sub></td>
+  </tr>
+</table>
+
+## Guilds, sieges and cities
+
+Join a guild, take lands in sieges fought out live on the field, and build your guild's own city from bare ground,
+quarter by quarter. Clear monster lairs and found mines, sawmills and fishing huts on them.
+
+<table>
+  <tr>
+    <td width="50%"><img src="src/assets/art/scene-siege.webp" alt="A siege at a castle wall"><br><sub><b>Sieges</b>: the land goes to whoever holds the field</sub></td>
+    <td width="50%"><img src="src/assets/art/side-picker.webp" alt="Six crown banners at the Heartstone crater"><br><sub><b>Six crowns</b>: choose the kingdom you fight for</sub></td>
+  </tr>
+</table>
+
+## Trade, craft and live in it
+
+Gather, fish and cook, craft in five workshops, enchant and upgrade your gear, then sell it at the auction house or
+trade it hand to hand. Hire companions at the tavern, ride horses on long roads, and watch out at night.
+
+<table>
+  <tr>
+    <td width="33%"><img src="src/assets/art/scene-auction.webp" alt="The auction house"><br><sub><b>Auction house</b></sub></td>
+    <td width="33%"><img src="src/assets/art/district-market.webp" alt="A market street at dusk"><br><sub><b>Markets</b></sub></td>
+    <td width="33%"><img src="src/assets/art/scene-tavern.webp" alt="A tavern with a warm fire"><br><sub><b>Taverns</b></sub></td>
+  </tr>
+</table>
+
+## Free, for good
+
+Thornvale is free for everyone, with no paywalls. It runs in any modern browser and installs as an app on your phone
+or desktop. Updates ship often, each one with patch notes: see the in-game **What's new** window or
+[CHANGELOG.md](CHANGELOG.md). It is in active development, and numbers are still being tuned.
+
+**[Play now at thornvale.pages.dev](https://thornvale.pages.dev)**
+
+---
+
+## For developers
 
 | Part | Tech |
 | --- | --- |
-| Client | Svelte 5 + TypeScript, built with Vite, plain CSS |
-| Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, presence) |
-| Hosting | Cloudflare Pages, auto-deploys from GitHub |
+| Client | Svelte 5 + TypeScript, Vite, plain CSS, installable PWA |
+| Backend | Supabase: Postgres (every game rule is a SQL function), Auth, Realtime |
+| Hosting | Cloudflare Pages, deployed from `main` |
 
-The browser never writes game tables directly. Every action (hunt, equip, attack the boss…) is a Postgres
-function in `supabase/migrations/` that checks the rules on the server, so editing requests cannot cheat.
+The browser never writes game tables directly: every action is a Postgres function in `supabase/migrations/` that
+checks the rules on the server. Setup, local running, tests, release steps and translations are in
+**[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
 
-```
-src/
-  App.svelte              layout and tabs
-  lib/game.svelte.ts      client state, realtime, and every action
-  lib/patchnotes.ts       the in-game "What's new" entries
-  components/             screens (Adventure, Hero, Boss, Chat, …)
-supabase/migrations/
-  0001_stage1.sql         tables, security rules, game logic
-  0002_content.sql        zones, monsters, items, loot, boss (tune numbers here)
-```
-
-## First-time Supabase setup
-
-1. In the Supabase dashboard open **SQL Editor**, paste all of `supabase/migrations/0001_stage1.sql`, run it,
-   then do the same with `0002_content.sql`.
-2. **Authentication → Sign In / Providers**: turn on **Allow anonymous sign-ins** (for "Play as guest").
-   Email is on by default.
-3. **Authentication → URL Configuration**: set **Site URL** to your live address (for example
-   `https://thornvale.pages.dev`) and add `http://localhost:5173` under Redirect URLs.
-4. **Project Settings → API Keys**: copy the **Project URL** and the **Publishable key** (`sb_publishable_…`;
-   older projects call it the **anon public** key). These two are safe in the browser. Never use the
-   **Secret** / `service_role` key in this app.
-
-## Run locally
-
-```bash
-npm install
-cp .env.example .env.local   # then paste your Project URL and anon key
-npm run dev                  # http://localhost:5173
-```
-
-Optional fully-local backend (needs Docker): `npx supabase start`, then use the URL and anon key it prints.
-
-## Tests
-
-Server tests play the game through the same RPCs the client calls, with no UI, against a throwaway
-copy of the database:
-
-```bash
-npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
-npm run test:db -- fight # only test files whose name contains "fight"
-KEEP_DB=1 npm run test:db   # keep the database for faster re-runs (only new migrations are applied)
-npm test                 # client unit tests in tests/unit (no Docker)
-```
-
-A test makes players with `Player.create('Name')`, calls RPCs with `player.call('start_fight', { p_monster: 'thornrat' })`
-and checks the JSON that comes back (see `tests/db/helpers.mjs`). Each test runs in a transaction that is
-rolled back, and the random seed is fixed, so fights play out the same way every run.
-
-## Log lines and error messages (codes)
-
-Since v0.17.8 every fight log line and every server error carries a code and its values, next to the
-English text that older clients still read:
-
-- log line: `{"t": 3, "w": "hero", "x": "You strike for 14.", "k": "l_hit", "p": ["You strike", 14, ...]}`
-- error: message `Not enough gold`, DETAIL `{"k": "e_not_enough_gold", "p": []}` (PostgREST sends it as `details`)
-
-The client renders text from the code (`src/lib/textcodes.ts` + the generated `src/lib/textcodes.json`), so
-the same line can be shown in another language: translate the template (e.g. `{0} (lv {1}) rises before you.`)
-in `ru.json`. Tests can check codes and values instead of matching sentences.
-
-When you add a log line or an error in SQL, give it a code:
-
-```sql
-b.log := b.log || public.log_ev(b.turn, 'hero', 'l_my_new_line', jsonb_build_array(dmg), format('You do a thing for %s.', dmg));
-raise exception 'Need level %', lvl using detail = public.err_ev('e_need_level_x', jsonb_build_array(lvl));
-```
-
-then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the template to the catalog.
-`tests/db/textcodes.test.mjs` fails if a line or error has no code, or a code is missing from the catalog.
-`node scripts/textcodes.mjs --migrate <number>` writes a migration that adds codes to every plain one it finds.
-
-## Releasing an update
-
-1. Work on a branch, open a pull request. Cloudflare builds a preview link for it.
-2. Bump `version` in `package.json`, add an entry to `src/lib/patchnotes.ts` and `CHANGELOG.md`.
-3. If the database changed, add a new numbered file in `supabase/migrations/`, run `npm run test:db`, and run
-   the file in the SQL Editor before merging.
-4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
-
-## Translations
-
-English is the source text. At build time `scripts/i18n-preprocess.js` wraps the text in every component
-(and labels, toasts and confirms in scripts and `src/lib/*.ts`) in `__t()`, which looks it up in the chosen
-language's dictionary (keyed by the English text, `{0}` `{1}` for values). Untranslated text falls back to English.
-
-Since v0.19.2 languages and translations live in the database (`languages`, `translations`, migration 0131) and
-admins edit them in the admin panel's **Localization** tab. The build writes `/i18n-catalog.json` (every interface
-text and text code, from `scripts/i18n-catalog.mjs`); the tab adds the names and descriptions from the data tables
-(`admin_tr_content()`) and shows what is missing or outdated per category. Players get a language's dictionary
-from `tr_dict()` (cached in localStorage); names in server answers are translated as they arrive
-(`translateData` in `src/lib/i18n/index.svelte.ts`).
-
-- Interface text needs nothing extra: new text shows up in the Localization tab as Missing after the next deploy.
-- Constant tables of labels are wrapped in `trObj(...)`; the catalog reads their values too.
-- A component with `<!-- i18n:skip -->` on its first line is left alone; elements with `data-noi18n` too.
-- The game mounts only after the language's dictionary has loaded (`src/main.ts`), so labels built when a module
-  loads (`trObj` tables, constant lists) are already translated.
-- Literals in scripts are wrapped when they read like text (a sentence, or words next to a space such as
-  `{0} armor`); strings compared in code (`===`, `case`, `includes`...) and ids are not. Never compare a shown text
-  in code: compare the id or state behind it (`scripts/i18n-leftovers.mjs` lists prose left unwrapped).
-- Counts: `${n} turn${n === 1 ? '' : 's'}` and `n === 1 ? 'land' : 'lands'` become `__t.w(n, 'turn', 'turns')`, translated
-  under the key `turn|turns` with the language's own plural forms (as `plural()`); prefer writing them that way.
-- `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
-  key (`__tH`); translators keep the same tags.
-- Every string field of a server answer is looked up (content names first). Lowercase one-word values are ids and are
-  left alone, as are player-chosen names (heroes, guilds, chat).
-- Plain English the server still builds (PvP and party lines, siege and guild news, journal, busy notices) is listed
-  in `src/lib/serverphrases.json` by `node scripts/serverphrases.mjs` (run on a `KEEP_DB=1 npm run test:db`
-  database; a DB test fails when it is out of date). The client matches incoming text against the translated
-  templates. Prefer `log_ev` / `err_ev` codes for new lines anyway.
-- The guide has a hand-written Russian copy, `src/components/GuideRu.svelte` (Russian only); other languages translate
-  the English guide sentence by sentence.
-- A new data table with player-facing names must be added to `admin_tr_content()` to be translatable.
+<p align="center"><sub>Paintings: the Thornvale art set, in <code>src/assets/art/</code>.</sub></p>
