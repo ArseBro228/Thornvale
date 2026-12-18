@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.5',
+    date: '2026-12-18',
+    title: 'Faces of the heroes',
+    changes: [
+      'Hero portraits: 96 paintings, one for every race and class, as a man or a woman. Open the hero card (tap your name) and pick your portrait; it follows your class if you change it, and shows in the hero card and on the Hero screen.',
+    ],
+  },
+  {
     version: '0.29.4',
     date: '2026-12-18',
     title: 'The scarecrow, properly',
