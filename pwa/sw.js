@@ -15,7 +15,7 @@ const VERSION = '__VERSION__';
 /** Every fingerprinted file of this release ('/assets/...'). */
 const FILES = __FILES__;
 /** Small files without a fingerprint: kept fresh from the network, used from the device when it is offline. */
-const STATIC = ['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+const STATIC = ['/manifest.webmanifest', '/favicon.ico', '/favicon-32.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 
 const PAGES = 'thornvale-pages';
 const ASSETS = 'thornvale-assets';
