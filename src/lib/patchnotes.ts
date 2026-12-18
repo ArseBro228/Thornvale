@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.7',
+    date: '2026-12-18',
+    title: 'A painted map',
+    changes: [
+      'New painted map icons: every place on the map now has its own medallion instead of an emoji. Hunting grounds show their land (fen, desert, ice, volcano and more), and there are icons for boss lairs, each kind of dungeon, villages and towns, city quarters, gathering spots and every guild building.',
+    ],
+  },
+  {
     version: '0.29.6',
     date: '2026-12-18',
     title: 'You are here',
