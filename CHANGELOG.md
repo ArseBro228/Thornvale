@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.0 — Painted halls and workshops (2026-12-18)
+
+- 39 new paintings are in: the guild hall, war board, battle for a land, siege engines, city works, all nine guild buildings, the royal court, embassy, charters, shops, forge, alchemy, enchanting, runes, kitchen, campfire, grocer, junk dealer, stables, trade post, trainers, the PvP ring and ladder, companions, quest log, mail, friends, keepsakes, world news and the sky by day and night.
+
 ## v0.28.9 — More paintings (2026-12-18)
 
 - Forty more places and screens can show a painting: the guild hall, war board, siege engines, city works, every kind of guild building, the royal court, embassy, charters, shops, workshops, alchemy, enchanting, runes, kitchen and campfire, grocer, junk dealer, stables, trade post, trainers, the PvP ring and ladder, the battle for a land, companions, quest log, mail, friends, keepsakes, world news and the sky by day and night. Pictures arrive as they are painted.
