@@ -2,13 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.7 — One picture in town (2026-12-18)
+
+- In a city, the land's painting no longer shows above the city's own picture: only the city or district picture is shown.
+
 ## v0.28.6 — A new front door (2026-12-18)
 
 - The game's page on GitHub has a new look, with the paintings of the world, the heroes and the war for the lands.
-
-## v0.28.6 — One picture in town (2026-12-18)
-
-- In a city, the land's painting no longer shows above the city's own picture: only the city or district picture is shown.
 
 ## v0.28.5 — Faces of Hearthmoor (2026-12-18)
 
