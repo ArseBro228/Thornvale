@@ -66,6 +66,8 @@ export interface Character {
   class: ClassId | null;
   /** v0.19.6: the hero's race (null until chosen once). */
   race?: string | null;
+  /** v0.29.5: the look of the hero portrait (m / f), null until picked. */
+  portrait?: 'm' | 'f' | null;
   /** v0.20.0: kingdom or 'ashcross' (null until chosen), and when it was last changed. */
   side?: string | null;
   side_since?: string | null;

@@ -1725,6 +1725,10 @@
    "kind": "err",
    "text": "Population and food must be 0 or more, stability 0 to 100"
   },
+  "e_portrait_unknown": {
+   "kind": "err",
+   "text": "Unknown portrait"
+  },
   "e_pouch_holds_those_have": {
    "kind": "err",
    "text": "Your pouch holds {0} of those (you have {1})"

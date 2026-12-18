@@ -1,0 +1,962 @@
+[
+ {
+  "n": 1,
+  "slot": "hero-human-warden-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 2,
+  "slot": "hero-human-warden-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 3,
+  "slot": "hero-human-arcanist-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 4,
+  "slot": "hero-human-arcanist-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 5,
+  "slot": "hero-human-ranger-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 6,
+  "slot": "hero-human-ranger-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 7,
+  "slot": "hero-human-priest-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 8,
+  "slot": "hero-human-priest-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 9,
+  "slot": "hero-human-monk-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 10,
+  "slot": "hero-human-monk-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 11,
+  "slot": "hero-human-necromancer-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 12,
+  "slot": "hero-human-necromancer-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 13,
+  "slot": "hero-human-druid-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 14,
+  "slot": "hero-human-druid-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 15,
+  "slot": "hero-human-bard-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 16,
+  "slot": "hero-human-bard-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 17,
+  "slot": "hero-sylvan-warden-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 18,
+  "slot": "hero-sylvan-warden-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 19,
+  "slot": "hero-sylvan-arcanist-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 20,
+  "slot": "hero-sylvan-arcanist-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 21,
+  "slot": "hero-sylvan-ranger-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 22,
+  "slot": "hero-sylvan-ranger-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 23,
+  "slot": "hero-sylvan-priest-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 24,
+  "slot": "hero-sylvan-priest-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 25,
+  "slot": "hero-sylvan-monk-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 26,
+  "slot": "hero-sylvan-monk-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 27,
+  "slot": "hero-sylvan-necromancer-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 28,
+  "slot": "hero-sylvan-necromancer-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 29,
+  "slot": "hero-sylvan-druid-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 30,
+  "slot": "hero-sylvan-druid-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 31,
+  "slot": "hero-sylvan-bard-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 32,
+  "slot": "hero-sylvan-bard-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 33,
+  "slot": "hero-stonekin-warden-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 34,
+  "slot": "hero-stonekin-warden-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 35,
+  "slot": "hero-stonekin-arcanist-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 36,
+  "slot": "hero-stonekin-arcanist-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 37,
+  "slot": "hero-stonekin-ranger-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 38,
+  "slot": "hero-stonekin-ranger-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 39,
+  "slot": "hero-stonekin-priest-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 40,
+  "slot": "hero-stonekin-priest-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 41,
+  "slot": "hero-stonekin-monk-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 42,
+  "slot": "hero-stonekin-monk-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 43,
+  "slot": "hero-stonekin-necromancer-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 44,
+  "slot": "hero-stonekin-necromancer-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 45,
+  "slot": "hero-stonekin-druid-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 46,
+  "slot": "hero-stonekin-druid-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 47,
+  "slot": "hero-stonekin-bard-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 48,
+  "slot": "hero-stonekin-bard-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 49,
+  "slot": "hero-hrim-warden-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 50,
+  "slot": "hero-hrim-warden-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 51,
+  "slot": "hero-hrim-arcanist-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 52,
+  "slot": "hero-hrim-arcanist-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 53,
+  "slot": "hero-hrim-ranger-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 54,
+  "slot": "hero-hrim-ranger-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 55,
+  "slot": "hero-hrim-priest-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 56,
+  "slot": "hero-hrim-priest-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 57,
+  "slot": "hero-hrim-monk-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 58,
+  "slot": "hero-hrim-monk-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 59,
+  "slot": "hero-hrim-necromancer-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 60,
+  "slot": "hero-hrim-necromancer-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 61,
+  "slot": "hero-hrim-druid-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 62,
+  "slot": "hero-hrim-druid-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 63,
+  "slot": "hero-hrim-bard-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 64,
+  "slot": "hero-hrim-bard-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 65,
+  "slot": "hero-pell-warden-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 66,
+  "slot": "hero-pell-warden-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 67,
+  "slot": "hero-pell-arcanist-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 68,
+  "slot": "hero-pell-arcanist-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 69,
+  "slot": "hero-pell-ranger-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 70,
+  "slot": "hero-pell-ranger-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 71,
+  "slot": "hero-pell-priest-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 72,
+  "slot": "hero-pell-priest-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 73,
+  "slot": "hero-pell-monk-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 74,
+  "slot": "hero-pell-monk-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 75,
+  "slot": "hero-pell-necromancer-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 76,
+  "slot": "hero-pell-necromancer-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 77,
+  "slot": "hero-pell-druid-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 78,
+  "slot": "hero-pell-druid-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 79,
+  "slot": "hero-pell-bard-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 80,
+  "slot": "hero-pell-bard-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 81,
+  "slot": "hero-thornblood-warden-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 82,
+  "slot": "hero-thornblood-warden-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Warden knight-protector in dented plate and mail holding a big round shield and a sword. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 83,
+  "slot": "hero-thornblood-arcanist-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 84,
+  "slot": "hero-thornblood-arcanist-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Arcanist hedge-mage in a scorched robe, glowing ember sigils, small flame floating over an open hand. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 85,
+  "slot": "hero-thornblood-ranger-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 86,
+  "slot": "hero-thornblood-ranger-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Ranger hunter in a hooded green-brown cloak, longbow over the shoulder, quiver of arrows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 87,
+  "slot": "hero-thornblood-priest-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 88,
+  "slot": "hero-thornblood-priest-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Priest in a pale hooded vestment with a hearth-gold sun pendant, soft golden light from the hands. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 89,
+  "slot": "hero-thornblood-monk-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 90,
+  "slot": "hero-thornblood-monk-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Monk with wrapped fists, simple sash and bare forearms, calm focused stance, prayer beads. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 91,
+  "slot": "hero-thornblood-necromancer-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 92,
+  "slot": "hero-thornblood-necromancer-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Necromancer in a tattered black robe, bone charms, skull-topped staff, faint green ghostly light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 93,
+  "slot": "hero-thornblood-druid-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 94,
+  "slot": "hero-thornblood-druid-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Druid in a bark-and-fur mantle with antler headdress, gnarled wooden staff sprouting leaves. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 95,
+  "slot": "hero-thornblood-bard-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 96,
+  "slot": "hero-thornblood-bard-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Bard in a patched colourful doublet and feathered cap, carrying a lute. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ }
+]

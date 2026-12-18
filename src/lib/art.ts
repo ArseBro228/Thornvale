@@ -13,3 +13,7 @@ export const artUrl = (slot: string): string | null => ART[slot] ?? null;
 /** "Hearthmoor Isle" -> "hearthmoor-isle", for slots named after places and people. */
 export const artSlug = (s: string): string =>
   s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** v0.29.5: the hero portrait hero-<race>-<class>-<look> (look m / f), or null while it has no picture. */
+export const heroArt = (race: string | null | undefined, cls: string | null | undefined, look: string | null | undefined): string | null =>
+  race && cls && look ? artUrl(`hero-${race}-${cls}-${look}`) : null;

@@ -7,6 +7,7 @@
   import Meter from './Meter.svelte';
   import ActivityWindow from './ActivityWindow.svelte';
   import NavIcon from './NavIcon.svelte';
+  import HeroPortrait from './HeroPortrait.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
@@ -288,6 +289,7 @@
     <div class="card-back" role="presentation" onclick={() => (cardOpen = false)}></div>
     <div class="card" role="dialog" aria-label={c.name}>
       <div class="ch">
+        <HeroPortrait {c} size={64} />
         <span class="lvl big" style="--x:{xpPct}%"><b>{c.level}</b></span>
         <span class="id">
           <strong class="cn">{c.name}</strong>
@@ -295,6 +297,7 @@
           {#if ladderLine}<span class="muted small">{ladderLine}</span>{/if}
         </span>
       </div>
+      <HeroPortrait {c} pick />
       <div class="xp">
         <span class="muted small">XP {c.xp.toLocaleString()} / {me.xp_to_next.toLocaleString()}</span>
         <Meter value={c.xp} max={me.xp_to_next} kind="xp" size="xs" text={false} floaters={false} />

@@ -24,6 +24,7 @@
   import ProfStats from './ProfStats.svelte';
   import Keepsakes from './Keepsakes.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
+  import HeroPortrait from './HeroPortrait.svelte';
   import { sideOf, loadSides, sideChangeCost, SIDE_CHANGE_DAYS } from '../lib/sides.svelte';
   import { openWars, wars } from '../lib/wars.svelte';
   import WarBoard from './WarBoard.svelte';
@@ -246,7 +247,7 @@
   {#if view === 'stats'}
   <div class="panel stack">
     <div class="spread">
-      <h2>{c.name}</h2>
+      <span class="hp-who"><HeroPortrait {c} size={56} /><h2>{c.name}</h2></span>
       <span class="muted">Level {c.level}{" "}{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
     </div>
     <!-- v0.22.20: the points you have not spent, always in sight while you go down the list. -->
@@ -525,6 +526,7 @@
 </div>
 
 <style>
+  .hp-who { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
   .sideline { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; border-left: 3px solid var(--c); padding: 0.2rem 0 0.2rem 0.6rem; }
   .sidetext { min-width: 0; flex: 1 1 12rem; }
   .sideline .good { color: var(--good, #7fbf7f); }
