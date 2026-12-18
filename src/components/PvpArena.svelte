@@ -238,7 +238,7 @@
                 {#if canHelp}<span class="aimhint small muted">{helpTarget?.i === x.i ? '💚 your heals and shields go here' : 'tap to help with heals and shields'}</span>
                 {:else if canAim}<span class="aimhint small muted">{target?.i === x.i ? '◎ your target' : 'tap to aim'}</span>{/if}
                 <div class="chips">
-                  {#each chips(x) as c (c.t)}<span class="chip {c.c}" title={c.tip}>{c.t}</span>{/each}
+                  {#each chips(x) as c, ci (ci)}<span class="chip {c.c}" title={c.tip}>{c.t}</span>{/each}
                 </div>
               </div>
             {/each}
@@ -306,7 +306,7 @@
             </div>
           {/if}
         {:else}
-          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">{siege ? `Each hero has ${f.turn_secs} seconds. A hero who lets the clock run out fights on instinct; after three missed turns in a row the hero keeps fighting on instinct until they take command again. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</span></p>
+          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">{siege ? `Each hero has ${f.turn_secs} seconds this round (20 s + 3 s for each hero playing, shared out). A hero who lets the clock run out is played by the server for that turn and keeps command. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</span></p>
         {/if}
         <div class="foot">
           {#if confirmYield}
@@ -366,7 +366,8 @@
   .aimhint { justify-self: end; }
   .instinct { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(201, 161, 74, 0.12); border: 1px solid rgba(201, 161, 74, 0.4); }
   .instinct span { flex: 1; }
-  .side { display: grid; gap: 0.4rem; align-content: start; }
+  .side { display: grid; gap: 0.4rem; align-content: start; min-width: 0; }
+  .card > .spread { min-width: 0; }
   .card { padding: 0.45rem 0.55rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); display: grid; gap: 0.3rem; min-width: 0; }
   .side.enemy .card { border-color: #4a3029; }
   .card.me { border-color: #5d6b45; }
@@ -413,6 +414,8 @@
     .sides { gap: 0.35rem; }
     .sides.big { max-height: 40dvh; }
     .card { padding: 0.35rem 0.4rem; }
+    /* v0.27.8: names and the damage dealt wrap inside the card instead of pushing the second column past the screen edge. */
+    .card > .spread { flex-wrap: wrap; row-gap: 0; }
     .cell { width: 22px; }
     .log { height: clamp(90px, 20dvh, 170px); }
     .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }

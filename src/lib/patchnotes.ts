@@ -10,6 +10,27 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.27.9',
+    date: '2026-12-17',
+    title: "Quicker turns, gentler night",
+    changes: [
+      "Battle for the land: a round lasts 20 seconds plus 3 for each hero playing their own turns, shared between them (was 30 seconds for every hero). With 24 heroes a turn is about 4 seconds; alone, 23.",
+      "Battle for the land: if your clock runs out, the server plays that one turn for you, skills and all, and you keep command. The lock-out after three missed turns is gone.",
+      "Necromancers fight with less health in the ring and in the battle for the land: Bonelords ×2.0 (was ×2.6), Plaguebringers ×1.6 (was ×1.9).",
+      "Sieges at night: while the assault on a land is open, the gloom takes only a quarter as much from the heroes of both guilds standing in it.",
+    ],
+  },
+  {
+    version: '0.27.8',
+    date: '2026-12-16',
+    title: "Room on the field",
+    changes: [
+      "Phones: at night outside a city, the gloom warning beside the Tend button no longer makes the page wider than the screen (the whole game slid sideways and the left edge was cut off).",
+      "Phones: in a battle with many fighters, the second column of fighter cards stays on screen. Long names and the damage dealt wrap inside the card.",
+      "The battle screen no longer throws an error when two fighters, pets or effects share a name, such as two ballistae of one guild in the report of a battle for the land.",
+    ],
+  },
+  {
     version: '0.27.7',
     date: '2026-12-16',
     title: "A light of your own",

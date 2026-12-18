@@ -424,6 +424,8 @@
   .dark.bite .st strong { color: var(--bad); }
   .dark .open { flex: none; color: var(--accent); font-size: 1rem; line-height: 1; }
   .phone .dark { flex: 1 0 100%; order: 4; margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; }
+  /* v0.27.8: inside the row with Tend the warning shrinks to fit (it was a full row wide and pushed the page past the screen edge). */
+  .phone .darkrow .dark { flex: 1 1 0; min-width: 0; }
   .lines { display: contents; }
   /* v0.22.17: the phone bar */
   .phone.bar-wrap { padding: 0.45rem 0.7rem 0.5rem; }
