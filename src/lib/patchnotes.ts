@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.2',
+    date: '2026-12-18',
+    title: 'The whole picture',
+    changes: [
+      'Phones: the login picture is shown whole across the top of the screen, with the login form below it, instead of a narrow cut from its middle.',
+      'The pictures at the top of the race picker and the city view are shown whole, no longer cut at the top and bottom.',
+    ],
+  },
+  {
     version: '0.28.1',
     date: '2026-12-18',
     title: 'Painted pictures',

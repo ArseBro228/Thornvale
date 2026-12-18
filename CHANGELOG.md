@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.2 — The whole picture (2026-12-18)
+
+- Phones: the login picture is shown whole across the top of the screen, with the login form below it, instead of a narrow cut from its middle.
+- The pictures at the top of the race picker and the city view are shown whole, no longer cut at the top and bottom.
+
 ## v0.28.1 — Painted pictures (2026-12-18)
 
 - The login screen, the race picker and the town of Hearthmoor now have painted pictures, the first of a series. More places, lands and the people of Hearthmoor will get theirs over the coming updates.
