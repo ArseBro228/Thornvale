@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.2',
+    date: '2026-12-18',
+    title: 'Monsters, painted',
+    changes: [
+      'All 36 kinds of monster now have their painted portrait: wolves, spiders, wraiths, the undead, bandits, soldiers, drakes, golems, witches, imps, fairies, elementals and more. You see it in the monster info window, in the list of monsters in a place, and next to the name in a fight.',
+    ],
+  },
+  {
     version: '0.29.1',
     date: '2026-12-18',
     title: 'Faces of the wild',

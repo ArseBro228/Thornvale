@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.2 — Monsters, painted (2026-12-18)
+
+- All 36 kinds of monster now have their painted portrait: wolves, spiders, wraiths, the undead, bandits, soldiers, drakes, golems, witches, imps, fairies, elementals and more. You see it in the monster info window, in the list of monsters in a place, and next to the name in a fight.
+
 ## v0.29.1 — Faces of the wild (2026-12-18)
 
 - Monsters can now show a painted portrait in their info window, in the list of monsters in a place, and next to their name in a fight. Each of 36 kinds of monster (wolves, wraiths, the undead, drakes, golems, witches and more) gets one painting, and any monster can get its own. Pictures arrive as they are painted.
