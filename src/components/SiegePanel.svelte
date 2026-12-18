@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   import { U, dateLocale } from '../lib/i18n/index.svelte';
   // The siege of one land (v0.4.5): shown on the World map for the selected land, and on the
   // Adventure tab (compact) while a siege is under way in the land you stand in.
@@ -137,6 +138,7 @@
 
 
 {#if d && !siege.missing && land.open}
+  <ArtSlot slot="scene-siege" />
   <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
     {#if s}
       <div class="spread">

@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.3 — A painted world (2026-12-18)
+
+- 28 new paintings: the kingdom choice, all six capitals and Ashcross, the five districts of every city, Hearthmoor Isle and six of its places (the Wreck of the Gull, the shore, Hollin Farm, the Gnawed Deep, Millbrook, the Whisperwood), dungeons, the tavern, the auction house, the world boss, sieges and the Board of the fallen.
+- The race picker shows the six peoples, and the kingdom choice shows the six crown banners around the Heartstone crater.
+
 ## v0.28.2 — The whole picture (2026-12-18)
 
 - Phones: the login picture is shown whole across the top of the screen, with the login form below it, instead of a narrow cut from its middle.

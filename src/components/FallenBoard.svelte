@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.15.7: the board of the fallen, nailed up beside the Bounty Board. Heroes beaten by a monster
   // that one of their quests asked for. Beat that monster within a day and the Watch pays a purse.
   import { onMount } from 'svelte';
@@ -20,6 +21,7 @@
 </script>
 
 <div class="panel fallen">
+<ArtSlot slot="scene-fallen" />
   <div class="spread">
     <h3>☠ Board of the fallen</h3>
     <button class="link small" disabled={game.busy} onclick={() => void loadFallen()}>Refresh</button>
