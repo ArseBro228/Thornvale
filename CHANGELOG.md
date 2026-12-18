@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.6 — You are here (2026-12-18)
+
+- Your portrait now marks where you stand on the map, in place of the little elf. Pick a portrait in the hero card to see it.
+
 ## v0.29.5 — Faces of the heroes (2026-12-18)
 
 - Hero portraits: 96 paintings, one for every race and class, as a man or a woman. Open the hero card (tap your name) and pick your portrait; it follows your class if you change it, and shows in the hero card and on the Hero screen.

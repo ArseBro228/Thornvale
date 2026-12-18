@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.6',
+    date: '2026-12-18',
+    title: 'You are here',
+    changes: [
+      'Your portrait now marks where you stand on the map, in place of the little elf. Pick a portrait in the hero card to see it.',
+    ],
+  },
+  {
     version: '0.29.5',
     date: '2026-12-18',
     title: 'Faces of the heroes',
