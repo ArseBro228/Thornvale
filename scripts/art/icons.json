@@ -1,0 +1,452 @@
+[
+ {
+  "n": 1,
+  "slot": "icon-hunt-meadow",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "crossed sword and spear over tall grass. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 2,
+  "slot": "icon-hunt-highland",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "crossed swords before a heather hill. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 3,
+  "slot": "icon-hunt-mountain",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a battle axe planted on a rocky peak. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 4,
+  "slot": "icon-hunt-fen",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a spear stuck in reeds over dark water. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 5,
+  "slot": "icon-hunt-fog",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a lantern and a dagger in swirling mist. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 6,
+  "slot": "icon-hunt-fungal",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a sword among giant glowing mushrooms. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 7,
+  "slot": "icon-hunt-coast",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a harpoon over a crashing wave. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 8,
+  "slot": "icon-hunt-volcano",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a sword before an erupting volcano. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 9,
+  "slot": "icon-hunt-desert",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a curved scimitar over a sand dune and sun. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 10,
+  "slot": "icon-hunt-ice",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "an axe in a block of ice with snowflakes. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 11,
+  "slot": "icon-hunt-cavern",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a pickaxe and sword before a cave mouth. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 12,
+  "slot": "icon-hunt-storm",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a spear struck by a lightning bolt. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 13,
+  "slot": "icon-hunt-crystal",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a sword among jagged crystals. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 14,
+  "slot": "icon-hunt-ash",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a broken sword in grey ash and dead trees. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 15,
+  "slot": "icon-hunt-wither",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a rusted blade wrapped in black thorns. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 16,
+  "slot": "icon-lair",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a horned skull on crossed bones, boss lair. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 17,
+  "slot": "icon-village",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a small thatched cottage with smoke from the chimney. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 18,
+  "slot": "icon-town",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a cluster of timber houses and a church tower. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 19,
+  "slot": "icon-dungeon-crypt",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a stone crypt door with a coffin. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 20,
+  "slot": "icon-dungeon-mine",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a collapsed mine entrance with wooden beams. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 21,
+  "slot": "icon-dungeon-ruin",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "broken marble columns of an imperial ruin. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 22,
+  "slot": "icon-dungeon-sunken",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a sea cave arch with waves. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 23,
+  "slot": "icon-dungeon-warren",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a burrow hole draped in spider webs. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 24,
+  "slot": "icon-dungeon-forge",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "an old anvil with glowing embers. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 25,
+  "slot": "icon-dungeon-ice",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "an ice cave entrance with icicles. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 26,
+  "slot": "icon-city",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a walled castle town with banners. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 27,
+  "slot": "icon-district-square",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a stone fountain in a town square. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 28,
+  "slot": "icon-district-market",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a market stall with an awning and coin purse. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 29,
+  "slot": "icon-district-crafts",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a hammer and anvil with sparks. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 30,
+  "slot": "icon-district-hall",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a pillared hall with a crest shield. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 31,
+  "slot": "icon-district-masters",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "an open book and quill with a mortarboard scroll. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 32,
+  "slot": "icon-gather-mine",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a pickaxe on a rock with ore veins. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 33,
+  "slot": "icon-gather-forest",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a woodcutter axe in a tree stump with pines. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 34,
+  "slot": "icon-gather-herbs",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a sickle and bundle of herbs. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 35,
+  "slot": "icon-gather-water",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a fishing rod and a leaping fish. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 36,
+  "slot": "icon-stl-camp",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a canvas tent with a campfire. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 37,
+  "slot": "icon-stl-castle",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a stone keep with a flag. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 38,
+  "slot": "icon-stl-city",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a fortified city gate with towers. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 39,
+  "slot": "icon-stl-farm",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a sheaf of wheat and a barn. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 40,
+  "slot": "icon-stl-garden",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a walled flower garden with a gate. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 41,
+  "slot": "icon-stl-mine",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a mine cart full of ore at a tunnel. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 42,
+  "slot": "icon-stl-sawmill",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a water-wheel sawmill with logs. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 43,
+  "slot": "icon-stl-village",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "three cottages behind a palisade. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 44,
+  "slot": "icon-stl-watchtower",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a tall wooden watchtower with a bow. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ },
+ {
+  "n": 45,
+  "slot": "icon-stl-fishery",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 128,
+  "prompt": "a fishing hut on stilts with nets. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square"
+ }
+]

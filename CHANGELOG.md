@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.7 — A painted map (2026-12-18)
+
+- New painted map icons: every place on the map now has its own medallion instead of an emoji. Hunting grounds show their land (fen, desert, ice, volcano and more), and there are icons for boss lairs, each kind of dungeon, villages and towns, city quarters, gathering spots and every guild building.
+
 ## v0.29.6 — You are here (2026-12-18)
 
 - Your portrait now marks where you stand on the map, in place of the little elf. Pick a portrait in the hero card to see it.
