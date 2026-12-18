@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.6',
+    date: '2026-12-18',
+    title: 'A new front door',
+    changes: [
+      "The game's page on GitHub has a new look, with the paintings of the world, the heroes and the war for the lands.",
+    ],
+  },
+  {
     version: '0.28.5',
     date: '2026-12-18',
     title: 'Faces of Hearthmoor',
