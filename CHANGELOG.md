@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.0 — A lantern in the thorns (2026-12-18)
+
+- The game has a new icon: a hearth lantern in a ring of thorns. You see it on the browser tab, and on your home screen or desktop if you installed the game as an app (an installed app may keep the old picture until you reinstall it or your phone refreshes it).
+
 ## v0.27.9 — Quicker turns, gentler night (2026-12-17)
 
 - Battle for the land: a round lasts 20 seconds plus 3 for each hero playing their own turns, shared between them (was 30 seconds for every hero). With 24 heroes a turn is about 4 seconds; alone, 23.

@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.0',
+    date: '2026-12-18',
+    title: "A lantern in the thorns",
+    changes: [
+      "The game has a new icon: a hearth lantern in a ring of thorns. You see it on the browser tab, and on your home screen or desktop if you installed the game as an app (an installed app may keep the old picture until you reinstall it or your phone refreshes it).",
+    ],
+  },
+  {
     version: '0.27.9',
     date: '2026-12-17',
     title: "Quicker turns, gentler night",
