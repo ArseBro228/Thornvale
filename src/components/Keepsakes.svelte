@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.21.5: story keepsakes. Each story quest of Hearthmoor Isle (and the Steward's last first-days quest) gives one.
   // They never enter the bag, so they cannot be traded, sold, mailed or dropped. Using one is for good.
   import { game, useRelic } from '../lib/game.svelte';
@@ -23,6 +24,7 @@
 
 {#if list.length}
   <div class="panel stack keep">
+    <ArtSlot slot="scene-keepsakes" />
     <div class="spread">
       <h3>Keepsakes</h3>
       <span class="muted small">{used.length}/{list.length} used</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.15.0: the ring. A live, turn-by-turn fight between heroes: both sides, the distance
   // between duellists, the turn clock, your actions, and the log as it is written.
   import { game } from '../lib/game.svelte';
@@ -183,6 +184,7 @@
 {#if f}
   <div class="ring-backdrop" role="presentation">
     <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true">
+      <ArtSlot slot={siege ? 'scene-siege-battle' : 'scene-pvp-arena'} />
       <div class="spread head">
         <h2>⚔ {siege ? `The battle for ${siege.land}` : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
         <span class="muted small">

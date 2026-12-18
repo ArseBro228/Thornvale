@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.26.7: the World news: what is happening to trade across the world, and every crown's price levels.
   import { onMount } from 'svelte';
   import { trData } from '../lib/i18n/index.svelte';
@@ -35,6 +36,7 @@
 </script>
 
 {#snippet body()}
+  <ArtSlot slot="scene-world-news" />
   {#if modal}
     <div class="spread"><h2>📰 World news</h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
   {/if}

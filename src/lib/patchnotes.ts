@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.9',
+    date: '2026-12-18',
+    title: 'More paintings',
+    changes: [
+      'Forty more places and screens can show a painting: the guild hall, war board, siege engines, city works, every kind of guild building, the royal court, embassy, shops, workshops, enchanting, runes, kitchen, stables, trainers, the PvP ring and ladder, quest log, mail, world news and more. Pictures arrive as they are painted.',
+      "Inside a city, the building you stand in shows its own painting in place of the district's, never both.",
+    ],
+  },
+  {
     version: '0.28.8',
     date: '2026-12-18',
     title: 'Slower mana springs',

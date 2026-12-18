@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import {
@@ -76,6 +77,7 @@
 </script>
 
 <div class="stack">
+  <ArtSlot slot="scene-quest-log" />
   <div class="panel stack">
     <div class="spread">
       <h2>Quest log</h2>

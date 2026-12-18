@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.27.1: the sky: the world clock, night and day, the season, the weather over your head, and how far the
   // hearth-light reaches. Opened from the sky chip in the top bar.
   import { onMount } from 'svelte';
@@ -39,6 +40,7 @@
 
 <div class="backdrop" role="presentation" onclick={close}>
   <div class="panel stack modal" role="dialog" aria-label="The sky" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
+    <ArtSlot slot={c?.night ? 'scene-sky-night' : 'scene-sky-day'} />
     <div class="spread"><h2>{c?.night ? '🌙' : '☀'} The sky</h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
     <div class="tabs small">
       <button class:on={view === 'now'} onclick={() => (view = 'now')}>Now</button>

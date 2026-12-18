@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.19.8: mail. Inbox, writing a letter or a parcel, and what is still on the road.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -97,6 +98,7 @@
 </script>
 
 <div class="stack">
+  <ArtSlot slot="scene-mail" />
   <div class="spread">
     <h2>✉ Mail</h2>
     <span class="muted small">sent today {mail.sentToday}/{mail.dailyMax}</span>

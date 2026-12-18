@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   import { dateLocale, __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -127,6 +128,7 @@
 </script>
 
 <div class="stack">
+  {#if !embedded}<ArtSlot slot="scene-guild" />{/if}
   {#if guild.missing}
     <div class="panel"><p class="muted">Guilds are still being chartered. (The server has not been updated for this version yet.)</p></div>
   {:else if !mine}

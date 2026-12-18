@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.7.8: a guild city grows into a full town. v0.17.0: it starts as a bare gate and every building
   // is a construction project: an officer marks out the ground, members bring gold and materials (from
   // their own bag or, for officers, from the guild), then the builders need time. Trainers are still
@@ -103,6 +104,7 @@
 
 {#if works}
   <div class="panel stack works">
+    <ArtSlot slot="scene-city-works" />
     <div class="spread"><h3>🏗 City works</h3><span class="small muted">Treasury <strong class="gold">{works.treasury.toLocaleString()}</strong></span></div>
     <p class="small muted tuck">
       {city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials,
