@@ -1,0 +1,362 @@
+[
+ {
+  "n": 107,
+  "slot": "mob-wolf",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A gaunt grey wolf with bramble caught in its ruff, snarling. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 108,
+  "slot": "mob-spider",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A huge long-legged spider on a frayed web, many glinting eyes. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 109,
+  "slot": "mob-ghost",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A pale hooded wraith of drifting mist with hollow glowing eyes. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 110,
+  "slot": "mob-undead",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A rotting barrow knight in rusted mail, cold light in its eye sockets. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 111,
+  "slot": "mob-bandit",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A scarred highway bandit in a hood, short blade drawn. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 112,
+  "slot": "mob-soldier",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A grim armoured guard with a spear and a battered shield. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 113,
+  "slot": "mob-boar",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A bristling wild boar with cracked tusks and thorns in its hide. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 114,
+  "slot": "mob-beetle",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A heavy black beetle with a ridged shell and hooked mandibles. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 115,
+  "slot": "mob-bear",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A great shaggy bear rearing up, moss on its shoulders. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 116,
+  "slot": "mob-stag",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A tall stag with antlers tangled in briar, eyes dark. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 117,
+  "slot": "mob-cat",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A lean lynx crouching low, tufted ears, amber eyes. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 118,
+  "slot": "mob-beast",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A hulking horned brute beast, steam from its nostrils. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 119,
+  "slot": "mob-serpent",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A coiled scaled drake with smoke curling from its jaws. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 120,
+  "slot": "mob-reptile",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A warty swamp toad the size of a boar, wet and gleaming. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 121,
+  "slot": "mob-giant",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A towering moss-covered troll with a stone club. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 122,
+  "slot": "mob-construct",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A stone golem carved with faint glowing runes. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 123,
+  "slot": "mob-elemental",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A swirling elemental of dust, wind and sparks in a rough body. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 124,
+  "slot": "mob-bat",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A leathery cave bat with wings spread, fangs bared. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 125,
+  "slot": "mob-rat",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A big mangy rat with a thorn-scratched tail, teeth bared. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 126,
+  "slot": "mob-crab",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A barnacled giant crab with one oversized claw raised. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 127,
+  "slot": "mob-demon",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A small horned imp with ember eyes and a sly grin. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 128,
+  "slot": "mob-fae",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A tiny thorn sprite with moth wings, wicked smile. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 129,
+  "slot": "mob-caster",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A hunched hedge witch in rags holding a glowing charm. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 130,
+  "slot": "mob-bird",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A ragged black crow-harpy with talons spread. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 131,
+  "slot": "mob-fungus",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A shambling mushroom creature with glowing caps and spore haze. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 132,
+  "slot": "mob-swarm",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A dark buzzing swarm of insects forming a face. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 133,
+  "slot": "mob-moth",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A great pale moth with eye-spots on its dusty wings. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 134,
+  "slot": "mob-ooze",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A bloated green ooze with bones floating inside it. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 135,
+  "slot": "mob-horror",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A long-limbed shadow lurker with too many teeth. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 136,
+  "slot": "mob-plant",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A walking tangle of black briar shaped like a beast. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 137,
+  "slot": "mob-fire",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A creature of cinders and ash with glowing cracks. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 138,
+  "slot": "mob-ice",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A frost-rimed creature of ice with a cold blue glow. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 139,
+  "slot": "mob-crystal",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A crystalline beast with sharp quartz spines catching light. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 140,
+  "slot": "mob-storm",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A crackling storm spirit wreathed in lightning and rain. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 141,
+  "slot": "mob-scorpion",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A desert scorpion with a bronze shell, sting raised. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 142,
+  "slot": "mob-fish",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A huge pike with jagged teeth bursting from dark water. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ }
+]
