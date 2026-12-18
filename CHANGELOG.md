@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.4 — Lands in paint (2026-12-18)
+
+- Every land now shows a painting of its terrain at the top of its panel: meadow, fen, highland, ash plains, withered woods, mountains, fog, fungal forest, coast, volcano, desert, ice, cavern, storm crags and crystal fields.
+
 ## v0.28.3 — A painted world (2026-12-18)
 
 - 28 new paintings: the kingdom choice, all six capitals and Ashcross, the five districts of every city, Hearthmoor Isle and six of its places (the Wreck of the Gull, the shore, Hollin Farm, the Gnawed Deep, Millbrook, the Whisperwood), dungeons, the tavern, the auction house, the world boss, sieges and the Board of the fallen.
