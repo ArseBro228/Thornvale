@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.22.15: the conversation window. One person at a time: their portrait, what has been said, and what you can
   // say back: their quests (new ones, ones to hand in, ones in progress) and the things you can ask them about.
+  import { artUrl } from '../lib/art';
   import { game, serverNow } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import {
@@ -124,7 +125,7 @@
   <div class="backdrop" role="presentation" onclick={close}>
     <div class="dlg" role="dialog" aria-modal="true" aria-label={p.name} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
       <header class="head">
-        <div class="portrait" style="--h:{hue(p.id)}" aria-hidden="true"><span>{p.icon}</span></div>
+        <div class="portrait" style="--h:{hue(p.id)}" aria-hidden="true">{#if artUrl(`npc-${p.id}`)}<img src={artUrl(`npc-${p.id}`)} alt="" decoding="async" />{:else}<span>{p.icon}</span>{/if}</div>
         <div class="who">
           <div class="name">{p.name}</div>
           <div class="role small">{p.role}{where ? ` · ${where}` : ''}</div>
@@ -263,4 +264,5 @@
     .portrait { width: 52px; height: 52px; font-size: 1.6rem; }
     .choices { max-height: 46vh; }
   }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 </style>
