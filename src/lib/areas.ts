@@ -359,6 +359,7 @@ function segHit(p: Pt, q: Pt, a: Pt, b: Pt): Pt | null {
 // v0.29.1: painted monster portraits (src/assets/art/mob-*.webp). A monster shows its own picture
 // (mob-<name slug>) if one exists, else its family's (mob-<family>), else the emoji above.
 const FAMILIES: [string, RegExp][] = [
+  ['scarecrow', /scarecrow/i],
   ['wolf', /wolf|hound|jackal|howler/i], ['spider', /spider|weaver|\bweb|widow|threads/i],
   ['ghost', /ghost|shade|wisp|wraith|spirit|ghast|phantom|mourner|banshee/i],
   ['undead', /skeleton|bone|dead|ghoul|ghul|zombie|drowned|corpse|knight|wight|mummy|revenant|husk|barrow|draugr/i],
@@ -388,7 +389,7 @@ const FAMILIES: [string, RegExp][] = [
 // v0.29.3: named bosses and odd ones out that no word above catches, picked from their lore.
 const NAMED: Record<string, string> = {
   'Ashen Vulture': 'bird', 'Fenrik the White': 'wolf', 'Iceworm': 'serpent', 'The Great Iceworm': 'serpent',
-  'Old Blackjaw': 'fish', 'Old Hob Hollin': 'plant', 'Scarecrow Thing': 'plant', 'One-Eyed Morrow': 'bandit',
+  'Old Blackjaw': 'fish', 'Old Hob Hollin': 'scarecrow', 'One-Eyed Morrow': 'bandit',
   'Skyrender': 'serpent', 'The Bellringer': 'undead', 'The Brood Queen': 'serpent', 'The Brood Tyrant': 'scorpion',
   'The Crag Tyrant': 'giant', 'The False Sun': 'fire', 'The Grey Mayor': 'undead', 'The Grotto Mother': 'swarm',
   'The Hanging Judge': 'undead', 'The Hangman': 'undead', 'The Mine Lord': 'soldier', 'The Mirage Queen': 'fire',
@@ -396,7 +397,7 @@ const NAMED: Record<string, string> = {
   'The Rotfather': 'plant', 'The Salt King': 'crystal', 'The Steppe Burner': 'fire', 'The Sun-Eaten Prince': 'undead',
   'The Tide Mother': 'serpent', 'The Unlit': 'horror', 'The Withered Matron': 'plant',
 };
-export const monsterFamily = (name: string) => NAMED[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? (/scarecrow/i.test(name) ? 'plant' : null);
+export const monsterFamily = (name: string) => NAMED[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? null;
 export const mobArt = (name: string): string | null => {
   const f = monsterFamily(name);
   return [`mob-${artSlug(name)}`, f ? `mob-${f}` : ''].find((k) => k && artUrl(k)) ?? null;

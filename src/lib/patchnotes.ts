@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.4',
+    date: '2026-12-18',
+    title: 'The scarecrow, properly',
+    changes: [
+      'Scarecrows (the Scarecrow Thing, the Burnt and Rotting Scarecrows and Old Hob) now have their own painting: a ragged sack-headed scarecrow with a crow on its shoulder.',
+    ],
+  },
+  {
     version: '0.29.3',
     date: '2026-12-18',
     title: 'No monster left unpainted',
