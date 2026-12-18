@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.3 — No monster left unpainted (2026-12-18)
+
+- Every monster now has a painted portrait. Named bosses and a few odd ones (the Scarecrow Thing, the Ashen Vulture, the Iceworm and others) were left with only an emoji, and the Scarecrow Thing was even showing a bird. Each of them now gets the painting that fits its story.
+
 ## v0.29.2 — Monsters, painted (2026-12-18)
 
 - All 36 kinds of monster now have their painted portrait: wolves, spiders, wraiths, the undead, bandits, soldiers, drakes, golems, witches, imps, fairies, elementals and more. You see it in the monster info window, in the list of monsters in a place, and next to the name in a fight.

@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.3',
+    date: '2026-12-18',
+    title: 'No monster left unpainted',
+    changes: [
+      'Every monster now has a painted portrait. Named bosses and a few odd ones (the Scarecrow Thing, the Ashen Vulture, the Iceworm and others) were left with only an emoji, and the Scarecrow Thing was even showing a bird. Each of them now gets the painting that fits its story.',
+    ],
+  },
+  {
     version: '0.29.2',
     date: '2026-12-18',
     title: 'Monsters, painted',

@@ -279,7 +279,7 @@ const ICONS: [RegExp, string][] = [
   [/ghost|shade|wisp|wraith|spirit|ghast|phantom/i, '👻'], [/boar/i, '🐗'], [/beetle|crawler|tick|scarab/i, '🪲'], [/bear/i, '🐻'],
   [/stag|elk|deer/i, '🦌'], [/lynx|cat|panther/i, '🐈'], [/serpent|wyrm|snake|eel|drake|dragon/i, '🐍'], [/troll|ogre|giant|colossus|golem/i, '🗿'],
   [/bat\b/i, '🦇'], [/rat\b|rats/i, '🐀'], [/crab/i, '🦀'], [/imp\b|demon|fiend/i, '😈'], [/sprite|pixie|fae/i, '🧚'],
-  [/hag|witch|acolyte|cultist|priest|monk|mage/i, '🧙'], [/crow|raven|harpy|gull|bird/i, '🐦'], [/mushroom|fung|spore|mycel/i, '🍄'],
+  [/hag|witch|acolyte|cultist|priest|monk|mage/i, '🧙'], [/\bcrow\b|raven|harpy|gull|bird|vulture/i, '🐦'], [/mushroom|fung|spore|mycel/i, '🍄'],
   [/skeleton|bone|dead|ghoul|zombie|drowned|corpse|knight/i, '💀'], [/leech|swarm|fly|wasp/i, '🦟'], [/thorn|briar|bramble|vine|root|reed/i, '🌿'],
   [/ember|flame|fire|ash|cinder|magma/i, '🔥'], [/ice|frost|snow|rime/i, '❄️'], [/crystal|glass|shard/i, '💎'], [/storm|thunder/i, '⚡'],
   [/scorpion/i, '🦂'], [/fish|shark/i, '🦈'],
@@ -385,7 +385,18 @@ const FAMILIES: [string, RegExp][] = [
   ['crystal', /crystal|glass|shard|prism|quartz|\bgem|geode|mirror|reflection|refractor/i],
   ['storm', /storm|thunder|lightning|spark|gale/i], ['scorpion', /scorpion|venomtail/i], ['fish', /\bfish|shark|\bpike\b|kelp|reef/i],
 ];
-export const monsterFamily = (name: string) => FAMILIES.find(([, re]) => re.test(name))?.[0] ?? null;
+// v0.29.3: named bosses and odd ones out that no word above catches, picked from their lore.
+const NAMED: Record<string, string> = {
+  'Ashen Vulture': 'bird', 'Fenrik the White': 'wolf', 'Iceworm': 'serpent', 'The Great Iceworm': 'serpent',
+  'Old Blackjaw': 'fish', 'Old Hob Hollin': 'plant', 'Scarecrow Thing': 'plant', 'One-Eyed Morrow': 'bandit',
+  'Skyrender': 'serpent', 'The Bellringer': 'undead', 'The Brood Queen': 'serpent', 'The Brood Tyrant': 'scorpion',
+  'The Crag Tyrant': 'giant', 'The False Sun': 'fire', 'The Grey Mayor': 'undead', 'The Grotto Mother': 'swarm',
+  'The Hanging Judge': 'undead', 'The Hangman': 'undead', 'The Mine Lord': 'soldier', 'The Mirage Queen': 'fire',
+  'The Moss Mother': 'plant', 'The Pale Bride': 'ghost', 'The Plague Mother': 'fungus', 'The Rot Sovereign': 'horror',
+  'The Rotfather': 'plant', 'The Salt King': 'crystal', 'The Steppe Burner': 'fire', 'The Sun-Eaten Prince': 'undead',
+  'The Tide Mother': 'serpent', 'The Unlit': 'horror', 'The Withered Matron': 'plant',
+};
+export const monsterFamily = (name: string) => NAMED[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? (/scarecrow/i.test(name) ? 'plant' : null);
 export const mobArt = (name: string): string | null => {
   const f = monsterFamily(name);
   return [`mob-${artSlug(name)}`, f ? `mob-${f}` : ''].find((k) => k && artUrl(k)) ?? null;
