@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { mobArt } from '../lib/areas';
+  import { artUrl } from '../lib/art';
   import { mechChips } from '../lib/classmech';
   import SkillFacts from './SkillFacts.svelte';
   import VariantTag from './VariantTag.svelte';
@@ -219,6 +221,7 @@
 <div class="panel stack fight" class:party>
   <div class="spread">
     <h2>
+      {#if mobArt(battle.monster_name)}<img class="mob" src={artUrl(mobArt(battle.monster_name)!)} alt="" />{/if}
       {#if battle.kind === 'boss'}<span class="epic">☠</span>{/if}
       {battle.monster_name} <span class="muted small">lv {battle.monster_level}{battle.kind === 'boss' ? ' · boss' : ''}</span>
       <VariantTag v={foeVariant} />
@@ -542,6 +545,7 @@
 </div>
 
 <style>
+  .mob { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; vertical-align: middle; margin-right: 8px; border: 1px solid var(--line); }
   .vline { margin: 0.2rem 0 0; }
   .qtag { font-size: max(0.75rem, var(--fs-min)); font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
   .foe, .you { display: grid; gap: 0.45rem; }

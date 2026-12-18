@@ -14,7 +14,7 @@
     type Battle, type Monster,
   } from '../lib/types';
   import { city, districtOf, loadCity, questsFor } from '../lib/city.svelte';
-  import { monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
+  import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
   import AutoSetup from './AutoSetup.svelte';
@@ -205,7 +205,7 @@
   {@const qs = questsFor(m)}
   {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
   <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
-    <span class="av">{monsterIcon(m)}</span>
+    <span class="av" class:pic={!!mobArt(m.name)}>{#if mobArt(m.name)}<img src={artUrl(mobArt(m.name)!)} alt="" />{:else}{monsterIcon(m)}{/if}</span>
     <div class="grow">
       <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
       <div class="small muted">
@@ -414,7 +414,7 @@
           {@const qs = questsFor(m)}
           {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
           <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
-            <span class="av">{monsterIcon(m)}</span>
+            <span class="av" class:pic={!!mobArt(m.name)}>{#if mobArt(m.name)}<img src={artUrl(mobArt(m.name)!)} alt="" />{:else}{monsterIcon(m)}{/if}</span>
             <div class="grow">
               <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
               <div class="small muted">
@@ -516,6 +516,8 @@
   .mon .grow { min-width: 8.5rem; }
   .mon.boss { border-color: #6b4a20; }
   .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }
+  .av.pic { overflow: hidden; }
+  .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .av { width: 36px; height: 36px; border-radius: 9px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 19px; flex: none; }
   .grow { flex: 1; min-width: 0; }
   .acts { display: flex; gap: 0.3rem; flex: none; margin-left: auto; }
