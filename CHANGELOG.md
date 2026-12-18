@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.4 — The scarecrow, properly (2026-12-18)
+
+- Scarecrows (the Scarecrow Thing, the Burnt and Rotting Scarecrows and Old Hob) now have their own painting: a ragged sack-headed scarecrow with a crow on its shoulder.
+
 ## v0.29.3 — No monster left unpainted (2026-12-18)
 
 - Every monster now has a painted portrait. Named bosses and a few odd ones (the Scarecrow Thing, the Ashen Vulture, the Iceworm and others) were left with only an emoji, and the Scarecrow Thing was even showing a bird. Each of them now gets the painting that fits its story.
