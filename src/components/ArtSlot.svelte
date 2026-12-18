@@ -19,8 +19,14 @@
   .art { overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
   .art.loaded { opacity: 1; }
   .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .banner { position: relative; aspect-ratio: 16 / 9; max-height: 260px; width: 100%; border-radius: 8px; }
-  .banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 55%, var(--panel)); }
+  /* Banners show the whole picture (16:9, never cropped), up to 640 px wide. */
+  .banner { position: relative; aspect-ratio: 16 / 9; width: 100%; max-width: 640px; margin: 0 auto; border-radius: 8px; }
+  .banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 70%, var(--panel)); }
   .backdrop { position: fixed; inset: 0; z-index: 0; }
   .backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(20, 18, 15, 0.35), rgba(20, 18, 15, 0.8)); }
+  /* Tall screens (phones): the whole picture across the top, fading into the page, never cropped at the sides. */
+  @media (max-aspect-ratio: 1/1) {
+    .backdrop img { height: auto; }
+    .backdrop::after { background: linear-gradient(rgba(20, 18, 15, 0.2), rgba(20, 18, 15, 0.45) 40vw, var(--bg) 56.25vw); }
+  }
 </style>

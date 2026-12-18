@@ -112,6 +112,8 @@
 
 <style>
   .wrap { position: relative; z-index: 1; max-width: 480px; margin: 8vh auto; padding: 1rem; }
+  /* v0.28.2: on phones the painted picture sits whole across the top; the form starts below it. */
+  @media (max-aspect-ratio: 1/1) { .wrap { margin-top: calc(56.25vw - 2.5rem); } }
   .top h1 { margin: 0; }
   hr { border: none; border-top: 1px solid var(--line); width: 100%; }
   .tabs { display: flex; gap: 0.25rem; }
