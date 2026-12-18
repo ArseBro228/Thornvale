@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.5 — Faces of Hearthmoor (2026-12-18)
+
+- The people of Hearthmoor have painted portraits in the talk window: the gatekeeper, the Watch, the herbalist, the smith, the trainers, the harbourmaster and the rest of the twenty townsfolk.
+
 ## v0.28.4 — Lands in paint (2026-12-18)
 
 - Every land now shows a painting of its terrain at the top of its panel: meadow, fen, highland, ash plains, withered woods, mountains, fog, fungal forest, coast, volcano, desert, ice, cavern, storm crags and crystal fields.
