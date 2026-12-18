@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   import { attackBoss, equippedSkills, game, liveMana, serverNow } from '../lib/game.svelte';
   import { DMG_INFO, type DmgType } from '../lib/types';
   import { __t } from '../lib/i18n/index.svelte';
@@ -32,6 +33,7 @@
 </script>
 
 <div class="stack">
+<ArtSlot slot="scene-briar-king" />
   {#if boss}
     <div class="panel stack">
       <div class="spread">

@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.3',
+    date: '2026-12-18',
+    title: 'A painted world',
+    changes: [
+      '28 new paintings: the kingdom choice, all six capitals and Ashcross, the five districts of every city, Hearthmoor Isle and six of its places (the Wreck of the Gull, the shore, Hollin Farm, the Gnawed Deep, Millbrook, the Whisperwood), dungeons, the tavern, the auction house, the world boss, sieges and the Board of the fallen.',
+      'The race picker shows the six peoples, and the kingdom choice shows the six crown banners around the Heartstone crater.',
+    ],
+  },
+  {
     version: '0.28.2',
     date: '2026-12-18',
     title: 'The whole picture',

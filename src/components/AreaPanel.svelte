@@ -78,7 +78,7 @@
   const land = $derived(game.regions.find((r) => r.id === area.land));
   // v0.28.1: the most specific painting there is: this place's own, else its land's, else its terrain's.
   const landArt = $derived(
-    [`place-${artSlug(z.name)}`, land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`,
+    [`place-${artSlug(z.name)}`, floors.length ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`,
   );
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
