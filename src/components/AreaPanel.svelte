@@ -270,7 +270,7 @@
   </div>
 
   <div class="pb stack">
-    <ArtSlot slot={landArt} />
+    {#if !z.city}<ArtSlot slot={landArt} />{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
       <FirstSteps />

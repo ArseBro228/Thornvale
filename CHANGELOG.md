@@ -6,6 +6,10 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 
 - The game's page on GitHub has a new look, with the paintings of the world, the heroes and the war for the lands.
 
+## v0.28.6 — One picture in town (2026-12-18)
+
+- In a city, the land's painting no longer shows above the city's own picture: only the city or district picture is shown.
+
 ## v0.28.5 — Faces of Hearthmoor (2026-12-18)
 
 - The people of Hearthmoor have painted portraits in the talk window: the gatekeeper, the Watch, the herbalist, the smith, the trainers, the harbourmaster and the rest of the twenty townsfolk.

@@ -12,6 +12,14 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     version: '0.28.6',
     date: '2026-12-18',
+    title: 'One picture in town',
+    changes: [
+      "In a city, the land's painting no longer shows above the city's own picture: only the city or district picture is shown.",
+    ],
+  },
+  {
+    version: '0.28.6',
+    date: '2026-12-18',
     title: 'A new front door',
     changes: [
       "The game's page on GitHub has a new look, with the paintings of the world, the heroes and the war for the lands.",
