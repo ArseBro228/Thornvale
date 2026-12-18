@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ArtSlot from './ArtSlot.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry, itemCat } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -189,7 +188,6 @@
 {/snippet}
 
 <div class="ah stack">
-<ArtSlot slot="scene-auction" />
   <div class="panel head">
     <div class="banner">
       <span class="seal" aria-hidden="true">⚖</span>

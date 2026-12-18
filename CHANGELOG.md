@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.28.9 — More paintings (2026-12-18)
+
+- Forty more places and screens can show a painting: the guild hall, war board, siege engines, city works, every kind of guild building, the royal court, embassy, charters, shops, workshops, alchemy, enchanting, runes, kitchen and campfire, grocer, junk dealer, stables, trade post, trainers, the PvP ring and ladder, the battle for a land, companions, quest log, mail, friends, keepsakes, world news and the sky by day and night. Pictures arrive as they are painted.
+- Inside a city, the building you stand in shows its own painting in place of the district's, never both.
+
 ## v0.28.8 — Slower mana springs (2026-12-18)
 
 - Mana comes back much more slowly in fights. Spirit counted twice before: it made your mana bar bigger and also raised the share of that bar you got back each turn, so a level 70 Priest regained about 240 mana a turn and a level 70 Arcanist about 180, more than any skill costs.

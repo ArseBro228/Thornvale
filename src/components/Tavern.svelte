@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ArtSlot from './ArtSlot.svelte';
   // v0.8.1: the tavern (Hearthmoor's Thorn & Tankard, or one a guild built in its city).
   import { onMount } from 'svelte';
   import { plural } from '../lib/i18n/index.svelte';
@@ -31,7 +30,6 @@
 </script>
 
 <div class="panel stack">
-<ArtSlot slot="scene-tavern" />
   <div class="spread"><h3>{title}</h3><span class="muted small">Marda Fenn, innkeeper</span></div>
   <p class="muted small tuck">
     <em>"Looking for steel? Half the people in here are for hire, and the other half owe me money."</em>

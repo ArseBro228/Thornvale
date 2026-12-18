@@ -70,7 +70,7 @@
   import Runes from './Runes.svelte';
   import CityWorks from './CityWorks.svelte';
   import ArtSlot from './ArtSlot.svelte';
-  import { artSlug } from '../lib/art';
+  import { artSlug, artUrl } from '../lib/art';
   import { CLASSES, itemTier, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
@@ -131,6 +131,19 @@
   const walkProgress = $derived(walkEnd ? Math.min(1, (now - walkStart) / Math.max(1, walkEnd - walkStart)) : 0);
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: '⚒ Upgrades & repairs' }, { id: 'enchant', label: '✧ Enchanting' }, { id: 'runes', label: 'ᚱ Runes' }] as const;
+  // v0.28.9: the building you stand in shows its own painting instead of the district's, never both.
+  const SPOT_ART: Record<string, string> = {
+    guild: 'scene-guild', stable: 'scene-stable', tavern: 'scene-tavern', junk: 'scene-junk-dealer', grocer: 'scene-grocer',
+    market: 'scene-trade-post', embassy: 'scene-embassy', kitchen: 'scene-kitchen', court: 'scene-royal-court',
+    trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction',
+  };
+  const spotArt = $derived.by(() => {
+    const k = shown === 'craft' ? (spot?.station === 'alchemy' ? 'scene-alchemy' : 'scene-workshop')
+      : shown === 'smith' ? (ecTab === 'enchant' ? 'scene-enchanting' : ecTab === 'runes' ? 'scene-runes' : 'scene-workshop')
+      : shown === 'master' ? (['woodworking', 'alchemy'].includes(spot?.npc as string) ? 'scene-siege-engines' : CHARTER_PROFS.includes(spot?.npc as string) ? 'scene-charters' : 'scene-trainer')
+      : SPOT_ART[shown as string];
+    return k && artUrl(k) ? k : null;
+  });
   let ecTab = $state<(typeof EC_TABS)[number]['id']>((localStorage.getItem('tv-ec-tab') as 'upgrade') || 'upgrade');
   $effect(() => localStorage.setItem('tv-ec-tab', ecTab));
   type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy';
@@ -278,7 +291,7 @@
   {#if here && !area}<ArtSlot slot={`city-${artSlug(here.name)}`} />{/if}
   {#if area && town}
     {@const d = DISTRICTS.find((x) => x.id === area)!}
-    <ArtSlot slot={`district-${area}`} />
+    <ArtSlot slot={spotArt ?? `district-${area}`} />
     <div class="district-card d-{area}">
       <div class="dhead">
         <span class="dbig"><PlaceIcon name={DGLYPH[d.id]} size={44} /></span>

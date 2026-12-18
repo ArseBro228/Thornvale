@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.19.7: friends list, friend requests and the block list.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -36,6 +37,7 @@
 </script>
 
 <div class="stack">
+  <ArtSlot slot="scene-friends" />
   <div class="spread">
     <h2>👥 Friends</h2>
     <span class="muted small">{friends.list.length}/{friends.max} · {onlineCount} online</span>

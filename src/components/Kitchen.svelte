@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.21.8: the pot (a city Kitchen, or a campfire in the wild) and the Larder.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -58,6 +59,7 @@
 
 {#if !larderOnly}
 <div class="panel stack">
+  {#if campfire}<ArtSlot slot="scene-campfire" />{/if}
   <h3>{campfire ? '🔥 Campfire' : '🍲 Kitchen'}</h3>
   <p class="small muted tuck">
     {#if campfire}A campfire roasts and boils ingredients of tier 1 to 3. Every method and tier waits in a city Kitchen.{:else}Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it.{/if}

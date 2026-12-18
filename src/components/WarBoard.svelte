@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   // v0.20.6: the war board: every front, its meter, recent flips and war contracts.
   import { trData } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
@@ -20,6 +21,7 @@
 
 <div class="backdrop" role="presentation" onclick={close}>
   <div class="panel stack modal" role="dialog" aria-label="War board" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
+    <ArtSlot slot="scene-war-board" />
     <div class="spread">
       <h2>⚔ War board</h2>
       <button class="x" onclick={close} aria-label="Close">✕</button>

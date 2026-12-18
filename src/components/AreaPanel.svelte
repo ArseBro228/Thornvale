@@ -77,9 +77,12 @@
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
   // v0.28.1: the most specific painting there is: this place's own, else its land's, else its terrain's.
-  const landArt = $derived(
-    [`place-${artSlug(z.name)}`, floors.length ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`,
-  );
+  // v0.28.9: a guild building shows the painting of its type first.
+  const landArt = $derived.by(() => {
+    const sid = area.type === 'settlement' ? area.settlement : works?.id;
+    const st = sid != null ? settle.data?.settlements.find((x) => x.id === sid)?.type : undefined;
+    return [st ? `settlement-${st}` : '', `place-${artSlug(z.name)}`, floors.length ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`;
+  });
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
