@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.28.4',
+    date: '2026-12-18',
+    title: 'Lands in paint',
+    changes: [
+      'Every land now shows a painting of its terrain at the top of its panel: meadow, fen, highland, ash plains, withered woods, mountains, fog, fungal forest, coast, volcano, desert, ice, cavern, storm crags and crystal fields.',
+    ],
+  },
+  {
     version: '0.28.3',
     date: '2026-12-18',
     title: 'A painted world',
