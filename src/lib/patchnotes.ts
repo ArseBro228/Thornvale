@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.29.8',
+    date: '2026-12-19',
+    title: 'Ink and vellum',
+    changes: [
+      'The world map is repainted to match the icons and the lore: old smoke-darkened vellum with ink and muted earth colours instead of bright parchment, dark medallion markers with gold rims for every land and place, a gold-on-soot title and compass, a cold dark sea and gloom over unexplored land, and a bramble of thorns around the edge of the world.',
+    ],
+  },
+  {
     version: '0.29.7',
     date: '2026-12-18',
     title: 'A painted map',

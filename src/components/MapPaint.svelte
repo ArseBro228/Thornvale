@@ -32,10 +32,16 @@
     view?: { x0: number; y0: number; x1: number; y1: number } | null;
   } = $props();
 
+  // v0.29.8: the map is painted like the game's icons and art: ink and muted gouache on old, smoke-darkened vellum,
+  // with antique gold as the only bright colour. Each land's wash is a quiet earth tone, not a bright paint.
   const TINT: Record<Terrain, string> = {
-    meadow: '#8fa85c', fen: '#5f938b', highland: '#8b9455', ash: '#ad7a55', wither: '#7d6688', mountain: '#9a8f80', fog: '#b9b6bd',
-    fungal: '#5f6f4c', coast: '#6f9fb8', volcano: '#8f3a26', desert: '#d8b468', ice: '#cfe2ea', cavern: '#7a6c5e', storm: '#6a6d8e', crystal: '#a88cc8',
+    meadow: '#6f7a4c', fen: '#4f6a60', highland: '#76744a', ash: '#7c5a3e', wither: '#5c4d5a', mountain: '#6e6456', fog: '#8a8780',
+    fungal: '#4b5440', coast: '#4b6670', volcano: '#6a2e1e', desert: '#9c8250', ice: '#93a3a6', cavern: '#5d5246', storm: '#4c5062', crystal: '#655a78',
   };
+  /** The vellum, a warm umber-grey: darker than fresh parchment so the gold and the painted icons stand out on it. */
+  const PAPER = '#a8916a';
+  /** Open water: deep, cold slate, the gloom off the coasts. */
+  const SEA = '#1f3238';
   const terrainOf = (r: Region): Terrain => r.terrain ?? 'meadow';
   const nodes = $derived(lands.filter((l) => !l.r.water).map((l) => [l.r.x * step, l.r.y * step] as Pt));
 
@@ -220,10 +226,10 @@
     const b = { ...box }, sc = bakeScale;
     const src =
       `<defs><filter id="p" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="4" seed="7"/>` +
-      `<feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.29  0 0 0 0 0.14  0 0 0 0.55 -0.12"/></filter>${clipDef(outlinePath)}</defs>` +
-      `<path d="${outlinePath}" fill="#dcc59a"/><g clip-path="url(#c)"><rect x="${b.x0}" y="${b.y0}" width="${b.w}" height="${b.h}" filter="url(#p)"/></g>`;
+      `<feColorMatrix values="0 0 0 0 0.22  0 0 0 0 0.15  0 0 0 0 0.07  0 0 0 0.85 -0.18"/></filter>${clipDef(outlinePath)}</defs>` +
+      `<path d="${outlinePath}" fill="${PAPER}"/><g clip-path="url(#c)"><rect x="${b.x0}" y="${b.y0}" width="${b.w}" height="${b.h}" filter="url(#p)"/></g>`;
     let live = true;
-    void bakeSvg('paper2:' + hashOf(src) + sc, b, src, sc, 'image/webp').then((u) => live && (paperUrl = u));
+    void bakeSvg('paper3:' + hashOf(src) + sc, b, src, sc, 'image/webp').then((u) => live && (paperUrl = u));
     return () => (live = false);
   });
   $effect(() => {
@@ -231,9 +237,9 @@
     const b = { ...box }, sc = bakeScale;
     const src =
       `<defs><filter id="w"><feGaussianBlur stdDeviation="9"/></filter>${clipDef(outlinePath)}</defs>` +
-      `<g clip-path="url(#c)"><g filter="url(#w)" opacity="0.55">${lands.map((l) => `<path d="${l.d}" fill="${TINT[terrainOf(l.r)]}"/>`).join('')}</g></g>`;
+      `<g clip-path="url(#c)"><g filter="url(#w)" opacity="0.62">${lands.map((l) => `<path d="${l.d}" fill="${l.r.water ? SEA : TINT[terrainOf(l.r)]}"/>`).join('')}</g></g>`;
     let live = true;
-    void bakeSvg('wash2:' + hashOf(src) + sc, b, src, sc, 'image/webp').then((u) => live && (washUrl = u));
+    void bakeSvg('wash3:' + hashOf(src) + sc, b, src, sc, 'image/webp').then((u) => live && (washUrl = u));
     return () => (live = false);
   });
   /** Every symbol kind that can appear, drawn once in <defs>. */
@@ -584,9 +590,9 @@
   $effect(() => {
     const src =
       `<filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" stitchTiles="stitch"/>` +
-      `<feColorMatrix values="0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.1  0 0 0 0.22 0"/></filter><rect width="${GRAIN}" height="${GRAIN}" filter="url(#g)"/>`;
+      `<feColorMatrix values="0 0 0 0 0.16  0 0 0 0 0.11  0 0 0 0 0.06  0 0 0 0.3 0"/></filter><rect width="${GRAIN}" height="${GRAIN}" filter="url(#g)"/>`;
     let live = true;
-    void bakeSvg('grain:1', { x0: 0, y0: 0, w: GRAIN, h: GRAIN }, src, 2).then((u) => live && (grainUrl = u));
+    void bakeSvg('grain:2', { x0: 0, y0: 0, w: GRAIN, h: GRAIN }, src, 2).then((u) => live && (grainUrl = u));
     return () => (live = false);
   });
 </script>
@@ -600,9 +606,14 @@
   <!-- The symbol shapes, only read (as markup) to build the symbols picture below. -->
   <g bind:this={shapes}>{#each SYM_KINDS as k (k)}<g id="tvs-{k}">{@render shape(k)}</g>{/each}</g>
   <clipPath id="tv-valley-clip"><path d={outlinePath} /></clipPath>
+  <marker id="tv-thorn" viewBox="-6 -12 12 14" markerWidth="12" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M-4 0 Q-1 -4 3 -11 Q1 -4 3 0 Z" fill="#2a1f14" />
+    <path d="M-1 0 Q2 3 6 5" stroke="#2a1f14" stroke-width="1.4" fill="none" />
+  </marker>
   <radialGradient id="tv-vignette" cx="50%" cy="50%" r="65%">
-    <stop offset="55%" stop-color="#5b3b1a" stop-opacity="0" />
-    <stop offset="100%" stop-color="#5b3b1a" stop-opacity="0.6" />
+    <stop offset="45%" stop-color="#1a120a" stop-opacity="0" />
+    <stop offset="82%" stop-color="#1a120a" stop-opacity="0.35" />
+    <stop offset="100%" stop-color="#0e0a06" stop-opacity="0.8" />
   </radialGradient>
 </defs>
 
@@ -610,7 +621,7 @@
 {#if paperUrl}
   <image href={paperUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" />
 {:else}
-  <path d={outlinePath} fill="#dcc59a" />
+  <path d={outlinePath} fill={PAPER} />
 {/if}
 <g clip-path="url(#tv-valley-clip)">
   {#if grainUrl}<rect x={box.x0} y={box.y0} width={box.w} height={box.h} fill="url(#tv-grain-tile)" />{/if}
@@ -619,10 +630,10 @@
   {#if washUrl}<image href={washUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" />{/if}
   <!-- v0.21.4: the coasts of the round world and the continents, inked over the washes -->
   {#if coast}
-    <g opacity="0.18" fill="none" stroke="#3f6873" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <g opacity="0.22" fill="none" stroke="#2c3c40" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
       {#each coastParts as d, i (i)}<path {d} />{/each}
     </g>
-    <g opacity="0.8" fill="none" stroke="#2f4a52" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <g opacity="0.85" fill="none" stroke="#1f2a2c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
       {#each coastParts as d, i (i)}<path {d} />{/each}
     </g>
   {/if}
@@ -631,10 +642,10 @@
 <!-- River, lake, then mountains, terrain symbols and landmarks (pictures of the pieces on screen, see `pieces`), then the vignette. -->
 <g clip-path="url(#tv-valley-clip)">
   {#if lake}
-    <ellipse cx={lake.x} cy={lake.y} rx="46" ry="22" fill="#6c9aa0" stroke="#3f6873" stroke-width="2" opacity="0.85" />
-    <ellipse cx={lake.x - 8} cy={lake.y - 4} rx="26" ry="9" fill="#9cc0c2" opacity="0.5" />
-    <path d={lake.d} fill="none" stroke="#3f6873" stroke-width="7" stroke-linecap="round" opacity="0.55" />
-    <path d={lake.d} fill="none" stroke="#7fa9ad" stroke-width="4" stroke-linecap="round" />
+    <ellipse cx={lake.x} cy={lake.y} rx="46" ry="22" fill="#4b6266" stroke="#263436" stroke-width="2" opacity="0.85" />
+    <ellipse cx={lake.x - 8} cy={lake.y - 4} rx="26" ry="9" fill="#7f9294" opacity="0.45" />
+    <path d={lake.d} fill="none" stroke="#263436" stroke-width="7" stroke-linecap="round" opacity="0.55" />
+    <path d={lake.d} fill="none" stroke="#5e7779" stroke-width="4" stroke-linecap="round" />
   {/if}
   {#each under as u (u.key)}<image href={u.url} x={u.x} y={u.y} width={u.size} height={u.size} />{/each}
   {#each shown as p (p.key)}
@@ -643,222 +654,228 @@
   {#if useLow && symLowUrl}<image href={symLowUrl} x={box.x0} y={box.y0} width={box.w} height={box.h} preserveAspectRatio="none" />{/if}
   <rect x={box.x0} y={box.y0} width={box.w} height={box.h} fill="url(#tv-vignette)" />
 </g>
-<g fill="none" stroke="#4a3018" stroke-width="5" stroke-opacity="0.7" stroke-linecap="round">
+<g fill="none" stroke="#0e0a06" stroke-width="9" stroke-opacity="0.85" stroke-linecap="round">
   {#each edgeParts as d, i (i)}<path {d} />{/each}
 </g>
-<g fill="none" stroke="#8a6a3e" stroke-width="1.5" stroke-dasharray="1 5" opacity="0.6">
+<g fill="none" stroke="#c9a14a" stroke-width="1.6" stroke-dasharray="14 4 2 4" opacity="0.55">
   {#each edgeParts as d, i (i)}<path {d} />{/each}
+</g>
+<!-- v0.29.8: a bramble of thorns around the edge of the world, the vale's namesake -->
+<g fill="none" stroke="#2a1f14" stroke-width="3" stroke-linecap="round" marker-mid="url(#tv-thorn)" opacity="0.95">
+  {#each edgeParts as d, i (i)}<path {d}/>{/each}
 </g>
 
-<!-- Title cartouche -->
+<!-- Title cartouche: a dark plate with a gold rim, like the game's icons -->
 <g class="cart" transform="translate({cart.x} {cart.y})">
   <path
     d="M10 6 H{cart.w - 10} Q{cart.w} 6 {cart.w} 16 V{cart.h - 10} Q{cart.w} {cart.h} {cart.w - 10} {cart.h} H10 Q0 {cart.h} 0 {cart.h - 10} V16 Q0 6 10 6 Z"
-    fill="#ecdcb5" stroke="#5a3d22" stroke-width="2"
+    fill="#1d1710" fill-opacity="0.92" stroke="#c9a14a" stroke-width="2"
   />
-  <path d="M6 12 H{cart.w - 6} M6 {cart.h - 6} H{cart.w - 6}" stroke="#8a6a3e" stroke-width="1" />
-  <circle cx="4" cy={cart.h / 2 + 3} r="7" fill="#d9c39a" stroke="#5a3d22" stroke-width="1.5" />
-  <circle cx={cart.w - 4} cy={cart.h / 2 + 3} r="7" fill="#d9c39a" stroke="#5a3d22" stroke-width="1.5" />
+  <path d="M8 12 H{cart.w - 8} M8 {cart.h - 6} H{cart.w - 8}" stroke="#7d6024" stroke-width="1" />
+  {#each [4, cart.w - 4] as x (x)}
+    <circle cx={x} cy={cart.h / 2 + 3} r="7" fill="#2a2117" stroke="#c9a14a" stroke-width="1.5" />
+    <path d="M{x - 3.5} {cart.h / 2 + 3} l3.5 -3.5 l3.5 3.5 l-3.5 3.5 Z" fill="#c9a14a" />
+  {/each}
   <text x={cart.w / 2} y="36" class="title">Thornvale</text>
   <text x={cart.w / 2} y="51" class="sub">the valley and its lands</text>
 </g>
 
-<!-- Compass rose -->
+<!-- Compass rose in gold on soot -->
 <g class="compass" transform="translate({comp.x} {comp.y})">
-  <circle r="34" fill="#ecdcb5" fill-opacity="0.6" stroke="#5a3d22" stroke-width="1.5" />
-  <circle r="27" fill="none" stroke="#5a3d22" stroke-width="0.8" stroke-dasharray="2 3" />
+  <circle r="34" fill="#1d1710" fill-opacity="0.85" stroke="#c9a14a" stroke-width="1.6" />
+  <circle r="27" fill="none" stroke="#7d6024" stroke-width="0.8" stroke-dasharray="2 3" />
   {#each [0, 90, 180, 270] as a (a)}
     <g transform="rotate({a})">
-      <polygon points="0,-30 5,-5 0,0" fill="#5a3d22" />
-      <polygon points="0,-30 -5,-5 0,0" fill="#b08a55" />
+      <polygon points="0,-30 5,-5 0,0" fill="#8a6a2c" />
+      <polygon points="0,-30 -5,-5 0,0" fill="#e0c27a" />
     </g>
   {/each}
   {#each [45, 135, 225, 315] as a (a)}
     <g transform="rotate({a})">
-      <polygon points="0,-19 3,-3 0,0" fill="#7a5a34" />
-      <polygon points="0,-19 -3,-3 0,0" fill="#c9a874" />
+      <polygon points="0,-19 3,-3 0,0" fill="#5e4a24" />
+      <polygon points="0,-19 -3,-3 0,0" fill="#a8843e" />
     </g>
   {/each}
-  <circle r="3" fill="#5a3d22" />
+  <circle r="3" fill="#c9a14a" />
   <text y="-38" class="north">N</text>
 </g>
 
 {#snippet shape(k: string)}
     {#if k === 'tree'}
-      <ellipse cx="2" cy="7" rx="7" ry="2.5" fill="#3b2a14" opacity="0.25" />
-      <path d="M0 7 V1" stroke="#4a3520" stroke-width="2" />
-      <circle cy="-2" r="6.5" fill="#56733a" stroke="#2f4320" stroke-width="1.2" />
-      <circle cx="-2" cy="-4" r="2.5" fill="#7d9a55" opacity="0.7" />
+      <ellipse cx="2" cy="7" rx="7" ry="2.5" fill="#493d2e" opacity="0.25" />
+      <path d="M0 7 V1" stroke="#514437" stroke-width="2" />
+      <circle cy="-2" r="6.5" fill="#5e644b" stroke="#454a36" stroke-width="1.2" />
+      <circle cx="-2" cy="-4" r="2.5" fill="#757b5f" opacity="0.7" />
     {:else if k === 'trees'}
-      <ellipse cx="1" cy="9" rx="14" ry="3" fill="#3b2a14" opacity="0.25" />
+      <ellipse cx="1" cy="9" rx="14" ry="3" fill="#493d2e" opacity="0.25" />
       {#each [[-7, 1, 6], [6, 2, 6.5], [0, -4, 7]] as [x, y, r] (x)}
-        <circle cx={x} cy={y} r={r} fill="#4f6d35" stroke="#2c401d" stroke-width="1.2" />
-        <circle cx={x - 2} cy={y - 2} r={r * 0.4} fill="#7d9a55" opacity="0.7" />
+        <circle cx={x} cy={y} r={r} fill="#596147" stroke="#434834" stroke-width="1.2" />
+        <circle cx={x - 2} cy={y - 2} r={r * 0.4} fill="#757b5f" opacity="0.7" />
       {/each}
     {:else if k === 'field'}
       <g transform="rotate(-14)">
-        <rect x="-11" y="-6" width="22" height="12" fill="#cdb873" stroke="#8a7440" stroke-width="1" opacity="0.8" />
-        <path d="M-9 -2 H9 M-9 2 H9" stroke="#9c8448" stroke-width="0.8" />
+        <rect x="-11" y="-6" width="22" height="12" fill="#857653" stroke="#4f4430" stroke-width="1" opacity="0.7" />
+        <path d="M-9 -2 H9 M-9 2 H9" stroke="#5c5038" stroke-width="0.8" />
       </g>
     {:else if k === 'pool'}
-      <ellipse rx="13" ry="6" fill="#6c9aa0" stroke="#3f6873" stroke-width="1.3" opacity="0.85" />
-      <path d="M-6 -1 h6" stroke="#a7c6c6" stroke-width="1" />
+      <ellipse rx="13" ry="6" fill="#737f7d" stroke="#566160" stroke-width="1.3" opacity="0.85" />
+      <path d="M-6 -1 h6" stroke="#959d99" stroke-width="1" />
     {:else if k === 'reeds'}
-      <path d="M-5 6 Q-6 -2 -8 -7 M0 6 V-9 M5 6 Q6 -1 8 -6 M-9 6 H9" stroke="#4d6b45" stroke-width="1.4" fill="none" stroke-linecap="round" />
-      <ellipse cy="-9" rx="1.4" ry="3" fill="#6b4f2e" />
+      <path d="M-5 6 Q-6 -2 -8 -7 M0 6 V-9 M5 6 Q6 -1 8 -6 M-9 6 H9" stroke="#5b624f" stroke-width="1.4" fill="none" stroke-linecap="round" />
+      <ellipse cy="-9" rx="1.4" ry="3" fill="#635443" />
     {:else if k === 'hill'}
-      <path d="M-16 6 Q-4 -12 14 6 Z" fill="#a8a86a" stroke="#5f5c34" stroke-width="1.3" />
-      <path d="M-2 -3 Q4 -1 9 5" stroke="#7d7a45" stroke-width="1" fill="none" />
+      <path d="M-16 6 Q-4 -12 14 6 Z" fill="#89856b" stroke="#5e5945" stroke-width="1.3" />
+      <path d="M-2 -3 Q4 -1 9 5" stroke="#6e6952" stroke-width="1" fill="none" />
     {:else if k === 'thorn'}
-      <path d="M0 8 V-6 M0 -1 L-6 -7 M0 -3 L6 -9 M0 2 L5 -2 M-3 -4 l-2 -1 M3 -6 l2 -1" stroke="#3f3322" stroke-width="1.5" fill="none" stroke-linecap="round" />
+      <path d="M0 8 V-6 M0 -1 L-6 -7 M0 -3 L6 -9 M0 2 L5 -2 M-3 -4 l-2 -1 M3 -6 l2 -1" stroke="#4c4337" stroke-width="1.5" fill="none" stroke-linecap="round" />
     {:else if k === 'dune'}
-      <path d="M-14 4 Q-4 -5 8 4 M-4 9 Q6 2 15 9" stroke="#7d4f32" stroke-width="1.5" fill="none" />
+      <path d="M-14 4 Q-4 -5 8 4 M-4 9 Q6 2 15 9" stroke="#6c5748" stroke-width="1.5" fill="none" />
     {:else if k === 'stump'}
-      <path d="M0 7 V-5 M0 -1 L-4 -5 M0 -3 L3 -7" stroke="#2e1f14" stroke-width="1.8" fill="none" stroke-linecap="round" />
-      <ellipse cx="0" cy="7.5" rx="6" ry="1.8" fill="#4a3424" opacity="0.4" />
-      <circle cx="-7" cy="4" r="1" fill="#c2603c" opacity="0.8" />
+      <path d="M0 7 V-5 M0 -1 L-4 -5 M0 -3 L3 -7" stroke="#42362c" stroke-width="1.8" fill="none" stroke-linecap="round" />
+      <ellipse cx="0" cy="7.5" rx="6" ry="1.8" fill="#524439" opacity="0.4" />
+      <circle cx="-7" cy="4" r="1" fill="#8e6959" opacity="0.8" />
     {:else if k === 'dead'}
-      <path d="M0 9 V-4 M0 -1 L-6 -8 M0 -4 L5 -10 M-3 -5 L-7 -6 M3 -7 L7 -6 M0 3 L5 -1" stroke="#41334a" stroke-width="1.5" fill="none" stroke-linecap="round" />
-      <ellipse cx="1" cy="9" rx="7" ry="2" fill="#3b2a14" opacity="0.2" />
+      <path d="M0 9 V-4 M0 -1 L-6 -8 M0 -4 L5 -10 M-3 -5 L-7 -6 M3 -7 L7 -6 M0 3 L5 -1" stroke="#4f464b" stroke-width="1.5" fill="none" stroke-linecap="round" />
+      <ellipse cx="1" cy="9" rx="7" ry="2" fill="#493d2e" opacity="0.2" />
     {:else if k === 'crack'}
-      <path d="M-12 -2 L-4 2 L1 -3 L8 3 L13 0 M1 -3 L3 -8" stroke="#5a4a5f" stroke-width="1.1" fill="none" />
+      <path d="M-12 -2 L-4 2 L1 -3 L8 3 L13 0 M1 -3 L3 -8" stroke="#5f5558" stroke-width="1.1" fill="none" />
     {:else if k === 'peak' || k === 'snowpeak'}
-      <polygon points="-17,10 0,-15 17,10" fill="#bfae90" stroke="#4e3c28" stroke-width="1.3" stroke-linejoin="round" />
-      <polygon points="0,-15 17,10 3,10" fill="#8d7a5e" />
-      {#if k === 'snowpeak'}<polygon points="-5,-7.5 0,-15 5,-7.5 2,-9 0,-7 -2,-9" fill="#f3ecdc" />{/if}
+      <polygon points="-17,10 0,-15 17,10" fill="#9a9081" stroke="#54493c" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="0,-15 17,10 3,10" fill="#7a6f61" />
+      {#if k === 'snowpeak'}<polygon points="-5,-7.5 0,-15 5,-7.5 2,-9 0,-7 -2,-9" fill="#c2b9ab" />{/if}
     {:else if k === 'mushroom'}
-      <path d="M-1.5 8 V0 M1.5 8 V0" stroke="#e8dcc0" stroke-width="2" />
-      <path d="M-9 1 Q0 -12 9 1 Z" fill="#8a5aa8" stroke="#3e2a4a" stroke-width="1.2" />
-      <circle cx="-3" cy="-3" r="1.3" fill="#d8f0a0" /><circle cx="3" cy="-1.5" r="1" fill="#d8f0a0" />
+      <path d="M-1.5 8 V0 M1.5 8 V0" stroke="#b7ae9c" stroke-width="2" />
+      <path d="M-9 1 Q0 -12 9 1 Z" fill="#7c687e" stroke="#4d414a" stroke-width="1.2" />
+      <circle cx="-3" cy="-3" r="1.3" fill="#adb38d" /><circle cx="3" cy="-1.5" r="1" fill="#adb38d" />
     {:else if k === 'darktree'}
-      <ellipse cx="1" cy="9" rx="9" ry="2.5" fill="#1d1a12" opacity="0.3" />
-      <path d="M0 9 V2" stroke="#2c2418" stroke-width="2" />
-      <polygon points="0,-12 -8,3 8,3" fill="#364a2e" stroke="#1f2b1a" stroke-width="1.2" />
-      <polygon points="0,-16 -6,-4 6,-4" fill="#3f5634" stroke="#1f2b1a" stroke-width="1" />
+      <ellipse cx="1" cy="9" rx="9" ry="2.5" fill="#39332a" opacity="0.3" />
+      <path d="M0 9 V2" stroke="#41392f" stroke-width="2" />
+      <polygon points="0,-12 -8,3 8,3" fill="#4a4f3f" stroke="#3b3d30" stroke-width="1.2" />
+      <polygon points="0,-16 -6,-4 6,-4" fill="#505543" stroke="#3b3d30" stroke-width="1" />
     {:else if k === 'web'}
-      <path d="M-9 -9 L9 9 M9 -9 L-9 9 M0 -11 V11 M-11 0 H11" stroke="#efe8d8" stroke-width="0.7" opacity="0.8" />
-      <circle r="4" fill="none" stroke="#efe8d8" stroke-width="0.7" opacity="0.8" /><circle r="8" fill="none" stroke="#efe8d8" stroke-width="0.7" opacity="0.7" />
+      <path d="M-9 -9 L9 9 M9 -9 L-9 9 M0 -11 V11 M-11 0 H11" stroke="#bfb7a9" stroke-width="0.7" opacity="0.8" />
+      <circle r="4" fill="none" stroke="#bfb7a9" stroke-width="0.7" opacity="0.8" /><circle r="8" fill="none" stroke="#bfb7a9" stroke-width="0.7" opacity="0.7" />
     {:else if k === 'wave'}
-      <path d="M-12 2 q3 -4 6 0 t6 0 t6 0 t6 0" stroke="#2f5d72" stroke-width="1.5" fill="none" stroke-linecap="round" />
+      <path d="M-12 2 q3 -4 6 0 t6 0 t6 0 t6 0" stroke="#4d5b5e" stroke-width="1.5" fill="none" stroke-linecap="round" />
     {:else if k === 'rock'}
-      <path d="M-7 5 L-4 -3 L2 -5 L7 4 Z" fill="#6f6a60" stroke="#3a352d" stroke-width="1.2" />
-      <path d="M-11 7 q4 -2 8 0 t8 0 t8 0" stroke="#e9f2f2" stroke-width="1" fill="none" opacity="0.8" />
+      <path d="M-7 5 L-4 -3 L2 -5 L7 4 Z" fill="#6b665e" stroke="#4a443c" stroke-width="1.2" />
+      <path d="M-11 7 q4 -2 8 0 t8 0 t8 0" stroke="#bbbeb9" stroke-width="1" fill="none" opacity="0.8" />
     {:else if k === 'ship'}
-      <path d="M-11 3 H11 L7 8 H-7 Z" fill="#6b4a2c" stroke="#3a2614" stroke-width="1.2" />
-      <path d="M0 3 V-13" stroke="#3a2614" stroke-width="1.3" />
-      <path d="M1 -12 Q9 -6 1 0 Z" fill="#efe4c8" stroke="#6b5a40" stroke-width="0.8" />
+      <path d="M-11 3 H11 L7 8 H-7 Z" fill="#635242" stroke="#493b2e" stroke-width="1.2" />
+      <path d="M0 3 V-13" stroke="#493b2e" stroke-width="1.3" />
+      <path d="M1 -12 Q9 -6 1 0 Z" fill="#bdb3a1" stroke="#655b4d" stroke-width="0.8" />
     {:else if k === 'vent'}
-      <polygon points="-10,7 -3,-5 3,-5 10,7" fill="#3b2a24" stroke="#1d130f" stroke-width="1.2" />
-      <path d="M-3 -5 Q0 -2 3 -5" fill="#ff8a3a" stroke="#c2401a" stroke-width="1" />
-      <path d="M0 -6 q-3 -5 0 -9 q3 -4 0 -8" stroke="#6e625a" stroke-width="2" fill="none" opacity="0.5" />
+      <polygon points="-10,7 -3,-5 3,-5 10,7" fill="#4a3e37" stroke="#392f27" stroke-width="1.2" />
+      <path d="M-3 -5 Q0 -2 3 -5" fill="#d28148" stroke="#a64e33" stroke-width="1" />
+      <path d="M0 -6 q-3 -5 0 -9 q3 -4 0 -8" stroke="#6a625a" stroke-width="2" fill="none" opacity="0.5" />
     {:else if k === 'lavacrack'}
-      <path d="M-12 -1 L-5 2 L0 -2 L6 3 L12 0" stroke="#3a1a10" stroke-width="3.5" fill="none" stroke-linecap="round" />
-      <path d="M-12 -1 L-5 2 L0 -2 L6 3 L12 0" stroke="#ff7a2a" stroke-width="1.6" fill="none" stroke-linecap="round" />
+      <path d="M-12 -1 L-5 2 L0 -2 L6 3 L12 0" stroke="#49352b" stroke-width="3.5" fill="none" stroke-linecap="round" />
+      <path d="M-12 -1 L-5 2 L0 -2 L6 3 L12 0" stroke="#d0763f" stroke-width="1.6" fill="none" stroke-linecap="round" />
     {:else if k === 'smoke'}
-      <ellipse rx="14" ry="6" fill="#5a524c" opacity="0.4" filter="url(#tv-soft)" />
+      <ellipse rx="14" ry="6" fill="#5e5751" opacity="0.4" filter="url(#tv-soft)" />
     {:else if k === 'blackrock'}
-      <polygon points="-8,6 -6,-4 1,-8 8,-2 7,6" fill="#2d2622" stroke="#140f0c" stroke-width="1" />
-      <path d="M-2 -6 L1 -1" stroke="#6f625a" stroke-width="1" />
+      <polygon points="-8,6 -6,-4 1,-8 8,-2 7,6" fill="#423b35" stroke="#342c25" stroke-width="1" />
+      <path d="M-2 -6 L1 -1" stroke="#6a625b" stroke-width="1" />
     {:else if k === 'sanddune'}
-      <path d="M-15 5 Q-3 -6 13 5 Z" fill="#e2c27c" stroke="#9a7638" stroke-width="1.1" />
-      <path d="M-3 -1 Q5 1 11 4" stroke="#b38b47" stroke-width="0.9" fill="none" />
+      <path d="M-15 5 Q-3 -6 13 5 Z" fill="#c1a873" stroke="#7b6a50" stroke-width="1.1" />
+      <path d="M-3 -1 Q5 1 11 4" stroke="#89775c" stroke-width="0.9" fill="none" />
     {:else if k === 'pillar'}
-      <rect x="-3.5" y="-10" width="7" height="17" fill="#d7bf8d" stroke="#7a5f34" stroke-width="1.1" />
-      <rect x="-5.5" y="-12" width="11" height="3" fill="#c9ae78" stroke="#7a5f34" stroke-width="1" />
-      <path d="M-10 8 Q0 3 10 8" fill="#e2c27c" stroke="#9a7638" stroke-width="1" />
+      <rect x="-3.5" y="-10" width="7" height="17" fill="#a69982" stroke="#6b5d49" stroke-width="1.1" />
+      <rect x="-5.5" y="-12" width="11" height="3" fill="#9c8e76" stroke="#6b5d49" stroke-width="1" />
+      <path d="M-10 8 Q0 3 10 8" fill="#c1a873" stroke="#7b6a50" stroke-width="1" />
     {:else if k === 'bones'}
-      <path d="M-8 2 Q0 -6 8 2 M-5 -1 v4 M-1 -3 v4 M3 -2 v4" stroke="#efe6d0" stroke-width="1.4" fill="none" stroke-linecap="round" />
+      <path d="M-8 2 Q0 -6 8 2 M-5 -1 v4 M-1 -3 v4 M3 -2 v4" stroke="#beb5a5" stroke-width="1.4" fill="none" stroke-linecap="round" />
     {:else if k === 'palm'}
-      <path d="M0 8 Q2 0 0 -8" stroke="#6b4a2c" stroke-width="1.8" fill="none" />
-      <path d="M0 -8 Q-7 -10 -10 -5 M0 -8 Q7 -10 10 -5 M0 -8 Q-4 -14 -8 -13 M0 -8 Q4 -14 8 -13" stroke="#4f6d35" stroke-width="1.8" fill="none" stroke-linecap="round" />
+      <path d="M0 8 Q2 0 0 -8" stroke="#635242" stroke-width="1.8" fill="none" />
+      <path d="M0 -8 Q-7 -10 -10 -5 M0 -8 Q7 -10 10 -5 M0 -8 Q-4 -14 -8 -13 M0 -8 Q4 -14 8 -13" stroke="#596147" stroke-width="1.8" fill="none" stroke-linecap="round" />
     {:else if k === 'icepeak'}
-      <polygon points="-15,9 0,-14 15,9" fill="#e6f1f5" stroke="#4e6e80" stroke-width="1.3" stroke-linejoin="round" />
-      <polygon points="0,-14 15,9 4,9" fill="#a9c8d8" />
+      <polygon points="-15,9 0,-14 15,9" fill="#b9bdbc" stroke="#606769" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="0,-14 15,9 4,9" fill="#98a1a3" />
     {:else if k === 'snowpine'}
-      <path d="M0 9 V4" stroke="#3a2c1e" stroke-width="2" />
-      <polygon points="0,-12 -8,5 8,5" fill="#3d5a4a" stroke="#22362c" stroke-width="1" />
-      <polygon points="0,-12 -4,-4 4,-4" fill="#f3f7f8" /><path d="M-7 3 h14" stroke="#f3f7f8" stroke-width="1.5" />
+      <path d="M0 9 V4" stroke="#493f34" stroke-width="2" />
+      <polygon points="0,-12 -8,5 8,5" fill="#51584e" stroke="#3e433a" stroke-width="1" />
+      <polygon points="0,-12 -4,-4 4,-4" fill="#c1c1be" /><path d="M-7 3 h14" stroke="#c1c1be" stroke-width="1.5" />
     {:else if k === 'icecrack'}
-      <path d="M-12 0 L-4 -3 L2 2 L10 -1 M2 2 L4 7" stroke="#6f97ab" stroke-width="1.2" fill="none" />
+      <path d="M-12 0 L-4 -3 L2 2 L10 -1 M2 2 L4 7" stroke="#768083" stroke-width="1.2" fill="none" />
     {:else if k === 'cave'}
-      <path d="M-14 8 Q-12 -10 0 -11 Q12 -10 14 8 Z" fill="#8c7d6b" stroke="#3d3327" stroke-width="1.3" />
-      <path d="M-6 8 Q-6 -3 0 -3 Q6 -3 6 8 Z" fill="#1a1510" />
+      <path d="M-14 8 Q-12 -10 0 -11 Q12 -10 14 8 Z" fill="#7b7267" stroke="#4b4339" stroke-width="1.3" />
+      <path d="M-6 8 Q-6 -3 0 -3 Q6 -3 6 8 Z" fill="#373028" />
     {:else if k === 'boulder'}
-      <path d="M-8 6 Q-10 -2 -3 -6 Q5 -8 8 -1 Q10 6 2 7 Z" fill="#9b8b78" stroke="#4a3e31" stroke-width="1.2" />
-      <path d="M-3 -3 Q1 -5 4 -2" stroke="#c4b5a0" stroke-width="1" fill="none" />
+      <path d="M-8 6 Q-10 -2 -3 -6 Q5 -8 8 -1 Q10 6 2 7 Z" fill="#847b70" stroke="#534a40" stroke-width="1.2" />
+      <path d="M-3 -3 Q1 -5 4 -2" stroke="#9f9589" stroke-width="1" fill="none" />
     {:else if k === 'stalag'}
-      <polygon points="-7,8 -5,-6 -3,8" fill="#8f806e" stroke="#4a3e31" stroke-width="1" />
-      <polygon points="-1,8 2,-10 5,8" fill="#a39380" stroke="#4a3e31" stroke-width="1" />
-      <polygon points="6,8 8,-2 10,8" fill="#8f806e" stroke="#4a3e31" stroke-width="1" />
+      <polygon points="-7,8 -5,-6 -3,8" fill="#7d7469" stroke="#534a40" stroke-width="1" />
+      <polygon points="-1,8 2,-10 5,8" fill="#8a8075" stroke="#534a40" stroke-width="1" />
+      <polygon points="6,8 8,-2 10,8" fill="#7d7469" stroke="#534a40" stroke-width="1" />
     {:else if k === 'darkpeak'}
-      <polygon points="-17,10 0,-15 17,10" fill="#7d7b8c" stroke="#2e2c3a" stroke-width="1.3" stroke-linejoin="round" />
-      <polygon points="0,-15 17,10 3,10" fill="#55536a" />
+      <polygon points="-17,10 0,-15 17,10" fill="#787475" stroke="#454042" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="0,-15 17,10 3,10" fill="#5f5b5f" />
     {:else if k === 'stormcloud'}
-      <ellipse cx="0" cy="-4" rx="16" ry="7" fill="#5e6078" opacity="0.75" />
-      <ellipse cx="-7" cy="-7" rx="8" ry="6" fill="#6f718a" opacity="0.8" />
-      <path d="M2 1 L-2 8 L2 8 L-1 15" stroke="#f3d65a" stroke-width="1.8" fill="none" stroke-linejoin="round" />
+      <ellipse cx="0" cy="-4" rx="16" ry="7" fill="#666367" opacity="0.75" />
+      <ellipse cx="-7" cy="-7" rx="8" ry="6" fill="#726e72" opacity="0.8" />
+      <path d="M2 1 L-2 8 L2 8 L-1 15" stroke="#c9a14a" stroke-width="1.8" fill="none" stroke-linejoin="round" />
     {:else if k === 'crystal'}
-      <polygon points="-6,8 -4,-6 -1,-10 1,8" fill="#c7a9ef" stroke="#4e3470" stroke-width="1" />
-      <polygon points="1,8 3,-13 7,-6 7,8" fill="#9ad2e6" stroke="#2f5b70" stroke-width="1" />
-      <polygon points="-11,8 -9,-1 -6,8" fill="#e0c8ff" stroke="#4e3470" stroke-width="0.8" />
+      <polygon points="-6,8 -4,-6 -1,-10 1,8" fill="#a796b0" stroke="#594c5e" stroke-width="1" />
+      <polygon points="1,8 3,-13 7,-6 7,8" fill="#92a5a8" stroke="#4d5a5d" stroke-width="1" />
+      <polygon points="-11,8 -9,-1 -6,8" fill="#b6a4c0" stroke="#594c5e" stroke-width="0.8" />
     {:else if k === 'shard'}
-      <polygon points="-2,6 0,-7 3,6" fill="#d9c6f5" stroke="#4e3470" stroke-width="0.9" />
+      <polygon points="-2,6 0,-7 3,6" fill="#b2a4b8" stroke="#594c5e" stroke-width="0.9" />
     {:else if k === 'volcano'}
-      <ellipse cx="0" cy="30" rx="58" ry="8" fill="#2a1a12" opacity="0.3" />
-      <polygon points="-56,28 -14,-26 14,-26 56,28" fill="#5a3a2c" stroke="#24150e" stroke-width="2" stroke-linejoin="round" />
-      <polygon points="0,-26 14,-26 56,28 12,28" fill="#3e271d" />
-      <path d="M-14 -26 Q0 -18 14 -26" fill="#ff8a3a" stroke="#b8361a" stroke-width="1.5" />
-      <path d="M-4 -22 L-10 -4 L-4 8 L-12 26" stroke="#ff7a2a" stroke-width="3" fill="none" stroke-linejoin="round" />
-      <path d="M6 -22 L10 0 L18 26" stroke="#ff7a2a" stroke-width="2.4" fill="none" />
-      <ellipse cx="0" cy="-42" rx="22" ry="10" fill="#4a423c" opacity="0.55" filter="url(#tv-soft)" />
-      <ellipse cx="8" cy="-58" rx="16" ry="8" fill="#4a423c" opacity="0.4" filter="url(#tv-soft)" />
+      <ellipse cx="0" cy="30" rx="58" ry="8" fill="#40332b" opacity="0.3" />
+      <polygon points="-56,28 -14,-26 14,-26 56,28" fill="#5a4a40" stroke="#3d3027" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="0,-26 14,-26 56,28 12,28" fill="#4b3d34" />
+      <path d="M-14 -26 Q0 -18 14 -26" fill="#d28148" stroke="#9f4732" stroke-width="1.5" />
+      <path d="M-4 -22 L-10 -4 L-4 8 L-12 26" stroke="#d0763f" stroke-width="3" fill="none" stroke-linejoin="round" />
+      <path d="M6 -22 L10 0 L18 26" stroke="#d0763f" stroke-width="2.4" fill="none" />
+      <ellipse cx="0" cy="-42" rx="22" ry="10" fill="#544d46" opacity="0.55" filter="url(#tv-soft)" />
+      <ellipse cx="8" cy="-58" rx="16" ry="8" fill="#544d46" opacity="0.4" filter="url(#tv-soft)" />
     {:else if k === 'temple'}
-      <path d="M-44 22 Q0 6 44 22 Z" fill="#e2c27c" stroke="#9a7638" stroke-width="1.2" />
-      <polygon points="-26,14 0,-28 26,14" fill="#d7bf8d" stroke="#6b5230" stroke-width="1.6" stroke-linejoin="round" />
-      <polygon points="0,-28 26,14 8,14" fill="#b89c68" />
-      <path d="M-16 -2 H16 M-21 6 H21 M-10 -12 H10" stroke="#8a6d40" stroke-width="1" />
-      <rect x="-4" y="4" width="8" height="10" fill="#3a2a18" />
+      <path d="M-44 22 Q0 6 44 22 Z" fill="#c1a873" stroke="#7b6a50" stroke-width="1.2" />
+      <polygon points="-26,14 0,-28 26,14" fill="#a69982" stroke="#635644" stroke-width="1.6" stroke-linejoin="round" />
+      <polygon points="0,-28 26,14 8,14" fill="#90836c" />
+      <path d="M-16 -2 H16 M-21 6 H21 M-10 -12 H10" stroke="#746652" stroke-width="1" />
+      <rect x="-4" y="4" width="8" height="10" fill="#493d30" />
     {:else if k === 'glacier'}
-      <polygon points="-50,22 -26,-24 -6,4 10,-34 34,0 50,22" fill="#eef6f9" stroke="#4e6e80" stroke-width="1.8" stroke-linejoin="round" />
-      <polygon points="10,-34 34,0 50,22 22,22" fill="#b5d2e0" />
-      <polygon points="-26,-24 -6,4 -14,22 -30,22" fill="#cfe3ec" />
+      <polygon points="-50,22 -26,-24 -6,4 10,-34 34,0 50,22" fill="#bdc1bf" stroke="#606769" stroke-width="1.8" stroke-linejoin="round" />
+      <polygon points="10,-34 34,0 50,22 22,22" fill="#9fa7a9" />
+      <polygon points="-26,-24 -6,4 -14,22 -30,22" fill="#adb3b3" />
     {:else if k === 'cavemouth'}
-      <path d="M-46 24 Q-44 -22 -8 -30 Q30 -32 46 24 Z" fill="#8c7d6b" stroke="#3d3327" stroke-width="1.8" />
-      <path d="M-18 24 Q-18 -8 0 -10 Q18 -8 18 24 Z" fill="#14100c" />
-      <polygon points="-12,-6 -9,4 -6,-6" fill="#8c7d6b" /><polygon points="4,-8 7,2 10,-8" fill="#8c7d6b" />
+      <path d="M-46 24 Q-44 -22 -8 -30 Q30 -32 46 24 Z" fill="#7b7267" stroke="#4b4339" stroke-width="1.8" />
+      <path d="M-18 24 Q-18 -8 0 -10 Q18 -8 18 24 Z" fill="#342d25" />
+      <polygon points="-12,-6 -9,4 -6,-6" fill="#7b7267" /><polygon points="4,-8 7,2 10,-8" fill="#7b7267" />
     {:else if k === 'thunderpeak'}
-      <polygon points="-40,24 0,-30 40,24" fill="#7d7b8c" stroke="#2e2c3a" stroke-width="1.8" stroke-linejoin="round" />
-      <polygon points="0,-30 40,24 8,24" fill="#55536a" />
-      <ellipse cx="0" cy="-38" rx="36" ry="12" fill="#4f516a" opacity="0.85" />
-      <ellipse cx="-14" cy="-44" rx="16" ry="10" fill="#626480" opacity="0.9" />
-      <path d="M6 -28 L-2 -12 L6 -12 L-4 6" stroke="#f3d65a" stroke-width="2.6" fill="none" stroke-linejoin="round" />
+      <polygon points="-40,24 0,-30 40,24" fill="#787475" stroke="#454042" stroke-width="1.8" stroke-linejoin="round" />
+      <polygon points="0,-30 40,24 8,24" fill="#5f5b5f" />
+      <ellipse cx="0" cy="-38" rx="36" ry="12" fill="#5d595e" opacity="0.85" />
+      <ellipse cx="-14" cy="-44" rx="16" ry="10" fill="#6a666b" opacity="0.9" />
+      <path d="M6 -28 L-2 -12 L6 -12 L-4 6" stroke="#c9a14a" stroke-width="2.6" fill="none" stroke-linejoin="round" />
     {:else if k === 'spire'}
-      <polygon points="-10,24 -4,-40 4,-48 10,24" fill="#c7a9ef" stroke="#4e3470" stroke-width="1.6" />
-      <polygon points="4,-48 10,24 2,24" fill="#9b7cc9" />
-      <polygon points="-26,24 -20,-12 -14,24" fill="#9ad2e6" stroke="#2f5b70" stroke-width="1.2" />
-      <polygon points="16,24 22,-18 28,24" fill="#e0c8ff" stroke="#4e3470" stroke-width="1.2" />
-      <circle cx="0" cy="-40" r="10" fill="#f0e2ff" opacity="0.35" filter="url(#tv-soft)" />
+      <polygon points="-10,24 -4,-40 4,-48 10,24" fill="#a796b0" stroke="#594c5e" stroke-width="1.6" />
+      <polygon points="4,-48 10,24 2,24" fill="#8c7c94" />
+      <polygon points="-26,24 -20,-12 -14,24" fill="#92a5a8" stroke="#4d5a5d" stroke-width="1.2" />
+      <polygon points="16,24 22,-18 28,24" fill="#b6a4c0" stroke="#594c5e" stroke-width="1.2" />
+      <circle cx="0" cy="-40" r="10" fill="#c0b0c4" opacity="0.35" filter="url(#tv-soft)" />
     {:else if k === 'bigshroom'}
-      <path d="M-5 26 Q-7 0 -4 -6 H4 Q7 0 5 26 Z" fill="#e8dcc0" stroke="#6b5a40" stroke-width="1.4" />
-      <path d="M-34 -4 Q0 -44 34 -4 Q0 4 -34 -4 Z" fill="#8a5aa8" stroke="#3e2a4a" stroke-width="1.8" />
-      <circle cx="-14" cy="-16" r="4" fill="#d8f0a0" /><circle cx="6" cy="-22" r="3" fill="#d8f0a0" /><circle cx="18" cy="-10" r="3.5" fill="#d8f0a0" />
-      <circle cx="0" cy="-14" r="28" fill="#c9f07a" opacity="0.12" filter="url(#tv-soft)" />
+      <path d="M-5 26 Q-7 0 -4 -6 H4 Q7 0 5 26 Z" fill="#b7ae9c" stroke="#655b4d" stroke-width="1.4" />
+      <path d="M-34 -4 Q0 -44 34 -4 Q0 4 -34 -4 Z" fill="#7c687e" stroke="#4d414a" stroke-width="1.8" />
+      <circle cx="-14" cy="-16" r="4" fill="#adb38d" /><circle cx="6" cy="-22" r="3" fill="#adb38d" /><circle cx="18" cy="-10" r="3.5" fill="#adb38d" />
+      <circle cx="0" cy="-14" r="28" fill="#a2ad7b" opacity="0.12" filter="url(#tv-soft)" />
     {:else if k === 'lighthouse'}
-      <path d="M-30 26 Q-20 14 -6 16 Q10 12 30 26 Z" fill="#7a7468" stroke="#3a352d" stroke-width="1.4" />
-      <polygon points="-7,16 -4,-22 4,-22 7,16" fill="#efe4c8" stroke="#4a3a28" stroke-width="1.4" />
-      <path d="M-6 6 H6 M-5 -6 H5" stroke="#a8432a" stroke-width="4" />
-      <rect x="-5" y="-30" width="10" height="8" fill="#ffd86a" stroke="#4a3a28" stroke-width="1.2" />
-      <polygon points="-7,-30 0,-37 7,-30" fill="#a8432a" stroke="#4a3a28" stroke-width="1" />
-      <circle cx="0" cy="-26" r="18" fill="#ffe39a" opacity="0.25" filter="url(#tv-soft)" />
+      <path d="M-30 26 Q-20 14 -6 16 Q10 12 30 26 Z" fill="#726c63" stroke="#4a443c" stroke-width="1.4" />
+      <polygon points="-7,16 -4,-22 4,-22 7,16" fill="#bdb3a1" stroke="#52473b" stroke-width="1.4" />
+      <path d="M-6 6 H6 M-5 -6 H5" stroke="#95503c" stroke-width="4" />
+      <rect x="-5" y="-30" width="10" height="8" fill="#d8b25e" stroke="#52473b" stroke-width="1.2" />
+      <polygon points="-7,-30 0,-37 7,-30" fill="#95503c" stroke="#52473b" stroke-width="1" />
+      <circle cx="0" cy="-26" r="18" fill="#e0c27a" opacity="0.25" filter="url(#tv-soft)" />
     {:else if k === 'fog'}
-      <ellipse rx="26" ry="8" fill="#fbf8f1" opacity="0.8" filter="url(#tv-soft)" />
-      <path d="M-18 0 q6 -4 12 0 t12 0 t12 0" stroke="#8d8798" stroke-width="1.2" fill="none" opacity="0.6" />
+      <ellipse rx="26" ry="8" fill="#cac2b5" opacity="0.8" filter="url(#tv-soft)" />
+      <path d="M-18 0 q6 -4 12 0 t12 0 t12 0" stroke="#817b7d" stroke-width="1.2" fill="none" opacity="0.6" />
     {/if}
 {/snippet}
 
 <style>
-  .title { text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 25px; font-style: italic; font-weight: 700; fill: #4a2c14; letter-spacing: 0.04em; }
-  .sub { text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 10px; fill: #6b4a2a; letter-spacing: 0.12em; text-transform: uppercase; }
-  .north { text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-weight: 700; fill: #4a2c14; }
+  .title { text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 25px; font-style: italic; font-weight: 700; fill: #e0c27a; letter-spacing: 0.04em; }
+  .sub { text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 10px; fill: #b8a27a; letter-spacing: 0.12em; text-transform: uppercase; }
+  .north { text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; font-weight: 700; fill: #e0c27a; paint-order: stroke; stroke: #1d1710; stroke-width: 3px; }
   .cart, .compass { pointer-events: none; }
 </style>
