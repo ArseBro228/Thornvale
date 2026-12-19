@@ -56,16 +56,3 @@ test('cooking in a kitchen makes portions, discovers the dish, and eating it giv
   assert.equal(r2.dish_id, r.dish_id);
   assert.equal(r2.new, false);
 });
-
-test('outside a city a campfire only roasts and boils low-tier food', async () => {
-  const p = await Player.create('Camper');
-  await p.moveTo('mossy_hollow');
-  const roast = { ing_stringy_meat: 2, ing_wild_garlic: 1 };
-  await give(p, roast);
-  const r = await p.call('cook', { p_items: roast, p_method: 'roast' });
-  assert.ok(r.dish_id);
-  await give(p, STEW);
-  await assert.rejects(p.call('cook', { p_items: { ing_barley: 2, ing_well_water: 1 }, p_method: 'bake' }), GameError);
-  await give(p, { ing_bear_steak: 1, ing_well_water: 1 });
-  await assert.rejects(p.call('cook', { p_items: { ing_bear_steak: 1, ing_well_water: 1 }, p_method: 'boil' }), GameError);
-});

@@ -6,6 +6,7 @@
   import { supabase } from '../lib/supabase';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { TIER_LEVELS } from '../lib/types';
+  import QtyInput from './QtyInput.svelte';
 
   interface Good { id: string; name: string; tier: number; family: string; price: number; have: number }
   let tier = $state(0);
@@ -24,6 +25,8 @@
   }
   onMount(() => void load());
 
+  /** v0.30.5: the most you can take now: your gold, your free Resource Bag room, and 500 a time. */
+  const maxOf = (g: Good) => Math.max(0, Math.min(free, 500, g.price ? Math.floor(gold / g.price) : 500));
   async function buy(g: Good, n: number) {
     const got = await act<number>('buy_food', { p_res: g.id, p_qty: n });
     if (got) game.toast = { text: `You buy ${got} × ${g.name}.`, kind: 'ok' };
@@ -35,7 +38,7 @@
   <h3>🧺 Grocer</h3>
   <p class="small muted tuck">
     Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to tier {tier} here
-    (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing. Everything goes into your Resource Bag
+    (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Consumables window). Everything goes into your Resource Bag
     ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering.
   </p>
   {#each goods as g (g.id)}
@@ -47,13 +50,16 @@
         <span class="muted small">tier {g.tier} · {g.price ? `${g.price}g each` : 'free'}{g.have ? ` · you have ${g.have}` : ''}</span>
       </div>
       <div class="row">
-        <select class="small" aria-label="How many" value={n} onchange={(e) => (qty[g.id] = Number((e.target as HTMLSelectElement).value))}>
-          {#each [1, 10, 50, 100] as o (o)}<option value={o}>{o}</option>{/each}
-        </select>
+        <QtyInput value={n} max={500} label="How many {g.name}" onchange={(v) => (qty[g.id] = v)} />
         <button disabled={game.busy || free <= 0 || gold < g.price * n} onclick={() => buy(g, n)}>{g.price ? `Buy ${g.price * n}g` : 'Draw water'}</button>
+        <button class="small" disabled={game.busy || maxOf(g) <= 0} title="As many as your gold and Resource Bag allow" onclick={() => buy(g, maxOf(g))}>{g.price ? `Buy max (${maxOf(g)})` : `Fill bag (${maxOf(g)})`}</button>
       </div>
     </div>
   {:else}
     <p class="small muted">The Grocer has nothing for sale here yet.</p>
   {/each}
 </div>
+
+<style>
+  .row { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
+</style>

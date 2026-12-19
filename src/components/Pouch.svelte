@@ -174,8 +174,8 @@
         Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.
       </p>
     {/if}
-    <!-- v0.21.8: dishes to eat anywhere, and a campfire outside cities. -->
-    <Kitchen larderOnly={inCity} campfire={!inCity} />
+    <!-- v0.21.8: dishes to eat anywhere; v0.30.5: the pot and water everywhere. -->
+    <Kitchen campfire={!inCity} />
   </div>
 </div>
 

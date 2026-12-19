@@ -9,6 +9,7 @@
   import { trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
   import WorldNews from './WorldNews.svelte';
+  import QtyInput from './QtyInput.svelte';
 
   let board = $state<TradeBoard | null>(null);
   let err = $state('');
@@ -56,6 +57,28 @@
     await load();
     const k = Math.max(0, before - haveOf(g.id)) || Math.min(n, g.have);
     if (got) game.toast = { text: `You sell ${k} × ${g.name} for ${got} gold.`, kind: 'ok' };
+  }
+
+  // v0.30.5: Buy max (as many as your gold and bag allow; the server works out the climbing price) and Sell all.
+  async function buyMax(g: TradeGood) {
+    const before = haveOf(g.id);
+    const paid = await act<number>('trade_buy_max', { p_res: g.id });
+    await load();
+    const k = Math.max(0, haveOf(g.id) - before);
+    if (paid) game.toast = { text: `You buy ${k} × ${g.name} for ${paid} gold.`, kind: 'ok' };
+  }
+  async function sellAll(g: TradeGood) {
+    const before = haveOf(g.id);
+    let total = 0;
+    for (let i = 0; i < 20 && haveOf(g.id) > 0; i++) {
+      const got = await act<number>('trade_sell', { p_res: g.id, p_qty: Math.min(1000, haveOf(g.id)) }, false);
+      if (!got) break;
+      total += Number(got);
+      await load();
+    }
+    await load();
+    const k = Math.max(0, before - haveOf(g.id));
+    if (k) game.toast = { text: `You sell ${k} × ${g.name} for ${total} gold.`, kind: 'ok' };
   }
 
   async function deliver() {
@@ -136,11 +159,11 @@
             <div class="small"><span title="What you pay here">buy {g.ask}g</span> · <span class="good" title="What you get here">sell {g.bid}g</span></div>
           </div>
           <div class="row">
-            <select class="small" aria-label="How many" value={n} onchange={(e) => (qty[g.id] = Number((e.target as HTMLSelectElement).value))}>
-              {#each [1, 10, 50, 100, 250] as o (o)}<option value={o}>{o}</option>{/each}
-            </select>
+            <QtyInput value={n} max={1000} label="How many {g.name}" onchange={(v) => (qty[g.id] = v)} />
             <button disabled={game.busy || board.free <= 0 || gold < g.ask} onclick={() => buy(g, n)}>Buy</button>
+            <button class="small" disabled={game.busy || board.free <= 0 || gold < g.ask} title="Buy as many as your gold and Resource Bag allow" onclick={() => buyMax(g)}>Buy max</button>
             <button disabled={game.busy || g.have <= 0} onclick={() => sell(g, n)}>Sell</button>
+            <button class="small" disabled={game.busy || g.have <= 0} title="Sell every one you carry" onclick={() => sellAll(g)}>Sell all</button>
           </div>
         </div>
       {/each}
@@ -176,7 +199,7 @@
   .tabs button.on { border-color: var(--gold, #c9a14a); }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 9rem; }
-  .row { display: flex; gap: 0.25rem; align-items: center; }
+  .row { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
   .ev { display: flex; gap: 0.45rem; align-items: flex-start; padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 144, 106, 0.08); }
   .ev.k { background: rgba(127, 200, 184, 0.08); align-items: center; flex-wrap: wrap; }
   .note { padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 192, 106, 0.08); }

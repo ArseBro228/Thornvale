@@ -9,6 +9,7 @@
   import NavIcon from './NavIcon.svelte';
   import HeroPortrait from './HeroPortrait.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
+  import { sideName } from '../lib/sides.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
@@ -250,6 +251,15 @@
   const goldText = $derived(
     c.gold < 100_000 ? c.gold.toLocaleString() : c.gold < 1_000_000 ? `${Math.floor(c.gold / 1000)}k` : `${(c.gold / 1_000_000).toFixed(1)}M`,
   );
+  // v0.30.5: Royal Reputation, the second currency: the hero's own kingdom's, with every kingdom's in the tooltip.
+  const repN = $derived(c.side ? (me.reps?.[c.side] ?? 0) : 0);
+  const repText = $derived(repN < 100_000 ? repN.toLocaleString() : `${Math.floor(repN / 1000)}k`);
+  const repTitle = $derived.by(() => {
+    const all = Object.entries(me.reps ?? {}).filter(([, n]) => n > 0);
+    const head = c.side ? __t('Royal Reputation with {0}: {1}', [sideName(c.side), repN.toLocaleString()]) : __t('Royal Reputation: earned at the Royal Court in a kingdom capital');
+    const rest = all.filter(([s]) => s !== c.side).map(([s, n]) => `${sideName(s)}: ${n.toLocaleString()}`);
+    return rest.length ? `${head}\n${rest.join('\n')}` : head;
+  });
 </script>
 
 <div class="bar-wrap" class:phone>
@@ -266,6 +276,7 @@
       {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon}<i></i></button>{/each}
       {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcons}</button>{/if}
       <span class="coin" title="{c.gold.toLocaleString()} gold"><i aria-hidden="true"></i>{goldText}</span>
+      <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}</span>
       <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={20} /></button>
     </span>
   </div>
@@ -279,6 +290,7 @@
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
+      <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl"> {__t('reputation')}</span></span>
       <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">Pouch</span></button>
       <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
       <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
@@ -304,6 +316,7 @@
       </div>
       <div class="facts">
         <span class="coin"><i aria-hidden="true"></i>{c.gold.toLocaleString()} gold</span>
+        <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repN.toLocaleString()} {__t('Royal Reputation')}</span>
         {#each warns as w (w.text)}<span class="warn small">{w.icon} {w.text}</span>{/each}
       </div>
       <div class="go">
@@ -449,6 +462,8 @@
   .chev { flex: none; font-size: 0.75rem; color: var(--accent); }
   .cl { font-size: max(0.8rem, var(--fs-min)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pright { flex: none; display: flex; align-items: center; gap: 0.45rem; }
+  .rep { display: inline-flex; align-items: center; gap: 0.25rem; color: #c9b7ff; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rep b { font-size: 0.85em; font-weight: normal; }
   .coin { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .coin i { width: 0.85em; height: 0.85em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f6dc8a, #c8962e 60%, #8a6418); box-shadow: inset 0 0 0 1px #6b4c10; }
   .pouch { display: grid; place-items: center; min-height: 2.3rem; min-width: 2.3rem; padding: 0; border-radius: 10px; color: var(--accent); }

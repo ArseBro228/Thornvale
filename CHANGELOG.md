@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.5 — Water, Buy max and cooking anywhere (2026-12-19)
+
+- Royal Reputation, the second currency, now sits next to your gold at the top of the screen (👑). It shows what you hold with your own kingdom; hover or tap it to see the rest.
+- Trade posts and Markets: type any amount to buy or sell (or tap 1, 10 or 100). Buy max buys as many as your gold and Resource Bag allow, even as the price climbs; Sell all sells every one you carry. The Grocer has the same box and a Buy max button.
+- Cook anywhere: the campfire in the Consumables window (🧪) now cooks every method and every tier, in the wild or in any city street, like a Kitchen. Only a fight or a journey stops you.
+- Water from many places, all free: Well Water at any city well, River, Sea and Marsh Water and Glacier Melt at fishing spots, Rainwater while it rains and Snowmelt while it snows. The cooking window shows 💧 Water here with a Draw button, and each water brings its own virtue and taste to the pot.
+- The Guide explains all of it: Royal Reputation, amounts and Buy max at trade posts, where to cook and every source of water.
+
 ## v0.30.4 — English names (2026-12-19)
 
 - When you name a new hero, found a guild, raise a guild building or found works on a cleared resource site, a note now says that names must be written in English (Latin letters A-Z).
