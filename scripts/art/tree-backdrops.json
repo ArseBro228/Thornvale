@@ -1,0 +1,172 @@
+[
+{
+"n": 1,
+"slot": "tree-web",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "the Thornweb: an immense ancient thorn tree seen from below at night, its black thorny branches and roots weaving a vast web across the whole sky like a constellation map, tiny antique-gold glimmers at the branch knots, faint starlight, cold blue-grey mist, warm antique-gold hearth-light accent. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 2,
+"slot": "tree-guardian",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Warden Guardian: a mighty stone fortress gate at dusk, a huge battered kite shield and iron portcullis, tattered banners, torchlight on old walls, steadfast and unbreakable mood, steel grey and warm torch-gold accent. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 3,
+"slot": "tree-warlord",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Warden Warlord: a smoky battlefield at sunset, war banners on broken spears, crossed greatswords planted in the earth, drifting embers, a distant charging host, fierce glory mood, iron grey and ember red accent. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 4,
+"slot": "tree-elementalist",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Arcanist Elementalist: a lone wizard tower on a cliff in a wild arcane storm, swirling streams of fire, frost and lightning circling the sky, floating runes, raw elemental power, deep blue with fire orange and ice blue accents. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 5,
+"slot": "tree-occultist",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Arcanist Occultist: a candle-lit crypt study, a chalk hex circle on the stone floor, open grimoire, hanging charms and bones, curling violet smoke and whispering shadows, forbidden curse magic mood, deep violet and sickly green accent. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 6,
+"slot": "tree-marksman",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Ranger Marksman: a misty mountain ridge at dawn, a tall longbow resting on a rock, arrows streaking far across a deep valley toward a distant lone target, keen eagle in the sky, patient precise mood, pale dawn gold and slate blue. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 7,
+"slot": "tree-stalker",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Ranger Stalker: a dark pine forest at dusk, hidden snares and hunting traps among roots, a hooded cloak in the shadows, glinting eyes and daggers, fog between trunks, predator ambush mood, deep green and moonlit grey. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 8,
+"slot": "tree-shepherd",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Priest Shepherd: a quiet cloister garden at twilight, a small stone chapel with warm candle windows, a shepherd's crook and a lantern, soft protective golden light over sleeping flock and wanderers, gentle healing mood, soft gold and dusk blue. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 9,
+"slot": "tree-purifier",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Priest Purifier: a ruined cathedral where a blazing beam of holy sunfire burns through a shattered rose window, a swinging censer of white flame scouring creeping darkness, cleansing radiant judgement mood, white-gold fire against soot black. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 10,
+"slot": "tree-striker",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Monk Striker: a mountain monastery training courtyard, worn wooden training posts, wrapped fists, a cracked boulder, swirling wind and motion lines, autumn leaves in the air, fast explosive power mood, red lacquer and stone grey. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 11,
+"slot": "tree-sage",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Monk Sage: misty mountain peaks above clouds, a tranquil monastery with a still reflecting pond, incense smoke rising in slow spirals, prayer beads, inner calm and balance mood, jade green and pale mist. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 12,
+"slot": "tree-bonelord",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Necromancer Bonelord: a vast crypt hall with a throne of bones, ranks of risen skeleton warriors in the gloom, green ghostfire braziers, a bone-crowned staff, cold command over the dead mood, bone white and spectral green. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 13,
+"slot": "tree-plaguebringer",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Necromancer Plaguebringer: a rotting fog-choked swamp village, sickly green miasma creeping over the water, crows on dead trees, bubbling cauldron and plague doctor mask, spreading decay mood, bile green and rotten brown. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 14,
+"slot": "tree-wildshaper",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Druid Wildshaper: a moonlit primal forest clearing, great ghostly spirit forms of a wolf, a bear and a stag rising from the mist, deep claw marks on bark, feral transformation mood, silver moonlight and earthy brown. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 15,
+"slot": "tree-grovewarden",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Druid Grovewarden: an ancient sacred grove around a colossal living oak, huge roots and twisting vines, glowing moss and fireflies, standing stones, nurturing nature magic mood, deep green and soft amber. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 16,
+"slot": "tree-skald",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Bard Skald: a great northern mead hall, roaring hearth fire, war drum and curved horn, carved runic pillars and hanging shields, warrior-poet saga mood, firelight amber and dark timber. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+},
+{
+"n": 17,
+"slot": "tree-trickster",
+"size": [
+1920,
+1080
+],
+"save": 1280,
+"prompt": "Bard Trickster: a moonlit masquerade carnival, a striped tent, floating playing cards, grinning masks and a jester's lute, sly shadow puppets on the canvas, playful deception mood, deep plum and mischievous gold. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9"
+}
+]
