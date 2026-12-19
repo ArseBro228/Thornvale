@@ -1,7 +1,7 @@
 import { joinPartyFight, logLength, withFullLog } from './logjoin';
 import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+import { emailLink, supabase } from './supabase';
 import { contentRevs, keptRows } from './contentcache';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
@@ -142,6 +142,8 @@ export const game = $state({
   chatStatus: null as ChatStatus | null,
   /** True after opening a password reset link: the app asks for a new password. */
   passwordRecovery: false,
+  /** v0.30.8: an email that still has to be confirmed (after signing up or a refused login). */
+  unconfirmedEmail: null as string | null,
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
   party: null as PartyState | null,
   /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
@@ -222,6 +224,14 @@ export function liveMana(now = Date.now()): number {
 export async function initAuth() {
   const { data } = await supabase.auth.getSession();
   game.session = data.session;
+  // v0.30.8: the reset link's PASSWORD_RECOVERY event fires before we listen, so read the link itself.
+  if (emailLink.type === 'recovery' && data.session) game.passwordRecovery = true;
+  if (emailLink.errorCode) {
+    toast('That email link has expired or was already used. Ask for a new one.', 'error');
+    history.replaceState(null, '', location.pathname);
+  } else if ((emailLink.type === 'signup' || emailLink.type === 'email_change') && data.session) {
+    toast('Email confirmed. Welcome to Thornvale!');
+  }
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') game.passwordRecovery = true;
     const changedUser = session?.user.id !== game.session?.user.id;
@@ -272,6 +282,7 @@ function authErrText(e: unknown): string {
   const msg = errText(e);
   if (/invalid login credentials/i.test(msg)) return 'Wrong name or password.';
   if (/already (been )?registered|already exists/i.test(msg)) return 'That email already has an account. Log in instead.';
+  if (/email not confirmed/i.test(msg)) return 'Confirm your email first: open the link we sent you.';
   if (/rate limit|too many/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
   return msg;
 }
@@ -293,7 +304,11 @@ export async function logIn(login: string, password: string): Promise<boolean> {
       email = r.email;
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    if (error) {
+      if (/email not confirmed/i.test(errText(error))) game.unconfirmedEmail = email;
+      throw error;
+    }
+    game.unconfirmedEmail = null;
     return true;
   } catch (e) {
     toast(authErrText(e), 'error');
@@ -319,7 +334,7 @@ export async function signUp(email: string, password: string): Promise<boolean> 
     });
     if (error) throw error;
     if (!data.session) {
-      toast('Check your email to confirm your account, then log in.');
+      game.unconfirmedEmail = email.trim();
       return false;
     }
     return true;
@@ -329,6 +344,15 @@ export async function signUp(email: string, password: string): Promise<boolean> 
   } finally {
     game.busy = false;
   }
+}
+
+/** v0.30.8: sends the confirm-your-email letter again. */
+export async function resendConfirmation(email: string) {
+  game.busy = true;
+  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
+  game.busy = false;
+  if (error) toast(authErrText(error), 'error');
+  else toast('Sent. Check your inbox and your spam folder.');
 }
 
 /** Emails a link to set a new password. */

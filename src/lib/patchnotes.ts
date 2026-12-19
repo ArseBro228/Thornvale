@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.8',
+    date: '2026-12-19',
+    title: 'Email confirmation and password reset',
+    changes: [
+      'New accounts confirm their email: the game sends a letter with a Confirm my email button, and pressing it brings you straight back in, logged in. Lost the letter? Send the letter again from the login screen.',
+      'Forgot your password? on the login screen now really sends a letter with a Set a new password button. An expired link tells you so instead of failing quietly.',
+    ],
+  },
+  {
     version: '0.30.7',
     date: '2026-12-19',
     title: 'Painted skill trees',
