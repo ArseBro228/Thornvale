@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.7',
+    date: '2026-12-19',
+    title: 'Painted skill trees',
+    changes: [
+      "Painted skill trees: the Thornweb now sits over a painting of the great thorn tree under the night sky, and every subclass branch has its own picture, from the Guardian's fortress gate and the Elementalist's storm tower to the Bonelord's crypt and the Trickster's masquerade. The picture stays still while you drag the tree and is dimmed so every node stays easy to read.",
+    ],
+  },
+  {
     version: '0.30.6',
     date: '2026-12-19',
     title: 'Tidier top bar on phones',

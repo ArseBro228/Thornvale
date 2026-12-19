@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.7 — Painted skill trees (2026-12-19)
+
+- Painted skill trees: the Thornweb now sits over a painting of the great thorn tree under the night sky, and every subclass branch has its own picture, from the Guardian's fortress gate and the Elementalist's storm tower to the Bonelord's crypt and the Trickster's masquerade. The picture stays still while you drag the tree and is dimmed so every node stays easy to read.
+
 ## v0.30.6 — Tidier top bar on phones (2026-12-19)
 
 - Phones: the top bar is tidier. Gold sits above your Royal Reputation, and the warnings, the sky and the Consumables button sit together in one small group, so your hero's name has room again.
