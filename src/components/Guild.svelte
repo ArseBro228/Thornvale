@@ -375,6 +375,7 @@
             <input bind:value={fname} maxlength="24" placeholder="Guild name (3-24 letters)" required />
             <input bind:value={ftag} maxlength="4" placeholder="Tag (2-4 letters or numbers)" required style="text-transform:uppercase" />
             <input bind:value={fmotto} maxlength="140" placeholder="Motto (optional)" />
+            <p class="small en-note">Names must be written in English (Latin letters A-Z).</p>
             <p class="muted small">Costs {mine.found_cost} gold and needs level {mine.found_level}. You become its leader.</p>
             <div class="row">
               <button class="primary" type="submit" disabled={game.busy || !canFound}>Found for {mine.found_cost}g</button>

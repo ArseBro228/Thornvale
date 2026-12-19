@@ -277,6 +277,7 @@
               Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it. No level limit.
             </p>
             <input bind:value={bname} maxlength="32" placeholder="Name (optional)" />
+            <p class="small en-note">Names must be written in English (Latin letters A-Z).</p>
             <div class="row small">
               <button class="tiny" class:picked={settle.picking === land.id} onclick={choose}>
                 {settle.picking === land.id ? '✕ Stop choosing' : '📍 Choose the spot on the map'}

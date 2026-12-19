@@ -22,6 +22,7 @@
     <label class="stack">
       <span class="muted small">Name (3-16 letters, numbers or _). It is also your username for logging in.</span>
       <input bind:value={name} maxlength="16" autocomplete="off" />
+      <span class="small en-note">Names must be written in English (Latin letters A-Z).</span>
     </label>
     <p class="small">
       Every hero starts as a <strong>castaway</strong>: the only one the sea gave back from the wreck of the Gull, on the

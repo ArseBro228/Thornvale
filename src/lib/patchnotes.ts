@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.4',
+    date: '2026-12-19',
+    title: 'English names',
+    changes: [
+      "When you name a new hero, found a guild, raise a guild building or found works on a cleared resource site, a note now says that names must be written in English (Latin letters A-Z).",
+    ],
+  },
+  {
     version: '0.30.3',
     date: '2026-12-19',
     title: 'Ukrainian catches up',
