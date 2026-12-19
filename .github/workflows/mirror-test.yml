@@ -1,0 +1,16 @@
+# Keeps the `test` branch equal to `main`, so every merge also rebuilds the
+# testers' site at https://test.thornvale.pages.dev (see docs/RELEASES.md).
+name: Mirror main to test
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git push --force origin HEAD:refs/heads/test
