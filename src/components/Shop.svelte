@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ReqTag from './ReqTag.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -39,9 +40,9 @@
     if (t.ammo) p.push(`${t.ammo} arrows to your quiver`);
     return p.join(', ');
   }
-  function buy(s: ShopItem, n: number) {
+  async function buy(s: ShopItem, n: number) {
     const total = s.price * n;
-    if (total > 500 && !confirm(`Buy ${n > 1 ? `${n} x ` : ''}${s.item.name} for ${total.toLocaleString()} gold?`)) return;
+    if (total > 500 && !await confirm(`Buy ${n > 1 ? `${n} x ` : ''}${s.item.name} for ${total.toLocaleString()} gold?`)) return;
     void buyItem(s.item_id, n);
   }
 </script>

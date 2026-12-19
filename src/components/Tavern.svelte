@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.8.1: the tavern (Hearthmoor's Thorn & Tankard, or one a guild built in its city).
   import { onMount } from 'svelte';
   import { plural } from '../lib/i18n/index.svelte';
@@ -21,11 +22,11 @@
   const nextAt = $derived(st ? new Date(st.board_next).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
   const mats = $derived(Object.entries(st?.mats ?? {}).filter(([, q]) => q > 0));
 
-  function doHire(r: Recruit) {
-    if (confirm(`Hire ${r.name} (${rarityName(r.rarity)} ${clsName(r.cls)}) for ${r.cost.toLocaleString()} gold? They join at level ${r.level}.`)) void hireRecruit(r);
+  async function doHire(r: Recruit) {
+    if (await confirm(`Hire ${r.name} (${rarityName(r.rarity)} ${clsName(r.cls)}) for ${r.cost.toLocaleString()} gold? They join at level ${r.level}.`)) void hireRecruit(r);
   }
-  function doReroll() {
-    if (st && confirm(`Call new recruits for ${st.reroll_cost.toLocaleString()} gold?`)) void rerollBoard();
+  async function doReroll() {
+    if (st && await confirm(`Call new recruits for ${st.reroll_cost.toLocaleString()} gold?`)) void rerollBoard();
   }
 </script>
 

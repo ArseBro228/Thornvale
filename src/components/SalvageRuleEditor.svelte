@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.18.1: one auto-dismantle rule, built as a sentence: "Dismantle <rarities> that <conditions>".
   // Nothing is live until "Save rule". A rule with no rarity needs the deliberate "Any rarity" pick.
   import { game } from '../lib/game.svelte';
@@ -98,8 +99,8 @@
     return () => clearTimeout(t);
   });
 
-  function back() {
-    if (dirty && !confirm('Discard your changes to this rule?')) return;
+  async function back() {
+    if (dirty && !await confirm('Discard your changes to this rule?')) return;
     onback();
   }
   function save() {
@@ -108,8 +109,8 @@
     if (!o.name) o.name = ruleSentence(o, wname).replace(/^Dismantle /, '').replace(/\.$/, '').slice(0, 30);
     onsave(o);
   }
-  function del() {
-    if (confirm('Delete this rule?')) ondelete();
+  async function del() {
+    if (await confirm('Delete this rule?')) ondelete();
   }
 </script>
 

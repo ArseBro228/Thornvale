@@ -28,6 +28,7 @@
     if (n?.res && t.res_kind) out.push(`📦 Makes ${n.res} ${trData(t.res_kind, 'Resource')} an hour`);
     if (n?.workers) out.push(`⚒ Gives work to ${n.workers}`);
     if (s.gold_hour) out.push(`🪙 Earns ${s.gold_hour} gold an hour`);
+    if (s.gold_hour && s.pop_mult != null) out.push(`👥 ${s.residents ?? 0} residents: gold ×${s.pop_mult} (×1, +1 per 6 residents)`);
     if (n?.stability) out.push(`⚖ +${n.stability} stability`);
     if (n?.castle) out.push(`🏰 +${Math.round(n.castle * 100)}% garrison HP in the whole land`);
     if (n?.tower) out.push(`🏹 +${Math.round(n.tower * 100)}% garrison damage in the whole land`);

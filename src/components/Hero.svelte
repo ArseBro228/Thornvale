@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { allocate, atJunk, dismantle, equip, game, lockItem, resText, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
@@ -73,26 +74,26 @@
   });
   async function dismantlePicked() {
     if (!salvageList.length) return;
-    if (!confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?`)) return;
+    if (!await confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?`)) return;
     if (await dismantle(salvageList.map((e) => e.id))) {
       picked = new Set();
       selecting = false;
     }
   }
-  function dismantleOne(e: InventoryEntry) {
-    if (prefs.confirmDismantle && !confirm(`Dismantle ${e.name ?? e.item.name} into ${resText(e.salvage)}?`)) return;
+  async function dismantleOne(e: InventoryEntry) {
+    if (prefs.confirmDismantle && !await confirm(`Dismantle ${e.name ?? e.item.name} into ${resText(e.salvage)}?`)) return;
     void dismantle([e.id]);
   }
   // v0.11.4: drop on the ground where you stand; anyone here can pick it up for 30 minutes.
-  function dropOne(e: InventoryEntry) {
+  async function dropOne(e: InventoryEntry) {
     const n = e.name ?? e.item.name;
-    if (!confirm(`Drop ${n} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`)) return;
+    if (!await confirm(`Drop ${n} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`)) return;
     void dropItem(e.id, n);
   }
   const inFight = $derived(!!me.battle && me.battle.status === 'active');
   async function sellPicked() {
     if (!pickedList.length) return;
-    if (!confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`)) return;
+    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`)) return;
     if (await sellMany(pickedList.map((e) => e.id))) {
       picked = new Set();
       selecting = false;
@@ -127,8 +128,8 @@
   const bagView = new ItemView<InventoryEntry>('bag', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'newest');
   const groups = $derived(bagView.apply(bag.filter((e) => !usableOnly || usable(e)), game.weaponTypes));
   const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
-  function sellOne(e: InventoryEntry) {
-    if (prefs.confirmSell && !confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
+  async function sellOne(e: InventoryEntry) {
+    if (prefs.confirmSell && !await confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
     void sell(e.id);
   }
   /** The one-line summary in the compact bag: the item's main numbers. */

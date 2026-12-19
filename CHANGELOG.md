@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.0 — Settlements that pay (2026-12-19)
+
+- Settlements earn with their people. A camp's or village's gold an hour, and how much its stash holds, is now multiplied by the people living there: ×1, plus ×1 for every 6 residents. A land's people are shared out among its camps, villages and cities by housing. A level 3 village in a full land earns 1,260 gold an hour instead of 60; if hunger drives the land down to 19 people it earns 250. Land taxes come on top as before. The building's panel shows its residents and multiplier.
+- Garrisons: type how many soldiers you want and press Enter, or use +5 and Fill (as many as the garrison holds and the treasury can pay for), instead of hiring one at a time.
+- Questions like "Raise this village to level 4?" now open in the game's own window instead of the browser's. If you had ticked "Don't let this page create more dialogs" (or your browser blocks pop-ups), the browser answered No by itself and buttons such as Upgrade, Hire, Buy and Dismantle seemed to do nothing. That can no longer happen.
+
 ## v0.29.9 — Places that stay put (2026-12-19)
 
 - Every place inside a land now has a spot of its own that is saved for good. Before, each land was cut into slices from its outline every time the map was drawn, so any change to the world map shuffled every hunting ground, lair, dungeon and gathering spot. Now a place only moves with its land.

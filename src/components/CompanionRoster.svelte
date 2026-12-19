@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.8.1: your hired companions. Call to your side / send back anywhere; train only at a tavern.
   import { onMount } from 'svelte';
@@ -25,13 +26,13 @@
     const mats = Object.entries(nx.asc_mats ?? {}).map(([id, q]) => ({ id, q, have: st?.mats[id] ?? 0 }));
     return { nx, gold: nx.asc_gold ?? 0, mats, ok: c.gold >= (nx.asc_gold ?? 0) && mats.every((x) => x.have >= x.q) };
   }
-  function doAscend(m: Companion) {
+  async function doAscend(m: Companion) {
     const a = ascCost(m);
-    if (a && confirm(`Ascend ${m.name} to ${rarityName(a.nx.id)}? Costs ${a.gold.toLocaleString()} gold and ${a.mats.map((x) => `${x.q} × ${matName(x.id)}`).join(', ')}.`)) void ascend(m);
+    if (a && await confirm(`Ascend ${m.name} to ${rarityName(a.nx.id)}? Costs ${a.gold.toLocaleString()} gold and ${a.mats.map((x) => `${x.q} × ${matName(x.id)}`).join(', ')}.`)) void ascend(m);
   }
 
-  function doDismiss(m: Companion) {
-    if (confirm(`Part ways with ${m.name}? Hiring them again costs the full price.`)) void dismiss(m);
+  async function doDismiss(m: Companion) {
+    if (await confirm(`Part ways with ${m.name}? Hiring them again costs the full price.`)) void dismiss(m);
   }
 </script>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import { screen } from '../lib/screen.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
   import FallenBoard from './FallenBoard.svelte';
@@ -422,7 +423,7 @@
           <div class="row">
             {#if q.status === 'ready'}
               <button class="primary" disabled={game.busy || (switching && gold < (town?.class_switch_cost ?? 0))}
-                onclick={() => { if (!switching || confirm(`Pay ${town?.class_switch_cost} gold and become ${aClass(trainer)}?`)) void claimQuest(q.id); }}>
+                onclick={async () => { if (!switching || await confirm(`Pay ${town?.class_switch_cost} gold and become ${aClass(trainer)}?`)) void claimQuest(q.id); }}>
                 {switching ? `Switch class (${town?.class_switch_cost.toLocaleString()}g)` : `Become ${aClass(trainer)}`}
               </button>
             {:else if q.status === 'active'}
@@ -447,7 +448,7 @@
             <div class="small muted">Back to the {className(c.class)} base. {town?.stats_spent ?? 0} spent point{town?.stats_spent === 1 ? '' : 's'} come back to spend on the Hero tab.</div>
           </div>
           <button disabled={game.busy || !town?.stats_spent || gold < (town?.reset_stats_cost ?? 0)}
-            onclick={() => { if (confirm(`Reset your stats for ${town?.reset_stats_cost} gold?`)) void resetStats(); }}>Reset {town?.reset_stats_cost}g</button>
+            onclick={async () => { if (await confirm(`Reset your stats for ${town?.reset_stats_cost} gold?`)) void resetStats(); }}>Reset {town?.reset_stats_cost}g</button>
         </div>
         {#if mine}
           <div class="item">
@@ -456,7 +457,7 @@
               <div class="small muted">All {town?.tree_spent ?? 0} passive point{town?.tree_spent === 1 ? '' : 's'} back, and you can pick a new specialization.</div>
             </div>
             <button disabled={game.busy || (!town?.tree_spent && !c.subclass) || gold < (town?.reset_tree_cost ?? 0)}
-              onclick={() => { if (confirm(`Reset your skill tree and specialization for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
+              onclick={async () => { if (await confirm(`Reset your skill tree and specialization for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
           </div>
           {#if !c.role || !c.subclass}
             <div class="item">
@@ -478,7 +479,7 @@
                 <div class="switch-row">
                   {#each game.roles.filter((x) => x.class === c.class && x.id !== c.role) as x (x.id)}
                     <button class="small" disabled={game.busy || gold < spendCost}
-                      onclick={() => { if (confirm(`Leave the ${curRole?.name ?? 'old path'} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`)) void switchRole(x.id); }}>{x.name} ({x.role})</button>
+                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? 'old path'} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`)) void switchRole(x.id); }}>{x.name} ({x.role})</button>
                   {/each}
                 </div>
               </div>
@@ -495,7 +496,7 @@
                   <div class="switch-row">
                     {#each specs.filter((x) => x.id !== c.subclass && x.id !== c.subclass2) as x (x.id)}
                       <button class="small" style="border-color:{SPEC_COLORS[specs.findIndex((y) => y.id === x.id) % SPEC_COLORS.length]}" disabled={game.busy || gold < spendCost}
-                        onclick={() => { if (confirm(`Switch from ${curName} to ${x.name} for ${spendCost} gold?`)) void switchSpec(which, x.id); }}>{__t(x.name)}</button>
+                        onclick={async () => { if (await confirm(`Switch from ${curName} to ${x.name} for ${spendCost} gold?`)) void switchSpec(which, x.id); }}>{__t(x.name)}</button>
                     {/each}
                   </div>
                 </div>
@@ -695,7 +696,7 @@
           {@render itemInfo(e)}
           <div class="row">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
-            {#if e.curse}<button class="liftc" disabled={game.busy || inFight || gold < (e.curse_lift ?? 0)} onclick={() => { if (confirm(`Lift the ${e.curse?.name} from ${e.name ?? e.item.name} for ${e.curse_lift} gold?`)) void liftCurse(e.id); }}>☠ Lift curse · {e.curse_lift?.toLocaleString()}g</button>{/if}
+            {#if e.curse}<button class="liftc" disabled={game.busy || inFight || gold < (e.curse_lift ?? 0)} onclick={async () => { if (await confirm(`Lift the ${e.curse?.name} from ${e.name ?? e.item.name} for ${e.curse_lift} gold?`)) void liftCurse(e.id); }}>☠ Lift curse · {e.curse_lift?.toLocaleString()}g</button>{/if}
             {#if cs.upgrade_max < 1000 && u.upgrade >= cs.upgrade_max}
               <span class="muted small">+{cs.upgrade_max} (max)</span>
             {:else}

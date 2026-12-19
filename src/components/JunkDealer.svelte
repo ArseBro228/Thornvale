@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.9.2: the Junk Dealer: the only buyer for items and materials, and an odd hourly stock.
   import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -59,7 +60,7 @@
   const amountOf = (o: JunkOffer) => Math.max(o.min_bid, amounts[lotKey(o)] ?? 0);
   async function bid(o: JunkOffer) {
     const a = amountOf(o);
-    if (a >= 10000 && !confirm(`Bid ${a.toLocaleString()} gold on ${o.qty > 1 ? `${o.qty} × ` : ''}${o.name}? The gold is held until someone outbids you.`)) return;
+    if (a >= 10000 && !await confirm(`Bid ${a.toLocaleString()} gold on ${o.qty > 1 ? `${o.qty} × ` : ''}${o.name}? The gold is held until someone outbids you.`)) return;
     await bidJunk(o, a);
     delete amounts[lotKey(o)];
   }
@@ -122,14 +123,14 @@
   ].filter(Boolean).join(' + '));
   async function sellPicked() {
     if (!pickedCount) return;
-    if (!confirm(`Sell ${pickedWhat} for ${totalGold.toLocaleString()} gold?`)) return;
+    if (!await confirm(`Sell ${pickedWhat} for ${totalGold.toLocaleString()} gold?`)) return;
     if (await sellBulk(pickedList.map((e) => e.id), resPicked, consPicked)) {
       picked = new Set(); resPick = {}; consPick = {};
       void loadCity();
     }
   }
-  function sellOne(e: InventoryEntry) {
-    if (prefs.confirmSell && !confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
+  async function sellOne(e: InventoryEntry) {
+    if (prefs.confirmSell && !await confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
     void sell(e.id);
   }
   const mats = $derived(

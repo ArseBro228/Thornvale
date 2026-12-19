@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry, itemCat } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -301,7 +302,7 @@
               </div>
               <button class="primary" disabled={game.busy || mine || gold < l.price}
                 title={gold < l.price ? `You need ${(l.price - gold).toLocaleString()} more gold` : undefined}
-                onclick={() => { if (confirm(`Buy ${l.entry.name} for ${l.price} gold?`)) void buyListing(l.id); }}>
+                onclick={async () => { if (await confirm(`Buy ${l.entry.name} for ${l.price} gold?`)) void buyListing(l.id); }}>
                 {mine ? 'Yours' : gold < l.price ? 'Too dear' : 'Buy'}
               </button>
             </footer>

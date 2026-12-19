@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import { U, __t, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
   // and on the Adventure tab for the land you stand in.
@@ -57,10 +58,10 @@
   }
   const canLaw = (s: Settlement) => s.type === 'city' && s.guild_id === myGuild && (officer || s.governor === c.id);
   const pctTxt = (v: number | undefined) => `${Math.round(Number(v ?? 0) * 1000) / 10}%`;
-  function doImprove(s: Settlement, k: string, name: string) {
+  async function doImprove(s: Settlement, k: string, name: string) {
     const cost = s.improve_costs?.[k];
     if (cost == null) return;
-    if (confirm(`${name} for ${s.name}: ${cost.toLocaleString()} gold from the treasury?`)) void improve(s.id, k, name);
+    if (await confirm(`${name} for ${s.name}: ${cost.toLocaleString()} gold from the treasury?`)) void improve(s.id, k, name);
   }
 
   let building = $state(false);
@@ -75,7 +76,7 @@
   async function doBuild() {
     if (!pick) return;
     const t = typeOf(pick)!;
-    if (!confirm(`Build a ${t.name.toLowerCase()} in ${land.name} for ${t.cost.toLocaleString()} gold from the treasury?`)) return;
+    if (!await confirm(`Build a ${t.name.toLowerCase()} in ${land.name} for ${t.cost.toLocaleString()} gold from the treasury?`)) return;
     if (await build(pick, bname.trim() || null, spot)) {
       building = false;
       pick = null;
@@ -91,9 +92,9 @@
   // v0.6.1: each building is a place. You act on it standing there.
   const atPlace = (s: Settlement) => !!s.zone && c.location === s.zone;
   const pathTo = (s: Settlement) => game.paths.find((p) => (p.a === c.location && p.b === s.zone) || (p.b === c.location && p.a === s.zone));
-  function doUpgrade(s: Settlement) {
+  async function doUpgrade(s: Settlement) {
     if (s.upgrade_cost == null) return;
-    if (confirm(`Raise ${s.name} to level ${(s.level ?? 1) + 1} for ${s.upgrade_cost.toLocaleString()} gold from the treasury?`)) void upgrade(s.id);
+    if (await confirm(`Raise ${s.name} to level ${(s.level ?? 1) + 1} for ${s.upgrade_cost.toLocaleString()} gold from the treasury?`)) void upgrade(s.id);
   }
 
   const left = (iso: string | null) => {
@@ -102,16 +103,18 @@
     const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
     return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
   };
-  function soldiers(s: Settlement, n: number) {
+  async function soldiers(s: Settlement, n: number) {
     const t = typeOf(s.type)!;
     const k = Math.max(0, Math.min(maxSoldiers(s), n));
     if (k === s.soldiers) return;
     const extra = k - s.soldiers;
-    if (extra > 0 && !confirm(`Hire ${extra} soldier${extra === 1 ? '' : 's'} for ${s.name}? ${(extra * (d?.upkeep ?? 60)).toLocaleString()} gold now, then ${(k * (d?.upkeep ?? 60)).toLocaleString()} gold a day from the treasury for the whole garrison.`)) return;
+    if (extra > 0 && !await confirm(`Hire ${extra} soldier${extra === 1 ? '' : 's'} for ${s.name}? ${(extra * (d?.upkeep ?? 60)).toLocaleString()} gold now, then ${(k * (d?.upkeep ?? 60)).toLocaleString()} gold a day from the treasury for the whole garrison.`)) return;
     void setGarrison(s.id, k);
   }
-  function doRaid(s: Settlement) {
-    if (confirm(`Raid ${s.name}? You fight ${s.soldiers ? `its garrison of ${s.soldiers}` : 'its settlers'} (×${guardMult(s).toFixed(2)} the land's guards). Win and you carry off half its stash.`))
+  // v0.30.0: the most soldiers the garrison holds that the treasury can pay to hire right now.
+  const fillTo = (s: Settlement) => Math.max(s.soldiers, Math.min(maxSoldiers(s), s.soldiers + Math.floor(treasury / Math.max(1, d?.upkeep ?? 60))));
+  async function doRaid(s: Settlement) {
+    if (await confirm(`Raid ${s.name}? You fight ${s.soldiers ? `its garrison of ${s.soldiers}` : 'its settlers'} (×${guardMult(s).toFixed(2)} the land's guards). Win and you carry off half its stash.`))
       void raid(s.id);
   }
 </script>
@@ -148,7 +151,7 @@
           <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name} · level {s.level ?? 1}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span>{#if atPlace(s)}<span class="small good">&nbsp;· you are here</span>{/if}</div>
           <div class="small muted">
             {#if s.type === 'city'}Treasury {s.stash.toLocaleString()} gold ·
-            {:else if t?.kind === 'settlement' && (s.stash > 0 || (s.stash_cap ?? t.stash_cap) > 0)}Stash {s.stash.toLocaleString()}{s.stash_cap ? `/${s.stash_cap.toLocaleString()}` : ''} gold{s.gold_hour ? ` (${s.gold_hour}${__t('/h')})` : ''} · {/if}
+            {:else if t?.kind === 'settlement' && (s.stash > 0 || (s.stash_cap ?? t.stash_cap) > 0)}Stash {s.stash.toLocaleString()}{s.stash_cap ? `/${s.stash_cap.toLocaleString()}` : ''} gold{s.gold_hour ? ` (${s.gold_hour}${__t('/h')}${s.pop_mult != null && s.pop_mult > 1 ? ` ×${s.pop_mult}` : ''})` : ''} · {/if}
             {#if s.numbers?.housing}houses {s.numbers.housing} · {/if}
             {#if s.numbers?.food}{s.numbers.food} food/h · {/if}
             {#if s.numbers?.res && t?.res_kind}{s.numbers.res} {trData(t.res_kind, 'Resource')}{__t('/h')} · {/if}
@@ -210,8 +213,13 @@
             <div class="row small garrison">
               <span class="muted">Soldiers</span>
               <button class="tiny" disabled={game.busy || s.soldiers <= 0} onclick={() => soldiers(s, s.soldiers - 1)}>−</button>
-              <strong>{s.soldiers}</strong>
+              <!-- v0.30.0: type how many soldiers the garrison should have, or fill it up at once. -->
+              <input class="num" type="number" min="0" max={maxSoldiers(s)} value={s.soldiers} disabled={game.busy}
+                aria-label="Soldiers in the garrison" title="Type how many soldiers you want, then press Enter"
+                onchange={async (e) => { const el = e.currentTarget; await soldiers(s, Math.floor(Number(el.value) || 0)); el.value = String(s.soldiers); }} />
               <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 1)}>+</button>
+              <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 5)}>+5</button>
+              <button class="tiny" disabled={game.busy || fillTo(s) <= s.soldiers} title="As many as the garrison holds and the treasury can pay for" onclick={() => soldiers(s, fillTo(s))}>Fill ({fillTo(s)})</button>
               <span class="muted">{(d.upkeep).toLocaleString()} gold/day each · guards ×{guardMult(s).toFixed(2)}</span>
             </div>
           {/if}
@@ -231,7 +239,7 @@
               <button class="tiny" disabled={busy || treasury < s.upgrade_cost} onclick={() => doUpgrade(s)}>⬆ Level {(s.level ?? 1) + 1} ({s.upgrade_cost.toLocaleString()}g)</button>
             {/if}
             {#if officer && !compact}
-              <button class="tiny ghost" disabled={game.busy} onclick={() => { if (confirm(`Tear down ${s.name}? Its stash goes to the treasury; the building cost is lost.`)) void demolish(s.id); }}>Tear down</button>
+              <button class="tiny ghost" disabled={game.busy} onclick={async () => { if (await confirm(`Tear down ${s.name}? Its stash goes to the treasury; the building cost is lost.`)) void demolish(s.id); }}>Tear down</button>
             {/if}
           {:else}
             <button class="tiny raid" disabled={busy || !atPlace(s) || rest || s.raided_now || liveHp() < 1}
@@ -264,7 +272,7 @@
             {@const t = typeOf(pick)!}
             <p class="small">{t.blurb}</p>
             <p class="small muted">
-              {#if t.gold_hour}Fills {t.gold_hour} gold an hour, up to {t.stash_cap.toLocaleString()}. {/if}
+              {#if t.gold_hour}Fills {t.gold_hour} gold an hour, up to {t.stash_cap.toLocaleString()}, times its people (×1, +1 per 6 residents). {/if}
               {#if t.housing}Houses {t.housing}. {/if}{#if t.workers}Needs {t.workers} workers. {/if}{#if t.food_hour}{t.food_hour} food an hour. {/if}{#if t.res_hour}{t.res_hour} {t.res_kind} an hour for the storehouse. {/if}
               Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it. No level limit.
             </p>
@@ -317,7 +325,8 @@
   button.tiny { min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
   button.ghost { opacity: 0.8; }
   button.raid { border-color: var(--bad); color: var(--bad); }
-  .garrison { gap: 0.4rem; margin-top: 0.25rem; }
+  .garrison { gap: 0.4rem; margin-top: 0.25rem; flex-wrap: wrap; align-items: center; }
+  .garrison .num { width: 4.2rem; padding: 0.15rem 0.3rem; text-align: center; }
   .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }
   .type { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.4rem; }
   .type.picked { border-color: var(--accent); background: var(--panel); }

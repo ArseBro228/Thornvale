@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.22.15: the conversation window. One person at a time: their portrait, what has been said, and what you can
   // say back: their quests (new ones, ones to hand in, ones in progress) and the things you can ask them about.
   import { artUrl } from '../lib/art';
@@ -109,7 +110,7 @@
     }
   }
   async function drop(q: Quest) {
-    if (!confirm(`Abandon ${q.title}? Your progress is lost, but you can take it again.`)) return;
+    if (!await confirm(`Abandon ${q.title}? Your progress is lost, but you can take it again.`)) return;
     const r = await abandonQuest(q.id);
     if (r !== null) { focus = null; say({ who: 'them', text: 'Another time, then.' }); }
   }

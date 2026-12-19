@@ -4,6 +4,7 @@
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
   import TradeWindow from './components/TradeWindow.svelte';
+  import AskWindow from './components/AskWindow.svelte';
   import AutoDismantleSheet from './components/AutoDismantleSheet.svelte';
   import { salv } from './lib/autosalv.svelte';
   import PvpArena from './components/PvpArena.svelte';
@@ -366,6 +367,8 @@
   <NewVersion />
   {#if !notesOpen}<InstallHint onsteps={() => (settingsOpen = true)} />{/if}
 {/if}
+
+<AskWindow />
 
 {#if notesOpen}
   {#await loadWhatsNew() then m}<m.default all={allNotes} onclose={() => (notesOpen = false)} />{/await}

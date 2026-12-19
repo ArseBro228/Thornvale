@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import { U, dateLocale } from '../lib/i18n/index.svelte';
   // The siege of one land (v0.4.5): shown on the World map for the selected land, and on the
@@ -88,10 +89,10 @@
     return m >= 60 ? U(Math.round(m / 60), 'h') : U(m, 'm');
   }
 
-  function doDeclare() {
+  async function doDeclare() {
     if (!d) return;
     const who = land.owner_name ?? 'its holders';
-    if (confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The assault opens in 12 hours and lasts 2. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
+    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The assault opens in 12 hours and lasts 2. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
       void declareSiege(land);
   }
 </script>
@@ -127,7 +128,7 @@
             {mySide === 'attack' ? 'Members assault the garrison; if it falls inside the 2 hours, the land is yours.' : 'Members repair the garrison; if it stands for 2 hours, the siege fails.'}
           </p>
           {#if mySide === 'attack' && officer && !compact}
-            <div class="row"><button class="small" disabled={game.busy} onclick={() => { if (confirm('Call off the siege? The gold is not refunded.')) void cancelSiege(); }}>Call it off</button></div>
+            <div class="row"><button class="small" disabled={game.busy} onclick={async () => { if (await confirm('Call off the siege? The gold is not refunded.')) void cancelSiege(); }}>Call it off</button></div>
           {/if}
         {/if}
       {:else if !compact}
