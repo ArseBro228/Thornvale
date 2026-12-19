@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.6',
+    date: '2026-12-19',
+    title: 'Tidier top bar on phones',
+    changes: [
+      "Phones: the top bar is tidier. Gold sits above your Royal Reputation, and the warnings, the sky and the Consumables button sit together in one small group, so your hero's name has room again.",
+    ],
+  },
+  {
     version: '0.30.5',
     date: '2026-12-19',
     title: 'Water, Buy max and cooking anywhere',
