@@ -6,7 +6,7 @@ and two Supabase databases.
 | Site | Who | Branch | Database |
 | --- | --- | --- | --- |
 | https://thornvale.pages.dev | players | `release` (production branch) | live `xziudquvqhtipdupznku` |
-| https://main.thornvale.pages.dev | testers | `main` | test `lbtgkxpsjhgdwwnicthx` |
+| https://test.thornvale.pages.dev | testers | `test` (a copy of `main`, kept equal by .github/workflows/mirror-test.yml) | test `lbtgkxpsjhgdwwnicthx` |
 | https://dev.thornvale.pages.dev | Arsen only (Cloudflare Access) | `dev` | test `lbtgkxpsjhgdwwnicthx` |
 
 Cloudflare picks the database from the build's environment: Production
