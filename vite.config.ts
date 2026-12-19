@@ -27,7 +27,7 @@ function serviceWorker(): Plugin {
       // Admin screens (admins only), the old Russian guide and painted pictures (.webp, v0.28.1) are fetched when
       // opened, not ahead for everyone.
       const files = Object.keys(bundle)
-        .filter((f) => f.startsWith('assets/') && !/^assets\/(Admin|GuideRu)/.test(f) && !f.endsWith('.webp'))
+        .filter((f) => f.startsWith('assets/') && !/^assets\/(Admin|GuideRu|watch)/.test(f) && !f.endsWith('.webp'))
         .sort()
         .map((f) => `/${f}`);
       const source = readFileSync(new URL('./pwa/sw.js', import.meta.url), 'utf8')
@@ -60,4 +60,6 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
+  // v0.30.9: /watch (watch.html) is a second, tiny page that alerts on new players (src/watch).
+  build: { rollupOptions: { input: { main: 'index.html', watch: 'watch.html' } } },
 });

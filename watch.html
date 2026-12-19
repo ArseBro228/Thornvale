@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#14120f" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <title>Thornvale · New players</title>
+    <style>
+      body { margin: 0; background: #14120f; color: #e8dfcc; font: 15px/1.45 system-ui, sans-serif; }
+      main { max-width: 520px; margin: 0 auto; padding: 18px 14px; }
+      h1 { font-size: 19px; margin: 0 0 4px; }
+      .sub { color: #a89c86; font-size: 13px; margin-bottom: 14px; }
+      button { background: #6b4b22; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font: inherit; cursor: pointer; }
+      button.ghost { background: transparent; color: #a89c86; border: 1px solid #3d362c; padding: 5px 10px; font-size: 13px; }
+      .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+      #status { color: #a89c86; font-size: 13px; }
+      ul { list-style: none; padding: 0; margin: 0; }
+      li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #2a251e; }
+      li.new { background: #2b2214; animation: glow 2s ease-out; }
+      li .who { font-weight: 600; }
+      li .meta { color: #a89c86; font-size: 13px; white-space: nowrap; }
+      @keyframes glow { from { background: #6b4b22; } }
+      .err { color: #e38b6f; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>New players</h1>
+      <div class="sub">Checks once a minute for heroes created since the last check. Keep this tab open.</div>
+      <div class="bar">
+        <button id="start">Start watching</button>
+        <button id="test" class="ghost" hidden>Test alert</button>
+        <span id="status"></span>
+      </div>
+      <ul id="list"></ul>
+    </main>
+    <script type="module" src="/src/watch/watch.ts"></script>
+  </body>
+</html>
