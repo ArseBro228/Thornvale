@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game, logIn, playAsGuest, sendPasswordReset, signUp } from '../lib/game.svelte';
+  import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
@@ -13,6 +13,7 @@
 
   function go(m: typeof mode) {
     mode = m;
+    game.unconfirmedEmail = null;
     if (m === 'signup' || m === 'forgot') {
       if (login.includes('@') && !email) email = login;
     }
@@ -37,7 +38,19 @@
       <button role="tab" class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
     </div>
 
-    {#if mode === 'login'}
+    {#if game.unconfirmedEmail}
+      <div class="stack confirm">
+        <h3>Confirm your email</h3>
+        <p class="small">
+          We sent a letter to <strong>{game.unconfirmedEmail}</strong>. Press the <strong>Confirm my email</strong>
+          button in it and you come back here, logged in. Check your spam folder too.
+        </p>
+        <button class="primary" type="button" disabled={game.busy} onclick={() => game.unconfirmedEmail && resendConfirmation(game.unconfirmedEmail)}>
+          Send the letter again
+        </button>
+        <button class="link small" type="button" onclick={() => go('login')}>Back to log in</button>
+      </div>
+    {:else if mode === 'login'}
       <form
         class="stack"
         onsubmit={(e) => {
@@ -124,4 +137,7 @@
   form > button { display: block; width: 100%; }
   form > button.link { width: auto; margin-left: auto; margin-right: auto; }
   .bad { color: var(--bad); margin: 0; }
+  .confirm h3 { margin: 0; }
+  .confirm > button { display: block; width: 100%; }
+  .confirm > button.link { width: auto; margin-left: auto; margin-right: auto; }
 </style>

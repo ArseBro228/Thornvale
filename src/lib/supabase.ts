@@ -32,6 +32,17 @@ async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   return new Response(out, { status: res.status, statusText: res.statusText, headers });
 }
 
+// v0.30.8: what an email link brought (confirm, reset, or an expired link). Read before the client
+// below takes the tokens out of the address.
+function linkParams(): URLSearchParams {
+  const loc = globalThis.location;
+  const p = new URLSearchParams(loc?.search ?? '');
+  new URLSearchParams((loc?.hash ?? '').replace(/^#/, '')).forEach((v, k) => p.set(k, v));
+  return p;
+}
+const lp = linkParams();
+export const emailLink = { type: lp.get('type'), errorCode: lp.get('error_code') ?? lp.get('error') };
+
 // When the env vars are missing we still export a client object so imports
 // work; the app shows a setup screen instead of using it.
 export const supabase: SupabaseClient = createClient(
