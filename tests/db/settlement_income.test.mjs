@@ -1,4 +1,4 @@
-// v0.30.0: settlement gold grows with the people living there (x1 + x1 per 10 residents, shared out by housing).
+// v0.30.0: settlement gold grows with the people living there (x1 + x1 per 2 residents, shared out by housing).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, sql } from './helpers.mjs';
@@ -19,7 +19,7 @@ async function village(region, level, extra = []) {
 }
 const one = async (q, a) => (await sql(q, a))[0];
 
-test('a full level 3 village earns 13 times its base, a starving one much less', async () => {
+test('a full level 3 village earns 61 times its base, a starving one much less', async () => {
   const r = 'sedgemoor';
   const [id] = await village(r, 3);
   await sql(`insert into public.land_economy (region, population) values ($1, 120)
@@ -28,16 +28,16 @@ test('a full level 3 village earns 13 times its base, a starving one much less',
                               public.settlement_gold_hour(s)::float g, public.settlement_stash_cap(s)::float cap
                          from public.settlements s where id = $1`, [id]);
   assert.equal(s.res, 120);
-  assert.equal(s.m, 13);
-  assert.equal(s.g, 60 * 13);
-  assert.equal(s.cap, 3000 * 13);
+  assert.equal(s.m, 61);
+  assert.equal(s.g, 60 * 61);
+  assert.equal(s.cap, 3000 * 61);
   // Two hours of income land in the stash.
   await sql(`update public.settlements set stash = 0, stash_at = now() - interval '2 hours' where id = $1`, [id]);
   const st = await one(`select public.settlement_stash(s)::float v from public.settlements s where id = $1`, [id]);
-  assert.ok(Math.abs(st.v - 1560) <= 2, String(st.v));
+  assert.ok(Math.abs(st.v - 7320) <= 2, String(st.v));
   await sql(`update public.land_economy set population = 19 where region = $1`, [r]);
   const low = await one(`select public.settlement_pop_mult(s)::float m from public.settlements s where id = $1`, [id]);
-  assert.equal(low.m, 2.9);
+  assert.equal(low.m, 10.5);
 });
 
 test('residents are shared by housing and buildings that earn nothing still earn nothing', async () => {
@@ -50,8 +50,8 @@ test('residents are shared by housing and buildings that earn nothing still earn
   const by = Object.fromEntries(rows.map((x) => [x.id, x]));
   assert.equal(by[v].res, 60);   // 60 of 75 beds
   assert.equal(by[camp].res, 15);
-  assert.equal(by[v].g, 30 * 7);
-  assert.equal(by[camp].g, 40 * 2.5);
+  assert.equal(by[v].g, 30 * 31);
+  assert.equal(by[camp].g, 40 * 8.5);
   assert.equal(by[mine].g, 0);
 });
 
