@@ -7,6 +7,7 @@ import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
 import { plotPolys, plotRadius } from './plots';
+import { clearing, clearingPath, clearingR, landUnit, layoutLand, STEP, TOWN_R, type SpotItem } from './layout';
 
 export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon' | 'village';
 export interface Area {
@@ -193,6 +194,59 @@ export function splitLand(landId: string, poly: Pt[], areas: Area[]): AreaCell[]
     sub = cells(sites, poly);
   }
   return areas.map((a, i) => ({ area: a, poly: sub[i], d: sub[i].length > 2 ? wobblyPath(sub[i], 2.2, 7) : '', c: sub[i].length > 2 ? centroid(sub[i]) : sites[i] }));
+}
+
+/** v0.29.9: the saved spot a place uses: a city's districts all share the city's own spot. */
+export const spotKey = (a: Area) => (a.district ? a.zone.id : a.key);
+
+/** v0.29.9: the places of a land to lay out: one per saved spot (a city once, with its districts inside). */
+export function spotItemsOf(areas: Area[], entryOf: (dungeon: string) => string | undefined): SpotItem[] {
+  const items = new Map<string, SpotItem>();
+  for (const a of areas) {
+    const key = spotKey(a);
+    if (items.has(key)) continue;
+    const parent = a.type === 'lair' ? a.zone.id : a.dungeon ? (entryOf(a.dungeon) ?? null) : null;
+    items.set(key, { key, type: a.type, parent });
+  }
+  return [...items.values()];
+}
+
+/**
+ * v0.29.9: a land's areas as places on their saved spots (lib/layout.ts), each in a clearing of its own, instead of
+ * slices of the land. A city is one walled town around its spot, cut into its districts.
+ * `entryOf` gives the place a dungeon's way in opens from, so the dungeon is drawn beside it.
+ */
+export function placeLand(
+  land: { id: string; x: number; y: number }, poly: Pt[], areas: Area[],
+  saved: Map<string, [number, number]>, entryOf: (dungeon: string) => string | undefined,
+): AreaCell[] {
+  if (!areas.length || poly.length < 3) return [];
+  const at = layoutLand([land.x * STEP, land.y * STEP], poly, spotItemsOf(areas, entryOf), saved);
+  const out: AreaCell[] = [];
+  const towns = new Map<string, Area[]>();
+  const u = landUnit(poly);
+  for (const a of areas) {
+    if (a.district) {
+      towns.set(a.zone.id, [...(towns.get(a.zone.id) ?? []), a]);
+      continue;
+    }
+    const c = at.get(a.key)!;
+    const poly2 = clearing(a.key, c, clearingR(a.type) * u);
+    out.push({ area: a, poly: poly2, d: clearingPath(poly2), c });
+  }
+  for (const [zid, ds] of towns) {
+    const c = at.get(zid)!;
+    // An even, almost round town (convex, so it can be cut into districts like a land was).
+    const R = TOWN_R * u;
+    const r = rng(seedOf(`${zid}#town`));
+    const wall: Pt[] = Array.from({ length: 14 }, (_, i) => {
+      const ang = (i / 14) * Math.PI * 2, rr = R * (0.95 + r() * 0.1);
+      return [c[0] + Math.cos(ang) * rr, c[1] + Math.sin(ang) * rr] as Pt;
+    });
+    const parts = splitLand(zid, wall, ds);
+    out.push(...parts);
+  }
+  return out;
 }
 
 /** Walking links between the areas of one land, from the place paths (plus lair to its hunting place). */

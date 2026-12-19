@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.9 — Places that stay put (2026-12-19)
+
+- Every place inside a land now has a spot of its own that is saved for good. Before, each land was cut into slices from its outline every time the map was drawn, so any change to the world map shuffled every hunting ground, lair, dungeon and gathering spot. Now a place only moves with its land.
+- A new look for the region map: each place is a clearing on the land, joined to the others by winding trails with their walking times, instead of a slice of the land. Lairs stand beside their hunting grounds, dungeons beside the place their way in opens from, and a city is one walled town with its districts inside.
+- Guild buildings move with their land too, and buildings that earlier map changes had left outside their land are brought back inside it.
+- Admins: a new Places tab in the admin panel. Drag places on a land's map, lock them where they are, and let the game lay out the rest again.
+
 ## v0.29.8 — Ink and vellum (2026-12-19)
 
 - The world map is repainted to match the icons and the lore: old smoke-darkened vellum with ink and muted earth colours instead of bright parchment, dark medallion markers with gold rims for every land and place, a gold-on-soot title and compass, a cold dark sea and gloom over unexplored land, and a bramble of thorns around the edge of the world.

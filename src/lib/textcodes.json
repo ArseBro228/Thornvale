@@ -1377,6 +1377,10 @@
    "kind": "err",
    "text": "No such item"
   },
+  "e_no_such_land": {
+   "kind": "err",
+   "text": "No such land"
+  },
   "e_no_such_rune": {
    "kind": "err",
    "text": "No such rune"
@@ -1717,9 +1721,21 @@
    "kind": "err",
    "text": "A place called {0} already exists"
   },
+  "e_place_not_in_land": {
+   "kind": "err",
+   "text": "Place {0} is not in this land"
+  },
+  "e_place_spots_none": {
+   "kind": "err",
+   "text": "Nothing to save"
+  },
   "e_place_still_has_paths": {
    "kind": "err",
    "text": "Place {0} still has paths into its old land. Remove them first"
+  },
+  "e_place_too_far": {
+   "kind": "err",
+   "text": "Place {0} is too far from its land"
   },
   "e_population_food_must_be": {
    "kind": "err",

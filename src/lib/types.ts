@@ -484,6 +484,17 @@ export interface Zone {
   trade?: 'hamlet' | 'village' | 'town' | null;
 }
 
+/** v0.29.9: a place's saved spot inside its land: an offset from the land's point, in map steps (lib/layout.ts). */
+export interface PlaceSpot {
+  /** The area key: a zone id, `<zone>:lair` or `dungeon:<id>` (a city's districts share the city's spot). */
+  key: string;
+  region: string;
+  dx: number;
+  dy: number;
+  /** Placed by hand in the admin panel. */
+  locked?: boolean;
+}
+
 // --- Dungeons (v0.22.10) ----------------------------------------------------------------------
 export type DungeonKind = 'crypt' | 'mine' | 'ruin' | 'sunken' | 'warren' | 'forge' | 'ice';
 export interface Dungeon {

@@ -16,13 +16,14 @@
   import { plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { trail } from '../lib/layout';
   import { loadSides, sideName, sideOf } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
   import { geoCached } from '../lib/geocache';
   import { hashOf } from '../lib/bake';
   import AreaPanel from './AreaPanel.svelte';
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
-  import { areaLinks, areasOf, inArea, zonesByRegion, cityQuarters, insidePoly, plotCells, routeThrough, splitLand, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
@@ -643,12 +644,15 @@
     const zones = game.zones, monsters = game.monsters, spots = city.spots;
     const terr = new Map(territories.filter((t) => !t.r.water && t.r.open).map((t) => [t.r.id, t]));
     const memo = new Map<string, AreaCell[] | undefined>();
+    // v0.29.9: every place stands on its saved spot (lib/layout.ts), so a change to the world map moves no place.
+    const saved = new Map<string, [number, number]>(game.spots.map((x) => [x.key, [x.dx, x.dy]]));
+    const entries = new Map(game.dungeons.map((d) => [d.id, d.entry]));
     return {
       ids: [...terr.keys()],
       get(id: string): AreaCell[] | undefined {
         if (!memo.has(id)) {
           const t = terr.get(id);
-          const cs = t ? splitLand(t.r.id, t.poly, areasOf(t.r.id, zones, monsters, spots)) : [];
+          const cs = t ? placeLand(t.r, t.poly, areasOf(t.r.id, zones, monsters, spots), saved, (d) => entries.get(d)) : [];
           memo.set(id, cs.length ? cs : undefined);
         }
         return memo.get(id);
@@ -830,7 +834,7 @@
     focusLinks.forEach((l, i) => {
       const toPlot = l.a.area.type === 'settlement' || l.b.area.type === 'settlement';
       if (toPlot || !(l.s > 0)) return;
-      const mx = (l.a.c[0] + l.b.c[0]) / 2, my = (l.a.c[1] + l.b.c[1]) / 2 - 5 * kk;
+      const m = trailOf(l).mid, mx = m[0], my = m[1] - 5 * kk;
       const w = 10 * 6.4 * kk;
       out.push({ i, b: { x0: mx - w / 2, x1: mx + w / 2, y0: my - 11 * kk, y1: my + 3 * kk } });
     });
@@ -910,6 +914,10 @@
   });
   /** v0.13.0: a city's districts drawn as a walled town (paving, houses, walls, towers, gates). */
   const town = $derived(focusCells.length ? townLook(focusCells, focusLinks) : null);
+  const focusTerr = $derived(focus ? territories.find((t) => t.r.id === focus) : undefined);
+  /** v0.29.9: a walk between two places is a bent trail from one clearing's rim to the other's. */
+  const rimOf = (x: AreaCell) => (x.area.type === 'city' || !x.poly.length ? 0 : Math.hypot(x.poly[0][0] - x.c[0], x.poly[0][1] - x.c[1]) * 0.85);
+  const trailOf = (l: { a: AreaCell; b: AreaCell }) => trail(l.a.c, l.b.c, l.a.area.key < l.b.area.key ? l.a.area.key + l.b.area.key : l.b.area.key + l.a.area.key, rimOf(l.a), rimOf(l.b));
   const wallD = $derived(town ? town.walls.map(([a, b]) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`).join('') : '');
   const hereCount = $derived(social.data?.here?.length ?? 0);
 
@@ -1219,7 +1227,8 @@
             <g style="--k:{k}">
             <!-- v0.12.6: the region layer, one land up close -->
             {#each territories.filter((t) => t.r.id !== focus) as t (t.r.id)}<path d={t.d} class="dim" />{/each}
-            {#each focusCells as x (x.area.key)}<path d={x.d || territories.find((t) => t.r.id === focus)?.d} class="wash" />{/each}
+            <!-- v0.29.9: the land is one piece of country; its places are clearings on it, joined by trails -->
+            <path d={focusTerr?.d} class="wash" />
             {#if town}
               {#each focusCells.filter((x) => x.area.type === 'city') as x (x.area.key)}<path d={x.d} class="paving" />{/each}
               {#each focusCells.filter((x) => x.area.type === 'city') as x (x.area.key)}<circle cx={x.c[0]} cy={x.c[1]} r="12" class="plaza" />{/each}
@@ -1232,7 +1241,8 @@
               </g>
             {/if}
             {#each focusCells as x (x.area.key)}
-              <path d={x.d || territories.find((t) => t.r.id === focus)?.d} class="area-fill" class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
+              {#if x.area.type !== 'city'}<path d={x.d} class="clearing" class:lair={x.area.type === 'lair'} class:deep={x.area.type === 'dungeon'} />{/if}
+              <path d={x.d || focusTerr?.d} class="area-fill" class:site={x.area.type !== 'city'} class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
                 onclick={() => pickArea(x)} role="presentation" />
             {/each}
             {#each focusCells as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line hot" class:street={x.area.type === 'city'} />{/if}{/each}
@@ -1271,10 +1281,14 @@
               {#if toPlot && toPlot.area.key !== areaKey}
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk lane" />
               {:else if l.s > 0}
-                <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk" />
-                {#if !hiddenWalk.has(i)}<text class="walk-t" x={(l.a.c[0] + l.b.c[0]) / 2} y={(l.a.c[1] + l.b.c[1]) / 2 - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
+                {@const tr = trailOf(l)}
+                <path d={tr.d} class="trail" /><path d={tr.d} class="walk" />
+                {#if !hiddenWalk.has(i)}<text class="walk-t" x={tr.mid[0]} y={tr.mid[1] - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
                   {fmt(Math.max(10, Math.round(l.s * walkMul)))}
                 </text>{/if}
+              {:else if l.a.area.type !== 'city' || l.b.area.type !== 'city'}
+                {@const tr = trailOf(l)}
+                <path d={tr.d} class="trail" /><path d={tr.d} class="walk near" />
               {:else}
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk near" />
               {/if}
@@ -1762,6 +1776,14 @@
   .dim { fill: #15120e; fill-opacity: 0.62; pointer-events: none; }
   .wash { fill: #bba57a; fill-opacity: 0.35; pointer-events: none; }
   .area-fill { fill-opacity: 0.16; cursor: pointer; }
+  /* v0.29.9: places are clearings on the land, joined by trails */
+  .clearing { fill: #f0e2bc; fill-opacity: 0.5; stroke: #3b2814; stroke-opacity: 0.6; stroke-width: calc(1.2px * var(--k));
+    stroke-dasharray: calc(4px * var(--k)) calc(2.5px * var(--k)); pointer-events: none; }
+  .clearing.lair { fill: #7a4030; fill-opacity: 0.55; }
+  .clearing.deep { fill: #4d4458; fill-opacity: 0.6; }
+  .area-fill.site { fill-opacity: 0.18; stroke: none; }
+  .area-fill.site.on { fill-opacity: 0.4; }
+  .trail { fill: none; stroke: #d8c49a; stroke-opacity: 0.55; stroke-width: calc(6px * var(--k)); stroke-linecap: round; pointer-events: none; }
   .paving { fill: url(#tv-paving); pointer-events: none; }
   .plaza { fill: #a2957c; stroke: #5e5442; stroke-width: 0.6; pointer-events: none; }
   .houses { pointer-events: none; }
@@ -1777,7 +1799,7 @@
   .walls .tower-top { fill: #6e6556; }
   .walls .gate { fill: #5a3d22; stroke: #2a231b; stroke-width: 0.8; }
   .area-fill.on { fill-opacity: 0.34; }
-  .walk { stroke: #4a3220; stroke-opacity: 0.85; stroke-width: calc(2.5px * var(--k)); stroke-dasharray: calc(4px * var(--k)) calc(5px * var(--k)); stroke-linecap: round; pointer-events: none; }
+  .walk { fill: none; stroke: #4a3220; stroke-opacity: 0.85; stroke-width: calc(2.5px * var(--k)); stroke-dasharray: calc(4px * var(--k)) calc(5px * var(--k)); stroke-linecap: round; pointer-events: none; }
   .walk.near { stroke-dasharray: calc(1px * var(--k)) calc(4px * var(--k)); stroke-opacity: 0.6; }
   .walkroute { fill: none; stroke: #2f6fb0; stroke-width: calc(4px * var(--k)); stroke-opacity: 0.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   .walkroute.draft { stroke: #b0402f; stroke-dasharray: calc(9px * var(--k)) calc(6px * var(--k)); }
