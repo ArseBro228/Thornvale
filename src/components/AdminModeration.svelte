@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.20.1 admin: chat moderation. Reports from players, warnings, mutes and bans, deleting lines, the
   // word filter and Global chat's slow mode / minimum level. Every action is also in the History tab.
   import { onMount } from 'svelte';
@@ -66,7 +67,7 @@
   async function apply() {
     if (!hero) return;
     const label = kind === 'warn' ? 'Warning sent.' : kind === 'mute' ? `${hero.name} is muted.` : `${hero.name} is banned.`;
-    if (kind === 'ban' && !confirm(`Ban ${hero.name} ${minutes === 0 ? 'for good' : 'for ' + DURATIONS.find((d) => d[0] === minutes)?.[1]}? They can't play until it ends.`)) return;
+    if (kind === 'ban' && !await confirm(`Ban ${hero.name} ${minutes === 0 ? 'for good' : 'for ' + DURATIONS.find((d) => d[0] === minutes)?.[1]}? They can't play until it ends.`)) return;
     const r = await adminCall('admin_mod_sanction', { p_char: hero.id, p_kind: kind, p_minutes: kind === 'warn' ? null : minutes, p_reason: reason.trim(), p_purge: purge }, label);
     if (r !== null) {
       reason = '';
@@ -81,7 +82,7 @@
     if ((await adminCall('admin_mod_delete', { p_channel: channel, p_id: id }, 'Message deleted.')) !== null) await loadAll();
   }
   async function purgeLines() {
-    if (!hero || !confirm(`Delete every line ${hero.name} wrote in the last ${purgeHours} hours (Global, Guild, Party)?`)) return;
+    if (!hero || !await confirm(`Delete every line ${hero.name} wrote in the last ${purgeHours} hours (Global, Guild, Party)?`)) return;
     const n = await adminCall<number>('admin_mod_purge', { p_char: hero.id, p_hours: purgeHours });
     if (n !== null) {
       game.toast = { text: `${n} line(s) deleted.`, kind: 'ok' };

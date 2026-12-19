@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.7.8: a guild city grows into a full town. v0.17.0: it starts as a bare gate and every building
   // is a construction project: an officer marks out the ground, members bring gold and materials (from
@@ -63,7 +64,7 @@
     if (await buildStart(city.id, f.id)) await load();
   }
   async function cancel(f: CityFacility) {
-    if (!confirm(`Call off the ${f.name}? What was delivered goes to the treasury and storehouse.`)) return;
+    if (!await confirm(`Call off the ${f.name}? What was delivered goes to the treasury and storehouse.`)) return;
     if (await buildCancel(city.id, f.id)) await load();
   }
   let qty = $state<Record<string, number>>({});

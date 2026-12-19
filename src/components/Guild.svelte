@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm, prompt } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import { dateLocale, __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
@@ -83,7 +84,7 @@
   async function doFound(e: SubmitEvent) {
     e.preventDefault();
     if (!mine) return;
-    if (!confirm(`Found ${fname.trim()} [${ftag.trim().toUpperCase()}] for ${mine.found_cost} gold?`)) return;
+    if (!await confirm(`Found ${fname.trim()} [${ftag.trim().toUpperCase()}] for ${mine.found_cost} gold?`)) return;
     if (await foundGuild(fname.trim(), ftag.trim(), fmotto.trim())) {
       fname = ftag = fmotto = '';
       showFound = false;
@@ -160,12 +161,12 @@
           {#if !g.independent}
             <button disabled={game.busy}
               title="An independent guild answers to no crown, takes heroes of every side and keeps all its land income"
-              onclick={() => { if (confirm(mine.independence_cost ? `Break away from ${sideName(g.side)} for ${mine.independence_cost.toLocaleString()} gold (treasury first, then your purse)?` : `Break away from ${sideName(g.side)}? It is free for guilds founded before the kingdoms, until Dec 27.`)) void declareIndependence(); }}>
+              onclick={async () => { if (await confirm(mine.independence_cost ? `Break away from ${sideName(g.side)} for ${mine.independence_cost.toLocaleString()} gold (treasury first, then your purse)?` : `Break away from ${sideName(g.side)}? It is free for guilds founded before the kingdoms, until Dec 27.`)) void declareIndependence(); }}>
               ⚖ Declare independence{" "}{#if mine.independence_cost === 0}(free){:else}({(mine.independence_cost ?? 5000).toLocaleString()} gold){/if}</button>
           {:else if mySideKind === 'kingdom'}
             <button disabled={game.busy || rejoinLeft > 0}
               title={rejoinLeft > 0 ? `Possible again in ${rejoinLeft} days` : 'Every member must belong to your kingdom'}
-              onclick={() => { if (confirm(`Swear ${g.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`)) void joinKingdom(); }}>
+              onclick={async () => { if (await confirm(`Swear ${g.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`)) void joinKingdom(); }}>
               {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0} · in {rejoinLeft} days{/if}</button>
           {/if}
         </div>
@@ -239,7 +240,7 @@
               <span class="grow">{r?.name ?? id} <strong>{n.toLocaleString()}</strong></span>
               {#if officer}
                 <button class="tiny" disabled={game.busy} onclick={() => storeGive(id, Math.min(n, 10), giveTo || null)}>Give 10</button>
-                <button class="tiny" disabled={game.busy} onclick={() => { const q = Number(prompt(`How many ${r?.name ?? id}? (up to ${n})`, String(n))); if (q > 0) void storeGive(id, Math.min(n, Math.floor(q)), giveTo || null); }}>…</button>
+                <button class="tiny" disabled={game.busy} onclick={async () => { const q = Number(await prompt(`How many ${r?.name ?? id}? (up to ${n})`, String(n))); if (q > 0) void storeGive(id, Math.min(n, Math.floor(q)), giveTo || null); }}>…</button>
               {/if}
             </div>
           {/each}
@@ -299,11 +300,11 @@
               <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'member')}>Make member</button>
             {/if}
             <button class="small" disabled={game.busy}
-              onclick={() => { if (confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
+              onclick={async () => { if (await confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
           {/if}
           {#if canKick(m)}
             <button class="small" disabled={game.busy}
-              onclick={() => { if (confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
+              onclick={async () => { if (await confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
           {/if}
         </div>
       {/each}
@@ -331,11 +332,11 @@
           <span class="muted small">To leave, make someone else leader first, or disband the guild.</span>
         {:else}
           <button disabled={game.busy}
-            onclick={() => { if (confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
+            onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
         {/if}
         {#if rank === 'leader'}
           <button class="danger" disabled={game.busy}
-            onclick={() => { if (confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
+            onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
         {/if}
       </div>
     </div>

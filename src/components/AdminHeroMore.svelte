@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.7.9: admin tools for the newer hero systems: resources and essences, consumables, runes,
   // proficiencies, teleport, mana and horse training. Grants are not capped (admins test with them).
   import { onMount } from 'svelte';
@@ -161,7 +162,7 @@
         {#each more.runes as r (r.id)}
           <li class="spread">
             <span>{r.glyph} {r.name} rank {r.rank}{r.refine ? ` +${r.refine}` : ''}{r.socketed_in ? ' (socketed)' : ''}</span>
-            <button class="link" disabled={game.busy} onclick={() => confirm(`Take ${r.name}?`) && run('admin_take_rune', { p_rune: r.id }, 'Rune taken.')}>Take</button>
+            <button class="link" disabled={game.busy} onclick={async () => await confirm(`Take ${r.name}?`) && run('admin_take_rune', { p_rune: r.id }, 'Rune taken.')}>Take</button>
           </li>
         {/each}
       </ul>

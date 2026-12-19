@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -68,11 +69,11 @@
     questRewards(q, isInitiation(q) ? `a ${CLASSES[q.npc as TrainerNpc].name}` : undefined);
   const hereToo = (q: Quest) => questHere(q, here?.id);
 
-  function abandon(q: Quest) {
+  async function abandon(q: Quest) {
     const msg = q.repeatable && !isInitiation(q)
       ? `Abandon ${q.title}? Your progress is lost.`
       : `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.`;
-    if (confirm(msg)) void abandonQuest(q.id);
+    if (await confirm(msg)) void abandonQuest(q.id);
   }
 </script>
 

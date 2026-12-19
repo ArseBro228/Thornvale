@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { buyMount, city, loadMounts, trainMount } from '../lib/city.svelte';
@@ -15,9 +16,9 @@
   const owned = (m: Mount) => me.inventory.filter((e) => e.item.id === m.id).length;
   const pct = (v: number) => `+${Math.round(Number(v) * 100)}%`;
 
-  function buy(m: Mount) {
+  async function buy(m: Mount) {
     const where = riding ? 'It goes into your bag; equip it in your Mount slot on the Hero tab.' : 'You saddle it straight away.';
-    if (confirm(`Buy the ${m.name} for ${m.price.toLocaleString()} gold? ${where}`)) void buyMount(m.id, m.name);
+    if (await confirm(`Buy the ${m.name} for ${m.price.toLocaleString()} gold? ${where}`)) void buyMount(m.id, m.name);
   }
 </script>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import { errText } from '../lib/logtext.svelte';
   import { trObj } from '../lib/i18n/index.svelte';
   // Enchanting table at the Workshop (v0.7.4).
@@ -87,7 +88,7 @@
   const enchantRandom = (i: EnchItem) => run('enchant_random', { p_inv: i.id }, (d) => `Enchanted: ${lines(d as Record<string, number>)}`);
   const enchantTarget = (i: EnchItem) => run('enchant_targeted', { p_inv: i.id, p_stats: picks }, (d) => `Enchanted: ${lines(d as Record<string, number>)}`);
   async function disenchant(i: EnchItem) {
-    if (!confirm(`Break ${i.name} into ${i.disenchant} essence? The item is gone for good.`)) return;
+    if (!await confirm(`Break ${i.name} into ${i.disenchant} essence? The item is gone for good.`)) return;
     sel = null;
     await run('disenchant', { p_inv: i.id }, (d) => `You draw ${d} essence out of ${i.name}.`);
   }

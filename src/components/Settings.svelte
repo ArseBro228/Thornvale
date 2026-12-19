@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   import { friends, setFriendNotices } from '../lib/friends.svelte';
   // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
   import { changePassword, game, saveGuest, signOut } from '../lib/game.svelte';
@@ -141,8 +142,8 @@
 
     <button
       class="danger"
-      onclick={() => {
-        if (!isGuest || confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.')) void signOut();
+      onclick={async () => {
+        if (!isGuest || await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.')) void signOut();
       }}>Log out</button>
   </div>
 </div>

@@ -97,6 +97,10 @@ export interface Settlement {
   max_soldiers?: number;
   guard?: number;
   gold_hour?: number;
+  /** v0.30.0: gold an hour before the population multiplier; the multiplier; people living here. */
+  base_gold_hour?: number;
+  pop_mult?: number;
+  residents?: number;
   stash_cap?: number;
   garrison_pct?: number;
   upgrade_cost?: number | null;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm as askConfirm } from '../lib/ask.svelte';
   // v0.20.0: choose a kingdom or the neutral Free City of Ashcross. Shown once to every hero after the race
   // picker; the Hero tab opens it again (mode 'change') to change sides for gold.
   import { onMount } from 'svelte';
@@ -21,7 +22,7 @@
   async function confirm() {
     if (!chosen) return;
     if (mode === 'first') {
-      if (onIsle() && !window.confirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]))) return;
+      if (onIsle() && !await askConfirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]))) return;
       await chooseSide(chosen.id);
       if (game.me?.character.side) onclose?.();
     } else {

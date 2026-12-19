@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.13.1 admin: what players are doing with each other right now: trades, Call for help fights,
   // Auto-Battle sessions and Junk Dealer auctions.
   import { onMount } from 'svelte';
@@ -45,7 +46,7 @@
               <span class="muted">· {t.a_n} item(s) + {t.a_gold.toLocaleString()}g ⇄ {t.b_n} item(s) + {t.b_gold.toLocaleString()}g · {ago(t.updated_at)} ago</span>
               {#if t.item_names.length}<br /><span class="muted">{t.item_names.join(', ')}</span>{/if}
             </span>
-            {#if t.status === 'open'}<button class="bad" disabled={game.busy} onclick={() => confirm(`Call off the trade between ${t.a_name} and ${t.b_name}?`) && act('admin_trade_cancel', { p_id: t.id }, 'Trade called off.')}>Call off</button>{/if}
+            {#if t.status === 'open'}<button class="bad" disabled={game.busy} onclick={async () => await confirm(`Call off the trade between ${t.a_name} and ${t.b_name}?`) && act('admin_trade_cancel', { p_id: t.id }, 'Trade called off.')}>Call off</button>{/if}
           </li>
         {/each}
       </ul>

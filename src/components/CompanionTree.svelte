@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   /**
    * v0.22.26: one companion's own tree. Columns are branches (which ones depend on its rarity and class),
    * nodes run down each branch: a node opens once the one above it has a rank. Pick a node to read it, then
@@ -30,8 +31,8 @@
       busy = false;
     }
   }
-  function doReset() {
-    if (confirm(`Free all of ${comp.name}'s points for ${comp.reset_cost.toLocaleString()} gold?`)) void resetTree(comp);
+  async function doReset() {
+    if (await confirm(`Free all of ${comp.name}'s points for ${comp.reset_cost.toLocaleString()} gold?`)) void resetTree(comp);
   }
 </script>
 

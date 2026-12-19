@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.15.4: materials at the auction house. Stacks are listed at a price per unit and buyers take
   // any part of a stack. Drawn inside AuctionHouse.svelte under the same Buy / Sell / My listings tabs.
   import ItemDetails from './ItemDetails.svelte';
@@ -41,7 +42,7 @@
   const maxOf = (l: MatListing) => Math.max(1, Math.min(l.qty, Math.floor(gold / l.unit_price), room));
   async function buy(l: MatListing) {
     const n = qtyOf(l), cost = n * l.unit_price;
-    if (cost >= 10000 && !confirm(`Buy ${n.toLocaleString()} × ${l.name} for ${cost.toLocaleString()} gold?`)) return;
+    if (cost >= 10000 && !await confirm(`Buy ${n.toLocaleString()} × ${l.name} for ${cost.toLocaleString()} gold?`)) return;
     if (await buyMaterial(l.id, n)) delete want[l.id];
   }
 

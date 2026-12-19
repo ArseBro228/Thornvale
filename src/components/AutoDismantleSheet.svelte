@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirm } from '../lib/ask.svelte';
   // v0.18.1: the auto-dismantle settings, redesigned (direction B of the UX review): Simple mode is a
   // rarity ladder, Rules mode lists rules as sentences, protections are shared, and the bag below
   // shows live what would go and what stays. Everything saves at once with a short Undo, except a
@@ -21,8 +22,8 @@
   const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
   const wname = (id: string) => game.weaponTypes[id]?.name ?? id;
 
-  function close() {
-    if (editing && !confirm('Leave without saving this rule?')) return;
+  async function close() {
+    if (editing && !await confirm('Leave without saving this rule?')) return;
     editing = null;
     salv.open = false;
   }
@@ -67,7 +68,7 @@
     if (await edit((n) => n.rules.splice(ix, 1), 'Rule deleted')) editing = null;
   }
   async function toSimple() {
-    if (!confirm(`Simple mode replaces your ${c.rules.length} rule${c.rules.length === 1 ? '' : 's'} with one rarity level. Your protections stay. Go on?`)) return;
+    if (!await confirm(`Simple mode replaces your ${c.rules.length} rule${c.rules.length === 1 ? '' : 's'} with one rarity level. Your protections stay. Go on?`)) return;
     if (await pickSimple({ upto: 'trash', plain: false, low: false })) mode = 'simple';
   }
 
@@ -100,7 +101,7 @@
   let running = $state(false);
   async function runNow() {
     const ids = going.map((x) => x.v.id);
-    if (!ids.length || !confirm(`Dismantle these ${ids.length} item${ids.length === 1 ? '' : 's'} from your bag now, into ${resText(yieldOf)}? This can't be undone.`)) return;
+    if (!ids.length || !await confirm(`Dismantle these ${ids.length} item${ids.length === 1 ? '' : 's'} from your bag now, into ${resText(yieldOf)}? This can't be undone.`)) return;
     running = true;
     await dismantle(ids);
     running = false;

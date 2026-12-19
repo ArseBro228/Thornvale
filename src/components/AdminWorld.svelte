@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alert, confirm } from '../lib/ask.svelte';
   // v0.7.9: admin tools for the world: overview, announcements, guilds (treasury, storehouse,
   // settlements, city buildings) and lands (owner, population/food/stability, sieges).
   import AdminActivity from './AdminActivity.svelte';
@@ -101,7 +102,7 @@
   async function saveFac(id: string) {
     const e = facEdit[id];
     const res = parseRes(e.res);
-    if (!res) { alert('Materials look like: plank_1:30, ingot_1:20'); return; }
+    if (!res) { await alert('Materials look like: plank_1:30, ingot_1:20'); return; }
     if (await adminCall('admin_facility_cost', { p_fac: id, p_cost: e.cost, p_res: res, p_secs: e.secs }, 'Building cost saved.') !== null) await loadCities();
   }
   async function restock(cityId: string) {
@@ -213,7 +214,7 @@
             <div class="spread">
               <strong>{s.name} <span class="muted small">({s.type} in {s.region_name})</span></strong>
               <button class="link bad" disabled={game.busy}
-                      onclick={() => confirm(`Delete ${s.name} for good? Heroes inside are moved out.`) && act('admin_settlement_delete', { p_id: s.id }, `${s.name} deleted.`)}>Delete</button>
+                      onclick={async () => await confirm(`Delete ${s.name} for good? Heroes inside are moved out.`) && act('admin_settlement_delete', { p_id: s.id }, `${s.name} deleted.`)}>Delete</button>
             </div>
             {#if stlEdit[s.id]}
               <div class="row small">
@@ -309,8 +310,8 @@
                 <button disabled={game.busy} onclick={() => act('admin_land_economy', { p_region: l.id, p_pop: eco.pop, p_food: eco.food, p_stab: eco.stab }, 'Economy set.')}>Save</button>
               </div>
               {#if l.siege}
-                <div class="row"><button class="bad" disabled={game.busy} onclick={() => confirm('Call off this siege?') && act('admin_siege_cancel', { p_id: l.siege }, 'Siege cancelled.')}>Cancel siege</button>
-                  <button disabled={game.busy} title="Warning: opens the assault now. Assault: breaks the walls now. Muster: fights the battle now." onclick={() => confirm('Move this siege on to its next stage now?') && act('admin_siege_step', { p_id: l.siege }, 'Siege moved on a stage.')}>⏭ Next stage</button></div>
+                <div class="row"><button class="bad" disabled={game.busy} onclick={async () => await confirm('Call off this siege?') && act('admin_siege_cancel', { p_id: l.siege }, 'Siege cancelled.')}>Cancel siege</button>
+                  <button disabled={game.busy} title="Warning: opens the assault now. Assault: breaks the walls now. Muster: fights the battle now." onclick={async () => await confirm('Move this siege on to its next stage now?') && act('admin_siege_step', { p_id: l.siege }, 'Siege moved on a stage.')}>⏭ Next stage</button></div>
               {/if}
             </div>
           {/if}

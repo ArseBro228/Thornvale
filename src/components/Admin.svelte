@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alert, confirm } from '../lib/ask.svelte';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
   import { sides, loadSides, sideName } from '../lib/sides.svelte';
   import AdminItemPicker from './AdminItemPicker.svelte';
@@ -163,24 +164,24 @@
     );
   }
 
-  function toggleAdmin() {
+  async function toggleAdmin() {
     if (!hero) return;
     const makeAdmin = !hero.is_admin;
-    if (!makeAdmin && !confirm(`Remove ${hero.character.name} as admin?`)) return;
-    if (makeAdmin && !confirm(`Make ${hero.character.name} an admin? They will be able to use this panel.`)) return;
+    if (!makeAdmin && !await confirm(`Remove ${hero.character.name} as admin?`)) return;
+    if (makeAdmin && !await confirm(`Make ${hero.character.name} an admin? They will be able to use this panel.`)) return;
     void run('admin_set_admin', { p_admin: makeAdmin }, makeAdmin ? 'Made admin.' : 'Removed as admin.');
   }
 
   let newPassword = $state('');
-  function setPassword() {
+  async function setPassword() {
     if (!hero) return;
-    if (newPassword.length < 8) return void alert('Use at least 8 characters.');
-    if (!confirm(`Set a new password for ${hero.character.name}? Tell them the new password privately.`)) return;
+    if (newPassword.length < 8) return void await alert('Use at least 8 characters.');
+    if (!await confirm(`Set a new password for ${hero.character.name}? Tell them the new password privately.`)) return;
     void run('admin_set_password', { p_password: newPassword }, 'Password set.').then(() => (newPassword = ''));
   }
 
-  function takeItem(e: InventoryEntry) {
-    if (!confirm(`Take ${e.name} away from ${hero?.character.name}? It is deleted.`)) return;
+  async function takeItem(e: InventoryEntry) {
+    if (!await confirm(`Take ${e.name} away from ${hero?.character.name}? It is deleted.`)) return;
     void run('admin_take_item', { p_inventory_id: e.id }, `Took ${e.name}.`);
   }
 
