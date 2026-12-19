@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.29.8 — Ink and vellum (2026-12-19)
+
+- The world map is repainted to match the icons and the lore: old smoke-darkened vellum with ink and muted earth colours instead of bright parchment, dark medallion markers with gold rims for every land and place, a gold-on-soot title and compass, a cold dark sea and gloom over unexplored land, and a bramble of thorns around the edge of the world.
+
 ## v0.29.7 — A painted map (2026-12-18)
 
 - New painted map icons: every place on the map now has its own medallion instead of an emoji. Hunting grounds show their land (fen, desert, ice, volcano and more), and there are icons for boss lairs, each kind of dungeon, villages and towns, city quarters, gathering spots and every guild building.

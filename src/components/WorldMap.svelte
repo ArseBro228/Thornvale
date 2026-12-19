@@ -175,13 +175,20 @@
     if (!r.open) return '#7d7468';
     const t = Math.min(1, (r.min_level - 1) / 30);
     const hue = 110 - t * 105;
-    return `hsl(${hue} 45% 55%)`;
+    // v0.29.8: muted like the painted icons (it was a bright 45% / 55%).
+    return `hsl(${hue} 30% 48%)`;
   }
   /** Darker ink of the same colour, for drawing on the parchment. */
   function ink(r: Region) {
     if (!r.open) return '#6b5d4d';
     const t = Math.min(1, (r.min_level - 1) / 30);
-    return `hsl(${110 - t * 105} 50% 30%)`;
+    return `hsl(${110 - t * 105} 34% 27%)`;
+  }
+  /** The same colour lit up, for the glyph inside a dark marker. */
+  function glow(r: Region) {
+    if (!r.open) return '#8a8072';
+    const t = Math.min(1, (r.min_level - 1) / 30);
+    return `hsl(${110 - t * 105} 38% 64%)`;
   }
 
   // v0.4.8: the map is drawn at full size (1 map pixel = 1 screen pixel) and you scroll or drag around it.
@@ -1044,10 +1051,10 @@
           <defs>
             <clipPath id="tv-you-clip" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath>
             <pattern id="tv-paving" patternUnits="userSpaceOnUse" width="9" height="6">
-              <rect width="9" height="6" fill="#b7ab93" />
-              <path d="M0 0H9M0 3H9M0 6H9M2.5 0V3M7 0V3M0.5 3V6M5 3V6" stroke="#857a65" stroke-width="0.45" fill="none" />
-              <rect x="3.1" y="0.5" width="3.2" height="2" fill="#c3b8a1" />
-              <rect x="5.7" y="3.5" width="2.6" height="2" fill="#a99d85" />
+              <rect width="9" height="6" fill="#8a7d66" />
+              <path d="M0 0H9M0 3H9M0 6H9M2.5 0V3M7 0V3M0.5 3V6M5 3V6" stroke="#5e5442" stroke-width="0.45" fill="none" />
+              <rect x="3.1" y="0.5" width="3.2" height="2" fill="#978a72" />
+              <rect x="5.7" y="3.5" width="2.6" height="2" fill="#7d705a" />
             </pattern>
             <radialGradient id="tv-map-glow">
               <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
@@ -1141,7 +1148,7 @@
                 <g class="amark" class:known={discovered.has(x.area.zone.id) || x.area.type === 'dungeon'} transform="translate({x.c[0].toFixed(1)} {x.c[1].toFixed(1)})"
                   onclick={() => pickArea(x)} role="presentation">
                   <title>{x.area.name}</title>
-                  <circle r="8" style="fill:{areaFill(x)}" />{#if areaPic(x)}<image class="youpic" href={areaPic(x)} x="-7.5" y="-7.5" width="15" height="15" clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em">{areaIcon(x)}</text>{/if}
+                  <circle r="10" style="fill:{areaFill(x)}" />{#if areaPic(x)}<image class="youpic" href={areaPic(x)} x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em">{areaIcon(x)}</text>{/if}
                 </g>
               {/if}
             {/each}
@@ -1179,7 +1186,7 @@
               class:selected={selected === r.id}
               class:unknown={!seen(r)}
               class:risky={risky(r)}
-              style="--c:{ink(r)}"
+              style="--c:{ink(r)};--lc:{glow(r)}"
               transform="translate({r.x * STEP} {r.y * STEP})"
               role="button"
               tabindex="0"
@@ -1573,19 +1580,19 @@
   .pyou { fill: #c9a14a; stroke: #3a2a12; }
   .settle-mark { cursor: pointer; }
   svg.picking { cursor: crosshair; }
-  .ghost circle { fill: #f3e6c4; stroke: #9b2d14; stroke-width: 2.5; stroke-dasharray: 4 3; }
+  .ghost circle { fill: #1d1710; stroke: #9b2d14; stroke-width: 2.5; stroke-dasharray: 4 3; }
   .ghost text { font-size: 11px; text-anchor: middle; }
   .pickbar { margin: 0 0.3rem 0.4rem; padding: 0.35rem 0.6rem; border: 1px dashed var(--accent); border-radius: 8px; }
-  .settle-mark circle, .settle-mark rect { fill: #f3e6c4; stroke: var(--g); stroke-width: 2.5; }
+  .settle-mark circle, .settle-mark rect { fill: #1d1710; stroke: var(--g); stroke-width: 2.5; }
   .settle-mark text { font-size: 11px; text-anchor: middle; }
   .settle-mark.rest { opacity: 0.5; }
-  .siege-mark circle { fill: #f3e6c4; stroke: var(--a); stroke-width: 2.5; }
-  .siege-mark text { font-size: 13px; text-anchor: middle; fill: #3a2a12; }
+  .siege-mark circle { fill: #1d1710; stroke: var(--a); stroke-width: 2.5; }
+  .siege-mark text { font-size: 13px; text-anchor: middle; fill: #e0c27a; }
   .fx.siege { animation: siege-pulse 1.6s ease-in-out infinite; }
   .siege-hit circle { fill: transparent; }
   .event-hit { cursor: pointer; }
   .event-hit circle { fill: transparent; }
-  .event-mark circle { fill: #f3e6c4; stroke: #b0562e; stroke-width: 2; }
+  .event-mark circle { fill: #1d1710; stroke: #b0562e; stroke-width: 2; }
   .event-mark text { font-size: 12px; text-anchor: middle; }
   @keyframes siege-pulse { 50% { opacity: 0.55; } }
   @media (max-width: 600px) { .intro { display: none; } }
@@ -1622,69 +1629,69 @@
   .land { cursor: pointer; }
   .land .hitarea { fill: transparent; }
   /* Darker ink of the owner's colour. color-mix(.., black) is the same as filter: brightness(), which was costly on 300+ paths. */
-  .land .border { fill: none; stroke: color-mix(in srgb, var(--o) 60%, #000); stroke-opacity: 0.75; stroke-width: calc(2px * var(--k)); stroke-dasharray: calc(8px * var(--k)) calc(5px * var(--k)); stroke-linejoin: round; }
+  .land .border { fill: none; stroke: color-mix(in srgb, color-mix(in srgb, var(--o) 60%, #5a4630) 60%, #000); stroke-opacity: 0.75; stroke-width: calc(2px * var(--k)); stroke-dasharray: calc(8px * var(--k)) calc(5px * var(--k)); stroke-linejoin: round; }
   .land.here .border { stroke-opacity: 1; stroke-width: calc(3.5px * var(--k)); stroke-dasharray: none; }
-  .land.selected .border { stroke: #2b1d10; stroke-opacity: 0.9; stroke-width: calc(2.5px * var(--k)); }
+  .land.selected .border { stroke: #1a120a; stroke-opacity: 0.9; stroke-width: calc(2.5px * var(--k)); }
   .land.here.selected .border { stroke: color-mix(in srgb, var(--o) 60%, #000); }
   .place { pointer-events: auto; }
-  .place circle, .place path { fill: #efe0bb; stroke: #4a3220; stroke-width: 1.5; }
-  .place.known circle, .place.known path { fill: #4a3220; }
-  .place.city.known path { fill: #a8742c; }
+  .place circle, .place path { fill: #d8c49a; stroke: #2a1d10; stroke-width: 1.5; }
+  .place.known circle, .place.known path { fill: #2a1d10; }
+  .place.city.known path { fill: #c9a14a; }
   .banner { pointer-events: none; }
   .realm { pointer-events: none; }
-  .realm .band { fill: none; stroke: var(--o); stroke-opacity: 0.38; stroke-width: calc(11px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
-  .realm .line { fill: none; stroke: color-mix(in srgb, var(--o) 55%, #000); stroke-width: calc(2.6px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
+  .realm .band { fill: none; stroke: color-mix(in srgb, var(--o) 55%, #5a4630); stroke-opacity: 0.38; stroke-width: calc(11px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
+  .realm .line { fill: none; stroke: color-mix(in srgb, color-mix(in srgb, var(--o) 60%, #5a4630) 55%, #000); stroke-width: calc(2.6px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
   .realm-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; font-style: italic;
     font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; fill: color-mix(in srgb, var(--o) 55%, #000); paint-order: stroke;
-    stroke: color-mix(in srgb, #f1e4c2 55%, #000); stroke-width: 5px; stroke-opacity: 0.85; }
+    stroke: color-mix(in srgb, #d8c49a 70%, #000); stroke-width: 5px; stroke-opacity: 0.85; }
   .sea-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-style: italic;
-    letter-spacing: 0.25em; fill: #2f5f78; opacity: 0.8; paint-order: stroke; stroke: #e6eef0; stroke-width: 3px; stroke-opacity: 0.5; }
+    letter-spacing: 0.25em; fill: #26363a; opacity: 0.85; paint-order: stroke; stroke: #b9ab8a; stroke-width: 3px; stroke-opacity: 0.5; }
   .realms { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; align-items: center; justify-content: center; margin-top: 0.4rem; }
   .banner path { fill: var(--o); stroke: #17130d; stroke-width: 1.5; }
   .banner text { text-anchor: middle; font-size: 11px; fill: #17130d; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .owner { border-left: 3px solid var(--o); padding-left: 0.6rem; margin: 0.5rem 0; }
   .owner .oname { color: var(--o); }
-  .road { stroke: #5a3d22; stroke-opacity: 0.55; stroke-width: calc(3.5px * var(--k)); stroke-linecap: round; stroke-dasharray: calc(2px * var(--k)) calc(9px * var(--k)); }
-  .road.mine { stroke: #7a3b12; stroke-opacity: 0.85; stroke-dasharray: calc(10px * var(--k)) calc(8px * var(--k)); }
+  .road { stroke: #2e2013; stroke-opacity: 0.6; stroke-width: calc(3.5px * var(--k)); stroke-linecap: round; stroke-dasharray: calc(2px * var(--k)) calc(9px * var(--k)); }
+  .road.mine { stroke: #6e2a12; stroke-opacity: 0.85; stroke-dasharray: calc(10px * var(--k)) calc(8px * var(--k)); }
   .road.going { stroke-opacity: 1; stroke-width: calc(5px * var(--k)); animation: march 1s linear infinite; }
   .road.going.moving { stroke-opacity: 0; animation: none; }
   .road.sealed { stroke-opacity: 0.4; }
-  .road.ship { stroke: #2f6f94; stroke-dasharray: calc(14px * var(--k)) calc(10px * var(--k)); stroke-opacity: 0.7; }
+  .road.ship { stroke: #2f5560; stroke-dasharray: calc(14px * var(--k)) calc(10px * var(--k)); stroke-opacity: 0.7; }
   .road.ship.quiet { stroke-opacity: 0.18; }
   .kingdom { pointer-events: none; }
-  .kingdom .band { fill: none; stroke: var(--o); stroke-opacity: 0.22; stroke-width: 26; stroke-linejoin: round; }
-  .kingdom .line { fill: none; stroke: color-mix(in srgb, var(--o) 60%, #000); stroke-width: 3.5; stroke-dasharray: 18 8; stroke-linejoin: round; }
+  .kingdom .band { fill: none; stroke: color-mix(in srgb, var(--o) 55%, #5a4630); stroke-opacity: 0.22; stroke-width: 26; stroke-linejoin: round; }
+  .kingdom .line { fill: none; stroke: color-mix(in srgb, color-mix(in srgb, var(--o) 60%, #5a4630) 60%, #000); stroke-width: 3.5; stroke-dasharray: 18 8; stroke-linejoin: round; }
   .kingdom-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 700;
     letter-spacing: 0.2em; text-transform: uppercase; fill: color-mix(in srgb, var(--o) 60%, #000); paint-order: stroke;
-    stroke: color-mix(in srgb, #f1e4c2 60%, #000); stroke-width: 7px; stroke-opacity: 0.8; }
-  .kingdom-name.continent-name { --o: #3c5a6e; font-size: 44px; letter-spacing: 0.12em; }
+    stroke: color-mix(in srgb, #d8c49a 70%, #000); stroke-width: 7px; stroke-opacity: 0.8; }
+  .kingdom-name.continent-name { --o: #3a4a50; font-size: 44px; letter-spacing: 0.12em; }
   .road.planned { stroke: #9b2d14; stroke-opacity: 1; stroke-width: calc(5px * var(--k)); stroke-dasharray: calc(12px * var(--k)) calc(6px * var(--k)); }
-  .fog { fill: #2a2621; fill-opacity: 0.93; stroke: #2a2621; stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
-  .veil { fill: #e9dcbc; fill-opacity: 0.55; pointer-events: none; }
-  .node.unknown .shape { stroke-dasharray: 4 4; fill: #e4d5b0; }
+  .fog { fill: #16181b; fill-opacity: 0.94; stroke: #16181b; stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
+  .veil { fill: #c8b48a; fill-opacity: 0.45; pointer-events: none; }
+  .node.unknown .shape { stroke-dasharray: 4 4; fill: #2a2218; }
   .node.risky .shape { stroke: #9b2d14; }
   .stop-ring { fill: none; stroke: #9b2d14; stroke-width: 3; stroke-dasharray: 6 4; }
   .route ol { margin: 0.3rem 0 0.4rem 1.2rem; padding: 0; }
   .route li { margin: 0.1rem 0; }
   @keyframes march { to { stroke-dashoffset: calc(-18px * var(--k)); } }
-  .road-time { font-size: 13px; font-weight: 600; fill: #3b2a1a; text-anchor: middle; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
+  .road-time { font-size: 13px; font-weight: 600; fill: #1a120a; text-anchor: middle; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }
   .node { cursor: pointer; outline: none; }
   .node .hit { fill: transparent; }
-  .node .shape { fill: #efe0bb; stroke: var(--c); stroke-width: 2.5; stroke-opacity: 0.8; transition: fill 0.2s; }
-  .node .glyph { text-anchor: middle; font-size: 22px; fill: var(--c); pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
+  .node .shape { fill: #1d1710; stroke: #c9a14a; stroke-width: 2.5; stroke-opacity: 0.9; transition: fill 0.2s; }
+  .node .glyph { text-anchor: middle; font-size: 22px; fill: var(--lc, #e0c27a); pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .node .quest { font-size: 15px; pointer-events: none; }
-  .node .name { text-anchor: middle; font-size: 15px; font-weight: 600; fill: #2b1d10; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; pointer-events: none; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
+  .node .name { text-anchor: middle; font-size: 15px; font-weight: 600; fill: #1a120a; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; pointer-events: none; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }
   .node .name.prov { font-size: 13px; }
-  .node .lv { text-anchor: middle; font-size: 12px; fill: #5b4630; pointer-events: none; paint-order: stroke; stroke: #ead9b3; stroke-width: 4px; }
+  .node .lv { text-anchor: middle; font-size: 12px; fill: #3d2e1c; pointer-events: none; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }
   .node.here .shape { fill: #c9a14a; stroke: #6b3f12; stroke-width: 4; stroke-opacity: 1; }
   .node.here .glyph { fill: #17130d; }
   /* The pulse itself is drawn by the .fx.pulse layer on top: this ring stays at its faintest. */
-  .node.open .shape, .node.open.selected .shape { stroke-opacity: 0.35; stroke-width: 3; }
+  .node.open .shape, .node.open.selected .shape { stroke-opacity: 0.45; stroke-width: 3; }
   .node.open.selected .shape { stroke-width: 3.5; }
   .node.far { opacity: 0.9; }
   .node.sealed { opacity: 0.65; }
   .node.sealed .shape { stroke-dasharray: 5 4; }
-  .node.selected .shape { stroke: #2b1d10; stroke-width: 3.5; stroke-opacity: 1; }
+  .node.selected .shape { stroke: #f0d890; stroke-width: 3.5; stroke-opacity: 1; }
   .node:focus-visible .shape { stroke: var(--text); }
   @keyframes pulse { 50% { opacity: 0; } }
   .legend { display: flex; gap: 0.9rem; flex-wrap: wrap; justify-content: center; margin-top: 0.3rem; }
@@ -1749,14 +1756,14 @@
   .area-line { fill: none; stroke: #4a3220; stroke-opacity: 0.4; stroke-width: calc(1.1px * var(--k)); stroke-dasharray: calc(3px * var(--k)) calc(3px * var(--k)); pointer-events: none; }
   .area-line.hot { stroke-opacity: 0.9; stroke: #3b2814; stroke-width: calc(1.8px * var(--k)); }
   .amark { cursor: pointer; }
-  .amark circle { stroke: #3b2814; stroke-width: 1.2; opacity: 0.75; }
+  .amark circle { stroke: #c9a14a; stroke-width: 1.4; opacity: 0.8; }
   .amark.known circle { opacity: 1; }
   .amark text { font-size: 8.5px; text-anchor: middle; pointer-events: none; }
   .dim { fill: #15120e; fill-opacity: 0.62; pointer-events: none; }
-  .wash { fill: #eadcb6; fill-opacity: 0.5; pointer-events: none; }
+  .wash { fill: #bba57a; fill-opacity: 0.35; pointer-events: none; }
   .area-fill { fill-opacity: 0.16; cursor: pointer; }
   .paving { fill: url(#tv-paving); pointer-events: none; }
-  .plaza { fill: #d6cbb3; stroke: #8a7e68; stroke-width: 0.6; pointer-events: none; }
+  .plaza { fill: #a2957c; stroke: #5e5442; stroke-width: 0.6; pointer-events: none; }
   .houses { pointer-events: none; }
   .houses .shadow { fill: #000; fill-opacity: 0.28; }
   .houses .ridge { stroke: #000; stroke-opacity: 0.3; stroke-width: 0.35; }
@@ -1778,23 +1785,25 @@
   .via circle { fill: #b0402f; stroke: #fff; stroke-width: calc(1.5px * var(--k)); }
   .via text { fill: #fff; font-weight: 700; text-anchor: middle; }
   .walk.lane { stroke-dasharray: calc(1px * var(--k)) calc(5px * var(--k)); stroke-opacity: 0.4; stroke-width: calc(1.8px * var(--k)); }
-  .walk-t { fill: #3b2a1a; text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #ead9b3; pointer-events: none; }
+  .walk-t { fill: #1a120a; text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #d8c49a; pointer-events: none; }
   .exit { cursor: pointer; }
   .exit circle { fill: #7a3b12; }
   .exit-t { text-anchor: middle; font-weight: 700; fill: #f1e4c2; paint-order: stroke; stroke: #1d1a16; font-family: Georgia, serif; }
   .exit-s { text-anchor: middle; fill: #cbbd9c; paint-order: stroke; stroke: #1d1a16; }
   .anode { cursor: pointer; outline: none; }
   .anode .hit { fill: transparent; }
-  .anode .disc { fill: #efe0bb; stroke: #5a4b33; }
+  .anode .disc { fill: #1d1710; stroke: #c9a14a; }
   .anode .disc.lair { stroke: #9b2d14; }
-  .anode.unknown .disc { fill: #e4d5b0; stroke-dasharray: 3 3; }
+  .anode.unknown .disc { fill: #2a2218; stroke-dasharray: 3 3; }
   .anode.you .disc { fill: #c9a14a; }
   .youpic { pointer-events: none; }
   .anode .ring { fill: rgba(201, 161, 74, 0.35); stroke: #c9a14a; }
   .anode text { text-anchor: middle; pointer-events: none; }
+  .anode > text:not(.aname):not(.asub) { fill: #e0c27a; }
+  .amark text { fill: #e0c27a; }
   .anode:focus-visible .disc { stroke: var(--text); }
-  .aname { font-weight: 700; fill: #2b1d10; paint-order: stroke; stroke: #ead9b3; font-family: Georgia, serif; }
-  .asub { fill: #5b4630; paint-order: stroke; stroke: #ead9b3; }
+  .aname { font-weight: 700; fill: #1a120a; paint-order: stroke; stroke: #d8c49a; font-family: Georgia, serif; }
+  .asub { fill: #3d2e1c; paint-order: stroke; stroke: #d8c49a; }
   .badge { fill: #1d1a16; stroke: #7d6024; }
   .badge-t { fill: #e9e2d4; }
 </style>
