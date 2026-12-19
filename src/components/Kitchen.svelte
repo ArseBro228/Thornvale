@@ -1,24 +1,42 @@
 <script lang="ts">
   import ArtSlot from './ArtSlot.svelte';
+  import QtyInput from './QtyInput.svelte';
   // v0.21.8: the pot (a city Kitchen, or a campfire in the wild) and the Larder.
   import { onMount } from 'svelte';
-  import { game } from '../lib/game.svelte';
+  import { act, game } from '../lib/game.svelte';
+  import { supabase } from '../lib/supabase';
   import { cooking, cookPot, bonusText, dishName, eatDish, loadLarder, METHOD_INFO, METHODS, previewPot, TASTE, VIRTUE, type Method, type PotPreview } from '../lib/cooking.svelte';
 
   let { campfire = false, larderOnly = false }: { campfire?: boolean; larderOnly?: boolean } = $props();
 
+  // v0.30.5: water you can draw where you stand (a city well, the water at a fishing spot, rain or snow).
+  interface Water { id: string; name: string; tier: number; from: 'well' | 'spot' | 'weather'; water?: string; weather?: string }
+  let waters = $state<Water[]>([]);
+  let wantWater = $state(10);
+  async function loadWater() {
+    const { data } = await supabase.rpc('water_sources');
+    waters = (data as Water[]) ?? [];
+  }
+  const WATER_FROM: Record<string, string> = { well: 'from the city well', spot: 'from the water here', weather: 'falling from the sky' };
+  async function draw(w: Water, n: number) {
+    const got = await act<number>('draw_water', { p_res: w.id, p_qty: n });
+    if (got) game.toast = { text: `You draw ${got} × ${w.name}.`, kind: 'ok' };
+  }
   onMount(() => void loadLarder());
+  const here = $derived(game.me?.character.location ?? '');
+  $effect(() => { void here; void loadWater(); });
 
   const have = $derived(
     Object.entries(game.me?.resources ?? {})
       .map(([id, qty]) => ({ id, qty: qty as number, r: game.resources[id], g: game.ingredients[id] }))
-      .filter((x) => x.g && x.r && x.qty > 0 && (!campfire || x.r.tier <= 3))
+      .filter((x) => x.g && x.r && x.qty > 0)
       .sort((a, b) => a.r.tier - b.r.tier || a.r.name.localeCompare(b.r.name)),
   );
   let pot = $state<Record<string, number>>({});
   let method = $state<Method>('stew');
   let times = $state(1);
-  const methods = $derived(campfire ? (['roast', 'boil'] as Method[]) : [...METHODS]);
+  // v0.30.5: a campfire cooks everything a Kitchen does.
+  const methods = [...METHODS];
   $effect(() => { if (!methods.includes(method)) method = methods[0]; });
   const kinds = $derived(Object.keys(pot).length);
   function add(id: string) {
@@ -62,9 +80,22 @@
   {#if campfire}<ArtSlot slot="scene-campfire" />{/if}
   <h3>{campfire ? '🔥 Campfire' : '🍲 Kitchen'}</h3>
   <p class="small muted tuck">
-    {#if campfire}A campfire roasts and boils ingredients of tier 1 to 3. Every method and tier waits in a city Kitchen.{:else}Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it.{/if}
+    {#if campfire}A campfire cooks anything a Kitchen does, wherever you are.{/if} Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it.
     Cooking {L?.skill ?? 0}.
   </p>
+  <div class="water">
+    <h5>💧 Water here</h5>
+    {#if waters.length}
+      {#each waters as w (w.id)}
+        <div class="row small"><span class="grow"><strong>{w.name}</strong> <span class="muted">· tier {w.tier} · {WATER_FROM[w.from]} · free{(game.me?.resources ?? {})[w.id] ? ` · you have ${(game.me?.resources ?? {})[w.id]}` : ''}</span></span>
+          <QtyInput value={wantWater} max={500} label="How much {w.name}" onchange={(v) => (wantWater = v)} />
+          <button class="small" disabled={game.busy} onclick={() => draw(w, wantWater)}>Draw</button>
+        </div>
+      {/each}
+    {:else}
+      <p class="small muted">No water to draw here. Water comes from city wells (Well Water), fishing spots (river, lake, sea, marsh or glacier water), rain and storms (Rainwater) and snow (Snowmelt). The Guide (Gathering and crafting) lists every source.</p>
+    {/if}
+  </div>
   <div class="cols">
     <div class="stack">
       <h5>Your ingredients</h5>
@@ -146,6 +177,8 @@
 
 <style>
   .cols { display: grid; gap: 0.75rem; }
+  .water { display: grid; gap: 0.2rem; }
+  .water .row { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
   .ings { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .ing { display: inline-flex; gap: 0.35rem; align-items: baseline; padding: 0.2rem 0.5rem; font-size: 0.85rem; }
   .potrow { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; }

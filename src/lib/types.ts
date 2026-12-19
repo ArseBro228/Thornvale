@@ -365,6 +365,8 @@ export interface MyState {
   stats: Stats;
   hp: number;
   xp_to_next: number;
+  /** v0.30.5: Royal Reputation by kingdom side (earned at each capital's Royal Court). */
+  reps?: Record<string, number>;
   perk_points: number;
   /** v0.21.5: story keepsakes (one use each, cannot be traded or sold). */
   relics?: Relic[];

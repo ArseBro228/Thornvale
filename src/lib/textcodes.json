@@ -593,10 +593,6 @@
    "kind": "err",
    "text": "A brew needs water, milk, sap or honey"
   },
-  "e_cook_campfire": {
-   "kind": "err",
-   "text": "A campfire only roasts and boils ingredients up to tier 3. Use a city kitchen for the rest"
-  },
   "e_cook_method": {
    "kind": "err",
    "text": "Pick a way to cook it"
@@ -2668,6 +2664,10 @@
   "e_was_raided_recently_its": {
    "kind": "err",
    "text": "{0} was raided recently. Its guards are on alert"
+  },
+  "e_water_not_here": {
+   "kind": "err",
+   "text": "There is no such water here"
   },
   "e_will_only_come_when": {
    "kind": "err",
