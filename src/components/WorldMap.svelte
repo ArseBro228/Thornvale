@@ -17,7 +17,7 @@
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
-  import { loadSides, sideName, sideOf } from '../lib/sides.svelte';
+  import { loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapPaint from './MapPaint.svelte';
   import { geoCached } from '../lib/geocache';
   import { hashOf } from '../lib/bake';
@@ -1001,6 +1001,11 @@
       : `hunt-${byId[x.area.land] ? terrainOf(byId[x.area.land]) : 'meadow'}`;
     return artUrl(`icon-${key}`);
   };
+  // v0.30.2: painted land markers on the world map: a capital, a land with a city (peaceful ground), or open country.
+  const capitalLands = $derived(new Set(game.zones.filter((z) => z.city && z.region && sides.list.some((s) => s.capital === z.name)).map((z) => z.region!)));
+  const cityLands = $derived(new Set(game.zones.filter((z) => z.city && z.region).map((z) => z.region!)));
+  const landKind = (r: Region) => (capitalLands.has(r.id) ? 'capital' : cityLands.has(r.id) ? 'town' : 'wild');
+  const landPic = (r: Region): string | null => artUrl(landKind(r) === 'capital' ? 'icon-land-capital' : landKind(r) === 'town' ? 'icon-land-town' : 'icon-land');
   const areaFill = (x: AreaCell) =>
     x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : x.area.type === 'dungeon' ? '#4a3f5c' : x.area.type === 'village' ? '#b8864a' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
   const isYou = (x: AreaCell) =>
@@ -1216,7 +1221,14 @@
                   <text dy="0.3em" y="-1">{r.owner_kind === 'monster' ? '☠' : r.owner_kind === 'faction' ? '⚑' : r.owner_kind === 'guild' ? '⚔' : '★'}</text>
                 </g>
               {/if}
-              <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : !seen(r) ? '?' : risky(r) ? '⚠' : '◉'}</text>
+              {#if st !== 'sealed' && seen(r) && landPic(r)}
+                {@const ir = landKind(r) === 'capital' ? R * 1.18 : R - 1.5}
+                {#if landKind(r) === 'capital'}<circle class="crown-ring" r={ir + 2.5} />{/if}
+                <image class="landpic" href={landPic(r)} x={-ir} y={-ir} width={ir * 2} height={ir * 2} clip-path="url(#tv-you-clip)" />
+                {#if risky(r)}<text class="risk" x={R * 0.8} y={R * 0.85}>⚠</text>{/if}
+              {:else}
+                <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : !seen(r) ? '?' : risky(r) ? '⚠' : '◉'}</text>
+              {/if}
               {#if hasQuest(r) && st !== 'sealed'}<text class="quest" x={R * 0.75} y={-R * 0.7}>📜</text>{/if}
               <text class="name" class:prov={!!r.parent} y={R + 18}>{r.name}</text>
               <text class="lv" y={R + 34}>{st === 'here' ? 'you are here' : levels(r)}</text>
@@ -1694,6 +1706,10 @@
   .node .shape { fill: #1d1710; stroke: #c9a14a; stroke-width: 2.5; stroke-opacity: 0.9; transition: fill 0.2s; }
   .node .glyph { text-anchor: middle; font-size: 22px; fill: var(--lc, #e0c27a); pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
   .node .quest { font-size: 15px; pointer-events: none; }
+  .node .landpic { pointer-events: none; }
+  .node .crown-ring { fill: none; stroke: #c9a14a; stroke-width: 3; pointer-events: none; }
+  .node .risk { text-anchor: middle; font-size: 15px; fill: #e0a050; pointer-events: none; paint-order: stroke; stroke: #1d1710; stroke-width: 4px; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
+  .node.here .crown-ring, .node.here:has(.landpic) .shape { stroke: #f0d890; stroke-width: 5; }
   .node .name { text-anchor: middle; font-size: 15px; font-weight: 600; fill: #1a120a; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; pointer-events: none; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }
   .node .name.prov { font-size: 13px; }
   .node .lv { text-anchor: middle; font-size: 12px; fill: #3d2e1c; pointer-events: none; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }

@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.2',
+    date: '2026-12-19',
+    title: 'Land markers',
+    changes: [
+      "Lands on the world map have painted markers instead of plain circles: open country, a land with a city (peaceful ground), and a kingdom's capital, which is drawn larger with a gold ring. Lands you have not visited still show a question mark.",
+    ],
+  },
+  {
     version: '0.30.1',
     date: '2026-12-19',
     title: 'Trade at every holding',
