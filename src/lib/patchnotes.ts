@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.1',
+    date: '2026-12-19',
+    title: 'Trade at every holding',
+    changes: [
+      "Your guild's villages, watchtowers, castles and cities now trade. Each Village, Watchtower and Castle has a trade post in its own place (a tower's is small, a village or castle from level 5 is a market town), and every guild City has a Market beside its gate from the day it is founded. Prices follow the land: what it makes is cheap, what it lacks is dear. Anyone may trade there.",
+      "Buying at a guild City's Market pays the city's shop tax to its guild, as at its other shops.",
+    ],
+  },
+  {
     version: '0.30.0',
     date: '2026-12-19',
     title: 'Settlements that pay',
