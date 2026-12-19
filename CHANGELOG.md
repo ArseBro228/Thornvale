@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.1 — Trade at every holding (2026-12-19)
+
+- Your guild's villages, watchtowers, castles and cities now trade. Each Village, Watchtower and Castle has a trade post in its own place (a tower's is small, a village or castle from level 5 is a market town), and every guild City has a Market beside its gate from the day it is founded. Prices follow the land: what it makes is cheap, what it lacks is dear. Anyone may trade there.
+- Buying at a guild City's Market pays the city's shop tax to its guild, as at its other shops.
+
 ## v0.30.0 — Settlements that pay (2026-12-19)
 
 - Settlements earn with their people. A camp's or village's gold an hour, and how much its stash holds, is now multiplied by the people living there: ×1, plus ×1 for every 6 residents. A land's people are shared out among its camps, villages and cities by housing. A level 3 village in a full land earns 1,260 gold an hour instead of 60; if hunger drives the land down to 19 people it earns 250. Land taxes come on top as before. The building's panel shows its residents and multiplier.

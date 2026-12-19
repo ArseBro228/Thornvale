@@ -281,6 +281,10 @@
       {#if area.type === 'settlement' && area.settlement != null}
         <SettlementInside id={area.settlement} {here} />
         {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
+        {#if !z.city && z.trade}
+          {#if here}<TradePost />
+          {:else}<p class="small muted tuck">{TRADE_SIZE[z.trade] ?? 'Village'} trade post: anyone may trade here. Walk here to see its prices and trade.</p>{/if}
+        {/if}
         {#if z.city}
           {@const quartered = city.spots.some((sp) => sp.city === z.id && districtOf(sp) !== 'square')}
           {#if here}<City area={quartered ? 'square' : undefined} />{:else}<p class="small muted tuck">Walk into the city to use its shops, workshops and trainers{quartered ? '. Its quarters are marked inside the walls on the map' : ''}.</p>{/if}

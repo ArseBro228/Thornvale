@@ -1061,6 +1061,10 @@
    "auto_salvage_check"
   ],
   [
+   "Carts, crates and a chalked board of prices. The market factor buys and sells goods by the load, at this town's own prices.",
+   "settlement_market_spot"
+  ],
+  [
    "Caught beast of [{0}]",
    "siege_engines_field"
   ],
