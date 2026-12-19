@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.3',
+    date: '2026-12-19',
+    title: 'Ukrainian catches up',
+    changes: [
+      "Ukrainian now covers everything from the last two days: the hero portrait picker, trade at guild holdings, the region map guide and the What's new notes of the painted-art patches. 64 lines of text and 2 messages had been showing in English.",
+    ],
+  },
+  {
     version: '0.30.2',
     date: '2026-12-19',
     title: 'Land markers',

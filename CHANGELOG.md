@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.3 — Ukrainian catches up (2026-12-19)
+
+- Ukrainian now covers everything from the last two days: the hero portrait picker, trade at guild holdings, the region map guide and the What's new notes of the painted-art patches. 64 lines of text and 2 messages had been showing in English.
+
 ## v0.30.2 — Land markers (2026-12-19)
 
 - Lands on the world map have painted markers instead of plain circles: open country, a land with a city (peaceful ground), and a kingdom's capital, which is drawn larger with a gold ring. Lands you have not visited still show a question mark.
