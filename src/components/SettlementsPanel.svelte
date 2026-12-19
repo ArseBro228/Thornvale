@@ -272,7 +272,7 @@
             {@const t = typeOf(pick)!}
             <p class="small">{t.blurb}</p>
             <p class="small muted">
-              {#if t.gold_hour}Fills {t.gold_hour} gold an hour, up to {t.stash_cap.toLocaleString()}, times its people (×1, +1 per 2 residents). {/if}
+              {#if t.gold_hour}Fills {t.gold_hour} gold an hour, up to {t.stash_cap.toLocaleString()}, times its people (×1, +1 per 6 residents). {/if}
               {#if t.housing}Houses {t.housing}. {/if}{#if t.workers}Needs {t.workers} workers. {/if}{#if t.food_hour}{t.food_hour} food an hour. {/if}{#if t.res_hour}{t.res_hour} {t.res_kind} an hour for the storehouse. {/if}
               Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it. No level limit.
             </p>
