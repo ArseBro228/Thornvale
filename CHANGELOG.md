@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.9 — Welcoming new heroes (2026-12-19)
+
+- Behind the scenes: the team now gets an alert the moment a new hero is created, so newcomers can be greeted (and helped) quickly.
+- (Staff) `/watch` is a tiny page that checks once a minute for new heroes and shows a desktop notification with a sound. It signs in as a guest once and reads only the hero list, so it costs the database almost nothing.
+
 ## v0.30.8 — Email confirmation and password reset (2026-12-19)
 
 - New accounts confirm their email: the game sends a letter with a Confirm my email button, and pressing it brings you straight back in, logged in. Lost the letter? Send the letter again from the login screen.

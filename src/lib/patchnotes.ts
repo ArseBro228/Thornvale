@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.30.9',
+    date: '2026-12-19',
+    title: 'Welcoming new heroes',
+    changes: [
+      'Behind the scenes: the team now gets an alert the moment a new hero is created, so newcomers can be greeted (and helped) quickly.',
+    ],
+  },
+  {
     version: '0.30.8',
     date: '2026-12-19',
     title: 'Email confirmation and password reset',

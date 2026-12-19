@@ -95,7 +95,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  if (req.mode === 'navigate') {
+  // v0.30.9: the /watch page is fetched as it is, never kept as the game's page.
+  if (req.mode === 'navigate' && !url.pathname.startsWith('/watch')) {
     e.respondWith(page(e));
     return;
   }
