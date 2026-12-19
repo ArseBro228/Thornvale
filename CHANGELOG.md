@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.4 — English names (2026-12-19)
+
+- When you name a new hero, found a guild, raise a guild building or found works on a cleared resource site, a note now says that names must be written in English (Latin letters A-Z).
+
 ## v0.30.3 — Ukrainian catches up (2026-12-19)
 
 - Ukrainian now covers everything from the last two days: the hero portrait picker, trade at guild holdings, the region map guide and the What's new notes of the painted-art patches. 64 lines of text and 2 messages had been showing in English.

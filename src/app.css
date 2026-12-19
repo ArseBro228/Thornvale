@@ -89,6 +89,8 @@ input, select {
 .mythical { color: var(--mythical); text-shadow: 0 0 6px rgba(239, 90, 90, 0.45); }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
+.en-note { color: var(--accent); }
+.en-note::before { content: "ⓘ "; }
 .bar.thin { height: 6px; }
 
 /* v0.9.9: group headings in sorted item lists */

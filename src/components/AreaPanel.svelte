@@ -330,6 +330,7 @@
                       title={here ? '' : 'Walk here first'}>{fits.icon} Found a {fits.name.toLowerCase()} · {fits.cost.toLocaleString()} gold</button>
                   </div>
                   <p class="small muted">Paid from the guild treasury ({(settle.data?.treasury ?? 0).toLocaleString()} gold). {fits.blurb}</p>
+                  <p class="small en-note">Names must be written in English (Latin letters A-Z).</p>
                 {:else}
                   <p class="small muted">An officer of your guild can found a {fits.name.toLowerCase()} here ({fits.cost.toLocaleString()} gold from the treasury).</p>
                 {/if}
