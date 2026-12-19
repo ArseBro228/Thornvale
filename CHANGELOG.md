@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.2 — Land markers (2026-12-19)
+
+- Lands on the world map have painted markers instead of plain circles: open country, a land with a city (peaceful ground), and a kingdom's capital, which is drawn larger with a gold ring. Lands you have not visited still show a question mark.
+
 ## v0.30.1 — Trade at every holding (2026-12-19)
 
 - Your guild's villages, watchtowers, castles and cities now trade. Each Village, Watchtower and Castle has a trade post in its own place (a tower's is small, a village or castle from level 5 is a market town), and every guild City has a Market beside its gate from the day it is founded. Prices follow the land: what it makes is cheap, what it lacks is dear. Anyone may trade there.
