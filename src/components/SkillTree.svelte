@@ -7,6 +7,7 @@
   import { game, learnPerk, learnRoute, refundPerk } from '../lib/game.svelte';
   import SpecChooser from './SpecChooser.svelte';
   import { CREST_DEFS } from '../lib/crests';
+  import { artUrl } from '../lib/art';
   import {
     CLASS_COLORS, EFFECT_GLYPH, EFFECT_GROUPS, SPEC_COLORS, WEB_TAGS, tagName, className, describeEffect, perkFx, roleEffects,
     type Perk, type PerkEffect,
@@ -19,6 +20,9 @@
   const atTrainer = $derived(!!c.class);
 
   let view = $state<'web' | 'branch'>('web');
+  // v0.30.7: painted backdrops. The Thornweb has one shared picture (tree-web); the subclass branch shows its
+  // subclass's own picture (tree-<subclass id>), else the shared one. Held still behind the tree and dimmed.
+  const backdrop = $derived(view === 'branch' ? (artUrl(`tree-${c.role}`) ?? artUrl('tree-web')) : artUrl('tree-web'));
   const web = $derived(game.perks.filter((p) => p.class === 'web'));
   const branch = $derived(game.perks.filter((p) => p.class === 'branch' && p.req_role === c.role));
   const nodes = $derived(view === 'web' ? web : branch);
@@ -343,7 +347,7 @@
           </div>
         </div>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-        <div class="scroller" class:grabbing={!!drag?.moved} bind:this={scroller} tabindex="0" role="region" aria-label="Passive tree: drag to move, wheel or pinch to zoom, + and − keys"
+        <div class="scroller" class:grabbing={!!drag?.moved} class:art={!!backdrop} style={backdrop ? `--bg:url("${backdrop}")` : undefined} bind:this={scroller} tabindex="0" role="region" aria-label="Passive tree: drag to move, wheel or pinch to zoom, + and − keys"
           onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onwheel={onWheel} onkeydown={onKey}>
           <svg style="width:{box.w * zoom}px" viewBox="{box.x0} {box.y0} {box.w} {box.h}" role="group" aria-label="Passive tree" class:filtering>
             <defs>
@@ -569,6 +573,8 @@
   .scroller { overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; touch-action: none; outline: none; border-radius: 6px; }
   .scroller:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
   .scroller.grabbing { cursor: grabbing; }
+  /* v0.30.7: the painted backdrop stays put while the tree pans; a dark veil, heavier in the middle, keeps nodes and lines readable. */
+  .scroller.art { background: radial-gradient(ellipse at 50% 50%, rgba(16, 14, 11, 0.78) 0, rgba(16, 14, 11, 0.62) 55%, rgba(16, 14, 11, 0.45) 100%), var(--bg) center / cover no-repeat; }
   svg { display: block; margin: 0 auto; max-width: none; height: auto; touch-action: none; user-select: none; }
   .nav { display: flex; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 0.35rem; }
   .nav .grp { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
