@@ -42,6 +42,7 @@ import type {
   WeaponType,
   WorldBoss,
   Zone,
+  PlaceSpot,
 } from './types';
 
 // v0.21.0: the game's content (places, monsters, roads, skills...) is large and is only ever replaced as a whole,
@@ -58,6 +59,7 @@ let raw_masteries = $state.raw<Mastery[]>([]);
 let raw_sigils = $state.raw<Sigil[]>([]);
 let raw_recipes = $state.raw<Recipe[]>([]);
 let raw_dungeons = $state.raw<Dungeon[]>([]);
+let raw_spots = $state.raw<PlaceSpot[]>([]);
 let raw_lootNames = $state.raw<Record<string, string>>({});
 let raw_itemBrief = $state.raw<Record<string, ItemTemplate>>({});
 
@@ -71,6 +73,9 @@ export const game = $state({
   /** v0.22.10: dungeons (none on an older server). */
   get dungeons(): Dungeon[] { return raw_dungeons; },
   set dungeons(v: Dungeon[]) { raw_dungeons = v; },
+  /** v0.29.9: the saved spot of every place inside its land (none on an older server). */
+  get spots(): PlaceSpot[] { return raw_spots; },
+  set spots(v: PlaceSpot[]) { raw_spots = v; },
   get monsters(): Monster[] { return raw_monsters; },
   set monsters(v: Monster[]) { raw_monsters = v; },
   get paths(): ZonePath[] { return raw_paths; },
@@ -433,7 +438,7 @@ async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
   // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
   void contentRevs(true);
-  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg] = await Promise.all([
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp] = await Promise.all([
     content<Zone>('zones'),
     content<Monster>('monsters', ['level', 'id']),
     content<Subclass>('subclasses', ['sort']),
@@ -466,6 +471,8 @@ async function loadContent() {
     content<Ingredient>('ingredients', ['id']),
     // v0.22.10: dungeons (none on an older server).
     content<Dungeon>('dungeons'),
+    // v0.29.9: where each place stands inside its land (none on an older server).
+    content<PlaceSpot>('place_spots', ['key']),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
@@ -473,6 +480,7 @@ async function loadContent() {
   game.trainings = (tr.data ?? []) as Training[];
   game.resources = Object.fromEntries(((res.data ?? []) as Resource[]).map((r) => [r.id, r]));
   game.dungeons = (dg.data ?? []) as Dungeon[];
+  game.spots = ((sp.data ?? []) as PlaceSpot[]).map((x) => ({ ...x, dx: Number(x.dx), dy: Number(x.dy) }));
   game.ingredients = Object.fromEntries(((ing.data ?? []) as Ingredient[]).map((r) => [r.id, r]));
   game.recipes = (rc.data ?? []) as Recipe[];
   game.arrowTypes = Object.fromEntries(((ar.data ?? []) as ItemTemplate[]).map((t) => [t.id, t]));
@@ -493,6 +501,12 @@ async function loadContent() {
   // The device's copies (world data, map pictures) are asked to stay; ones unused for a month go (an older world).
   askToStay();
   setTimeout(() => void prune('pics', 30).then(() => prune('data', 30)), 20_000);
+}
+
+/** v0.29.9: fetch the saved place spots again (after an admin moves places). */
+export async function reloadSpots() {
+  const rows = await fetchRows<PlaceSpot>('place_spots', ['key']);
+  if (rows) game.spots = rows.map((x) => ({ ...x, dx: Number(x.dx), dy: Number(x.dy) }));
 }
 
 /** v0.9.3: refetch skills, passives and masteries (the Wanderer's Path appears at level 25). */

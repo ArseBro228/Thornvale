@@ -93,6 +93,19 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
    the file in the SQL Editor before merging.
 4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
 
+## Places inside lands (spots)
+
+Every place a land shows on its region map (hunting ground, lair, dungeon, gathering spot, village, city) stands on a
+saved spot in `place_spots`: an offset from the land's point (`regions.x`, `regions.y`), in map steps. Moving a land
+moves its places with it; nothing is ever laid out again on its own (`src/lib/layout.ts`).
+
+- A migration that adds places must also save their spots. Apply it to the test database, then run
+  `TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npx tsx scripts/placegen.ts` and keep only the
+  `insert into public.place_spots` part of its output in your migration (saved spots are never touched).
+  `tests/db/place_spots.test.mjs` fails while a place has no spot; until then the game lays it out on the fly.
+- Admins move and lock places in the admin panel (Places tab).
+- Guild buildings keep world coordinates; a trigger moves them when their land moves.
+
 ## Translations
 
 English is the source text. At build time `scripts/i18n-preprocess.js` wraps the text in every component
