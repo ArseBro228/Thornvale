@@ -236,6 +236,8 @@
   // v0.27.1: the sky chip (night or day, season, weather) and the warning when the night or the gloom is on you.
   const cl = $derived(sky());
   const skyIcons = $derived(cl ? `${cl.night ? '🌙' : '☀'}${cl.weather && cl.weather !== 'clear' ? weatherOf(cl.weather).icon : ''}` : '');
+  // v0.30.6: on phones one sky icon: the weather when it is not clear, else the sun or the moon (night also tints the button).
+  const skyIcon = $derived(cl ? (cl.weather && cl.weather !== 'clear' ? weatherOf(cl.weather).icon : cl.night ? '🌙' : '☀') : '');
   const skyTitle = $derived(cl ? `${cl.night ? __t('Night') : __t('Day')} · ${seasonOf(cl.season).name()} · ${weatherOf(cl.weather).name()}` : '');
   const ward = $derived(wardLeft(now));
   const bite = $derived(fight || ward > 0 ? 0 : gloomBite(hpNow.max));
@@ -273,11 +275,15 @@
       </span>
     </button>
     <span class="pright">
-      {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon}<i></i></button>{/each}
-      {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcons}</button>{/if}
-      <span class="coin" title="{c.gold.toLocaleString()} gold"><i aria-hidden="true"></i>{goldText}</span>
-      <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}</span>
-      <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={20} /></button>
+      <span class="purse">
+        <span class="coin" title="{c.gold.toLocaleString()} gold"><i aria-hidden="true"></i>{goldText}</span>
+        <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}</span>
+      </span>
+      <span class="tools">
+        {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon}<i></i></button>{/each}
+        {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcon}</button>{/if}
+        <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={19} /></button>
+      </span>
     </span>
   </div>
   {:else}
@@ -430,8 +436,6 @@
   .sky.night { color: #aab8f0; border-color: color-mix(in srgb, #7f93e6 55%, var(--line)); }
   .sky:hover { border-color: var(--accent); }
   @media (max-width: 700px) { .skyt { display: none; } }
-  .psky { display: grid; place-items: center; min-height: 2.1rem; min-width: 2.1rem; padding: 0 0.3rem; font-size: 0.95rem; border-radius: 10px; white-space: nowrap; }
-  .psky.night { border-color: color-mix(in srgb, #7f93e6 60%, var(--line)); background: color-mix(in srgb, #7f93e6 14%, var(--panel-2)); }
   .dark { display: flex; align-items: center; gap: 0.45rem; width: 100%; min-height: 0; margin-top: 0.3rem; padding: 0.2rem 0.65rem; border-radius: 8px; font-size: 0.8rem; text-align: left;
     border-color: color-mix(in srgb, #7f93e6 55%, var(--line)); background: color-mix(in srgb, #7f93e6 12%, var(--panel-2)); color: var(--text); }
   .dark.bite { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); background: color-mix(in srgb, var(--bad) 12%, var(--panel-2)); }
@@ -447,7 +451,7 @@
   .phone.bar-wrap { padding: 0.45rem 0.7rem 0.5rem; }
   /* v0.22.28: the phone top row: level badge with the XP as its ring, name over class, coin purse, pouch. */
   .bar-wrap { position: relative; }
-  .ptop { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+  .ptop { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
   .me { all: unset; display: flex; align-items: center; gap: 0.55rem; flex: 1 1 auto; min-width: 0; cursor: pointer; border-radius: 10px; padding: 0.1rem 0.3rem 0.1rem 0; }
   .me:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .lvl { --x: 0%; flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
@@ -458,18 +462,25 @@
   .lvl.big b { font-size: 1.25rem; }
   .id { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
   .nm { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; }
-  .nm strong { font-family: var(--font-title); font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .nm strong { font-family: var(--font-title); font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .chev { flex: none; font-size: 0.75rem; color: var(--accent); }
   .cl { font-size: max(0.8rem, var(--fs-min)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pright { flex: none; display: flex; align-items: center; gap: 0.45rem; }
+  /* v0.30.6: purse = gold over reputation; warnings, sky and pouch sit in one joined group, so the name keeps its room. */
+  .pright { flex: none; display: flex; align-items: center; gap: 0.5rem; }
+  .purse { display: flex; flex-direction: column; align-items: flex-end; gap: 0.05rem; line-height: 1.15; font-size: 0.95rem; }
+  .purse .rep { font-size: max(0.8rem, var(--fs-min)); }
   .rep { display: inline-flex; align-items: center; gap: 0.25rem; color: #c9b7ff; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rep b { font-size: 0.85em; font-weight: normal; }
   .coin { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .coin i { width: 0.85em; height: 0.85em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f6dc8a, #c8962e 60%, #8a6418); box-shadow: inset 0 0 0 1px #6b4c10; }
-  .pouch { display: grid; place-items: center; min-height: 2.3rem; min-width: 2.3rem; padding: 0; border-radius: 10px; color: var(--accent); }
-  .pwarn { position: relative; display: grid; place-items: center; min-height: 2.1rem; min-width: 2.1rem; padding: 0; font-size: 1rem; border-radius: 10px;
-    border-color: color-mix(in srgb, var(--bad) 70%, var(--line)); background: color-mix(in srgb, var(--bad) 14%, var(--panel-2)); }
-  .pwarn i { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+  .tools { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); overflow: hidden; }
+  .tools > button { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; cursor: pointer; font-size: 1rem; line-height: 1; }
+  .tools > button + button { border-left: 1px solid var(--line); }
+  .tools > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .pouch { color: var(--accent); }
+  .psky.night { background: color-mix(in srgb, #7f93e6 18%, transparent); }
+  .pwarn { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+  .pwarn i { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
   /* the hero card */
   .dname { all: unset; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 60%, transparent); }
   .dname:hover strong { color: var(--accent); }

@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.30.6 — Tidier top bar on phones (2026-12-19)
+
+- Phones: the top bar is tidier. Gold sits above your Royal Reputation, and the warnings, the sky and the Consumables button sit together in one small group, so your hero's name has room again.
+
 ## v0.30.5 — Water, Buy max and cooking anywhere (2026-12-19)
 
 - Royal Reputation, the second currency, now sits next to your gold at the top of the screen (👑). It shows what you hold with your own kingdom; hover or tap it to see the rest.
