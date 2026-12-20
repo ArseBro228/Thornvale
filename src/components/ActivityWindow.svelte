@@ -97,9 +97,9 @@
   const tally = $derived(kind === 'auto' ? autoCurrent() : null);
   let lastFight = $state<Battle | null>(null);
   let showLog = $state(false);
+  const autoKey = $derived(kind === 'auto' ? `${c.auto_monster}|${c.action_started_at}` : null);
   $effect(() => {
-    if (kind !== 'auto') return;
-    void c.action_started_at;
+    if (!autoKey) return;
     void loadAutoSessions();
     void loadBattles(1).then((b) => (lastFight = b[0]?.mode === 'auto' ? b[0] : null));
   });

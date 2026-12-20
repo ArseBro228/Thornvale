@@ -360,6 +360,8 @@ export interface Relic {
 
 export interface MyState {
   character: Character;
+  /** v0.31.1: the server's state revision this answer belongs to (only when it came through play()). */
+  _rev?: number;
   /** v0.11.0: sync() stopped early to stay under the time limit; call it again. */
   catching_up?: boolean;
   stats: Stats;

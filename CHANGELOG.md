@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.31.1 — A lighter, quicker game (2026-12-20)
+
+- The game talks to the server far less. Spending a point, equipping or buying used to take about six requests and now takes one; an open game that just stands there asks 4 times a minute instead of 46; an Auto-Battle fight costs about 2 requests instead of 15. The game reacts quicker on a slow connection and the server can carry many more players.
+- News arrives at once: a party invitation, a duel challenge, a trade request, a letter or a friend request reaches you the moment it happens instead of at the next check.
+- A lost connection can no longer double an action. If the answer to a purchase, a craft or a learned node gets lost on the way, the game asks again by itself and the server answers from its record instead of doing it twice.
+- Fairer dice: every roll (hits, crits, loot, rewards) now comes from a secure generator that nobody can predict, and the weather can no longer be worked out ahead of time.
+- Behind the scenes: the hero's sheet is worked out faster on the server, five once-a-minute jobs became one, and fights, duels, trades, auctions, guilds and sieges are still sent at once, each on its own.
+- (Developers) Migration `0221_net_perf.sql`: `play()` runs an ordered batch of calls in one request (per-call savepoints, idempotency keys, sequence numbers, a per-account rate limit, the caller's own rights); `pulse()` and Realtime nudges replace five polling timers; `rnd()` replaces `random()` in all 74 rolling functions; `rng_*` is a counter-based generator (HMAC-SHA-256) with public cosmetic seeds per hero; passive bonuses are summed in one pass (also for a stat sheet asked for on its own); 46 SQL helpers written since v0.22.19 keep their plans inside plpgsql shells; one `tv-minute` cron job. See docs/DEVELOPMENT.md, "Requests, batches and random numbers".
+- (Developers) `tests/load/` holds the load tests (old client against new client, 50 to 1,000 synthetic players on a local stack) and the simultaneous-request checks.
+- (Developers) Known and not changed here: the "who is here" list (`nearby()`) is built whole for every player in a place, so its cost and size grow with the crowd. It needs a cap or paging before hundreds of players stand in one spot.
+
 ## v0.31.0 — Keeping watch (2026-12-20)
 
 - Behind the scenes: the team's new-hero alert page is now for admins only, and it also shows who was online last, for the players' server and the testers' server side by side.

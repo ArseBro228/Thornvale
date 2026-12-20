@@ -155,17 +155,19 @@
   const autoStyle = $derived({ ...DEFAULT_AUTO_STYLE, ...(c.auto_monster ? me.records[c.auto_monster]?.auto_style : {}) });
   let lastAuto = $state<Battle | null>(null);
   let showAutoLog = $state(false);
+  // v0.31.1: keyed on the values (see App.svelte): once per new fight, not once per sync.
+  const autoKey = $derived(c.auto_monster ? `${c.auto_monster}|${c.action_started_at}` : null);
   $effect(() => {
-    void c.action_started_at;
-    if (c.auto_monster) {
+    if (autoKey) {
       void loadBattles(1).then((b) => (lastAuto = b[0]?.mode === 'auto' ? b[0] : null));
       void loadAutoSessions();
     }
   });
   // v0.13.0: when a session ends (here or while away), show what it brought in.
   let wasAuto: string | null | undefined = undefined;
+  const autoNow = $derived(c.auto_monster);
   $effect(() => {
-    const now = c.auto_monster;
+    const now = autoNow;
     if (wasAuto === undefined || (wasAuto && now !== wasAuto)) void loadAutoSessions().then(() => showLatestUnseen());
     wasAuto = now;
   });

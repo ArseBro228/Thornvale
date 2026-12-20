@@ -12,6 +12,7 @@
   import InstallHint from './components/InstallHint.svelte';
   import { app, escapeClosesTopWindow, handleBackButton, installApp, installable } from './lib/pwa.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
+  import { onPulse } from './lib/pulse';
   import { configured } from './lib/supabase';
   import { game, initAuth, onIsle, refresh, retryLogin, signOut, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
@@ -116,21 +117,21 @@
 
   // Quest progress for the quest log and the monster markers: load once, then again whenever a fight ends
   // (a new journal line) or a fight starts or stops.
+  // v0.31.1: keyed on those values themselves. Reading them off game.me re-ran this after every sync (the
+  // state object is replaced each time), which reloaded the city state far more often than anything changed.
   let questsLoaded = false;
+  const questKey = $derived(game.me ? `${game.me.log[0]?.id ?? 0}|${game.me.battle?.id ?? 0}|${game.me.character.location}` : null);
   $effect(() => {
-    const me = game.me;
-    void me?.log[0]?.id;
-    void me?.battle?.id;
-    void me?.character.location;
-    if (!me) return;
+    if (questKey === null) return;
     if (!questsLoaded) {
       questsLoaded = true;
       void loadCity();
     } else refreshQuests();
   });
   // v0.15.0: challenges and live fights are watched from every screen.
+  const heroId = $derived(game.me?.character.id ?? null);
   $effect(() => {
-    if (!game.me?.character.id) return;
+    if (!heroId) return;
     return startPvpWatch();
   });
   // Guild roster and guild chat follow the signed-in hero (v0.4.4).
@@ -213,16 +214,13 @@
     if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
   }
   // v0.19.7: friends: load once a hero is in, refresh every 3 minutes, and say when a friend comes online.
-  let friendsFor = '';
+  // v0.31.1: friends and the unread-mail dot are fetched when their stamp in the heartbeat changes (and once at
+  // the start), instead of every 3 and 2 minutes whether anything happened or not.
   $effect(() => {
-    const id = game.me?.character.id ?? '';
-    if (id && id !== friendsFor) { friendsFor = id; void loadFriends(); void countMail(); }
-  });
-  $effect(() => {
-    const h = setInterval(() => { if (game.me) void loadFriends(); }, 180_000);
-    // v0.19.8: unread mail for the tab dot.
-    const m = setInterval(() => { if (game.me) void countMail(); }, 120_000);
-    return () => { clearInterval(h); clearInterval(m); };
+    if (!heroId) return;
+    const f = onPulse('friends', () => { if (game.me) void loadFriends(); });
+    const m = onPulse('mail', () => { if (game.me) void countMail(); });
+    return () => { f(); m(); };
   });
   $effect(() => { noticeOnline([...game.online]); });
 </script>

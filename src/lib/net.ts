@@ -1,0 +1,352 @@
+// One request for many calls (v0.31.1, migration 0221).
+//
+// The game talks to the database through supabase.rpc(fn, args), one HTTP request per call. This module sits
+// underneath that (it is the client's fetch) and sends calls that are made close together as ONE request to
+// play(), which runs them in order and answers each one. Nothing above has to know: every caller still gets
+// its own answer or its own error, shaped exactly as the Data API shapes them.
+//
+// What travels together is decided by the server (play_info): 'read' calls (sync, polls) and 'act' calls that
+// change only the player's own hero. Everything else (fights, PvP, trades, auctions, guilds, sieges, parties,
+// chat) is not on the list and goes out at once, on its own, exactly as before.
+//
+//   - Order is kept. Calls marked as one chain (chainHeader) are skipped when an earlier call of the chain fails.
+//   - An action is never held back: a batch with an action leaves in the same tick.
+//   - A batch with actions carries a key. If the answer is lost the same batch is sent again with the same key,
+//     and the server answers from its record instead of acting twice.
+//   - One batch at a time per page, so answers arrive in the order the questions were asked.
+//   - If the server has no play() (older database), or refuses a call for a batch, the call is sent directly.
+
+export const CHAIN_HEADER = 'x-tv-chain';
+/** Header value that puts a call into chain `id` at position `pos` (0 first). */
+export const chainHeader = (id: string, pos: number) => `${id}.${pos}`;
+
+export type Rules = { read: string[]; act: string[]; max?: number };
+export type BatchInfo = { rev: number; hs: string | null; hadState: boolean; serverTime: number; calls: number };
+type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+type Call = {
+  fn: string; kind: 'read' | 'act'; args: unknown; url: string; headers: Headers; body: string;
+  chain: string | null; pos: number; cond: boolean;
+  resolve: (r: Response) => void; reject: (e: unknown) => void;
+  /** Others who asked the very same question while this one waited: they share its answer. */
+  more: { resolve: (r: Response) => void; reject: (e: unknown) => void }[];
+};
+type Entry = { d?: unknown; h?: string; u?: 1; e?: [string, string | null, string | null, string]; s?: 1 | 2 };
+type Answer = { v: number; rev: number; t: number; hs: string | null; dup: boolean; r: Entry[] };
+
+export type NetOptions = {
+  fetch?: Fetch;
+  /** How long reads wait for company, ms. */
+  window?: number;
+  /** Delays between tries of a batch whose answer never came, ms. */
+  retries?: number[];
+  timeout?: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  hidden?: () => boolean;
+};
+
+// Polled reads whose answer is often the same as last time: the client says which answer it holds and the
+// server sends "unchanged" instead of the whole thing again.
+const CONDITIONAL = new Set(['get_city_state', 'get_town', 'nearby', 'ground_here', 'get_skill_points', 'auto_sessions_mine',
+  'battles_recent', 'junk_state', 'friends_state', 'my_chat_status', 'trade_state', 'pvp_poll', 'party_state', 'my_guild',
+  'siege_state', 'settlement_state']);
+// Answers that are the hero's whole state: they get the batch's revision written into them (_rev).
+const STATE = new Set(['sync', 'get_my_state']);
+
+const text = (body: string, status = 200) => new Response(body, { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+/** Answers a call (and everyone who shares its answer), each with a Response of their own. */
+function done(c: Call, body: unknown, status = 200, raw = false) {
+  const t = raw ? (body as string) : JSON.stringify(body ?? null);
+  c.resolve(text(t, status));
+  for (const m of c.more) m.resolve(text(t, status));
+}
+function fail(c: Call, e: unknown) {
+  c.reject(e);
+  for (const m of c.more) m.reject(e);
+}
+
+function randomId(): string {
+  const b = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(b);
+  let s = '';
+  for (const x of b) s += (x < 16 ? '0' : '') + x.toString(16);
+  return s;
+}
+const detailCode = (details: unknown): { k?: string; p?: unknown[] } => {
+  try { return typeof details === 'string' ? JSON.parse(details) : {}; } catch { return {}; }
+};
+
+export function makeNet(opts: NetOptions = {}) {
+  const base: Fetch = opts.fetch ?? ((i, n) => globalThis.fetch(i, n));
+  const WINDOW = opts.window ?? 20;
+  const RETRIES = opts.retries ?? [400, 1500];
+  const TIMEOUT = opts.timeout ?? 20_000;
+  const now = opts.now ?? (() => Date.now());
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const hidden = opts.hidden ?? (() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
+
+  let read = new Set<string>();
+  let act = new Set<string>();
+  let max = 24;
+  let on = false;
+  const inst = randomId();
+  let seq = 0;
+  let queue: Call[] = [];
+  let inflight = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let soon = false;
+  const held = new Map<string, { key: string; h: string; d: unknown }>();
+  const listeners = new Set<(b: BatchInfo) => void>();
+  const stats = { batches: 0, calls: 0, direct: 0, retries: 0, unchanged: 0, shared: 0 };
+  let skew = 0;       // server clock minus ours, ms
+  let rev = 0;
+
+  function setRules(r: Rules | null) {
+    if (!r || !Array.isArray(r.read) || !Array.isArray(r.act)) { on = false; return; }
+    read = new Set(r.read);
+    act = new Set(r.act);
+    max = Math.max(1, Math.min(r.max ?? 24, 64));
+    on = true;
+  }
+  /** Forget everything that belongs to one player (sign-out). */
+  function reset() {
+    held.clear();
+    rev = 0;
+  }
+
+  const direct = (c: Call) => {
+    stats.direct++;
+    base(c.url, { method: 'POST', headers: c.headers, body: c.body }).then(async (r) => {
+      if (!c.more.length) { c.resolve(r); return; }
+      done(c, await r.text(), r.status, true);
+    }, (e) => fail(c, e));
+  };
+
+  async function netFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const headers = new Headers(init?.headers);
+    // The chain mark is ours alone: it must never reach the server (it is not an allowed CORS header).
+    const mark = headers.get(CHAIN_HEADER);
+    if (mark !== null) { headers.delete(CHAIN_HEADER); init = { ...init, headers }; }
+    if (!on || !init || (init.method ?? 'GET').toUpperCase() !== 'POST' || typeof init.body !== 'string' || init.signal) return base(input, init);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const m = /\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url);
+    if (!m) return base(input, init);
+    const fn = m[1];
+    const kind = act.has(fn) ? 'act' : read.has(fn) ? 'read' : null;
+    // Anything asked for in a special shape (one row, a count, CSV) is left to the Data API itself.
+    const accept = headers.get('accept') ?? '';
+    if (!kind || headers.get('prefer') || (accept && !/application\/json|\*\/\*/.test(accept)) || /vnd\.pgrst/.test(accept)) return base(input, init);
+    let args: unknown;
+    try { args = JSON.parse(init.body || '{}'); } catch { return base(input, init); }
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return base(input, init);
+    const dot = mark ? mark.lastIndexOf('.') : -1;
+    return new Promise<Response>((resolve, reject) => {
+      // The same question already waits (two parts of the screen asking at once): one answer serves both.
+      const twin = kind === 'read' && !mark ? queue.find((c) => c.fn === fn && !c.chain && c.body === init!.body) : undefined;
+      if (twin) { stats.shared++; twin.more.push({ resolve, reject }); return; }
+      queue.push({
+        fn, kind, args, url, headers, body: init!.body as string,
+        chain: mark ? (dot > 0 ? mark.slice(0, dot) : mark) : null, pos: mark && dot > 0 ? Number(mark.slice(dot + 1)) || 0 : 0,
+        cond: CONDITIONAL.has(fn), resolve, reject, more: [],
+      });
+      schedule(kind === 'act');
+    });
+  }
+
+  function schedule(atOnce: boolean) {
+    if (inflight) return;                 // the batch on its way takes the queue with it when it returns
+    if (atOnce || hidden() || WINDOW <= 0) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (soon) return;
+      soon = true;
+      // A macrotask, not a microtask: calls started in the same tick reach us a few promise hops apart.
+      setTimeout(() => { soon = false; void flush(); }, 0);
+    } else if (!timer && !soon) {
+      timer = setTimeout(() => { timer = null; void flush(); }, WINDOW);
+    }
+  }
+
+  /** Takes the next batch off the queue: at most `max` calls, chains kept whole and in their own order. */
+  function take(): Call[] {
+    // Members of one chain are put side by side, in position order, where the chain's first member stands.
+    const seen = new Set<string>();
+    const ordered: Call[] = [];
+    for (const c of queue) {
+      if (!c.chain) { ordered.push(c); continue; }
+      if (seen.has(c.chain)) continue;
+      seen.add(c.chain);
+      ordered.push(...queue.filter((x) => x.chain === c.chain).sort((a, b) => a.pos - b.pos));
+    }
+    let n = Math.min(max, ordered.length);
+    // Do not cut a chain in two (unless it alone is longer than a batch may be).
+    while (n > 0 && n < ordered.length && ordered[n].chain && ordered[n].chain === ordered[n - 1].chain) n--;
+    if (n === 0) n = Math.min(max, ordered.length);
+    queue = ordered.slice(n);
+    return ordered.slice(0, n);
+  }
+
+  async function post(url: string, headers: Headers, body: string): Promise<Response> {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), TIMEOUT) : null;
+    try {
+      return await base(url, { method: 'POST', headers, body, signal: ctl?.signal });
+    } finally {
+      if (t) clearTimeout(t);
+    }
+  }
+
+  async function flush() {
+    if (inflight || !queue.length) return;
+    inflight = true;
+    const batch = take();
+    try {
+      await send(batch);
+    } catch (e) {
+      for (const c of batch) fail(c, e);
+    } finally {
+      inflight = false;
+      if (queue.length) schedule(queue.some((c) => c.kind === 'act'));
+    }
+  }
+
+  async function send(batch: Call[]) {
+    const hasAct = batch.some((c) => c.kind === 'act');
+    const condKey = (c: Call) => c.fn + c.body;
+    // The answer each conditional call holds right now (looked up before sending: a batch can carry the same
+    // function twice with other arguments, and the first answer must not be taken for the second).
+    const prior = batch.map((c) => { const k = c.cond ? held.get(c.fn) : undefined; return k && k.key === condKey(c) ? k : null; });
+    const envelope: Record<string, unknown> = {
+      i: inst,
+      t: now() + skew,
+      c: batch.map((c, i) => {
+        const one: Record<string, unknown> = { f: c.fn };
+        if (c.args && Object.keys(c.args as object).length) one.a = c.args;
+        if (c.chain) one.g = c.chain;
+        if (c.cond) one.h = prior[i]?.h ?? '';
+        return one;
+      }),
+    };
+    if (hasAct) { envelope.k = randomId(); envelope.n = ++seq; }
+    const url = batch[0].url.replace(/\/rpc\/[a-z0-9_]+$/, '/rpc/play');
+    const headers = new Headers(batch[0].headers);
+    let res: Response | null = null;
+    let fixes = 0;
+    for (let attempt = 0; ; attempt++) {
+      let failed: unknown = null;
+      try {
+        res = await post(url, headers, JSON.stringify({ p: envelope }));
+      } catch (e) {
+        failed = e;
+      }
+      // No answer, or the gateway gave up: the same batch again, with the same key. Whatever the first one
+      // did is on record, so nothing can happen twice.
+      if (failed || (res && res.status >= 500)) {
+        if (attempt < RETRIES.length) { stats.retries++; await sleep(RETRIES[attempt]); continue; }
+        if (failed) throw failed;
+      }
+      if (res && !res.ok && fixes < 2) {
+        const body = await res.text();
+        let err: { message?: string; details?: string; code?: string } = {};
+        try { err = JSON.parse(body); } catch { /* not JSON */ }
+        const d = detailCode(err.details);
+        if (res.status === 404 || err.code === 'PGRST202') {
+          // This database has no play(): work as before from now on.
+          on = false;
+          for (const c of batch) direct(c);
+          return;
+        }
+        if (d.k === 'e_play_stale' && typeof d.p?.[0] === 'number') {
+          skew = (d.p[0] as number) - now();      // our clock is off: take the server's
+          envelope.t = now() + skew;
+          fixes++; continue;
+        }
+        if (d.k === 'e_play_order' && typeof d.p?.[0] === 'number') {
+          seq = Math.max(seq, d.p[0] as number);
+          envelope.n = ++seq;
+          fixes++; continue;
+        }
+        if (d.k === 'e_play_busy') { fixes++; await sleep(500); continue; }
+        // Refused as a whole (rate limit, signed out...): every caller gets the refusal.
+        for (const c of batch) done(c, body, res.status, true);
+        return;
+      }
+      break;
+    }
+    if (!res) throw new Error('No answer');
+    if (!res.ok) {
+      const body = await res.text();
+      for (const c of batch) done(c, body, res.status, true);
+      return;
+    }
+    const out = (await res.json()) as Answer;
+    stats.batches++;
+    stats.calls += batch.length;
+    if (typeof out.t === 'number') skew = out.t - now();
+    if (typeof out.rev === 'number' && out.rev > rev) rev = out.rev;
+    let hadState = false;
+    const again: Call[] = [];
+    batch.forEach((c, i) => {
+      const e = out.r?.[i];
+      if (!e) { done(c, { message: 'No answer for this call', details: null, hint: null, code: 'TV_LOST' }, 500); return; }
+      if (e.u) {
+        stats.unchanged++;
+        done(c, prior[i]?.d);
+      } else if (e.e) {
+        if (detailCode(e.e[1]).k === 'e_play_direct') {
+          // The server no longer lets this one travel in a batch: send it on its own, now and from now on.
+          read.delete(c.fn); act.delete(c.fn);
+          direct(c);
+        } else {
+          done(c, { message: e.e[0], details: e.e[1], hint: e.e[2], code: e.e[3] }, 400);
+        }
+      } else if (e.s === 1) {
+        done(c, { message: 'Skipped: an earlier step failed', details: null, hint: null, code: 'TV_SKIP' }, 409);
+      } else if (e.s === 2) {
+        again.push(c);                    // the server ran out of time before this one: it goes first next time
+      } else {
+        let d = e.d;
+        if (c.cond && e.h) held.set(c.fn, { key: condKey(c), h: e.h, d });
+        if (STATE.has(c.fn) && d && typeof d === 'object') { d = { ...(d as object), _rev: out.rev }; hadState = true; }
+        done(c, d);
+      }
+    });
+    if (again.length) queue.unshift(...again);
+    const info: BatchInfo = { rev: out.rev, hs: out.hs ?? null, hadState, serverTime: out.t, calls: batch.length };
+    for (const l of listeners) { try { l(info); } catch { /* a listener's problem is not the batch's */ } }
+  }
+
+  return {
+    fetch: netFetch as Fetch,
+    setRules,
+    reset,
+    /** Runs after every answered batch (state revision, the hero's stamp). Returns the way to stop listening. */
+    onBatch(fn: (b: BatchInfo) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    get on() { return on; },
+    get stats() { return stats; },
+    get rev() { return rev; },
+    /** The server's clock, as far as the last answer told. */
+    serverNow: () => now() + skew,
+    kindOf: (fn: string) => (act.has(fn) ? 'act' : read.has(fn) ? 'read' : null),
+  };
+}
+
+/** The game's one transport (wired into the Supabase client in supabase.ts). */
+export const net = makeNet();
+
+const RULES_KEY = 'tv-play-rules';
+/** The rules kept from the last visit, so the very first requests of a visit can already travel together.
+ *  They may be out of date: the server refuses what it no longer allows and that call is then sent directly. */
+export function rulesFromLastVisit() {
+  try {
+    const r = JSON.parse(globalThis.localStorage?.getItem(RULES_KEY) ?? 'null') as Rules | null;
+    if (r) net.setRules(r);
+  } catch { /* no storage: the rules come from the server in a moment */ }
+}
+export function keepRules(r: Rules | null) {
+  net.setRules(r);
+  try {
+    if (r) globalThis.localStorage?.setItem(RULES_KEY, JSON.stringify({ read: r.read, act: r.act, max: r.max }));
+    else globalThis.localStorage?.removeItem(RULES_KEY);
+  } catch { /* storage full or blocked: fine */ }
+}
