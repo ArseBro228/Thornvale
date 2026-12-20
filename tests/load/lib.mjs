@@ -109,7 +109,7 @@ export async function reset(db, n = 0) {
     await db.query(
       `update public.characters c set location = $1, city_spot = null, level = 12, xp = 0, str = 25, agi = 25, intellect = 25, vit = 30,
               stat_points = 1000000, gold = 50000, action = null, action_ends_at = null, action_zone = null, auto_monster = null, route = '{}',
-              seen_at = now() - interval '1 day',
+              seen_at = now() - interval '1 day', prowl_at = null,
               discovered = array(select distinct unnest(c.discovered || array['hearthmoor', 'mossy_hollow', $1]))
          from public._load_heroes h where c.id = h.hero_id and h.n between $2 and $3`, [zoneOf(k), k * PER_PLACE + 1, (k + 1) * PER_PLACE]);
     await db.query(`insert into public.monster_records (character_id, monster_id, kills)
@@ -124,12 +124,14 @@ export async function reset(db, n = 0) {
 
 export class Meter {
   constructor() { this.lat = []; this.by = new Map(); this.errors = new Map(); this.requests = 0; this.failed = 0; this.out = 0; this.in = 0;
-    this.actions = []; this.actionsFailed = 0; this.slowActions = 0; this.calls = 0; this.on = true; }
-  note(name, ms, ok, bytesOut, bytesIn, why) {
+    this.actions = []; this.actionsFailed = 0; this.slowActions = 0; this.calls = 0; this.refused = 0; this.on = true; }
+  /** `refusal` = the game said no by its own rules (a hero ambushed at night cannot start another fight): the
+   *  server worked as it should, so it is counted apart from failures (5xx, timeouts, dropped connections). */
+  note(name, ms, ok, bytesOut, bytesIn, why, refusal = false) {
     if (!this.on) return;
     this.requests++; this.lat.push(ms); this.out += bytesOut; this.in += bytesIn;
     const b = this.by.get(name) ?? { n: 0, ms: 0 }; b.n++; b.ms += ms; this.by.set(name, b);
-    if (!ok) { this.failed++; this.errors.set(why, (this.errors.get(why) ?? 0) + 1); }
+    if (!ok) { if (refusal) this.refused++; else this.failed++; this.errors.set(why, (this.errors.get(why) ?? 0) + 1); }
   }
   /** One thing the player did, from the click to the fresh state on screen. */
   action(ms, ok) { if (!this.on) return; this.actions.push(ms); if (!ok) this.actionsFailed++; if (ms > 2000) this.slowActions++; }
@@ -142,18 +144,25 @@ const HEAD = 420;   // bytes of request line + headers a browser sends with each
 export async function rpc(meter, p, fn, args = {}, name = fn) {
   const body = JSON.stringify(args);
   const t0 = performance.now();
-  let res, text = '', ok = false, why = '';
+  let res, text = '', ok = false, why = '', refusal = false;
   try {
     res = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: 'POST', body,
       headers: { apikey: ANON, authorization: `Bearer ${p.token}`, 'content-type': 'application/json' } });
     text = await res.text();
     ok = res.ok;
-    if (!ok) { try { const e = JSON.parse(text); why = `${res.status} ${JSON.parse(e.details ?? '{}').k ?? e.code ?? e.message ?? ''}`.slice(0, 60); } catch { why = `${res.status}`; } }
+    if (!ok) {
+      try {
+        const e = JSON.parse(text);
+        refusal = res.status === 400 && e.code === 'P0001' && fn !== 'play';
+        let k = ''; try { k = JSON.parse(e.details ?? '{}').k ?? ''; } catch { /* plain text */ }
+        why = `${res.status} ${k || (refusal ? `refused: ${e.message}` : e.code ?? e.message ?? '')}`.slice(0, 70);
+      } catch { why = `${res.status}`; }
+    }
   } catch (e) {
     why = `network ${e.cause?.code ?? e.message}`.slice(0, 60);
   }
   const ms = performance.now() - t0;
-  meter.note(name, ms, ok, body.length + HEAD, text.length + 250, why);
+  meter.note(name, ms, ok, body.length + HEAD, text.length + 250, why, refusal);
   let data = null;
   if (ok && text) { try { data = JSON.parse(text); } catch { /* empty */ } }
   return { ok, data, ms, why, status: res?.status ?? 0, text };
@@ -191,7 +200,7 @@ export async function play(meter, p, calls, name) {
   let bad = 0;
   r.data.r.forEach((e, i) => {
     if (e.h) p.held.set(calls[i].f + JSON.stringify(calls[i].a ?? {}), e.h);
-    if (e.e) { bad++; if (meter.on) { const k = `in batch: ${calls[i].f}: ${(() => { try { return JSON.parse(e.e[1]).k; } catch { return e.e[0]; } })()}`.slice(0, 70); meter.errors.set(k, (meter.errors.get(k) ?? 0) + 1); } }
+    if (e.e) { bad++; if (meter.on) { meter.refused++; const k = `in batch: ${calls[i].f}: ${(() => { try { return JSON.parse(e.e[1]).k; } catch { return e.e[0]; } })()}`.slice(0, 70); meter.errors.set(k, (meter.errors.get(k) ?? 0) + 1); } }
   });
   return { ok: bad === 0, r: r.data.r, hs: r.data.hs, rev: r.data.rev };
 }

@@ -270,7 +270,7 @@ const res = {
   label: arg('label', ''), mode: MODE, work: WORK, players: N, per_place: Math.min(PER_PLACE, N), secs: round(secs), ramp: RAMP, started: new Date(t0).toISOString(),
   requests: meter.requests, calls: meter.requests + meter.calls, rps: round(meter.requests / secs), req_per_player_min: round((meter.requests / N / secs) * 60),
   latency_ms: { avg: round(meter.lat.reduce((a, b) => a + b, 0) / Math.max(1, meter.lat.length)), p50: round(pct(meter.lat, 50)), p95: round(pct(meter.lat, 95)), p99: round(pct(meter.lat, 99)), max: round(meter.lat.reduce((a, b) => (b > a ? b : a), 0)) },
-  errors: meter.failed, error_rate_pct: round((meter.failed / Math.max(1, meter.requests)) * 100, 3), error_kinds: Object.fromEntries(meter.errors),
+  errors: meter.failed, error_rate_pct: round((meter.failed / Math.max(1, meter.requests)) * 100, 3), refused_by_game_rules: meter.refused, error_kinds: Object.fromEntries(meter.errors),
   actions: { n: meter.actions.length, failed: meter.actionsFailed, slower_than_2s: meter.slowActions, avg: round(meter.actions.reduce((a, b) => a + b, 0) / Math.max(1, meter.actions.length)),
              p50: round(pct(meter.actions, 50)), p95: round(pct(meter.actions, 95)), p99: round(pct(meter.actions, 99)) },
   network: { out_kb: round(meter.out / 1024), in_kb: round(meter.in / 1024), kb_per_player_min: round(((meter.out + meter.in) / 1024 / N / secs) * 60) },
@@ -289,6 +289,6 @@ console.log(`${MODE.padEnd(3)} ${WORK.padEnd(9)} ${String(N).padStart(4)}p  ${St
   `lat avg ${res.latency_ms.avg} p50 ${res.latency_ms.p50} p95 ${res.latency_ms.p95} p99 ${res.latency_ms.p99} ms  err ${res.error_rate_pct}%  ` +
   `act p95 ${res.actions.p95 ?? '-'} ms  db cpu ${c.db?.cpu_avg_pct}% (max ${c.db?.cpu_max_pct}) mem ${c.db?.mem_max_mb} MB  rest cpu ${c.rest?.cpu_avg_pct}%  kong cpu ${c.kong?.cpu_avg_pct}%  ` +
   `stmts/s ${res.db.statements_per_s}  ${res.stable ? 'STABLE' : 'NOT STABLE'}`);
-if (meter.failed || meter.errors.size) console.log('   errors:', JSON.stringify(res.error_kinds));
+if (meter.failed || meter.errors.size) console.log('   errors and refusals:', JSON.stringify(res.error_kinds));
 await db.end();
 process.exit(0);

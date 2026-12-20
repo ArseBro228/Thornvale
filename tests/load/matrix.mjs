@@ -39,7 +39,8 @@ const PLANS = {
 };
 if (!PLANS[plan]) { console.error(`Unknown plan ${plan}`); process.exit(2); }
 const api = process.env.LOAD_API ?? 'http://127.0.0.1:54321';
-const up = () => spawnSync('curl', ['-s', '-o', '/dev/null', '-m', '5', `${api}/rest/v1/`]).status === 0;
+// right after an overload run the API is still working its queue off: give it two minutes before giving up
+const up = () => { for (let i = 0; i < 24; i++) { if (spawnSync('curl', ['-s', '-o', '/dev/null', '-m', '5', `${api}/rest/v1/`]).status === 0) return true; spawnSync('sleep', ['5']); } return false; };
 for (const r of PLANS[plan]) {
   const name = `${r.work}-${r.mode}-${r.n}${r.tag ? '-' + r.tag : ''}`;
   // a run that is already on disk is kept (so a stopped plan can be picked up again)
