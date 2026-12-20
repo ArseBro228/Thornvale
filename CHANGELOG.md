@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.31.0 — Keeping watch (2026-12-20)
+
+- Behind the scenes: the team's new-hero alert page is now for admins only, and it also shows who was online last, for the players' server and the testers' server side by side.
+- (Staff) `/watch` asks you to log in with your admin hero on each server (hero name or email + password); the guest sign-in is gone. Each server has a New heroes list and a Last online list with a count of who is online now.
+
 ## v0.30.9 — Welcoming new heroes (2026-12-19)
 
 - Behind the scenes: the team now gets an alert the moment a new hero is created, so newcomers can be greeted (and helped) quickly.

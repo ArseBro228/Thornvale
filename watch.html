@@ -9,7 +9,7 @@
     <title>Thornvale · New players</title>
     <style>
       body { margin: 0; background: #14120f; color: #e8dfcc; font: 15px/1.45 system-ui, sans-serif; }
-      main { max-width: 520px; margin: 0 auto; padding: 18px 14px; }
+      main { max-width: 1040px; margin: 0 auto; padding: 18px 14px; }
       h1 { font-size: 19px; margin: 0 0 4px; }
       .sub { color: #a89c86; font-size: 13px; margin-bottom: 14px; }
       button { background: #6b4b22; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font: inherit; cursor: pointer; }
@@ -23,18 +23,26 @@
       li .meta { color: #a89c86; font-size: 13px; white-space: nowrap; }
       @keyframes glow { from { background: #6b4b22; } }
       .err { color: #e38b6f; }
+      h2 { font-size: 15px; margin: 18px 0 6px; color: #cdbf9f; }
+      form { display: grid; gap: 8px; max-width: 300px; }
+      input { background: #1d1a15; color: inherit; border: 1px solid #3d362c; border-radius: 6px; padding: 9px 10px; font: inherit; }
+      .on { color: #8fd17c; }
+      #servers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+      section { border: 1px solid #2a251e; border-radius: 8px; padding: 12px; min-width: 0; }
+      section h2:first-child { margin-top: 0; font-size: 17px; color: #e8dfcc; }
+      .note { color: #a89c86; font-size: 13px; margin: 6px 0; }
     </style>
   </head>
   <body>
     <main>
       <h1>New players</h1>
-      <div class="sub">Checks once a minute for heroes created since the last check. Keep this tab open.</div>
+      <div class="sub">For admins. Checks both servers once a minute for new heroes and who was online last. Keep this tab open.</div>
       <div class="bar">
         <button id="start">Start watching</button>
         <button id="test" class="ghost" hidden>Test alert</button>
         <span id="status"></span>
       </div>
-      <ul id="list"></ul>
+      <div id="servers"></div>
     </main>
     <script type="module" src="/src/watch/watch.ts"></script>
   </body>
