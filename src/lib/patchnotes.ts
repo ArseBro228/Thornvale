@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.31.0',
+    date: '2026-12-20',
+    title: 'Keeping watch',
+    changes: [
+      "Behind the scenes: the team's new-hero alert page is now for admins only, and it also shows who was online last, for the players' server and the testers' server side by side.",
+    ],
+  },
+  {
     version: '0.30.9',
     date: '2026-12-19',
     title: 'Welcoming new heroes',
