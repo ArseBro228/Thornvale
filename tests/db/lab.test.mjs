@@ -1,0 +1,289 @@
+// v0.31.2: the Test lab (migration 0222): test heroes that admins create, set up, command and fast-forward,
+// on test servers only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { db, useDb, sql, Player, turnClock } from './helpers.mjs';
+
+useDb();
+
+const LIVE = 'xziudquvqhtipdupznku';
+
+async function admin(name = 'LabBoss') {
+  const p = await Player.create(name);
+  await sql(`insert into public.admins (user_id, added_by) values ($1, 'test')`, [p.userId]);
+  return p;
+}
+const labOn = () => sql(`update public.lab_switch set enabled = true`);
+const ids = (rows) => rows.map((r) => r.id);
+
+test('the lab is off until switched on, is for admins only, and never runs on the players\' server', async () => {
+  const boss = await admin();
+  const player = await Player.create('Plainfolk');
+  assert.deepEqual(await boss.call('lab_info'), { on: false });
+  await assert.rejects(boss.call('lab_spawn', { p_count: 1 }), /only works on a test server/);
+  await assert.rejects(boss.call('lab_list'), /only works on a test server/);
+  await labOn();
+  assert.equal((await boss.call('lab_info')).on, true);
+  assert.deepEqual(await player.call('lab_info'), { on: false });
+  for (const [fn, args] of [['lab_spawn', { p_count: 1 }], ['lab_list', {}], ['lab_as', { p_bots: [], p_fn: 'sync' }], ['lab_setup', { p_bots: [], p_set: {} }],
+    ['lab_step', { p_bots: [], p_mode: {} }], ['lab_warp', { p_ids: [], p_secs: 60 }], ['lab_remove', { p_bots: [] }], ['lab_catalog', {}], ['lab_scenarios', {}]]) {
+    await assert.rejects(player.call(fn, args), /Admins only/, fn);
+  }
+  // the second lock: a request that came through the players' project is refused even with the switch on
+  await sql(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ iss: `https://${LIVE}.supabase.co/auth/v1`, sub: boss.userId })]);
+  assert.deepEqual(await boss.call('lab_info'), { on: false });
+  await assert.rejects(boss.call('lab_spawn', { p_count: 1 }), /only works on a test server/);
+  await sql(`select set_config('request.jwt.claims', '', true)`);
+  await sql(`select set_config('request.headers', $1, true)`, [JSON.stringify({ host: `${LIVE}.supabase.co` })]);
+  await assert.rejects(boss.call('lab_list'), /only works on a test server/);
+});
+
+test('players cannot reach the parts that act as someone else', async () => {
+  await labOn();
+  const p = await Player.create('Sneaky');
+  const boss = await admin();
+  for (const [fn, args] of [['lab_wear', { p_user: boss.userId }], ['lab_call', { p_fn: 'sync', p_args: {} }], ['lab_try', { p_user: boss.userId, p_fn: 'sync', p_args: {} }],
+    ['lab_unwear', { p_sub: boss.userId, p_claims: '' }], ['lab_setup_one', { p_char: p.heroId, p_user: p.userId, p_set: {}, p_i: 1, me: null }], ['lab_unhook', { p_char: p.heroId }], ['lab_on', {}], ['lab_check', {}]]) {
+    await assert.rejects(p.call(fn, args), /permission denied/, fn);
+  }
+  const anon = await sql(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'lab\\_%' and has_function_privilege('anon', p.oid, 'execute')`);
+  assert.deepEqual(anon, []);
+});
+
+test('bots are made beside the admin, set up as asked, and without arrival lines in the chat', async () => {
+  await labOn();
+  const boss = await admin();
+  await boss.moveTo('mossy_hollow');
+  const made = await boss.call('lab_spawn', { p_count: 4, p_opts: { squad: 'raid', set: { level: 14, class: 'spread', role: 'auto', race: 'spread', side: 'spread', stats: 'auto', gear: 'auto', skills: 'auto', gold: 777, heal: true } } });
+  assert.equal(made.length, 4);
+  assert.deepEqual(made.map((m) => m.err ?? ''), ['', '', '', '']);
+  assert.deepEqual(made.map((m) => m.name), ['Bot_001', 'Bot_002', 'Bot_003', 'Bot_004']);
+  const heroes = await sql(`select c.*, (select count(*) from public.inventory i where i.character_id = c.id and i.equipped) as worn,
+                                   (select count(*) from public.character_skills k where k.character_id = c.id and k.equipped) as skills
+                              from public.characters c where c.id = any($1) order by c.name`, [ids(made)]);
+  for (const h of heroes) {
+    assert.equal(h.level, 14);
+    assert.equal(h.location, 'mossy_hollow');
+    assert.equal(h.gold, 777);
+    assert.equal(h.stat_points, 0);
+    assert.ok(h.class && h.role && h.race && h.side, 'class, subclass, race and side are set');
+    assert.ok(Number(h.worn) >= 5, `${h.name} wears ${h.worn} things`);
+    assert.ok(Number(h.skills) >= 2, `${h.name} has ${h.skills} skills ready`);
+  }
+  assert.equal(new Set(heroes.map((h) => h.class)).size, 4, 'classes are dealt out in turn');
+  assert.deepEqual(await sql(`select body from public.chat_messages where body like 'Bot\\_%arrived%'`), []);
+  const list = await boss.call('lab_list');
+  assert.equal(list.length, 4);
+  assert.equal(list[0].squad, 'raid');
+  assert.equal(list[0].location_name, 'Mossy Hollow');
+  // nobody can log in as a bot
+  const users = await sql(`select u.encrypted_password, u.email from auth.users u join public.lab_bots b on b.user_id = u.id`);
+  assert.ok(users.every((u) => u.encrypted_password == null && /@bots\.thornvale\.invalid$/.test(u.email)));
+  // one line in the admin history, not one per hero
+  const notes = await sql(`select action, detail from public.admin_actions order by id`);
+  assert.deepEqual(notes.map((n) => n.action), ['lab_spawn']);
+});
+
+test('a command is carried out by every bot as itself, and one refusal does not stop the others', async () => {
+  await labOn();
+  const boss = await admin();
+  await boss.moveTo('mossy_hollow');
+  const bots = ids(await boss.call('lab_spawn', { p_count: 3, p_opts: { set: { level: 8 } } }));
+  const said = await boss.call('lab_as', { p_bots: bots, p_fn: 'send_chat', p_args: { p_body: 'Hello $me_name, I am $self_name ($i of $n), after $prev_name' } });
+  assert.deepEqual(said.map((s) => s.ok), [true, true, true]);
+  const chat = await sql(`select author, body from public.chat_messages where author like 'Bot\\_%' order by id`);
+  assert.deepEqual(chat.map((c) => `${c.author}: ${c.body}`), [
+    'Bot_001: Hello LabBoss, I am Bot_001 (1 of 3), after Bot_003',
+    'Bot_002: Hello LabBoss, I am Bot_002 (2 of 3), after Bot_001',
+    'Bot_003: Hello LabBoss, I am Bot_003 (3 of 3), after Bot_002',
+  ]);
+  // $monster picks a monster of the bot's own place; a bot that cannot (it is elsewhere, in a city) is refused alone
+  await boss.call('lab_setup', { p_bots: [bots[2]], p_set: { place: { zone: 'hearthmoor', spot: 'hm_gate' } } });
+  const fights = await boss.call('lab_as', { p_bots: bots, p_fn: 'start_fight', p_args: { p_monster: 'thornrat' } });
+  assert.deepEqual(fights.map((f) => f.ok), [true, true, false]);
+  assert.ok(fights[2].err);
+  assert.equal((await sql(`select count(*)::int as c from public.battles where character_id = any($1) and status = 'active'`, [bots]))[0].c, 2);
+  // the admin is still the admin afterwards, and the bots are not admins while they act
+  assert.equal(await boss.call('is_admin'), true);
+  const am = await boss.call('lab_as', { p_bots: [bots[0]], p_fn: 'is_admin', p_opts: { full: true } });
+  assert.equal(am[0].r, false);
+  // only what a player may call
+  for (const fn of ['admin_give_gold', 'lab_remove', 'give_xp', 'play', 'no_such_thing']) {
+    const r = await boss.call('lab_as', { p_bots: [bots[0]], p_fn: fn, p_args: {} });
+    assert.equal(r[0].ok, false, fn);
+    assert.match(r[0].err, /No player action/, fn);
+  }
+  // values are values, never SQL
+  const inj = await boss.call('lab_as', { p_bots: [bots[2]], p_fn: 'guild_list', p_args: { p_search: `'); delete from public.characters; --` } });
+  assert.equal(inj[0].ok, true);
+  assert.ok((await sql(`select count(*)::int as c from public.characters`))[0].c >= 4);
+  // a real player's hero can never be worn
+  const real = await Player.create('RealOne');
+  assert.deepEqual(await boss.call('lab_as', { p_bots: [real.heroId], p_fn: 'send_chat', p_args: { p_body: 'not me' } }), []);
+});
+
+test('autopilot: bots answer invitations, hunt and fight on their own', async () => {
+  await labOn();
+  await turnClock(0);
+  const boss = await admin();
+  await boss.moveTo('mossy_hollow');
+  const bots = ids(await boss.call('lab_spawn', { p_count: 2, p_opts: { set: { level: 10, class: 'warden', stats: 'auto', gear: 'auto', heal: true } } }));
+  await sql(`update public.characters set level = 10 where id = $1`, [boss.heroId]);
+  await boss.call('party_invite', { p_name: 'Bot_001' });
+  await boss.call('friend_add', { p_name: 'Bot_002' });
+  assert.equal((await boss.call('lab_list')).reduce((n, b) => n + b.waiting, 0), 2);
+  const did = await boss.call('lab_step', { p_bots: bots, p_mode: { answer: true } });
+  assert.deepEqual(did.map((d) => d.did), [['joined a party'], ['accepted a friend']]);
+  assert.equal((await sql(`select count(*)::int as c from public.party_members where character_id = $1`, [bots[0]]))[0].c, 1);
+  assert.equal((await sql(`select count(*)::int as c from public.friends where owner = $1`, [bots[1]]))[0].c, 1);
+  // the second bot hunts alone until a fight is over
+  let ended = 0;
+  for (let i = 0; i < 120 && !ended; i++) {
+    await boss.call('lab_step', { p_bots: [bots[1]], p_mode: { hunt: true, fight: 'skills', monster: 'thornrat' } });
+    ended = (await sql(`select count(*)::int as c from public.battles where character_id = $1 and status <> 'active'`, [bots[1]]))[0].c;
+  }
+  assert.ok(ended >= 1, 'a hunt was fought to its end');
+});
+
+test('autopilot: a bot accepts a duel and takes its turns', async () => {
+  await labOn();
+  await turnClock(0);
+  const boss = await admin();
+  await sql(`update public.characters set level = 12 where id = $1`, [boss.heroId]);
+  const [bot] = ids(await boss.call('lab_spawn', { p_count: 1, p_opts: { set: { level: 12, class: 'ranger', stats: 'auto', gear: 'auto', heal: true } } }));
+  const loc = (await boss.hero()).location;
+  assert.equal((await sql(`select location from public.characters where id = $1`, [bot]))[0].location, loc);
+  await boss.call('pvp_challenge', { p_target: bot, p_stake: 0 });
+  await boss.call('lab_step', { p_bots: [bot], p_mode: { answer: true } });
+  const f = (await sql(`select id, status, live from public.pvp_fights where target = $1 order by id desc limit 1`, [bot]))[0];
+  assert.equal(f.status, 'active');
+  let acted = 0;
+  for (let i = 0; i < 60; i++) {
+    const st = (await sql(`select status, state from public.pvp_fights where id = $1`, [f.id]))[0];
+    if (st.status !== 'active') break;
+    const actor = st.state.f[st.state.actor];
+    if (actor && actor.id === bot) {
+      const d = await boss.call('lab_step', { p_bots: [bot], p_mode: { duel: true } });
+      if (d.length) acted++;
+    } else {
+      await boss.call('pvp_act', { p_id: f.id, p_action: 'attack', p_target: null }).catch(() => {});
+    }
+  }
+  assert.ok(acted >= 1, 'the bot struck on its turn');
+});
+
+test('skipping time: a journey that takes minutes is over after the skip, cooldowns too', async () => {
+  await labOn();
+  const boss = await admin();
+  const [bot] = ids(await boss.call('lab_spawn', { p_count: 1, p_opts: { set: { level: 20, place: { zone: 'hearthmoor', spot: 'hm_gate' } } } }));
+  const roads = await sql(`select p.b as zone from public.zone_paths p where p.a = 'hearthmoor' limit 5`).catch(() => []);
+  const target = roads[0]?.zone ?? 'mossy_hollow';
+  await sql(`update public.characters set discovered = discovered || $2::text[], muted_until = now() + interval '50 minutes',
+                    boss_cds = jsonb_build_object('x', now() + interval '50 minutes') where id = $1`, [bot, [target]]);
+  const go = await boss.call('lab_as', { p_bots: [bot], p_fn: 'travel', p_args: { p_zone: target } });
+  assert.equal(go[0].ok, true, go[0].err);
+  const before = (await sql(`select action, action_ends_at, location, muted_until from public.characters where id = $1`, [bot]))[0];
+  assert.equal(before.action, 'travel');
+  const w = await boss.call('lab_warp', { p_ids: [bot], p_secs: 3600 });
+  assert.equal(w.heroes, 1);
+  const after = (await sql(`select action, location, muted_until, boss_cds, now() as now from public.characters where id = $1`, [bot]))[0];
+  assert.equal(after.action, null, 'the journey is over');
+  assert.notEqual(after.location, 'hearthmoor');
+  assert.ok(after.muted_until < after.now, 'an hour passed for the mute');
+  assert.ok(new Date(after.boss_cds.x) < after.now, 'and for cooldowns kept as JSON');
+  // a real player's hero is never touched; the admin's own may be
+  const real = await Player.create('RealTwo');
+  await sql(`update public.characters set muted_until = now() + interval '50 minutes' where id = any($1)`, [[real.heroId, boss.heroId]]);
+  const w2 = await boss.call('lab_warp', { p_ids: [real.heroId, boss.heroId], p_secs: 3600 });
+  assert.equal(w2.heroes, 1);
+  const m = await sql(`select name, muted_until > now() as muted from public.characters where id = any($1) order by name`, [[real.heroId, boss.heroId]]);
+  assert.deepEqual(m, [{ name: 'LabBoss', muted: false }, { name: 'RealTwo', muted: true }]);
+});
+
+test('set-up in bulk: gold, items, place, health; the admin\'s own hero may be included, real players never', async () => {
+  await labOn();
+  const boss = await admin();
+  const real = await Player.create('RealThree');
+  const bots = ids(await boss.call('lab_spawn', { p_count: 2 }));
+  const r = await boss.call('lab_setup', { p_bots: [...bots, boss.heroId, real.heroId], p_set: { gold: 5000, items: [{ id: 'rusty_sword', count: 2 }], place: { zone: 'mossy_hollow' }, hp_pct: 50, squad: 'blue' } });
+  assert.deepEqual(r.map((x) => x.name).sort(), ['Bot_001', 'Bot_002', 'LabBoss']);
+  const rows = await sql(`select name, gold, location from public.characters where id = any($1) order by name`, [[...bots, boss.heroId, real.heroId]]);
+  assert.deepEqual(rows.filter((x) => x.name !== 'RealThree').map((x) => [x.gold, x.location]), [[5000, 'mossy_hollow'], [5000, 'mossy_hollow'], [5000, 'mossy_hollow']]);
+  assert.notEqual(rows.find((x) => x.name === 'RealThree').gold, 5000);
+  assert.equal((await sql(`select count(*)::int as c from public.inventory where character_id = $1 and item_id = 'rusty_sword'`, [bots[0]]))[0].c, 2);
+  assert.deepEqual((await boss.call('lab_list')).map((b) => b.squad), ['blue', 'blue']);
+  // a problem with one thing is reported and the rest is still done
+  const bad = await boss.call('lab_setup', { p_bots: [bots[0]], p_set: { class: 'nonsense', gold: 9 } });
+  assert.equal(bad[0].ok, false);
+  assert.match(bad[0].err, /unknown class/);
+  assert.equal((await sql(`select gold from public.characters where id = $1`, [bots[0]]))[0].gold, 9);
+});
+
+test('removing bots removes the hero, its account and an emptied guild, and only bots', async () => {
+  await labOn();
+  const boss = await admin();
+  const real = await Player.create('RealFour');
+  const bots = ids(await boss.call('lab_spawn', { p_count: 3, p_opts: { set: { level: 30, gold: 5000000, side: 'spread', place: { zone: 'hearthmoor', spot: 'hm_guildhall' } } } }));
+  const g = await boss.call('lab_as', { p_bots: [bots[0]], p_fn: 'guild_found', p_args: { p_name: 'Lab Rats', p_tag: 'LAB', p_motto: 'squeak' } });
+  assert.equal(g[0].ok, true, g[0].err);
+  await boss.call('lab_setup', { p_bots: [bots[1]], p_set: { place: 'mossy_hollow' } });
+  const fight = await boss.call('lab_as', { p_bots: [bots[1]], p_fn: 'start_fight', p_args: { p_monster: '$monster' } });
+  assert.equal(fight[0].ok, true, fight[0].err);
+  const n = await boss.call('lab_remove', { p_bots: [...bots, real.heroId, boss.heroId] });
+  assert.equal(n, 3);
+  assert.equal((await sql(`select count(*)::int as c from public.characters where name like 'Bot\\_%'`))[0].c, 0);
+  assert.equal((await sql(`select count(*)::int as c from auth.users where email like '%@bots.thornvale.invalid'`))[0].c, 0);
+  assert.equal((await sql(`select count(*)::int as c from public.guilds where tag = 'LAB'`))[0].c, 0);
+  assert.equal((await sql(`select count(*)::int as c from public.characters where id = any($1)`, [[real.heroId, boss.heroId]]))[0].c, 2);
+  assert.deepEqual(await boss.call('lab_list'), []);
+  // numbers go on from the highest one left
+  await boss.call('lab_spawn', { p_count: 1, p_opts: { name: 'Raider' } });
+  assert.deepEqual((await boss.call('lab_list')).map((b) => b.name), ['Raider_001']);
+});
+
+test('limits: bots per call and in all, names', async () => {
+  await labOn();
+  const boss = await admin();
+  await assert.rejects(boss.call('lab_spawn', { p_count: 26 }), /1 to 25/);
+  await assert.rejects(boss.call('lab_spawn', { p_count: 1, p_opts: { name: 'bad name!' } }), /letters or numbers/);
+  await sql(`update public.lab_switch set max_bots = 2`);
+  await assert.rejects(boss.call('lab_spawn', { p_count: 3 }), /more than 2 test heroes/);
+  assert.equal((await boss.call('lab_spawn', { p_count: 2 })).length, 2);
+});
+
+test('the list of actions, a bot seen in full, saved scenarios', async () => {
+  await labOn();
+  const boss = await admin();
+  const cat = await boss.call('lab_catalog');
+  const chat = cat.find((c) => c.fn === 'send_chat');
+  assert.deepEqual(chat.args, [{ n: 'p_body', t: 'text', opt: false }]);
+  const fa = cat.find((c) => c.fn === 'fight_action');
+  assert.deepEqual(fa.args.map((a) => [a.n, a.opt]), [['p_action', false], ['p_since', true], ['p_battle', true]]);
+  assert.ok(cat.length > 300);
+  assert.ok(!cat.some((c) => /^(admin_|lab_|play$|play_)/.test(c.fn)));
+  const [bot] = ids(await boss.call('lab_spawn', { p_count: 1 }));
+  const st = await boss.call('lab_peek', { p_bot: bot });
+  assert.equal(st.character.name, 'Bot_001');
+  assert.equal(await boss.call('is_admin'), true);
+  await assert.rejects(boss.call('lab_peek', { p_bot: boss.heroId }), /not a test hero/);
+  const id = await boss.call('lab_scenario_save', { p_name: 'Crowd', p_about: 'ten heroes beside me', p_steps: JSON.stringify([{ do: 'spawn', count: 10 }]) });
+  await boss.call('lab_scenario_save', { p_name: 'Crowd', p_about: 'changed', p_steps: JSON.stringify([{ do: 'spawn', count: 12 }]) });
+  const all = await boss.call('lab_scenarios');
+  assert.equal(all.length, 1);
+  assert.equal(all[0].about, 'changed');
+  assert.equal(all[0].steps[0].count, 12);
+  await boss.call('lab_scenario_delete', { p_id: id });
+  assert.deepEqual(await boss.call('lab_scenarios'), []);
+});
+
+test('a requirement of 0 is never unmet, even for a hero with an attribute below zero', async () => {
+  const p = await Player.create('Frostling');
+  await sql(`update public.characters set race = 'hrim', level = 14, dex = 0 where id = $1`, [p.heroId]);
+  const dex = (await sql(`select dex from public.char_stats($1)`, [p.heroId]))[0].dex;
+  const item = (await sql(`select id from public.item_templates where slot = 'ring' and req_dex = 0 and req_str = 0 and req_agi = 0 and req_int = 0 and prof is null and min_level <= 14 limit 1`))[0].id;
+  const [{ inv }] = await sql(`select public.roll_item($1, $2) as inv`, [p.heroId, item]);
+  if (dex < 0) await p.call('equip_item', { p_inventory_id: inv });
+  await sql(`update public.characters set dex = -50 where id = $1`, [p.heroId]);
+  const [{ inv: inv2 }] = await sql(`select public.roll_item($1, $2) as inv`, [p.heroId, item]);
+  await p.call('equip_item', { p_inventory_id: inv2 });
+});
