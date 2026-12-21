@@ -95,7 +95,10 @@ let stopRun = false;
 // ---- talking to the server ---------------------------------------------------------------------------------
 
 async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase.rpc(fn, args);
+  let { data, error } = await supabase.rpc(fn, args);
+  // A small server that has not done this for a while can be too slow the first time. A request cut off by the
+  // server's time limit changed nothing (it is undone as a whole), so it is safe to ask once more, now warmed up.
+  if (error && /statement timeout/i.test(error.message ?? '')) ({ data, error } = await supabase.rpc(fn, args));
   if (error) throw new Error(error.message || String(error));
   return data as T;
 }
@@ -126,7 +129,10 @@ async function order_<T extends Result[]>(title: string, step: Step | null, work
 
 const chunks = <T>(list: T[], n: number): T[][] => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const heavy = (k: Kit | undefined) => !!k && (k.gear === 'auto' || k.skills === 'auto' || (k.level ?? 1) > 20);
+// How many heroes one request may carry: few when each needs much work (gear, skills), so that a small test server
+// answers well inside its time limit and the list fills as you watch.
+const batch = (k: Kit | undefined, plain: number) =>
+  !k || !Object.keys(k).length ? plain : k.gear === 'auto' || k.skills === 'auto' ? 2 : k.level || k.class || k.stats || k.items?.length ? 4 : Math.min(plain, 10);
 
 // ---- opening the lab ---------------------------------------------------------------------------------------
 
@@ -199,7 +205,7 @@ export function spawn(count: number, opts: { name?: string; squad?: string; set?
   const step: Step = { do: 'spawn', count, ...opts };
   return order_(`Made ${count} ${count === 1 ? 'hero' : 'heroes'}${opts.squad ? ` (squad ${opts.squad})` : ''}`, step, async () => {
     const out: Result[] = [];
-    const per = heavy(opts.set) ? 4 : 20;
+    const per = batch(opts.set, 10);
     for (let done = 0; done < count; done += per) {
       const n = Math.min(per, count - done);
       out.push(...(await call<Result[]>('lab_spawn', { p_count: n, p_opts: { ...opts, offset: done, quiet: done > 0 } })));
@@ -217,7 +223,7 @@ export function setup(who: Who | undefined, set: Kit, opts: { me?: boolean } = {
   const step: Step = { do: 'setup', who: who ?? 'selected', set };
   return order_(`Set up ${describe(who, ids.length)}: ${kitText(set)}`, step, async () => {
     const out: Result[] = [];
-    const per = heavy(set) ? 5 : 30;
+    const per = batch(set, 20);
     let off = 0;
     for (const part of chunks(ids, per)) {
       out.push(...(await call<Result[]>('lab_setup', { p_bots: part, p_set: set, p_opts: { offset: off, quiet: off > 0 } })));

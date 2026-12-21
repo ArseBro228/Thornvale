@@ -1054,6 +1054,18 @@ end $$;
 revoke all on function public.lab_scenario_delete(bigint) from public, anon;
 grant execute on function public.lab_scenario_delete(bigint) to authenticated;
 
+-- ---- room to work -------------------------------------------------------------------------------------------
+
+-- A request from a logged-in player is cut off after 8 seconds on the hosted servers, and making a few fully
+-- kitted heroes on a small, cold database takes longer than that. The API applies a time limit written on a
+-- function to the request that calls it, so the lab's heavy calls get more room; players' calls keep theirs.
+alter function public.lab_spawn(int, jsonb) set statement_timeout = '55s';
+alter function public.lab_setup(uuid[], jsonb, jsonb) set statement_timeout = '55s';
+alter function public.lab_as(uuid[], text, jsonb, jsonb) set statement_timeout = '55s';
+alter function public.lab_step(uuid[], jsonb) set statement_timeout = '55s';
+alter function public.lab_warp(uuid[], int, boolean) set statement_timeout = '55s';
+alter function public.lab_remove(uuid[]) set statement_timeout = '55s';
+
 -- ---- a bug the first bots ran into -------------------------------------------------------------------------
 
 -- A hero whose attribute is below zero (a Hrim arcanist has -1 Dexterity) was refused every item with

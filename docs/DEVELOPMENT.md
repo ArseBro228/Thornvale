@@ -131,6 +131,12 @@ copied row or a switched flag is still not enough there. (3) The client never ca
 `VITE_SUPABASE_URL` is the live project (`src/lib/lab.svelte.ts`). Every lab function starts with `lab_check()`
 (an admin + the lab is on); the pieces that act for a hero are not callable by players at all.
 
+**Time limits.** A logged-in player's request is cut off after 8 seconds on the hosted servers. The lab's heavy
+calls (`lab_spawn`, `lab_setup`, `lab_as`, `lab_step`, `lab_warp`, `lab_remove`) carry `statement_timeout = '55s'`
+on the function, which the API applies to the request; the screen also sends heroes in small batches and asks once
+more after a cut-off request (it changed nothing). On the small test database one fully kitted hero takes 0.5 to
+6 seconds, against 0.2 locally.
+
 **Test heroes** are ordinary heroes (`characters` rows with a real `auth.users` row that has no password and an
 `@bots.thornvale.invalid` address), listed in `lab_bots`. Everything the game does to players happens to them.
 `lab_remove()` deletes the hero, its account and a guild it leaves empty.
