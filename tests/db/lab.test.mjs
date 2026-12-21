@@ -391,3 +391,169 @@ test('"my side" still gives the heroes a side when the admin has none', async ()
   const join = await boss.call('lab_as', { p_bots: [made[1].id], p_fn: 'guild_request', p_args: { p_guild: '$first_guild' }, p_opts: { all: ids(made) } });
   assert.equal(join[0].ok, true, join[0].err);
 });
+
+// ---- v0.31.6 (migration 0225): life on the server, chat lines, ordinary names --------------------------------
+/** What cron does: no request, no signed-in user. */
+async function serverTurn(bots) {
+  await sql(`update public.lab_bots set live_next = now() where character_id = any ($1) and live is not null`, [bots]);
+  await sql(`select set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true)`);
+  return (await sql(`select public.lab_live_tick() as n`))[0].n;
+}
+
+test('heroes told to live on the server take their turns with no admin and no browser', async () => {
+  await labOn();
+  const boss = await admin();
+  const player = await Player.create('Onlooker');
+  await boss.moveTo('mossy_hollow');
+  const made = await boss.call('lab_spawn', { p_count: 3, p_opts: { squad: 'res', natural: true, set: { level: 14, class: 'spread', role: 'auto', stats: 'auto', gear: 'auto', skills: 'auto', heal: true } } });
+  const bots = ids(made);
+  for (const m of made) assert.match(m.name, /^[A-Z][A-Za-z]+[0-9]{0,2}$/, m.name);
+  assert.equal(await serverTurn(bots), 0, 'nobody lives yet');
+  await assert.rejects(player.call('lab_live_set', { p_bots: bots, p_mode: {} }), /Admins only/);
+  for (const [fn, args] of [['lab_live_tick', { p_max: 5 }], ['lab_live_one', { b: null }], ['lab_say', { p_bot: null, p_hero: null, p_free: true }], ['lab_step_core', { p_bots: bots, p_mode: {} }], ['lab_name', {}]]) {
+    await assert.rejects(player.call(fn, args), /permission denied/, fn);
+  }
+  assert.equal(await boss.call('lab_live_set', { p_bots: bots, p_mode: { wander: false, chat: 'off', langs: ['ua', 'xx'] } }), 3);
+  const rows = await sql(`select live, lang from public.lab_bots where character_id = any ($1)`, [bots]);
+  assert.deepEqual(rows[0].live, { hunt: true, wander: false, answer: true, duels: false, chat: 'off' });
+  assert.deepEqual([...new Set(rows.map((r) => r.lang))], ['ua'], 'only languages that have lines');
+  assert.equal(await serverTurn(bots), 3);
+  let list = (await boss.call('lab_list')).filter((b) => bots.includes(b.id));
+  for (const b of list) {
+    assert.ok(b.fight, `${b.name} started a fight: ${b.live_did}`);
+    assert.match(b.live_did, /^attacked /);
+    assert.ok(b.live_at && b.seen_at);
+  }
+  assert.equal((await sql(`select count(*)::int as n from public.lab_bots where character_id = any ($1) and live_next > now()`, [bots]))[0].n, 3, 'the next turn is in the future');
+  // they are "online" for players, by name
+  assert.deepEqual(await player.call('online_now'), made.map((m) => m.name).sort());
+  assert.equal((await boss.call('lab_info')).life.living, 3);
+  // turn by turn the fights are fought to the end
+  let won = 0;
+  for (let k = 0; k < 80 && !won; k++) {
+    await serverTurn(bots);
+    won = (await sql(`select count(*)::int as n from public.battles where character_id = any ($1) and status = 'won'`, [bots]))[0].n;
+  }
+  assert.ok(won > 0, 'a fight was won');
+  // once a monster allows Auto-Battle (enough wins against it), an idle hero starts it instead of a fight by hand
+  const one = bots[0];
+  await sql(`update public.battles set status = 'fled' where character_id = $1 and status = 'active'`, [one]);
+  await sql(`update public.characters set action = null, action_ends_at = null, auto_monster = null, hp = 99999 where id = $1`, [one]);
+  await sql(`insert into public.monster_records (character_id, monster_id, kills)
+             select $1, m.id, 50 from public.monsters m where m.zone_id = 'mossy_hollow' and m.kind = 'normal'
+             on conflict (character_id, monster_id) do update set kills = 50`, [one]);
+  await serverTurn([one]);
+  const [auto] = await sql(`select c.auto_monster, b.live_did from public.characters c join public.lab_bots b on b.character_id = c.id where c.id = $1`, [one]);
+  assert.ok(auto.auto_monster, auto.live_did);
+  assert.match(auto.live_did, /started Auto-Battle on /);
+  // stopping: no more turns, no longer online
+  assert.equal(await boss.call('lab_live_set', { p_bots: bots, p_mode: null }), 3);
+  assert.equal(await serverTurn(bots), 0);
+  assert.deepEqual(await player.call('online_now'), []);
+  // with the lab switched off nothing lives
+  await boss.call('lab_live_set', { p_bots: bots, p_mode: {} });
+  await sql(`update public.lab_switch set enabled = false`);
+  assert.equal(await serverTurn(bots), 0);
+});
+
+test('living heroes walk to neighbouring places of their level and answer invitations, but not duels unless told', async () => {
+  await labOn();
+  const boss = await admin();
+  await boss.moveTo('hearthmoor');
+  const made = await boss.call('lab_spawn', { p_count: 2, p_opts: { set: { level: 14, heal: true } } });
+  const bots = ids(made);
+  await boss.call('lab_live_set', { p_bots: bots, p_mode: { hunt: false, wander: true, chat: 'off' } });
+  let away = 0;
+  for (let k = 0; k < 30 && away < 2; k++) {
+    await serverTurn(bots);
+    away = (await sql(`select count(*)::int as n from public.characters where id = any ($1) and action = 'travel'`, [bots]))[0].n;
+  }
+  assert.equal(away, 2, 'both set out');
+  const roads = await sql(`select c.action_zone, z.dungeon, z.min_level from public.characters c join public.zones z on z.id = c.action_zone where c.id = any ($1)`, [bots]);
+  for (const r of roads) { assert.equal(r.dungeon, null); assert.ok(r.min_level <= 14); }
+  // the road ends by the hero's own heartbeat on a later turn
+  await sql(`update public.characters set action_ends_at = now() - interval '1 second', action_started_at = now() - interval '5 minutes' where id = any ($1)`, [bots]);
+  await boss.call('lab_live_set', { p_bots: bots, p_mode: { hunt: false, wander: false, chat: 'off' } });
+  await serverTurn(bots);
+  const there = await sql(`select location, action from public.characters where id = any ($1)`, [bots]);
+  for (const h of there) { assert.notEqual(h.location, 'hearthmoor'); assert.equal(h.action, null); }
+  // a party invitation is accepted on the next turn; a duel challenge waits
+  await boss.moveTo(there[0].location);
+  await sql(`update public.characters set location = $2 where id = any ($1)`, [bots, there[0].location]);
+  await boss.call('party_invite_id', { p_char: bots[0] });
+  await boss.call('pvp_challenge', { p_target: bots[1], p_stake: 0 });
+  await serverTurn(bots);
+  assert.equal((await sql(`select count(*)::int as n from public.party_members where character_id = $1`, [bots[0]]))[0].n, 1);
+  assert.equal((await sql(`select status from public.pvp_fights where target = $1`, [bots[1]]))[0].status, 'pending');
+  await boss.call('lab_live_set', { p_bots: [bots[1]], p_mode: { hunt: false, wander: false, duels: true, chat: 'off' } });
+  await serverTurn([bots[1]]);
+  assert.notEqual((await sql(`select status from public.pvp_fights where target = $1`, [bots[1]]))[0].status, 'pending');
+});
+
+test('test heroes speak lines from the list, rarely: one hero, one place and Global each have their waiting time', async () => {
+  await labOn();
+  const boss = await admin();
+  await boss.moveTo('mossy_hollow');
+  const made = await boss.call('lab_spawn', { p_count: 4, p_opts: { set: { level: 10 } } });
+  const bots = ids(made);
+  const said = (rows) => rows.flatMap((r) => r.did).filter((d) => d.startsWith('said'));
+  const globals = async () => (await sql(`select m.body from public.chat_messages m where m.character_id = any ($1) order by m.id`, [bots])).map((r) => r.body);
+  // nobody else stands here (an admin's own seen_at is old): they speak in Global, and only one line fits in five minutes
+  await sql(`update public.characters set seen_at = now() - interval '1 hour' where id = $1`, [boss.heroId]);
+  const first = said(await boss.call('lab_step', { p_bots: bots, p_mode: { chat: 1 } }));
+  assert.equal(first.length, 1, first.join(' | '));
+  assert.equal((await globals()).length, 1);
+  assert.deepEqual(said(await boss.call('lab_step', { p_bots: bots, p_mode: { chat: 1 } })), [], 'too soon for Global');
+  // the line is one from the list (its {place} and {monster} filled in)
+  const [line] = await globals();
+  assert.ok(!/[{}]/.test(line), line);
+  assert.equal((await sql(`select count(*)::int as n from public.lab_phrases where used_at is not null`))[0].n, 1);
+  // Global is free again, but the hero who spoke stays silent for its own 25 minutes
+  await sql(`update public.lab_switch set said_global_at = now() - interval '10 minutes'`);
+  const [speaker] = await sql(`select character_id from public.lab_bots where said_at is not null`);
+  assert.deepEqual(said(await boss.call('lab_step', { p_bots: [speaker.character_id], p_mode: { chat: 1 } })), []);
+  // a real player stands here now: most lines go to Location chat, one per place in three minutes
+  const guest = await Player.create('Listener');
+  await guest.moveTo('mossy_hollow');
+  await sql(`update public.characters set seen_at = now() where id = $1`, [guest.heroId]);
+  let here = 0;
+  for (let k = 0; k < 12 && !here; k++) {
+    await sql(`update public.lab_bots set said_at = null where character_id = any ($1)`, [bots]);
+    await sql(`update public.lab_switch set said_global_at = null`);
+    await boss.call('lab_step', { p_bots: bots, p_mode: { chat: 1 } });
+    here = (await sql(`select count(*)::int as n from public.place_chat where zone = 'mossy_hollow'`))[0].n;
+  }
+  assert.equal(here, 1, 'one line in the place, then the place waits');
+  // chat load tests skip the waiting times (the game's own two seconds between a hero's lines still hold)
+  await sql(`update public.characters set last_chat_at = null where id = any ($1)`, [bots]);
+  const free = said(await boss.call('lab_step', { p_bots: bots, p_mode: { chat: 1, chat_free: true } }));
+  assert.equal(free.length, 4);
+  // Ukrainian speakers get Ukrainian lines
+  await boss.call('lab_live_set', { p_bots: bots, p_mode: { langs: ['ua'], chat: 'off' } });
+  await sql(`delete from public.chat_messages where character_id = any ($1)`, [bots]);
+  await sql(`delete from public.place_chat`);
+  await sql(`update public.characters set seen_at = now() - interval '1 hour' where id = $1`, [guest.heroId]);
+  await sql(`update public.characters set last_chat_at = null where id = any ($1)`, [bots]);
+  await boss.call('lab_step', { p_bots: bots, p_mode: { chat: 1, chat_free: true } });
+  assert.equal((await globals()).length, 4);
+  for (const l of await globals()) assert.match(l, /[а-яіїєґ]/i, l);
+});
+
+test('admins keep the list of chat lines and the pace; players do not', async () => {
+  await labOn();
+  const boss = await admin();
+  const player = await Player.create('Curious');
+  const before = await boss.call('lab_phrases_list');
+  assert.ok(before.filter((p) => p.lang === 'en').length >= 100 && before.filter((p) => p.lang === 'ua').length >= 80, `${before.length} lines`);
+  assert.equal(await boss.call('lab_phrases_add', { p_lang: 'en', p_kind: 'city', p_scope: 'place', p_lines: ['  a brand new line  ', '', 'a brand new line', 'second new line'] }), 2);
+  const mine = (await boss.call('lab_phrases_list')).filter((p) => p.body.includes('new line'));
+  assert.deepEqual(mine.map((p) => [p.kind, p.scope, p.body]), [['city', 'place', 'a brand new line'], ['city', 'place', 'second new line']]);
+  assert.equal(await boss.call('lab_phrases_del', { p_ids: mine.map((p) => p.id) }), 2);
+  const life = (await boss.call('lab_live_config', { p: { live_batch: 5000, chat_gap_global: 1, chat_gap_hero: 600 } })).life;
+  assert.deepEqual([life.live_batch, life.chat_gap_global, life.chat_gap_place, life.chat_gap_hero], [300, 10, 180, 600]);
+  for (const [fn, args] of [['lab_phrases_list', {}], ['lab_phrases_add', { p_lang: 'en', p_kind: 'any', p_scope: 'both', p_lines: ['x'] }], ['lab_phrases_del', { p_ids: [1] }],
+    ['lab_live_config', { p: {} }], ['lab_live_poke', { p_bots: [] }]]) {
+    await assert.rejects(player.call(fn, args), /Admins only/, fn);
+  }
+  assert.deepEqual(await player.call('online_now'), []);
+});

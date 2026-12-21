@@ -137,6 +137,30 @@ the players' database, a time skip "with their guilds" can open a siege on a rea
 hours of warning, and gold or items a test hero hands to a player are real. `/watch` leaves test heroes out of its
 lists (`lab_hero_names()`).
 
+**Life on the server (v0.31.6, migration 0225).** Autopilot needs an admin's open tab; "🌙 Live on the server" does
+not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it) and the cron job
+`tv-lab-life` calls the procedure `lab_live_run()` every minute. It refreshes `seen_at` of the living heroes (so
+they stay in "who is here" and in `online_now()`, which the client adds to the presence list) and then gives the
+heroes whose time has come a turn, five at a time with a commit after each batch (`lab_live_tick(5)`), at most
+`lab_switch.live_batch` (60) turns a minute and 25 seconds of work. One turn (`lab_live_one`) is: the hero's own
+`sync()`, answers to invitations (`lab_step_core`), then one of: a blow in its fight (turns left alone are played
+on instinct by the game after 30 s, like any player's), nothing while it travels or Auto-Battles, or, when idle, a
+walk to a neighbouring place (`zone_paths`, no dungeons, `min_level` up to its level) or a fight with a normal
+monster of the place of its level (`start_auto` once `auto_unlock_kills` is reached, `start_fight` before). The
+next turn comes 40 to 70 s later in a fight, at the end of a road, 2.5 to 5 min later in Auto-Battle and 80 to
+240 s later otherwise. Every action is a player call made as the hero (`lab_try`), so the game's rules hold and
+one hero's error never stops the others. The job returns at once while the lab is switched off or nobody lives.
+About 50 ms of database time per turn locally; 300 living heroes at the default pace are about one turn a second.
+
+**Chat lines.** `lab_say()` takes a line from `lab_phrases` (lang, kind any/wild/city, scope both/place/global,
+`{place}` and `{monster}` filled in; among the fifteen lines that waited longest, so the list goes round before a
+line returns) and says it as the hero: in Location chat seven times in ten when a real player stands in the same
+place, otherwise in Global. Waiting times in `lab_switch`: `chat_gap_hero` (1500 s between two lines of one
+hero), `chat_gap_global` (300 s between any two lines of test heroes in Global), `chat_gap_place` (180 s per
+place). Living heroes roll 3% ("rare"), 8% or 20% per turn before that. Autopilot's `chat` uses the same list and
+waiting times; `chat_free: true` skips them (the "Busy chat" scenario). A hero's language is drawn from the
+`langs` given when it starts living. Admins edit the lines on the lab screen (`lab_phrases_add/_del/_list`).
+
 **Time limits.** A logged-in player's request is cut off after 8 seconds on the hosted servers. The lab's heavy
 calls (`lab_spawn`, `lab_setup`, `lab_as`, `lab_step`, `lab_warp`, `lab_remove`) carry `statement_timeout = '55s'`
 on the function, which the API applies to the request; the screen also sends heroes in small batches and asks once

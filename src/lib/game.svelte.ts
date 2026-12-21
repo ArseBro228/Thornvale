@@ -7,7 +7,7 @@ import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
 import { errorCode } from './textcodes';
 import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
-import { askPulse, onPulse, pokePulse, setHot, startPulse, stopPulse } from './pulse';
+import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse, stopPulse } from './pulse';
 import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { applySigils } from './types';
@@ -254,6 +254,11 @@ async function afterLogin() {
     stopRealtime();
     stopPartyPoll();
     stopPulse();
+    offOnline?.();
+    offOnline = null;
+    connected = [];
+    serverSide = [];
+    serverSideAt = 0;
     net.reset();
     applied = 0;
     appliedRev = 0;
@@ -275,7 +280,12 @@ async function afterLogin() {
   startRealtime();
   startPartyPoll();
   startPulse(() => myChannel?.state === 'joined');
+  // v0.31.6: heroes who live on the server count as online; the question rides with a heartbeat.
+  offOnline?.();
+  offOnline = onBeat(() => void loadServerSide());
+  void loadServerSide();
 }
+let offOnline: (() => void) | null = null;
 
 /** v0.31.1: asks the server which calls may travel together in one request (none on an older database). */
 async function loadPlayRules() {
@@ -837,16 +847,34 @@ function startRealtime() {
   presence
     .on('presence', { event: 'sync' }, () => {
       const st = presence.presenceState<{ name: string }>();
-      game.online = Object.values(st)
+      connected = Object.values(st)
         .map((metas) => metas[0]?.name)
-        .filter(Boolean)
-        .sort();
+        .filter(Boolean);
+      mergeOnline();
     })
     .subscribe(async (status) => {
       if (status === 'SUBSCRIBED') await trackPresence(presence);
     });
   channels = [live, presence, ...(mine ? [mine] : [])];
   myChannel = mine;
+}
+
+// v0.31.6: "online" = the players connected right now (Realtime presence) + the heroes the server itself keeps
+// alive (online_now(), asked with a heartbeat every two minutes or so).
+let connected: string[] = [];
+let serverSide: string[] = [];
+let serverSideAt = 0;
+let serverSideMissing = false;
+function mergeOnline() {
+  game.online = [...new Set([...connected, ...serverSide])].sort();
+}
+async function loadServerSide() {
+  if (serverSideMissing || !game.me || Date.now() - serverSideAt < 100_000) return;
+  serverSideAt = Date.now();
+  const { data, error } = await supabase.rpc('online_now');
+  if (error) { serverSideMissing = /could not find the function|does not exist/i.test(error.message ?? '') || error.code === 'PGRST202'; return; }
+  serverSide = Array.isArray(data) ? (data as string[]) : [];
+  mergeOnline();
 }
 
 async function trackPresence(ch?: RealtimeChannel) {

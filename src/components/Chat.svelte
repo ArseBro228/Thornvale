@@ -2,11 +2,11 @@
   import { blockHero, isBlockedName } from '../lib/friends.svelte';
   // v0.9.1: one chat panel with six channels (Global, Guild, Party, System, Admin, Admin System),
   // each with its own colour and unread count. On wide screens it can be folded away.
-  import { __t, dateLocale, trServer } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale, trData, trServer } from '../lib/i18n/index.svelte';
   import { tick } from 'svelte';
   import { game, sendChat } from '../lib/game.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
-  import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, reportLine, watchAdmin, watchParty, type Channel } from '../lib/chat.svelte';
+  import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, placeSay, reportLine, watchAdmin, watchParty, watchPlace, type Channel } from '../lib/chat.svelte';
   import type { ChatMessage } from '../lib/types';
 
   let { visible = true, onhide }: { visible?: boolean; onhide?: () => void } = $props();
@@ -19,6 +19,10 @@
   const partyId = $derived(game.party?.party?.id ?? null);
   $effect(() => void watchParty(partyId));
   $effect(() => void watchAdmin(game.isAdmin));
+  // v0.31.6: Location chat follows the hero from place to place.
+  const zoneId = $derived(game.me?.character.location ?? null);
+  const zoneName = $derived(trData(game.zones.find((z) => z.id === zoneId)?.name ?? ''));
+  $effect(() => void watchPlace(zoneId));
 
   const shown = $derived(CHANNELS.filter((c) => !c.admin || game.isAdmin));
   const ch = $derived<Channel>(shown.some((c) => c.id === chat.channel) ? chat.channel : 'global');
@@ -31,6 +35,7 @@
       case 'guild': return guild.chat.filter((m) => m.kind !== 'system');
       case 'guildsys': return guild.chat.filter((m) => m.kind === 'system');
       case 'party': return chat.party;
+      case 'place': return chat.place;
       case 'admin': return chat.admin;
       case 'adminsys': return chat.adminsys;
     }
@@ -47,6 +52,14 @@
       const l = msgsOf(c.id);
       if (seen[c.id] === undefined && l.length) seen[c.id] = lastId(l);
     }
+  });
+  // A new place is a new room: what was said there before you came is not "unread", what is said from now on is.
+  $effect(() => {
+    void zoneId;
+    seen.place = undefined;
+  });
+  $effect(() => {
+    if (chat.placeReady && seen.place === undefined) seen.place = lastId(chat.place);
   });
   $effect(() => {
     const id = lastId(msgs);
@@ -77,6 +90,7 @@
   const placeholder = $derived(
     ch === 'guild' ? `Say to ${g?.tag ? `[${g.tag}]` : 'your guild'}…`
     : ch === 'party' ? 'Say to your party…'
+    : ch === 'place' ? 'Say to those in this place…'
     : ch === 'admin' ? 'Say to the other admins…'
     : 'Say something to everyone…',
   );
@@ -126,7 +140,7 @@
     !muted ? '' : new Date(muted.muted_until!).getFullYear() > 9000 ? __t('You are muted.')
     : __t('You are muted until {0}.', [new Date(muted.muted_until!).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]),
   );
-  const mutable = $derived(ch === 'global' || ch === 'guild' || ch === 'party');
+  const mutable = $derived(ch === 'global' || ch === 'guild' || ch === 'party' || ch === 'place');
   const untilText = (iso: string | null) =>
     !iso ? '' : new Date(iso).getFullYear() > 9000 ? __t('for good') : __t('until {0}', [new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]);
 
@@ -135,7 +149,7 @@
     const text = body.trim();
     if (!text || blocked || (muted && mutable)) return;
     body = '';
-    const send = ch === 'guild' ? guildSay : ch === 'party' ? partySay : ch === 'admin' ? adminSay : sendChat;
+    const send = ch === 'guild' ? guildSay : ch === 'party' ? partySay : ch === 'place' ? placeSay : ch === 'admin' ? adminSay : sendChat;
     if (!(await send(text))) body = text;
   }
 
@@ -164,6 +178,9 @@
   {#if showOnline}
     <p class="small muted">{game.online.join(', ')}</p>
   {/if}
+  {#if ch === 'place' && zoneName}
+    <p class="small muted here">📍 {zoneName}</p>
+  {/if}
   {#if game.chatStatus?.notices.length}
     <div class="notice" role="alert">
       {#each game.chatStatus.notices as n (n.id)}
@@ -177,7 +194,7 @@
   {/if}
   <ul bind:this={list} class="msgs">
     {#if msgs.length === 0}
-      <li class="empty muted small">{blocked && ch !== 'system' && ch !== 'adminsys' ? blocked : 'Nothing here yet.'}</li>
+      <li class="empty muted small">{blocked && ch !== 'system' && ch !== 'adminsys' ? blocked : ch === 'place' ? 'Nobody has spoken in this place lately. Only heroes who stand here hear what you say.' : 'Nothing here yet.'}</li>
     {/if}
     {#each msgs as m (m.id)}
       <li class={m.kind} class:pick={pickable(m)} class:picked={picked?.id === m.id}>
@@ -256,6 +273,7 @@
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .hide { min-height: 30px; padding: 0 0.6rem; font-size: 1rem; }
   .channels { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .here { margin: 0; }
   .chan { --c: var(--text); position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 30px; padding: 0.15rem 0.55rem;
     font-size: 0.8rem; border-radius: 999px; border-color: color-mix(in srgb, var(--c) 25%, var(--line)); }
   .chan.on { color: #16130e; background: var(--c); border-color: var(--c); font-weight: 600; }
