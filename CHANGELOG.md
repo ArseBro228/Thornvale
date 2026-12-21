@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.31.7 — Tool filter fix (2026-12-21)
+
+- Fixed: in the tool filters of the bag, the workshops and the auction house, every crafting tool (hammers, saws, needles, knives, mortars, chisels, rods) showed up as "Tools". Each kind now has its own name.
+- (Developers) Migration `0226_tool_group_names.sql`: Ukrainian for the tool group names (texts only).
+
 ## v0.31.5 — The test lab, on every server (2026-12-21)
 
 - Behind the scenes: the team's test lab now works on every server where the team switches it on.
