@@ -5,8 +5,16 @@
   import { game } from '../lib/game.svelte';
   import { sideOf, sideName } from '../lib/sides.svelte';
   import { answer, cancelOffer, diplo, left, leaveAlliance, loadDiplo, offer, renameAlliance, type DiploGuild } from '../lib/diplomacy.svelte';
+  import {
+    answerPeace, callOffWar, declareWar, joinWar, loadWars, offerPeace, warCost, warQuote, wars,
+    type GuildWar, type WarQuote,
+  } from '../lib/guildwar.svelte';
+  import { errText } from '../lib/logtext.svelte';
 
-  onMount(() => void loadDiplo());
+  onMount(() => {
+    void loadDiplo();
+    void loadWars();
+  });
 
   const d = $derived(diplo.data);
   const leader = $derived(d?.rank === 'leader');
@@ -38,7 +46,55 @@
     if ((await renameAlliance(aname.trim(), acolor)) !== null) naming = false;
   }
 
-  const REL: Record<string, string> = { allied: 'Allied', pact: 'Pact', neutral: 'Neutral' };
+  const REL: Record<string, string> = { allied: 'Allied', pact: 'Pact', neutral: 'Neutral', war: 'At war', truce: 'Truce' };
+
+  // v0.32.9: wars
+  const w = $derived(wars.data);
+  const live = $derived((w?.wars ?? []).filter((x) => x.status !== 'ended'));
+  const past = $derived((w?.wars ?? []).filter((x) => x.status === 'ended'));
+  const gname = (war: GuildWar, id: string) => {
+    const s = war.sides.find((x) => x.guild === id);
+    return s ? `${s.name} [${s.tag}]` : '?';
+  };
+  const RESULT: Record<string, string> = {
+    peace: 'ended in peace', time: 'ran its 7 days', called_off: 'was called off', unpaid: 'ended: the attacker could not pay',
+  };
+  async function peace(war: GuildWar) {
+    if (await confirm('Offer peace? The war ends only if the other side accepts.')) void offerPeace(war);
+  }
+  async function callOff(war: GuildWar) {
+    if (await confirm(`Call the war off? Half the cost (${Math.floor(war.cost / 2)} gold) comes back, and your Standing drops by 5.`)) void callOffWar(war);
+  }
+
+  let warOn = $state<string | null>(null);
+  let quote = $state<WarQuote | null>(null);
+  let claims = $state<string[]>([]);
+  let hours = $state(3);
+  let breakPact = $state(false);
+  async function openWar(x: DiploGuild) {
+    if (warOn === x.id) {
+      warOn = null;
+      return;
+    }
+    warOn = x.id;
+    quote = null;
+    claims = [];
+    hours = w?.min_hours ?? 3;
+    breakPact = false;
+    quote = await warQuote(x.id);
+  }
+  function toggleClaim(id: string) {
+    if (claims.includes(id)) claims = claims.filter((c) => c !== id);
+    else if (claims.length < (w?.max_claims ?? 3)) claims = [...claims, id];
+  }
+  const cost = $derived(quote ? warCost(quote, claims) : 0);
+  async function declare(x: DiploGuild) {
+    if (!quote || !claims.length) return;
+    const msg = `Declare war on ${x.name} [${x.tag}]? It costs ${cost} gold from the treasury and opens in ${hours} hours.` +
+      (quote.pact ? ' This breaks your pact: Standing -25 and you are marked Oathbreaker.' : '');
+    if (!(await confirm(msg))) return;
+    if ((await declareWar(x.id, claims, hours, breakPact)) !== null) warOn = null;
+  }
   async function ally(x: DiploGuild) {
     if (await confirm(`Offer ${x.name} [${x.tag}] an alliance for ${allyDays} days?`)) void offer(x, 'alliance', allyDays);
   }
@@ -56,9 +112,75 @@
       <span class="small" title="Standing goes up with kept pacts and alliances, and down for broken word. Low Standing will make wars dearer.">Standing <strong>{d.standing}</strong>/100</span>
     </div>
     <p class="small muted tuck">
-      Every guild is your ally, under a pact with you, or neutral. Allies stand together; a pact means no war between you while it lasts.
+      Every guild is your ally, under a pact with you, neutral, at war with you or in a truce. Allies stand together; a pact means no war between you while it lasts. A guild's lands can only be besieged in a war that claims them.
       Only the guild leader makes or answers offers; offers last a day.
     </p>
+
+
+    {#if w?.oathbreaker_until}<p class="small bad">⚠ Oathbreaker until {new Date(w.oathbreaker_until).toLocaleString()}: we broke a pact.</p>{/if}
+    {#if w?.alliance_ban_until}<p class="small bad">⚠ We left our allies mid-war: no alliance until {new Date(w.alliance_ban_until).toLocaleString()}.</p>{/if}
+
+    {#if live.length}
+      <div class="stack">
+        <h4>⚔ Wars</h4>
+        {#each live as war (war.id)}
+          {@const mine = war.attacker === d.guild || war.defender === d.guild}
+          <div class="war stack">
+            <div class="spread">
+              <strong>{gname(war, war.attacker)} ⚔ {gname(war, war.defender)}</strong>
+              {#if war.status === 'mobilising'}
+                <span class="small warn">Mobilising · opens in {left(war.opens_at)}</span>
+              {:else}
+                <span class="small bad">Open · ends in {left(war.ends_at)}</span>
+              {/if}
+            </div>
+            <div class="small">
+              Claims:
+              {#each war.claims as c, i (c.id)}{i ? ', ' : ''}<span class:muted={!c.held}>{c.name} (tier {c.tier}){c.held ? '' : ' · taken'}</span>{/each}
+            </div>
+            <div class="small muted">
+              Attackers: {war.sides.filter((x) => x.side === 'a').map((x) => `${x.tag}${x.joined ? '' : ' (called)'}`).join(', ')}
+              · Defenders: {war.sides.filter((x) => x.side === 'd').map((x) => `${x.tag}${x.joined ? '' : ' (called)'}`).join(', ')}
+            </div>
+            {#if war.status === 'mobilising' && !war.my_joined}
+              {#if war.my_side === 'a'}
+                <p class="small">Call to arms: our ally asks us to join its attack. Answer before the war opens.</p>
+              {:else}
+                <p class="small">Call to arms: our ally asks us to help defend it. Answer before the war opens.</p>
+              {/if}
+            {/if}
+            {#if war.peace_from && mine}
+              <p class="small">{war.peace_from === d.guild ? 'We offered peace; waiting for their answer.' : 'They offer peace.'}</p>
+            {/if}
+            {#if leader}
+              <div class="row">
+                {#if war.status === 'mobilising' && !war.my_joined}
+                  <button class="small primary" disabled={game.busy} onclick={() => joinWar(war, true)}>Join the war</button>
+                  <button class="small" disabled={game.busy} onclick={() => joinWar(war, false)}>Stay out</button>
+                {/if}
+                {#if mine}
+                  {#if war.peace_from && war.peace_from !== d.guild}
+                    <button class="small primary" disabled={game.busy} onclick={() => answerPeace(war, true)}>Accept peace</button>
+                    <button class="small" disabled={game.busy} onclick={() => answerPeace(war, false)}>Refuse</button>
+                  {:else if !war.peace_from}
+                    <button class="small" disabled={game.busy} onclick={() => peace(war)}>🕊 Offer peace</button>
+                  {/if}
+                  {#if war.attacker === d.guild && war.status === 'mobilising'}
+                    <button class="small danger" disabled={game.busy} onclick={() => callOff(war)}>Call off</button>
+                  {/if}
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    {/if}
+    {#if past.length || w?.truces?.length}
+      <div class="small muted">
+        {#each past as war (war.id)}<div>{gname(war, war.attacker)} ⚔ {gname(war, war.defender)}: {RESULT[war.result ?? ''] ?? 'ended'}</div>{/each}
+        {#each w?.truces ?? [] as t (t.guild)}<div>🏳 Truce with [{t.tag}] {t.name}: {left(t.until)} left</div>{/each}
+      </div>
+    {/if}
 
     {#if d.offers_in?.length}
       <div class="stack">
@@ -163,10 +285,46 @@
             <button class="small" disabled={game.busy || sentTo(x.id, 'alliance') || x.front_clash}
               title={x.front_clash ? 'Your kingdoms are at war on a front' : sentTo(x.id, 'alliance') ? 'Offer sent' : ''}
               onclick={() => ally(x)}>🤝 Alliance</button>
-            <button class="small" disabled={game.busy || sentTo(x.id, 'pact')} title={sentTo(x.id, 'pact') ? 'Offer sent' : ''}
+            <button class="small" disabled={game.busy || sentTo(x.id, 'pact') || x.relation === 'war'} title={sentTo(x.id, 'pact') ? 'Offer sent' : ''}
               onclick={() => pact(x)}>📜 Pact</button>
+            {#if x.lands > 0 && x.relation !== 'war' && x.relation !== 'truce'}
+              <button class="small danger" disabled={game.busy} onclick={() => openWar(x)}>⚔ War</button>
+            {/if}
           {/if}
         </div>
+        {#if warOn === x.id}
+          <div class="declare stack small">
+            {#if !quote}
+              <span class="muted">Loading…</span>
+            {:else if quote.blocked}
+              <span class="bad">{errText({ message: quote.blocked.x ?? 'You cannot declare war on them now', details: JSON.stringify(quote.blocked) })}</span>
+            {:else}
+              <div>Claim 1 to {w?.max_claims ?? 3} of their lands. Only claimed lands can be besieged in this war.</div>
+              {#each quote.lands as l (l.id)}
+                <label><input type="checkbox" checked={claims.includes(l.id)} onchange={() => toggleClaim(l.id)} /> {l.name} <span class="muted">· level {l.min_level} · tier {l.tier} · {l.cost} gold</span></label>
+              {/each}
+              <label>Opens in
+                <input type="number" min={w?.min_hours ?? 3} max={w?.max_hours ?? 48} bind:value={hours} style="width:4.5rem" /> hours
+                <span class="muted">({w?.min_hours ?? 3} to {w?.max_hours ?? 48})</span>
+              </label>
+              <div class="muted">
+                {quote.base} gold to declare + claims
+                {#if quote.outnumber_x > 1} · ×{quote.outnumber_x} you outnumber them ({quote.a_heroes} heroes to {quote.d_heroes}){/if}
+                {#if quote.standing_x > 1} · ×{quote.standing_x} low Standing{/if}
+                {#if quote.front_x < 1} · ×{quote.front_x} your kingdoms fight on a front{/if}
+                · upkeep {w?.upkeep ?? 300} gold a day · lasts at most {w?.days ?? 7} days
+              </div>
+              {#if quote.pact}
+                <label class="bad"><input type="checkbox" bind:checked={breakPact} /> Break our pact with them (Standing -25, Oathbreaker)</label>
+              {/if}
+              <div class="row">
+                <strong>Cost: {cost} gold</strong> <span class="muted">· treasury {quote.treasury}</span>
+                <button class="small danger" disabled={game.busy || !claims.length || cost > quote.treasury || (quote.pact && !breakPact)}
+                  onclick={() => declare(x)}>Declare war</button>
+              </div>
+            {/if}
+          </div>
+        {/if}
       {/each}
       {#if !showAll && !search.trim() && list.length > shown.length}
         <button class="link small" onclick={() => (showAll = true)}>Show all {list.length} guilds</button>
@@ -188,6 +346,11 @@
   .rel.allied { border-color: var(--good); color: var(--good); }
   .rel.pact { border-color: var(--accent); color: var(--accent); }
   .rel.neutral { color: var(--muted, inherit); }
+  .rel.war { border-color: var(--bad); color: var(--bad); }
+  .rel.truce { color: var(--accent); }
+  .war { border-left: 4px solid var(--bad); padding-left: 0.6rem; }
+  .declare { padding: 0.5rem 0.6rem; border: 1px dashed var(--bad); border-radius: 6px; }
+  .bad { color: var(--bad); }
   .warn { color: var(--accent); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
   button.danger { border-color: var(--bad); color: var(--bad); }

@@ -347,6 +347,12 @@ test('test heroes carry a whole siege: a ruler\'s land falls, a guild\'s land is
   await boss.call('lab_warp', { p_ids: rams, p_secs: 24 * 3600 + 60, p_guild: true });      // the truce after the first siege
   await boss.call('lab_setup', { p_bots: rams, p_set: { heal: true } });
   const wolves = await army('Wolf', 'Lab Wolves', 'LWLF');
+  // v0.32.9: a guild's land can only be besieged in an open war that claims it
+  await sql(`with w as (insert into public.guild_wars (attacker, defender, claims, opens_at, ends_at, status)
+               select (select id from public.guilds where tag = 'LWLF'), (select id from public.guilds where tag = 'LRAM'),
+                      array['lisle_fens'], now(), now() + interval '7 days', 'open' returning id, attacker, defender)
+             insert into public.war_sides (war_id, guild_id, side, joined_at)
+             select id, attacker, 'a', now() from w union all select id, defender, 'd', now() from w`);
   const dec2 = await boss.call('lab_as', { p_bots: [wolves[0]], p_fn: 'siege_declare', p_args: { p_region: 'lisle_fens' } });
   assert.equal(dec2[0].ok, true, dec2[0].err);
   await boss.call('lab_warp', { p_ids: wolves, p_secs: 12 * 3600 + 30, p_guild: true });

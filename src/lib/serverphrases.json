@@ -133,6 +133,10 @@
    "chat"
   ],
   [
+   "{0} [{1}] could not pay for its war on {2} [{3}], and the war has ended. A truce of {4} hours begins.",
+   "war_end"
+  ],
+  [
    "{0} [{1}] founded a {2} at {3} in {4}.",
    "site_found",
    "chat"
@@ -141,6 +145,15 @@
    "{0} [{1}] has been disbanded.",
    "guild_disband",
    "chat"
+  ],
+  [
+   "{0} [{1}] has broken its pact with {2} [{3}]! Oathbreaker. Standing -{4}.",
+   "war_declare",
+   "chat"
+  ],
+  [
+   "{0} [{1}] has called off its war on {2} [{3}]. A truce of {4} hours begins.",
+   "war_end"
   ],
   [
    "{0} [{1}] has declared a siege on {2}, held by {3}. The assault opens in 12 hours.",
@@ -152,6 +165,23 @@
    "siege_declare"
   ],
   [
+   "{0} [{1}] has declared war on {2} [{3}], claiming {4}. The war opens in {5} hours.",
+   "war_declare",
+   "chat"
+  ],
+  [
+   "{0} [{1}] has declared war on us, claiming {2}! The war opens in {3} hours.",
+   "war_declare"
+  ],
+  [
+   "{0} [{1}] has joined the war against us.",
+   "war_join"
+  ],
+  [
+   "{0} [{1}] has joined the war on our side.",
+   "war_join"
+  ],
+  [
    "{0} [{1}] has left the alliance.",
    "diplo_settle"
   ],
@@ -159,6 +189,15 @@
    "{0} [{1}] has taken {2}! {3}",
    "siege_won",
    "chat"
+  ],
+  [
+   "{0} [{1}] is leaving the {2} in the middle of a war. Standing -{3}.",
+   "alliance_leave",
+   "chat"
+  ],
+  [
+   "{0} [{1}] offers peace. Our leader can accept it on the Diplomacy page.",
+   "war_peace"
   ],
   [
    "{0} [{1}] offers us a pact for {2} days. Our leader can answer on the Diplomacy page.",
@@ -187,8 +226,16 @@
    "diplo_answer"
   ],
   [
+   "{0} [{1}] turned down our peace offer.",
+   "war_peace_answer"
+  ],
+  [
    "{0} [{1}] will leave the {2} in {3} hours.",
    "alliance_leave"
+  ],
+  [
+   "{0} [{1}] will not join our war.",
+   "war_join"
   ],
   [
    "{0} {1} to fight for {2} turns ({3} HP)",
@@ -1086,6 +1133,10 @@
    "battle_pack_next"
   ],
   [
+   "Call to arms: our ally {0} [{1}] is going to war with {2} [{3}]. Our leader can join on the Diplomacy page before the war opens.",
+   "war_declare"
+  ],
+  [
    "called to the battle for the land",
    "siege_battle"
   ],
@@ -1527,6 +1578,10 @@
    "attack_label"
   ],
   [
+   "Peace before the war opened: {0} gold back to the treasury.",
+   "war_peace_answer"
+  ],
+  [
    "Phantom Player",
    "summon_shape"
   ],
@@ -1960,6 +2015,18 @@
    "siege_breach"
   ],
   [
+   "The war between {0} [{1}] and {2} [{3}] has ended in peace. A truce of {4} hours begins.",
+   "war_end"
+  ],
+  [
+   "The war between {0} [{1}] and {2} [{3}] has run its 7 days and ended. A truce of {4} hours begins.",
+   "war_end"
+  ],
+  [
+   "The war between {0} [{1}] and {2} [{3}] is open! Their heroes may be fought anywhere outside the cities.",
+   "war_settle"
+  ],
+  [
    "the wild",
    "guild_lands_on_delete"
   ],
@@ -2073,6 +2140,10 @@
    "admin_siege_step"
   ],
   [
+   "War called off: {0} gold back to the treasury. Standing -{1}.",
+   "war_call_off"
+  ],
+  [
    "War contract done on {0}: the crown pays you {1} gold.",
    "war_kill"
   ],
@@ -2080,6 +2151,19 @@
    "War news from {0}: {1} falls to {2}.",
    "war_tick",
    "chat"
+  ],
+  [
+   "War upkeep paid: {0} gold from the treasury.",
+   "war_settle"
+  ],
+  [
+   "War! {0} [{1}] and {2} [{3}] are now at war.",
+   "war_settle",
+   "chat"
+  ],
+  [
+   "We declared war on {0} [{1}] for {2} gold, claiming {3}. The war opens in {4} hours.",
+   "war_declare"
   ],
   [
    "We have left the {0}.",
@@ -2104,6 +2188,10 @@
   [
    "We offered {0} [{1}] an alliance for {2} days.",
    "diplo_offer"
+  ],
+  [
+   "We offered peace to {0} [{1}].",
+   "war_peace"
   ],
   [
    "Where the land's roads meet the walls. Everything else here is built by its guild.",

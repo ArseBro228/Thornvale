@@ -30,6 +30,8 @@ export interface HeroHere {
   hit_again?: string | null;
   /** v0.26.9: Wanted for robbery, hauling trade goods, riding with an escort. */
   wanted?: boolean;
+  /** v0.32.9: their guild is at war with mine (open war): kingdom rules do not protect them. */
+  war?: boolean;
   loaded?: boolean;
   escort?: boolean;
 }
@@ -204,7 +206,7 @@ export async function challenge(h: HeroHere, stake: number) {
 export function attackBlock(h: HeroHere, me: { id: string; level: number; side: string | null }, guildId: string | null, now = Date.now()): string | null {
   const p = social.data?.pvp;
   if (!p || p.area === 'none') return 'Nobody may fight here: this is a safe place';
-  if (p.area === 'kingdom' && !h.wanted) {
+  if (p.area === 'kingdom' && !h.wanted && !h.war) {
     if (!me.side || !h.side) return 'Heroes who have not chosen a side can only fight in the neutral lands';
     if (me.side === h.side) return `${h.name} serves your own side`;
     if (guildId && h.guild_id === guildId) return `${h.name} is in your guild`;

@@ -1602,16 +1602,30 @@
         <li>Every pair of guilds is <strong>Allied</strong>, under a <strong>Pact</strong> or <strong>Neutral</strong>. The <strong>Diplomacy</strong> part of the Guild tab lists every other guild with its kingdom, members, lands, Standing and your relation to it. Only the guild <strong>leader</strong> makes and answers offers; an offer lasts a day.</li>
         <li><strong>Alliances</strong> are sworn for <strong>7 or 14 days</strong> and hold up to <strong>4 guilds</strong>. If one of the two guilds is already in an alliance, the other joins it until its term ends; two guilds that are both in alliances cannot merge them. When the term ends, the alliance ends and the guilds can swear a new one. The founding guild's leader names the alliance and picks its colour. Leaving takes <strong>24 hours' notice</strong>, which can be taken back; an alliance left with one guild ends.</li>
         <li>Guilds of two kingdoms <strong>at war on a front</strong> cannot be allies. Independent guilds can ally with anyone.</li>
-        <li><strong>Pacts</strong> last <strong>3 or 7 days</strong>. Once wars between guilds arrive, guilds under a pact cannot declare war on each other.</li>
+        <li><strong>Pacts</strong> last <strong>3 or 7 days</strong>. Guilds under a pact cannot declare war on each other, unless one breaks the pact (Standing -25 and the Oathbreaker mark for 7 days).</li>
         <li><strong>Standing</strong> (0 to 100, starting at 50) shows whether a guild keeps its word. Each pact or alliance that runs its course adds 2.</li>
         <li>If a guild offers you exactly what you have already offered it, the two offers meet and it is done at once.</li>
       </ul>
     </section>
 
     <section data-tab="guilds" class:off={tab !== 'guilds'}>
+      <h2>⚔ Guild wars</h2>
+      <ul>
+        <li>A land held by a guild can be besieged only during an <strong>open war</strong> with that guild, and only if the war <strong>claims</strong> that land. Lands held by no one, by a world ruler or by a crown need no war.</li>
+        <li><strong>Declaring:</strong> the guild leader presses <strong>⚔ War</strong> beside a guild on the Diplomacy part of the Guild tab, ticks 1 to 3 of its lands and picks when the war opens: <strong>3 to 48 hours</strong> ahead. Both guilds, their allies and the whole server are told at once.</li>
+        <li><strong>Cost</strong> (guild treasury): 2,000 gold plus 1,000 × each claimed land's tier (1 to 5 by level). Times your hero ratio if your side outnumbers theirs by over 1.5; ×1.5 at Standing below 30; half if your two kingdoms fight on a front. An open war costs 300 gold a day, and a treasury that cannot pay ends it.</li>
+        <li><strong>Not allowed:</strong> wars inside one kingdom (independent guilds may fight anyone), on an ally, during a truce, on a guild with no land or whose first land is under 48 hours old, or more than 2 wars your guild declared at once.</li>
+        <li><strong>Mobilisation:</strong> until the war opens, allies of both guilds get a <strong>call to arms</strong> and must accept to fight. The attacker can call the war off before it opens: half the cost back, Standing -5.</li>
+        <li><strong>Open war:</strong> heroes of the two sides can attack each other anywhere outside cities and the isle, whatever their kingdoms (⚔ At war beside their name). The attacking side can besiege the claimed lands.</li>
+        <li><strong>Peace</strong> is always an offer the other side must accept; peace before the war opens gives the attacker half the cost back. A war ends by itself after <strong>7 days</strong>. Every ending brings a <strong>72 hour truce</strong>.</li>
+        <li>Leaving an alliance while it fights a war on your side is <strong>betrayal</strong>: Standing -20 and no alliance for 48 hours.</li>
+      </ul>
+    </section>
+
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
       <h2>🏹 Sieges and the battle for a land</h2>
       <ul>
-        <li><strong>Sieges:</strong> any guild, even a guild of one, can take a land from its ruler or from another guild. An officer or the leader, standing in that land, declares a siege from the World map (1,000 gold, paid by them). Every land and province can be besieged except Hearthmoor Vale, so a guild can grow its realm one province at a time.</li>
+        <li><strong>Sieges:</strong> any guild, even a guild of one, can take a land from its ruler, or from another guild during a war that claims it. An officer or the leader, standing in that land, declares a siege from the World map (1,000 gold, paid by them). Every land and province can be besieged except Hearthmoor Vale, so a guild can grow its realm one province at a time.</li>
         <li>The land's holders get <strong>12 hours of warning</strong>. Then the <strong>assault</strong> lasts 2 hours. Members of the besieging guild who are in the land press <strong>Assault the walls</strong> once a minute: the hit uses your attack and Intellect, and the walls hit back. Members of a guild that holds the land press <strong>Repair the walls</strong> instead.</li>
         <li>If the garrison (the walls) stands for the 2 hours, the siege fails. If it falls and the land belongs to one of the world's rulers, the land and all its places go to the besieging guild at once. After any siege the land has a 24 hour truce. A guild can run one siege at a time, and it can be called off before the assault opens (no refund).</li>
         <li><strong>The battle for the land:</strong> when the walls of a <strong>guild's</strong> land fall, the land is not lost yet. If any member of the holding guild stands in the land, or any of its buildings has soldiers, a field battle decides it.

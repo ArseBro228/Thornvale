@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.9',
+    date: '2026-12-21',
+    title: "Guild wars",
+    changes: [
+      "Guild wars, the second part of the new war system. A guild's land can now be besieged only during an open war with that guild, and only if the war claims that land. Lands held by no one, by a world ruler or by a kingdom's crown can still be besieged without a war.",
+      "Declaring: the guild leader picks a guild that holds land, claims 1 to 3 of its lands and chooses when the war opens: 3 to 48 hours ahead. Both guilds, their allies and the whole server are told at once.",
+      "Cost, from the guild treasury: 2,000 gold plus 1,000 for each claimed land's tier (1 to 5 by its level). It costs more if your side has over 1.5 times their heroes (times that ratio) or if your Standing is below 30 (×1.5), and half if your two kingdoms fight on a front. An open war takes 300 gold a day; a treasury that cannot pay ends the war.",
+      "Not allowed: a war within one kingdom (independent guilds may fight anyone), on an ally, during a truce, on a guild with no land or whose first land is under 48 hours old, or more than 2 wars your guild declared at once. A pact can be broken by declaring anyway: Standing -25 and the Oathbreaker mark for 7 days.",
+      "Mobilisation: until the war opens, the allies of both guilds get a call to arms and must accept to fight in it. The attacker can call the war off before it opens: half the cost back, Standing -5.",
+      "Open war: heroes of the two sides can attack each other anywhere outside cities and the isle, whatever their kingdoms (shown as ⚔ At war beside their name). The attacking side can besiege the claimed lands.",
+      "Ending: a war ends when one side offers peace and the other accepts (peace before it opens gives the attacker half the cost back), or after 7 days. Every war ends in a 72 hour truce. Leaving an alliance while it fights a war on your side is betrayal: Standing -20 and no alliance for 48 hours.",
+      "All of this lives on the Diplomacy part of the Guild tab: a ⚔ War button beside each guild opens the declaration with the cost worked out, and each war shows its claims, sides, countdown and peace buttons.",
+    ],
+  },
+  {
     version: '0.32.8',
     date: '2026-12-21',
     title: "Alliances and pacts",

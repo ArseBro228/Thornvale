@@ -733,6 +733,14 @@
    "kind": "err",
    "text": "An alliance is sworn for 7 or 14 days"
   },
+  "e_diplo_at_war": {
+   "kind": "err",
+   "text": "You are at war with them: offer peace on the war page"
+  },
+  "e_diplo_banned": {
+   "kind": "err",
+   "text": "A guild that betrayed its allies cannot join an alliance until {0}"
+  },
   "e_diplo_both_allied": {
    "kind": "err",
    "text": "Both guilds are already in alliances"
@@ -2885,17 +2893,89 @@
    "kind": "err",
    "text": "The guards of {0} turn you away: you are Wanted for robbery"
   },
+  "e_war_ally": {
+   "kind": "err",
+   "text": "You cannot declare war on an ally"
+  },
+  "e_war_already": {
+   "kind": "err",
+   "text": "You are already at war with them"
+  },
   "e_war_at_capital": {
    "kind": "err",
    "text": "War contracts are taken at the war board in your capital"
+  },
+  "e_war_call_gone": {
+   "kind": "err",
+   "text": "That call to arms is over"
+  },
+  "e_war_call_off": {
+   "kind": "err",
+   "text": "Only a war that has not opened yet can be called off"
+  },
+  "e_war_civil": {
+   "kind": "err",
+   "text": "Guilds of one kingdom cannot go to war with each other"
+  },
+  "e_war_claim_not_theirs": {
+   "kind": "err",
+   "text": "{0} is not one of their lands"
+  },
+  "e_war_claims": {
+   "kind": "err",
+   "text": "A war claims 1 to {0} of their lands"
+  },
+  "e_war_cost": {
+   "kind": "err",
+   "text": "This war costs {0} gold from the guild treasury"
+  },
+  "e_war_gone": {
+   "kind": "err",
+   "text": "That war is over"
   },
   "e_war_have_contract": {
    "kind": "err",
    "text": "You already have a war contract"
   },
+  "e_war_hours": {
+   "kind": "err",
+   "text": "A war opens {0} to {1} hours after it is declared"
+  },
+  "e_war_join_blocked": {
+   "kind": "err",
+   "text": "You cannot fight {0}: same kingdom, a pact or a truce"
+  },
+  "e_war_landless": {
+   "kind": "err",
+   "text": "A guild that holds no land cannot be declared on"
+  },
+  "e_war_needed": {
+   "kind": "err",
+   "text": "{0} belongs to a guild: you need an open war that claims it"
+  },
+  "e_war_new_land": {
+   "kind": "err",
+   "text": "They took their first land less than {0} hours ago"
+  },
+  "e_war_no_peace": {
+   "kind": "err",
+   "text": "There is no peace offer to answer"
+  },
   "e_war_not_your_front": {
    "kind": "err",
    "text": "Your side does not fight on that front"
+  },
+  "e_war_pact": {
+   "kind": "err",
+   "text": "You have a pact with them"
+  },
+  "e_war_too_many": {
+   "kind": "err",
+   "text": "Your guild already leads {0} wars"
+  },
+  "e_war_truce": {
+   "kind": "err",
+   "text": "You are in a truce with them until {0}"
   },
   "e_war_unknown_contract": {
    "kind": "err",
