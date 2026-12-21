@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.0',
+    date: '2026-12-21',
+    title: "Hunger and thirst",
+    changes: [
+      "Cooking, part 2: Hunger and Thirst. Two new meters in the Larder, 0 to 100. Eating a dish fills both by what is in it (stews, broths and brews carry the most water), and a sip of water from your Resource Bag fills Thirst. Each drops 10 an hour. At 50 or more a full stomach heals you 25% faster outside fights, and a full flask takes 10% off the night gloom and adds 5% to what you gather. Going empty costs nothing.",
+      "Discoveries matter more. A pot nobody has cooked yet now shows only its main virtue and a strength range, so the first cook really finds it out, and learns five times as much Cooking from that first pot.",
+      "The Master Cook gives a tasting tip once a day in any city's Kitchen: two ingredients of your tiers that suit a virtue, and the way to cook them, with a button that fills the pot. The Guide lists which tastes go together.",
+    ],
+  },
+  {
     version: '0.31.9',
     date: '2026-12-21',
     title: "Better cooks, better food",

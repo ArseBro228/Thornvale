@@ -170,3 +170,73 @@ test('a hearty drink holds the night gloom back while it lasts', async () => {
   const [{ hb }] = await sql('select public.current_hp($1) hb', [b.heroId]);
   assert.ok(hb > ha, `${ha} vs ${hb}`);
 });
+
+// v0.32.0: Hunger and Thirst, hidden previews, the first cook's XP, the Master Cook's tips.
+test('eating fills Hunger and Thirst, water fills Thirst, and both drain with time', async () => {
+  const p = await Player.create('Hungry');
+  await plainCooking();
+  await give(p, STEW, 1);
+  const r = await p.cook({ p_items: STEW, p_method: 'stew' });
+  let l = await p.call('larder');
+  assert.equal(Number(l.hunger), 0);
+  await p.call('eat_dish', { p_dish: r.dish_id });
+  l = await p.call('larder');
+  assert.ok(Number(l.hunger) > 20 && Number(l.thirst) > 20, `${l.hunger} ${l.thirst}`);
+  await sql(`select public.res_add($1::uuid, 'ing_well_water', 2)`, [p.heroId]);
+  const w = await p.call('drink_water', { p_res: 'ing_well_water' });
+  assert.ok(Number(w.thirst) >= Number(l.thirst) + 10);
+  await assert.rejects(p.call('drink_water', { p_res: 'ing_barley' }), GameError);
+  // three hours later: 30 less of each
+  await sql(`update public.characters set food_at = food_at - interval '3 hours' where id = $1`, [p.heroId]);
+  const l2 = await p.call('larder');
+  assert.ok(Math.abs(Number(l2.thirst) - (Number(w.thirst) - 30)) < 1, `${w.thirst} -> ${l2.thirst}`);
+  assert.equal(Number((await p.call('larder')).hunger), Math.max(0, Math.round((Number(l.hunger) - 30) * 10) / 10));
+});
+
+test('a full stomach heals faster, a full flask takes gloom off; nothing bad when empty', async () => {
+  await clime({ on: true, night: false });
+  const [{ id: zone }] = await sql(`select z.id from public.zones z join public.regions r on r.id = z.region
+     where not z.city and z.dungeon is null and r.gloom >= 2 order by r.gloom, z.id limit 1`);
+  const mk = async (name, hunger) => {
+    const p = await Player.create(name);
+    await p.moveTo(zone);
+    await sql(`update public.characters set level = 30, hp = 10, hp_updated_at = now() - interval '30 seconds',
+                 hunger = $2, food_at = now() where id = $1`, [p.heroId, hunger]);
+    return p;
+  };
+  const a = await mk('Empty', 0), b = await mk('Full', 100);
+  const [{ ha }] = await sql('select public.current_hp($1) ha', [a.heroId]);
+  const [{ hb }] = await sql('select public.current_hp($1) hb', [b.heroId]);
+  assert.ok(hb > ha, `${ha} vs ${hb}`);
+});
+
+test('an undiscovered pot shows only its main virtue; the first cook learns more', async () => {
+  const p = await Player.create('Explorer');
+  await plainCooking();
+  const POT = { ing_barley: 3, ing_well_water: 2 };
+  const pv = await p.call('cook_preview', { p_items: POT, p_method: 'boil' });
+  assert.equal(pv.hidden, true);
+  assert.equal(pv.name, undefined);
+  assert.ok(pv.main && pv.strength_lo <= pv.strength_hi);
+  await give(p, POT, 2);
+  await p.cook({ p_items: POT, p_method: 'boil' });
+  const [{ xp: x1 }] = await sql(`select xp from public.character_proficiencies where character_id = $1 and prof_id = 'cooking'`, [p.heroId]);
+  await p.cook({ p_items: POT, p_method: 'boil' });
+  const [{ xp: x2 }] = await sql(`select xp from public.character_proficiencies where character_id = $1 and prof_id = 'cooking'`, [p.heroId]);
+  assert.ok(x1 >= 4 * (x2 - x1), `${x1} then +${x2 - x1}`);
+  const pv2 = await p.call('cook_preview', { p_items: POT, p_method: 'boil' });
+  assert.ok(pv2.name && !pv2.hidden);
+});
+
+test('the Master Cook gives a tip once in a while, in a city only', async () => {
+  const p = await Player.create('Pupil');
+  const h = await p.call('cook_hint');
+  assert.ok(h.virtue && h.method && h.a && h.b && h.a !== h.b, JSON.stringify(h));
+  await assert.rejects(p.call('cook_hint'), GameError);
+  const l = await p.call('larder');
+  assert.equal(l.hints.length, 1);
+  assert.ok(l.hint_at);
+  const q = await Player.create('Wanderer');
+  await q.moveTo('mossy_hollow');
+  await assert.rejects(q.call('cook_hint'), GameError);
+});

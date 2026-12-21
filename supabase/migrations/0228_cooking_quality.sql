@@ -73,7 +73,7 @@ end $$;
 
 -- Chance of each quality for a base, for the preview: [plain, good, fine, masterwork].
 create or replace function public.cook_q_odds(p_base numeric) returns jsonb language plpgsql stable as $$
-declare w numeric := public.ct('cook_q_spread'); t numeric[] := array[0.4, 0.75, 1.1]; up numeric[] := '{}'; i int;
+declare w numeric := greatest(0.0001, public.ct('cook_q_spread')); t numeric[] := array[0.4, 0.75, 1.1]; up numeric[] := '{}'; i int;
 begin
   for i in 1 .. 3 loop up := up || greatest(0, least(1, (p_base + w - t[i]) / w)); end loop;
   return jsonb_build_array(round(1 - up[1], 3), round(up[1] - up[2], 3), round(up[2] - up[3], 3), round(up[3], 3));

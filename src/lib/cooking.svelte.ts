@@ -15,11 +15,18 @@ export interface Larder {
   active: { slot: 'meal' | 'drink'; id: number; name: string; name_parts?: Dish['name_parts']; until: string; bonus: Record<string, number>; quality?: number }[];
   world: (Dish & { discovered_at: string })[];
   world_count: number; burn_base: number; skill: number;
+  /** v0.32.0: the meters (0-100) and the Master Cook's tips; hint_at = when the next tip can be asked. */
+  hunger?: number; thirst?: number; hints?: CookHint[]; hint_at?: string | null;
 }
+export interface CookHint { virtue: string; method: Method; a: string; b: string; at: string }
+/** v0.32.0: a meter at or above this gives its bonus. */
+export const FED_LINE = 50;
 export interface PotPreview extends Omit<Dish, 'id' | 'quality'> {
   burn: number; portions: number; known: boolean; mine: boolean;
   /** v0.31.9: chance of Plain, Good, Fine, Masterwork for this cook here; seconds a pot takes; cooking in a city Kitchen. */
   quality?: number[]; secs?: number; kitchen?: boolean;
+  /** v0.32.0: nobody has cooked this pot yet: only main, drink and a strength range are told. */
+  hidden?: boolean; strength_lo?: number; strength_hi?: number;
 }
 
 // v0.31.9: dish quality.
@@ -121,4 +128,15 @@ export function cookResultText(name: string, r: CookResult): string {
 export async function eatDish(id: number) {
   const r = await act('eat_dish', { p_dish: id });
   if (r) await loadLarder();
+}
+// v0.32.0: a sip of water, and the Master Cook's tip.
+export async function drinkWater(id: string) {
+  const r = await act<{ hunger: number; thirst: number }>('drink_water', { p_res: id });
+  if (r) await loadLarder();
+  return r;
+}
+export async function askHint() {
+  const r = await act<CookHint>('cook_hint', {});
+  if (r) await loadLarder();
+  return r;
 }

@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.32.0 — Hunger and thirst (2026-12-21)
+
+- Cooking, part 2: Hunger and Thirst. Two new meters in the Larder, 0 to 100. Eating a dish fills both by what is in it (stews, broths and brews carry the most water), and a sip of water from your Resource Bag fills Thirst. Each drops 10 an hour. At 50 or more a full stomach heals you 25% faster outside fights, and a full flask takes 10% off the night gloom and adds 5% to what you gather. Going empty costs nothing.
+- Discoveries matter more. A pot nobody has cooked yet now shows only its main virtue and a strength range, so the first cook really finds it out, and learns five times as much Cooking from that first pot.
+- The Master Cook gives a tasting tip once a day in any city's Kitchen: two ingredients of your tiers that suit a virtue, and the way to cook them, with a button that fills the pot. The Guide lists which tastes go together.
+- (Developers) Migration `0229_hunger_thirst.sql`: `characters.hunger` / `thirst` / `food_at` (lazy drain, `hero_hunger()` / `hero_thirst()`, `meter_until()`), `food_fill()`, `dish_portion()`, `drink_water(p_res)`, `quench_gather()` in `side_fx`, fed/quenched breaks in `gloom_hp`; `cook_preview` hides undiscovered pots (`hidden`, `strength_lo/hi`); first-cook XP in `cook_core`; `cook_hint()` + `characters.cook_hint_at` / `cook_hints`; `larder()` adds `hunger`, `thirst`, `hints`, `hint_at`. Bonus-only meters: Arsen's pick, 2026-12-21.
+
 ## v0.31.9 — Better cooks, better food (2026-12-21)
 
 - Cooking, part 1 of the new cooking and camps update. Every pot now comes out Plain, Good, Fine or Masterwork. Good is 15% stronger, Fine 30%, Masterwork 50%, and stronger dishes last longer. Your Cooking skill above the dish's tier makes better pots, and so does a city Kitchen, which also burns 25% less. The cooking window shows your chances before you cook, and each quality has its own line in the Larder.

@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
-  import { cooking, cookPot, bonusText, dishName, eatDish, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, type Method, type PotPreview } from '../lib/cooking.svelte';
+  import { askHint, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
 
   let { campfire = false, larderOnly = false }: { campfire?: boolean; larderOnly?: boolean } = $props();
 
@@ -70,6 +70,12 @@
     return (L?.dishes ?? []).filter((d) => { const b = d.base_id ?? d.id; if (seen.has(b)) return false; seen.add(b); return true; });
   });
   const madeAll = (d: { id: number; base_id?: number }) => (L?.dishes ?? []).filter((x) => (x.base_id ?? x.id) === (d.base_id ?? d.id)).reduce((a, x) => a + (x.made ?? 0), 0);
+  // v0.32.0: water in the bag to sip, and the Master Cook's tips
+  const waterInBag = $derived(Object.entries(game.me?.resources ?? {})
+    .filter(([id, q]) => (q as number) > 0 && game.ingredients[id]?.family === 'water')
+    .map(([id, q]) => ({ id, qty: q as number, name: game.resources[id]?.name ?? id })));
+  const hintReady = $derived(!cooking.larder?.hint_at || new Date(cooking.larder.hint_at).getTime() <= Date.now());
+  const ingName = (id: string) => game.resources[id]?.name ?? id;
   const enough = $derived(Object.entries(pot).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * times));
   async function cook() {
     await cookPot({ ...pot }, method, times);
@@ -134,9 +140,15 @@
       <p class="small muted">{METHOD_INFO[method].does}</p>
       {#if preview}
         <div class="preview">
+          {#if preview.hidden}
+          {#if preview.drink}<strong>An undiscovered drink</strong>{:else}<strong>An undiscovered dish</strong>{/if}
+          <div class="small">Mostly {VIRTUE[preview.main]} ({preview.drink ? VIRTUE_DOES[preview.main]?.drink : VIRTUE_DOES[preview.main]?.meal}) · strength about {preview.strength_lo}–{preview.strength_hi}</div>
+          <div class="small muted">Nobody has cooked this pot yet. Cook it to learn the rest, name it after yourself and learn five times as much from the first pot.</div>
+          {:else}
           <strong>{dishName(preview)}</strong>{#if preview.drink} <span class="muted small">(drink)</span>{/if}
           <div class="small">{bonusText(preview.bonus)} for {preview.minutes} min · strength {preview.strength}</div>
           <div class="small muted">Main: {VIRTUE[preview.main]}{preview.side ? `, then ${VIRTUE[preview.side]}` : ''} · tastes go together {preview.harmony >= 0.5 ? 'well' : preview.harmony >= 0 ? 'so-so' : 'badly'} ({preview.harmony})</div>
+          {/if}
           <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn{preview.secs ? ` · ${fmtSecs(preview.secs)} a pot` : ''} · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
           {#if preview.quality}
             <div class="small qline">{#each preview.quality as p, i (i)}{#if p > 0}<span class="q q{i}">{QUALITY[i]} {pct(p)}</span>{/if}{/each}
@@ -161,6 +173,15 @@
 <div class="panel stack">
   <h3>🥘 Larder</h3>
   {#if L}
+    <!-- v0.32.0: Hunger and Thirst -->
+    <div class="meters">
+      <div class="meter"><span>🍖 Hunger</span><span class="bar"><i class:full={(L.hunger ?? 0) >= FED_LINE} style:width="{Math.min(100, L.hunger ?? 0)}%"></i></span><b>{Math.round(L.hunger ?? 0)}</b></div>
+      <div class="meter"><span>💧 Thirst</span><span class="bar"><i class:full={(L.thirst ?? 0) >= FED_LINE} style:width="{Math.min(100, L.thirst ?? 0)}%"></i></span><b>{Math.round(L.thirst ?? 0)}</b></div>
+      <p class="small muted tuck">Eating fills both by what is in the dish; a sip of water fills Thirst. Each drops 10 an hour. At {FED_LINE} or more: <span class:good={(L.hunger ?? 0) >= FED_LINE}>a full stomach heals you 25% faster outside fights</span>, <span class:good={(L.thirst ?? 0) >= FED_LINE}>a full flask takes 10% off the night gloom and adds 5% to gathering</span>. Going empty costs nothing.</p>
+      {#if waterInBag.length}
+        <div class="row small">{#each waterInBag as w (w.id)}<button class="small" disabled={game.busy} onclick={() => drinkWater(w.id)}>💧 Drink {w.name} <span class="muted">× {w.qty}</span></button>{/each}</div>
+      {/if}
+    </div>
     {#each L.active as a (a.slot)}
       <p class="small"><span class="good">{a.slot === 'drink' ? 'Drink' : 'Meal'}:</span> {dishName(a)}{#if a.quality}<span class="q q{a.quality}">{QUALITY[a.quality]}</span>{/if} · {bonusText(a.bonus)} · {left(a.until)} min left</p>
     {:else}
@@ -175,6 +196,15 @@
     {:else}
       <p class="small muted">No dishes yet.</p>
     {/each}
+    {#if !larderOnly && !campfire}
+      <h5>🧑‍🍳 The Master Cook's tips</h5>
+      <div class="row small"><button class="small" disabled={game.busy || !hintReady} onclick={() => askHint()}>Ask for a tip</button>
+        <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
+      {#each (L.hints ?? []).slice(0, 5) as h (h.at)}
+        <div class="row small"><span class="grow">For a {VIRTUE[h.virtue]} pot: {ingName(h.a)} with {ingName(h.b)}, {METHOD_INFO[h.method]?.name}.</span>
+          <button class="link small" onclick={() => { pot = { [h.a]: 1, [h.b]: 1 }; method = h.method; }}>Fill the pot</button></div>
+      {/each}
+    {/if}
     {#if !larderOnly && book.length}
       <h5>Your cookbook</h5>
       {#each book as d (d.id)}
@@ -208,5 +238,11 @@
   .q3 { color: #e0b04f; border-color: #a07a2a; }
   .qline { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
   .qline .q { margin-left: 0; }
+  .meters { display: grid; gap: 0.25rem; }
+  .meter { display: grid; grid-template-columns: 6.5rem 1fr 2rem; gap: 0.4rem; align-items: center; font-size: 0.85rem; }
+  .meter .bar { height: 0.5rem; border-radius: 4px; background: color-mix(in srgb, var(--line, #444) 60%, transparent); overflow: hidden; }
+  .meter .bar i { display: block; height: 100%; background: #9a8b6a; }
+  .meter .bar i.full { background: #7fbf6f; }
+  .meter b { text-align: right; }
   .preview { border: 1px solid var(--line, #444); border-radius: 6px; padding: 0.5rem; }
 </style>

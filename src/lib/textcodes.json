@@ -593,6 +593,14 @@
    "kind": "err",
    "text": "A brew needs water, milk, sap or honey"
   },
+  "e_cook_hint_city": {
+   "kind": "err",
+   "text": "The Master Cook is in the cities"
+  },
+  "e_cook_hint_wait": {
+   "kind": "err",
+   "text": "The Master Cook has told you enough for today"
+  },
   "e_cook_method": {
    "kind": "err",
    "text": "Pick a way to cook it"
@@ -1516,6 +1524,10 @@
   "e_not_turn": {
    "kind": "err",
    "text": "It is not your turn"
+  },
+  "e_not_water": {
+   "kind": "err",
+   "text": "That is not water"
   },
   "e_not_while_land_under": {
    "kind": "err",
