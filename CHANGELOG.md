@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.33.7 — War and kingdoms: the big check (2026-12-21)
+
+- The war, siege and kingdom rules of the last nine updates were played through from start to end and corrected. These are the changes you may notice.
+- Allies: a guild that joins an alliance while a war is still mobilising now gets the call to arms too. In a war only the allies who answered the call fight in its battles, on either side, and they now see the siege, its countdown and their part in it.
+- Guilds at war with each other can no longer swear a pact or an alliance, and a guild cannot join the kingdom of a guild it is fighting.
+- Peace: the paying side must really hold the gold and the land it promises when the peace is made. No peace can be made in the middle of a battle for a land; a siege whose battle has not begun is lifted by it. At the 7 day limit a war waits for the battle of a siege already declared.
+- Sieges: an undefended guild land falls only when the 30 minutes run out, even if its walls are broken sooner, so its defenders always have the full half hour. The limit of 2 sieges a day and the 12 hours of rest after a siege that failed now count for each side of a war, so a friendly guild can no longer use them up to shield a land.
+- Glory: at most 30 Glory from the same enemy guild in 30 days, the 6 Glory for holding every claimed land needs a war of at least a day, and the same hero counts for the war score at most 3 times a day.
+- Fixed: giving up the crown failed with an error, and so would taking in or losing a vassal.
+- Fixed: in the battle for a land on a computer the picture covered the title and the turn clock. On phones the siege buttons now come before the explanation. The war badge opens the Guild tab right at Diplomacy.
+
 ## v0.33.6 — Living kingdoms (2026-12-21)
 
 - Player kingdoms are alive now. Any hero can join one, from the harbour of Hearthmoor or by changing sides, as long as there is room: 15 heroes for each land the kingdom holds. The side picker shows who rules it and how full it is.

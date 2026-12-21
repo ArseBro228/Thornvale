@@ -211,7 +211,11 @@
     if ((w.wars ?? []).some((x) => x.status === 'open')) return { icon: '⚔', text: 'At war', title: 'Our guild is at war' };
     return null;
   });
-  const openWar = () => { game.wantTab = 'guild'; };
+  // v0.33.7: straight to the Diplomacy part, which lies far down the Guild page.
+  const openWar = () => {
+    game.wantTab = 'guild';
+    setTimeout(() => document.getElementById('diplomacy')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+  };
 
   // Things that quietly block you, as small warnings beside your name.
   const resUsed = $derived(Object.values(me.resources ?? {}).reduce((x, y) => x + y, 0));

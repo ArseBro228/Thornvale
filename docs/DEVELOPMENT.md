@@ -98,6 +98,8 @@ every sync.
 - Every gameplay roll in SQL uses `public.rnd()` (the operating system's secure generator), never `random()`;
   `tests/db/rng.test.mjs` fails if a function calls `random()`. Tests set `tv.rng_pg = '1'` (done by `useDb()`),
   which makes `rnd()` use `random()` so that `setseed()` still fixes a fight; `secureDice()` turns that off.
+- Every `DELETE` and `UPDATE` in a function needs a `WHERE` (`where true` to touch the whole table). The hosted API refuses
+  one without, also inside functions, while cron and the SQL editor accept it; `tests/db/war_fixes.test.mjs` checks this.
 - `rng_float / rng_int / rng_pick (key, stream, index)` is a counter-based generator (HMAC-SHA-256): any index,
   any order, nothing stored, no modulo bias. `src/lib/rng.ts` gives bit-for-bit the same values in the browser.
 - Keys come from one master key (`rng_keys`, readable by nobody) through `rng_key(label)`. Labels starting with

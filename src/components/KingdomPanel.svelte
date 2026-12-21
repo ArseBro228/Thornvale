@@ -29,7 +29,7 @@
 
   async function go() {
     if (!r || !capital) return;
-    if (!await confirm(`Proclaim the Kingdom of ${name.trim()} with ${city?.name} as its capital, for ${r.gold} gold and the Crown regalia? For ${d?.days ?? 7} days any guild may declare war on you.`)) return;
+    if (!await confirm(`Proclaim the Kingdom of ${name.trim()} with ${city?.name} as its capital, for ${r.gold.toLocaleString()} gold and the Crown regalia? For ${d?.days ?? 7} days any guild may declare war on you.`)) return;
     await proclaim(name.trim(), capital, edict);
   }
   async function swear(x: { id: string; name: string; tag: string; kingdom: string | null }) {
@@ -40,7 +40,7 @@
   }
   async function giveUp() {
     if (!mine) return;
-    if (!await confirm(`Give up the coronation of ${mine.name}? Half the gold (${Math.floor(mine.gold * (d?.refund ?? 0.5))}) comes back.`)) return;
+    if (!await confirm(`Give up the coronation of ${mine.name}? Half the gold (${Math.floor(mine.gold * (d?.refund ?? 0.5)).toLocaleString()}) comes back.`)) return;
     await abandonCrown();
   }
 </script>
@@ -77,12 +77,12 @@
       <p class="small muted">
         Your guild holds a Royal charter. To found a kingdom it must be independent and hold {r.lands_min} lands joined by roads,
         one of them with a city of the guild's. The chosen city becomes the capital; your other cities stay as towns of the kingdom.
-        Proclaiming costs {r.gold} gold and the Crown regalia. Then the realm must hold for {d.days} days, open to war, before the crowning.
+        Proclaiming costs {r.gold.toLocaleString()} gold and the Crown regalia. Then the realm must hold for {d.days} days, open to war, before the crowning.
       </p>
       <ul class="small reqs">
         <li class:ok={r.independent}>{r.independent ? '✓' : '✗'} An independent guild</li>
         <li class:ok={!!city && realmOk}>{!!city && realmOk ? '✓' : '✗'} {city?.realm ?? 0} / {r.lands_min} lands joined by roads to the capital</li>
-        <li class:ok={r.treasury >= r.gold}>{r.treasury >= r.gold ? '✓' : '✗'} {r.gold} gold in the treasury ({r.treasury})</li>
+        <li class:ok={r.treasury >= r.gold}>{r.treasury >= r.gold ? '✓' : '✗'} {r.gold.toLocaleString()} gold in the treasury ({r.treasury.toLocaleString()})</li>
         {#each r.regalia as m (m.id)}
           <li class:ok={m.have >= m.qty}>{m.have >= m.qty ? '✓' : '✗'} {m.qty} {m.name} for the Crown regalia ({m.have})</li>
         {/each}

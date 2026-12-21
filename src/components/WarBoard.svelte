@@ -60,7 +60,7 @@
         <div class="front" class:mine={f.mine}>
           <div class="spread">
             <strong>{nameOf(f)}</strong>
-            <span class="muted small">{leading(f)}{#if f.meter !== 0} · {Math.abs(f.meter)}/100{/if}</span>
+            <span class="muted small">{leading(f)} {#if f.meter !== 0}· {Math.abs(f.meter)}/100{/if}</span>
           </div>
           {#if isCrown(f)}
             <p class="muted small why">An old crown does not suffer a new one on its border. Lands held by guilds do not flip here: a full meter wins 5,000 gold in tribute from the other crown.</p>

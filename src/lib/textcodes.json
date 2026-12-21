@@ -917,6 +917,10 @@
    "kind": "err",
    "text": "That is your own guild"
   },
+  "e_diplo_war_ally": {
+   "kind": "err",
+   "text": "Guilds at war with each other cannot be allies ({0})"
+  },
   "e_dish_not_enough": {
    "kind": "err",
    "text": "You do not have that many"
@@ -3093,6 +3097,10 @@
    "kind": "err",
    "text": "War contracts are taken at the war board in your capital"
   },
+  "e_war_battle": {
+   "kind": "err",
+   "text": "A battle of this war is being fought: it must end first"
+  },
   "e_war_call_gone": {
    "kind": "err",
    "text": "That call to arms is over"
@@ -3180,6 +3188,10 @@
   "e_war_terms_payer": {
    "kind": "err",
    "text": "Say which side pays"
+  },
+  "e_war_terms_poor": {
+   "kind": "err",
+   "text": "The treasury of {0} holds only {1} gold"
   },
   "e_war_too_many": {
    "kind": "err",

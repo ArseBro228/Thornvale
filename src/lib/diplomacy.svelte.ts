@@ -17,6 +17,7 @@ export interface DiploGuild {
   alliance: string | null;
   relation: Relation;
   front_clash: boolean;
+  same_crown?: boolean;   // v0.33.7: both serve one kingdom, so no war
   stars?: number;
 }
 

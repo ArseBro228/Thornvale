@@ -86,6 +86,7 @@ test('at minute 30 a guild land goes to battle; the walls left are the defenders
   await sql(`insert into public.alliance_members (guild_id, alliance_id) select x, (select max(id) from public.alliances) from unnest($1::uuid[]) x`, [[def, ally]]);
   await holdLand(def);
   await openWar(att, def);
+  await sql(`insert into public.war_sides (war_id, guild_id, side, joined_at) select max(id), $1, 'd', now() from public.guild_wars`, [ally]);   // v0.33.7: the ally answered the call
   await a.call('siege_declare', { p_region: LAND });
   let s = await lastSiege();
   await sql(`update public.sieges set garrison_hp = garrison_max / 2, ends_at = now() - interval '1 second' where id = $1`, [s.id]);

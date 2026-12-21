@@ -33,7 +33,7 @@
   <h4>👑 {crown.name}</h4>
   <div class="muted">Capital {crown.capital} · Monarch {crown.monarch ?? '?'} · heroes {crown.citizens}/{crown.citizens_max}</div>
   <div>
-    Crown treasury: <strong>{crown.treasury.toLocaleString()} gold</strong>. Upkeep {crown.upkeep.toLocaleString()} gold a day, next in {countdown(crown.upkeep_at)}. {#if days > 0}The treasury covers {days} more days.{" "}{/if}Crown tax {crown.tax}%.
+    Crown treasury: <strong>{crown.treasury.toLocaleString()} gold</strong>. Upkeep {crown.upkeep.toLocaleString()} gold a day, next in {countdown(crown.upkeep_at)}. {#if days > 0}Days of upkeep in the treasury: {days}.{" "}{/if}Crown tax {crown.tax}%.
   </div>
   {#if crown.unpaid > 0}
     <div class="bad">⚠ Unpaid days: {crown.unpaid}. From day {crown.unpaid_max} on, the outermost land leaves the crown every unpaid day.</div>

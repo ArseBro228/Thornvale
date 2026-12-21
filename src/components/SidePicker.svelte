@@ -78,7 +78,7 @@
       {#if chosen}
         <div class="lore small" style="--c:{chosen.color}">
           {#if chosen.kind === 'crown'}<p>A kingdom of players: it lives as long as its guilds hold their lands. If it falls, its heroes choose a new side once for free.</p>{:else}<p>{trData(chosen.lore)}</p>{/if}
-          <p class="muted">Capital: {trData(chosen.capital)} {#if chosen.towns}· towns: {trData(chosen.towns)}{/if}{#if chosen.home_race} · home of the {raceName(chosen.home_race)}{/if}</p>
+          <p class="muted">Capital: {trData(chosen.capital)} {#if chosen.towns}· towns: {trData(chosen.towns)}{/if} {#if chosen.home_race}· home of the {raceName(chosen.home_race)}{/if}</p>
           {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
           {#if mode === 'first' && onIsle()}
             <p class="muted">⛵ The ship sails at once and lands you at the docks of {trData(chosen.capital)}. No ship comes back to the isle. The lands of the other crowns ask a border writ of {borderFee.toLocaleString()} gold at your level for each 24 hours you spend in them.</p>

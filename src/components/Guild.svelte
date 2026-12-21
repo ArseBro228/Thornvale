@@ -303,7 +303,7 @@
           <span class="on" class:yes={online.has(m.name)} title={online.has(m.name) ? 'Online' : 'Offline'}></span>
           <div class="grow">
             <strong>{m.name}</strong>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
-            <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]}{#if m.side} · {sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if}</div>
+            <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]} {#if m.side}· {sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if}</div>
           </div>
           {#if rank === 'leader' && m.id !== c.id}
             {#if m.rank === 'member'}

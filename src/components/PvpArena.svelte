@@ -344,7 +344,9 @@
     background: #2a1d17; border: 1px solid #a5523f; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55); }
   .grow { flex: 1 1 14rem; }
   .ring-backdrop { position: fixed; inset: 0; z-index: 66; background: rgba(8, 7, 5, 0.78); display: grid; place-items: center; padding: 0.8rem; }
-  .ring { width: min(820px, 100%); max-height: calc(100dvh - 1.6rem); overflow: auto; display: grid; gap: 0.6rem; border-color: #5a4630; }
+  .ring { width: min(820px, 100%); max-height: calc(100dvh - 1.6rem); overflow: auto; display: grid; grid-auto-rows: max-content; gap: 0.6rem; border-color: #5a4630; }
+  /* v0.33.7: on a computer the picture stays small enough to leave room for the fight (it lay over the title and the clock). */
+  @media (min-width: 700px) { .ring :global(.art.banner) { max-width: min(640px, 32vh); } }
   .head h2 { margin: 0; }
   .gold { color: var(--accent); }
   .clock { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.12); }
