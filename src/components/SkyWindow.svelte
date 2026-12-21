@@ -55,7 +55,8 @@
 
 <div class="backdrop" role="presentation" onclick={close}>
   <div class="panel stack modal" role="dialog" aria-label="The sky" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
-    <div class="spread"><ArtSlot slot={c?.night ? 'scene-sky-night' : 'scene-sky-day'} mode="thumb" /><h2 class="grow">{c?.night ? '🌙' : '☀'} The sky<Info><p>A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p><p>The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
+    <ArtSlot slot={c?.night ? 'scene-sky-night' : 'scene-sky-day'} />
+    <div class="spread"><h2>{c?.night ? '🌙' : '☀'} The sky<Info><p>A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p><p>The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
     <Tabs label="The sky" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
       { id: 'now', label: 'Now' }, { id: 'dark', label: 'Hearths and the dark' }, { id: 'year', label: 'The year' }, { id: 'weather', label: 'Weather' }]} />
     {#if !c}

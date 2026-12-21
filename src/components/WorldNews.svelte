@@ -38,8 +38,9 @@
 </script>
 
 {#snippet body()}
+  <ArtSlot slot="scene-world-news" />
   {#if modal}
-    <div class="spread"><ArtSlot slot="scene-world-news" mode="thumb" /><h2 class="grow">📰 World news<Info><p>Droughts, plagues, festivals and royal decrees move prices at the trade posts they touch, for some hours or a few days. A trader who hears the news first sells where goods are dear and buys where they are cheap.</p><p>Every crown has its own price level for each kind of goods. It drifts a little every 6 hours and is always pulled back towards the usual. Shown: the dearest and cheapest goods in each realm, against the middle price.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
+    <div class="spread"><h2>📰 World news<Info><p>Droughts, plagues, festivals and royal decrees move prices at the trade posts they touch, for some hours or a few days. A trader who hears the news first sells where goods are dear and buys where they are cheap.</p><p>Every crown has its own price level for each kind of goods. It drifts a little every 6 hours and is always pulled back towards the usual. Shown: the dearest and cheapest goods in each realm, against the middle price.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
   {/if}
   <Tabs label="World news" value={view} onpick={(v) => (view = v as typeof view)} tabs={[{ id: 'events', label: 'Events' }, { id: 'crowns', label: 'Kingdom prices' }]} />
   {#if !d}

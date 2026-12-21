@@ -25,9 +25,9 @@
 
 <div class="backdrop" role="presentation" onclick={close}>
   <div class="panel stack modal" role="dialog" aria-label="War board" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
+    <ArtSlot slot="scene-war-board" />
     <div class="spread">
-      <ArtSlot slot="scene-war-board" mode="thumb" />
-      <h2 class="grow">⚔ War board{#if b}<Info>The crowns never stop fighting. Every 6 hours each front's meter moves a little by chance, and by what heroes did: monsters slain in front lands, open-world fights won against the other side and war contracts finished. When a meter is full, the loser's front land nearest the line falls to the winner. Next tick: {when(b.next_tick)}.</Info>{/if}</h2>
+      <h2>⚔ War board{#if b}<Info>The crowns never stop fighting. Every 6 hours each front's meter moves a little by chance, and by what heroes did: monsters slain in front lands, open-world fights won against the other side and war contracts finished. When a meter is full, the loser's front land nearest the line falls to the winner. Next tick: {when(b.next_tick)}.</Info>{/if}</h2>
       <button class="x" onclick={close} aria-label="Close">✕</button>
     </div>
     {#if !b}

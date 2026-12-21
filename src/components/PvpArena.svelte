@@ -184,9 +184,9 @@
 {#if f}
   <div class="ring-backdrop" role="presentation">
     <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true">
+      <ArtSlot slot={siege ? 'scene-siege-battle' : 'scene-pvp-arena'} />
       <div class="spread head">
-        <ArtSlot slot={siege ? 'scene-siege-battle' : 'scene-pvp-arena'} mode="thumb" />
-        <h2 class="grow">⚔ {siege ? `The battle for ${siege.land}` : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
+        <h2>⚔ {siege ? `The battle for ${siege.land}` : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
         <span class="muted small">
           {#if f.stake}<span class="gold">{f.stake.toLocaleString()} gold each</span> · {/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
         </span>

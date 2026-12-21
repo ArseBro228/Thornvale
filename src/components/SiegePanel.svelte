@@ -160,10 +160,10 @@
 {#snippet rule()}The battle for the land begins when the time runs out, walls or no walls: what is left of them gives the defenders up to +25% armour, and walls broken to nothing give the attackers Breach.{/snippet}
 
 {#if d && !siege.missing && land.open}
+  <ArtSlot slot="scene-siege" />
   <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
     {#if s}
       <div class="spread">
-        {#if !compact}<ArtSlot slot="scene-siege" mode="thumb" />{/if}
         <strong class="grow">⚔ Siege of {land.name}</strong>
         <span class="small {ph === 'assault' ? 'bad' : 'muted'}">
           {ph === 'warning' ? `assault opens in ${countdown(s.starts_at, now)}` : ph === 'assault' ? `${countdown(s.ends_at, now)} left` : ph === 'muster' ? `battle in ${countdown(s.battle_at!, now)}` : s.breached_at ? 'the battle is being fought…' : 'ending…'}

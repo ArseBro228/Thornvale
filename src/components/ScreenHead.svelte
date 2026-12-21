@@ -1,15 +1,15 @@
 <script lang="ts">
-  // v0.34.0: the top of a screen, the same everywhere: its name, one line about it, and its painting small beside it
-  // (whole, never cropped; tap it to see it large) instead of a picture that filled the first screenful.
+  // v0.34.0: the top of a screen, the same everywhere: its painting (whole, never cropped), then its name and one line
+  // about it.
   import type { Snippet } from 'svelte';
   import ArtSlot from './ArtSlot.svelte';
   let { title, art, sub, info, right, children }:
     { title: string; art?: string | null; sub?: Snippet; info?: Snippet; right?: Snippet; children?: Snippet } = $props();
 </script>
 
+{#if art}<ArtSlot slot={art} />{/if}
 <div class="panel sh">
   <div class="top">
-    {#if art}<ArtSlot slot={art} mode="thumb" alt={title} />{/if}
     <div class="tx">
       <h2>{title}{#if info}{@render info()}{/if}</h2>
       {#if sub}<div class="sub small muted">{@render sub()}</div>{/if}

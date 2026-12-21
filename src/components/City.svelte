@@ -47,6 +47,7 @@
     type Quest,
     type QuestNpc,
     type TrainerNpc,
+    spotArt,
   } from '../lib/city.svelte';
   import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
   import PeopleHere from './PeopleHere.svelte';
@@ -290,6 +291,7 @@
   {#if here && !area}<ArtSlot slot={`city-${artSlug(here.name)}`} />{/if}
   {#if area && town}
     {@const mineHere = spots.filter((s) => districtOf(s) === area)}
+    <ArtSlot slot={(!walking && spot && districtOf(spot) === area ? spotArt(spot) : null) ?? `district-${area}`} />
     {#if walking}
       <div class="wk">
         <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>

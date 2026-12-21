@@ -22,9 +22,9 @@
 </script>
 
 <div class="panel fallen">
-<div class="spread">
-    <ArtSlot slot="scene-fallen" mode="thumb" />
-    <h3 class="grow">☠ Board of the fallen<Info>Heroes beaten by a monster their quest asked for. A Bounty Board contract is lost with the fight and has to be taken again; quests from people keep their progress. <strong>Avenge them:</strong> beat the same monster within a day of the posting and the Watch pays you the purse.</Info></h3>
+  <ArtSlot slot="scene-fallen" />
+  <div class="spread">
+    <h3>☠ Board of the fallen<Info>Heroes beaten by a monster their quest asked for. A Bounty Board contract is lost with the fight and has to be taken again; quests from people keep their progress. <strong>Avenge them:</strong> beat the same monster within a day of the posting and the Watch pays you the purse.</Info></h3>
     <button class="link small" disabled={game.busy} onclick={() => void loadFallen()}>Refresh</button>
   </div>
   {#if fallen.missing}

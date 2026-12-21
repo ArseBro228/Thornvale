@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtSlot from './ArtSlot.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import QtyInput from './QtyInput.svelte';
@@ -103,6 +104,7 @@
 
 {#if part !== 'larder'}
 <div class="panel stack">
+  {#if campfire}<ArtSlot slot="scene-campfire" />{/if}
   <div class="cols">
     <div class="stack">
       <h5>Your ingredients</h5>

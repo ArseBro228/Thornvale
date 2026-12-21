@@ -16,7 +16,7 @@
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
-  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt, spotArt } from '../lib/city.svelte';
+  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
@@ -88,9 +88,8 @@
     const st = sid != null ? settle.data?.settlements.find((x) => x.id === sid)?.type : undefined;
     return [st ? `settlement-${st}` : '', `place-${artSlug(z.name)}`, floors.length ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`;
   });
-  // v0.34.0: inside a city the head shows the building you stand in, with its own painting.
+  // v0.34.0: inside a city the head names the building you stand in.
   const building = $derived(inDistrict && mySpot && mySpot.kind !== 'gate' && c.action !== 'walk' ? mySpot : null);
-  const headArt = $derived(building ? (spotArt(building) ?? `district-${area.district}`) : area.type === 'city' ? (area.district ? `district-${area.district}` : `city-${artSlug(z.name)}`) : landArt);
   const about = $derived(building?.blurb ? building.blurb : area.type === 'city' ? (DISTRICTS.find((d) => d.id === area.district)?.blurb ?? '') : dungeon ? dungeon.description : (z.description ?? ''));
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
@@ -242,11 +241,10 @@
 {/snippet}
 
 <div class="area-panel" class:phone>
-  <!-- v0.34.0: name, one short line and the picture small beside them; the long description is under ⓘ. In a city the
-       name is the building you stand in, not its district. -->
+  <!-- v0.34.0: name and one short line; the long description is under ⓘ. In a city the name is the building you stand
+       in, not its district. The painting comes first under the tabs (City.svelte draws it in a city). -->
   <div class="ph">
     <div class="top">
-      <ArtSlot slot={headArt} mode="thumb" alt={area.name} />
       <div class="tt">
         <h2>{#if building}{__t(building.name)}{:else}{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}{/if}{#if about}<Info>{about}</Info>{/if}</h2>
         <div class="small muted sub">
@@ -289,6 +287,7 @@
   </div>
 
   <div class="pb stack">
+    {#if !z.city}<ArtSlot slot={landArt} />{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
       <FirstSteps />

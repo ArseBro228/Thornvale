@@ -247,7 +247,7 @@
           <tr><th>Guide, Settings</th><td>This guide; the language, text size, your account and the app.</td></tr>
         </tbody>
       </table>
-      <p><strong>Signs that are the same everywhere:</strong> ⓘ beside a heading explains it. A line with ▸ opens the rest. A small picture beside a name opens large when you tap it. A coloured dot or number on a tab means something waits for you there.</p>
+      <p><strong>Signs that are the same everywhere:</strong> ⓘ beside a heading explains it. A line with ▸ opens the rest. A coloured dot or number on a tab means something waits for you there.</p>
     </section>
 
     <section data-tab="start" class:off={tab !== 'start'}>
