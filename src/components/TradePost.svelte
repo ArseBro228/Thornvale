@@ -1,5 +1,7 @@
 <script lang="ts">
   // v0.26.6: a trade post (a village's, or a city's Market): goods at this place's own prices, and the price ledger.
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { act, game } from '../lib/game.svelte';
@@ -105,24 +107,18 @@
 </script>
 
 <div class="panel stack trade">
-  <div class="top">
-    <h3>⚖ {board ? `${board.name} trade post` : 'Trade post'}</h3>
-    <div class="tabs small">
-      <button class:on={view === 'post'} onclick={() => (view = 'post')}>Prices here</button>
-      <button class:on={view === 'ledger'} onclick={() => (view = 'ledger')}>Price ledger</button>
-      <button class:on={view === 'news'} onclick={() => (view = 'news')}>World news</button>
-    </div>
-  </div>
+  <Tabs label="Trade post" value={view} onpick={(v) => (view = v as typeof view)}
+    tabs={[{ id: 'post', label: 'Prices here' }, { id: 'ledger', label: 'Price ledger' }, { id: 'news', label: 'World news' }]} />
   {#if err}
     <p class="small muted">{err}</p>
   {:else if view === 'post' && board}
-    <p class="small muted tuck">
+    <p class="small">Your Resource Bag has room for <strong>{board.free.toLocaleString()}</strong>.<Info>
       {TRADE_SIZE[board.size] ?? board.size} · {board.land}.
       Makes {board.makes.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'little'}; short of {board.needs.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'nothing'}.
       The post sells {Math.round(board.spread * 100)}% above its price and buys {Math.round(board.spread * 100)}% below it.
       Selling many of one good drives its price down here for a few hours. Resource Bag: {board.free} free.
       {#if board.rank}You trade here as a registered merchant.{/if}
-    </p>
+    </Info></p>
     {#if (board.cargo ?? 0) > (board.load_limit ?? Infinity)}
       <p class="small note">🐂 You haul {board.cargo} units of trade goods (over {board.load_limit}): no Auto-Battle, no dungeons, and 20% less XP from fights until you sell down. Bandits watch the roads for caravans, and other heroes may rob you outside cities and villages.{board.escort_until ? ' 🛡 Your guards ride with you.' : ' Hire guards at a Merchant Embassy.'}</p>
     {/if}
@@ -171,7 +167,6 @@
   {:else if view === 'news'}
     <WorldNews />
   {:else if view === 'ledger'}
-    <p class="small muted tuck">Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</p>
     {#if carried.length}
       <div class="small muted head">Best offers you have seen for what you carry</div>
       {#each carried as g (g.id)}
@@ -179,7 +174,7 @@
         <div class="small">{g.name} × {g.have}: {#if b}<strong class="good">{b.bid}g</strong> at {b.name} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
       {/each}
     {/if}
-    <div class="small muted head">Posts you have visited ({ledger.length})</div>
+    <div class="small muted head">Posts you have visited ({ledger.length})<Info>Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</Info></div>
     {#each ledger as l (l.zone)}
       <div class="small">{l.name} <span class="muted">· {landName(l.region)} · {ago(l.seen_at)} · {Object.keys(l.prices).length} goods</span></div>
     {:else}
@@ -192,11 +187,6 @@
 
 <style>
   .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
-  .top { display: grid; gap: 0.4rem; }
-  .top h3 { margin: 0; }
-  .tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; }
-  .tabs button { white-space: nowrap; }
-  .tabs button.on { border-color: var(--gold, #c9a14a); }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 9rem; }
   .row { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }

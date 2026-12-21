@@ -1,6 +1,8 @@
 <script lang="ts">
-  // v0.33.9: the Cooking & camp window (🍲 in the top bar, key K). Cook: the pot, the Larder, Hunger and Thirst and
-  // auto-eat. Camp: CampPanel. Arsen asked to set up camp "via the icon related to cooking".
+  // v0.33.9: the Cooking & camp window (🍲 in the top bar, key K). Cook: the pot. Eat & drink: the Larder, Hunger and
+  // Thirst and auto-eat. Camp: CampPanel. Arsen asked to set up camp "via the icon related to cooking".
+  import Info from './Info.svelte';
+  import Tabs from './Tabs.svelte';
   import { game } from '../lib/game.svelte';
   import { campTab, loadCampInfo, setFoodAuto } from '../lib/clime.svelte';
   import CampPanel from './CampPanel.svelte';
@@ -18,14 +20,14 @@
       <h2>🍲 Cooking &amp; camp</h2>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>
     </div>
-    <div class="tabs" role="tablist">
-      <button role="tab" aria-selected={game.cookTab === 'cook'} class:on={game.cookTab === 'cook'} onclick={() => (game.cookTab = 'cook')}>🍲 Cook &amp; eat</button>
-      <button role="tab" aria-selected={game.cookTab === 'camp'} class:on={game.cookTab === 'camp'} onclick={() => (game.cookTab = 'camp')}>⛺ Camp</button>
-    </div>
+    <Tabs fill label="Cooking and camp" value={game.cookTab} onpick={(v) => (game.cookTab = v as typeof game.cookTab)}
+      tabs={[{ id: 'cook', label: 'Cook' }, { id: 'eat', label: 'Eat & drink' }, { id: 'camp', label: 'Camp' }]} />
     {#if game.cookTab === 'cook'}
+      <Kitchen campfire={!inCity} part="pot" />
+    {:else if game.cookTab === 'eat'}
+      <Kitchen campfire={!inCity} part="larder" />
       <label class="row small auto"><input type="checkbox" checked={auto} disabled={game.busy} onchange={(e) => setFoodAuto((e.currentTarget as HTMLInputElement).checked)} />
-        <span><strong>Auto-eat</strong> <span class="muted">When a fight starts with no meal working, eat the strongest meal in your Larder; when you start gathering with no drink working, the strongest drink. Auto-Battle eats too.</span></span></label>
-      <Kitchen campfire={!inCity} />
+        <strong>Auto-eat</strong><Info>When a fight starts with no meal working, eat the strongest meal in your Larder; when you start gathering with no drink working, the strongest drink. Auto-Battle eats too.</Info></label>
     {:else}
       <CampPanel />
     {/if}
@@ -37,9 +39,6 @@
   .modal { max-width: 560px; width: 100%; max-height: 88vh; overflow: auto; }
   h2 { margin: 0; }
   .x { min-width: 38px; }
-  .tabs { display: flex; gap: 0.4rem; }
-  .tabs button { flex: 1; border-radius: 999px; }
-  .tabs button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
-  .auto { align-items: flex-start; gap: 0.5rem; flex-wrap: nowrap; }
-  .auto input { margin-top: 0.2rem; }
+  .modal > :global(.panel) { padding: 0; border: 0; background: none; box-shadow: none; }
+  .auto { gap: 0.5rem; }
 </style>

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
+  import Info from './Info.svelte';
+  import Tabs from './Tabs.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry, itemCat } from '../lib/itemsort';
@@ -189,37 +192,16 @@
 {/snippet}
 
 <div class="ah stack">
-  <div class="panel head">
-    <div class="banner">
-      <span class="seal" aria-hidden="true">⚖</span>
-      <div>
-        <h2>Auction house</h2>
-        <p class="muted small">Adventurers trade their finds and their materials here. Listings last 48 hours.</p>
-      </div>
-    </div>
-    <div class="pills">
-      <span class="pill gold">◉ {gold.toLocaleString()}g</span>
-      {#if open}
-        <span class="pill">{openListings}/{cs.auction_max_listings} items listed</span>
-        {#if matMarket.ready}<span class="pill">{matOpen}/{matMarket.max} materials listed</span>{/if}
-        {#if soldListings}<span class="pill good">{soldListings} sold</span>{/if}
-      {/if}
-    </div>
-    {#if open}
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'buy'} class:on={tab === 'buy'} onclick={() => (tab = 'buy')}>🛒 Buy</button>
-        <button role="tab" aria-selected={tab === 'sell'} class:on={tab === 'sell'} onclick={() => (tab = 'sell')}>🏷 Sell</button>
-        <button role="tab" aria-selected={tab === 'mine'} class:on={tab === 'mine'} onclick={() => (tab = 'mine')}>
-          📦 My listings{#if waiting + matWaiting}<span class="badge">{waiting + matWaiting}</span>{/if}
-        </button>
-      </div>
-    {/if}
-  </div>
+  {#if open}
+    <Tabs fill label="Auction house" value={tab} onpick={(v) => (tab = v as typeof tab)} tabs={[
+      { id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' },
+      { id: 'mine', label: 'My listings', count: openListings + matOpen || undefined, points: waiting + matWaiting || undefined, title: __t('{0} of {1} items and {2} of {3} materials listed', [openListings, cs.auction_max_listings, matOpen, matMarket.max]) }]} />
+  {/if}
   {#if open}
     <div class="what" role="radiogroup" aria-label="What to trade">
       <button class="chip" class:on={what === 'items'} role="radio" aria-checked={what === 'items'} onclick={() => (what = 'items')}>⚔ Items{#if tab === 'mine' && waiting}<span class="badge">{waiting}</span>{/if}</button>
       <button class="chip" class:on={what === 'mats'} role="radio" aria-checked={what === 'mats'} onclick={() => (what = 'mats')}>⛏ Materials{#if tab === 'mine' && matWaiting}<span class="badge">{matWaiting}</span>{/if}</button>
-      <span class="small muted">{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag, and dishes and drinks from the Larder.' : 'Gear, tools and tomes from your bag.'}</span>
+      <Info>{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag, and dishes and drinks from the Larder.' : 'Gear, tools and tomes from your bag.'} Listings last 48 hours.</Info>
     </div>
   {/if}
 
@@ -234,6 +216,7 @@
     <div class="panel stack">
       <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
         <input type="search" bind:value={search} placeholder="Search by name" style="flex:1;min-width:10rem" />
+        <button type="submit">Search</button>
         <select bind:value={sort} aria-label="Sort" onchange={() => doBrowse(0)}>
           <option value="new">Newest</option>
           <option value="cheap">Cheapest</option>
@@ -242,7 +225,6 @@
           <option value="rarity">Best rarity</option>
         </select>
         <button type="button" class="small fbtn" class:on={fCount > 0} onclick={() => (showF = !showF)}>Filters{fCount ? ` (${fCount})` : ''} {showF ? '▴' : '▾'}</button>
-        <button type="submit">Search</button>
         <button type="button" class="icon" title="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
       </form>
       <div class="slotchips" role="radiogroup" aria-label="Slot">
@@ -254,6 +236,7 @@
       </div>
       {#if showF}
         <div class="adv small">
+          <div class="fg"><label class="small grouptoggle"><input type="checkbox" bind:checked={groupLots} /> Group this page by category</label></div>
           <div class="fg"><span class="fl">Rarity</span>
             {#each RARS as r (r)}<button class="chip small {r}" class:on={f.rarities?.includes(r)} onclick={() => toggleRar(r)}>{rarityName(r)}</button>{/each}
           </div>
@@ -286,7 +269,6 @@
       {#if city.listings.length === 0}
         <p class="empty muted">{city.browsing ? 'Looking…' : 'Nothing for sale here yet.'}</p>
       {/if}
-      <label class="small grouptoggle"><input type="checkbox" bind:checked={groupLots} /> Group this page by category</label>
       {#each lotGroups as g (g.key)}
       {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
       <div class="grid" class:dim={city.browsing}>
@@ -349,7 +331,7 @@
           </div>
         </article>
       {:else}
-        <p class="muted small tuck">Pick an item from your bag. The fee (2%, at least 1g; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</p>
+        <p class="small">Pick an item from your bag.<Info>The fee (2%, at least 1g; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</Info></p>
       {/if}
       {#if sellable.length === 0}<p class="empty muted">Nothing in your bag can be listed.</p>{:else}<ItemTools view={sellView} items={sellable} placeholder="Filter your bag" />{/if}
       {#each sellGroups as g (g.key)}
@@ -400,7 +382,6 @@
   .head { display: flex; flex-direction: column; gap: 0.6rem; background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--panel)) 0%, var(--panel) 55%); }
   .banner { display: flex; gap: 0.8rem; align-items: center; }
-  .banner h2 { margin: 0; color: var(--accent); }
   .banner p { margin: 0; }
   .seal { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; font-size: 1.6rem; border-radius: 50%;
     border: 2px solid var(--accent); background: radial-gradient(circle, color-mix(in srgb, var(--accent) 25%, transparent), transparent 70%); }
@@ -410,7 +391,6 @@
   .pill.good { color: var(--good); }
   .tabs { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--line); margin: 0 -1rem -1rem; padding: 0 0.6rem; }
   .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; position: relative; padding: 0.5rem 0.8rem; }
-  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
   .badge { margin-left: 0.35rem; font-size: max(0.7rem, var(--fs-min)); background: var(--accent); color: #1a1408; border-radius: 999px; padding: 0 0.4rem; }
   .what { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
   .locked { display: flex; gap: 0.7rem; align-items: center; }

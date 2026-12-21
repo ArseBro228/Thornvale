@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
   import { trObj } from '../lib/i18n/index.svelte';
   // v0.5.6: the hero's equipment as a paper doll (Arsen's reference: silhouette with apparel slots
   // around it, then accessories, then the two hands). Tap a slot to see what is worn there and
@@ -51,7 +53,6 @@
       }
     });
   }
-  let toolsHelp = $state(false);
   const activeItem = $derived(active ? worn[active] : undefined);
   const titan = $derived(Boolean(me.gear?.titan));
   const grip = (e?: InventoryEntry) => (e ? handGrip(e.item, game.weaponTypes, titan) : null);
@@ -231,9 +232,10 @@
       </div>
     </div>
 
-    <h4 class="toolhead">Tools <button class="link small" onclick={() => (toolsHelp = !toolsHelp)} aria-expanded={toolsHelp}>{toolsHelp ? 'Hide' : 'What do tools do?'}</button></h4>
-    <div class="line tools">{#each TOOLS as s (s)}{@render cell(s)}{/each}</div>
-    {#if toolsHelp}<p class="small muted tuck">Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</p>{/if}
+    <Fold id="dolltools" title="Tools" note={`${TOOLS.filter((s) => worn[s]).length}/${TOOLS.length}`} plain>
+      {#snippet info()}<Info>Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</Info>{/snippet}
+      <div class="line tools">{#each TOOLS as s (s)}{@render cell(s)}{/each}</div>
+    </Fold>
   </div>
 
   <div class="detail" class:open={active} bind:this={detailEl}>
@@ -257,7 +259,7 @@
       {/if}
       <h4 class="sub">From your bag</h4>
       {#if fits.length === 0}
-        <p class="muted small tuck">
+        <p class="muted small">
           Nothing in your bag fits here.{active === 'hand1' || active === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow takes both hands; its arrows sit in your quiver.' : ''} The market stalls in Hearthmoor sell plain gear of every kind.
         </p>
       {/if}

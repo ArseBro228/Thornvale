@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.26.7: the World news: what is happening to trade across the world, and every crown's price levels.
   import { onMount } from 'svelte';
@@ -36,18 +38,13 @@
 </script>
 
 {#snippet body()}
-  <ArtSlot slot="scene-world-news" />
   {#if modal}
-    <div class="spread"><h2>📰 World news</h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
+    <div class="spread"><ArtSlot slot="scene-world-news" mode="thumb" /><h2 class="grow">📰 World news<Info><p>Droughts, plagues, festivals and royal decrees move prices at the trade posts they touch, for some hours or a few days. A trader who hears the news first sells where goods are dear and buys where they are cheap.</p><p>Every crown has its own price level for each kind of goods. It drifts a little every 6 hours and is always pulled back towards the usual. Shown: the dearest and cheapest goods in each realm, against the middle price.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
   {/if}
-  <div class="tabs small">
-    <button class:on={view === 'events'} onclick={() => (view = 'events')}>Events</button>
-    <button class:on={view === 'crowns'} onclick={() => (view = 'crowns')}>Kingdom prices</button>
-  </div>
+  <Tabs label="World news" value={view} onpick={(v) => (view = v as typeof view)} tabs={[{ id: 'events', label: 'Events' }, { id: 'crowns', label: 'Kingdom prices' }]} />
   {#if !d}
     <p class="muted small">Loading…</p>
   {:else if view === 'events'}
-    <p class="small muted tuck">Droughts, plagues, festivals and royal decrees move prices at the trade posts they touch, for some hours or a few days. A trader who hears the news first sells where goods are dear and buys where they are cheap.</p>
     {#each sections as s (s.id)}
       <div class="small muted head">{s.label}</div>
       {#each s.list as e (e.id)}
@@ -70,7 +67,6 @@
       {/each}
     {/if}
   {:else}
-    <p class="small muted tuck">Every crown has its own price level for each kind of goods. It drifts a little every 6 hours and is always pulled back towards the usual. Shown: the dearest and cheapest goods in each realm, against the middle price.</p>
     {#each crowns as c (c.side)}
       <div class="crown">
         <strong class="small">{sideLabel(c.side)}</strong>
@@ -95,9 +91,6 @@
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
   .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
   .x { background: transparent; border: none; font-size: 1.1rem; }
-  .tabs { display: flex; gap: 0.25rem; }
-  .tabs button { white-space: nowrap; }
-  .tabs button.on { border-color: var(--gold, #c9a14a); }
   .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
   .ev { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.4rem 0.45rem; border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
   .ev.here { outline: 1px solid rgba(201, 162, 39, 0.55); }

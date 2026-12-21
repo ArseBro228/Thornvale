@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { U, __t, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
@@ -123,7 +124,7 @@
   <div class="settle" class:compact>
     {#if only == null}
     <div class="spread">
-      <strong>Settlements{compact ? ` in ${land.name}` : ''}</strong>
+      <strong>Settlements{compact ? ` in ${land.name}` : ''}<Info>Every building is a place in {land.name}: travel there to raid it. Anyone outside the owning guild can raid at any time; settlements recover for 6 hours after a raid.</Info></strong>
       <span class="small muted">{list.length}/{d.max_per_land}</span>
     </div>
     {/if}
@@ -248,14 +249,11 @@
         </div>
       </div>
     {/each}
-    {#if !compact && only == null && list.some((s) => s.guild_id !== myGuild) && !inLand}
-      <p class="small muted tuck">Every building is a place in {land.name}: travel there to raid it. Anyone outside the owning guild can raid at any time; settlements recover for 6 hours after a raid.</p>
-    {/if}
 
     {#if holds && officer && !compact && only == null}
       {#if building}
         <div class="build stack">
-          <div class="spread"><strong class="small">Build in {land.name}</strong><span class="small">Treasury <strong class="gold">{treasury.toLocaleString()}</strong></span></div>
+          <div class="spread"><strong class="small">Build in {land.name}{#if d.site_rules}<Info>⛏ Mines, sawmills, gardens and fishing huts are founded at resource sites: walk to a wild mine, timberwood, herb glade or fishing spot of this land, clear its lair, and found the works there.</Info>{/if}</strong><span class="small">Treasury <strong class="gold">{treasury.toLocaleString()}</strong></span></div>
           <div class="types">
             {#each d.types.filter((t) => !siteTypes.includes(t.id)) as t (t.id)}
               <button class="type" class:picked={pick === t.id} disabled={!canBuild(t.id)} onclick={() => (pick = t.id)}>
@@ -265,9 +263,6 @@
               </button>
             {/each}
           </div>
-          {#if d.site_rules}
-            <p class="small muted tuck">⛏ Mines, sawmills, gardens and fishing huts are founded at resource sites: walk to a wild mine, timberwood, herb glade or fishing spot of this land, clear its lair, and found the works there.</p>
-          {/if}
           {#if pick}
             {@const t = typeOf(pick)!}
             <p class="small">{t.blurb}</p>

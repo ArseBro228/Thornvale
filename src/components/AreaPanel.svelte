@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fold from './Fold.svelte';
   import TradePost from './TradePost.svelte';
   import { TRADE_SIZE } from '../lib/trade';
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
@@ -7,13 +8,15 @@
   import { __t, U, fmtDur, trData } from '../lib/i18n/index.svelte';
   import ProfProgress from './ProfProgress.svelte';
   import ArtSlot from './ArtSlot.svelte';
+  import Info from './Info.svelte';
+  import Tabs from './Tabs.svelte';
   import { artSlug, artUrl } from '../lib/art';
   import { game, gather, gatherStop, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
-  import { city, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
+  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt, spotArt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
@@ -85,6 +88,10 @@
     const st = sid != null ? settle.data?.settlements.find((x) => x.id === sid)?.type : undefined;
     return [st ? `settlement-${st}` : '', `place-${artSlug(z.name)}`, floors.length ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`;
   });
+  // v0.34.0: inside a city the head shows the building you stand in, with its own painting.
+  const building = $derived(inDistrict && mySpot && mySpot.kind !== 'gate' && c.action !== 'walk' ? mySpot : null);
+  const headArt = $derived(building ? (spotArt(building) ?? `district-${area.district}`) : area.type === 'city' ? (area.district ? `district-${area.district}` : `city-${artSlug(z.name)}`) : landArt);
+  const about = $derived(building?.blurb ? building.blurb : area.type === 'city' ? (DISTRICTS.find((d) => d.id === area.district)?.blurb ?? '') : dungeon ? dungeon.description : (z.description ?? ''));
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
@@ -137,7 +144,7 @@
   function xpTag(level: number) {
     const g = xpGap(c.level, level);
     if (g === 1) return '';
-    return g < 1 ? __t(' · only {0}% XP and gold', [g < 0.1 ? (g * 100).toFixed(1) : Math.round(g * 100)]) : __t(' · +{0}% XP and gold', [Math.round((g - 1) * 100)]);
+    return g < 1 ? __t(' · {0}% XP', [g < 0.1 ? (g * 100).toFixed(1) : Math.round(g * 100)]) : __t(' · +{0}% XP', [Math.round((g - 1) * 100)]);
   }
   function bossWait(m: Monster): number {
     const last = me.records[m.id]?.last_win_at;
@@ -203,53 +210,55 @@
   const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : area.type === 'village' ? 'Trade' : 'Monsters');
 </script>
 
-{#snippet monsterList()}
-{#each roaming as m (m.id)}
+{#snippet monsterList(list: Monster[])}
+{#each list as m (m.id)}
   {@const r = me.records[m.id]}
   {@const kills = r?.kills ?? 0}
   {@const qs = questsFor(m)}
   {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
   <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
-    <span class="av" class:pic={!!mobArt(m.name)}>{#if mobArt(m.name)}<img src={artUrl(mobArt(m.name)!)} alt="" />{:else}{monsterIcon(m)}{/if}</span>
-    <div class="grow">
-      <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
-      <div class="small muted">
-        {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
-        {:else if m.kind === 'boss'}Boss{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
-        {:else if r?.fights || r?.kills}Kills {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
-        {:else}Never fought{/if}
-        {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
-        {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
-      </div>
-      {#each qs as q (q.id)}<div class="small qline">📜 {q.title} · {q.progress}/{q.need}</div>{/each}
-    </div>
+    <!-- The portrait and the name open everything about the monster. -->
+    <button class="who" onclick={() => (info = m)} title="About {m.name}">
+      <span class="av" class:pic={!!mobArt(m.name)}>{#if mobArt(m.name)}<img src={artUrl(mobArt(m.name)!)} alt="" />{:else}{monsterIcon(m)}{/if}</span>
+      <span class="grow">
+        <span class="mn"><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{m.name}</strong></span>
+        <span class="small muted">lv {m.level}{xpTag(m.level)}
+          {#if m.kind === 'aggressive'}· <span title="It finds you, you can't hunt it">ambusher</span>
+          {:else if m.kind === 'boss'}· {dungeon ? 'Floor guardian' : 'Boss'}{m.phase2 ? ' · two health bars' : ''}{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
+          {:else if r?.fights || r?.kills}· Kills {r.kills} · Lost {r.deaths}{/if}</span>
+        {#each qs as q (q.id)}<span class="small qline">📜 {q.title} · {q.progress}/{q.need}</span>{/each}
+      </span>
+    </button>
     <div class="acts">
       {#if m.kind !== 'aggressive'}
         <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
         {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
         {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
-        {#if m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
+        {#if m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)} title={kills >= autoKills(m, game.zones) ? 'Auto-Battle: fight it on repeat' : `Auto-Battle opens after ${autoKills(m, game.zones)} kills`}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
       {/if}
-      <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
     </div>
   </div>
 {/each}
 {/snippet}
 
 <div class="area-panel" class:phone>
+  <!-- v0.34.0: name, one short line and the picture small beside them; the long description is under ⓘ. In a city the
+       name is the building you stand in, not its district. -->
   <div class="ph">
-    <div class="spread top">
-      <h2>{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}</h2>
+    <div class="top">
+      <ArtSlot slot={headArt} mode="thumb" alt={area.name} />
+      <div class="tt">
+        <h2>{#if building}{__t(building.name)}{:else}{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}{/if}{#if about}<Info>{about}</Info>{/if}</h2>
+        <div class="small muted sub">
+          {#if inDistrict}<span class="good" title="You are here">●</span>{' '}{/if}{#if building}{area.name} · {z.name}{:else}{[area.type === 'city' ? z.name : land?.name, dungeon ? DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon' : '', dungeon ? `${dungeon.floors} floors` : ''].filter(Boolean).join(' · ')}{#if area.type !== 'settlement' && area.type !== 'city'}{' '}· <span class:bad={danger}>Lv {area.level}+</span>{/if}{/if}
+        </div>
+      </div>
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
     </div>
-    <div class="small muted sub tuck one">
-      {land?.name ?? ''}{area.type === 'settlement' ? '' : area.type === 'city' ? ` · ${z.name}` : dungeon ? ` · ${DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon'} · ${dungeon.floors} floors · Lv ${area.level}+ · ${dungeon.description}` : ` · Lv ${area.level}+${z.description ? ` · ${z.description}` : ''}`}
-    </div>
+    {#if !inDistrict}
     <div class="where">
-      {#if inDistrict}
-        <span class="chip good">● you are here</span>
-      {:else if here}
-        <span class="chip">🏘 In town{mySpot ? `, at ${mySpot.name}` : ''}. Pick a building below to walk over.</span>
+      {#if here}
+        <span class="small muted">Pick a building below to walk over.</span>
       {:else if myLand !== area.land}
         <span class="small muted">In another land. Travel there on the world map first.</span>
       {:else if walkingHere}
@@ -267,35 +276,36 @@
         <span class="small muted">No known path leads here from where you stand.</span>
       {/if}
     </div>
+    {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
-    <div class="tabs" role="tablist">
-      <button class:on={tab === 'main'} onclick={() => (tab = 'main')}>{mainLabel}{#if roaming.length} <span class="muted small">{roaming.length}</span>{/if}</button>
-      <button class:on={tab === 'people'} onclick={() => (tab = 'people')} title="People you can talk to here">People <span class="muted small">{people.length}</span>{#if peopleWork}<span class="qdot" title="Someone here has a quest for you">!</span>{/if}</button>
-      <button class:on={tab === 'here'} onclick={() => (tab = 'here')} disabled={!here} title={here ? '' : 'You see who is here once you stand here'}>Here now{#if here} <span class="muted small">{hereCount}</span>{/if}{#if helpOpen}<span class="sos" title="Someone here calls for help">🆘 {helpOpen}</span>{/if}</button>
-      <button class:on={tab === 'ground'} onclick={() => (tab = 'ground')} disabled={!here} title={here ? 'Items lying here: anyone in this place can pick them up' : 'You see what lies here once you stand here'}>Ground{#if groundN} <span class="gcount small">{groundN}</span>{/if}</button>
-      <button class:on={tab === 'journal'} onclick={() => (tab = 'journal')}>Journal</button>
-    </div>
+    <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
+    <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
+      { id: 'main', label: mainLabel, count: roaming.length || undefined },
+      ...(people.length || tab === 'people' ? [{ id: 'people', label: 'People', count: people.length, dot: peopleWork, title: peopleWork ? 'Someone here has a quest for you' : 'People you can talk to here' }] : []),
+      ...(here ? [{ id: 'here', label: helpOpen ? '🆘 Here now' : 'Here now', count: hereCount || undefined, title: helpOpen ? 'Someone here calls for help' : 'Heroes who stand here' }] : []),
+      ...(here && (groundN || tab === 'ground') ? [{ id: 'ground', label: 'Ground', points: groundN, title: 'Items lying here: anyone in this place can pick them up' }] : []),
+      { id: 'journal', label: 'Journal' },
+    ]} />
   </div>
 
   <div class="pb stack">
-    {#if !z.city}<ArtSlot slot={landArt} />{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
       <FirstSteps />
-      {#if here && !me.battle && area.type !== 'city'}<Party />{/if}
+      {#if here && !me.battle}<Party />{/if}
       {#if area.type === 'settlement' && area.settlement != null}
         <SettlementInside id={area.settlement} {here} />
         {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
         {#if !z.city && z.trade}
           {#if here}<TradePost />
-          {:else}<p class="small muted tuck"><SellTag what="goods" /> {TRADE_SIZE[z.trade] ?? 'Village'} trade post: anyone may trade here. Walk here to see its prices and trade.</p>{/if}
+          {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade] ?? 'Village'} trade post: anyone may trade here. Walk here to see its prices and trade.</p>{/if}
         {/if}
         {#if z.city}
           {@const quartered = city.spots.some((sp) => sp.city === z.id && districtOf(sp) !== 'square')}
-          {#if here}<City area={quartered ? 'square' : undefined} />{:else}<p class="small muted tuck">Walk into the city to use its shops, workshops and trainers{quartered ? '. Its quarters are marked inside the walls on the map' : ''}.</p>{/if}
+          {#if here}<City area={quartered ? 'square' : undefined} />{:else}<p class="small muted">Walk into the city to use its shops, workshops and trainers{quartered ? '. Its quarters are marked inside the walls on the map' : ''}.</p>{/if}
         {/if}
       {:else if area.type === 'city'}
-        {#if here}<City area={area.district} />{#if !me.battle}<Party />{/if}
+        {#if here}<City area={area.district} />
         {:else}
           <p class="small muted">Walk into the city to use its buildings{area.district ? ':' : '.'}</p>
           {#if area.district}
@@ -304,29 +314,23 @@
         {/if}
       {:else if area.type === 'village'}
         {#if here}<TradePost />
-        {:else}<p class="small muted tuck"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
+        {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
       {:else if area.type === 'gather' && z.gather}
         {@const gi = GATHER_INFO[z.gather]}
         {@const g = me.gather}
         {@const tier = z.gather_tier ?? 1}
         {#if site}
           <div class="row-card stack site {site}">
-            <div class="spread"><strong>{SITE_LABEL[site].icon} {site === 'enterprise' && works ? `${works.name} · [${works.guild_tag}]` : SITE_LABEL[site].name}</strong>
+            <div class="spread"><strong>{SITE_LABEL[site].icon} {site === 'enterprise' && works ? `${works.name} · [${works.guild_tag}]` : SITE_LABEL[site].name}<Info>{#if site === 'wild'}Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.{#if !holdsLand} The guild that holds {land?.name ?? 'this land'} can clear the lair and found a {fits?.name.toLowerCase() ?? 'works'} here.{/if}{:else if site === 'safe'}Worked by the townsfolk and watched by the guard: no monsters, no ambushes, and no bonus for untouched ground.{:else if site === 'cleared'}{cleared?.by ?? 'Someone'} beat the brood: no monsters and no ambushes for now. If no works are founded here, they come back.{:else if works}{worksMine ? `Your guild's works: safe ground, and members keep the ${Math.round(rules.rich * 100)}% chance of one more unit a find.` : `Safe ground under the guard of ${works.guild_name}. You may gather here, but ${Math.round(rules.tithe * 100)}% of the ore, logs or herbs you find goes to their works.`}{/if}</Info></strong>
               {#if site === 'cleared' && cleared}<span class="small muted">monsters back in {U(hoursLeft(cleared.until), 'h')}</span>{/if}</div>
             {#if site === 'wild'}
-              <p class="small muted tuck">Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.</p>
               {#if holdsLand}
                 <div class="row">
                   <button class="primary" disabled={!here || busy || liveHp() < 1} onclick={siteClear} title={here ? '' : 'Walk here first'}>⚔ Clear the lair</button>
                   <span class="small muted">A hard fight alone against its brood. Then an officer can found a {fits?.name.toLowerCase() ?? 'works'} here.</span>
                 </div>
-              {:else}
-                <p class="small muted">The guild that holds {land?.name ?? 'this land'} can clear the lair and found a {fits?.name.toLowerCase() ?? 'works'} here.</p>
               {/if}
-            {:else if site === 'safe'}
-              <p class="small muted">Worked by the townsfolk and watched by the guard: no monsters, no ambushes, and no bonus for untouched ground.</p>
             {:else if site === 'cleared'}
-              <p class="small muted">{cleared?.by ?? 'Someone'} beat the brood: no monsters and no ambushes for now. If no works are founded here, they come back.</p>
               {#if cleared && cleared.guild_id === myGuild && fits}
                 {#if officer}
                   <div class="row">
@@ -340,29 +344,25 @@
                   <p class="small muted">An officer of your guild can found a {fits.name.toLowerCase()} here ({fits.cost.toLocaleString()} gold from the treasury).</p>
                 {/if}
               {/if}
-            {:else if works}
-              <p class="small muted tuck">{worksMine
-                ? `Your guild's works: safe ground, and members keep the ${Math.round(rules.rich * 100)}% chance of one more unit a find.`
-                : `Safe ground under the guard of ${works.guild_name}. You may gather here, but ${Math.round(rules.tithe * 100)}% of the ore, logs or herbs you find goes to their works.`}</p>
             {/if}
           </div>
         {/if}
         <div class="row-card stack">
-          <div class="spread"><strong>{gi.icon} {gi.name} · tier {tier}</strong>
+          <div class="spread"><strong>{gi.icon} {gi.name} · tier {tier}<Info>Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.</Info></strong>
             <span class="small muted">Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></div>
-          <p class="small muted tuck">Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.</p>
           {#if here && g}
             <p class="small">With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
-              <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each.
+              <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each{#if g.per_hour}, <strong>≈ {g.per_hour.toLocaleString()}</strong> an hour{/if}.
               <span class="muted">{PROF_LABEL[GATHER_PROF[z.gather]]} {profLevel(me.profs?.[GATHER_PROF[z.gather]])}.</span></p>
             {#if g.base_secs != null}
+              <Fold id="gather" title="Speed, haul and skill" plain>
               <ul class="gfacts small">
                 <li><span class="muted">Speed</span> {g.base_secs} s ÷ {(1 + (g.speed_prof ?? 0) + (g.speed_tool ?? 0)).toFixed(2)}
                   <span class="muted">(skill +{Math.round((g.speed_prof ?? 0) * 100)}%, tool +{Math.round((g.speed_tool ?? 0) * 100)}%)</span></li>
                 <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance}&nbsp;<span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance} <span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
-                <li><span class="muted">Rate</span> <strong>≈ {(g.per_hour ?? 0).toLocaleString()}</strong> an hour</li>
                 {#if g.xp_find != null}<li><span class="muted">Skill</span> {g.xp_find} XP a find{#if g.xp_find <= 1 && (g.xp_cap ?? 100) < 100} <span class="muted">(this place teaches in full only up to {PROF_LABEL[GATHER_PROF[z.gather]]} {g.xp_cap}: move on to a higher tier)</span>{/if}</li>{/if}
               </ul>
+              </Fold>
             {/if}
           {/if}
           {#if here && c.action === 'gather'}
@@ -393,7 +393,7 @@
         {/if}
         {#if site === 'wild' && roaming.length}
           <h3 class="roam">Roaming here</h3>
-          {@render monsterList()}
+          {@render monsterList(roaming)}
           {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
         {/if}
       {:else}
@@ -408,46 +408,9 @@
               </button>
             {/each}
           </div>
-          <div class="row-card stack floor-card">
-            <div class="spread"><strong>Floor {floorNo} of {floors.length}: {trData(dungeon.floor_names[floorNo - 1] ?? '')}</strong><span class="small muted">Lv {z.min_level}+</span></div>
-            <p class="small muted tuck">
-              Everything on this floor pays <strong class="good">+{Math.round((dungeonMult(floorNo) - 1) * 100)}%</strong> XP and gold and drops loot that much more often.
-              {#if floorNo < floors.length}Beat its guardian once to open the stair to floor {floorNo + 1} for good; the first win also opens a chest.
-              {:else}This is the bottom. The first win over its guardian gives <strong class="epic">{(dungeon.relic && game.itemBrief[dungeon.relic]?.name) || 'the relic of this dungeon'}</strong>, which drops nowhere else.{/if}
-              Lose a fight down here and you wake at the entrance.
-            </p>
-          </div>
+          <div class="spread"><strong>Floor {floorNo} of {floors.length}: {trData(dungeon.floor_names[floorNo - 1] ?? '')}<Info>Everything on this floor pays <strong class="good">+{Math.round((dungeonMult(floorNo) - 1) * 100)}%</strong> XP and gold and drops loot that much more often. {#if floorNo < floors.length}Beat its guardian once to open the stair to floor {floorNo + 1} for good; the first win also opens a chest. {:else}This is the bottom. The first win over its guardian gives <strong class="epic">{(dungeon.relic && game.itemBrief[dungeon.relic]?.name) || 'the relic of this dungeon'}</strong>, which drops nowhere else.{/if} Lose a fight down here and you wake at the entrance.</Info></strong><span class="small muted">Lv {z.min_level}+</span></div>
         {/if}
-        {#each mons as m (m.id)}
-          {@const r = me.records[m.id]}
-          {@const kills = r?.kills ?? 0}
-          {@const qs = questsFor(m)}
-          {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
-          <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
-            <span class="av" class:pic={!!mobArt(m.name)}>{#if mobArt(m.name)}<img src={artUrl(mobArt(m.name)!)} alt="" />{:else}{monsterIcon(m)}{/if}</span>
-            <div class="grow">
-              <div><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{#if qs.length}<span title="Counts toward a quest">📜 </span>{/if}{m.name}</strong> <span class="muted small">lv {m.level}{xpTag(m.level)}</span></div>
-              <div class="small muted">
-                {#if m.kind === 'aggressive'}Ambusher: it finds you, you can't hunt it
-                {:else if m.kind === 'boss'}{dungeon ? 'Floor guardian' : 'Boss'}{m.phase2 ? ' · two health bars' : ''} · manual only{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
-                {:else if r?.fights || r?.kills}Kills {r.kills} · Lost {r.deaths}{kills < autoKills(m, game.zones) ? ` · auto at ${autoKills(m, game.zones)}` : ''}
-                {:else}Never fought{/if}
-                {#if m.kind !== 'aggressive'}<span class="tl" title="If you have not won by the end of turn {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))}, the monster slinks away with no reward"> · ⏳ {turnLimit(m.phase2 ? 2 : 1, 0, (m.traits ?? []).includes('hoarder'))} turns</span>{/if}
-                {#if m.pack && (m.pack_max ?? 0) > 0 && m.level >= 4 && m.kind !== 'boss' && !m.phase2}<span class="tl" title="Others of its kind from this place may join the fight (see its details)"> · 🐾 {(m.traits ?? []).includes('pack_leader') ? 'leads a pack' : 'pack'}</span>{/if}
-              </div>
-              {#each qs as q (q.id)}<div class="small qline">📜 {q.title} · {q.progress}/{q.need}</div>{/each}
-            </div>
-            <div class="acts">
-              {#if m.kind !== 'aggressive'}
-                <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
-                {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
-                {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
-                {#if m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
-              {/if}
-              <button class="info" onclick={() => (info = m)} aria-label="Info about {m.name}">ⓘ</button>
-            </div>
-          </div>
-        {/each}
+        {@render monsterList(mons)}
         {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
         {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
@@ -472,6 +435,7 @@
           {/each}
         </div>
       {/if}
+      <Party form />
       <HeroesHere />
     {:else if tab === 'ground'}
       <Ground />
@@ -505,25 +469,24 @@
 <style>
   .area-panel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   .ph { padding: 0.8rem 0.9rem 0; }
-  .top h2 { margin: 0; font-size: 1.3rem; }
-  .where { margin: 0.45rem 0 0.2rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-  .chip { border: 1px solid #4b6b3c; border-radius: 999px; padding: 1px 9px; font-size: max(0.75rem, var(--fs-min)); }
-  /* v0.26.2: on wide screens the tabs wrap to a second row instead of hiding Journal behind a scroll bar. */
-  .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 0.5rem; border-bottom: 1px solid var(--line); }
-  .phone .tabs { flex-wrap: nowrap; overflow-x: auto; }
-  .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.6rem; color: var(--muted); white-space: nowrap; }
-  .tabs button :global(.small) { margin-left: 0.3rem; }
-  .tabs button.on { color: var(--accent); border-color: var(--accent); }
-  .qdot { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: max(0.7rem, var(--fs-min)); font-weight: 800; }
-  .tabs button:disabled { opacity: 0.4; }
-  .gcount { display: inline-grid; place-items: center; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem; margin-left: 0.3rem; border-radius: 0.55rem; background: var(--accent); color: #1a1408; font-weight: 800; }
+  .top { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+  .tt { flex: 1; min-width: 0; }
+  .top h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+  .where { margin: 0.5rem 0 0.1rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .ph :global(.vt) { margin-top: 0.35rem; }
+  /* What stands in this place lies on the panel itself: no box inside a box, only a line between two parts. */
+  .pb :global(.panel) { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+  .pb :global(.panel + .panel) { border-top: 1px solid var(--line); padding-top: 0.8rem; }
   .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
   .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
   .gfacts li > .muted:first-child { display: inline-block; min-width: 3.4rem; }
   .gbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .gbar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
-  .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.45rem 0.5rem; flex-wrap: wrap; }
-  .mon .grow { min-width: 8.5rem; }
+  .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.4rem 0.5rem; flex-wrap: wrap; }
+  .who { display: flex; align-items: center; gap: 0.55rem; flex: 1 1 8.5rem; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .who:hover .mn { color: var(--accent); }
+  .who .grow { min-width: 0; display: grid; }
+  .mn { line-height: 1.25; overflow-wrap: anywhere; }
   .mon.boss { border-color: #6b4a20; }
   .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }
   .av.pic { overflow: hidden; }
@@ -540,7 +503,6 @@
   .floors button.on { border-color: var(--accent); color: var(--accent); }
   .floors button.locked { color: var(--muted); border-style: dashed; }
   .floors button.me { border-color: #5b7d47; }
-  .floor-card p { margin: 0; }
   .row-card { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.6rem; }
   .site.wild { border-color: #7a3524; }
   .site.safe { border-color: #4b6b3c; }
@@ -555,30 +517,18 @@
   .hist { padding: 0.2rem 0; }
   .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
   .phone .ph { padding: 0.1rem 0.8rem 0; }
-  /* v0.22.17: phones. The description is one line until tapped; a monster is a card with its buttons on a row of their own. */
-  .phone .top h2 { font-size: 1.25rem; }
-  .phone .where { margin: 0.3rem 0 0; }
-  .phone .chip { font-size: 0.8rem; padding: 2px 10px; }
-  .phone .tabs { margin-top: 0.35rem; gap: 0; scrollbar-width: none; }
-  .phone .tabs::-webkit-scrollbar { display: none; }
-  .phone .tabs button { padding: 0.5rem 0.7rem; font-size: 0.95rem; min-height: 2.6rem; }
+  /* v0.22.17: phones. The description is one line until tapped; a monster is one row. */
   .phone .pb { padding: 0.6rem 0.6rem 1rem; }
-  .phone .mon { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.5rem 0.6rem; padding: 0.6rem; border-radius: 12px; }
-  .phone .mon .grow { min-width: 0; }
-  .phone .mon .grow > div:first-child { font-size: 1.02rem; }
+  .phone .mon { padding: 0.5rem; border-radius: 12px; }
+  .phone .who { flex-basis: 8.5rem; }
+  .phone .mn { font-size: 0.97rem; }
   .phone .av { width: 42px; height: 42px; font-size: 22px; }
-  .phone .acts { grid-column: 1 / -1; margin: 0; gap: 0.4rem; }
-  .phone .acts button { min-height: 2.7rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
-  .phone .acts .primary { flex: 1; }
-  .phone .acts .auto { min-width: 5.2rem; }
-  .phone .acts .info { min-width: 2.9rem; font-size: 1.1rem; }
+  .phone .acts button { min-height: 2.6rem; padding: 0.4rem 0.5rem; font-size: 0.88rem; }
   @media (max-width: 420px) { .acts button { padding: 0.35rem 0.45rem; } }
-  .sos { margin-left: 0.3rem; color: #e8735a; font-size: 0.8em; }
   .help h3 { margin: 0; }
   .call { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0.6rem; border: 1px solid #a8452f; border-radius: 8px; background: rgba(168, 69, 47, 0.12); }
   .call.mine { border-color: var(--line, #444); background: transparent; }
   .call .grow { flex: 1; min-width: 0; }
   .hpbar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; margin-top: 0.3rem; overflow: hidden; }
   .hpbar span { display: block; height: 100%; background: #b8433a; }
-  .sub { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

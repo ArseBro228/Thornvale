@@ -1,5 +1,6 @@
 <script lang="ts">
   // Proficiencies (v0.6.3): passive skills that grow with use and gate better gear, tools and patterns.
+  import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { profLevel, profXpFor, type ProfKind } from '../lib/types';
   import { profBonus } from '../lib/profbonus';
@@ -19,14 +20,14 @@
 
 <div class="panel stack">
   <div class="spread">
-    <h3>Proficiencies</h3>
+    <h3>Proficiencies<Info>Better weapons, armor, tools and Workshop patterns need them (tier 2: 5, tier 3: 10, then +10 a tier). Open the list and tap one to see what each level gives.</Info></h3>
     <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
   </div>
   {#if !open}
     {@const top = game.proficiencies.filter((p) => xp(p.id) > 0).sort((a, b) => xp(b.id) - xp(a.id)).slice(0, 4)}
     <p class="small muted">
       {#if top.length}{top.map((p) => `${p.name} ${profLevel(xp(p.id))}`).join(' · ')}{:else}Nothing practised yet.{/if}
-      Better weapons, armor, tools and Workshop patterns need them (tier 2: 5, tier 3: 10, then +10 a tier). Open the list and tap one to see what each level gives.
+
     </p>
   {:else}
     {#each KINDS as k (k.id)}

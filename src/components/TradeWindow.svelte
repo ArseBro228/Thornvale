@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.13.1: trading with a hero standing in the same place. Both sides put in items and gold;
   // the swap happens when both accept the same offer (any change clears both accepts).
+  import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { itemGlyph } from '../lib/icons';
   import { fromEntry } from '../lib/itemsort';
@@ -109,13 +110,13 @@
   <div class="backdrop" role="presentation">
     <div class="panel win stack" role="dialog" aria-label="Trade" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && (trade.open = false)}>
       <div class="spread">
-        <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span></h2>
+        <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span><Info>Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts.</Info></h2>
         <button class="link" onclick={() => (trade.open = false)} title="Hide (the trade stays open)" aria-label="Hide">▁</button>
       </div>
       {#if !t.joined}
         <p class="muted">Waiting for {t.other.name} to accept your request… (they see it under Heroes here and as a card on their screen)</p>
       {:else}
-        <p class="small muted tuck">Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
+        <p class="small muted">Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
         <div class="sides">
           <section class="side">
             <h3>You give {#if t.my_ok}<span class="good small">✓ accepted</span>{/if}</h3>

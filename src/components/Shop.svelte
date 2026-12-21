@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ReqTag from './ReqTag.svelte';
@@ -48,21 +49,18 @@
 </script>
 
 <div class="panel stack">
-  <div class="spread">
-    <h3>{title}</h3>
-    <span class="small muted">{keeper.name}</span>
-  </div>
-  <p class="small muted"><em>"{keeper.hello}"</em></p>
-  <p class="small">You have <strong class="gold">{c.gold.toLocaleString()} gold</strong> and {bagFree} free bag {bagFree === 1 ? 'slot' : 'slots'}. Shop gear is plain (common, normal quality): the best pieces still come from monsters.</p>
+  <p class="small"><strong>{bagFree}</strong> free bag {bagFree === 1 ? 'slot' : 'slots'}.<Info><p><em>"{keeper.hello}"</em> {keeper.name}</p><p>Shop gear is plain (common, normal quality): the best pieces still come from monsters.</p></Info></p>
 
   {#if stock.length === 0}
     <p class="muted small">The stall is still shuttered. (The server has not been updated for this version yet.)</p>
   {:else}
     <div class="row filters">
-      <button class="small" class:on={group === 'all'} onclick={() => (group = 'all')}>All</button>
-      {#each groups as g (g)}
-        <button class="small" class:on={group === g} onclick={() => (group = g)}>{groupName(g)}</button>
-      {/each}
+      <label class="small">Type
+        <select value={group} onchange={(e) => (group = (e.currentTarget as HTMLSelectElement).value as typeof group)}>
+          <option value="all">All</option>
+          {#each groups as g (g)}<option value={g}>{groupName(g)}</option>{/each}
+        </select>
+      </label>
       <label class="small near"><input type="checkbox" bind:checked={nearLevel} /> Near my level</label>
     </div>
     {#if group !== 'all' && game.weaponTypes[group]?.blurb}<p class="small muted">{game.weaponTypes[group].blurb}</p>{/if}
@@ -99,8 +97,9 @@
 <style>
   .gold { color: var(--accent); }
   .filters { flex-wrap: wrap; gap: 0.3rem; align-items: center; }
-  .filters button.on { border-color: var(--accent); color: var(--accent); }
-  .near { margin-left: auto; display: inline-flex; gap: 0.3rem; align-items: center; }
+  .filters label { display: inline-flex; gap: 0.4rem; align-items: center; min-width: 0; }
+  .filters select { max-width: 13rem; }
+  .near { margin-left: auto; }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 12rem; }
   .cat { color: #cdbf9c; }

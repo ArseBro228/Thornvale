@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { mobArt } from '../lib/areas';
   import { artUrl } from '../lib/art';
   import { mechChips } from '../lib/classmech';
@@ -179,7 +180,6 @@
   const warning = $derived(nextMove?.warned ? (WARN[nextMove.id] ?? `${nextMove.name} is coming this turn.`) : heavyNext ? WARN.heavy : '');
   const dazed = $derived(active && (hs.daze ?? 0) > 0);
   const silenced = $derived(active && (hs.silence ?? 0) > 0);
-  let kitOpen = $state(false);
   const hasKit = $derived(traits.length > 0 || moves.length > 0 || phases > 1);
   // --- v0.25.7: whom your heals, shields, mana and blessings for one go to ---------------
   /** Party members still standing, and your companions and summons (healing only). */
@@ -229,16 +229,14 @@
         <span class="qtag" title={fightQuests.map((q) => `${q.title}: ${q.progress}/${q.need}`).join('\n')}>📜 Quest</span>
       {/if}
     </h2>
-    <span class="muted small">
+    <span class="muted small tn">
       {battle.mode === 'auto' ? 'Auto fight · ' : ''}{party ? 'Party fight · ' : ''}<span class="turns" class:soon={active && turnsLeft <= 10} class:last={active && turnsLeft <= 3}
-        title="A fight lasts at most {turnMax} turns. After turn {turnMax} the monster loses interest and slinks away: no reward, no penalty.">⏳ Turn {Math.min(turnNow, turnMax)} of {turnMax}</span>
+        title="A fight lasts at most {turnMax} turns. After turn {turnMax} the monster loses interest and slinks away: no reward, no penalty.">⏳ Turn {Math.min(turnNow, turnMax)} of {turnMax}</span><Info label="How a fight works"><p>You have <strong>{turnMax} turns</strong> to win{phases > 1 ? ' (a boss with two health bars stays longer)' : ''}. After that the monster loses interest and slinks away: no reward, no penalty.</p>{#if foeVariant && (foeVariant.size !== 'normal' || foeVariant.rar !== 'common')}<p>Not a usual one: health {times(foeVariant.hp)}, damage {times(foeVariant.dmg)}, XP and gold {times(foeVariant.pay)}{foeVariant.loot !== 1 ? `, gear drops ${times(foeVariant.loot)}` : ''}.</p>{/if}<p>{#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often).{/if} A turn lasts at least {clock.min} s and at most {clock.max} s; when the time runs out, you fight on instinct with your Auto-Battle settings. {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if} Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one attack and most cost mana. Buttons with ▾ only open a list and never use your turn; choosing something from the list does. Defend, Skip and Flee end your turn. The skills list stays open between turns until you close it. Out of reach, Attack becomes Advance (the first one is a Charge); Fall back opens the distance once every 4 turns. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.</p></Info>
     </span>
   </div>
 
   {#if active && turnsLeft <= 10}
     <p class="small banner warn" class:hurry={turnsLeft <= 3}>⏳ {turnsLeft === 0 ? `Last turn: ${battle.monster_name} slinks away after it, and you get nothing.` : `${battle.monster_name} is losing interest: it slinks away in ${turnsLeft} more turn${turnsLeft === 1 ? '' : 's'}, and you get nothing.`}</p>
-  {:else if active && turnNow <= 1}
-    <p class="small muted limit tuck one">⏳ You have <strong>{turnMax} turns</strong> to win{phases > 1 ? ' (a boss with two health bars stays longer)' : ''}. After that the monster loses interest and slinks away: no reward, no penalty.</p>
   {/if}
   {#if justWon}
     <p class="small banner good">Victory over {justWon.monster_name}: +{justWon.xp} XP, +{justWon.gold} gold. But the noise drew something else.</p>
@@ -257,10 +255,20 @@
 
   <div class="foe">
     <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} />
-    {#if foeVariant && (foeVariant.size !== 'normal' || foeVariant.rar !== 'common')}
-      <p class="small muted vline tuck one">Not a usual one: health {times(foeVariant.hp)}, damage {times(foeVariant.dmg)}, XP and gold {times(foeVariant.pay)}{foeVariant.loot !== 1 ? `, gear drops ${times(foeVariant.loot)}` : ''}.</p>
+    {#if intent || hasKit}
+      <!-- What it does now; everything it can do is under ⓘ. -->
+      <div class="small intent" title="What the monster does this turn">{#if intent}Intent: <strong class:warned={!!nextMove?.warned || heavyNext}>{intent}</strong>{/if}{#if moves.length && active && (ms.rising || toNext > 0)}{' '}<span class="muted">· {ms.rising ? 'gathering strength this turn' : `special attack in ${toNext} turn${toNext === 1 ? '' : 's'}`}</span>{/if}{#if hasKit}<Info label="What it can do"><div class="kitinfo">
+        {#each traits as t (t.id)}<div><strong>{t.name}.</strong> <span class="muted">{t.blurb}</span></div>{/each}
+        {#if moves.length}
+          <div class="rot">
+            <span class="muted">Every {every === 2 ? '2nd' : every === 3 ? '3rd' : `${every}th`} turn, in this order:</span>
+            {#each moves as mv, i (i)}<span class="mv" class:nx={active && i === nextIdx}>{mv.name}{mv.warned ? ' ⚠' : ''}</span>{/each}
+          </div>
+          {#each [...new Map(moves.map((m) => [m.id, m])).values()] as mv (mv.id)}<div><strong>{mv.name}.</strong> <span class="muted">{mv.blurb}</span></div>{/each}
+        {/if}
+        {#if phases > 1 && phase === 1}<div class="muted">When the first bar is emptied it rises again with a larger second bar, harder hits and new attacks.</div>{/if}
+        </div></Info>{/if}</div>
     {/if}
-    {#if intent}<p class="small intent" title="What the monster does this turn">Intent: <strong class:warned={!!nextMove?.warned || heavyNext}>{intent}</strong></p>{/if}
     {#if phases > 1}
       <div class="phases small" title="This boss has two health bars. The second is larger and it fights harder.">
         <span class="ph" class:on={phase === 1} class:spent={phase > 1}>Bar 1</span>
@@ -286,7 +294,7 @@
     </div>
     {#if pack.length}
       <div class="pack small">
-        <span class="muted" title="Enemies at your flank strike at {Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% strength every turn; the one in front strikes in full. When the one in front falls, the next steps up.">Also in this fight ({pack.length}):</span>
+        {#if pack.some((p) => p.in)}<span class="muted" title="Enemies at your flank strike at {Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% strength every turn; the one in front strikes in full. When the one in front falls, the next steps up.">Also in this fight ({pack.length}):</span>{/if}
         {#each pack as p, i (i)}
           {#if p.in}
           <div class="pm" class:in={p.in} class:main={p.main}>
@@ -303,28 +311,6 @@
         {#if coming.length}
           <!-- v0.22.25: the ones still on their way share one line, so the cards that matter (and the buttons) stay high on a phone. -->
           <span class="muted coming">On the way: {coming.map((p) => `${p.name} (lv ${p.level}, turn ${p.arrive ?? '?'})`).join(' · ')}</span>
-        {/if}
-      </div>
-    {/if}
-    {#if hasKit}
-      <div class="kitline small">
-        <button class="link" aria-expanded={kitOpen} onclick={() => (kitOpen = !kitOpen)}>
-          {#each traits as t (t.id)}<span class="trait">{t.name}</span>{/each}
-          {#if moves.length && active}<span class="muted">{ms.rising ? 'gathering strength this turn' : toNext === 0 ? 'special attack this turn' : `special attack in ${toNext} turn${toNext === 1 ? '' : 's'}`}</span>{/if}
-          <span class="caret" aria-hidden="true">{kitOpen ? '▴' : '▾'}</span>
-        </button>
-        {#if kitOpen}
-          <div class="kitinfo">
-            {#each traits as t (t.id)}<div><strong>{t.name}.</strong> <span class="muted">{t.blurb}</span></div>{/each}
-            {#if moves.length}
-              <div class="rot">
-                <span class="muted">Every {every === 2 ? '2nd' : every === 3 ? '3rd' : `${every}th`} turn, in this order:</span>
-                {#each moves as mv, i (i)}<span class="mv" class:nx={active && i === nextIdx}>{mv.name}{mv.warned ? ' ⚠' : ''}</span>{/each}
-              </div>
-              {#each [...new Map(moves.map((m) => [m.id, m])).values()] as mv (mv.id)}<div><strong>{mv.name}.</strong> <span class="muted">{mv.blurb}</span></div>{/each}
-            {/if}
-            {#if phases > 1 && phase === 1}<div class="muted">When the first bar is emptied it rises again with a larger second bar, harder hits and new attacks.</div>{/if}
-          </div>
         {/if}
       </div>
     {/if}
@@ -353,6 +339,7 @@
     </div>
   {/if}
 
+  <div class="mychips">
   {#if active && (hs.bleed || hs.burn || hs.poison || hs.sunder || hs.enfeeble || hs.hex || silenced || dazed)}
     <div class="chips small ails" aria-label="What ails you">
       {#if hs.bleed}<span class="chip danger" title="Damage at the start of each turn">🩸 bleeding {hs.bleed.d}/turn · {hs.bleed.t}</span>{/if}
@@ -371,6 +358,7 @@
       {#each mech as c (c.text)}<span class="chip good" title={c.title}>{c.icon} {c.text}</span>{/each}
     </div>
   {/if}
+  </div>
 
   {#if active && ranged}
     <div class="range" aria-label="Distance">
@@ -381,10 +369,10 @@
         {/each}
       </div>
       <span class="who">{battle.monster_name}{mReach > 1 ? ` · reach ${mReach}` : ''}</span>
-      <span class="small muted gap tuck">
-        {dist === 0 ? 'Face to face.' : __t('{0} apart.', [plural(dist, 'step', 'steps')])}
-        {inReach ? 'You can strike.' : `Out of your reach: Attack advances ${newRange ? advanceBy : battle.h_move ?? 1}${newRange && !hs.charged ? ' (charge)' : ''}.`}
-        {dist > mReach ? `It must close in (${battle.m_move ?? 1} per turn${newRange ? ', one more while it is far off' : ''}) before it can hit you.` : 'It can hit you.'}
+      <span class="small muted gap">
+        {dist === 0 ? 'Face to face' : __t('{0} apart', [plural(dist, 'step', 'steps')])} ·
+        {inReach ? 'you can strike' : `out of your reach: Attack closes ${newRange ? advanceBy : battle.h_move ?? 1}`} ·
+        {dist > mReach ? 'it cannot reach you yet' : 'it can hit you'}
       </span>
       {#if band}<span class="chip" class:good={band.good} class:danger={!band.good} title={band.good ? 'Your shots hit harder from 4 steps or more' : 'A bow is clumsy with the monster on top of you. Fall back to open the distance.'}>{band.text}</span>{/if}
       {#if newRange && (rg.far ?? 0) > 0 && !band}<span class="chip" title="Long shot from 4 steps or more, point blank at 1 step or closer">➶ long shot from 4 steps</span>{/if}
@@ -399,11 +387,11 @@
       </p>
     {:else}
       <div class="spread small turnline">
-        <span>
+        <span title="Attack speed {Number(battle.hero.speed).toFixed(2)}">
           Attacks this turn:
           {#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
         </span>
-        <span class="muted">{#if arrowsLeft !== null}🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))} arrows · {/if}Attack speed {Number(battle.hero.speed).toFixed(2)}</span>
+        {#if arrowsLeft !== null}<span class="muted">🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))} arrows</span>{/if}
       </div>
     {/if}
     {#if turnStart !== null}<TurnClock start={turnStart} {now} waiting={myTurnDone} label={myTurnDone ? 'Turn ends' : ''} />{/if}
@@ -496,16 +484,8 @@
             </span>
           </button>
         {/each}
-        <div class="skill locked small muted">Learn and equip skills on the Skills tab.</div>
       </div>
     {/if}
-    <p class="muted small hint tuck">
-      {#if party}Everyone acts, then the monster strikes (it goes for Wardens and defenders more often).{/if}
-      A turn lasts at least {clock.min} s and at most {clock.max} s; when the time runs out, you fight on instinct with your Auto-Battle settings.
-      {#if (battle.pets ?? []).length}Your companions act after you each turn, and the monster sometimes goes for them instead of you.{/if}
-      Attack can land twice ({Math.round(Number(battle.hero.double ?? 0) * 100)}% double strike chance). Skills use one
-      attack and most cost mana. Buttons with ▾ only open a list and never use your turn; choosing something from the list does. Defend, Skip and Flee end your turn. The skills list stays open between turns until you close it. Out of reach, Attack becomes Advance (the first one is a Charge); Fall back opens the distance once every 4 turns. Keys: A attack, R fall back, S skills, I items, D defend, B belt medicine, M belt mana potion, W skip.
-    </p>
   {:else}
     <div class="result {battle.status}">
       {#if battle.status === 'won'}
@@ -545,6 +525,10 @@
 </div>
 
 <style>
+  .tn { flex: none; }
+  .mychips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .mychips:empty { display: none; }
+  .mychips > .chips { display: contents; }
   .mob { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; vertical-align: middle; margin-right: 8px; border: 1px solid var(--line); }
   .vline { margin: 0.2rem 0 0; }
   .qtag { font-size: max(0.75rem, var(--fs-min)); font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
@@ -562,7 +546,6 @@
   .ph.two.on { border-color: #e8973a; background: color-mix(in srgb, #e8973a 22%, transparent); }
   .ph.spent { text-decoration: line-through; opacity: 0.6; }
   .kitline { display: grid; gap: 0.35rem; }
-  .kitline .link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; background: none; border: 0; padding: 0; min-height: 0; text-align: left; color: var(--text); font-size: inherit; cursor: pointer; }
   .trait { border: 1px solid #8a5a20; color: #e8973a; border-radius: 4px; padding: 0 0.4rem; }
   .kitinfo { display: grid; gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
   .pack { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; margin: 0.35rem 0; }

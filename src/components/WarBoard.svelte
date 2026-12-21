@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.20.6: the war board: every front, its meter, recent flips and war contracts.
   import { __t, trData } from '../lib/i18n/index.svelte';
@@ -24,15 +25,14 @@
 
 <div class="backdrop" role="presentation" onclick={close}>
   <div class="panel stack modal" role="dialog" aria-label="War board" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
-    <ArtSlot slot="scene-war-board" />
     <div class="spread">
-      <h2>⚔ War board</h2>
+      <ArtSlot slot="scene-war-board" mode="thumb" />
+      <h2 class="grow">⚔ War board{#if b}<Info>The crowns never stop fighting. Every 6 hours each front's meter moves a little by chance, and by what heroes did: monsters slain in front lands, open-world fights won against the other side and war contracts finished. When a meter is full, the loser's front land nearest the line falls to the winner. Next tick: {when(b.next_tick)}.</Info>{/if}</h2>
       <button class="x" onclick={close} aria-label="Close">✕</button>
     </div>
     {#if !b}
       <p class="muted">Loading…</p>
     {:else}
-      <p class="muted small tuck">The crowns never stop fighting. Every 6 hours each front's meter moves a little by chance, and by what heroes did: monsters slain in front lands, open-world fights won against the other side and war contracts finished. When a meter is full, the loser's front land nearest the line falls to the winner. Next tick: {when(b.next_tick)}.</p>
 
       {#if b.contract}
         {@const k = b.contract}
@@ -59,14 +59,9 @@
         {@const pct = (f.meter + 100) / 2}
         <div class="front" class:mine={f.mine}>
           <div class="spread">
-            <strong>{nameOf(f)}</strong>
+            <span><strong>{nameOf(f)}</strong><Info>{#if isCrown(f)}An old crown does not suffer a new one on its border. Lands held by guilds do not flip here: a full meter wins 5,000 gold in tribute from the other crown.{:else}{trData(f.why)}{/if}</Info></span>
             <span class="muted small">{leading(f)} {#if f.meter !== 0}· {Math.abs(f.meter)}/100{/if}</span>
           </div>
-          {#if isCrown(f)}
-            <p class="muted small why">An old crown does not suffer a new one on its border. Lands held by guilds do not flip here: a full meter wins 5,000 gold in tribute from the other crown.</p>
-          {:else}
-            <p class="muted small why">{trData(f.why)}</p>
-          {/if}
           <div class="meter-row small">
             <span style:color={sideColor(f.a)}>{sideLabel(f.a)}</span>
             <span class="bar" style="--ca:{sideColor(f.a)};--cb:{sideColor(f.b)}"><span class="mark" style:left="{100 - pct}%"></span></span>
@@ -105,7 +100,6 @@
   .note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.45rem 0.55rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
   .front { display: grid; gap: 0.3rem; padding: 0.55rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); }
   .front.mine { border-color: rgba(201, 162, 39, 0.55); }
-  .why { margin: 0; }
   .front > button { justify-self: start; }
   .meter-row { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem; align-items: center; }
   .bar { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--ca), #333 50%, var(--cb)); }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import SkillFacts from './SkillFacts.svelte';
   import { skillFactsLine } from '../lib/skillfacts';
   import { __t } from '../lib/i18n/index.svelte';
@@ -35,22 +36,9 @@
 {:else}
 <div class="panel stack">
   {#if second}
-    <h3>{ready ? 'Choose a second specialization' : `A second specialization opens at level ${secondAt}`}</h3>
-    <p class="small muted tuck">
-      From level {secondAt} you can follow a second family of skills next to your first. Its skills, capstones and masteries
-      open too. Your class trainer can switch either one later ({me.switch_spec_cost ?? c.level * 10} gold), and you keep every skill you learned.
-    </p>
+    <h3>{ready ? 'Choose a second specialization' : `A second specialization opens at level ${secondAt}`}<Info>From level {secondAt} you can follow a second family of skills next to your first. Its skills, capstones and masteries open too. Your class trainer can switch either one later ({me.switch_spec_cost ?? c.level * 10} gold), and you keep every skill you learned.</Info></h3>
   {:else}
-    <h3>{ready ? 'Which skills do you want to master?' : `Specializations open at level ${firstAt}`}</h3>
-    <p class="small muted tuck">
-      {#if ladder && myRole}As a <strong>{myRole.name}</strong> you can specialize in one of these families of skills.{:else}Every {className(c.class)} can specialize in a family of skills.{/if}
-      Pick the one you want to learn: it opens its 8 skills on
-      the Skills tab (you still buy and equip each one), the capstone and apex at the end of its branch in the tree, and its
-      masteries. The rest of the passive tree stays open to everyone.{#if !ladder} At level {secondAt} you add a second specialization.{/if}
-      {ready
-        ? `Your class trainer in the city can switch it later (${me.switch_spec_cost ?? c.level * 10} gold); skills you learned stay yours.`
-        : `You are level ${c.level}.`}
-    </p>
+    <h3>{ready ? 'Which skills do you want to master?' : `Specializations open at level ${firstAt}`}<Info>{#if ladder && myRole}As a <strong>{myRole.name}</strong> you can specialize in one of these families of skills.{:else}Every {className(c.class)} can specialize in a family of skills.{/if} Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), the capstone and apex at the end of its branch in the tree, and its masteries. The rest of the passive tree stays open to everyone.{#if !ladder} At level {secondAt} you add a second specialization.{/if} {ready ? `Your class trainer in the city can switch it later (${me.switch_spec_cost ?? c.level * 10} gold); skills you learned stay yours.` : `You are level ${c.level}.`}</Info></h3>
   {/if}
   <div class="specs">
     {#each specs as s (s.id)}

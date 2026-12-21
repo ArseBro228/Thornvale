@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
+  import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { equippedSkills, fieldCast, fieldSkill, fieldUse, fieldWait, game, heroHp, liveMana, toast, type FieldResult } from '../lib/game.svelte';
   import { wardLeft } from '../lib/clime.svelte';
@@ -71,7 +72,7 @@
 <div class="backdrop" role="presentation" onclick={onclose}>
   <div class="panel modal stack" role="dialog" aria-label="Consumables" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread">
-      <h2>🧪 Consumables</h2>
+      <h2>🧪 Consumables<Info>Outside a fight, Use takes medicine, healing potions and mana potions straight from here, one every 20 seconds. In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too. Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.</Info></h2>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>
     </div>
 
@@ -105,11 +106,11 @@
       {/if}
       {#if skills.length && !inFight}
         <section class="stack fskills">
-          <strong>Skills outside a fight</strong>
+          <span><strong>Skills outside a fight</strong><Info>Equipped support skills that heal, restore mana or raise a shield. Outside a fight a shield becomes a ward against the gloom, and each turn of cooldown lasts 15 seconds.</Info></span>
           <ul class="list">
             {#each skills as s (s.id)}
               {@const wait = fieldWait(s.id, now)}
-              <li>
+              <li class="sk">
                 <div class="grow">
                   <div class="spread nowrap"><strong>{s.name}</strong><span class="qty muted">{s.mana} mana</span></div>
                   <div class="small">{skillText(s)}</div>
@@ -120,7 +121,6 @@
               </li>
             {/each}
           </ul>
-          <p class="muted small">Equipped support skills that heal, restore mana or raise a shield. Outside a fight a shield becomes a ward against the gloom, and each turn of cooldown lasts 15 seconds.</p>
         </section>
       {/if}
 
@@ -132,7 +132,7 @@
       </div>
 
       {#if carried.length === 0}
-        <p class="muted small tuck">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the Herb Garden.</p>
+        <p class="muted small">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the Herb Garden.</p>
       {:else if shown.length === 0}
         <p class="muted small">Nothing of this kind in your pouch.</p>
       {:else}
@@ -146,7 +146,6 @@
                   <span class:bad={over(k)} class="qty">× {qtyOf(k).toLocaleString()}</span>
                 </div>
                 <div class="small">{effectText(k)}</div>
-                <div class="gauge" title="{qtyOf(k)} / {cs.pouch_max}"><span style="width:{fill(k) * 100}%" class:bad={over(k)}></span></div>
                 {#if prefs.flavor && k.flavor}<div class="muted small"><em>{k.flavor}</em></div>{/if}
               </div>
               <div class="act">
@@ -167,17 +166,11 @@
         </ul>
         <p class="muted small">{total.toLocaleString()} items in all. They take no bag space.</p>
       {/if}
-      <p class="muted small tuck">
-        Outside a fight, Use takes medicine, healing potions and mana potions straight from here, one every 20 seconds.
-        In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too.
-        Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.
-      </p>
     {/if}
     <!-- v0.21.8: dishes to eat anywhere; v0.30.5: the pot and water everywhere. v0.33.9: in the Cooking & camp window. -->
     <div class="row cookrow">
-      <button class="primary" onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; onclose(); }}>🍲 Cook and eat</button>
+      <button class="primary" onclick={() => { game.cookTab = 'eat'; game.cookOpen = true; onclose(); }}>🍲 Cook and eat</button>
       <button onclick={() => { game.cookTab = 'camp'; game.cookOpen = true; onclose(); }}>⛺ Camp</button>
-      <span class="muted small">The pot, the Larder and your camp are in the Cooking &amp; camp window (🍲 in the top bar, key K).</span>
     </div>
   </div>
 </div>
@@ -204,13 +197,12 @@
   .nowrap { flex-wrap: nowrap; gap: 0.5rem; }
   .qty { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .act { display: grid; gap: 0.25rem; justify-items: end; flex: none; }
-  .gauge { height: 4px; border-radius: 2px; background: var(--line); margin: 0.3rem 0 0.1rem; overflow: hidden; }
-  .gauge span { display: block; height: 100%; background: color-mix(in srgb, var(--accent) 75%, transparent); }
-  .gauge span.bad { background: var(--bad); }
   .qty.bad { color: var(--bad); }
   .good { color: var(--good, #8cc06a); }
   .vitals { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin: 0; font-variant-numeric: tabular-nums; }
   .fskills { gap: 0.4rem; }
   .use { min-width: 4.5rem; }
-  @media (max-width: 420px) { .belt { grid-template-columns: 1fr; } .list li { flex-wrap: wrap; } .act { width: 100%; grid-auto-flow: column; justify-content: end; align-items: center; } }
+  @media (max-width: 420px) { .belt { grid-template-columns: 1fr; } .list li { flex-wrap: wrap; } .act { width: 100%; grid-auto-flow: column; justify-content: end; align-items: center; }
+    .list li.sk { flex-wrap: nowrap; align-items: center; } .sk .act { width: auto; }
+    .sk .nowrap { flex-wrap: wrap; gap: 0 0.5rem; justify-content: flex-start; } }
 </style>

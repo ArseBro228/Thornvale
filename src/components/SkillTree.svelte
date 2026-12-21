@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a
   // small subclass branch. Drag to pan, wheel or pinch to zoom; click a node to read it; a far node shows
@@ -301,7 +303,6 @@
   const webSpent = $derived(ownedAll.filter((p) => p.class === 'web').length);
   const branchSpent = $derived(ownedAll.filter((p) => p.class === 'branch').length);
 
-  let help = $state(false);
   let openFx = $state(true);
   let openFind = $state(false);
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
@@ -318,13 +319,10 @@
 
   <div class="ws panel" class:big>
     <div class="canvas">
-      <div class="tabs small" role="tablist" aria-label="Which tree">
-        <button role="tab" aria-selected={view === 'web'} class:on={view === 'web'} onclick={() => { view = 'web'; selected = null; }}>
-          The Thornweb <span class="ptb" class:have={me.perk_points > 0} title="Passive points to spend">{me.perk_points}</span>
-        </button>
-        <button role="tab" aria-selected={view === 'branch'} class:on={view === 'branch'} onclick={() => { view = 'branch'; selected = null; }}>
-          {myRole ? `${myRole.name} branch` : 'Subclass branch'} <span class="ptb" class:have={(me.branch_points ?? 0) > 0} title="Subclass points to spend">{me.branch_points ?? 0}</span>
-        </button>
+      <div class="tb">
+        <Tabs label="Which tree" value={view} onpick={(v) => { view = v as typeof view; selected = null; }} tabs={[
+          { id: 'web', label: __t('The Thornweb'), points: me.perk_points || undefined },
+          { id: 'branch', label: myRole ? __t('{0} branch', [myRole.name]) : __t('Subclass branch'), points: me.branch_points || undefined }]} />
         <!-- v0.22.20: the points you can still spend on the tree in front of you, big and always on screen. -->
         <span class="left" class:have={points > 0} role="status"><b>{points}</b> {plural(points, 'point to spend', 'points to spend').slice(String(points).length + 1)}</span>
       </div>
@@ -418,31 +416,11 @@
 
     <aside class="side">
       <div class="head">
-        <div class="spread">
-          <h2>Skill tree</h2>
-          <span class="pts" class:have={points > 0}>{view === 'web' ? plural(points, 'passive point', 'passive points') : plural(points, 'subclass point', 'subclass points')}</span>
-        </div>
+          <h2>Skill tree<Info label="How it works"><p><strong>The Thornweb</strong> is one great tree shared by every class. You start at your class crest and grow outward: any node that touches one you own can be learned, so you can wander toward a neighbouring class's land for a hybrid build. You get 1 passive point a level and 1 more every 5 levels (48 by level 40). Travel nodes give attributes, notables are the named powers, keystones on the far ring give a lot and cost something, and diamond Sigil nodes unlock skill Sigils.</p><p><strong>Your subclass branch</strong> opens with your subclass: its own points (1 at level 10, then 1 every 3 levels), a trunk with your class masteries, and at level 20 a twig for your specialization with its capstone, masteries and apex.</p><p>Click a far node to see the cheapest route and learn it in one go. Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free now'}), or reset everything there.</p></Info></h2>
         <div class="small muted">
           {webSpent} on the web · {branchSpent} on the branch{#if mine} · ★ {mine.name}{/if}
-          <button class="link small" onclick={() => (help = !help)}>{help ? 'Hide help' : 'How it works'}</button>
         </div>
         {#if freeWeek}<p class="small good">Resets and single-node refunds are free until {new Date(me.free_respec_until!).toLocaleDateString()}.</p>{/if}
-        {#if help}
-          <p class="small muted tuck">
-            <strong>The Thornweb</strong> is one great tree shared by every class. You start at your class crest and grow outward:
-            any node that touches one you own can be learned, so you can wander toward a neighbouring class's land for a hybrid build.
-            You get 1 passive point a level and 1 more every 5 levels (48 by level 40). Travel nodes give attributes, notables are the
-            named powers, keystones on the far ring give a lot and cost something, and diamond Sigil nodes unlock skill Sigils.
-          </p>
-          <p class="small muted tuck">
-            <strong>Your subclass branch</strong> opens with your subclass: its own points (1 at level 10, then 1 every 3 levels),
-            a trunk with your class masteries, and at level 20 a twig for your specialization with its capstone, masteries and apex.
-          </p>
-          <p class="small muted tuck">
-            Click a far node to see the cheapest route and learn it in one go. Give back one node at your class trainer
-            ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free now'}), or reset everything there.
-          </p>
-        {/if}
       </div>
 
       {#if sel}
@@ -540,9 +518,8 @@
   .side .head p { margin: 0.4rem 0 0; }
   .pad { padding: 0.75rem; }
   .good { color: var(--good); }
-  .tabs { display: flex; gap: 0.3rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
-  .tabs button { border-radius: 8px 8px 0 0; border-bottom-width: 2px; }
-  .tabs button.on { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
+  .tb { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
+  .tb :global(.vt) { flex: 1; }
   .sec { border-top: 1px solid var(--line); padding-top: 0.5rem; }
   .sec-h { display: flex; justify-content: space-between; align-items: baseline; width: 100%; background: none; border: 0; padding: 0.1rem 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; min-height: 0; }
   .sec p { margin: 0.3rem 0; }
@@ -647,5 +624,7 @@
     .quick { display: flex; gap: 0.5rem; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.4rem 0.55rem; margin-top: 0.35rem; background: var(--panel-2); }
     .quick .name { color: var(--c); }
     .nav .grp:first-child { display: none; }
+    /* The tabs carry the same number in their green badge. */
+    .tb .left { display: none; }
   }
 </style>

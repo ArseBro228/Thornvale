@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.9.8: the quiver. Arrows live here, not in a hand: buy quivers at the Fletcher or craft them
   // at the Workshop, then pick which kind to shoot.
+  import Info from './Info.svelte';
   import { game, setArrows } from '../lib/game.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { DMG_INFO, itemTier, type DmgType } from '../lib/types';
@@ -22,15 +23,9 @@
 
 <div class="panel quiver" class:compact>
   <div class="spread">
-    <h3>🏹 Quiver</h3>
+    <h3>🏹 Quiver{#if !compact}<Info>Arrows have their own storage and take no bag space. A bow fills both hands and shoots one arrow per hit, used up when the fight ends. Buy quivers at the Fletcher or make them at the Ranged Workshop: each adds its arrows here. With an empty quiver a bow hits for 60%.</Info>{/if}</h3>
     <span class="small muted">{total.toLocaleString()} arrow{total === 1 ? '' : 's'}</span>
   </div>
-  {#if !compact}
-    <p class="small muted tuck">
-      Arrows have their own storage and take no bag space. A bow fills both hands and shoots one arrow per hit, used up when the fight ends.
-      Buy quivers at the Fletcher or make them at the Ranged Workshop: each adds its arrows here. With an empty quiver a bow hits for 60%.
-    </p>
-  {/if}
   {#if kinds.length === 0}
     <p class="small muted">Empty. The Fletcher in the Hearthmoor market sells arrows by the quiver.</p>
   {:else}

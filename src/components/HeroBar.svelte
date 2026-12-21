@@ -323,10 +323,6 @@
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
       <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl"> {__t('reputation')}</span></span>
-      <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">Pouch</span></button>
-      <button class="guide" onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }} title="Cooking and camp: the pot, the Larder, your camp and its upgrades (key K)" aria-label="Cooking and camp">🍲<span class="lbl">Cooking</span></button>
-      <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
-      <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>
   </div>
   {/if}
@@ -429,9 +425,8 @@
   .warn { color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--line)); border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
   @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } }
   .right { display: flex; align-items: center; gap: 0.6rem; }
-  .guide { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; }
   .lbl { margin-left: 0.3em; }
-  @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } .lbl { display: none; } .guide { min-width: 34px; } }
+  @media (max-width: 400px) { .right { gap: 0.35rem; } .gold { font-size: 0.85rem; } .lbl { display: none; } }
   .right { flex: none; }
   button.replay { width: 100%; min-height: 0; font: inherit; text-align: left; cursor: pointer; }
   .replay { display: flex; justify-content: space-between; gap: 0.6rem; margin-top: 0.3rem; padding: 0.15rem 0.6rem; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
@@ -451,7 +446,6 @@
   .leg.now .ln { color: var(--accent); }
   .leg.next .lt { color: var(--muted); }
   @media (max-width: 480px) { .leg .ln { display: none; } .leg { justify-content: center; } }
-  .gear { min-width: 34px; font-size: 1rem; }
   /* v0.27.1: the sky chip and the night / gloom warning */
   .darkrow { display: flex; gap: 0.35rem; align-items: stretch; width: 100%; margin-top: 0.3rem; }
   .darkrow .dark { margin-top: 0; flex: 1; min-width: 0; }

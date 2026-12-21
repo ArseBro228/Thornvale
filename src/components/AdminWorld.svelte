@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { alert, confirm } from '../lib/ask.svelte';
   // v0.7.9: admin tools for the world: overview, announcements, guilds (treasury, storehouse,
   // settlements, city buildings) and lands (owner, population/food/stability, sieges).
@@ -133,13 +135,9 @@
 </script>
 
 <div class="panel stack">
-  <div class="row tabs">
-    <button class:active={view === 'overview'} onclick={() => show('overview')}>Overview</button>
-    <button class:active={view === 'activity'} onclick={() => show('activity')}>Player activity</button>
-    <button class:active={view === 'guilds'} onclick={() => show('guilds')}>Guilds and cities</button>
-    <button class:active={view === 'lands'} onclick={() => show('lands')}>Lands</button>
-    <button class:active={view === 'cities'} onclick={() => show('cities')}>City building</button>
-  </div>
+  <Tabs label="World" value={view} onpick={(v) => show(v as typeof view)} tabs={[
+    { id: 'overview', label: 'Overview' }, { id: 'activity', label: 'Player activity' }, { id: 'guilds', label: 'Guilds and cities' }, { id: 'lands', label: 'Lands' }, { id: 'cities', label: 'City building' },
+  ]} />
 
   {#if view === 'activity'}
     <AdminActivity />
@@ -162,8 +160,7 @@
       <p class="small muted">Highest heroes: {overview.top.map((t) => `${t.name} (${t.level})`).join(', ')}</p>
     {/if}
     <div class="tool stack">
-      <h3>Announce</h3>
-      <p class="small muted">Posts in world chat as Thornvale.</p>
+      <h3>Announce<Info>Posts in world chat as Thornvale.</Info></h3>
       <div class="row">
         <input bind:value={announce} maxlength="280" placeholder="Server restarts in 10 minutes…" style="flex:1" />
         <button disabled={game.busy || !announce.trim()} onclick={() => act('admin_announce', { p_text: announce }, 'Announced.').then(() => (announce = ''))}>Send</button>
@@ -224,6 +221,7 @@
               </div>
             {/if}
             {#if s.type === 'city'}
+              <strong class="small">Buildings<Info>City buildings and trainers: click to add for free (skipping construction) or remove.</Info></strong>
               <div class="row small">
                 {#each facilities as f (f.id)}
                   {@const built = (s.facilities ?? []).includes(f.id)}
@@ -233,7 +231,6 @@
                   </button>
                 {/each}
               </div>
-              <p class="small muted">City buildings and trainers: click to add for free (skipping construction) or remove.</p>
               <div class="stack small">
                 <strong>Under construction</strong>
                 {#each s.builds ?? [] as b (b.facility)}
@@ -260,16 +257,14 @@
     {/if}
   {:else if view === 'cities'}
     <div class="tool stack">
-      <h3>Junk Dealers</h3>
-      <p class="small muted">Every city with a Junk Dealer has its own cart. Restock throws out this hour's lots nobody bid on and fills the cart again.</p>
+      <h3>Junk Dealers<Info>Every city with a Junk Dealer has its own cart. Restock throws out this hour's lots nobody bid on and fills the cart again.</Info></h3>
       {#each junkCities as j (j.city)}
         <div class="row small"><strong>{j.name}</strong><span class="muted">{j.lots} lots this hour · {j.bids} open bids</span>
           <button disabled={game.busy} onclick={() => restock(j.city)}>Restock</button></div>
       {:else}<p class="small muted">No Junk Dealers.</p>{/each}
     </div>
     <div class="tool stack">
-      <h3>What city buildings cost</h3>
-      <p class="small muted">Gold, materials (as <code>id:amount</code>, for example <code>plank_1:30, ingot_1:20</code>) and seconds the builders need once everything is delivered. Trainers are hired for gold only. Projects under way follow the new numbers at once; what was already delivered stays delivered.</p>
+      <h3>What city buildings cost<Info>Gold, materials (as <code>id:amount</code>, for example <code>plank_1:30, ingot_1:20</code>) and seconds the builders need once everything is delivered. Trainers are hired for gold only. Projects under way follow the new numbers at once; what was already delivered stays delivered.</Info></h3>
       {#each facs as f (f.id)}
         {#if facEdit[f.id]}
           <div class="row small">
@@ -327,7 +322,6 @@
   .hero-row { width: 100%; text-align: left; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
   .hero-row.active { border-color: var(--accent); }
   .land .hero-row { border: none; padding: 0; background: none; }
-  .tabs button.active { border-color: var(--accent); color: var(--accent); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; }
   .tool { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; }
   .tool input[type='number'] { width: 7rem; }

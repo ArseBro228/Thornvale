@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.16.7: the leader's start window for Group Auto-Battle.
+  import Info from './Info.svelte';
   import { game, groupAutoStart } from '../lib/game.svelte';
   import { autoKills, GROUP_ROLES, OFFLINE_HOURS, type Monster } from '../lib/types';
 
@@ -25,17 +26,12 @@
   <div class="panel modal stack" role="dialog" aria-label="Group Auto-Battle against {monster.name}" tabindex="-1"
        onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread">
-      <h2>Group Auto-Battle: {monster.name}</h2>
+      <h2>Group Auto-Battle: {monster.name}<Info><p>Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, a second strike from 3 heroes). A bigger group draws a bigger pack: one more monster comes for every hero past the first. Each hero follows their own group role and strategy, set in the Party panel. It keeps going with everyone offline, until you stop it, fewer than two are left, the group is beaten, or nobody has opened the game for {OFFLINE_HOURS} hours.</p><p>Everyone gets their own roll for drops, XP and 75% of the gold, times the group's farming efficiency: 0.95 for each hero in the group ({Math.round(Math.pow(0.95, Math.max(2, ready.length)) * 100)}% with {Math.max(2, ready.length)} heroes). The same efficiency lowers the chance of a drop. Each member sees their own share in the Party panel and in their Auto-Battle summaries.</p></Info></h2>
       <button onclick={onclose} aria-label="Close">✕</button>
     </div>
     {#if !unlocked}
       <p class="small">You, the leader, need {needKills} wins against the {monster.name} first ({kills} so far).</p>
     {/if}
-    <p class="muted small tuck">
-      Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, a second strike from 3 heroes). A bigger group draws a bigger pack: one more monster comes for every hero past the first.
-      Each hero follows their own group role and strategy, set in the Party panel. It keeps going with everyone offline, until you stop it,
-      fewer than two are left, the group is beaten, or nobody has opened the game for {OFFLINE_HOURS} hours.
-    </p>
     <div class="who small">
       {#each members as m (m.id)}
         {@const ok = ready.some((r) => r.id === m.id)}
@@ -51,7 +47,6 @@
       <input type="checkbox" bind:checked={keep_going} />
       Keep going after a defeat (everyone who falls loses 10% of their gold each time)
     </label>
-    <p class="muted small tuck">Everyone gets their own roll for drops, XP and 75% of the gold, times the group's farming efficiency: 0.95 for each hero in the group ({Math.round(Math.pow(0.95, Math.max(2, ready.length)) * 100)}% with {Math.max(2, ready.length)} heroes). The same efficiency lowers the chance of a drop. Each member sees their own share in the Party panel and in their Auto-Battle summaries.</p>
     <div class="row">
       <button class="primary" disabled={game.busy || !unlocked || ready.length < 2} onclick={start}>⟳ Start with {ready.length} heroes</button>
       <button onclick={onclose}>Cancel</button>

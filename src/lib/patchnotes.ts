@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.34.0',
+    date: '2026-12-21',
+    title: "A simpler screen",
+    changes: [
+      "The game has one menu now: a strip on the left on a computer, the bar at the bottom with More on a phone. The rows of buttons at the top are gone.",
+      "Every section was tidied up. What you came for is at the top, one page at a time; explanations are under a small ⓘ beside their heading, and parts you rarely need fold away behind ▸. The big pictures are small now, shown whole: tap one to see it large.",
+      "Places: the panel names the building you stand in, with the other buildings of the city in one row under it. A monster is one row: tap its name for its card. Forming a party moved to the Here now tab.",
+      "City: shops, workshops, trainers, the tavern, stables, auction house, Junk Dealer and trade posts share one layout, with filters in one row. Cooking & camp has three tabs: Cook, Eat & drink and Camp.",
+      "Hero: attributes are rows with their + buttons, the numbers are grouped (attack, defence, recovery, speed), and the tools fold away under the figure. Quests show the goal and your progress first and the story after it.",
+      "The fight window keeps the bars, the monster's intent and the buttons, and puts its rules and special attacks under ⓘ. The panel of a land on the map starts with its ruler and the way there.",
+      "Settings has three pages: Display, Account and App. Text on a computer uses the same clear face as on a phone.",
+      "The guide has a new page, Where everything is, and every category is a list of headings: tap one to open it. The search still looks through everything.",
+      "Admin panel: a hero opens beside the list, with pages for Give, Change, Items, Account and Log; moderation is split into Reports, Find a hero, Muted and banned, and Chat rules.",
+    ],
+  },
+  {
     version: '0.33.9',
     date: '2026-12-21',
     title: "Cooking & camp",

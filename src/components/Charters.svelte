@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.25.3: Specialist Charters. Without `prof`: the list at the Royal Court, where charters are unlocked.
   // With `prof`: that profession's charter tree at its Master, where perks are raised.
+  import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import {
@@ -56,10 +57,7 @@
     <p class="muted">Loading…</p>
   {:else if !prof}
     <!-- At the Royal Court -->
-    <div class="spread"><h3>📜 Specialist Charters</h3><span class="muted small">{s.owned} held</span></div>
-    <p class="muted small tuck">
-      A charter makes you a specialist of one profession: a top craftsman, or the engineer, medic or builder a guild needs in a siege. Unlock it here with the Crown's seal, then raise its perks one rank at a time at that profession's Master.
-    </p>
+    <div class="spread"><h3>📜 Specialist Charters<Info>A charter makes you a specialist of one profession: a top craftsman, or the engineer, medic or builder a guild needs in a siege. Unlock it here with the Crown's seal, then raise its perks one rank at a time at that profession's Master.</Info></h3><span class="muted small">{s.owned} held</span></div>
     <div class="need small">
       <span>{__t('Next charter: {0} gold (you have {1})', [g(s.next_gold), g(s.gold)])}</span>
       <span>{__t('{0} Royal Reputation (you have {1})', [g(s.next_rep), g(s.rep)])}</span>
@@ -78,7 +76,7 @@
           {#if open === c.prof}
             <div class="body small">
               {#if c.unlocked}
-                <p class="muted tuck">Raise its perks at the {c.name} Master in any city.</p>
+                <p class="muted">Raise its perks at the {c.name} Master in any city.</p>
               {:else}
                 <ul class="req">
                   <li class:ok={c.level >= s.unlock_level}>{c.name} level {s.unlock_level} (you: {c.level})</li>
@@ -93,7 +91,7 @@
                 {#if s.at_court}
                   <button class="small primary" disabled={game.busy || !unlockOk(c)} onclick={() => unlockCharter(c.prof)}>Unlock the {c.name} charter</button>
                 {:else}
-                  <p class="muted tuck">Unlock it at your side's Royal Court.</p>
+                  <p class="muted">Unlock it at your side's Royal Court.</p>
                 {/if}
               {/if}
             </div>
@@ -103,7 +101,7 @@
     </div>
   {:else if one}
     <!-- At the Profession Master -->
-    <div class="spread"><h3>📜 {one.name} charter</h3><span class="muted small">{one.title}</span></div>
+    <div class="spread"><h3>{one.name} charter</h3><span class="muted small">{one.title}</span></div>
     {#if !one.unlocked}
       <p class="note small">The {one.name} charter is unlocked at your side's Royal Court (level {s.unlock_level}, {g(s.next_gold)} gold, {g(s.next_rep)} Royal Reputation and the Master's Trial). Here you can see what it holds.</p>
     {/if}
@@ -114,15 +112,14 @@
     <div class="tree">
       {#each BRANCHES as b (b)}
         <section class="branch b-{b}">
-          <h4>{__t(BRANCH_LABEL[b])}</h4>
-          {#if b === 'guild'}<p class="muted small tuck">Works for your whole guild in sieges, the battle for the land, guild cities and enterprises. For each perk the guild's best specialist counts.</p>{/if}
+          <h4>{__t(BRANCH_LABEL[b])}{#if b === 'guild'}<Info>Works for your whole guild in sieges, the battle for the land, guild cities and enterprises. For each perk the guild's best specialist counts.</Info>{/if}</h4>
           {#each byBranch(one, b) as n (n.id)}
             <div class="node" class:later={n.stage > 2} class:lit={n.rank > 0}>
               <div class="spread"><strong>{n.name}</strong><span class="small rank">{n.rank}/{n.max_rank}</span></div>
-              <p class="small tuck">{n.blurb}</p>
-              {#if n.stage > 2}<p class="muted small tuck">Arrives with the siege engines update.</p>{/if}
+              <p class="small">{n.blurb}</p>
+              {#if n.stage > 2}<p class="muted small">Arrives with the siege engines update.</p>{/if}
               {#if n.stage <= 2 && n.cost && one.unlocked}
-                <p class="small muted tuck cost">
+                <p class="small muted cost">
                   {__t('Rank {0}', [n.rank + 1])}: <span class:bad={one.level < n.cost.level}>{__t('level {0}', [n.cost.level])}</span> ·
                   <span class:bad={s.gold < n.cost.gold}>{__t('{0} gold', [g(n.cost.gold)])}</span> ·
                   <span class:bad={have(n.cost.relic) < n.cost.relic_n}>{n.cost.relic_n} × {relicName(n.cost.relic)}</span> ·
@@ -140,18 +137,15 @@
       {/each}
     </div>
     <section class="caps">
-      <h4>{__t(BRANCH_LABEL.capstone)} <span class="muted small">· hold one of the two</span></h4>
-      <p class="muted small tuck">
-        {__t('The first costs level {0}, {1} gold, {2} Royal Reputation and {3} × {4}, and needs the last perk of its branch. Swapping later costs {5} gold.', [s.cap_level, g(s.cap_gold), g(s.cap_rep), s.cap_codex, relicName('charter_3'), g(s.swap_gold)])}
-      </p>
+      <h4>{__t(BRANCH_LABEL.capstone)} <span class="muted small">· hold one of the two</span><Info>{__t('The first costs level {0}, {1} gold, {2} Royal Reputation and {3} × {4}, and needs the last perk of its branch. Swapping later costs {5} gold.', [s.cap_level, g(s.cap_gold), g(s.cap_rep), s.cap_codex, relicName('charter_3'), g(s.swap_gold)])}</Info></h4>
       <div class="caprow">
         {#each byBranch(one, 'capstone') as n (n.id)}
           {@const mine = one.capstone === n.id}
           <div class="node cap" class:later={n.stage > 2} class:lit={mine}>
             <div class="spread"><strong>◆ {n.name}</strong>{#if mine}<span class="good small">Yours</span>{/if}</div>
-            <p class="small tuck">{n.blurb}</p>
+            <p class="small">{n.blurb}</p>
             {#if n.stage > 2}
-              <p class="muted small tuck">Arrives with the siege engines update.</p>
+              <p class="muted small">Arrives with the siege engines update.</p>
             {:else if !mine && one.unlocked && s.at_master === one.prof}
               <button class="small primary" disabled={game.busy || !prevOk(one, n) || (one.capstone ? s.gold < s.swap_gold : one.level < s.cap_level || s.gold < s.cap_gold || s.rep < s.cap_rep || have('charter_3') < s.cap_codex)}
                 onclick={() => takeCapstone(n.id)}>

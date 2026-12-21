@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { game, setAutoStyle, startAuto, equippedSkills } from '../lib/game.svelte';
   import { autoKills, DEFAULT_AUTO_STYLE, OFFLINE_HOURS, type AutoStyle, type Monster } from '../lib/types';
@@ -35,7 +36,7 @@
     onkeydown={(e) => e.key === 'Escape' && onclose()}
   >
     <div class="spread">
-      <h2>Auto-combat: {monster.name}</h2>
+      <h2>Auto-combat: {monster.name}<Info><p>Your hero fights this monster on repeat with the rules below, one fight per search ({game.zones.find((z) => z.id === monster.zone_id)?.hunt_seconds}s, plus rest). Each monster keeps its own settings.</p><p>Order each turn: flee, then use your belt medicine (as many per fight as your belt allows), then a mana potion if skills are on and mana is under 30%, then the best ready skill, otherwise attack. Auto-combat keeps running while you are away, for up to {OFFLINE_HOURS} hours, and rare monsters may ambush you on the way.</p></Info></h2>
       <button onclick={onclose} aria-label="Close">✕</button>
     </div>
     {#if !unlocked}
@@ -44,10 +45,6 @@
         its kind count too). You can set up the style now.
       </p>
     {/if}
-    <p class="muted small tuck">
-      Your hero fights this monster on repeat with the rules below, one fight per search ({game.zones.find((z) => z.id === monster.zone_id)?.hunt_seconds}s, plus rest).
-      Each monster keeps its own settings.
-    </p>
 
     <label class="check">
       <input type="checkbox" bind:checked={style.skill} />
@@ -69,10 +66,6 @@
       <input type="checkbox" bind:checked={style.keep_going} />
       Keep going after a defeat (you lose 10% of your gold each time)
     </label>
-    <p class="muted small tuck">
-      Order each turn: flee, then use your belt medicine (as many per fight as your belt allows), then a mana potion if skills are on and mana is under 30%, then the best ready skill, otherwise attack. Auto-combat keeps running while
-      you are away, for up to {OFFLINE_HOURS} hours, and rare monsters may ambush you on the way.
-    </p>
 
     <div class="row">
       <button class="primary" disabled={game.busy || !unlocked || !!me.character.action} onclick={() => save(true)}>

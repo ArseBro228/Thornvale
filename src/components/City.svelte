@@ -1,6 +1,5 @@
 <script lang="ts">
   import { confirm } from '../lib/ask.svelte';
-  import { screen } from '../lib/screen.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
   import SellTag from './SellTag.svelte';
   import FallenBoard from './FallenBoard.svelte';
@@ -27,6 +26,8 @@
     acceptQuest,
     buyConsumable,
     city,
+    cityView,
+    CHARTER_PROFS,
     story,
     dialogue,
     claimQuest,
@@ -64,7 +65,6 @@
   import Embassy from './Embassy.svelte';
   import Charters from './Charters.svelte';
   import SiegeEngines from './SiegeEngines.svelte';
-  const CHARTER_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'alchemy', 'gemcutting', 'enchanting', 'cooking', 'mining', 'woodcutting', 'herbalism', 'skinning', 'fishing'];
   import { baseStats, bonusList, curseList } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import Trainings from './Trainings.svelte';
@@ -73,7 +73,11 @@
   import Runes from './Runes.svelte';
   import CityWorks from './CityWorks.svelte';
   import ArtSlot from './ArtSlot.svelte';
-  import { artSlug, artUrl } from '../lib/art';
+  import HScroll from './HScroll.svelte';
+  import Info from './Info.svelte';
+  import Fold from './Fold.svelte';
+  import Tabs from './Tabs.svelte';
+  import { artSlug } from '../lib/art';
   import { CLASSES, itemTier, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
@@ -115,6 +119,11 @@
   // v0.22.17: on phones, once you stand at a building its district shows one line (where you are) and the
   // building itself comes right under it; the other buildings open from that line.
   let tilesOpen = $state(false);
+  /** A quest or an initiation can be handed in at this building. */
+  const spotReady = (s: CitySpot) => {
+    const givers = TOWNSFOLK.filter((p) => p.spot === s.id).flatMap((p) => p.gives ?? []);
+    return (cs?.quests.some((q) => (q.npc === s.npc || givers.includes(q.npc)) && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')) ?? false;
+  };
   $effect(() => { void spot?.id; void walking; tilesOpen = false; });
   const target = $derived(walking ? spots.find((s) => s.id === (town?.walk_to ?? c.walk_to)) : undefined);
   const openDistrict = $derived<District>(area ?? district ?? (spot ? districtOf(target ?? spot) : 'square'));
@@ -133,22 +142,8 @@
   const walkLeft = $derived(Math.max(0, Math.ceil((walkEnd - now) / 1000)));
   const walkProgress = $derived(walkEnd ? Math.min(1, (now - walkStart) / Math.max(1, walkEnd - walkStart)) : 0);
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
-  const EC_TABS = [{ id: 'upgrade', label: '⚒ Upgrades & repairs' }, { id: 'enchant', label: '✧ Enchanting' }, { id: 'runes', label: 'ᚱ Runes' }] as const;
-  // v0.28.9: the building you stand in shows its own painting instead of the district's, never both.
-  const SPOT_ART: Record<string, string> = {
-    guild: 'scene-guild', stable: 'scene-stable', tavern: 'scene-tavern', junk: 'scene-junk-dealer', grocer: 'scene-grocer',
-    market: 'scene-trade-post', embassy: 'scene-embassy', kitchen: 'scene-kitchen', court: 'scene-royal-court',
-    trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction',
-  };
-  const spotArt = $derived.by(() => {
-    const k = shown === 'craft' ? (spot?.station === 'alchemy' ? 'scene-alchemy' : 'scene-workshop')
-      : shown === 'smith' ? (ecTab === 'enchant' ? 'scene-enchanting' : ecTab === 'runes' ? 'scene-runes' : 'scene-workshop')
-      : shown === 'master' ? (['woodworking', 'alchemy'].includes(spot?.npc as string) ? 'scene-siege-engines' : CHARTER_PROFS.includes(spot?.npc as string) ? 'scene-charters' : 'scene-trainer')
-      : SPOT_ART[shown as string];
-    return k && artUrl(k) ? k : null;
-  });
-  let ecTab = $state<(typeof EC_TABS)[number]['id']>((localStorage.getItem('tv-ec-tab') as 'upgrade') || 'upgrade');
-  $effect(() => localStorage.setItem('tv-ec-tab', ecTab));
+  const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
+  $effect(() => localStorage.setItem('tv-ec-tab', cityView.ec));
   type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
@@ -294,48 +289,40 @@
   {:else}
   {#if here && !area}<ArtSlot slot={`city-${artSlug(here.name)}`} />{/if}
   {#if area && town}
-    {@const d = DISTRICTS.find((x) => x.id === area)!}
-    <ArtSlot slot={spotArt ?? `district-${area}`} />
-    <div class="district-card d-{area}">
-      <div class="dhead">
-        <span class="dbig"><PlaceIcon name={DGLYPH[d.id]} size={44} /></span>
-        <div class="grow">
-          <div class="dtitle">{d.name}</div>
-          <div class="small dsub">{d.blurb}</div>
-        </div>
-        <span class="small gold">{gold.toLocaleString()} g</span>
-      </div>
-      {#if walking}
+    {@const mineHere = spots.filter((s) => districtOf(s) === area)}
+    {#if walking}
+      <div class="wk">
         <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
-        <div class="bar"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
-      {/if}
-      {#if screen.phone && !walking && spot && districtOf(spot) === area && spot.kind !== 'gate' && !tilesOpen}
-        <button class="herebar" onclick={() => (tilesOpen = true)} aria-expanded="false">
-          <PlaceIcon {spot} size={26} />
-          <span class="grow"><strong>{__t(spot.name)}</strong>{#if sellsAt(spot)}{' '}<SellTag what={sellsAt(spot)!} />{/if}</span>
-          <span class="small other">Other buildings ▾</span>
-        </button>
-      {:else}
-        <div class="tiles">{#each spots.filter((s) => districtOf(s) === area) as s (s.id)}{@render spotButton(s)}{/each}</div>
-        {#if tilesOpen}<button class="link small" onclick={() => (tilesOpen = false)}>Hide the list ▴</button>{/if}
-      {/if}
-    </div>
+        <div class="bar thin"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
+      </div>
+    {/if}
+    {#if !walking && spot && districtOf(spot) === area && spot.kind !== 'gate' && !tilesOpen}
+      <!-- v0.34.0: inside a building the others of the district are one row of names, one tap away. -->
+      <div class="strip">
+        <div class="grow"><HScroll label="Other buildings">
+          {#each mineHere as s (s.id)}
+            {@const at = s.id === spot.id}
+            <button class="sb" class:at aria-pressed={at} disabled={game.busy || at || !!c.action} onclick={() => walkTo(s)}
+              title={at ? 'You are here' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}>
+              <PlaceIcon spot={s} size={20} /><span>{__t(s.name)}</span>{#if spotReady(s)}<span class="d"></span>{/if}
+            </button>
+          {/each}
+        </HScroll></div>
+        <button class="sall" onclick={() => (tilesOpen = true)} title="Show all buildings with their people" aria-label="Show all buildings with their people">▾</button>
+      </div>
+    {:else}
+      <div class="tiles">{#each mineHere as s (s.id)}{@render spotButton(s)}{/each}</div>
+      {#if tilesOpen}<button class="link small" onclick={() => (tilesOpen = false)}>Hide the list ▴</button>{/if}
+    {/if}
   {:else}
   <div class="panel hero-panel">
     {#if gcity}
-      <h2>{gcity.name} <span class="muted small">· city of {gcity.guild_name} [{gcity.guild_tag}]</span></h2>
-      <p class="muted small intro tuck">
-        A guild city: its shops, smithy, auction house and workshop serve anyone{gcity.policy && !gcity.policy.open ? ' in its guild' : ''}. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
-      </p>
+      <h2>{gcity.name} <span class="muted small">· city of {gcity.guild_name} [{gcity.guild_tag}]</span><Info>A guild city: its shops, smithy, auction house and workshop serve anyone{gcity.policy && !gcity.policy.open ? ' in its guild' : ''}. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.</Info></h2>
       {#if gcity.policy}
         <p class="small law">⚖ {mineCity ? 'Your guild pays no taxes here.' : `Taxes on what you spend here: shops ${Math.round(gcity.policy.shop_tax * 1000) / 10}%, auctions ${Math.round(gcity.policy.auction_tax * 1000) / 10}%, crafting ${Math.round(gcity.policy.craft_tax * 1000) / 10}%. Road toll into the land: ${gcity.policy.toll} gold.`}</p>
       {/if}
     {:else}
-    <h2>{town ? (here?.name ?? 'Hearthmoor') : 'Hearthmoor'} <span class="muted small">· the Starting City</span></h2>
-    <p class="muted small intro tuck">
-      The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other
-      adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
-    </p>
+    <h2>{town ? (here?.name ?? 'Hearthmoor') : 'Hearthmoor'} <span class="muted small">· the Starting City</span><Info>The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.</Info></h2>
     {/if}
     {#if town}
       {#if walking}
@@ -378,8 +365,7 @@
       {#if walking}
         <p class="muted small">On your way. You can do nothing else until you get there, but it only takes a moment.</p>
       {:else}
-        <h3 class="ph">{#if spot}<PlaceIcon {spot} size={30} />{/if} {spot ? __t(spot.name) : 'City gate'}</h3>
-        <p class="muted small">{spot?.blurb ?? ''} To leave, pick a path below, or open the world map for the long roads.</p>
+        <p class="muted small">To leave, pick a place on the map, or open the world map for the long roads.</p>
         <div class="row"><button onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
       {/if}
       {#if activeCount > 0 || myInitiations.length}
@@ -397,18 +383,16 @@
     {@const t = TRAINERS[trainer]}
     {@const mine = c.class === trainer}
     <div class="panel stack">
-      <div class="spread"><h3>{t.name}</h3><span class="muted small">{CLASSES[trainer].name} trainer</span></div>
-      <p class="muted small"><em>{t.blurb}</em></p>
-      <p class="small">{CLASSES[trainer].blurb}</p>
+      <h3>{t.name}<Info><p><em>{t.blurb}</em></p><p>{CLASSES[trainer].blurb}</p>{#if mine}<p>You are {aClass(trainer)}. Your trainer can undo your training, for a price, and teaches the drills below.</p>{/if}</Info></h3>
+      {#if !mine}<p class="small">{CLASSES[trainer].blurb}</p>{/if}
       {#if mine}
-        <p class="small good">You are {aClass(trainer)}. Your trainer can undo your training, for a price, and teaches the drills below.</p>
         <Trainings master={trainer} kind="class" />
       {:else if initiation}
         {@const q = initiation}
         {@const switching = !!c.class}
         <div class="quest" class:ready={q.status === 'ready'}>
           <strong>Initiation: {q.title}</strong>
-          <p class="small"><em>“{q.intro}”</em></p>
+          <p class="small story">“{q.intro}”</p>
           <div class="small">{goal(q)}</div>
           {#if q.status}
             <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
@@ -441,11 +425,7 @@
     </div>
     {#if mine || (!c.class && (town?.stats_spent ?? 0) > 0)}
       <div class="panel stack">
-        <h3>Training</h3>
-        <p class="muted small tuck">
-          {mine ? 'Only your own class trainer can reset you.' : 'Without a class any trainer can reset your stats.'} Each reset costs
-          25 gold per level.
-        </p>
+        <h3>Training<Info>{mine ? 'Only your own class trainer can reset you.' : 'Without a class any trainer can reset your stats.'} Each reset costs 25 gold per level.</Info></h3>
         <div class="item">
           <div class="grow">
             <strong>Reset stats</strong>
@@ -530,30 +510,28 @@
     <Kitchen />
   {:else if shown === 'court'}
     <RoyalCourt />
-    <div class="panel"><Charters /></div>
+    <Fold id="charters" title="📜 Specialist Charters"><Charters /></Fold>
   {:else if shown === 'master' && spot?.npc}
     {@const pid = spot.npc as string}
     {@const lv = profLevel(game.me?.profs?.[pid])}
     {@const xp = game.me?.profs?.[pid] ?? 0}
     <div class="panel stack">
-      <div class="spread"><h3>{MASTER_NAME[pid] ?? spot.name}</h3><span class="muted small">{spot.name}</span></div>
-      {#if spot.blurb}<p class="muted small"><em>{spot.blurb}</em></p>{/if}
+      <h3>{MASTER_NAME[pid] ?? spot.name}</h3>
       <div class="small">Your {PROF_LABEL[pid] ?? pid}: <strong>level {lv}</strong>{#if lv < 100} <span class="muted">· {(xp - profXpFor(lv)).toLocaleString()} / {(profXpFor(lv + 1) - profXpFor(lv)).toLocaleString()} XP to level {lv + 1}</span>{/if}</div>
       {#if lv < 100}<div class="bar thin"><div style="width:{Math.min(100, ((xp - profXpFor(lv)) / (profXpFor(lv + 1) - profXpFor(lv))) * 100)}%;background:var(--good)"></div></div>{/if}
       <Trainings master={pid} kind="prof" />
     </div>
-    {#if CHARTER_PROFS.includes(pid)}<div class="panel"><Charters prof={pid} /></div>{/if}
+    {#if CHARTER_PROFS.includes(pid)}<Fold id="charter" title="📜 Specialist Charters"><Charters prof={pid} /></Fold>{/if}
     {#if pid === 'woodworking' || pid === 'alchemy'}<div class="panel"><SiegeEngines prof={pid} /></div>{/if}
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
     <Shop npc={spot.npc as ShopNpc} title={__t(spot.name)} />
   {:else if shown === 'quests'}
-    <p class="muted small">Quests in progress: {activeCount}/{cs.quest_max_active} (see the <button class="link small" onclick={() => (game.wantTab = 'quests')}>Quests tab</button>). Wins count from the moment you accept, in manual and auto fights alike.</p>
+    <p class="muted small">Quests in progress: <button class="link small" title="Quests tab" onclick={() => (game.wantTab = 'quests')}>{activeCount}/{cs.quest_max_active}</button><Info>Wins count from the moment you accept, in manual and auto fights alike.</Info></p>
     {#each questNpcs as npc (npc)}
       {@const list = byNpc(npc)}
       {@const teller = TOWNSFOLK.find((p) => (p.gives ?? []).includes(npc))}
       <div class="panel">
-        <div class="spread"><h3>{NPCS[npc].name}</h3><span class="row"><span class="muted small">{NPCS[npc].role}</span>{#if teller}<button class="small" onclick={() => (dialogue.with = teller.id)}>💬 Talk</button>{/if}</span></div>
-        <p class="muted small"><em>{NPCS[npc].blurb}</em></p>
+        <div class="spread"><h3>{NPCS[npc].name}<Info>{NPCS[npc].role}. <em>{NPCS[npc].blurb}</em></Info></h3>{#if teller}<button class="small" onclick={() => (dialogue.with = teller.id)}>💬 Talk</button>{/if}</div>
         {#if list.length === 0}
           <p class="muted small">{npc === 'board' ? 'No bounties for your level right now.' : 'Nothing for you right now. Come back stronger.'}</p>
         {/if}
@@ -565,7 +543,7 @@
               <strong>{q.title}</strong>
               {#if q.min_level > c.level}<span class="muted small">needs lv {q.min_level}</span>{/if}
             </div>
-            <p class="small"><em>“{q.intro}”</em></p>
+            <p class="small story">“{q.intro}”</p>
             <div class="small">{goal(q)}</div>
             {#if q.status === 'active' || q.status === 'ready'}
               <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
@@ -605,11 +583,11 @@
       {#if npc === 'board'}<FallenBoard />{/if}
     {/each}
     {#if spot?.station && game.recipes.some((r) => r.station === spot.station)}
-      <Workshop npc={spot.npc} station={spot.station} />
+      <Workshop npc={spot.npc} station={spot.station} head />
     {/if}
   {:else if shown === 'apothecary'}
     <div class="panel">
-      <h3>Your belt</h3>
+      <h3>Your belt<Info>Your belt has two slots. The medicine slot holds bandages, salves and tonics; the mana slot holds mana potions. In a fight each slot has its own button. Auto-combat uses medicine at your heal threshold, and drinks a mana potion when skills are on and your mana is under 30%. Consumables sit in your pouch and take no bag space. Better belts (loot, the auction house, Smith upgrades) give more uses per fight and carry more. Change belts on the Hero tab.</Info></h3>
       <p class="small">
         <span class="muted">Medicine:</span>
         {#if beltItem}
@@ -629,12 +607,6 @@
         {#if cs.belt_item}You wear a <strong>{cs.belt_item}</strong>{:else}You wear no belt{/if}: <strong>{cs.belt_per_fight}</strong>
         use{cs.belt_per_fight === 1 ? '' : 's'} per fight from each slot, carries <strong>{cs.pouch_max}</strong> of each consumable.
       </p>
-      <p class="muted small tuck">
-        Your belt has two slots. The medicine slot holds bandages, salves and tonics; the mana slot holds mana potions. In a fight each slot has its own
-        button. Auto-combat uses medicine at your heal threshold, and drinks a mana potion when skills are on and your mana is under 30%.
-        Consumables sit in your pouch and take no bag space. Better belts (loot, the auction house, Smith upgrades) give more uses per fight and
-        carry more. Change belts on the Hero tab.
-      </p>
       {#each cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) as k (k.id)}
         {@const on = isMana(k) ? cs.belt_mana === k.id : cs.belt === k.id}
         <div class="item">
@@ -648,7 +620,7 @@
       {/each}
     </div>
     <div class="panel">
-      <h3>Apothecary</h3>
+      <h3>For sale<Info>Stronger salves, draughts and flasks are brewed by alchemists at the Herb Garden, never sold here.</Info></h3>
       {#each cs.shop.filter((k) => !k.brewed_only) as k (k.id)}
         {@const n = qty[k.id] ?? 5}
         {@const locked = k.min_level > c.level}
@@ -667,29 +639,21 @@
           </div>
         </div>
       {/each}
-      <p class="small muted">Stronger salves, draughts and flasks are brewed by alchemists at the Herb Garden, never sold here.</p>
     </div>
   {:else if shown === 'smith'}
-    <div class="subnav ec">
-      {#each EC_TABS as t (t.id)}<button class:active={ecTab === t.id} onclick={() => (ecTab = t.id)}>{t.label}</button>{/each}
-    </div>
-    {#if ecTab === 'enchant'}
-    <div class="panel stack"><h3>✧ Enchanting</h3><p class="small muted">Put magic into gear with essence: cheap random enchants, or pick the stats yourself. Break unwanted gear into essence.</p><Enchanting /></div>
-    {:else if ecTab === 'runes'}
-    <div class="panel stack"><h3>ᚱ Runes</h3><p class="small muted">Inscribe runes, combine three into a stronger one, refine them and set them into your gear.</p><Runes /></div>
+    <Tabs label="Enhancement Center" tabs={EC_TABS} value={cityView.ec} onpick={(v) => (cityView.ec = v as typeof cityView.ec)} />
+    {#if cityView.ec === 'enchant'}
+    <div class="panel stack"><h3>Enchanting<Info>Put magic into gear with essence: cheap random enchants, or pick the stats yourself. Break unwanted gear into essence.</Info></h3><Enchanting /></div>
+    {:else if cityView.ec === 'runes'}
+    <div class="panel stack"><h3>Runes<Info>Inscribe runes, combine three into a stronger one, refine them and set them into your gear.</Info></h3><Runes /></div>
     {:else}
     <div class="panel">
       <div class="spread">
-        <h3>Upgrades & repairs</h3>
+        <h3>Upgrades & repairs<Info>Each upgrade adds {Math.round(cs.upgrade_step * 100)}% to an item's base stats (attack, armor, attributes, bag slots, resource capacity, belt carry). There is no limit, but every level costs a lot more than the last (about 1.5 times, on top of the item's growing value). Belts also carry 4 more of each consumable per level and get an extra use per fight every second level. Rolled bonuses stay the same. Upgrades always succeed and raise the item's sale value. {#if inFight}<span class="bad">Finish your fight first.</span>{/if}</Info></h3>
         {#if totalRepair > 0}
           <button class="small" disabled={game.busy || gold < totalRepair} onclick={() => repair()}>Repair all ({totalRepair}g)</button>
         {/if}
       </div>
-      <p class="muted small tuck">
-        Each upgrade adds {Math.round(cs.upgrade_step * 100)}% to an item's base stats (attack, armor, attributes, bag slots, resource capacity, belt carry). There is no limit, but every level costs a lot more than the last (about 1.5 times, on top of the item's growing value). Belts also carry 4 more of each consumable per level and get an extra use per fight every second level.
-        Rolled bonuses stay the same. Upgrades always succeed and raise the item's sale value.
-        {#if inFight}<span class="bad">Finish your fight first.</span>{/if}
-      </p>
       {#if gear.length === 0}<p class="muted small">You have no gear yet.</p>{:else}<ItemTools view={smithView} items={gear} placeholder="Search your gear" />{/if}
       {#each smithGroups as g (g.key)}
       {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
@@ -765,25 +729,15 @@
   /* v0.26.2: a long building name ("Городські ворота 💬") wraps inside its card instead of pushing the 💬 past the screen edge. */
   .spot > * { max-width: 100%; }
   .sname :global(svg), .sname .talk, .sname .qmk, .sname .dot { flex: none; }
-  /* v0.12.7: a district of the city as an area on the unified map */
-  .district-card { border-radius: 12px; padding: 0.7rem; border: 1px solid var(--line); background: linear-gradient(160deg, var(--dc, #3a3020) 0%, var(--panel) 70%); }
-  .d-square { --dc: #4a3c22; } .d-market { --dc: #24403a; } .d-crafts { --dc: #4a2f22; } .d-hall { --dc: #2f2c4a; } .d-masters { --dc: #23404a; }
-  .dhead { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; }
-  .dbig { display: grid; place-items: center; flex: none; }
-  .dtitle { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.03em; }
-  .dsub { color: #cfc4ad; }
-  .herebar { display: flex; align-items: center; gap: 0.55rem; width: 100%; text-align: left; min-height: 3rem; background: rgba(40, 60, 30, 0.55); border-color: var(--good); border-radius: 10px; }
-  .herebar .grow { flex: 1; min-width: 0; }
-  .herebar .other { flex: none; color: var(--accent); }
-  @media (max-width: 860px) {
-    .district-card { padding: 0.55rem; }
-    .dhead { margin-bottom: 0.4rem; }
-    .dhead .dsub, .dhead .gold { display: none; }
-    .dhead .dbig :global(svg) { width: 30px; height: 30px; }
-    .tiles .spot { min-height: 3.6rem; }
-  }
+  .wk { display: grid; gap: 0.3rem; }
+  .strip { --hs-gap: 0.3rem; display: flex; gap: 0.35rem; align-items: center; }
+  .strip .grow { min-width: 0; }
+  .sb { display: inline-flex; align-items: center; gap: 0.35rem; flex: none; min-height: 2.3rem; padding: 0.2rem 0.65rem 0.2rem 0.4rem; border-radius: 999px; font-size: 0.88rem; white-space: nowrap; }
+  .sb.at { opacity: 1; border-color: var(--good); background: rgba(40, 60, 30, 0.55); }
+  .sb .d { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .sall { flex: none; min-height: 2.3rem; padding: 0.2rem 0.7rem; border-radius: 999px; color: var(--accent); }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
-  .tiles .spot { background: rgba(20, 18, 15, 0.75); border-radius: 10px; padding: 0.55rem 0.6rem; min-height: 4.4rem; }
+  .tiles .spot { border-radius: 10px; padding: 0.5rem 0.6rem; min-height: 3.6rem; }
   .tiles .spot .sicon { font-size: 1.3rem; width: 1.6em; }
   .tiles .spot.at { box-shadow: inset 0 0 0 1px var(--good); background: rgba(40, 60, 30, 0.55); }
   .away { margin: 0.2rem 0.2rem 0; }

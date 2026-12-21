@@ -1,4 +1,6 @@
 <script lang="ts">
+  import HScroll from './HScroll.svelte';
+  import Info from './Info.svelte';
   import SkillFacts from './SkillFacts.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
@@ -70,7 +72,6 @@
   // v0.22.20: a skill in the lists shows its name, cost and description; tags and numbers open on a tap.
   let openSkill = $state<string | null>(null);
   let picking = $state(false);
-  let help = $state(false);
   const pickedSkill = $derived(equipped.find((s) => s.id === picked) ?? null);
   const fighting = $derived(c.action === 'fight');
   function tileLine(s0: Skill) {
@@ -174,7 +175,7 @@
     {@const ch = choices(s, sockPick)}
     <div class="sigpick">
       {#if ch.length === 0}
-        <p class="small muted tuck">{owned.length ? 'None of your Sigils fits this skill.' : 'You have no Sigils yet.'} Sigils are unlocked on the diamond ◆ nodes of the Thornweb (Skill tree tab), in the mixed areas between two classes.</p>
+        <p class="small muted">{owned.length ? 'None of your Sigils fits this skill.' : 'You have no Sigils yet.'} Sigils are unlocked on the diamond ◆ nodes of the Thornweb (Skill tree tab), in the mixed areas between two classes.</p>
       {:else}
         {#each ch as g (g.id)}
           <button class="sigopt" onclick={() => putSigil(s, sockPick!, g.id)}><strong>◆ {g.name}</strong><span class="small muted">{g.description}</span></button>
@@ -190,11 +191,10 @@
   {:else}
     <div class="panel loadout">
       <div class="spread">
-        <h2>Skills</h2>
+        <h2>Skills<Info label="How skills work">Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels plus a bonus point every 10 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat. You get 2 slots, plus 1 every 5 levels (up to 10){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}. Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers {Math.round((me.stats.mregen ?? 0.05) * 1000) / 10}% each turn in a fight (more with Spirit) and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes). Magic skills strike with your spell attack (<strong>{me.stats.matk ?? me.stats.atk}</strong>, from Intellect), other damaging skills with your attack (<strong>{me.stats.atk}</strong>). Skill tree bonuses to skill and spell damage add up to at most +100%. Each skill has a damage type (⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow, ✦ arcane): aim for a monster's weak spot. <br />Every skill has <strong>tags</strong> (Melee, Spell, Fire, Summon...), the same as the Thornweb's, and tree nodes with a matching damage tag make it stronger. From level 10 a skill has a <strong>socket</strong> (2 at level 20, 3 at 35): put a <strong>Sigil</strong> in it to change how the skill works. Sigils are unlocked on the tree's diamond nodes and each fits only some skills. Changing them is free outside a fight. {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}</Info></h2>
         <span class="small">
           {#if sp}<span class="pts" class:good={sp.left > 0}>{sp.left} skill point{sp.left === 1 ? '' : 's'}</span> · {/if}
           <span class:full={usedSlots >= slots}>{usedSlots} / {slots} slots used</span>
-          · <button class="link small" onclick={() => (help = !help)}>{help ? 'Hide help' : 'How skills work'}</button>
         </span>
       </div>
       <div class="tiles" role="group" aria-label="Equipped skills">
@@ -248,33 +248,21 @@
           {/if}
         </div>
       {/if}
-      {#if help}
-      <p class="small muted tuck">
-        Learn a skill with gold{sp ? ' and skill points (you get 1 every 2 levels plus a bonus point every 10 levels; skills that need a tome cost 2)' : ''} once you reach its level, then equip it. Only equipped skills appear in fights and auto-combat.
-        You get 2 slots, plus 1 every 5 levels (up to 10){nextSlotAt ? `: next slot at level ${nextSlotAt}` : ''}.
-        Most skills cost mana. You have <strong>{me.max_mana}</strong> mana: what you have left after a fight carries into the next one. It recovers {Math.round((me.stats.mregen ?? 0.05) * 1000) / 10}% each turn in a fight (more with Spirit) and refills slowly between fights (empty to full in {Math.round((me.mana_regen_secs ?? 300) / 60)} minutes).
-        Magic skills strike with your spell attack (<strong>{me.stats.matk ?? me.stats.atk}</strong>, from Intellect), other damaging skills with your attack (<strong>{me.stats.atk}</strong>). Skill tree bonuses to skill and spell damage add up to at most +100%. Each skill has a damage type
-        (⚔ physical, 🔥 fire, ❄ frost, ⚡ lightning, ☣ poison, ☾ shadow, ✦ arcane): aim for a monster's weak spot.
-        <br />Every skill has <strong>tags</strong> (Melee, Spell, Fire, Summon...), the same as the Thornweb's, and tree nodes with a matching damage tag make it stronger. From level 10 a skill has a <strong>socket</strong> (2 at level 20, 3 at 35): put a <strong>Sigil</strong> in it to change how the skill works. Sigils are unlocked on the tree's diamond nodes and each fits only some skills. Changing them is free outside a fight.
-        {#if tomes}You have {tomes} Ancient Tome{tomes === 1 ? '' : 's'}.{/if}
-      </p>
-      {/if}
     </div>
 
     <div class="panel filt">
-      <div class="chiprow" role="radiogroup" aria-label="Skill category">
-        {#each cats as k (k)}
-          <button class="chip" class:on={catNow === k} role="radio" aria-checked={catNow === k} onclick={() => (cat = k)}>{CAT_LABEL[k]} <span class="n">{catCount(k)}</span></button>
-        {/each}
-      </div>
-      <div class="chiprow" role="radiogroup" aria-label="Skill type">
-        {#each ['all', 'physical', 'magic', 'support'] as k (k)}
-          <button class="chip small" class:on={kind === k} role="radio" aria-checked={kind === k} onclick={() => (kind = k as Kind)}>{k === 'all' ? 'Any type' : kindLabel[k as Exclude<Kind, 'all'>]}</button>
-        {/each}
-        <span class="sep" aria-hidden="true"></span>
+      <HScroll role="group" label="Which skills">
         {#each ['all', 'equipped', 'learned', 'can', 'locked'] as k (k)}
-          <button class="chip small" class:on={have === k} role="radio" aria-checked={have === k} onclick={() => (have = k as Have)}>{HAVE_LABEL[k as Have]}</button>
+          <button class="chip small" class:on={have === k} aria-pressed={have === k} onclick={() => (have = k as Have)}>{HAVE_LABEL[k as Have]}</button>
         {/each}
+      </HScroll>
+      <div class="sel small">
+        <select aria-label="Skill category" value={catNow} onchange={(e) => (cat = (e.currentTarget as HTMLSelectElement).value as typeof cat)}>
+          {#each cats as k (k)}<option value={k}>{CAT_LABEL[k]} ({catCount(k)})</option>{/each}
+        </select>
+        <select aria-label="Skill type" value={kind} onchange={(e) => (kind = (e.currentTarget as HTMLSelectElement).value as Kind)}>
+          {#each ['all', 'physical', 'magic', 'support'] as k (k)}<option value={k}>{k === 'all' ? 'Any type' : kindLabel[k as Exclude<Kind, 'all'>]}</option>{/each}
+        </select>
         {#if catNow !== 'all' || narrowed}<button class="link small" onclick={() => { cat = 'all'; kind = 'all'; have = 'all'; }}>Show everything</button>{/if}
       </div>
       {#if narrowed && shownCount === 0}<p class="small muted">No skill matches these filters.</p>{/if}
@@ -337,10 +325,13 @@
 </div>
 
 <style>
+  .filt .chip { flex: none; white-space: nowrap; }
+  .sel { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .sel select { flex: 1 1 8rem; min-width: 0; max-width: 16rem; }
   .loadout { position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
   .loadout h2 { margin: 0; }
   .loadout p { margin: 0; }
-  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(8.6rem, 19%), 1fr)); gap: 0.4rem; }
   .tile { display: flex; gap: 0.45rem; align-items: center; min-height: 3.3rem; padding: 0.3rem 0.45rem; border-radius: 10px; border: 1px solid var(--line);
     background: var(--panel-2); color: var(--text); text-align: left; min-width: 0; }
   .tile .tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
@@ -366,16 +357,9 @@
   .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .filt { display: flex; flex-direction: column; gap: 0.4rem; }
   .filt p { margin: 0; }
-  .chiprow { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
   .chip { border-radius: 999px; padding: 0.15rem 0.7rem; min-height: 34px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
   .chip.small { min-height: 30px; font-size: 0.8rem; padding: 0.1rem 0.6rem; }
   .chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
-  .chip .n { color: var(--muted); font-size: max(0.75rem, var(--fs-min)); }
-  .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.2rem; }
-  @media (max-width: 600px) {
-    .chiprow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -0.25rem; padding: 0 0.25rem 0.15rem; }
-    .chiprow > * { flex: 0 0 auto; }
-  }
   .skill { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .skill.on strong { color: var(--accent); }
   .shead { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

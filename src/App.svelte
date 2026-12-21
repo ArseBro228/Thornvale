@@ -38,6 +38,7 @@
   import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
   import NewPassword from './components/NewPassword.svelte';
   import HeroBar from './components/HeroBar.svelte';
+  import Tabs from './components/Tabs.svelte';
   import NavIcon, { type NavIconName } from './components/NavIcon.svelte';
   import Adventure from './components/Adventure.svelte';
   import Hero from './components/Hero.svelte';
@@ -234,11 +235,11 @@
 </script>
 
 <svelte:window onkeydown={onKey} />
-<!-- v0.22.17: on phones long explanations (class "tuck") show two lines; a tap opens or folds them. -->
+<!-- v0.34.0: story text (class "story") shows two lines; a tap opens or folds it. Explanations are under an Info. -->
 <svelte:document onclick={(e) => {
   const t = e.target as HTMLElement | null;
-  if (!narrow || !t?.closest || t.closest('button, a, input, select, label')) return;
-  t.closest('.tuck')?.toggleAttribute('data-open');
+  if (!t?.closest || t.closest('button, a, input, select, label')) return;
+  t.closest('.story')?.toggleAttribute('data-open');
 }} />
 
 {#if !configured}
@@ -284,20 +285,26 @@
         </button>
       </nav>
     {:else}
-    <nav>
-      {#each tabs as t (t.id)}
-        <button class:active={tab === t.id} class:mobile-only={t.mobileOnly} class:desktop-only={t.desktopOnly} onclick={() => (tab = t.id)}>
-          {t.label}
-          {#if tabDot(t.id)}<span class="dot"></span>{/if}
-        </button>
-      {/each}
-      <button
-        class="news"
-        onclick={() => {
-          allNotes = true;
-          notesOpen = true;
-        }}>v{__APP_VERSION__}</button
-      >
+    <!-- v0.34.0: the menu is a column on the left with the same names and icons as on phones. Screens on top; the
+         windows that open over any screen (Pouch, Cooking, Guide, Settings) below the line. It never moves. -->
+    <nav class="rail">
+      <div class="rg">
+        {#each tabs as t (t.id)}
+          {#if !t.mobileOnly}
+            <button class:active={tab === t.id} aria-current={tab === t.id ? 'page' : undefined} onclick={() => openTab(t.id)}>
+              <span class="ic"><NavIcon name={TAB_ICON[t.id]} size={22} />{#if tabDot(t.id)}<span class="dot"></span>{/if}</span>
+              <span class="tl">{t.label}</span>
+            </button>
+          {/if}
+        {/each}
+      </div>
+      <div class="rg low">
+        <button title="Consumables you carry (key P)" onclick={() => (game.pouchOpen = true)}><span class="ic"><NavIcon name="pouch" size={20} /></span><span class="tl">Pouch</span></button>
+        <button title="Cooking and camp: the pot, the Larder, your camp and its upgrades (key K)" onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }}><span class="ic"><NavIcon name="cook" size={20} /></span><span class="tl">Cooking</span></button>
+        <button onclick={() => (game.guideOpen = true)}><span class="ic"><NavIcon name="guide" size={20} /></span><span class="tl">Guide</span></button>
+        <button title="Settings: account, password, display" onclick={() => (settingsOpen = true)}><span class="ic"><NavIcon name="settings" size={20} /></span><span class="tl">Settings</span></button>
+        <button class="news" title="What's new" onclick={() => { allNotes = true; notesOpen = true; }}>v{__APP_VERSION__}</button>
+      </div>
     </nav>
     {/if}
     <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
@@ -308,10 +315,8 @@
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
-        <div class="subnav">
-          <button class:active={perksView === 'skills'} onclick={() => (perksView = 'skills')}>Skills</button>
-          <button class:active={perksView === 'perks'} onclick={() => (perksView = 'perks')}>Skill tree</button>
-        </div>
+        <div class="subnav"><Tabs label="Skills" value={perksView} onpick={(v) => (perksView = v as typeof perksView)}
+          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }]} /></div>
         {#if perksView === 'skills'}<Skills />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
@@ -336,7 +341,7 @@
               </button>
             {/each}
             <button class="tile" onclick={() => { moreOpen = false; game.pouchOpen = true; }}><span class="ic"><NavIcon name="pouch" size={28} /></span><span class="tl">Pouch</span></button>
-            <button class="tile" onclick={() => { moreOpen = false; game.cookOpen = true; }}><span class="ic" style="font-size:1.6rem">🍲</span><span class="tl">Cooking &amp; camp</span></button>
+            <button class="tile" onclick={() => { moreOpen = false; game.cookOpen = true; }}><span class="ic"><NavIcon name="cook" size={28} /></span><span class="tl">Cooking &amp; camp</span></button>
             <button class="tile" onclick={() => { moreOpen = false; game.guideOpen = true; }}><span class="ic"><NavIcon name="guide" size={28} /></span><span class="tl">Guide</span></button>
             <button class="tile" onclick={() => { moreOpen = false; settingsOpen = true; }}><span class="ic"><NavIcon name="settings" size={28} /></span><span class="tl">Settings</span></button>
             <button class="tile" onclick={() => { moreOpen = false; allNotes = true; notesOpen = true; }}><span class="ic"><NavIcon name="news" size={28} /></span><span class="tl">What's new</span></button>
@@ -422,25 +427,23 @@
 {/if}
 
 <style>
+  /* v0.34.0: menu | screen | chat, the same frame on every screen, so nothing jumps when you change tabs. */
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: 'header header' 'nav aside' 'main aside';
+    grid-template-columns: auto minmax(0, 1fr) 350px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'header header header' 'nav main aside';
     height: 100dvh;
-    max-width: 1200px;
-    margin: 0 auto;
   }
-  .layout.wide { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'nav' 'main'; max-width: 1600px; }
+  .layout.wide, .layout.mapmode { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'header header' 'nav main'; }
   aside.folded { display: none; }
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
-  .chat-open.left { right: auto; left: 1.6rem; bottom: 1.6rem; }
+  .chat-open.left { right: auto; left: 6.4rem; bottom: 1.6rem; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
-  .layout.mapmode { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'nav' 'main'; max-width: none; }
-  .layout.mapmode aside:not(.folded) { position: fixed; left: 1rem; bottom: 1rem; width: 340px; height: min(34vh, 320px); z-index: 15; padding: 0; }
-  main.mapmain { overflow: hidden; padding: 0 1rem 1rem; display: flex; flex-direction: column; }
+  .layout.mapmode aside:not(.folded) { position: fixed; left: 6rem; bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
+  main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
   .advhost { display: flex; flex-direction: column; min-height: 0; }
   .advhost > :global(*) { flex: 1; min-height: 0; }
@@ -448,16 +451,25 @@
   main.treemain { display: flex; flex-direction: column; }
   main.treemain > :global(.tree-root) { flex: 1 0 auto; min-height: 0; }
   header { grid-area: header; }
-  nav { grid-area: nav; display: flex; gap: 0.4rem; padding: 0.6rem 1rem; }
-  main { grid-area: main; overflow-y: auto; padding: 0 1rem 1rem; }
-  aside { grid-area: aside; padding: 0.6rem 1rem 1rem 0; min-height: 0; }
-  nav button { position: relative; }
-  nav button.active { border-color: var(--accent); color: var(--accent); }
-  .news { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
-  .mobile-only { display: none; }
-  @media (max-width: 380px) { nav button { font-size: max(0.78rem, var(--fs-min)); } }
-  .subnav { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
-  .subnav button.active { border-color: var(--accent); color: var(--accent); }
+  nav { grid-area: nav; }
+  nav.rail { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; width: 5.4rem; padding: 0.5rem 0.35rem; overflow-y: auto; scrollbar-width: none;
+    background: var(--panel); border-right: 1px solid var(--line); }
+  .rg { display: flex; flex-direction: column; gap: 0.15rem; }
+  .rg.low { padding-top: 0.5rem; border-top: 1px solid var(--line); }
+  nav.rail button { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; min-height: 0; padding: 0.4rem 0.1rem 0.3rem; background: none; border: 0; border-radius: 10px; color: var(--muted); }
+  nav.rail button:hover { color: var(--text); background: var(--panel-2); }
+  nav.rail button.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  nav.rail .ic { position: relative; display: grid; place-items: center; }
+  nav.rail .tl { font-size: 0.8rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  nav.rail .dot { top: -2px; right: -6px; }
+  nav.rail .news { font-size: 0.75rem; padding: 0.2rem; }
+  @media (max-height: 780px) { nav.rail button { padding: 0.25rem 0.1rem 0.15rem; } nav.rail .rg { gap: 0; } }
+  @media (max-height: 640px) { nav.rail .tl { font-size: 0.72rem; } nav.rail .low .ic { display: none; } }
+  main { grid-area: main; overflow-y: auto; padding: 0.75rem 1rem 1rem; }
+  /* Reading width: on a very wide screen the screen stays a column in the middle, not a line of 200 letters. */
+  main:not(.mapmain):not(.treemain) > :global(*) { max-width: 1080px; margin-left: auto; margin-right: auto; }
+  aside { grid-area: aside; padding: 0.75rem 1rem 1rem 0; min-height: 0; }
+  .subnav { margin-bottom: 0.75rem; }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 
   @media (max-width: 860px) {
@@ -466,7 +478,7 @@
       grid-template-rows: auto minmax(0, 1fr) auto;
       grid-template-areas: 'header' 'main' 'nav';
     }
-    .layout.mapmode { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'header' 'main' 'nav'; }
+    .layout.mapmode { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'header' 'main' 'nav'; }
     main.mapmain { padding: 0; }
     /* v0.22.17: one row of five icon tabs; the rest of the screens open from "More". */
     nav.tabbar {
@@ -499,14 +511,10 @@
     .ver { text-align: center; margin: 0.6rem 0 0; }
     @keyframes more-up { from { transform: translateY(1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes more-fade { from { opacity: 0; } to { opacity: 1; } }
-    .desktop-only { display: none; }
-    .news { display: none; }
-    .mobile-only { display: inline-block; }
-    main { padding-top: 0.75rem; }
     main.hide-on-mobile { display: none; }
     aside { display: none; grid-area: main; padding: 0.75rem; }
     aside.show-on-mobile { display: block; }
-    .layout.wide { max-width: none; grid-template-areas: 'header' 'main' 'nav'; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .layout.wide { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'main' 'nav'; grid-template-rows: auto minmax(0, 1fr) auto; }
   }
 
   .notices { position: fixed; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 0.35rem; width: min(34rem, 94vw); pointer-events: none; }

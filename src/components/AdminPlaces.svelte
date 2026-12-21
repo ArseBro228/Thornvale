@@ -2,6 +2,7 @@
   // v0.29.9: admin panel, Places: where each place stands inside its land. Drag a place to move it and save:
   // a saved spot is kept for good (locked), whatever later changes to the world map do. "Lay out again" lets
   // the game place the unlocked ones anew around the locked ones (shown first, saved only on Save).
+  import Info from './Info.svelte';
   import { adminCall, game, reloadSpots, toast } from '../lib/game.svelte';
   import { city } from '../lib/city.svelte';
   import { areasOf, spotItemsOf, type Area } from '../lib/areas';
@@ -129,10 +130,7 @@
 </script>
 
 <div class="panel stack">
-  <div class="spread">
-    <h3>Places inside lands</h3>
-    <span class="small muted">Drag a place, then Save. Saved places stay put when the world map changes.</span>
-  </div>
+  <h3>Places inside lands<Info><p>Drag a place, then Save. Saved places stay put when the world map changes.</p><p>The small gold dot is the land's point on the world map: spots are kept as distances from it, so a land's places move with it.</p></Info></h3>
   <div class="row wrap">
     <input placeholder="Find a land" bind:value={filter} style="min-width:12rem" />
     {#each lands as r (r.id)}
@@ -167,7 +165,6 @@
           <button disabled={game.busy} onclick={relayout} title="Places that are not locked are laid out again around the locked ones">Lay out unlocked again</button>
           <button disabled={game.busy} onclick={() => load(land!.id)}>Undo changes</button>
         </div>
-        <span class="small muted">The small gold dot is the land's point on the world map: spots are kept as distances from it, so a land's places move with it.</span>
         <ul class="list">
           {#each items as it (it.key)}
             <li class="spread">

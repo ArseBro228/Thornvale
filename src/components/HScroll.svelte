@@ -52,5 +52,7 @@
   .hs-l { left: 0; }
   .hs-r { right: 0; animation: hs-nudge 1.6s ease-in-out 2; }
   @keyframes hs-nudge { 0%, 100% { transform: translate(0, -50%); } 50% { transform: translate(-5px, -50%); } }
+  /* v0.34.0: fingers swipe the row; the arrows only covered the words there. */
+  @media (pointer: coarse) { .hs-b { display: none; } }
   @media (prefers-reduced-motion: reduce) { .hs-r { animation: none; } .hs-in { scroll-behavior: auto; } }
 </style>

@@ -1,10 +1,12 @@
 <script lang="ts">
-  import ArtSlot from './ArtSlot.svelte';
+  import Info from './Info.svelte';
+  import Tabs from './Tabs.svelte';
+  import ScreenHead from './ScreenHead.svelte';
   // v0.19.8: mail. Inbox, writing a letter or a parcel, and what is still on the road.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { itemGlyph } from '../lib/icons';
-  import { trData, U } from '../lib/i18n/index.svelte';
+  import { __t, trData, U } from '../lib/i18n/index.svelte';
   import { friends } from '../lib/friends.svelte';
   import { rarityName } from '../lib/types';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
@@ -103,26 +105,14 @@
 </script>
 
 <div class="stack">
-  <ArtSlot slot="scene-mail" />
-  <div class="spread">
-    <h2>✉ Mail</h2>
-    <span class="muted small">sent today {mail.sentToday}/{mail.dailyMax}</span>
-  </div>
-  {#if mail.here}
-    <p class="small here">📮 You are at the post in {trData(mail.here.name)}. You can send mail and collect parcels that wait here.</p>
-  {:else}
-    <p class="muted small">Letters can be read anywhere. To send mail or collect a parcel, go to a post: every city and every guild village or city has one.</p>
-  {/if}
-
-  <div class="seg" role="tablist">
-    <button role="tab" aria-selected={view === 'inbox'} class:on={view === 'inbox'} onclick={() => (view = 'inbox')}>
-      Inbox{#if mail.inbox.filter(needsLook).length}{" "}({mail.inbox.filter(needsLook).length}){/if}
-    </button>
-    <button role="tab" aria-selected={view === 'write'} class:on={view === 'write'} onclick={() => (view = 'write')}>Write</button>
-    <button role="tab" aria-selected={view === 'road'} class:on={view === 'road'} onclick={() => (view = 'road')}>
-      On the road{#if mail.sent.length}{" "}({mail.sent.length}){/if}
-    </button>
-  </div>
+  <ScreenHead title="Mail" art="scene-mail">
+    {#snippet info()}<Info>Letters can be read anywhere. To send mail or collect a parcel, go to a post: every city and every guild village or city has one.</Info>{/snippet}
+    {#snippet sub()}{#if mail.here}<span class="here">📮 {__t('At the post in {0}', [trData(mail.here.name)])}</span> · {/if}sent today {mail.sentToday}/{mail.dailyMax}{/snippet}
+  </ScreenHead>
+  <Tabs label="Mail" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
+    { id: 'inbox', label: 'Inbox', points: mail.inbox.filter(needsLook).length || undefined }, { id: 'write', label: 'Write' },
+    { id: 'road', label: 'On the road', count: mail.sent.length || undefined }]} />
+  <div class="panel stack">
 
   {#if view === 'inbox'}
     {#if !mail.loaded}
@@ -170,7 +160,7 @@
                 <div class="acts">
                   {#if m.parcel && !m.collected}
                     <button class="primary" disabled={game.busy || mail.here?.id !== m.post}
-                      title={mail.here?.id === m.post ? 'Take it into your bag' : 'Go to the post in ' + (m.post_name ?? '')}
+                      title={mail.here?.id === m.post ? 'Take it into your bag' : `Go to the post in ${m.post_name ?? ''}`}
                       onclick={async () => { await collectMail(m); void loadLarder(); }}>📦 Collect</button>
                     {#if !m.returned && m.from_id && m.from_id !== game.me?.character.id}
                       <button disabled={game.busy} onclick={() => returnMail(m)}>↩ Send back</button>
@@ -265,6 +255,7 @@
       </ul>
     {/if}
   {/if}
+  </div>
 </div>
 
 <style>
@@ -282,7 +273,6 @@
   .acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .here { color: var(--good); margin: 0; }
   .seg { display: flex; gap: 0.3rem; flex-wrap: wrap; }
-  .seg button.on { border-color: var(--accent); color: var(--accent); }
   .write label { display: flex; flex-direction: column; gap: 0.2rem; }
   .write label.check { flex-direction: row; align-items: center; gap: 0.4rem; }
   .write textarea { width: 100%; resize: vertical; font: inherit; padding: 0.5rem; }

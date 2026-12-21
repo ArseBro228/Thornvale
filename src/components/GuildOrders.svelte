@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.25.5: the guild order board (Work Orders and Supply Contracts).
+  import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { PROF_LABEL } from '../lib/types';
@@ -43,9 +44,8 @@
 
 {#if s?.guild}
   <div class="panel stack">
-    <div class="spread"><h3>📋 Guild orders</h3>
+    <div class="spread"><h3>📋 Guild orders<Info>Order gear, potions, dishes or materials from your guild's specialists. The gold is put aside when you post; a specialist with Work Orders or Supply Contracts in that profession's charter fills the order by parcel to the post where you posted it, and is paid for each piece.</Info></h3>
       <button class="small" onclick={() => (open = !open)}>{open ? 'Close' : 'Post an order'}</button></div>
-    <p class="muted small tuck">Order gear, potions, dishes or materials from your guild's specialists. The gold is put aside when you post; a specialist with Work Orders or Supply Contracts in that profession's charter fills the order by parcel to the post where you posted it, and is paid for each piece.</p>
     {#if open}
       <div class="form stack">
         {#if !s.at_post}<p class="small warn">Post orders at a post in a city or village: the parcels wait there.</p>{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.25.2: the Royal Court (in Ashcross the Free Council): tasks for the crown, Royal Reputation, charter relics.
+  import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { __t, fmtDur, trData, U } from '../lib/i18n/index.svelte';
   import { sideOf } from '../lib/sides.svelte';
@@ -42,16 +43,13 @@
     <div class="head">
       <div class="rep">
         <span class="crown" aria-hidden="true">👑</span>
-        <span><strong>{s.rep.toLocaleString()}</strong> Royal Reputation</span>
+        <span><strong>{s.rep.toLocaleString()}</strong> Royal Reputation<Info>The Herald keeps the ledger of who has served the realm. Take a task here, do it anywhere, and hand it in here. Kills count in your kingdom's lands against monsters no more than 5 levels below you. Royal Reputation is earned with the side you serve, and will open the profession Specialist Charters.</Info></span>
         <span class="muted small">with {side?.crest ?? ''} {trData(side?.name ?? s.side)}</span>
       </div>
       <div class="relics small">
         {#each relics as r (r.id)}<span class="relic" class:none={!r.n}>📜 {relicName(r.id)} <strong>{r.n}</strong></span>{/each}
       </div>
     </div>
-    <p class="muted small tuck">
-      The Herald keeps the ledger of who has served the realm. Take a task here, do it anywhere, and hand it in here. Kills count in your kingdom's lands against monsters no more than 5 levels below you. Royal Reputation is earned with the side you serve, and will open the profession Specialist Charters.
-    </p>
     {#if !s.here}
       <p class="note small">{s.city_name ? `Your Court is in ${s.city_name}. You can see your tasks from anywhere, but take and hand them in there.` : 'Your side has no Court yet.'}</p>
     {/if}
@@ -69,7 +67,7 @@
               {#if t.status === 'claimed'}<span class="good small">Done ✓</span>
               {:else if t.status}<span class="small {t.status === 'ready' ? 'good' : 'muted'}">{t.progress}/{t.need}</span>{/if}
             </div>
-            <p class="small intro">{t.intro}</p>
+            <p class="small intro story">{t.intro}</p>
             {#if t.status === 'active' || t.status === 'ready'}
               <div class="bar" aria-hidden="true"><span style:width="{Math.min(100, (t.progress / t.need) * 100)}%"></span></div>
             {/if}

@@ -19,7 +19,7 @@
 
   // The guide is split into categories; one is shown at a time.
   const TABS = [
-    { id: 'start', label: 'Start here', icon: '📖', blurb: 'New to Thornvale? Your first hour, the screen, levels and rewards, and the words the game uses.' },
+    { id: 'start', label: 'Start here', icon: '📖', blurb: 'New to Thornvale? Where everything is, your first hour, levels and rewards, and the words the game uses.' },
     { id: 'classes', label: 'Classes', icon: '🎭', blurb: 'Eight classes, sixteen subclasses and eighty specializations: what each one does and how to grow into it.' },
     { id: 'hero', label: 'Hero & build', icon: '🧙', blurb: 'Attributes, the skill tree, skills and masteries, training with the Masters, and proficiencies.' },
     { id: 'combat', label: 'Combat', icon: '⚔', blurb: 'How a fight works: reach and distance, skills, damage types, monster traits and packs, bosses, companions and Auto-Battle.' },
@@ -60,6 +60,20 @@
   // Search the whole guide, and a list of what is on the page.
   let gq = $state('');
   let toc = $state<{ id: string; label: string; tab: string }[]>([]);
+  // v0.34.0: a category is a list of headings; a tap opens one. Which ones are open is kept while the guide is open.
+  const opened = new Set<string>();
+  function setOpen(sec: Element, on: boolean) {
+    sec.classList.toggle('open', on);
+    const h = sec.querySelector('h2');
+    if (h) { h.setAttribute('aria-expanded', String(on)); if (on) opened.add(h.id); else opened.delete(h.id); }
+  }
+  function headTap(e: MouseEvent | KeyboardEvent) {
+    if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
+    const h = (e.target as HTMLElement).closest?.('section > h2');
+    if (!h) return;
+    e.preventDefault();
+    setOpen(h.parentElement!, !h.parentElement!.classList.contains('open'));
+  }
   const searching = $derived(gq.trim().length >= 2);
   function scan() {
     if (!modal) return;
@@ -69,8 +83,14 @@
       const hit = words.length > 0 && words.every((w) => (sec.textContent ?? '').toLowerCase().includes(w));
       sec.classList.toggle('hit', hit);
       const h = sec.querySelector('h2');
-      if (h && (words.length ? hit : !sec.classList.contains('off'))) {
+      if (h && h.getAttribute('role') !== 'button') {
         if (!h.id) h.id = 'guide-h-' + i;
+        h.setAttribute('role', 'button');
+        h.tabIndex = 0;
+        // Everything starts closed, but for the welcome and the categories that are one page.
+        setOpen(sec, opened.has(h.id) || i === 0 || modal!.querySelectorAll(`section[data-tab="${sec.dataset.tab}"]`).length === 1);
+      }
+      if (h && (words.length ? hit : !sec.classList.contains('off'))) {
         out.push({ id: h.id, label: h.textContent?.trim() ?? '', tab: tabInfo(sec.dataset.tab ?? '').label });
       }
     });
@@ -81,11 +101,12 @@
     const t = setTimeout(scan, 0);
     return () => clearTimeout(t);
   });
-  let jumpTo = $state('');
   function jump(id: string) {
-    if (!id) return;
-    document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    jumpTo = '';
+    const h = document.getElementById(id);
+    if (!h) return;
+    const sec = h.closest('section');
+    if (sec) setOpen(sec, true);
+    h.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   $effect(() => {
     if (tab === 'tables' || searching) void loadGuideData();
@@ -115,9 +136,8 @@
   const mechOf = (role: string) => ROLE_MECH[role] ?? NEW_ROLE_MECH[role];
   const startName = (id: string) => game.itemBrief[id]?.name ?? '';
   function jumpClass(cls: ClassId) {
-    document.getElementById(`guide-class-${cls}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    jump(`guide-class-${cls}`);
   }
-  const goTab = (id: Tab) => pick(id);
 
   // --- Numbers for the Tables tab (mirrors of server rules; see the migration named beside each) ---
   const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
@@ -179,14 +199,9 @@
             </button>
           {/each}
         </div>
-        {#if !searching && toc.length > 1}
-          <div class="toc" aria-label="On this page">
-            <span class="tl">On this page</span>
-            {#each toc as t (t.id)}<button class="tlink" onclick={() => jump(t.id)}>{t.label}</button>{/each}
-          </div>
-        {/if}
       </nav>
-      <div class="pane" bind:this={pane}>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="pane" bind:this={pane} onclick={headTap} onkeydown={headTap}>
         {#if searching}
           <div class="intro">
             <h2 class="ititle">🔍 “{gq.trim()}”</h2>
@@ -197,12 +212,6 @@
           <div class="intro">
             <h2 class="ititle">{tabInfo(tab).icon} {tabInfo(tab).label}</h2>
             <p class="small muted">{tabInfo(tab).blurb}</p>
-            {#if toc.length > 1}
-              <select class="jump" bind:value={jumpTo} onchange={() => jump(jumpTo)} aria-label="Jump to a section">
-                <option value="">Jump to a section…</option>
-                {#each toc as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
-              </select>
-            {/if}
           </div>
         {/if}
 
@@ -216,12 +225,57 @@
     <section data-tab="start" class:off={tab !== 'start'}>
       <h2>👋 Welcome to Thornvale</h2>
       <p class="lead">Thornvale is a text RPG you play in the browser with everyone else in the valley. Fight, gather, craft, trade and join a guild to take lands. Everything keeps going while you are away.</p>
-      <div class="tiles">
-        {#each TABS.filter((t) => t.id !== 'start') as t (t.id)}
-          <button class="tile" onclick={() => goTab(t.id)}><span class="ti" aria-hidden="true">{t.icon}</span><span><strong>{t.label}</strong><span class="small muted">{t.blurb}</span></span></button>
-        {/each}
-      </div>
-      <p class="note">This guide is a full reference: every rule is written down with its numbers. <strong>Search</strong> looks through every category at once. In a hurry? Read <em>Your first hour</em> below and come back when a question comes up.</p>
+      <p class="note">This guide is a full reference: every rule is written down with its numbers. <strong>Search</strong> looks through every category at once. Tap a heading to open or close it. In a hurry? Read <em>Where everything is</em> and <em>Your first hour</em> and come back when a question comes up.</p>
+    </section>
+
+    <!-- v0.34.0: the menu of the game, one line per entry; keep it equal to TABS and the rail in App.svelte. -->
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>🧩 Where everything is</h2>
+      <p>On a computer the menu is the strip on the left. On a phone it is the bar at the bottom, and <strong>More</strong> holds the rest.</p>
+      <table class="where">
+        <tbody>
+          <tr><th>Adventure</th><td>The map and the place you stand in: monsters, buildings, people, other heroes. Every journey starts here.</td></tr>
+          <tr><th>Quests</th><td>What you carry, how far you are and who to hand it in to.</td></tr>
+          <tr><th>Hero</th><td>Gear &amp; bag, Stats, Professions, Materials, Companions.</td></tr>
+          <tr><th>Skills</th><td>The skills you fight with, and the Skill tree.</td></tr>
+          <tr><th>Guild</th><td>Members, Treasury, Diplomacy, Kingdom.</td></tr>
+          <tr><th>Social</th><td>Friends and Mail.</td></tr>
+          <tr><th>Boss</th><td>The world boss everyone fights together.</td></tr>
+          <tr><th>Chat</th><td>Beside the map on a computer; under More on a phone.</td></tr>
+          <tr><th>Pouch (key P)</th><td>Medicine, potions and what is on your belt.</td></tr>
+          <tr><th>Cooking (key K)</th><td>The pot, your meals and drinks, and your camp.</td></tr>
+          <tr><th>Guide, Settings</th><td>This guide; the language, text size, your account and the app.</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Signs that are the same everywhere:</strong> ⓘ beside a heading explains it. A line with ▸ opens the rest. A small picture beside a name opens large when you tap it. A coloured dot or number on a tab means something waits for you there.</p>
+    </section>
+
+    <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>📍 Where to find what</h2>
+      <table class="small where">
+        <tbody>
+          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Herb Garden (Alchemy)</td></tr>
+          <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the menu, or key P</td></tr>
+          <tr><th>Weapons, armor, arrows</th><td>Shops, monster drops, the auction house, or craft them at the Melee, Ranged or Arcane Workshop</td></tr>
+          <tr><th>Repairs, upgrades, enchanting, runes, lifting curses</th><td>Enhancement Center</td></tr>
+          <tr><th>Selling items and materials</th><td>Junk Dealer (Shops district in Hearthmoor, or a guild city's junk stall)</td></tr>
+          <tr><th>Classes, specializations, resets</th><td>Class Masters district (Hall of Masters)</td></tr>
+          <tr><th>Horses and horse training</th><td>Stables</td></tr>
+          <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>
+          <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
+          <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
+          <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
+          <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
+          <tr><th>Quests</th><td>Townsfolk with 📜, the bounty board; your Quests tab lists them all</td></tr>
+          <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
+          <tr><th>Other heroes, parties, PvP, calls for help</th><td>The Here now tab of the place you stand in</td></tr>
+          <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
+          <tr><th>What a monster drops</th><td>Tap the monster's name in its area: the XP and gold a win pays you (with your level gap and bonuses), then the items: its own piece first, then what only its place drops, then the rest. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
+          <tr><th>Where an item or material comes from, and what it is for</th><td>🔎 Item database (this guide, or the link on your Resource Bag)</td></tr>
+          <tr><th>Exact numbers: levels, tiers, gathering, weapons, consumables</th><td>🔢 Tables &amp; numbers (this guide)</td></tr>
+          <tr><th>Account, password, language, display options</th><td>⚙ Settings in the menu</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section data-tab="start" class:off={tab !== 'start'}>
@@ -244,7 +298,7 @@
     <section data-tab="start" class:off={tab !== 'start'}>
       <h2>🖥 The screen at a glance</h2>
       <ul>
-        <li><strong>Top bar</strong>: your name, level and class, your gold (big purses are shortened to 123k or 1.2M: tap and hold for the exact sum), 🧪 Pouch, ? Guide and ⚙ Settings. Small red tags beside your name warn when your <strong>bag</strong> or <strong>Resource Bag</strong> is full: tap one and it opens the bag or the Materials view.</li>
+        <li><strong>Top bar</strong>: your name, level and class, your gold (big purses are shortened to 123k or 1.2M: tap and hold for the exact sum) and the sky: day or night, the season and the weather. Small red tags beside your name warn when your <strong>bag</strong> or <strong>Resource Bag</strong> is full: tap one and it opens the bag or the Materials view.</li>
         <li><strong>The status line</strong> under your name shows what your hero is doing, from every tab: fighting, travelling (the destination, the time left and, on a journey over several roads, a bar cut into one segment per road), walking, gathering or Auto-gathering, crafting, Auto-Battle or Group Auto-Battle, a live duel. It has a detail, the time left and a progress fill.</li>
         <li><strong>Tap the status line</strong> to open the window of that process, wherever you are:
           <ul>
@@ -256,8 +310,7 @@
           </ul></li>
         <li><strong>Notices</strong> drop in at the top of the screen when something ends on its own: a crafting job (how many came out, exceptional and failed), a gathering run (the haul, or that the bag filled up), arriving at the end of a road, Auto-Battle stopping, a new hero or profession level. Tap one to dismiss it; it leaves by itself after a few seconds.</li>
         <li><strong>Bars</strong>: the HP and mana bar and the XP bar, with their numbers inside. Outside a fight they are slim, and they grow to full size when a fight starts.</li>
-        <li><strong>Tabs</strong>: Adventure (the map and everything on it), Quests, Hero (Gear &amp; bag, Stats, Materials, Companions), Skills (loadout, skill lists, Skill tree), Guild, Boss, and the version number, which opens the patch notes.</li>
-        <li><strong>Chat</strong> sits beside the game on a wide screen (fold it with ⟩ and the game takes the whole width; the 💬 button brings it back with a count of unread messages). On a phone it is a tab. Channels: <strong>Global</strong>, <strong>Guild</strong>, <strong>Guild System Messages</strong> (🏰, read-only guild notices), <strong>Party</strong> and <strong>System</strong> (announcements). Each has its own colour and an unread count.</li>
+        <li><strong>Chat</strong> sits beside the game on a wide screen (fold it with ⟩ and the game takes the whole width; the 💬 button brings it back with a count of unread messages). On a phone it is under <strong>More</strong>. <strong>Global</strong>, <strong>Location</strong>, <strong>Guild</strong> and <strong>Party</strong> are where heroes talk. <strong>News ▾</strong> opens the read-only channels: your guild's news and <strong>System</strong> announcements.</li>
         <li><strong>Chat rules.</strong> Tap a player's line to <strong>report</strong> it (spam, insults, scams, hate or your own reason) or to <strong>block</strong> them. Reports go to the admins with a copy of the line. Admins can delete lines, <strong>warn</strong> you, <strong>mute</strong> you (no Global, Guild or Party chat for a while) or <strong>ban</strong> a hero from the game; you always see the reason and how long it lasts. Some words are starred out, and Global may have a slow mode or a minimum level when it gets busy.</li>
       </ul>
     </section>
@@ -295,7 +348,7 @@
         <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39. Past level 40 the climb is gentler: each level needs the level-40 amount times (level ÷ 40)<sup>1.3</sup>, about 541,000 at level 50 and 823,000 at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 22.7 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
-        <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 80 turns (120 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: the monster list and a monster's Info card show <strong>⏳ 80 turns</strong> before you start, the fight shows <strong>Turn 7 of 80</strong>, and a warning counts down the last 10 turns.</li>
+        <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 80 turns (120 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: a monster's card (tap its name) shows how many turns it stays before you start, the fight shows <strong>Turn 7 of 80</strong>, and a warning counts down the last 10 turns.</li>
       </ul>
       <table>
         <tbody>
@@ -346,7 +399,7 @@
           <tr><th>Why can't I gather?</th><td>You must stand in the gathering area, not be on Auto-Battle or travelling, have at least 1 HP, and have room in the Resource Bag. No tool is needed, but bare hands rarely find anything.</td></tr>
           <tr><th>My bow hits for very little.</th><td>An empty quiver (60% damage, reach 1), or the monster stands next to you (point blank, 25% less). Buy arrows at the Fletcher; fall back (R) to open the distance.</td></tr>
           <tr><th>A skill button is grey.</th><td>Not enough mana, still recovering, out of reach (physical skills need your weapon's reach), or your skills were sealed by a monster's shriek for a turn.</td></tr>
-          <tr><th>I keep losing to a boss.</th><td>Read its ⓘ card: traits, attack order and weak spot. Defend on ⚠ turns, bring the damage type it is weak to, raise Resolve against its afflictions, fill your belt, and bring a party or call for help.</td></tr>
+          <tr><th>I keep losing to a boss.</th><td>Tap its name and read its card: traits, attack order and weak spot. Defend on ⚠ turns, bring the damage type it is weak to, raise Resolve against its afflictions, fill your belt, and bring a party or call for help.</td></tr>
           <tr><th>How do I earn gold?</th><td>Fights and quests, selling loot and materials, the auction house, crafting for other players, the Briar King, and a guild's lands.</td></tr>
           <tr><th>Can I change my build?</th><td>Yes. Your class trainer resets attributes (25 gold per level) and the skill tree (25 per level), and switches subclass or specialization (10 per level each). A new class costs 1,000 gold per level.</td></tr>
           <tr><th>Is anything lost for good?</th><td>Gold on a defeat (10%), a PvP stake, an item left on the ground for 30 minutes, and materials that did not fit. Never XP, levels or worn gear.</td></tr>
@@ -380,40 +433,12 @@
     </section>
 
     <section data-tab="start" class:off={tab !== 'start'}>
-      <h2>📍 Where to find what</h2>
-      <table class="small where">
-        <tbody>
-          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Herb Garden (Alchemy)</td></tr>
-          <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the top bar, or key P</td></tr>
-          <tr><th>Weapons, armor, arrows</th><td>Shops, monster drops, the auction house, or craft them at the Melee, Ranged or Arcane Workshop</td></tr>
-          <tr><th>Repairs, upgrades, enchanting, runes, lifting curses</th><td>Enhancement Center</td></tr>
-          <tr><th>Selling items and materials</th><td>Junk Dealer (Shops district in Hearthmoor, or a guild city's junk stall)</td></tr>
-          <tr><th>Classes, specializations, resets</th><td>Class Masters district (Hall of Masters)</td></tr>
-          <tr><th>Horses and horse training</th><td>Stables</td></tr>
-          <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>
-          <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
-          <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
-          <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
-          <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
-          <tr><th>Quests</th><td>Townsfolk with 📜, the bounty board; your Quests tab lists them all</td></tr>
-          <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
-          <tr><th>Other heroes, parties, PvP, calls for help</th><td>The area panel's Here now tab, and the Party panel</td></tr>
-          <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
-          <tr><th>What a monster drops</th><td>ⓘ Info next to the monster in its area: the XP and gold a win pays you (with your level gap and bonuses), then the items: its own piece first, then what only its place drops, then the rest. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
-          <tr><th>Where an item or material comes from, and what it is for</th><td>🔎 Item database (this guide, or the link on your Resource Bag)</td></tr>
-          <tr><th>Exact numbers: levels, tiers, gathering, weapons, consumables</th><td>🔢 Tables &amp; numbers (this guide)</td></tr>
-          <tr><th>Account, password, language, display options</th><td>⚙ Settings, top right</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section data-tab="start" class:off={tab !== 'start'}>
       <h2>⚙ Settings and keys</h2>
       <ul>
-        <li><strong>⚙ Settings</strong> (top right): language (English or Russian; newer texts are English only for now), your account (save a guest hero with an email and password, change the password, log out) and display options: a compact bag with one line per item, flavor text on or off, a question before selling or dismantling a single item, and hiding the chat panel on wide screens.</li>
+        <li><strong>⚙ Settings</strong> (in the menu; under More on a phone) has three pages. <strong>Display</strong>: language, text size, a compact bag with one line per item, flavor text, a question before selling or dismantling a single item, and hiding the chat on wide screens. <strong>Account</strong>: save a guest hero with an email and password, change the password, log out. <strong>App</strong>: install the game on your phone or computer.</li>
         <li><strong>New version</strong>: when an update is released while the game is open, a bar at the bottom of the screen offers <strong>Reload</strong>. Your hero is saved on the server at every step, so reloading loses nothing.</li>
         <li><strong>Phones:</strong> everything works on a phone. Area panels are sheets you drag up and down, the skill tree has a bar under it for the node you picked, and the fight window fills the screen.</li>
-        <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the consumables pouch, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits.</li>
+        <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the pouch, K the Cooking &amp; camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits.</li>
       </ul>
     </section>
 
@@ -422,8 +447,7 @@
       <ul class="small">
         <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
         <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
-        <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings</strong> (the ⚙ button at the top right) with an email and password. It stays the same hero, with all its items, gold and progress.</li>
-        <li><strong>Settings</strong> (⚙ at the top right) holds your account: save a guest hero, change your password, log out. It also has the <strong>language</strong> (English or Русский) and display options: a compact bag, item flavor text, and asking before you sell.</li>
+        <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings › Account</strong> with an email and password. It stays the same hero, with all its items, gold and progress.</li>
         <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on Discord: they can set a new password for your hero.</li>
         <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
       </ul>
@@ -605,7 +629,7 @@
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>💪 Attributes</h2>
-      <p class="muted small">You gain 5 points a level and spend them on the Hero tab's Stats view with the + buttons. While points wait, a green number sits on the Stats tab and a counter stays at the top of the view. The Skills tab's tree shows its own points the same way. Each attribute is shown as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". The ⚔ mark shows which attribute your weapon in hand strikes with.</p>
+      <p class="muted small">You gain 5 points a level and spend them on the Hero tab's Stats view with the + buttons. While points wait, a green number sits on the Stats tab. The Skills tab's tree shows its own points the same way. Each attribute is shown as your own points plus what your gear adds, for example "Strength 20 (+5 from equipment) = 25". The ⚔ mark shows which attribute your weapon in hand strikes with.</p>
       <table>
         <tbody>
           <tr><th>Strength</th><td><strong>Attack with swords, axes, maces, hammers and polearms</strong> (+1.5 per point). Armor penetration (0.1% per point, up to 30%), +1 armor for every 4 points, and 0.1% block per point with a shield in hand.</td></tr>
@@ -629,7 +653,7 @@
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>✨ Skills and skill points</h2>
       <ul>
-        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, universal skills anyone can learn, and <strong>classless skills</strong> only heroes without a class can use (15 of them, levels 2 to 39; joining a class clears them and refunds their skill points). You have 2 skill slots, plus 1 every 5 levels (up to 10). The top of the Skills tab shows your whole <strong>loadout</strong>: one tile per slot with the skill's icon, mana and cooldown, empty slots you can fill with a tap, and locked slots with the level that opens them. Tap an equipped skill to read it or take it off. Under the loadout a row of <strong>filter buttons</strong> narrows the lists: by category (All, General for universal skills, Class, Subclass, Specialization, Waiting), by type (Physical, Magic, Support) and by state (Equipped, Learned, Can learn now, Level too low). Each category shows how many skills it holds, and your choice is remembered. The strongest skills also need an Ancient Tome, which bosses drop.</li>
+        <li><strong>Skills</strong> opens the skills you have equipped. A skill uses one attack, most cost <strong>mana</strong>, and then it recovers for a few turns. Learn and equip skills on the Skills tab: class skills, specialist skills, universal skills anyone can learn, and <strong>classless skills</strong> only heroes without a class can use (15 of them, levels 2 to 39; joining a class clears them and refunds their skill points). You have 2 skill slots, plus 1 every 5 levels (up to 10). The top of the Skills tab shows your whole <strong>loadout</strong>: one tile per slot with the skill's icon, mana and cooldown, empty slots you can fill with a tap, and locked slots with the level that opens them. Tap an equipped skill to read it or take it off. Under the loadout, a row of buttons narrows the list by state (Equipped, Learned, Can learn now, Level too low), and two lists beside it by category and type. Your choice is remembered. The strongest skills also need an Ancient Tome, which bosses drop.</li>
         <li><strong>Skill damage</strong> is a share of your attack: a 200% skill hits for twice a normal attack. <strong>Magic</strong> skills use your spell attack (from Intellect) in place of your attack. Skill tree bonuses add at most +100%.</li>
         <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40, 42 by level 70). Each class learns three more skills at levels 45, 55 and 65. Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
         <li><strong>Skill details</strong>: every skill (Skills tab, the fight's skill list, specialization picker) lists plain facts: damage and its type, whether it stuns and for how many turns, mana cost, cooldown, heals, shields and buffs with their length.</li>
@@ -762,7 +786,7 @@
         <li><strong>Your turn begins.</strong> Skill cooldowns tick down, buffs lose a turn, you recover <strong>5% of your max mana</strong> (plus mana regeneration) and any HP regeneration you have (slower past 5% of max HP a turn). Bleeding, burning and poison on <strong>you</strong> hurt now. Your <strong>attacks for the turn</strong> are counted from your attack speed: the whole part is given at once and the rest is saved up, so speed 1.5 gives 1, 2, 1, 2...</li>
         <li><strong>You act</strong> until your attacks run out, or you take an action that ends the turn (Defend, an item, Fall back, Skip).</li>
         <li><strong>The monster's side.</strong> A monster with Regrowth heals 1% (not while it burns, bleeds or is poisoned). Your damage over time on the monster hurts it. Your companions and summons strike. Then the monster either <strong>steps closer</strong> (if you are out of its reach) or <strong>strikes</strong>. A stunned monster does nothing.</li>
-        <li>A new turn begins. A fight lasts at most <strong>80 turns</strong> (120 against a boss with two health bars); after that the monster gets away and nobody wins. The count is at the top of the fight (Turn 7 of 80) and on the monster's Info card before you start; in the last 10 turns a banner says how many are left, and it turns red for the last 3.</li>
+        <li>A new turn begins. A fight lasts at most <strong>80 turns</strong> (120 against a boss with two health bars); after that the monster gets away and nobody wins. The count is at the top of the fight (Turn 7 of 80) and on the monster's card before you start; in the last 10 turns a banner says how many are left, and it turns red for the last 3.</li>
       </ol>
       <h3>Tempo: how a fight builds up</h3>
       <ul>
@@ -828,7 +852,7 @@
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>👹 Monster traits and special attacks</h2>
-      <p>From level 8 monsters stop trading plain blows. Open a monster's ⓘ card on the map, or tap the line of traits under its health bar in a fight, to read exactly what it does.</p>
+      <p>From level 8 monsters stop trading plain blows. Tap a monster's name on the map, or ⓘ beside its intent in a fight, to read exactly what it does.</p>
       <ul>
         <li><strong>Special attacks</strong> come on a fixed beat (every 4th, 3rd or 2nd turn) and in a fixed order, so you can learn a monster. The dangerous ones are announced with a ⚠ banner as the turn begins, before you act: Crushing blow (double damage), Stunning blow (you lose your next attack), Sealing shriek (no skills next turn), Mana burn (20% of your mana) and Counter stance. <strong>Defend</strong> that turn and the effect is halved or does not land at all.</li>
         <li><strong>Counter stance</strong> is the exception: every blow you land from within its reach that turn is answered at 150%. Defend, skip, use your belt, or strike from out of its reach.</li>
@@ -848,13 +872,13 @@
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>🎲 Sizes and rarities</h2>
-      <p>No two monsters are quite alike. Each ordinary monster and ambusher you meet has a little more or less health (up to 10%) and hits a little harder or softer (up to 8%) than its ⓘ card says. Some also come in another <strong>size</strong> or of a rarer <strong>kind</strong>, shown as badges beside its name in the fight.</p>
+      <p>No two monsters are quite alike. Each ordinary monster and ambusher you meet has a little more or less health (up to 10%) and hits a little harder or softer (up to 8%) than its card says. Some also come in another <strong>size</strong> or of a rarer <strong>kind</strong>, shown as badges beside its name in the fight.</p>
       <ul>
         <li><strong>Size</strong>: Small (less health and damage, a little less reward), Large and Huge (more of all three). About one monster in five is small, one in five large and one in fifteen huge.</li>
         <li><strong>Rarity</strong>: Uncommon, Rare, Epic and Legendary monsters are tougher, hit harder, pay much more XP and gold and drop gear more often. About one in seven is Uncommon, one in twenty Rare, one in eighty Epic and one in five hundred Legendary.</li>
         <li>Size and rarity are rolled apart and multiply: a Huge Rare boar has about two and a half times the health of a plain one and pays almost three times as much.</li>
         <li>Huge and Rare monsters appear from level 4, Epic from level 8 and Legendary from level 12, so the first lands stay gentle.</li>
-        <li>The exact numbers and chances for a monster are on its ⓘ card under <strong>No two are alike</strong>.</li>
+        <li>The exact numbers and chances for a monster are on its card under <strong>No two are alike</strong>.</li>
         <li><strong>Auto-Battle</strong> meets them too, also in the time worked out while you were away. A strong one can beat a hero that only just wins its usual fights, which stops Auto-Battle: keep some margin, or set it to flee at low health.</li>
         <li>Bosses, monsters with two health bars, land and settlement guards and party fights are never rolled, and pack helpers keep their usual numbers.</li>
       </ul>
@@ -863,7 +887,7 @@
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>🐺 Monster packs</h2>
-      <p>Many monsters do not fight alone. Wolves and jackals, rats and beetles, bandits, the risen dead and flocks of imps or crows belong to a <strong>pack</strong>: attack one and others of its family from the same place may answer. The monster list marks them with 🐾 and the ⓘ card gives the odds and the size.</p>
+      <p>Many monsters do not fight alone. Wolves and jackals, rats and beetles, bandits, the risen dead and flocks of imps or crows belong to a <strong>pack</strong>: attack one and others of its family from the same place may answer. The monster's card gives the odds and the size.</p>
       <ul>
         <li><strong>When</strong>: never below level 4. Most packs answer in 35 to 40% of fights with 1 or 2 helpers (swarms up to 3). A <strong>pack leader</strong> always brings at least two, drawn from whoever lives beside it.</li>
         <li><strong>Arrival</strong>: the fight says at once how many are near. They reach you over the first turns (about turn 2 to 3, then 4 to 5, then 6 to 7), and the fight screen lists each one with the turn it arrives.</li>
@@ -972,7 +996,7 @@
     <section data-tab="party" class:off={tab !== 'party'}>
       <h2>👥 Parties</h2>
       <ul>
-        <li>Form a party of up to <strong>4 heroes</strong> from the Party panel on the Adventure tab: type a hero's name and press Invite. Invites last 10 minutes.</li>
+        <li>Form a party of up to <strong>4 heroes</strong> in the <strong>Here now</strong> tab of any place: press <strong>Form a party</strong>, type a hero's name and press Invite. Invites last 10 minutes.</li>
         <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
         <li>In a party fight each hero has a card with their own HP and mana bar, and a tag that shows who has finished their turn.</li>
         <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. Every turn lasts at least 2 and at most 30 seconds, whatever the size of the fight. When the time runs out, anyone who has not acted fights on instinct.</li>
@@ -1062,9 +1086,9 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>🧍 Your gear screen</h2>
       <ul>
-        <li>The Hero tab has five views in one row of buttons: <strong>Gear &amp; bag</strong> (mannequin and bag), <strong>Stats</strong> (attributes, combat sheet, resistances, record), <strong>Professions</strong> (gathering and crafting), <strong>Materials</strong> (the Resource Bag) and <strong>Companions</strong>. On a phone the row shows icons, with the name on the open one; arrows at its edges mean it slides.</li>
+        <li>The Hero tab has five views: <strong>Gear &amp; bag</strong> (mannequin and bag), <strong>Stats</strong> (attributes, combat numbers, resistances, record), <strong>Professions</strong> (gathering and crafting), <strong>Materials</strong> (the Resource Bag) and <strong>Companions</strong>. On a phone, slide the row to see them all.</li>
         <li>Gear you cannot wear yet has a <strong>lock</strong> on its picture and a red tag with what it asks for (a level, or attribute points), in the bag, at shops and at the auction.</li>
-        <li>Your gear is shown on a <strong>mannequin</strong>: everything you wear is drawn on the figure in its rarity colour (helmet, pauldrons, chest, gloves, belt, trousers, boots, necklace), with your weapon, shield, bow or grimoire in hand. Tap a slot around it to see what is worn there and what in your bag fits it; that part of the body lights up. On a wide screen the list opens beside the slot you tapped and follows you as you scroll, so it is next to the tools at the bottom as well as the helmet at the top; on a phone it slides up from the bottom and the slot you tapped moves clear of it. The eleven tool slots are small tiles in two rows; <em>What do tools do?</em> above them opens the explanation.</li>
+        <li>Your gear is shown on a <strong>mannequin</strong>: everything you wear is drawn on the figure in its rarity colour (helmet, pauldrons, chest, gloves, belt, trousers, boots, necklace), with your weapon, shield, bow or grimoire in hand. Tap a slot around it to see what is worn there and what in your bag fits it; that part of the body lights up. On a wide screen the list opens beside the slot you tapped and follows you as you scroll, so it is next to the tools at the bottom as well as the helmet at the top; on a phone it slides up from the bottom and the slot you tapped moves clear of it. The tool slots are under <strong>Tools</strong> below the figure.</li>
         <li><strong>The bag</strong> shows one line per item: tap it for the details. Filter by category (Weapons, Armor, Jewelry, Bags &amp; mounts, Tools &amp; tomes), search by name or rarity, or tick <strong>Usable now</strong> to hide what you can't equip yet. A red ✕ marks gear you can't use yet.</li>
         <li><strong>Sorting and filters</strong> work the same in every item list (bag, Junk Dealer, Enhancement Center, enchanting, auction house): category chips with counts, a Type picker (weapon type, armor category), search, and a sort (by category, newest, oldest, rarity, level, value, name). <strong>Filters ▾</strong> opens more: rarity, slot, a level range, stats the item must have, and other checks (can wear now, worn, has bonuses, enchanted, upgraded, locked, known curse, broken). Pick several in a row to see any of them; rows narrow each other down. Each list remembers its filters until you press Clear filters.</li>
         <li><strong>Icons</strong>: every item shows an icon for its kind on a tile coloured by its rarity, so a green tile is uncommon, blue rare, purple epic and orange legendary. Skills have painted icons coloured by damage type; a gold rim marks specialization and tome skills.</li>
@@ -1099,7 +1123,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>🧪 Belts and consumables</h2>
       <ul>
-        <li><strong>Consumables pouch</strong> (🧪 Pouch in the top bar, the Consumables button by your bag, or key <strong>P</strong>, from anywhere): everything you carry, grouped as Medical supplies, Healing potions, Mana and Other, with how full each stack is against your belt's limit (red when over). Put medicine and mana potions on your belt or take them off right there. Consumables never take bag space.</li>
+        <li><strong>Consumables pouch</strong> (🧪 Pouch in the menu, or key <strong>P</strong>, from anywhere): everything you carry, grouped as Medical supplies, Healing potions, Mana and Other. A count is red when it is over your belt's limit. Put medicine and mana potions on your belt or take them off right there. Consumables never take bag space.</li>
         <li>A belt has <strong>two quick slots</strong>: medicine (bandages, salves, tonics) and mana (mana potions), used by keys B and M and by auto-combat. In a fight the <strong>Items</strong> panel lets you use anything you carry.</li>
         <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at every second level (+2, +4, +6...). Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
         <li>Taking off a belt never throws potions away: if you carry more than your belt holds, you keep them, but you can't buy or earn more of that kind until you are under the limit.</li>
@@ -1113,7 +1137,7 @@
         <li><strong>Every monster has its own piece.</strong> Each ordinary monster and ambusher drops one item that no other monster drops, made from what it is: wolves give pelts and fangs, cultists robes and staves, golems stone plate, wisps essences. About 3% a win (ambushers three times that), at the monster's level.</li>
         <li><strong>Every place has its own loot.</strong> Each hunting place has two items found nowhere else, themed on its land: an uncommon piece (about 2% a win) and a rare keepsake (under 1%). Any monster of the place can drop them.</li>
         <li>On top of that come the place's older drops, including plain set pieces that many places share, and a boss always drops one item from its own list.</li>
-        <li>All of a monster's chances are rolled together and at most one item drops per win. ⓘ Info on a monster lists everything with its chance, marked <em>its own</em>, <em>this place</em>, the land's name (only places in that land drop it) or <em>N places</em> (common gear found in many places); search a monster's or a place's name in the Item database to see what it drops.</li>
+        <li>All of a monster's chances are rolled together and at most one item drops per win. A monster's card (tap its name) lists everything with its chance, marked <em>its own</em>, <em>this place</em>, the land's name (only places in that land drop it) or <em>N places</em> (common gear found in many places); search a monster's or a place's name in the Item database to see what it drops.</li>
       </ul>
       <h2>💎 Rarity, quality and wear</h2>
       <ul>
@@ -1151,9 +1175,10 @@
         <li><strong>Kingdom lands</strong> (v0.20.4): each kingdom's wedge is full of hunting lands with that kingdom's own monster families, from about level 8 near the capital to 35 at the crater and the coast. The Thornwild is level 32-38 and the lands around Ashcross 36-40. Each land has a hunting ground (three monsters), a warlord's lair, a garrison, a mine and a herb patch or wood. Every monster drops its own signature piece, every land has a keepsake, and each warlord rules its land until a guild takes it.</li>
         <li>The Adventure tab <strong>is</strong> the map, and everything starts from it. It has two layers: the <strong>world map</strong> with every land, and a land's <strong>region map</strong>. The trail at the top left (World › land › area) shows where you are looking; tap a step to go back up.</li>
         <li><strong>Always running</strong>: travel, planned routes, walks across town, gathering and Auto-Battle keep going whatever tab you are on. When a leg of a route ends, the next one starts by itself, and the status line at the top counts down live (tap it for the road-by-road view). If you leave the tab or the phone sleeps, the game catches up as soon as you come back.</li>
-        <li><strong>World map:</strong> tap a land to see who rules it, its level and its areas. Tap it again, double-click it, or press <strong>Open the region map</strong> to zoom into it. ＋ and － zoom, ⛶ shows the whole world, ⌂ jumps back to you.</li>
+        <li><strong>World map:</strong> tap a land to see who rules it, its level, how to get there and its places. Tap it again, double-click it, or press <strong>Open the region map</strong> to zoom into it. ＋ and － zoom, ⛶ shows the whole world, ⌂ jumps back to you.</li>
         <li><strong>Region map:</strong> a land with its <strong>areas</strong>, each a clearing joined to the others by trails: hunting grounds (⚔), boss lairs (☠) beside their hunting grounds, dungeons, mines, woods and herb patches, and in a city land the city's districts, drawn as a walled town with paved streets, houses, towers and gates. Every place keeps its spot in its land, even when the world map changes. Each area shows its level, what is in it and the walk time to its neighbours; dashed roads at the edge lead to other lands, with their time. Your hero marker shows where you stand, 📜 marks areas with quest monsters, and 👥 counts other heroes there.</li>
-        <li>Tap an area to open its <strong>panel</strong> (on the right, or the sheet at the bottom on a phone): <strong>Walk here</strong> (the whole shortest way, however many areas lie between: you walk on from place to place by yourself, offline too), or <strong>🧭 Plan my own route</strong>: tap places on the map to pass through them in that order (a numbered red marker shows each, tap again to take one out), see the route drawn as a dashed line with its total time, then press <strong>Walk this route</strong>. While you walk, your route is drawn in blue and the status line shows how many stops are left; <strong>Stop at the next place</strong> ends it where you arrive. If something ambushes you at a stop, the walk goes on after the fight (unless you lose). Then its tabs. <strong>Monsters</strong> lists what lives there, each with <strong>Fight</strong>, <strong>⟳ Auto-Battle</strong> (set up auto-combat once unlocked) and <strong>ⓘ Info</strong>: the monster's stats, damage and resistances, and every item it can drop with its chance. <strong>Here now</strong> lists the heroes and fights in the area, <strong>Ground</strong> what lies dropped there, <strong>Journal</strong> your log and fights. On a phone the panel is a sheet: drag its handle up for full height or down to fold it (▴ does the same), so the map stays in view while you travel.</li>
+        <li>Tap an area to open its <strong>panel</strong> (on the right, or the sheet at the bottom on a phone): <strong>Walk here</strong> (the whole shortest way, however many areas lie between: you walk on from place to place by yourself, offline too), or <strong>🧭 Plan my own route</strong>: tap places on the map to pass through them in that order (a numbered red marker shows each, tap again to take one out), see the route drawn as a dashed line with its total time, then press <strong>Walk this route</strong>. While you walk, your route is drawn in blue and the status line shows how many stops are left; <strong>Stop at the next place</strong> ends it where you arrive. If something ambushes you at a stop, the walk goes on after the fight (unless you lose).</li>
+        <li><strong>The tabs of a place.</strong> <strong>Monsters</strong> lists what lives there, each with <strong>Fight</strong> and <strong>⟳ Auto-Battle</strong>; tap a monster's name for its stats, resistances and every item it can drop with its chance. In a city the first tab shows its <strong>Buildings</strong>, or the building you are in. <strong>People</strong> are those with quests or something to say. <strong>Here now</strong> lists heroes, your party and the fights in the area, <strong>Ground</strong> what lies dropped there (the tab shows only when something does), <strong>Journal</strong> your log and fights. On a phone the panel is a sheet: drag its handle up for full height or down to fold it (▴ does the same), so the map stays in view while you travel.</li>
         <li><strong>Fights</strong> open in a window over the map. Press <strong>Hide to map</strong> to look around (the fight waits for you; ⚔ Back to the fight brings it back). Auto-combat, walks and long roads show as small cards on the map.</li>
         <li><strong>Call for help:</strong> in a manual fight, press 📣 <strong>Call for help</strong>. Heroes standing in the same area see your fight under <strong>Here now</strong> (a 🆘 count marks the tab) and can press <strong>Join fight</strong>, up to 4 heroes. It then plays like a party fight: each hero who joins adds 75% of the monster's base HP, from 3 heroes it strikes twice a turn, the turn timer applies, and everyone who wins gets full XP and 75% of the gold. No calls on road ambushes or settlement raids.</li>
       </ul>
@@ -1167,11 +1192,11 @@
         <li><strong>Hearths.</strong> Every city keeps a Great Hearth. Its light is a barrier that ends at the city walls. Cities, villages (each keeps a hearth-stone) and guild settlements are <strong>hearth places</strong>: nothing hunts you there, by day or night.</li>
         <li><strong>The gloom</strong> (v0.27.2) is everything outside hearth places. By day it takes nothing and you heal as usual. At night the dark takes a share of your max HP every 5 seconds and natural healing stops: 0.6% in the land around a city (gloom 1; the lands next to a capital and Hearthmoor Isle count as 1 too), growing with every land farther out (about 1.2% at gloom 3, 2.7% at gloom 10). Heroes below level 3 are spared. Dungeons are underground: no gloom and no weather there.</li>
         <li><strong>Camp fire and torch.</strong> On Auto-Battle and on the road between places the dark takes half as much and you heal at 35% of the usual speed at least, so they keep going through the night, slower. If even that cannot keep up (deep in the wild, in a blizzard), Auto-Battle stops with a note in the journal. While gathering or crafting in the wild (v0.27.7) the fire halves the damage but does not heal, so the night wears you down: watch your HP or gather by day. A town's own works and a guild's works on a site are hearth places, safe at any hour.</li>
-        <li><strong>Pitched camps.</strong> In any wild place (not a city, village, hearth place or dungeon) you can make camp from the <strong>Camp</strong> tab of the Cooking &amp; camp window (🍲 in the top bar, or key K) with 10 logs of firewood. Any log will do, cheapest first; Grocers sell Birch Logs. A log burns 12 minutes, so 10 logs give 2 hours, and you can stack the fire up to 12 hours. While you stay in that place and the fire burns, the night takes a quarter instead of half, you heal at 75% of the usual speed at least (gathering and crafting too, and Auto-Battle rests by those numbers), and the dark finds you three times less often when you stand idle. You have one camp: making another elsewhere leaves the old one. A dead fire stays pitched until you strike it, and the region map marks it with ⛺.</li>
+        <li><strong>Pitched camps.</strong> In any wild place (not a city, village, hearth place or dungeon) you can make camp from the <strong>Camp</strong> tab of the Cooking &amp; camp window (🍲 in the menu, or key K) with 10 logs of firewood. Any log will do, cheapest first; Grocers sell Birch Logs. A log burns 12 minutes, so 10 logs give 2 hours, and you can stack the fire up to 12 hours. While you stay in that place and the fire burns, the night takes a quarter instead of half, you heal at 75% of the usual speed at least (gathering and crafting too, and Auto-Battle rests by those numbers), and the dark finds you three times less often when you stand idle. You have one camp: making another elsewhere leaves the old one. A dead fire stays pitched until you strike it, and the region map marks it with ⛺.</li>
         <li><strong>Sharing a fire.</strong> Other heroes in the same place see your burning camp in the Camp tab of their Cooking &amp; camp window and can <strong>Sit at the fire</strong>: while they stay in that place they get the camp's night rules too. You pick who may sit: everyone, your party, guild and friends (the default), or only you. Walking off or taking to the road gets a guest up. You learn a little Cooking for every hour a guest spends at your fire. At night the dark still comes for an idle hero at a camp, a third as often; anyone there can join that fight with Call for help.</li>
         <li><strong>Camp gear.</strong> Pack one piece of each kind into your <strong>Camp kit</strong> (⛺ Pack in the bag, or the Camp tab of the Cooking &amp; camp window, which also shows for each kind what you have, what the next tier does and where to get it): it leaves your bag and works at your own camp, for every guest at your fire too. Only the tier (1 to 10) counts. A <strong>Bedroll</strong> heals ×1.5 at your camp (×2 at tier 10); a <strong>Tent</strong> keeps the weather from adding gloom and takes 3% off the night per tier; a <strong>Roasting Spit</strong> (roast, fry), <strong>Camp Cauldron</strong> (boil, stew, brew) or <strong>Clay Oven</strong> (bake) makes those pots roll quality like in a Kitchen (55% of its bonus at tier 1, all of it at tier 10); <strong>Ward Stakes</strong> make the dark find you 7.5% less often per tier. The <strong>Hearth-Stone</strong> stops the gloom at your fire altogether. The Toolmaker sells tier 1 of each; the General Workshop makes tiers 1 to 10 (bedrolls by Tailoring, tents by Leatherworking, spits, cauldrons and ovens by Smithing, ward stakes by Woodworking). Hearth-Stones are found only in the last chest of a dungeon (10%, the first time you reach the bottom).</li>
         <li><strong>Cooking at camp.</strong> Every pot you cook at a burning camp (yours, or one you sit at) rolls quality a little better: a quarter of a Kitchen's bonus, for every method but Raw. A spit, cauldron or clay oven in the kit raises its own methods to 55% at tier 1 and the full Kitchen bonus at tier 10.</li>
-        <li><strong>Auto-eat.</strong> A switch on the Cook tab. With it on, when a fight starts and no meal is working you eat the strongest meal in your Larder, and when you start gathering with no drink working, the strongest drink. Auto-Battle eats too. It is off until you turn it on.</li>
+        <li><strong>Auto-eat.</strong> A switch on the Eat &amp; drink tab. With it on, when a fight starts and no meal is working you eat the strongest meal in your Larder, and when you start gathering with no drink working, the strongest drink. Auto-Battle eats too. It is off until you turn it on.</li>
         <li><strong>Feasts.</strong> At a burning camp (yours or one you sit at), or in a city Kitchen, <strong>Serve a feast</strong> cooks the pot with three times the ingredients and serves it at once to everyone at the fire (in a Kitchen, to your party there). Each diner gets the dish's bonus and fills Hunger and Thirst without using their own Larder; you keep the portions. A feast needs at least one other diner.</li>
         <li><strong>Tending yourself</strong> (v0.27.7). Outside a fight the Pouch (key P, or Tend beside the gloom warning) has a Use button on medicine, healing potions and mana potions, one every 20 seconds, with no limit from the belt. Equipped support skills that heal, restore mana or raise a shield can be used there too, for their mana; each turn of cooldown lasts 15 seconds. A shield becomes a ward: the gloom takes nothing for 5 minutes per 100% of shield (a 30% shield wards for 1m 30s).</li>
         <li><strong>Felled by the dark.</strong> At 0 HP in the gloom the lamp-wardens carry you to the nearest hearth: a village of the same land if it has one, else the nearest city. It costs 5% of your gold (nothing on Hearthmoor Isle, and nothing if it happens while you are away from the game).</li>
@@ -1331,7 +1356,7 @@
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>🍲 Cooking</h2>
       <ul>
-        <li><strong>Where:</strong> anywhere. Open the Cooking &amp; camp window (🍲 in the top bar, or key K) to cook over a <strong>campfire</strong> in the wild or a pot in any city street, or use the <strong>Kitchen</strong> in a city's craft quarter. Every method and every tier works everywhere; only a fight or a journey stops you. A pot takes 6 seconds plus 2 per tier (a Chef's pot's Speed shortens it) and cooks while you do other things; the status line shows it, and Stop keeps the pots already done. The Master Cook teaches three lessons (learn faster, burn less, an extra portion now and then).</li>
+        <li><strong>Where:</strong> anywhere. Open the Cooking &amp; camp window (🍲 in the menu, or key K) to cook over a <strong>campfire</strong> in the wild or a pot in any city street, or use the <strong>Kitchen</strong> in a city's craft quarter. Every method and every tier works everywhere; only a fight or a journey stops you. A pot takes 6 seconds plus 2 per tier (a Chef's pot's Speed shortens it) and cooks while you do other things; the status line shows it, and Stop keeps the pots already done. The Master Cook teaches three lessons (learn faster, burn less, an extra portion now and then).</li>
         <li><strong>No recipes:</strong> put 2 to 6 different ingredients in the pot (up to 5 of each) and pick a method: boil, stew, roast, fry, bake, raw or brew. The window shows a known dish before you cook; a pot nobody has cooked yet shows only its main virtue and a strength range. The same pot and method always make the same dish, so good pots can be shared; the first hero to cook a pot discovers it (and learns five times as much Cooking from that first pot), and the Kitchen lists the latest discoveries. The Master Cook gives one tasting tip a day in any city's Kitchen: two ingredients of your tiers that suit a virtue, and the way to cook them.</li>
         <li><strong>What decides the dish:</strong> the virtues of what goes in (bent by the method: a stew is heartier, a roast fierier, a brew brighter) give the main bonus and a half-size second one. The tastes decide the harmony: salty with savory, sweet with sour or spice go together; fish with sweet, or too much bitter, do not. Strength = average tier × (0.6 + 0.4 × harmony) × focus × a little more for a fuller pot. A pot whose virtues are all over the place makes a bland dish with a small regeneration bonus.</li>
         <li><strong>Bonuses</strong> per point of strength: Hearty +0.6% max health, Fiery +0.6% attack, Stony +0.8% armor, Bright +0.8% max mana, Keen +0.2% crit, Swift +0.15% dodge, Vigor +0.05% health a turn, Lucky +1% gold. A tier 1 stew gives about +1%, a tier 10 pie about +7% health and +3% attack.</li>
@@ -1592,7 +1617,7 @@
         <li><strong>Founding</strong> costs 500 gold and needs level 10. Choose a name (3-24 letters) and a tag of 2-4 letters or numbers. You become the leader.</li>
         <li><strong>Joining:</strong> pick a guild at the Guild hall and ask. An officer or the leader accepts or refuses, from anywhere. You can have 3 requests out at once. Open guilds let anyone at a guild hall join without asking. A guild holds up to 30 members, and you can be in one guild at a time.</li>
         <li><strong>Ranks:</strong> the <strong>leader</strong> promotes members to officer and back, hands leadership to someone else, and can disband the guild. <strong>Officers</strong> answer requests, remove members, and change the motto, banner colour and whether joining is open. A leader must hand over leadership before leaving, unless they are the last member (then leaving disbands the guild).</li>
-        <li>The <strong>Guild tab</strong> shows your guild from anywhere, on four pages: <strong>Members</strong>, <strong>Treasury</strong> (gold, storehouse, armoury and orders), <strong>Diplomacy</strong> (relations, wars, the ladder) and <strong>Kingdom</strong> (Guild Hall upgrades, founding and ruling a kingdom). The chat panel gets a <strong>Guild</strong> tab that only your guild can read, and a read-only <strong>Guild System Messages</strong> tab for guild notices.</li>
+        <li>The <strong>Guild tab</strong> shows your guild from anywhere, on four pages: <strong>Members</strong>, <strong>Treasury</strong> (gold, storehouse, armoury and orders), <strong>Diplomacy</strong> (relations, wars, the ladder) and <strong>Kingdom</strong> (Guild Hall upgrades, founding and ruling a kingdom). The chat gets a <strong>Guild</strong> channel that only your guild can read, and the guild's notices stand under <strong>News</strong>.</li>
         <li><strong>Treasury:</strong> members give gold to their guild on the Treasury page of the Guild tab. It pays for buildings and garrisons.</li>
         <li><strong>Storehouse:</strong> on the Treasury page of the Guild tab. Any member can give materials from their Resource Bag; officers hand materials out to members.</li>
       </ul>
@@ -1977,7 +2002,7 @@
   .x { min-height: 34px; padding: 0 0.7rem; flex: none; }
   .runote { margin: 0; padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); }
   .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
-  /* Sidebar: categories, then the sections of the open one. */
+  /* Sidebar: the categories. */
   .side { border-right: 1px solid var(--line); overflow-y: auto; padding: 0.6rem 0.5rem 1rem; background: color-mix(in srgb, var(--bg, #000) 25%, var(--panel)); }
   .cats { display: flex; flex-direction: column; gap: 2px; }
   .cats button { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 34px; padding: 0.3rem 0.6rem; border: 1px solid transparent; border-radius: 8px;
@@ -1985,22 +2010,24 @@
   .cats button:hover { background: var(--panel-2); }
   .cats button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); font-weight: 600; }
   .cats .ci { width: 1.3rem; text-align: center; flex: none; }
-  .toc { display: flex; flex-direction: column; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
-  .toc .tl { font-size: max(0.72rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 0.6rem 0.3rem; }
-  .tlink { background: transparent; border: none; text-align: left; min-height: 0; padding: 0.22rem 0.6rem; font-size: 0.82rem; color: var(--muted); border-radius: 6px; }
-  .tlink:hover { color: var(--accent); background: var(--panel-2); }
   /* Content. */
   .pane { overflow-y: auto; overflow-x: hidden; min-width: 0; padding: 1rem 1.3rem 1.5rem; scroll-padding-top: 0.5rem; }
   .intro { margin-bottom: 0.6rem; }
   .ititle { margin: 0; font-size: 1.35rem; color: var(--accent); }
   .intro p { margin: 0.2rem 0 0; }
-  .jump { display: none; margin-top: 0.5rem; width: 100%; }
   .found { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
-  section { min-width: 0; margin: 0.9rem 0; padding: 0.9rem 1.1rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel-2) 55%, var(--panel)); }
+  section { min-width: 0; margin: 0.45rem 0; padding: 0 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel-2) 55%, var(--panel)); }
   section.off { display: none; }
   .searching section { display: none; }
   .searching :global(section.hit) { display: block; }
-  section :global(h2) { margin: 0 0 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); font-size: 1.12rem; scroll-margin-top: 0.6rem; }
+  section :global(> h2) { display: flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; margin: 0; padding: 0.3rem 0; font-size: 1.08rem; scroll-margin-top: 0.6rem; cursor: pointer; }
+  section :global(> h2)::after { content: '▾'; margin-left: auto; color: var(--muted); font-size: 0.9rem; transition: transform 0.15s; }
+  section :global(> h2):hover { color: var(--accent); }
+  section:not(:global(.open)) > :global(:not(h2)) { display: none; }
+  section:global(.open) { padding-bottom: 1rem; }
+  section:global(.open) > :global(h2) { margin-bottom: 0.5rem; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--accent); }
+  section:global(.open) > :global(h2)::after { transform: rotate(180deg); }
+  .searching :global(section.hit > *) { display: revert; }
   h3 { margin: 0.9rem 0 0.25rem; font-size: 0.98rem; color: var(--accent); }
   ol { padding-left: 1.3rem; margin: 0.3rem 0; }
   ul { padding-left: 1.15rem; margin: 0.3rem 0; }
@@ -2016,7 +2043,7 @@
   td { padding: 0.4rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text) 3%, transparent); }
   tr:first-child td { border-top: 1px solid var(--line); }
-  .where th { white-space: normal; width: 42%; }
+  .where th { white-space: normal; width: min(42%, 14rem); }
   .grid th, .grid td { padding: 0.28rem 0.6rem 0.28rem 0.4rem; white-space: nowrap; font-size: 0.87rem; }
   .grid thead th { color: var(--muted, #a89f8c); font-weight: 400; border-bottom: 1px solid var(--line); }
   .grid td.n, .grid th.n { text-align: right; }
@@ -2024,12 +2051,6 @@
   .hp { color: #98cf7c; }
   .mana { color: #6aaeee; }
   /* Start here: a tile per category. */
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.5rem; margin: 0.6rem 0; }
-  .tile { display: flex; gap: 0.6rem; align-items: flex-start; text-align: left; padding: 0.6rem 0.7rem; border-radius: 10px; min-height: 0; background: var(--panel); }
-  .tile:hover { border-color: var(--accent); }
-  .tile .ti { font-size: 1.35rem; line-height: 1.2; }
-  .tile strong { display: block; color: var(--accent); }
-  .tile .small { display: block; line-height: 1.35; margin-top: 0.1rem; }
   /* Classes. */
   .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 0.5rem; margin-top: 0.6rem; }
   .ccard { display: flex; gap: 0.7rem; text-align: left; align-items: flex-start; padding: 0.7rem; border-radius: 10px; min-height: 0; background: var(--panel); }
@@ -2055,7 +2076,7 @@
   .specs dt { color: var(--accent); font-weight: 600; }
   .specs dd { margin: 0; color: var(--text); }
   .end { display: flex; justify-content: center; margin-top: 1rem; }
-  /* Phones: categories become a strip, the section list a picker. */
+  /* Phones: categories become a strip. */
   @media (max-width: 760px) {
     .backdrop { padding: 0; }
     .modal { width: 100%; height: 100dvh; max-height: none; border-radius: 0; }
@@ -2067,12 +2088,11 @@
     .side { border-right: none; border-bottom: 1px solid var(--line); padding: 0.4rem 0.5rem; overflow: visible; }
     .cats { flex-direction: row; overflow-x: auto; gap: 0.3rem; scrollbar-width: none; }
     .cats button { width: auto; flex: none; border-color: var(--line); border-radius: 999px; padding: 0.2rem 0.65rem; white-space: nowrap; font-size: 0.84rem; min-height: 32px; }
-    .toc { display: none; }
-    .jump { display: block; }
     .pane { padding: 0.7rem 0.7rem 1.2rem; }
-    section { padding: 0.7rem 0.75rem 0.8rem; }
+    section { padding: 0 0.75rem; }
     .specs { grid-template-columns: 1fr; gap: 0 0; }
     .specs dd { margin-bottom: 0.4rem; }
     th { white-space: normal; }
+    .where th { width: 34%; }
   }
 </style>

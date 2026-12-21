@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.20.1 admin: chat moderation. Reports from players, warnings, mutes and bans, deleting lines, the
   // word filter and Global chat's slow mode / minimum level. Every action is also in the History tab.
@@ -106,24 +108,18 @@
   const until = (iso: string | null) => (!iso ? '' : new Date(iso).getFullYear() > 9000 ? 'for good' : `until ${when(iso)}`);
   const active = (iso: string | null) => !!iso && new Date(iso).getTime() > Date.now();
   const CH: Record<string, string> = { global: '🌍 Global', guild: '🛡 Guild', party: '⚔ Party' };
+  let view = $state<'reports' | 'find' | 'active' | 'rules'>('reports');
 </script>
 
 <div class="stack">
   <div class="spread">
-    <p class="small muted">Reports from players, warnings, mutes and bans. A mute stops Global, Guild and Party chat; a ban keeps the hero out of the game. Players see the reason.</p>
+    <h3>Moderation<Info>Reports from players, warnings, mutes and bans. A mute stops Global, Guild and Party chat; a ban keeps the hero out of the game. Players see the reason.</Info></h3>
     <button class="link" onclick={() => void loadAll()}>Refresh</button>
   </div>
-
-  <div class="tool stack">
-    <h3>🔎 Find a hero</h3>
-    <form class="row" onsubmit={search}>
-      <input bind:value={query} placeholder="Hero name" aria-label="Hero name" style="flex:1;min-width:0" />
-      <button type="submit">Search</button>
-    </form>
-    {#if found.length}
-      <div class="row wrap">{#each found as f (f.id)}<button class="small" onclick={() => void openHero(f.id)}>{f.name} (lv {f.level})</button>{/each}</div>
-    {/if}
-  </div>
+  <Tabs label="Moderation" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
+    { id: 'reports', label: 'Reports', points: ov?.open_reports || undefined }, { id: 'find', label: 'Find a hero' },
+    { id: 'active', label: 'Muted and banned', count: ov?.active.length || undefined }, { id: 'rules', label: 'Chat rules' },
+  ]} />
 
   {#if hero}
     <div class="tool stack">
@@ -188,6 +184,7 @@
     </div>
   {/if}
 
+  {#if view === 'reports'}
   <div class="tool stack">
     <div class="spread">
       <h3>🚩 Reports ({ov?.open_reports ?? 0} open)</h3>
@@ -222,7 +219,18 @@
       {/each}
     </ul>
   </div>
-
+  {:else if view === 'find'}
+  <div class="tool stack">
+    <h3>🔎 Find a hero</h3>
+    <form class="row" onsubmit={search}>
+      <input bind:value={query} placeholder="Hero name" aria-label="Hero name" style="flex:1;min-width:0" />
+      <button type="submit">Search</button>
+    </form>
+    {#if found.length}
+      <div class="row wrap">{#each found as f (f.id)}<button class="small" onclick={() => void openHero(f.id)}>{f.name} (lv {f.level})</button>{/each}</div>
+    {/if}
+  </div>
+  {:else if view === 'active'}
   <div class="tool stack">
     <h3>🔇 Muted and banned now ({ov?.active.length ?? 0})</h3>
     {#if ov && ov.active.length === 0}<p class="small muted">Nobody.</p>{/if}
@@ -239,7 +247,7 @@
       {/each}
     </ul>
   </div>
-
+  {:else}
   <div class="tool stack">
     <h3>🙊 Word filter</h3>
     <p class="small muted">These words are replaced with *** in Global, Guild and Party chat (whole words, any case).</p>
@@ -262,9 +270,11 @@
     </div>
     <p class="small muted">2 s and level 1 = normal. Admins skip both.</p>
   </div>
+  {/if}
 </div>
 
 <style>
+  label { display: inline-flex; gap: 0.35rem; align-items: center; }
   .tool { padding: 0.75rem; border: 1px solid var(--line); border-radius: 8px; }
   h3, h4 { margin: 0; }
   .wrap { flex-wrap: wrap; }

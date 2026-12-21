@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
   import { TRADE_SIZE } from '../lib/trade';
   import { trObj, fmtDur, __t, plural, trData } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
@@ -1573,76 +1575,36 @@
     {@const rd = road(hereRegion, sel.id)}
     {@const known = knownIn(sel)}
     {@const all = placesIn(sel)}
+    {@const rm = realmOf(sel)}
+    {@const boss = ownerBoss(sel)}
       <div class="land-side">
+    <!-- v0.34.0: name, owner and the way there first; the land's story, its realm and the rules of the dark are under ⓘ. -->
     <div class="panel detail" style="--c:{color(sel)}" bind:this={detailEl}>
-      <div class="spread">
-        <strong class="name">{sel.name}</strong>
-        <span class="small">{levels(sel)}</span>
+      <div>
+        <strong class="name">{sel.name}</strong><Info label="About this land">
+          <p><em>{sel.description}</em></p>
+          {#if sel.owner_note}<p>{sel.owner_note}</p>{/if}
+          {#if sel.parent && byId[sel.parent]}<p>A province on the borders of {byId[sel.parent].name}.</p>{/if}
+          {#if rm}<p>Part of the <strong class="oname">{rm.title}</strong>, {rm.lands.length} lands: {rm.lands.map((r) => r.name).join(', ')}.</p>{/if}
+          {#if sky() && sel.open && !sel.water && (sel.gloom ?? 0) > 0}
+            <p>🌑 {__t('Gloom {0}, nearest Great Hearth: {1}.', [sel.gloom, game.zones.find((z) => z.id === sel.hearth)?.name ?? ''])} At night the dark takes HP every 5 s outside cities and villages.</p>
+          {/if}
+        </Info>
+        <div class="small muted">{levels(sel)} · {TERRAIN_NAME[terrainOf(sel)]}{#if sky() && sel.open && !sel.water}{@const wt = weatherOf(weatherIn(sel.id))}{' '}· {wt.icon} {wt.name()}{/if}</div>
       </div>
-      {#if sel.open && !fogged(sel) && focus !== sel.id}
-        <button class="primary open-region" onclick={() => openRegion(sel.id)}>🔍 Open the region map</button>
-      {/if}
-      {#if sel.open && areaCells.get(sel.id)}
-        <div class="area-chips">
-          {#each [...areaCells.get(sel.id)!, ...(plots.get(sel.id) ?? [])] as x (x.area.key)}
-            <button class="chip" onclick={() => pickArea(x)}>{areaIcon(x)} {x.area.name}</button>
-          {/each}
-        </div>
-      {/if}
-      <p class="small muted"><em>{sel.description}</em></p>
-      <div class="owner" style="--o:{ownerColor(sel)}">
-        <div class="spread">
-          <span><span class="small muted">{ownerKind(sel)}:</span> <strong class="oname">{ownerLine(sel)}</strong></span>
-          <span class="small muted">{TERRAIN_NAME[terrainOf(sel)]}</span>
-        </div>
-        {#if sel.owner_note}<p class="small muted">{sel.owner_note}</p>{/if}
-        {#if sel.parent && byId[sel.parent]}<p class="small muted">A province on the borders of {byId[sel.parent].name}.</p>{/if}
-        {#if realmOf(sel)}
-          {@const rm = realmOf(sel)!}
-          <p class="small">Part of the <strong class="oname">{rm.title}</strong>, {rm.lands.length} lands: {rm.lands.map((r) => r.name).join(', ')}.</p>
-        {/if}
-        {#if ownerBoss(sel)}
-          {@const b = ownerBoss(sel)!}
-          <p class="small">Their seat: {game.zones.find((z) => z.id === b.zone_id)?.name}, where you can challenge them (boss, lv {b.level}).</p>
-        {/if}
-        {#if sel.open}
-          {#if !siege.data}<p class="small muted">{sel.contestable ? 'This land can be besieged by guilds.' : 'This land cannot be besieged.'}</p>{/if}
-        {/if}
+      <div class="owner small" style="--o:{ownerColor(sel)}">
+        <span class="muted">{ownerKind(sel)}:</span> <strong class="oname">{ownerLine(sel)}</strong>
+        {#if boss}<div class="muted">Their seat: {game.zones.find((z) => z.id === boss.zone_id)?.name}, where you can challenge them (boss, lv {boss.level}).</div>{/if}
+        {#if sel.open && !siege.data}<div class="muted">{sel.contestable ? 'This land can be besieged by guilds.' : 'This land cannot be besieged.'}</div>{/if}
       </div>
-      <SiegePanel land={sel} />
-      <SettlementsPanel land={sel} />
-      {#if sel.open}
-        <p class="small">
-          {#if known.length}Places you know: {known.map((z) => z.name).join(', ')}.{:else}You have never been here.{/if}
-          {#if all.length > known.length}{all.length - known.length} more {all.length - known.length === 1 ? 'place lies' : 'places lie'} unexplored.{/if}
-        </p>
-        {#if all.some((z) => z.gather)}
-          <p class="small">Gathering: {all.filter((z) => z.gather).map((z) => `${GATHER_INFO[z.gather!].icon} ${z.name} (tier ${z.gather_tier})`).join(', ')}.</p>
-        {/if}
-        {#if sel.id !== hereRegion && sel.entry}
-          <p class="small muted">The road arrives at {game.zones.find((z) => z.id === sel.entry)?.name}.</p>
-        {/if}
-      {/if}
-      {#if sky() && sel.open && !sel.water}
-        {@const hn = game.zones.find((z) => z.id === sel.hearth)?.name ?? ''}
-        {@const wt = weatherOf(weatherIn(sel.id))}
-        <p class="small">
-          {#if (sel.gloom ?? 0) > 0}🌑 {__t('Gloom {0}, nearest Great Hearth: {1}.', [sel.gloom, hn])} At night the dark takes HP every 5 s outside cities and villages.{/if}
-          {wt.icon} {wt.name()} now.
-        </p>
-      {/if}
-      {#if why && sel.id !== hereRegion}<p class="small warn">{why}.</p>{/if}
       {#if sel.id !== hereRegion && sel.open}
         {@const path = pathBetween(hereRegion, sel.id)}
+        {#if why}<p class="small warn">{why}.</p>{/if}
         {#if risky(sel)}<p class="small bad">⚠ Monsters here are level {sel.min_level} and up, and you are level {c.level}. You may go, at your own risk.</p>{/if}
         {#if path?.length}
-          <p class="small muted">
-            {#if path.length > 1}Shortest known way: {path.map(nameOf).join(' → ')} ({path.length} roads, about {fmt(legSecs(path))}).{/if}
-            Each long road has a {ambushPct}% chance of an ambush{me.mount?.barding ? ' (less thanks to your horse\'s barding)' : ''}.
-            {#if fareOf(path)}Ship passage on this way: {fareOf(path)} gold, paid when each ship sails.{/if}
-          </p>
           {@const ws = writsOn(path)}
           {#if ws.length}<p class="small warn">⚖ {writLine(ws)}{ws.length * fee > c.gold ? ' ' + __t('You do not have enough gold.') : ''}</p>{/if}
+          {#if fareOf(path)}<p class="small">⛵ Ship passage on this way: {fareOf(path)} gold, paid when each ship sails.</p>{/if}
         {/if}
         <div class="row">
           <button class="primary" disabled={!!why || busy} onclick={() => go(sel)}>
@@ -1653,8 +1615,31 @@
               {stops.length ? '+ Add as next stop' : '+ Plan a route with stops'}
             </button>
           {/if}
+          {#if path?.length}<Info label="The way there">
+            {#if path.length > 1}<p>Shortest known way: {path.map(nameOf).join(' → ')} ({path.length} roads, about {fmt(legSecs(path))}).</p>{/if}
+            <p>Each long road has a {ambushPct}% chance of an ambush{me.mount?.barding ? ' (less thanks to your horse\'s barding)' : ''}.</p>
+            {#if sel.entry}<p>The road arrives at {game.zones.find((z) => z.id === sel.entry)?.name}.</p>{/if}
+          </Info>{/if}
         </div>
+      {:else if why && sel.id !== hereRegion}<p class="small warn">{why}.</p>{/if}
+      {#if sel.open && !fogged(sel) && focus !== sel.id}
+        <button class="open-region" onclick={() => openRegion(sel.id)}>🔍 Open the region map</button>
       {/if}
+      <SiegePanel land={sel} />
+      {#if sel.open && areaCells.get(sel.id)}
+        <Fold id="landplaces" title="Places" note={`${known.length}/${all.length}`} start plain>
+          <div class="area-chips">
+            {#each [...areaCells.get(sel.id)!, ...(plots.get(sel.id) ?? [])] as x (x.area.key)}
+              <button class="chip" onclick={() => pickArea(x)}>{areaIcon(x)} {x.area.name}</button>
+            {/each}
+          </div>
+          {#if all.length > known.length}<p class="small muted">{all.length - known.length} more {all.length - known.length === 1 ? 'place lies' : 'places lie'} unexplored.</p>{/if}
+          {#if all.some((z) => z.gather)}
+            <p class="small muted">Gathering: {all.filter((z) => z.gather).map((z) => `${GATHER_INFO[z.gather!].icon} ${z.name} (tier ${z.gather_tier})`).join(', ')}.</p>
+          {/if}
+        </Fold>
+      {/if}
+      <SettlementsPanel land={sel} />
     </div>
       </div>
     {/if}
@@ -1827,7 +1812,7 @@
   .side { width: 410px; flex: none; padding: 0; margin: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .land-side { overflow-y: auto; padding: 0.2rem; }
   .land-side .detail { border: none; border-left: 4px solid var(--c); box-shadow: none; margin: 0; }
-  .open-region { width: 100%; margin: 0.4rem 0; }
+  .open-region { width: 100%; margin: 0.5rem 0; }
   .area-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
   .area-chips .chip { font-size: max(0.78rem, var(--fs-min)); padding: 0.15rem 0.55rem; border-radius: 999px; }
   .grab-row { position: relative; flex: none; }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.9.2: the Junk Dealer: the only buyer for items and materials, and an odd hourly stock.
   import ItemDetails from './ItemDetails.svelte';
@@ -157,40 +159,27 @@
   const matTiers = $derived([...new Set(mats.map((x) => x.r.tier))].sort((a, b) => a - b));
   const matsShown = $derived(mats.filter((x) => (matKind === 'all' || x.r.kind === matKind) && (!matTier || x.r.tier === matTier) &&
     (!matQ.trim() || x.r.name.toLowerCase().includes(matQ.trim().toLowerCase()))));
+  /** The ready-made picks of the Sell tab. */
+  const PICKS: Record<string, () => void> = {
+    junk: () => pickWhere((e) => rank(e) === 0 && !e.enchanted),
+    common: () => pickWhere((e) => rank(e) <= 1 && !e.enchanted),
+    uncommon: () => pickWhere((e) => rank(e) <= 2 && !e.enchanted),
+    low: () => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted),
+    shown: () => pickWhere((e) => sellView.pass(e, game.weaponTypes)),
+    none: () => { picked = new Set(); resPick = {}; consPick = {}; },
+  };
 </script>
 
 <div class="stack">
-  <div class="panel head">
-    <div class="who">
-      <span class="face" aria-hidden="true">🦝</span>
-      <div>
-        <h2>Junk Dealer <span class="muted small">· {junk.city === 'hearthmoor' ? JUNK_DEALER.name : `a cousin of ${JUNK_DEALER.name}, in ${junk.city_name}`}</span></h2>
-        <p class="small muted quote">“{JUNK_DEALER.hello}”</p>
-      </div>
-    </div>
-    <div class="sides" role="tablist">
-      <button role="tab" class="side" class:on={side === 'sell'} aria-selected={side === 'sell'} onclick={() => pickSide('sell')}>
-        <span class="coin" aria-hidden="true">◉</span>
-        <span class="sl"><strong>Sell to him</strong><span class="small">{#if sellItems || mats.length || pouch.length}In your bag: {sellItems}{#if mats.length}<span class="also">· materials</span>{/if}{#if pouch.length}<span class="also">· consumables</span>{/if}{:else}Nothing to sell right now{/if}</span></span>
-      </button>
-      <button role="tab" class="side" class:on={side === 'cart'} aria-selected={side === 'cart'} onclick={() => pickSide('cart')}>
-        <span class="coin cartc" aria-hidden="true">🛒</span>
-        <span class="sl"><strong>Buy from his cart</strong><span class="small">{junk.stock.length} on the cart · new in {mmss(left)}</span></span>
-      </button>
-    </div>
-  </div>
-
+  <Tabs fill label="Junk Dealer" value={side} onpick={(v) => pickSide(v as typeof side)}
+    tabs={[{ id: 'sell', label: 'Sell to him', count: sellItems }, { id: 'cart', label: 'Buy from his cart', count: junk.stock.length }]} />
   {#if side === 'cart'}
   <div class="panel stack">
-    <p class="small">He is the only one who buys your items and materials for ready gold (other heroes buy both at the auction house). Tap <strong>All details</strong> on a lot, or the name of a thing in your bag, to see its tier, every stat and what it needs. His cart changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in {junk.city_name} bids on this one, and a dealer in a guild city leans towards finds for his land's level. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
-    <p class="small warn">☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</p>
-  </div>
-
-  <div class="panel stack">
     <div class="spread">
-      <h3>On the cart in {junk.city_name}</h3>
+      <h3>On the cart in {junk.city_name}<Info><p><em>“{JUNK_DEALER.hello}”</em> {junk.city === 'hearthmoor' ? JUNK_DEALER.name : `a cousin of ${JUNK_DEALER.name}, in ${junk.city_name}`}</p><p>He is the only one who buys your items and materials for ready gold (other heroes buy both at the auction house). Tap <strong>All details</strong> on a lot, or the name of a thing in your bag, to see its tier, every stat and what it needs. His cart changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in {junk.city_name} bids on this one, and a dealer in a guild city leans towards finds for his land's level. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p></Info></h3>
       <span class="clock small" title="New junk at the top of every hour; lots nobody bid on go away">🕰 new junk in <strong>{mmss(left)}</strong></span>
     </div>
+    <p class="small warn">☠ Some of his finds carry a hidden curse.<Info>☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</Info></p>
     {#if junk.stock.length === 0}<p class="muted small">{junk.loading ? 'He is digging through the cart…' : 'The cart is empty.'}</p>{/if}
     <div class="cart">
       {#each junk.stock as o (lotKey(o))}
@@ -247,24 +236,19 @@
   </div>
   {:else}
   <div class="panel stack">
-    <div class="spread">
-      <h3>Sell to him</h3>
-      <span class="small muted">{bag.length} in your bag</span>
-    </div>
-    <p class="small tuck">He pays ready gold for items, materials and spare consumables. Tap a price to sell one thing at once, or tick several and sell them together.</p>
     {#if bag.length}
       <div class="row small">
-        <span class="muted">Select:</span>
-        <button class="small" onclick={() => pickWhere((e) => rank(e) === 0 && !e.enchanted)}>All junk</button>
-        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 1 && !e.enchanted)}>Junk + common</button>
-        <button class="small" onclick={() => pickWhere((e) => rank(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
-        <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted)}>Low level</button>
-        <button class="small" title="Everything the search and filters below show (locked items stay)" onclick={() => pickWhere((e) => sellView.pass(e, game.weaponTypes))}>All shown below</button>
-        <button class="small" onclick={() => { picked = new Set(); resPick = {}; consPick = {}; }}>None</button>
-      </div>
-      <div class="row">
+        <select aria-label="Pick what to sell" value="" onchange={(ev) => { const s = ev.currentTarget as HTMLSelectElement; PICKS[s.value]?.(); s.value = ''; }}>
+          <option value="" disabled>Pick for me…</option>
+          <option value="junk">All junk</option>
+          <option value="common">Junk + common</option>
+          <option value="uncommon">Up to uncommon</option>
+          <option value="low">Low level</option>
+          <option value="shown">All shown below</option>
+          <option value="none">None</option>
+        </select>
         <button class="primary" disabled={game.busy || !pickedCount} onclick={sellPicked}>{pickedCount ? `Sell ${pickedWhat} for ${totalGold.toLocaleString()}g` : 'Sell'}</button>
-        <span class="muted small">Locked 🔒 items are never sold. Lock items on the Hero tab.</span>
+        <Info><p>He pays ready gold for items, materials and spare consumables. Tap a price to sell one thing at once, or tick several and sell them together.</p><p>Locked 🔒 items are never sold. Lock items on the Hero tab.</p></Info>
       </div>
       <ItemTools view={sellView} items={bag} placeholder="Search your bag" />
       <div class="sell">
@@ -296,9 +280,8 @@
           <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>Tier {t}</option>{/each}</select>
           <input type="search" bind:value={matQ} placeholder="Search materials" aria-label="Search materials" />
           <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>
-          <button class="small" title="Put every material shown into the sale, all of each" onclick={() => { for (const x of matsShown) resPick[x.id] = x.n; }}>Pick all shown</button>
+          <button class="small" title="Put every material shown into the sale, all of each" onclick={() => { for (const x of matsShown) resPick[x.id] = x.n; }}>Pick all shown</button><Info>Type how many of each to sell (any amount), then use the Sell button above to sell them with everything else you picked, or sell one kind at once.</Info>
         </div>
-        <p class="muted small tuck">Type how many of each to sell (any amount), then use the Sell button above to sell them with everything else you picked, or sell one kind at once.</p>
         <div class="mats">
           {#each matsShown as x (x.id)}
             <span class="mat">
@@ -340,7 +323,6 @@
   .warn { color: #e58a77; }
   .head { background: linear-gradient(135deg, color-mix(in srgb, #8a6d3b 18%, var(--panel)), var(--panel) 60%); }
   .who { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.4rem; }
-  .who h2 { margin: 0; }
   .face { font-size: 2rem; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; border: 2px dashed #8a6d3b; flex: none; }
   .quote { margin: 0; font-style: italic; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -23,20 +24,13 @@
 </script>
 
 <div class="panel stack">
-  <h3>Stables</h3>
-  <p class="muted small tuck">
-    Hobb Tanner sells horses, and he does not haggle. A horse is gear: it goes in your <strong>Mount</strong> slot on the Hero tab, and only
-    the horse you have equipped counts. It makes every journey shorter (walks in the city, paths between places and the long roads between
-    lands), and its saddlebags give you more bag slots. Spare horses wait in your bag. Sell one for half its price, or trade it at the auction
-    house.
-  </p>
   <p class="small">
     {#if riding}
       You ride a <strong>{riding.name}</strong>: {pct(riding.speed)} travel speed (walks and paths take {Math.round(100 / (1 + Number(riding.speed)))}% of the time on foot; on the long roads between lands it counts five times, {pct(riding.speed * MOUNT_ROAD_MULT)}, so a road takes {Math.round(100 / (1 + MOUNT_ROAD_MULT * Number(riding.speed)))}%), +{riding.bag} bag slots.
     {:else}
       Your Mount slot is empty: you go <strong>on foot</strong>.
     {/if}
-    You have <strong class="gold">{gold.toLocaleString()} gold</strong>.
+    <Info>Hobb Tanner sells horses, and he does not haggle. A horse is gear: it goes in your <strong>Mount</strong> slot on the Hero tab, and only the horse you have equipped counts. It makes every journey shorter (walks in the city, paths between places and the long roads between lands), and its saddlebags give you more bag slots. Spare horses wait in your bag. Sell one for half its price, or trade it at the auction house.</Info>
   </p>
   {#if riding?.costs}
     <h4 class="sub">Training your {riding.name}</h4>
@@ -92,7 +86,6 @@
   .item.mine strong { color: var(--good); }
   .icon { font-size: 1.4rem; width: 2rem; text-align: center; }
   .grow { flex: 1; min-width: 10rem; }
-  .gold { color: var(--accent); }
   .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
   .sub { margin: 0.6rem 0 0; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   .pips { display: flex; gap: 3px; margin: 0.2rem 0; }

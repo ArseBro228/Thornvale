@@ -1,8 +1,10 @@
 <script lang="ts">
   // v0.26.8: the Merchant Embassy: register as a merchant, rank by trade volume, pack beasts, delivery contracts.
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { __t, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
   import type { EmbassyState } from '../lib/trade';
 
@@ -50,20 +52,15 @@
 </script>
 
 <div class="panel stack embassy">
-  <h3>🏛 Merchant Embassy</h3>
   {#if err}
     <p class="small muted">{err}</p>
   {:else if !st}
     <p class="small muted">Loading…</p>
   {:else}
-    <p class="small muted tuck">
-      The merchants' league keeps its books here. Registered merchants trade at every post at a narrower margin, rise in rank as their trade grows, may buy pack beasts that carry thousands of units, and take delivery contracts.
-      The price of a pack beast: every road is slower, and with more than {st.load_limit} units of trade goods in your bag you cannot use Auto-Battle or enter dungeons, and you earn 20% less XP from fights.
-    </p>
-
     {#if !st.merchant}
       <div class="card">
-        <strong>Sign the ledger</strong>
+        <strong>Sign the ledger</strong><Info>The merchants' league keeps its books here. Registered merchants trade at every post at a narrower margin, rise in rank as their trade grows, may buy pack beasts that carry thousands of units, and take delivery contracts.
+      The price of a pack beast: every road is slower, and with more than {st.load_limit} units of trade goods in your bag you cannot use Auto-Battle or enter dungeons, and you earn 20% less XP from fights.</Info>
         <p class="small">Registration costs {st.fee.toLocaleString()} gold and needs level {st.min_level}. You start as a {rankName(1)} and trade at a {pct(st.spread - 0.01)} margin instead of {pct(st.spread)}.</p>
         <button disabled={game.busy || level < st.min_level || gold < st.fee} onclick={register}>
           {level < st.min_level ? `Needs level ${st.min_level}` : `Register (${st.fee.toLocaleString()} gold)`}
@@ -72,7 +69,8 @@
     {:else}
       <div class="card">
         <div class="spread">
-          <strong>⚖ {rankName(st.rank)}</strong>
+          <span><strong>⚖ {rankName(st.rank)}</strong><Info><p>The merchants' league keeps its books here. Registered merchants trade at every post at a narrower margin, rise in rank as their trade grows, may buy pack beasts that carry thousands of units, and take delivery contracts.
+      The price of a pack beast: every road is slower, and with more than {st.load_limit} units of trade goods in your bag you cannot use Auto-Battle or enter dungeons, and you earn 20% less XP from fights.</p><p>Every gold you pay or take at a trade post, and every contract you deliver, counts.</p></Info></span>
           <span class="small muted">{st.contracts_done} contracts · margin {pct(st.spread)}</span>
         </div>
         <div class="small">Trade volume: {st.volume.toLocaleString()} gold</div>
@@ -80,11 +78,10 @@
           <div class="small muted">Next rank: {trData(next.name)} at {next.volume.toLocaleString()} gold</div>
           <div class="bar" aria-hidden="true"><span style:width={`${Math.min(100, (st.volume / next.volume) * 100)}%`}></span></div>
         {/if}
-        <p class="small muted tuck">Every gold you pay or take at a trade post, and every contract you deliver, counts.</p>
       </div>
     {/if}
 
-    <div class="small muted head">Ranks</div>
+    <Fold id="merchranks" title="Ranks" note={next ? __t('next: {0}', [trData(next.name)]) : ''} plain>
     <div class="ranks">
       {#each st.ranks as r (r.rank)}
         <div class="rank small" class:on={st.merchant && r.rank === st.rank} class:past={st.merchant && r.rank < st.rank}>
@@ -94,20 +91,18 @@
         </div>
       {/each}
     </div>
+    </Fold>
 
     {#if st.merchant}
-      <div class="small muted head">Delivery contracts</div>
+      <div class="small muted head">Delivery contracts<Info><p>Three offers a day, one at a time. Each pays well over what the goods would sell for at the post. You have {st.hours} hours to deliver.</p><p>Buy the goods at any trade post, carry them there and hand them over at its trade post.</p></Info></div>
       {#if st.contract}
         {@const k = st.contract}
         <div class="card open">
           <div><strong>{k.qty} × {trData(k.res_name)}</strong> to <strong>{k.zone_name}</strong> <span class="muted small">({k.land})</span></div>
           <div class="small good">Pays {k.reward.toLocaleString()} gold on delivery</div>
           <div class="small muted">Ends in {endsIn(k.expires_at)}</div>
-          <p class="small muted tuck">Buy the goods at any trade post, carry them there and hand them over at its trade post.</p>
           <button class="small" disabled={game.busy} onclick={drop}>Give it up</button>
         </div>
-      {:else}
-        <p class="small muted tuck">Three offers a day, one at a time. Each pays well over what the goods would sell for at the post. You have {st.hours} hours to deliver.</p>
       {/if}
       {#each st.offers as o (o.offer)}
         <div class="item" class:done={o.taken}>
@@ -130,9 +125,8 @@
       <p class="small bad">⚠ You are Wanted for robbery until {new Date(st.wanted_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Anyone may attack you on the roads.</p>
     {/if}
     {#if st.merchant && st.escort_cost}
-      <div class="small muted head">Escort</div>
+      <div class="small muted head">Escort<Info>Hired guards ride with your load. While they do, bandits find you half as often, and bandits or robbers who beat you carry off half as much. {st.escort_cost.toLocaleString()} gold an hour, up to {st.escort_max ?? 6} hours.</Info></div>
       <div class="card">
-        <p class="small tuck">Hired guards ride with your load. While they do, bandits find you half as often, and bandits or robbers who beat you carry off half as much. {st.escort_cost.toLocaleString()} gold an hour, up to {st.escort_max ?? 6} hours.</p>
         {#if st.escort_until}<div class="small good">🛡 Your guards ride with you until {new Date(st.escort_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</div>{/if}
         <div class="row">
           <select class="small" aria-label="Hours" bind:value={hours}>
@@ -143,8 +137,7 @@
       </div>
     {/if}
 
-    <div class="small muted head">Pack beasts</div>
-    <p class="small muted tuck">Worn in the Mount slot instead of a horse. They add to your Resource Bag, not your gear bag.</p>
+    <div class="small muted head">Pack beasts<Info>Worn in the Mount slot instead of a horse. They add to your Resource Bag, not your gear bag.</Info></div>
     {#each st.mounts as m (m.id)}
       {@const locked = !st.merchant || st.rank < m.rank}
       <div class="item">

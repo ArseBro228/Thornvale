@@ -1,6 +1,9 @@
 <script lang="ts">
+  import Fold from './Fold.svelte';
+  import Tabs from './Tabs.svelte';
+  import ScreenHead from './ScreenHead.svelte';
+  import Info from './Info.svelte';
   import { confirm, prompt } from '../lib/ask.svelte';
-  import ArtSlot from './ArtSlot.svelte';
   import { dateLocale, __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -147,33 +150,28 @@
   const canKick = (m: GuildMember) =>
     m.id !== c.id && m.rank !== 'leader' && (rank === 'leader' || (rank === 'officer' && m.rank === 'member'));
   const since = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+  /** The member whose rank buttons are open. */
+  let manage = $state<string | null>(null);
 </script>
 
 <div class="stack">
-  {#if !embedded && !g}<ArtSlot slot="scene-guild" />{/if}
+  {#if !embedded && !g}<ScreenHead title="Guild" art="scene-guild" />{/if}
   {#if guild.missing}
     <div class="panel"><p class="muted">Guilds are still being chartered. (The server has not been updated for this version yet.)</p></div>
   {:else if !mine}
     <div class="panel"><p class="muted">Reading the guild rolls…</p></div>
   {:else if g}
     <!-- ======================= My guild ======================= -->
-    <!-- v0.33.8: the page in four tabs -->
-    <div class="tabs" role="tablist" aria-label="Guild page">
-      {#each tabs as t (t.id)}
-        <button role="tab" aria-selected={guildView.tab === t.id} class:sel={guildView.tab === t.id} onclick={() => (guildView.tab = t.id)}>
-          {t.label}{#if t.n}<span class="n">{t.n}</span>{/if}
-        </button>
-      {/each}
-    </div>
+    <!-- v0.34.0: the guild's name on top, its page in four tabs under it -->
+    <ScreenHead title={`[${g.tag}] ${g.name}`} art={embedded ? null : 'scene-guild'}>
+      {#snippet sub()}{RANK_NAMES[rank]} · {mine.members?.length ?? 0}/{mine.max_members} members{#if g.motto}<div class="motto">“{g.motto}”</div>{/if}{/snippet}
+    </ScreenHead>
+    <Tabs label="Guild page" value={guildView.tab} onpick={(v) => (guildView.tab = v as typeof guildView.tab)} tabs={tabs.map((t) => ({ id: t.id, label: t.label, points: t.n || undefined }))} />
 
     {#if guildView.tab === 'stores'}
       {#if g.treasury !== undefined}
         <div class="panel stack">
-          <div class="spread"><h3>Treasury</h3><strong class="gold">{(g.treasury ?? 0).toLocaleString()} gold</strong></div>
-          <p class="small muted tuck">
-            Pays for settlements and strategic points in lands your guild holds, and for their garrisons.
-            {#if upkeepDay}Garrisons cost <strong>{upkeepDay.toLocaleString()} gold a day</strong>; soldiers leave if it runs dry.{/if}
-          </p>
+          <div class="spread"><h3>Treasury<Info>Pays for settlements and strategic points in lands your guild holds, and for their garrisons. {#if upkeepDay}Garrisons cost <strong>{upkeepDay.toLocaleString()} gold a day</strong>; soldiers leave if it runs dry.{/if}</Info></h3><strong class="gold">{(g.treasury ?? 0).toLocaleString()} gold</strong></div>
           <div class="row">
             <input type="number" min="1" max={c.gold} bind:value={gift} style="width:7rem" />
             <button disabled={game.busy || gift < 1 || gift > c.gold} onclick={() => donate(Math.floor(gift))}>Give gold</button>
@@ -206,8 +204,7 @@
         {@const store = Object.entries(settle.data.storehouse).filter(([, n]) => n > 0).sort((a, b) => (game.resources[a[0]]?.sort ?? 0) - (game.resources[b[0]]?.sort ?? 0))}
         {@const myRes = Object.entries(game.me?.resources ?? {}).filter(([, n]) => n > 0)}
         <div class="panel stack">
-          <div class="spread"><h3>Storehouse</h3><span class="small muted">{store.reduce((a, [, n]) => a + n, 0).toLocaleString()} goods</span></div>
-          <p class="small muted tuck">Ore, gems, logs and herbs from your mines, sawmills and gardens land here when someone collects them. Officers hand them out to members' Resource Bags; anyone can give.</p>
+          <div class="spread"><h3>Storehouse<Info>Ore, gems, logs and herbs from your mines, sawmills and gardens land here when someone collects them. Officers hand them out to members' Resource Bags; anyone can give.</Info></h3><span class="small muted">{store.reduce((a, [, n]) => a + n, 0).toLocaleString()} goods</span></div>
           {#if !store.length}<p class="small muted">Empty for now.</p>{/if}
           <div class="store">
             {#each store as [id, n] (id)}
@@ -251,17 +248,7 @@
 
       <KingdomPanel />
     {:else}
-      {#if !embedded}<ArtSlot slot="scene-guild" />{/if}
       <div class="panel stack banner" style="--gc:{g.color}">
-        <div class="spread">
-          <h2><span class="tag">{g.tag}</span> {g.name}</h2>
-          <span class="muted small">{RANK_NAMES[rank]}</span>
-        </div>
-        {#if g.motto}<p class="small"><em>“{g.motto}”</em></p>{/if}
-        <p class="muted small">
-          {mine.members?.length ?? 0}/{mine.max_members} members · founded {since(g.created_at)} ·
-          {g.open ? 'open: anyone at a guild hall can join' : 'joining needs an officer’s yes'}
-        </p>
         <p class="small sideinfo">
           {#if g.independent}
             ⚖ <strong>Independent</strong>: answers to no crown and takes heroes of every side.
@@ -303,9 +290,7 @@
             <button class="link small" onclick={() => (game.mapOpen = true, game.wantTab = 'adventure')}>World map</button>
           </p>
         {/each}
-        {#if !embedded}
-          <p class="muted small">Talk to your guild in the <strong>Guild</strong> chat.</p>
-        {/if}
+        <p class="muted small">founded {since(g.created_at)} · {g.open ? 'open: anyone at a guild hall can join' : 'joining needs an officer’s yes'}</p>
       </div>
 
       {#if officer && (mine.requests?.length ?? 0) > 0}
@@ -333,25 +318,31 @@
               <strong>{m.name}</strong>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
               <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]} {#if m.side}· {sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if}</div>
             </div>
-            {#if rank === 'leader' && m.id !== c.id}
-              {#if m.rank === 'member'}
-                <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'officer')}>Make officer</button>
-              {:else}
-                <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'member')}>Make member</button>
-              {/if}
-              <button class="small" disabled={game.busy}
-                onclick={async () => { if (await confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
+            {#if (rank === 'leader' && m.id !== c.id) || canKick(m)}
+              <button class="small" aria-expanded={manage === m.id} onclick={() => (manage = manage === m.id ? null : m.id)}>Manage {manage === m.id ? '▴' : '▾'}</button>
             {/if}
-            {#if canKick(m)}
-              <button class="small" disabled={game.busy}
-                onclick={async () => { if (await confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
+            {#if manage === m.id}
+              <div class="row acts">
+                {#if rank === 'leader' && m.id !== c.id}
+                  {#if m.rank === 'member'}
+                    <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'officer')}>Make officer</button>
+                  {:else}
+                    <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'member')}>Make member</button>
+                  {/if}
+                  <button class="small" disabled={game.busy}
+                    onclick={async () => { if (await confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
+                {/if}
+                {#if canKick(m)}
+                  <button class="small" disabled={game.busy}
+                    onclick={async () => { if (await confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
+                {/if}
+              </div>
             {/if}
           </div>
         {/each}
       </div>
 
-      <div class="panel stack">
-        <h3>Guild</h3>
+      <Fold id="guildset" title="Guild settings">
         {#if officer}
           {#if editing}
             <label class="small">Motto <input bind:value={motto} maxlength="140" style="width:100%" /></label>
@@ -379,17 +370,12 @@
               onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
           {/if}
         </div>
-      </div>
+      </Fold>
     {/if}
   {:else}
     <!-- ======================= No guild ======================= -->
     <div class="panel stack">
-      <h2>Guilds</h2>
-      <p class="small">
-        Guilds are companies of adventurers. Members share a guild chat and a storehouse, besiege the lands of the valley,
-        hold them, and raise farms, mines, castles and whole cities in them. An officer who meets you can also invite you
-        from <em>Heroes here</em> on the Adventure tab.
-      </p>
+      <h2>Guilds<Info>Guilds are companies of adventurers. Members share a guild chat and a storehouse, besiege the lands of the valley, hold them, and raise farms, mines, castles and whole cities in them. An officer who meets you can also invite you from <em>Heroes here</em> on the Adventure tab.</Info></h2>
       {#if atHall}
         <p class="small good">You are at the {hallHere?.name ?? 'Guild hall'}. Odile Varn has the rolls open.</p>
       {:else}
@@ -465,11 +451,7 @@
 </div>
 
 <style>
-  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-  .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.7rem; color: var(--muted); white-space: nowrap; }
-  @media (max-width: 480px) { .tabs button { padding: 0.45rem 0.5rem; font-size: 0.95rem; } }
-  .tabs button.sel { color: var(--accent); border-color: var(--accent); }
-  .tabs .n { margin-left: 0.35rem; padding: 0 0.4rem; border-radius: 999px; background: var(--accent); color: #14110a; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
+  .acts { flex: 1 0 100%; justify-content: flex-end; }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .item:first-of-type { border-top: none; }
   .grow { flex: 1; min-width: 10rem; }
@@ -478,7 +460,6 @@
     border-radius: 4px; background: var(--gc, var(--accent)); color: #14110a; vertical-align: middle;
   }
   .banner { border-left: 4px solid var(--gc, var(--accent)); }
-  .banner .tag { background: var(--gc); }
   .on { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
   .on.yes { background: var(--good); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }

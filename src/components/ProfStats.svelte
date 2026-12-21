@@ -1,9 +1,12 @@
 <script lang="ts">
   // v0.15.9: the profession side of the Stats panel: Auto-Gathering efficiency and what the Masters taught you.
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { game } from '../lib/game.svelte';
-  import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, qualityAvg, qualityChances, QUALITIES, QUALITY_LABEL, QUALITY_MULT, QUALITY_PROFS, type GatherKind, type ProfSheet } from '../lib/types';
+  import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, qualityAvg, qualityChances, QUALITIES, QUALITY_LABEL, QUALITY_MULT, type GatherKind, type ProfSheet } from '../lib/types';
 
   const me = $derived(game.me!);
   let sheet = $state<ProfSheet | null>(null);
@@ -29,24 +32,30 @@
   const TOOL: Record<string, string> = { smithing: 'hammer', woodworking: 'saw', leatherworking: 'knife', tailoring: 'needle', gemcutting: 'chisel', enchanting: 'enchanting rod' };
   const PLAIN = qualityChances(0);
   const sign = (v: number) => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 1000) / 10}%`;
+  /** The trade whose details are open. */
+  let open = $state<string | null>(null);
 </script>
 
-<div class="panel stack">
-  <h3>Auto-Gathering efficiency</h3>
+<!-- v0.34.0: one line for each trade (its level and the number that matters); a tap opens the rest. -->
+<div class="panel">
+  <h3>Gathering<Info>What an hour of gathering brings at the best tier your skill opens, with the tool you carry. Auto-Gathering keeps going while you are away (up to 12 hours) until the Resource Bag is full.</Info></h3>
   {#if missing}
     <p class="small muted">These numbers open with the next server update.</p>
   {:else if !sheet}
     <p class="small muted">Counting…</p>
   {:else}
-    <p class="small muted tuck">What an hour of gathering brings at the best tier your skill opens, with the tool you carry. Auto-Gathering keeps going while you are away (up to 12 hours) until the Resource Bag is full.</p>
-    <div class="gs">
-      {#each KINDS.filter((k) => sheet?.gather[k]) as k (k)}
-        {@const g = sheet.gather[k]}
-        {@const p = GATHER_PROF[k]}
-        <div class="g">
-          <div class="spread"><strong>{GATHER_INFO[k].icon} {PROF_LABEL[p]} {g.prof_level}</strong><span class="small muted">tier {g.tier} places</span></div>
-          <div class="big">{g.per_hour.toLocaleString()} <span class="small muted">units an hour</span></div>
+    {#each KINDS.filter((k) => sheet?.gather[k]) as k (k)}
+      {@const g = sheet.gather[k]}
+      {@const p = GATHER_PROF[k]}
+      {@const on = open === p}
+      <button class="tr" aria-expanded={on} onclick={() => (open = on ? null : p)}>
+        <span class="nm"><span aria-hidden="true">{GATHER_INFO[k].icon}</span> {PROF_LABEL[p]} <b>{g.prof_level}</b></span>
+        <span class="val"><b>{g.per_hour.toLocaleString()}</b> <span class="small muted">units an hour</span></span><span class="car" aria-hidden="true">{on ? '▴' : '▾'}</span>
+      </button>
+      {#if on}
+        <div class="open">
           <div class="rows small">
+            <div><span>Best places</span><b>{__t('tier {0}', [g.tier])}</b></div>
             <div><span>Time per attempt</span><b>{g.secs}s</b></div>
             <div><span>Chance to find</span><b>{pct(g.chance)}</b></div>
             <div><span>Units per find</span><b>{g.yield_avg}</b></div>
@@ -56,8 +65,8 @@
           </div>
           <p class="small muted">Speed: base {g.base_secs}s, {PROF_LABEL[p]} +{pct(g.speed_prof)}, tool{g.tool?.name ? ` (${g.tool.name})` : ''} +{pct(g.speed_tool)}{(g.speed_master ?? 0) > 0 ? `, Master +${pct(g.speed_master)}` : ''}. Never faster than 4s.</p>
         </div>
-      {/each}
-    </div>
+      {/if}
+    {/each}
     <div class="rows small wide">
       <div title="Strength, Vitality, your backpack and your mount set it"><span>Resource Bag</span><b>{sheet.res_used.toLocaleString()} / {sheet.res_cap.toLocaleString()}</b></div>
       <div title="Skinning level, your skinning knife and the Master Skinner raise it. Only beasts that deal physical or poison damage leave a hide."><span>Hide from a kill (Skinning {profLevel(xp('skinning'))})</span><b>{pct(sheet.skin_chance)}</b></div>
@@ -65,15 +74,22 @@
   {/if}
 </div>
 
-<div class="panel stack">
-  <h3>Crafting</h3>
-  <p class="small muted">Levels come from making things. Each craft has a Master in the Profession Masters district of Hearthmoor who sells lasting perks.</p>
-  <div class="crafts">
-    {#each CRAFTS as p (p)}
-      {@const lv = profLevel(xp(p))}
-      <div class="c">
-        <div class="spread small"><strong>{PROF_LABEL[p]} {lv}</strong>{#if lv < 100}<span class="muted">{xp(p) - profXpFor(lv)}/{profXpFor(lv + 1) - profXpFor(lv)} XP</span>{/if}</div>
-        <div class="meter"><div style="width:{lv >= 100 ? 100 : ((xp(p) - profXpFor(lv)) / Math.max(1, profXpFor(lv + 1) - profXpFor(lv))) * 100}%"></div></div>
+<div class="panel">
+  <h3>Crafting<Info>Levels come from making things. Each craft has a Master in the Profession Masters district of Hearthmoor who sells lasting perks.</Info></h3>
+  {#each CRAFTS as p (p)}
+    {@const lv = profLevel(xp(p))}
+    {@const q = sheet?.quality?.[p]}
+    {@const on = open === p}
+    <button class="tr" aria-expanded={on} onclick={() => (open = on ? null : p)}>
+      <span class="nm">{PROF_LABEL[p]} <b>{lv}</b></span>
+      {#if q}<span class="val" title="Quality bonus on a pattern of your level"><b>+{pct(q.base)}</b> <span class="small muted">quality</span></span>{/if}<span class="car" aria-hidden="true">{on ? '▴' : '▾'}</span>
+      <span class="meter"><i style="width:{lv >= 100 ? 100 : ((xp(p) - profXpFor(lv)) / Math.max(1, profXpFor(lv + 1) - profXpFor(lv))) * 100}%"></i></span>
+    </button>
+    {#if on}
+      <div class="open">
+        <div class="small muted">
+          {#if lv < 100}{xp(p) - profXpFor(lv)}/{profXpFor(lv + 1) - profXpFor(lv)} XP{/if}
+        </div>
         <div class="small muted">
           {#if sheet && sheet.bonus?.[p]}
             {[b(p, 'craft_safe') ? `failures −${pct(b(p, 'craft_safe'))}` : '', b(p, 'craft_exc') ? `exceptional +${pct(b(p, 'craft_exc'))}` : '',
@@ -81,56 +97,37 @@
               b(p, 'prof_xp') ? `XP +${pct(b(p, 'prof_xp'))}` : ''].filter(Boolean).join(' · ')}
           {:else}No Master perks yet.{/if}
         </div>
-      </div>
-    {/each}
-  </div>
-</div>
-
-<div class="panel stack">
-  <h3>Item quality</h3>
-  <p class="small muted tuck">Every piece of gear has a make that scales its base numbers. Drops and shop goods roll the plain chances. What you craft rolls with your <strong>quality bonus</strong>: it moves chance away from Crude and Normal to the better makes. The Guide (Gathering and crafting, Item quality) has the whole rule.</p>
-  <div class="qt-wrap">
-    <table class="qt small">
-      <thead><tr><th>Make</th>{#each QUALITIES as k (k)}<th>{QUALITY_LABEL[k]}</th>{/each}<th title="Average base stats of a piece">Average</th></tr></thead>
-      <tbody>
-        <tr><th>Base stats</th>{#each QUALITIES as k (k)}<td>{sign(QUALITY_MULT[k] - 1)}</td>{/each}<td></td></tr>
-        <tr><th>Drops and shops</th>{#each PLAIN as c, i (i)}<td>{pct(c)}</td>{/each}<td>{sign(qualityAvg(0) - 1)}</td></tr>
-      </tbody>
-    </table>
-  </div>
-  {#if missing}
-    <p class="small muted">Your own quality numbers open with the next server update.</p>
-  {:else if !sheet}
-    <p class="small muted">Counting…</p>
-  {:else if !sheet.quality}
-    <p class="small muted">Your own quality numbers open with the next server update.</p>
-  {:else}
-    <div class="gs">
-      {#each QUALITY_PROFS as p (p)}
-        {@const q = sheet.quality[p]}
         {#if q}
           {@const c = qualityChances(q.base)}
           {@const top = Math.min(1.5, q.base + 0.3)}
           {@const one = qualityChances(top)}
-          <div class="g">
-            <div class="spread"><strong>{PROF_LABEL[p]} {q.level}</strong><span class="small muted">quality bonus</span></div>
-            <div class="big">+{pct(q.base)} <span class="small muted">on a pattern of your level</span></div>
-            <div class="rows small">
-              <div title="Fine Finish, taught by this craft's Master: +6% a rank, 5 ranks"><span>Master: Fine Finish</span><b>+{pct(q.train)}</b></div>
-              <div title="+4% for each tier of the {TOOL[p]} you carry in its tool slot"><span>Tool ({q.tool_tier ? `tier ${q.tool_tier} ${TOOL[p]}` : `no ${TOOL[p]}`})</span><b>+{pct(q.tool)}</b></div>
-              <div title="+2% for each upgrade level of that tool at the Enhancement Center, at most +20%"><span>Tool upgrades (+{q.upgrade_lv})</span><b>+{pct(q.upgrade)}</b></div>
-              <div title="+1% for every profession level you are above the pattern you work, at most +30%. A pattern 30 levels below your skill gets all of it."><span>Skill above the pattern</span><b>+0% to +30%</b></div>
-            </div>
-            <div class="chances small">
-              {#each QUALITIES as k, i (k)}<div class:dim={c[i] < 0.0005}><span>{QUALITY_LABEL[k]}</span><b>{pct(c[i])}</b></div>{/each}
-            </div>
-            <p class="small muted">Average base stats {sign(qualityAvg(q.base) - 1)}. On a pattern 30 or more levels below your skill the bonus is +{pct(top)}: {QUALITIES.map((k, i) => `${QUALITY_LABEL[k]} ${pct(one[i])}`).join(', ')}. Exceptional work is always at least Superior.</p>
+          <div class="rows small">
+            <div title="Fine Finish, taught by this craft's Master: +6% a rank, 5 ranks"><span>Master: Fine Finish</span><b>+{pct(q.train)}</b></div>
+            <div title="+4% for each tier of the {TOOL[p]} you carry in its tool slot"><span>Tool ({q.tool_tier ? `tier ${q.tool_tier} ${TOOL[p]}` : `no ${TOOL[p]}`})</span><b>+{pct(q.tool)}</b></div>
+            <div title="+2% for each upgrade level of that tool at the Enhancement Center, at most +20%"><span>Tool upgrades (+{q.upgrade_lv})</span><b>+{pct(q.upgrade)}</b></div>
+            <div title="+1% for every profession level you are above the pattern you work, at most +30%. A pattern 30 levels below your skill gets all of it."><span>Skill above the pattern</span><b>+0% to +30%</b></div>
           </div>
+          <div class="chances small">
+            {#each QUALITIES as k, i (k)}<div class:dim={c[i] < 0.0005}><span>{QUALITY_LABEL[k]}</span><b>{pct(c[i])}</b></div>{/each}
+          </div>
+          <p class="small muted">Average base stats {sign(qualityAvg(q.base) - 1)}. On a pattern 30 or more levels below your skill the bonus is +{pct(top)}: {QUALITIES.map((k, i) => `${QUALITY_LABEL[k]} ${pct(one[i])}`).join(', ')}. Exceptional work is always at least Superior.</p>
         {/if}
-      {/each}
+      </div>
+    {/if}
+  {/each}
+  <Fold id="makes" title="Item quality" plain>
+    {#snippet info()}<Info>Every piece of gear has a make that scales its base numbers. Drops and shop goods roll the plain chances. What you craft rolls with your <strong>quality bonus</strong>: it moves chance away from Crude and Normal to the better makes. The Guide (Gathering and crafting, Item quality) has the whole rule.</Info>{/snippet}
+    <div class="qt-wrap">
+      <table class="qt small">
+        <thead><tr><th>Make</th>{#each QUALITIES as k (k)}<th>{QUALITY_LABEL[k]}</th>{/each}<th title="Average base stats of a piece">Average</th></tr></thead>
+        <tbody>
+          <tr><th>Base stats</th>{#each QUALITIES as k (k)}<td>{sign(QUALITY_MULT[k] - 1)}</td>{/each}<td></td></tr>
+          <tr><th>Drops and shops</th>{#each PLAIN as c, i (i)}<td>{pct(c)}</td>{/each}<td>{sign(qualityAvg(0) - 1)}</td></tr>
+        </tbody>
+      </table>
     </div>
     <p class="small muted">The whole bonus is capped at +150%. Alchemy and Runecrafting make no gear, so they have no quality.</p>
-  {/if}
+  </Fold>
 </div>
 
 <style>
@@ -142,13 +139,17 @@
   .chances div { border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.1rem; display: flex; flex-direction: column; min-width: 0; font-size: max(0.72rem, var(--fs-min)); overflow: hidden; }
   .chances b { font-size: 0.85rem; }
   .chances .dim { opacity: 0.45; }
-  .gs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; }
-  .g, .c { border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; }
-  .big { font-size: 1.35rem; font-weight: 600; }
+  .tr { position: relative; display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 2.7rem; padding: 0.3rem 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
+  .tr:hover .nm { color: var(--accent); }
+  .nm { flex: 1; min-width: 0; }
+  .val { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .car { color: var(--muted); }
+  .open { display: grid; gap: 0.4rem; padding: 0.5rem 0 0.8rem 0.8rem; border-bottom: 1px solid var(--line); }
   .rows { display: grid; grid-template-columns: 1fr; gap: 0.15rem; }
-  .rows.wide { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.2rem 1.2rem; }
-  .rows div { display: flex; justify-content: space-between; gap: 0.6rem; border-bottom: 1px dotted var(--border); }
-  .crafts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.5rem; }
-  .meter { height: 5px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
-  .meter div { height: 100%; background: var(--good); }
+  .rows.wide { margin-top: 0.6rem; }
+  .rows div { display: flex; justify-content: space-between; gap: 0.6rem; }
+  .rows span { color: var(--muted); }
+  /* The way to the next level, along the line under the row. */
+  .meter { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; }
+  .meter i { display: block; height: 100%; background: var(--good); }
 </style>

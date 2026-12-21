@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { alert, confirm } from '../lib/ask.svelte';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
   import { openSides, loadSides, sideName } from '../lib/sides.svelte';
@@ -88,6 +90,7 @@
   let found = $state<Found[]>([]);
   let selectedId = $state<string | null>(null);
   let hero = $state<HeroView | null>(null);
+  let part = $state<'give' | 'hero' | 'items' | 'account' | 'log'>('give');
   let history = $state<AdminAction[]>([]);
   let items = $state<ItemTemplate[]>([]);
 
@@ -206,20 +209,12 @@
 </script>
 
 <div class="stack">
-  <div class="panel stack">
-    <div class="spread">
-      <h2>Admin panel</h2>
-      <span class="muted small">Only admins see this. Every action is logged.</span>
-    </div>
-    <div class="row tabs">
-      <button class:active={section === 'heroes'} onclick={() => (section = 'heroes')}>Heroes</button>
-      <button class:active={section === 'world'} onclick={() => (section = 'world')}>World</button>
-      <button class:active={section === 'places'} onclick={() => (section = 'places')}>Places</button>
-      <button class:active={section === 'moderation'} onclick={() => (section = 'moderation')}>Moderation</button>
-      <button class:active={section === 'history'} onclick={() => { section = 'history'; void loadHistory(); }}>History</button>
-      <button class:active={section === 'language'} onclick={() => (section = 'language')}>Localization</button>
-      {#if lab.on}<button data-noi18n class:active={section === 'lab'} onclick={() => (section = 'lab')}>🧪 Test lab</button>{/if}
-    </div>
+  <div class="panel head">
+    <h2>Admin panel<Info>Only admins see this. Every action is logged.</Info></h2>
+    <Tabs label="Admin panel" value={section} onpick={(v) => { section = v as typeof section; if (v === 'history') void loadHistory(); }} tabs={[
+      { id: 'heroes', label: 'Heroes' }, { id: 'world', label: 'World' }, { id: 'places', label: 'Places' }, { id: 'moderation', label: 'Moderation' },
+      { id: 'language', label: 'Localization' }, ...(lab.on ? [{ id: 'lab', label: 'Test lab' }] : []), { id: 'history', label: 'History' },
+    ]} />
   </div>
 
   {#if section === 'world'}<AdminWorld />{/if}
@@ -229,7 +224,9 @@
   {#if section === 'language'}<AdminLocalization />{/if}
 
   {#if section === 'heroes'}
-  <div class="panel stack">
+  <!-- v0.34.0: the list beside the open hero; on a narrow screen one of the two at a time. -->
+  <div class="duo" class:open={!!hero}>
+  <div class="panel stack find">
     <form
       class="row"
       onsubmit={(e) => {
@@ -258,7 +255,7 @@
               {#if f.guild_tag}<span class="muted small">[{f.guild_tag}]</span>{/if}
               {#if f.is_admin}<span class="tag">admin</span>{/if}
               {#if f.is_guest}<span class="tag guest">guest</span>{/if}
-              <span class="muted small">Lv {f.level} {className(f.class)} · {f.gold} gold · {f.kills} kills{f.location_name ? ` · ${f.location_name}` : ''}</span>
+              <span class="muted small">Lv {f.level} {className(f.class)}{f.location_name ? ` · ${f.location_name}` : ''}</span>
             </button>
           </li>
         {/each}
@@ -271,14 +268,19 @@
     <div class="panel stack">
       <div class="spread">
         <h2>{c.name}{#if hero.is_admin}<span class="tag">admin</span>{/if}</h2>
-        <span class="muted">Level {c.level} {className(c.class)}{hero.is_guest ? ' · guest' : ''}</span>
+        <button class="small" onclick={() => { hero = null; selectedId = null; }}>← All heroes</button>
       </div>
       <p class="small muted">
+        Level {c.level} {className(c.class)}{hero.is_guest ? ' · guest' : ''} ·
         {hero.hp}/{hero.stats.max_hp} HP · {c.xp}/{hero.xp_to_next} XP · {c.gold} gold · {c.stat_points} unspent points ·
         {c.kills} kills · joined {when(hero.character_created)}
         {#if c.action}· busy: {c.action}{/if}
       </p>
+      <Tabs label={c.name} value={part} onpick={(v) => (part = v as typeof part)} tabs={[
+        { id: 'give', label: 'Give' }, { id: 'hero', label: 'Change' }, { id: 'items', label: 'Items', count: hero.inventory.length }, { id: 'account', label: 'Account' }, { id: 'log', label: 'Log' },
+      ]} />
 
+      {#if part === 'give'}
       <div class="grid">
         <div class="tool">
           <h3>XP</h3>
@@ -302,52 +304,7 @@
             <button disabled={game.busy} onclick={() => run('admin_give_points', { p_amount: points }, `Gave ${points} stat points.`)}>Give</button>
           </div>
         </div>
-        <div class="tool">
-          <h3>Race</h3>
-          <div class="row">
-            <select bind:value={raceSel}>
-              <option value="">(not chosen yet)</option>
-              {#each races.list as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
-            </select>
-            <button disabled={game.busy || raceSel === (c.race ?? '')} onclick={() => run('admin_set_race', { p_race: raceSel || null }, raceSel ? `Race set to ${raceName(raceSel)}.` : 'Race cleared.')}>Set</button>
-          </div>
-        </div>
-        <div class="tool">
-          <h3>Side</h3>
-          <div class="row">
-            <select bind:value={sideSel}>
-              <option value="">(not chosen yet)</option>
-              {#each openSides() as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
-            </select>
-            <button disabled={game.busy || sideSel === (c.side ?? '')} onclick={() => run('admin_set_side', { p_side: sideSel || null }, sideSel ? `Side set to ${sideName(sideSel)}.` : 'Side cleared.')}>Set</button>
-          </div>
-          <p class="muted small">Free, and doesn't start the 7-day wait.</p>
-        </div>
-        <div class="tool">
-          <h3>Health and role</h3>
-          <div class="row">
-            <button disabled={game.busy} onclick={() => run('admin_heal', {}, 'Healed to full.')}>Heal to full</button>
-            <button disabled={game.busy || (hero.is_admin && c.id === game.me?.character.id)} onclick={toggleAdmin}>
-              {hero.is_admin ? 'Remove admin' : 'Make admin'}
-            </button>
-          </div>
-        </div>
-        <div class="tool">
-          <h3>Password</h3>
-          {#if hero.is_guest}
-            <p class="small muted">Guest: no login yet. They can save their hero in Settings (⚙).</p>
-          {:else}
-            <div class="row">
-              <input type="text" autocomplete="off" placeholder="New password (8+)" bind:value={newPassword} />
-              <button disabled={game.busy || newPassword.length < 8} onclick={setPassword}>Set</button>
-            </div>
-            <p class="small muted">For players who forgot theirs. They log in with their hero name and this password.</p>
-          {/if}
-        </div>
       </div>
-
-      <AdminHeroMore charId={c.id} onchange={() => void loadHistory()} />
-
       <div class="tool stack">
         <h3>Give item</h3>
         <AdminItemPicker {items} bind:value={itemId} />
@@ -388,7 +345,36 @@
         {/if}
         <div><button class="primary" disabled={game.busy || !itemId} onclick={giveItem}>Give item</button></div>
       </div>
-
+      <AdminHeroMore charId={c.id} part="give" onchange={() => void loadHistory()} />
+      {:else if part === 'hero'}
+      <div class="grid">
+        <div class="tool">
+          <h3>Race</h3>
+          <div class="row">
+            <select bind:value={raceSel}>
+              <option value="">(not chosen yet)</option>
+              {#each races.list as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+            </select>
+            <button disabled={game.busy || raceSel === (c.race ?? '')} onclick={() => run('admin_set_race', { p_race: raceSel || null }, raceSel ? `Race set to ${raceName(raceSel)}.` : 'Race cleared.')}>Set</button>
+          </div>
+        </div>
+        <div class="tool">
+          <h3>Side<Info>Free, and doesn't start the 7-day wait.</Info></h3>
+          <div class="row">
+            <select bind:value={sideSel}>
+              <option value="">(not chosen yet)</option>
+              {#each openSides() as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
+            </select>
+            <button disabled={game.busy || sideSel === (c.side ?? '')} onclick={() => run('admin_set_side', { p_side: sideSel || null }, sideSel ? `Side set to ${sideName(sideSel)}.` : 'Side cleared.')}>Set</button>
+          </div>
+        </div>
+        <div class="tool">
+          <h3>Health</h3>
+          <button disabled={game.busy} onclick={() => run('admin_heal', {}, 'Healed to full.')}>Heal to full</button>
+        </div>
+      </div>
+      <AdminHeroMore charId={c.id} part="hero" onchange={() => void loadHistory()} />
+      {:else if part === 'items'}
       <div class="tool stack">
         <div class="spread"><h3>Items ({hero.inventory.length})</h3>{#if hero.inventory.length > 8}<input type="search" placeholder="Search their items" bind:value={invQ} style="max-width:14rem" />{/if}</div>
         {#if hero.inventory.length === 0}<p class="muted">Empty bag.</p>{/if}
@@ -407,15 +393,34 @@
           {/each}
         </ul>
       </div>
-
-      <details>
-        <summary class="muted">Their recent log</summary>
+      {:else if part === 'account'}
+      <div class="grid">
+        <div class="tool">
+          <h3>Password<Info>For players who forgot theirs. They log in with their hero name and this password.</Info></h3>
+          {#if hero.is_guest}
+            <p class="small muted">Guest: no login yet. They can save their hero in Settings.</p>
+          {:else}
+            <div class="row">
+              <input type="text" autocomplete="off" placeholder="New password (8+)" bind:value={newPassword} />
+              <button disabled={game.busy || newPassword.length < 8} onclick={setPassword}>Set</button>
+            </div>
+          {/if}
+        </div>
+        <div class="tool">
+          <h3>Role</h3>
+          <button disabled={game.busy || (hero.is_admin && c.id === game.me?.character.id)} onclick={toggleAdmin}>
+            {hero.is_admin ? 'Remove admin' : 'Make admin'}
+          </button>
+        </div>
+      </div>
+      {:else}
         <ul class="list small">
           {#each hero.log as l (l.id)}<li><span class="muted">{when(l.created_at)}</span> {l.body}</li>{/each}
         </ul>
-      </details>
+      {/if}
     </div>
   {/if}
+  </div>
   {/if}
 
   {#if section === 'history'}
@@ -439,11 +444,17 @@
   .list > li + li { margin-top: 0.35rem; }
   .hero-row { width: 100%; text-align: left; display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
   .hero-row.active { border-color: var(--accent); }
-  .tabs button.active { border-color: var(--accent); color: var(--accent); }
+  .head { padding-bottom: 0; }
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (min-width: 1100px) {
+    .duo.open { grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); }
+    .duo.open .find { max-height: calc(100dvh - 14rem); overflow-y: auto; }
+  }
+  @media (max-width: 1099px) { .duo.open .find { display: none; } }
   .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #5fbf6a; display: inline-block; }
   .tag.guest { border-color: var(--line); color: var(--muted); }
   .tag { font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; margin-left: 0.4rem; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 0.75rem; }
   .tool { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; }
   .tool input[type='number'] { width: 8rem; }
   .inv { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }

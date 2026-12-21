@@ -1,5 +1,6 @@
 <script lang="ts">
-  import ArtSlot from './ArtSlot.svelte';
+  import ScreenHead from './ScreenHead.svelte';
+  import Info from './Info.svelte';
   import { attackBoss, equippedSkills, game, liveMana, serverNow } from '../lib/game.svelte';
   import { DMG_INFO, type DmgType } from '../lib/types';
   import { __t } from '../lib/i18n/index.svelte';
@@ -33,17 +34,10 @@
 </script>
 
 <div class="stack">
-<ArtSlot slot="scene-briar-king" />
   {#if boss}
-    <div class="panel stack">
-      <div class="spread">
-        <h2>The {boss.name}</h2>
-        <span class="muted small">Awakening #{boss.generation}</span>
-      </div>
-      <p class="muted small tuck">
-        The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood
-        shares the spoils, and it regrows stronger.
-      </p>
+    <ScreenHead title={__t('The {0}', [__t(boss.name)])} art="scene-briar-king">
+      {#snippet info()}<Info>The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood shares the spoils, and it regrows stronger.</Info>{/snippet}
+      {#snippet sub()}Awakening #{boss.generation}{/snippet}
       <div class="bar big"><div style="width:{(boss.hp / boss.max_hp) * 100}%; background: var(--bad)"></div></div>
       <p class="small">{boss.hp.toLocaleString()} / {boss.max_hp.toLocaleString()} HP</p>
       <button class="primary" disabled={tooLow || wait > 0 || game.busy} onclick={() => attackBoss()}>
@@ -51,10 +45,12 @@
       </button>
 
       {#if !tooLow}
+        <div class="dropr">
         <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} onclick={() => (skillsOpen = !skillsOpen)}>
           <span>Strike with a skill{skills.length === 0 ? ' (none equipped)' : ''}</span>
           <span class="small muted">{maxMana > 0 ? `${mana} / ${maxMana} mana` : ''} <span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span></span>
-        </button>
+        </button><Info>A skill strike takes the place of your plain strike and uses the skill's own damage, hits and effects. Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it and a shield soaks it up. Each skill recovers on its own clock (its cooldown × 30 s), and mana comes from your normal pool.</Info>
+        </div>
         {#if skillsOpen}
           <div class="skills">
             {#each skills as sk (sk.id)}
@@ -76,15 +72,9 @@
               <p class="small muted">Learn and equip skills on the Skills tab to use them here.</p>
             {/if}
           </div>
-          <p class="small muted tuck">
-            A skill strike takes the place of your plain strike and uses the skill's own damage, hits and effects. Skills
-            with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's
-            answer, Defend-style skills halve it and a shield soaks it up. Each skill recovers on its own clock (its
-            cooldown × 30 s), and mana comes from your normal pool.
-          </p>
         {/if}
       {/if}
-    </div>
+    </ScreenHead>
   {/if}
 
   <div class="panel">
@@ -101,6 +91,8 @@
 </div>
 
 <style>
+  .dropr { display: flex; align-items: center; }
+  .dropr .drop { flex: 1; }
   .bar.big { height: 18px; }
   .board { margin: 0; padding-left: 1.4rem; }
   .board li { padding: 0.25rem 0; }

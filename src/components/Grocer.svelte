@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.21.7: the Grocer: farm goods for the pot by the sack, and well water for nothing.
+  import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { act, game } from '../lib/game.svelte';
@@ -35,12 +36,7 @@
 </script>
 
 <div class="panel">
-  <h3>🧺 Grocer</h3>
-  <p class="small muted tuck">
-    Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to tier {tier} here
-    (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag
-    ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.
-  </p>
+  <p class="small">Your Resource Bag has room for <strong>{free.toLocaleString()}</strong>.<Info>Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to tier {tier} here (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.</Info></p>
   {#each goods as g (g.id)}
     {@const n = qty[g.id] ?? 10}
     <div class="item">
@@ -61,5 +57,8 @@
 </div>
 
 <style>
+  .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .item:last-child { border-bottom: none; }
+  .grow { flex: 1; min-width: 9rem; }
   .row { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
 </style>

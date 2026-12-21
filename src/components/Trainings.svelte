@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.15.9: what one Master teaches. Class trainers and profession Masters share this panel.
+  import Info from './Info.svelte';
   import { act, game } from '../lib/game.svelte';
   import { PROF_LABEL, profLevel, trainingCost, trainingText, type Training } from '../lib/types';
 
@@ -34,14 +35,10 @@
   <p class="small muted">Training opens with the next server update.</p>
 {:else}
   <div class="tr stack">
-    <div class="spread small"><strong>Training</strong><span class="muted">{spent} of {total} ranks · you have {c.gold.toLocaleString()} gold</span></div>
-    <p class="small muted tuck">
-      {#if kind === 'class'}Each rank is paid in gold and needs a hero level. What you learn here works while you are of this class{list.some((t) => t.role) ? ' (and of the subclass a lesson names)' : ''}; it waits for you if you switch away.
-      {:else}Each rank is paid in gold and needs a level of {PROF_LABEL[master] ?? master} (you have <strong>{have}</strong>). The bonus is permanent.{/if}
-    </p>
+    <div class="spread small"><h3>Training<Info>{#if kind === 'class'}Each rank is paid in gold and needs a hero level. What you learn here works while you are of this class{list.some((t) => t.role) ? ' (and of the subclass a lesson names)' : ''}; it waits for you if you switch away.
+      {:else}Each rank is paid in gold and needs a level of {PROF_LABEL[master] ?? master} (you have <strong>{have}</strong>). The bonus is permanent.{/if}</Info></h3><span class="muted">{spent} of {total} ranks</span></div>
     {#each groups as g (g.title)}
-      {#if g.title}<div class="gh small">{g.title}</div>{/if}
-      {#if g.id === 'mastery'}<p class="small muted tuck">Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</p>{/if}
+      {#if g.title}<div class="gh small">{g.title}{#if g.id === 'mastery'}<Info>Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</Info>{/if}</div>{/if}
       {#each g.items as t (t.id)}
         {@const r = rank(t)}
         {@const why = blocked(t)}
@@ -85,5 +82,5 @@
   .pips { display: inline-flex; gap: 3px; margin-left: 0.3rem; vertical-align: middle; }
   .pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--muted); display: inline-block; }
   .pips i.on { background: var(--accent, #c9a14a); border-color: var(--accent, #c9a14a); }
-  @media (max-width: 720px) { .t { flex-wrap: wrap; } .buy { flex-direction: row; align-items: center; min-width: 0; } }
+  @media (max-width: 720px) { .t { flex-wrap: nowrap; align-items: flex-start; } .buy { min-width: 0; flex: none; } }
 </style>
