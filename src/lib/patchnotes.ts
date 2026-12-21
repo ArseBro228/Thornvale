@@ -15,6 +15,9 @@ export const PATCH_NOTES: PatchNote[] = [
     title: "Tool filter fix",
     changes: [
       "Fixed: in the tool filters of the bag, the workshops and the auction house, every crafting tool (hammers, saws, needles, knives, mortars, chisels, rods) showed up as \"Tools\". Each kind now has its own name.",
+    ],
+  },
+  {
     version: '0.31.6',
     date: '2026-12-21',
     title: "Location chat",
