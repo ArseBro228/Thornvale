@@ -2,6 +2,18 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.33.5 — Founding a kingdom (2026-12-21)
+
+- Founding a kingdom: an independent guild with the Royal charter, holding 8 lands joined by roads with a guild city among them, can proclaim a kingdom of its own on the Guild tab, for 100,000 gold and the Crown regalia (30 Heartstone Ingots, 30 Heartwood Planks, 60 Starsilver Ingots). The leader names it, chooses which of the guild's cities becomes the capital (the others stay as its towns) and picks one of six royal edicts, each an advantage with a drawback.
+- The coronation takes 7 days. The whole server is told, and any guild may declare war on the founders, with no new-land shield and no outnumber surcharge. If the realm drops below 8 joined lands or loses its capital, the coronation fails and half the gold is lost; the leader may also give it up for half back.
+- On day 7 the kingdom is crowned as a new side: the guild swears to it and all its heroes become its citizens. At most 2 player kingdoms can exist (or be crowned) at a time. Other heroes joining, vassals, a crown treasury, fronts with the old kingdoms and the War of the crown come in a later update.
+
+## v0.33.4 — Guild Hall upgrades (2026-12-21)
+
+- Guild Hall upgrades: every guild star opens one tier of upgrades, bought by the guild leader at the Guild Hall of a kingdom capital (Skarnhold, Emberdeep, Lirethal, Saltgrave, Aurelis, Crownwatch or Ashcross) with gold from the treasury and materials. Stars are never spent. Find them on the Guild tab, under Diplomacy.
+- Tier 1: War banner (your banner over your lands on the World map and on the Guild ladder) and Quartermaster (garrison soldiers 10% cheaper to hire). Tier 2: Mason's guild (siege repairs 25% stronger) and War chest (declaring war 10% cheaper). Tier 3: Fourth claim (a war may claim 4 lands) and Outriders (faster to a land your guild besieges or defends). Tier 4: Barracks (garrisons hold 25% more soldiers) and Drill yard (garrison soldiers +15% health in the battle for the land). Tier 5: the Royal charter, the right to found a kingdom, with a gold-rimmed crest.
+- A guild that loses stars as Glory fades keeps what it bought, but upgrades above its stars switch off until it earns the stars back. Upgrades never raise heroes' own combat stats.
+
 ## v0.33.3 — War badge and war map (2026-12-21)
 
 - A war badge beside your hero's name: while your guild is at war it counts down to the next thing that matters (a war opening, the battle of a siege by or against your guild) and opens the Guild tab. It updates with the game's heartbeat, with no extra requests.

@@ -151,6 +151,11 @@
    "chat"
   ],
   [
+   "{0} [{1}] has been granted a Royal charter. A new crown may rise.",
+   "guild_upgrade_buy",
+   "chat"
+  ],
+  [
    "{0} [{1}] has broken its pact with {2} [{3}]! Oathbreaker. Standing -{4}.",
    "war_declare",
    "chat"
@@ -176,6 +181,11 @@
   [
    "{0} [{1}] has declared war on us, claiming {2}! The war opens in {3} hours.",
    "war_declare"
+  ],
+  [
+   "{0} [{1}] has given up its claim to a crown. There will be no Kingdom of {2}.",
+   "kingdom_abandon",
+   "chat"
   ],
   [
    "{0} [{1}] has joined the war against us.",
@@ -224,6 +234,11 @@
   [
    "{0} [{1}] offers us an alliance for {2} days. Our leader can answer on the Diplomacy page.",
    "diplo_offer"
+  ],
+  [
+   "{0} [{1}] proclaims the Kingdom of {2}, with {3} as its capital! The crowning is in {4} days, if the realm holds. Until then any guild may declare war on them.",
+   "kingdom_proclaim",
+   "chat"
   ],
   [
    "{0} [{1}] raised a {2} in {3}.",
@@ -294,6 +309,10 @@
   [
    "{0} bought {1} × {2} from your listing. You get {3} gold ({4} auction cut).",
    "auction_buy_resource_untaxed"
+  ],
+  [
+   "{0} bought the {1} at the Guild Hall of {2}.",
+   "guild_upgrade_buy"
   ],
   [
    "{0} bought your {1}. You get {2} gold ({3} auction cut).",
@@ -672,6 +691,10 @@
    "order_post"
   ],
   [
+   "{0} proclaimed the Kingdom of {1} with {2} as its capital. The coronation takes {3} days: hold {4} lands joined by roads to the capital until then.",
+   "kingdom_proclaim"
+  ],
+  [
    "{0} raised {1} to level {2} for {3} gold.",
    "settlement_upgrade"
   ],
@@ -979,12 +1002,20 @@
    "cm_pre_skill"
   ],
   [
+   "A kingdom founded by {0} [{1}], crowned in {2}.",
+   "kingdom_crown"
+  ],
+  [
    "A parting arrow strikes",
    "battle_act_core_v0170"
   ],
   [
    "A parting bolt strikes",
    "battle_act_core_v0170"
+  ],
+  [
+   "A player kingdom",
+   "kingdom_crown"
   ],
   [
    "a shield of {0} rises around you",
@@ -1362,6 +1393,10 @@
    "admin_land_owner"
   ],
   [
+   "given up",
+   "kingdom_abandon"
+  ],
+  [
    "Global slow mode {0} s, level {1}+",
    "admin_mod_config"
   ],
@@ -1524,6 +1559,11 @@
   [
    "Lifeline: {0} fallen heroes get back up.",
    "siege_round"
+  ],
+  [
+   "Long live the Kingdom of {0}! {1} [{2}] is crowned, with {3} as its capital.",
+   "kingdom_crown",
+   "chat"
   ],
   [
    "Loot from the Briar King:",
@@ -1908,8 +1948,21 @@
    "city_build_finish"
   ],
   [
+   "the capital was lost",
+   "kingdom_settle"
+  ],
+  [
    "The charter",
    "charter_unlock"
+  ],
+  [
+   "The coronation of {0} has failed: {1}. {2} [{3}] will not wear a crown.",
+   "kingdom_fail",
+   "chat"
+  ],
+  [
+   "The coronation of {0} has failed: {1}. {2} gold came back to the treasury.",
+   "kingdom_fail"
   ],
   [
    "the crown",
@@ -2024,6 +2077,10 @@
    "admin_take_item"
   ],
   [
+   "The Kingdom of {0} is crowned! {1} is its capital, and every hero of the guild is now its citizen.",
+   "kingdom_crown"
+  ],
+  [
    "The lair at {0} is cleared. Your guild can found works here before the monsters return.",
    "battle_site_result"
   ],
@@ -2034,6 +2091,10 @@
   [
    "The pot of {0} gold is theirs.",
    "pvp_finish_v0204"
+  ],
+  [
+   "the realm fell to {0} lands",
+   "kingdom_settle"
   ],
   [
    "the right person",
@@ -2121,6 +2182,10 @@
   [
    "The works kept {0} as their share.",
    "gather_summary"
+  ],
+  [
+   "There can be at most {0} player kingdoms at a time",
+   "kingdom_proclaim"
   ],
   [
    "They will be back on their feet for the next fight.",
@@ -2248,6 +2313,10 @@
   [
    "We declared war on {0} [{1}] for {2} gold, claiming {3}. The war opens in {4} hours.",
    "war_declare"
+  ],
+  [
+   "We gave up the coronation of {0}. {1} gold came back to the treasury.",
+   "kingdom_abandon"
   ],
   [
    "We have left the {0}.",
@@ -2965,6 +3034,10 @@
   [
    "Your defeat on the quest \"{0}\" is posted on the board of the fallen.",
    "battle_quest_progress"
+  ],
+  [
+   "Your guild now has the {0}.",
+   "guild_upgrade_buy"
   ],
   [
    "Your guild took {0} in a siege.",

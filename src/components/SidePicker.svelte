@@ -50,7 +50,7 @@
       <p class="muted">Loading…</p>
     {:else}
       <div class="grid">
-        {#each sides.list as s (s.id)}
+        {#each sides.list.filter((x) => x.kind !== 'crown') as s (s.id)}
           <button class="side" class:on={pick === s.id} class:mine={me?.side === s.id} disabled={mode === 'change' && me?.side === s.id}
             onclick={() => (pick = s.id)} aria-pressed={pick === s.id} style="--c:{s.color}">
             <span class="head"><span class="crest">{s.crest}</span><strong>{trData(s.name)}</strong>

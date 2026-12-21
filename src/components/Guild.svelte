@@ -29,6 +29,8 @@
   import ItemIcon from './ItemIcon.svelte';
   import GuildOrders from './GuildOrders.svelte';
   import Diplomacy from './Diplomacy.svelte';
+  import GuildHall from './GuildHall.svelte';
+  import KingdomPanel from './KingdomPanel.svelte';
   import { sideOf, sideName, loadSides, sides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -270,6 +272,10 @@
     <GuildOrders />
 
     <Diplomacy />
+
+    <GuildHall />
+
+    <KingdomPanel />
 
     {#if officer && (mine.requests?.length ?? 0) > 0}
       <div class="panel stack">
