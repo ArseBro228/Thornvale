@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.32.2 — Make camp (2026-12-21)
+
+- Cooking and camps, part 4: pitched camps. In the wild, make camp with 10 logs of firewood from the sky window (tap the sky chip in the top bar). A log burns 12 minutes and you can stack up to 12 hours. While you stay by your burning camp the night gloom takes a quarter instead of half, you heal at 75% of the usual speed at least, also while gathering and crafting, Auto-Battle rests by those numbers, and the dark finds you three times less often when you stand idle.
+- One camp per hero, marked ⛺ on the region map. Any log burns, cheapest first, and every Grocer now sells Birch Logs as firewood. The free fire on Auto-Battle, gathering and the road works as before.
+- (Developers) Migration `0231_camps.sql`: `camps` table (one per hero; `open_to` and `gear` kept for the next steps), `hero_pitch()`, `camp_parts()`, the camp's fire end as a break in `gloom_hp`, `rest_secs` and `night_watch` patched, `clime_state` gains `pitched` and `my_camp`, `camp_make()` / `camp_feed(p_logs)` / `camp_strike()`, Birch Logs in `grocer_goods` / `buy_food`.
+
 ## v0.32.1 — Food on the market (2026-12-21)
 
 - Cooking, part 3: food for sale. Dishes and drinks from your Larder can now be sold on the auction house, on the Materials side: pick one under From your Larder, say how many and the price for one. Buyers see its quality, what it does and how long it lasts, and pick Dishes and drinks in the kind filter to see only food. What you buy goes to your Larder.

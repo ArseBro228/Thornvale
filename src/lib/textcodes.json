@@ -369,6 +369,30 @@
    "kind": "err",
    "text": "Buy at least 1"
   },
+  "e_camp_away": {
+   "kind": "err",
+   "text": "Go back to your camp first"
+  },
+  "e_camp_full": {
+   "kind": "err",
+   "text": "The fire is stacked for {0} hours already"
+  },
+  "e_camp_here": {
+   "kind": "err",
+   "text": "Your camp is already here"
+  },
+  "e_camp_none": {
+   "kind": "err",
+   "text": "You have no camp"
+  },
+  "e_camp_wild": {
+   "kind": "err",
+   "text": "You can make camp only in the wild"
+  },
+  "e_camp_wood": {
+   "kind": "err",
+   "text": "You need {0} logs of firewood"
+  },
   "e_can_ask_at_most": {
    "kind": "err",
    "text": "You can ask at most 3 guilds at once. Withdraw a request first"

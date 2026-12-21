@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.2',
+    date: '2026-12-21',
+    title: "Make camp",
+    changes: [
+      "Cooking and camps, part 4: pitched camps. In the wild, make camp with 10 logs of firewood from the sky window (tap the sky chip in the top bar). A log burns 12 minutes and you can stack up to 12 hours. While you stay by your burning camp the night gloom takes a quarter instead of half, you heal at 75% of the usual speed at least, also while gathering and crafting, Auto-Battle rests by those numbers, and the dark finds you three times less often when you stand idle.",
+      "One camp per hero, marked ⛺ on the region map. Any log burns, cheapest first, and every Grocer now sells Birch Logs as firewood. The free fire on Auto-Battle, gathering and the road works as before.",
+    ],
+  },
+  {
     version: '0.32.1',
     date: '2026-12-21',
     title: "Food on the market",

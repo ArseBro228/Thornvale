@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { game, heroHp, serverNow } from '../lib/game.svelte';
   import { fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
+  import { CAMP_LOG_MIN, CAMP_MAX_H, CAMP_WOOD, campFeed, campMake, campStrike, logsHeld, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
 
   let view = $state<'now' | 'year' | 'weather' | 'dark'>('now');
   let now = $state(serverNow());
@@ -36,6 +36,11 @@
     }));
   });
   function close() { climeData.open = false; }
+  // v0.32.2: the hero's camp.
+  const camp = $derived(c?.my_camp ?? null);
+  const logs = $derived(logsHeld());
+  /** Logs that would stack the fire to the most hours. */
+  const toFull = $derived(camp ? Math.max(0, Math.floor((CAMP_MAX_H * 3600 - (camp.lit ? left(camp.lit_until) : 0)) / (CAMP_LOG_MIN * 60))) : 0);
 </script>
 
 <div class="backdrop" role="presentation" onclick={close}>
@@ -83,13 +88,44 @@
           {#if (c.tick ?? 0) > 0}
             <div class="small"><span class="eff bad">−{bite.toLocaleString()} HP every 5 s ({pctOf(c.tick)}% of your HP)</span>
               <span class="eff" class:bad={(c.regen ?? 1) < 1}>{(c.regen ?? 1) <= 0 ? 'no natural healing' : `natural healing at ${Math.round((c.regen ?? 1) * 100)}%`}</span></div>
-            {#if c.camp && c.fire_heals === false}<div class="small muted">Your fire halves the damage while you gather, but it does not heal. Open the Pouch to use medicine or a healing skill.</div>
+            {#if c.pitched}<div class="small muted">Your camp's fire holds the dark to a quarter and keeps you healing.</div>
+            {:else if c.camp && c.fire_heals === false}<div class="small muted">Your fire halves the damage while you gather, but it does not heal. Open the Pouch to use medicine or a healing skill.</div>
             {:else if c.camp}<div class="small muted">Your fire (a camp fire on Auto-Battle, a torch on the road) halves the damage and keeps some healing going.</div>
             {:else}<div class="small muted">Open the Pouch to use medicine, potions or a healing or shield skill outside a fight.</div>{/if}
             <div class="small muted">A hero who drops to 0 HP out here is carried to the nearest hearth and loses a little gold (none if it happens while you are away). Villages keep a hearth-stone: rest there.</div>
           {/if}
         </div>
       </div>
+      {#if c.wild || camp}
+        <div class="card">
+          <span class="big" aria-hidden="true">⛺</span>
+          <div class="grow">
+            {#if camp}
+              <strong>{camp.here ? 'Your camp' : `Your camp at ${trData(camp.zone_name)}`}</strong>
+              <div class="small">{camp.lit ? `The fire burns for ${fmtDur(left(camp.lit_until))} more.` : 'The fire is out. Feed it to light it again.'}</div>
+              {#if camp.here && camp.lit}<div class="small muted">While you stay here the night takes a quarter instead of half, you heal at 75% of the usual speed at least (gathering and crafting too), and the dark finds you three times less often.</div>
+              {:else if !camp.here}<div class="small muted">A camp only helps while you are there.</div>{/if}
+              <div class="row small camprow">
+                {#if camp.here}
+                  <button disabled={game.busy || logs < 1 || toFull < 1} onclick={() => campFeed(Math.min(5, logs))}>Add 5 logs (+1 h)</button>
+                  <button disabled={game.busy || logs < 1 || toFull < 1} onclick={() => campFeed(Math.min(toFull, logs))}>Stack to {CAMP_MAX_H} h</button>
+                {:else if c.wild}
+                  <button disabled={game.busy || logs < CAMP_WOOD} onclick={() => campMake()}>Make camp here instead</button>
+                {/if}
+                <button disabled={game.busy} onclick={() => campStrike()}>Strike camp</button>
+                <span class="muted">{logs.toLocaleString()} logs in your bag</span>
+              </div>
+            {:else}
+              <strong>No camp</strong>
+              <div class="small muted">Make camp here with {CAMP_WOOD} logs of firewood ({CAMP_WOOD * CAMP_LOG_MIN / 60} hours of fire, {CAMP_LOG_MIN} minutes a log, up to {CAMP_MAX_H} hours). While you stay by it, the night takes a quarter instead of half and you heal at 75% of the usual speed at least. Any log will do; Grocers sell Birch Logs.</div>
+              <div class="row small camprow">
+                <button class="primary" disabled={game.busy || logs < CAMP_WOOD} onclick={() => campMake()}>Make camp</button>
+                <span class="muted">{logs.toLocaleString()} logs in your bag</span>
+              </div>
+            {/if}
+          </div>
+        </div>
+      {/if}
     {:else if view === 'dark'}
       <p class="small">Every city keeps a Great Hearth, lit from the old hearth-fire. Its light makes a barrier the dark cannot cross, and the barrier ends at the city walls. Villages and guild settlements keep a hearth-stone with one ember: the place itself is safe. Everywhere else is the gloom.</p>
       <p class="small">By day the sun holds the gloom down: it takes nothing and you heal as usual. At night, outside a hearth place, your wounds do not close and the dark takes a share of your HP every 5 seconds. It is weakest in the land around a city (gloom 1) and grows with every land farther out. Weather and season change it too. Heroes below level 3 are spared.</p>
@@ -158,4 +194,5 @@
   th, td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
   th { color: var(--muted); font-weight: 500; }
   tr.me td { color: var(--accent); }
+  .camprow { flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.3rem; }
 </style>

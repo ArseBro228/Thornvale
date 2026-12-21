@@ -2366,6 +2366,10 @@
    "party_leave"
   ],
   [
+   "You leave your old camp at {0} to the wind.",
+   "camp_make"
+  ],
+  [
    "You left {0} for {1}, for {2} gold.",
    "change_side"
   ],
@@ -2384,6 +2388,10 @@
   [
    "You lost.",
    "pvp_finish_v0204"
+  ],
+  [
+   "You make camp at {0} and light the fire.",
+   "camp_make"
   ],
   [
    "You need {0} for the {1}",
@@ -2524,6 +2532,10 @@
   [
    "You strike",
    "attack_label"
+  ],
+  [
+   "You strike camp at {0}.",
+   "camp_strike"
   ],
   [
    "You strike up {0}.",
