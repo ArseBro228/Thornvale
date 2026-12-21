@@ -360,3 +360,24 @@ test('test heroes carry a whole siege: a ruler\'s land falls, a guild\'s land is
   assert.ok(turns > 5, `${turns} turns taken`);
   assert.match((await siege()).status, /^(won|failed)$/);
 });
+
+// Found on the test server: the first admin there was a fresh level 1 hero with no side, "side: 'mine'" gave the
+// heroes none, and none of them could found a guild.
+test('"my side" still gives the heroes a side when the admin has none', async () => {
+  await labOn();
+  const boss = await admin();
+  assert.equal((await sql(`select side from public.characters where user_id = $1`, [boss.userId]))[0].side, null);
+  const made = await boss.call('lab_spawn', { p_count: 2, p_opts: { set: { level: 30, side: 'mine', gold: 5000000, place: { zone: 'hearthmoor', spot: 'hm_guildhall' } } } });
+  assert.equal(made[0].ok, true, made[0].err);
+  const sides = await sql(`select distinct side from public.characters where id = any ($1)`, [ids(made)]);
+  assert.equal(sides.length, 1);
+  assert.ok(sides[0].side, 'they share one side');
+  // and a level 1 hero asked for a subclass "if it can have one" is made without a complaint
+  const young = await boss.call('lab_spawn', { p_count: 1, p_opts: { set: { level: 1, class: 'spread', role: 'auto', spec: 'auto', stats: 'auto', gear: 'auto', skills: 'auto' } } });
+  assert.equal(young[0].ok, true, young[0].err);
+  const found = await boss.call('lab_as', { p_bots: [made[0].id], p_fn: 'guild_found', p_args: { p_name: 'Sideless Few', p_tag: 'SIDE', p_motto: 'x' } });
+  assert.equal(found[0].ok, true, found[0].err);
+  await boss.call('lab_as', { p_bots: [made[0].id], p_fn: 'guild_settings', p_args: { p_motto: 'x', p_open: true, p_color: null } });
+  const join = await boss.call('lab_as', { p_bots: [made[1].id], p_fn: 'guild_request', p_args: { p_guild: '$first_guild' }, p_opts: { all: ids(made) } });
+  assert.equal(join[0].ok, true, join[0].err);
+});

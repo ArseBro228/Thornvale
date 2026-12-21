@@ -373,7 +373,7 @@ export function stopAuto(id?: number) {
 
 // ---- scenarios -----------------------------------------------------------------------------------------------
 
-/** Runs a list of steps one after another. A step that fails outright stops the run; refusals by single heroes do not. */
+/** Runs a list of steps one after another. A step that fails outright, or an order that every hero refuses, stops the run; refusals by single heroes do not. */
 export async function run(steps: Step[], name = 'Script'): Promise<{ done: number; stopped: boolean; error?: string }> {
   if (lab.running) return { done: 0, stopped: true, error: 'Another scenario is still running.' };
   stopRun = false;
@@ -408,6 +408,14 @@ export async function run(steps: Step[], name = 'Script'): Promise<{ done: numbe
       else if (s.do === 'remove') e = await remove(s.who);
       else throw new Error(`Unknown step: ${JSON.stringify(s)}`);
       if (e?.error) { error = e.error; break; }
+      // an order every hero refused: what follows would only pile confusing refusals on top of the real reason
+      if ((s.do === 'order' || s.do === 'me') && e && e.ok === 0 && e.bad > 0) {
+        const first = e.results.find((r) => !r.ok);
+        error = `${stepName(s)}: ${first?.err ?? 'refused'}`;
+        toast(`${name} stopped at step ${i + 1}. ${error}`, 'error');
+        i++;
+        break;
+      }
     }
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
@@ -418,6 +426,7 @@ export async function run(steps: Step[], name = 'Script'): Promise<{ done: numbe
   }
   return { done: i, stopped: stopRun, ...(error ? { error } : {}) };
 }
+const stepName = (s: Step) => ('fn' in s ? s.fn : s.do);
 export const stopScenario = () => { stopRun = true; };
 
 export async function loadSaved() {

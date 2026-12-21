@@ -150,7 +150,7 @@ every hero with `ok` or its error. Values may use words the server fills in for 
 `$item`, `$fight`.
 
 **Kits.** `lab_spawn(count, {name, squad, set})` and `lab_setup(bots, set)` take a kit: `level`, `class` /
-`role` / `spec` / `race` / `side` (an id, `'spread'` or `'random'`; `side: 'mine'`), `stats: 'auto'`,
+`role` / `spec` / `race` / `side` (an id, `'spread'` or `'random'`; `side: 'mine'` is the admin's side, or the first side when the admin has none yet), `stats: 'auto'`,
 `gear: 'auto'`, `skills: 'auto'`, `profs`, `gold`, `items`, `consumables`, `resources`,
 `place` (`'$me'`, a zone id or `{zone, spot}`), `heal`, `hp_pct`, `squad`, `free` (drop fights, parties, travel).
 

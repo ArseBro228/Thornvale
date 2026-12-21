@@ -390,7 +390,8 @@ begin
     if c.role is distinct from v then
       if c.role is not null then update public.characters set role = null, subclass = null, subclass2 = null where id = c.id; end if;
       e := public.lab_try(p_user, 'choose_role', jsonb_build_object('p_role', v));
-      if e is not null then notes := notes || to_jsonb('subclass: ' || e); end if;
+      -- "auto" means "if they can": a hero too young for a subclass simply has none yet
+      if e is not null and not ((p_set ->> 'role') in ('auto', 'spread', 'random') and e ilike '%level%') then notes := notes || to_jsonb('subclass: ' || e); end if;
     end if;
     select * into c from public.characters where id = p_char;
   end if;
@@ -406,7 +407,7 @@ begin
     if v is not null and c.subclass is distinct from v then
       if c.subclass is not null then update public.characters set subclass = null, subclass2 = null where id = c.id; end if;
       e := public.lab_try(p_user, 'choose_subclass', jsonb_build_object('p_subclass', v));
-      if e is not null then notes := notes || to_jsonb('specialization: ' || e); end if;
+      if e is not null and not ((p_set ->> 'spec') in ('auto', 'spread', 'random') and e ilike '%level%') then notes := notes || to_jsonb('specialization: ' || e); end if;
     end if;
     select * into c from public.characters where id = p_char;
   end if;
@@ -425,7 +426,10 @@ begin
     ids := array(select id from public.sides order by id);
     if v = 'spread' then v := ids[1 + (greatest(p_i, 1) - 1) % array_length(ids, 1)];
     elsif v = 'random' then v := ids[1 + floor(public.rnd() * array_length(ids, 1))::int];
-    elsif v = 'mine' then v := me.side; end if;
+    elsif v = 'mine' then
+      -- an admin who has not chosen a side yet (a fresh hero) still gets heroes that can found guilds together
+      v := coalesce(me.side, ids[1]);
+    end if;
     if v is not null then
       begin perform public.admin_set_side(c.id, v);
       exception when others then get stacked diagnostics e = message_text; notes := notes || to_jsonb('side: ' || e); end;
