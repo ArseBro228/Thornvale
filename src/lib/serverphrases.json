@@ -165,7 +165,7 @@
    "war_end"
   ],
   [
-   "{0} [{1}] has declared a siege on {2}, held by {3}. The battle begins in 30 minutes.",
+   "{0} [{1}] has declared a siege on {2}, held by {3}. The battle begins in {4} minutes.",
    "siege_declare",
    "chat"
   ],
@@ -224,6 +224,10 @@
    "chat"
   ],
   [
+   "{0} [{1}] is now a vassal of our crown.",
+   "kingdom_crown"
+  ],
+  [
    "{0} [{1}] offers peace. Our leader can accept it on the Diplomacy page.",
    "war_peace"
   ],
@@ -234,6 +238,10 @@
   [
    "{0} [{1}] offers us an alliance for {2} days. Our leader can answer on the Diplomacy page.",
    "diplo_offer"
+  ],
+  [
+   "{0} [{1}] pledged its banners to our crown.",
+   "kingdom_pledge"
   ],
   [
    "{0} [{1}] proclaims the Kingdom of {2}, with {3} as its capital! The crowning is in {4} days, if the realm holds. Until then any guild may declare war on them.",
@@ -261,6 +269,10 @@
   [
    "{0} [{1}] turned down our peace offer.",
    "war_peace_answer"
+  ],
+  [
+   "{0} [{1}] turned our pledge down.",
+   "kingdom_vassal"
   ],
   [
    "{0} [{1}] will leave the {2} in {3} hours.",
@@ -397,6 +409,11 @@
    "chat"
   ],
   [
+   "{0} does not suffer a new crown on its border: a front opens between {1} and {2}.",
+   "crown_fronts",
+   "chat"
+  ],
+  [
    "{0} drops {1} gold, and {2} picks it up.",
    "pvp_finish"
   ],
@@ -460,6 +477,10 @@
   [
    "{0} gathers power (+{1} mana).",
    "pvp_do_v0170"
+  ],
+  [
+   "{0} gave {1} gold from our treasury to the crown.",
+   "kingdom_deposit"
   ],
   [
    "{0} gave {1} gold to the treasury.",
@@ -725,6 +746,11 @@
    "report_chat"
   ],
   [
+   "{0} returns to the crown of {1}.",
+   "crown_upkeep",
+   "chat"
+  ],
+  [
    "{0} rides out of Hearthmoor on a {1}.",
    "buy_mount",
    "chat"
@@ -782,6 +808,11 @@
    "party_text"
   ],
   [
+   "{0} slips from the grasp of {1}: {2}. {3} still holds the land.",
+   "crown_lapse",
+   "chat"
+  ],
+  [
    "{0} starts Group Auto-Battle against {1}. You fight as damage dealer.",
    "party_auto_start_v0215"
   ],
@@ -812,6 +843,10 @@
   [
    "{0} took {1} × {2} from the storehouse for {3}.",
    "guild_res_give_member"
+  ],
+  [
+   "{0} took back its pledge to our crown.",
+   "kingdom_unpledge"
   ],
   [
    "{0} tore down {1}.",
@@ -1040,6 +1075,10 @@
   [
    "an officer",
    "guild_set_rank"
+  ],
+  [
+   "An old crown does not suffer a new one on its border.",
+   "crown_fronts"
   ],
   [
    "and {0} soldiers of the regional garrison",
@@ -1513,8 +1552,32 @@
    "junk_sell_bulk_v0206"
   ],
   [
+   "its capital is gone",
+   "crown_settle"
+  ],
+  [
+   "its capital was taken",
+   "crown_settle"
+  ],
+  [
+   "its crown could not pay the tribute",
+   "crown_front_full"
+  ],
+  [
+   "its crown could not pay the upkeep",
+   "crown_upkeep"
+  ],
+  [
    "its kingdom",
    "guild_declare_independence"
+  ],
+  [
+   "its Monarch gave up the crown",
+   "kingdom_abdicate"
+  ],
+  [
+   "its royal guild is gone",
+   "crown_settle"
   ],
   [
    "Its second strength wakes: it is faster, crueler, and every wound you gave it has closed.",
@@ -1770,6 +1833,10 @@
    "summon_shape"
   ],
   [
+   "Royal Court",
+   "kingdom_crown"
+  ],
+  [
    "Royal task done: {0}. Reward: {1}.",
    "court_claim"
   ],
@@ -1977,6 +2044,10 @@
    "charter_unlock"
   ],
   [
+   "The crown treasury cannot pay the upkeep of {0} gold. Unpaid days: {1}.",
+   "crown_upkeep"
+  ],
+  [
    "The dark beyond the hearth-light takes the last of your strength. Lamp-wardens carry you to the hearth of {0}. It costs you {1} gold.",
    "gloom_fall"
   ],
@@ -2077,12 +2148,29 @@
    "admin_take_item"
   ],
   [
+   "The Kingdom of {0} has fallen: {1}. Its heroes may choose a new side once for free.",
+   "kingdom_fall",
+   "chat"
+  ],
+  [
    "The Kingdom of {0} is crowned! {1} is its capital, and every hero of the guild is now its citizen.",
    "kingdom_crown"
   ],
   [
+   "The Kingdom of {0} is no more: {1}. Our lands stay ours, and no crown binds us.",
+   "kingdom_fall"
+  ],
+  [
    "The lair at {0} is cleared. Your guild can found works here before the monsters return.",
    "battle_site_result"
+  ],
+  [
+   "The Monarch granted {0} gold from the crown treasury to {1} [{2}].",
+   "kingdom_grant"
+  ],
+  [
+   "The Monarch set the crown tax to {0}%.",
+   "kingdom_tax"
   ],
   [
    "The Old King",
@@ -2172,6 +2260,11 @@
    "war_settle"
   ],
   [
+   "The War of the crown! The capital of {0} is under siege.",
+   "siege_declare",
+   "chat"
+  ],
+  [
    "the wild",
    "guild_lands_on_delete"
   ],
@@ -2182,10 +2275,6 @@
   [
    "The works kept {0} as their share.",
    "gather_summary"
-  ],
-  [
-   "There can be at most {0} player kingdoms at a time",
-   "kingdom_proclaim"
   ],
   [
    "They will be back on their feet for the next fight.",
@@ -2302,6 +2391,11 @@
    "chat"
   ],
   [
+   "War news: {0} has beaten {1} on their border and takes {2} gold in tribute.",
+   "crown_front_full",
+   "chat"
+  ],
+  [
    "War upkeep paid: {0} gold from the treasury.",
    "war_settle"
   ],
@@ -2309,6 +2403,10 @@
    "War! {0} [{1}] and {2} [{3}] are now at war.",
    "war_settle",
    "chat"
+  ],
+  [
+   "We are now vassals of {0}, and every hero of the guild is its citizen.",
+   "kingdom_crown"
   ],
   [
    "We declared war on {0} [{1}] for {2} gold, claiming {3}. The war opens in {4} hours.",
@@ -2345,6 +2443,14 @@
   [
    "We offered peace to {0} [{1}].",
    "war_peace"
+  ],
+  [
+   "We pledged our banners to the crown of {0} [{1}].",
+   "kingdom_pledge"
+  ],
+  [
+   "We took the capital of {0}, and {1} gold of its crown treasury.",
+   "kingdom_fall"
   ],
   [
    "What is left of the walls shields the defenders: +{0}% armour.",
@@ -2634,6 +2740,10 @@
   [
    "You gathered {0}. Attempts: {1}, with a find: {2}.",
    "gather_summary"
+  ],
+  [
+   "You gave {0} gold to the crown treasury.",
+   "kingdom_deposit"
   ],
   [
    "You gave back {0} ({1} gold).",

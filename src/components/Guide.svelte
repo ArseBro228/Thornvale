@@ -12,7 +12,7 @@
   import ItemDb from './ItemDb.svelte';
   import { supabase } from '../lib/supabase';
   import { races, loadRaces } from '../lib/races.svelte';
-  import { sides, loadSides } from '../lib/sides.svelte';
+  import { openSides, loadSides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
@@ -561,7 +561,7 @@
       </ul>
       <table>
         <tbody>
-          {#each sides.list as x (x.id)}
+          {#each openSides() as x (x.id)}
             <tr><th>{x.crest} {trData(x.name)}</th><td>{trData(x.blurb)} <span class="muted">{trData(x.dir)}. Capital {trData(x.capital)}.</span><br /><span class="good">＋ {trData(x.advantage)}</span><br /><span class="bad">－ {trData(x.drawback)}</span>{#if x.later}<br /><span class="muted">⏳ {trData(x.later)}</span>{/if}</td></tr>
           {/each}
         </tbody>
@@ -1629,6 +1629,12 @@
         <li><strong>Keeping watch:</strong> while your guild is at war, a badge beside your name counts down to the next thing that matters (a war opening, a siege's battle) and opens the Guild tab. On the World map, lands of guilds you fight are ringed in red, your allies' in blue, and the lands your wars claim carry a ⚑ flag.</li>
         <li><strong>Guild Hall upgrades:</strong> each guild star opens one tier of upgrades, bought by the leader at the Guild Hall of a kingdom capital with gold from the treasury and materials (from the storehouse first, then the leader's bag). Stars are never spent. One star: War banner, Quartermaster (garrison soldiers 10% cheaper). Two: Mason's guild (repairs 25% stronger), War chest (wars 10% cheaper). Three: Fourth claim, Outriders (faster to your battles). Four: Barracks (25% bigger garrisons), Drill yard (soldiers +15% health). Five: the Royal charter, the right to found a kingdom. If Glory fades and the guild loses stars, upgrades above its stars switch off until it earns them back.</li>
         <li><strong>Founding a kingdom:</strong> an independent guild with the Royal charter that holds 8 lands joined by roads, one with a city of its own, can proclaim a kingdom on the Guild tab for 100,000 gold and the Crown regalia (rare ingots and planks). The leader names it, picks which guild city becomes the capital (the others stay as its towns) and one royal edict, an advantage with a drawback. For 7 days the realm must hold while any guild may declare war on it, with no new-land shield; if it drops below 8 joined lands or loses the capital, the coronation fails and half the gold is lost. On day 7 the kingdom is crowned and every hero of the guild becomes its citizen. At most 2 player kingdoms at a time.</li>
+        <li><strong>Vassals:</strong> an independent guild can pledge itself to a crown on the Guild tab. Before the crowning only the founders' allies can, and their lands count toward the realm. Afterwards any independent guild that holds land may ask, and the <strong>Monarch</strong> (the leader of the royal guild) accepts. A vassal keeps its lands, treasury and leader, its heroes become citizens for free, and it leaves by declaring independence. The royal guild itself cannot leave.</li>
+        <li><strong>Citizens:</strong> any hero can join a player kingdom like an old one, up to 15 heroes for each crown land. A newcomer from the isle is let in only if the capital's land is at most 5 levels above them.</li>
+        <li><strong>Crown treasury:</strong> the Monarch sets a tax of 0 to 10% on the gold guilds of the kingdom collect from their settlements and cities. Citizens can give gold, and the Monarch grants it to guilds of the kingdom. Upkeep is <strong>500 gold a day per crown land</strong>. From the third unpaid day the outermost land leaves the crown, one a day: its guild keeps it, but it no longer counts. Each paid day brings one back.</li>
+        <li><strong>Fronts of a player kingdom:</strong> 14 days after the crowning up to two bordering kingdoms open a front against it. Lands held by guilds never flip there: a full meter wins 5,000 gold in tribute, and a crown that cannot pay loses its outermost land.</li>
+        <li><strong>The War of the crown:</strong> a capital can be claimed and besieged only while its kingdom has <strong>4 crown lands or fewer</strong>, and it never changes hands by peace terms. Its battle comes <strong>3 hours</strong> after the siege is declared, behind walls six times as thick, with 30 crown soldiers, and the heroes of vassal guilds in the land defend it (unless their guild is in another alliance).</li>
+        <li><strong>The fall of a kingdom:</strong> when the capital is taken, the royal guild is gone or the Monarch gives up the crown. The conqueror takes the city, the crown treasury and 20 Glory. The kingdom's guilds become independent and keep their other lands; its heroes become free citizens of Ashcross and may choose a new side once for free. The old royal guild waits 30 days before founding another kingdom.</li>
       </ul>
     </section>
 

@@ -31,6 +31,7 @@
   import Diplomacy from './Diplomacy.svelte';
   import GuildHall from './GuildHall.svelte';
   import KingdomPanel from './KingdomPanel.svelte';
+  import { kingdom } from '../lib/kingdom.svelte';
   import { sideOf, sideName, loadSides, sides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -161,7 +162,9 @@
       </p>
       {#if rank === 'leader' && g.side}
         <div class="row">
-          {#if !g.independent}
+          {#if !g.independent && kingdom.data?.reqs?.royal}
+            <span class="small muted">Your guild wears the crown: it cannot break away from its own kingdom.</span>
+          {:else if !g.independent}
             <button disabled={game.busy}
               title="An independent guild answers to no crown, takes heroes of every side and keeps all its land income"
               onclick={async () => { if (await confirm(mine.independence_cost ? `Break away from ${sideName(g.side)} for ${mine.independence_cost.toLocaleString()} gold (treasury first, then your purse)?` : `Break away from ${sideName(g.side)}? It is free for guilds founded before the kingdoms, until Dec 27.`)) void declareIndependence(); }}>

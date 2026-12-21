@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.33.6',
+    date: '2026-12-21',
+    title: "Living kingdoms",
+    changes: [
+      "Player kingdoms are alive now. Any hero can join one, from the harbour of Hearthmoor or by changing sides, as long as there is room: 15 heroes for each land the kingdom holds. The side picker shows who rules it and how full it is.",
+      "Vassals: independent guilds in the founders' alliance can pledge themselves before the crowning, and their lands count toward the 8 the realm needs. Later any independent guild with land may ask, and the Monarch accepts. A vassal keeps its lands, treasury and leader, its heroes become citizens for free, and it can leave by declaring independence.",
+      "Crown treasury: the Monarch sets a tax of 0 to 10% on the gold the kingdom's guilds collect from their settlements and cities. Anyone in the kingdom can give gold, and the Monarch can grant it to the kingdom's guilds. Upkeep is 500 gold a day per crown land; from the third unpaid day the outermost land leaves the crown, one a day, until the upkeep is paid again.",
+      "Fronts: 14 days after the crowning up to two bordering kingdoms open a front against the new one. A full war meter there wins 5,000 gold in tribute; a crown that cannot pay loses its outermost land. The capital has its own war board, Royal Court and Guild Hall upgrades (once the guild has built a Guild hall there).",
+      "The War of the crown: a capital can be claimed and besieged only while its kingdom has 4 crown lands or fewer. That battle comes 3 hours after the siege is declared, behind walls six times as thick, with 30 crown soldiers and the vassals' heroes on the defenders' side. If the capital falls, so does the kingdom: the conqueror takes the city, the crown treasury and 20 Glory, guilds become independent and keep their other lands, and every hero may choose a new side once for free.",
+      "The Monarch can also give up the crown. A guild whose kingdom ended waits 30 days before founding another.",
+      "Fixed: the refusal when there are already 2 player kingdoms showed the wrong text in Ukrainian.",
+    ],
+  },
+  {
     version: '0.33.5',
     date: '2026-12-21',
     title: "Founding a kingdom",

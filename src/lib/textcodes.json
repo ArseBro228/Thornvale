@@ -713,9 +713,17 @@
    "kind": "err",
    "text": "Create a hero to chat"
   },
+  "e_crown_besieged": {
+   "kind": "err",
+   "text": "The crown cannot be given up while the capital is besieged"
+  },
   "e_crown_busy": {
    "kind": "err",
    "text": "Your guild's coronation is already under way"
+  },
+  "e_crown_capital": {
+   "kind": "err",
+   "text": "{0} is the capital of a kingdom with {1} crown lands. It can be claimed only when {2} or fewer are left"
   },
   "e_crown_charter": {
    "kind": "err",
@@ -733,13 +741,29 @@
    "kind": "err",
    "text": "Pick a royal edict"
   },
+  "e_crown_full": {
+   "kind": "err",
+   "text": "{0} has room for {1} heroes and is full. It takes more when it holds more lands"
+  },
+  "e_crown_give": {
+   "kind": "err",
+   "text": "Give at least 1 gold"
+  },
   "e_crown_gold": {
    "kind": "err",
    "text": "Proclaiming a kingdom costs {0} gold from the guild treasury"
   },
+  "e_crown_guild_gold": {
+   "kind": "err",
+   "text": "The guild treasury does not hold that much"
+  },
   "e_crown_independent": {
    "kind": "err",
    "text": "Only an independent guild can found a kingdom"
+  },
+  "e_crown_kingdoms_max": {
+   "kind": "err",
+   "text": "There can be at most {0} player kingdoms at a time"
   },
   "e_crown_lands": {
    "kind": "err",
@@ -748,6 +772,10 @@
   "e_crown_max": {
    "kind": "err",
    "text": "You can have up to {0} crown soldiers for one siege"
+  },
+  "e_crown_monarch": {
+   "kind": "err",
+   "text": "Only a Monarch can do that"
   },
   "e_crown_name": {
    "kind": "err",
@@ -765,9 +793,21 @@
    "kind": "err",
    "text": "Your guild has no coronation under way"
   },
+  "e_crown_not_citizen": {
+   "kind": "err",
+   "text": "You serve no player kingdom"
+  },
+  "e_crown_not_vassal": {
+   "kind": "err",
+   "text": "That guild does not serve your crown"
+  },
   "e_crown_not_yours": {
    "kind": "err",
    "text": "That siege is not against your guild"
+  },
+  "e_crown_purse": {
+   "kind": "err",
+   "text": "You do not have that much gold"
   },
   "e_crown_regalia": {
    "kind": "err",
@@ -776,6 +816,30 @@
   "e_crown_royal": {
    "kind": "err",
    "text": "Your guild already rules a kingdom"
+  },
+  "e_crown_royal_leave": {
+   "kind": "err",
+   "text": "The royal guild cannot break away from its own crown. The Monarch can only give the crown up"
+  },
+  "e_crown_tax": {
+   "kind": "err",
+   "text": "The crown tax is 0 to {0} percent"
+  },
+  "e_crown_terms": {
+   "kind": "err",
+   "text": "A capital cannot be handed over by terms, only taken in a battle"
+  },
+  "e_crown_too_wild": {
+   "kind": "err",
+   "text": "The lands of {0} are too dangerous for a newcomer: come back at level {1}"
+  },
+  "e_crown_treasury": {
+   "kind": "err",
+   "text": "The crown treasury does not hold that much"
+  },
+  "e_crown_wait": {
+   "kind": "err",
+   "text": "A guild whose kingdom ended waits {0} days before founding another"
   },
   "e_current_subclass_cannot_use": {
    "kind": "err",
@@ -2025,6 +2089,30 @@
    "kind": "err",
    "text": "This request is too old. Send it again."
   },
+  "e_pledge_ally": {
+   "kind": "err",
+   "text": "Before a crowning only allies of the founders can pledge themselves"
+  },
+  "e_pledge_independent": {
+   "kind": "err",
+   "text": "Only an independent guild can pledge itself to a crown"
+  },
+  "e_pledge_land": {
+   "kind": "err",
+   "text": "A vassal brings at least one land of its own"
+  },
+  "e_pledge_no_crown": {
+   "kind": "err",
+   "text": "{0} has no crown and no Royal charter"
+  },
+  "e_pledge_none": {
+   "kind": "err",
+   "text": "That guild has not pledged itself to you"
+  },
+  "e_pledge_war": {
+   "kind": "err",
+   "text": "Your guild is at war with a guild of that kingdom"
+  },
   "e_population_food_must_be": {
    "kind": "err",
    "text": "Population and food must be 0 or more, stability 0 to 100"
@@ -2277,9 +2365,9 @@
    "kind": "err",
    "text": "You can change sides again in {0} days"
   },
-  "e_side_crown": {
+  "e_side_fallen": {
    "kind": "err",
-   "text": "Heroes join a player kingdom through its royal guild"
+   "text": "The Kingdom of {0} has fallen"
   },
   "e_side_same": {
    "kind": "err",

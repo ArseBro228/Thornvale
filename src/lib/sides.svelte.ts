@@ -1,13 +1,13 @@
 // v0.20.0: the six kingdoms and the Free City of Ashcross. A hero picks a side once; changing later costs gold.
 import { supabase } from './supabase';
-import { keptQuery } from './contentcache';
+import { contentRevs, keptQuery } from './contentcache';
 import { act } from './game.svelte';
 import { trData } from './i18n/index.svelte';
 
 export interface Side {
   id: string;
   name: string;
-  kind: 'kingdom' | 'neutral' | 'crown';   // v0.33.5 crown: a player kingdom
+  kind: 'kingdom' | 'neutral' | 'crown' | 'fallen';   // v0.33.5 crown: a player kingdom; v0.33.6 fallen: one that ended
   dir: string;
   capital: string;
   towns: string;
@@ -36,6 +36,15 @@ export async function loadSides() {
   sides.list = data;
   sides.loaded = true;
 }
+
+/** v0.33.6: a kingdom was crowned or fell since the list was read. */
+export async function reloadSides() {
+  await contentRevs(true);
+  sides.loaded = false;
+  await loadSides();
+}
+/** The sides a hero can belong to today. */
+export const openSides = (): Side[] => sides.list.filter((s) => s.kind !== 'fallen');
 
 export const sideOf = (id: string | null | undefined): Side | null => (id ? sides.list.find((s) => s.id === id) ?? null : null);
 export function sideName(id: string | null | undefined): string {

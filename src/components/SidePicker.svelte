@@ -4,7 +4,8 @@
   // picker; the Hero tab opens it again (mode 'change') to change sides for gold.
   import { onMount } from 'svelte';
   import { game, onIsle } from '../lib/game.svelte';
-  import { sides, loadSides, chooseSide, changeSide, sideChangeCost, sideName } from '../lib/sides.svelte';
+  import { sides, loadSides, openSides, chooseSide, changeSide, sideChangeCost, sideName, type Side } from '../lib/sides.svelte';
+  import { kingdom, loadKingdom } from '../lib/kingdom.svelte';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
   import { trData, __t } from '../lib/i18n/index.svelte';
   import ArtSlot from './ArtSlot.svelte';
@@ -14,10 +15,14 @@
   const me = $derived(game.me?.character);
   let pick = $state<string | null>(null);
   const chosen = $derived(sides.list.find((s) => s.id === pick) ?? null);
-  const cost = $derived(sideChangeCost(me?.level ?? 1));
+  // v0.33.6: heroes of a fallen kingdom choose again once for free; player kingdoms take 15 heroes per land.
+  const free = $derived(!!kingdom.data?.exile);
+  const cost = $derived(free && mode === 'change' ? 0 : sideChangeCost(me?.level ?? 1));
+  const crownOf = (s: Side) => (s.kind === 'crown' ? kingdom.data?.kingdoms.find((k) => k.id === s.id) ?? null : null);
+  const full = (s: Side) => { const k = crownOf(s); return !!k && (k.citizens ?? 0) >= (k.citizens_max ?? Infinity); };
   const borderFee = $derived(game.me?.border_fee ?? Math.max(600, 100 * (me?.level ?? 1)));
 
-  onMount(() => { void loadSides(); void loadRaces(); });
+  onMount(() => { void loadSides().then(loadKingdom); void loadRaces(); });
 
   async function confirm() {
     if (!chosen) return;
@@ -44,30 +49,36 @@
         Swear to a kingdom for its protection and its perks, or stay free in Ashcross. Your guild, your enemies and your home capital follow from this choice.
         You can change sides later, but it costs {cost.toLocaleString()} gold at your level and then waits 7 days.</p>
     {:else}
-      <p class="small">You belong to <strong>{sideName(me?.side)}</strong>. Changing sides costs <strong>{cost.toLocaleString()} gold</strong> (500 per level), works only in a city, and you must then wait 7 days before changing again. You leave a kingdom guild of another side.</p>
+      <p class="small">You belong to <strong>{sideName(me?.side)}</strong>. {#if free}Your kingdom has fallen, so this change is <strong>free</strong>. It works only in a city,{:else}Changing sides costs <strong>{cost.toLocaleString()} gold</strong> (500 per level), works only in a city,{/if} and you must then wait 7 days before changing again. You leave a kingdom guild of another side.</p>
     {/if}
     {#if !sides.loaded}
       <p class="muted">Loading…</p>
     {:else}
       <div class="grid">
-        {#each sides.list.filter((x) => x.kind !== 'crown') as s (s.id)}
-          <button class="side" class:on={pick === s.id} class:mine={me?.side === s.id} disabled={mode === 'change' && me?.side === s.id}
+        {#each openSides() as s (s.id)}
+          {@const k = crownOf(s)}
+          <button class="side" class:on={pick === s.id} class:mine={me?.side === s.id} disabled={(mode === 'change' && me?.side === s.id) || full(s)}
             onclick={() => (pick = s.id)} aria-pressed={pick === s.id} style="--c:{s.color}">
             <span class="head"><span class="crest">{s.crest}</span><strong>{trData(s.name)}</strong>
               {#if s.kind === 'neutral'}<span class="tag">neutral</span>{/if}
+              {#if s.kind === 'crown'}<span class="tag">player kingdom</span>{/if}
               {#if s.home_race && s.home_race === me?.race}<span class="tag kin" title="Home of your race">your people</span>{/if}</span>
-            <span class="small muted">{trData(s.dir)}</span>
-            <span class="small">{trData(s.blurb)}</span>
+            {#if k}
+              <span class="small muted">Ruled by {k.guild_name} [{k.tag}] · heroes {k.citizens}/{k.citizens_max} {#if full(s)}· full{" "}{/if}{#if k.level}· its capital's land is level {k.level}{/if}</span>
+            {:else}
+              <span class="small muted">{trData(s.dir)}</span>
+              <span class="small">{trData(s.blurb)}</span>
+            {/if}
             <span class="small good">＋ {trData(s.advantage)}</span>
             <span class="small bad">－ {trData(s.drawback)}</span>
-            <span class="small muted">Suits: {trData(s.suits)}</span>
+            {#if s.suits}<span class="small muted">Suits: {trData(s.suits)}</span>{/if}
           </button>
         {/each}
       </div>
       {#if chosen}
         <div class="lore small" style="--c:{chosen.color}">
-          <p>{trData(chosen.lore)}</p>
-          <p class="muted">Capital: {trData(chosen.capital)} · towns: {trData(chosen.towns)}{#if chosen.home_race} · home of the {raceName(chosen.home_race)}{/if}</p>
+          {#if chosen.kind === 'crown'}<p>A kingdom of players: it lives as long as its guilds hold their lands. If it falls, its heroes choose a new side once for free.</p>{:else}<p>{trData(chosen.lore)}</p>{/if}
+          <p class="muted">Capital: {trData(chosen.capital)} {#if chosen.towns}· towns: {trData(chosen.towns)}{/if}{#if chosen.home_race} · home of the {raceName(chosen.home_race)}{/if}</p>
           {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
           {#if mode === 'first' && onIsle()}
             <p class="muted">⛵ The ship sails at once and lands you at the docks of {trData(chosen.capital)}. No ship comes back to the isle. The lands of the other crowns ask a border writ of {borderFee.toLocaleString()} gold at your level for each 24 hours you spend in them.</p>
@@ -76,6 +87,7 @@
       {/if}
       <button class="primary" disabled={!chosen || game.busy} onclick={confirm}>
         {#if !chosen}Pick a side
+        {:else if mode === 'change' && free}Join {trData(chosen.name)} for free
         {:else if mode === 'change'}Join {trData(chosen.name)} for {cost.toLocaleString()} gold
         {:else if chosen.kind === 'neutral'}{onIsle() ? 'Sail to' : 'Stay free in'} {trData(chosen.name)}
         {:else}Swear to {trData(chosen.name)}{onIsle() ? ' and sail' : ''}{/if}

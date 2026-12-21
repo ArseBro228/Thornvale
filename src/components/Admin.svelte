@@ -1,7 +1,7 @@
 <script lang="ts">
   import { alert, confirm } from '../lib/ask.svelte';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
-  import { sides, loadSides, sideName } from '../lib/sides.svelte';
+  import { openSides, loadSides, sideName } from '../lib/sides.svelte';
   import AdminItemPicker from './AdminItemPicker.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -317,7 +317,7 @@
           <div class="row">
             <select bind:value={sideSel}>
               <option value="">(not chosen yet)</option>
-              {#each sides.list as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
+              {#each openSides() as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
             </select>
             <button disabled={game.busy || sideSel === (c.side ?? '')} onclick={() => run('admin_set_side', { p_side: sideSel || null }, sideSel ? `Side set to ${sideName(sideSel)}.` : 'Side cleared.')}>Set</button>
           </div>
