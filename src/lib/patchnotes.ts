@@ -15,6 +15,12 @@ export const PATCH_NOTES: PatchNote[] = [
     title: "Tool filter fix",
     changes: [
       "Fixed: in the tool filters of the bag, the workshops and the auction house, every crafting tool (hammers, saws, needles, knives, mortars, chisels, rods) showed up as \"Tools\". Each kind now has its own name.",
+    version: '0.31.6',
+    date: '2026-12-21',
+    title: "Location chat",
+    changes: [
+      "New chat tab: 📍 Location. What you say there is heard only by the heroes who stand in the same place as you: ask who is hunting here, find a party at the gate, greet whoever walks in. The tab follows you from place to place and shows what was said there in the last two hours. Lines can be reported like anywhere else.",
+      "Behind the scenes: more tools for the team's test lab.",
     ],
   },
   {

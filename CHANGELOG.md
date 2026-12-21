@@ -7,6 +7,16 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Fixed: in the tool filters of the bag, the workshops and the auction house, every crafting tool (hammers, saws, needles, knives, mortars, chisels, rods) showed up as "Tools". Each kind now has its own name.
 - (Developers) Migration `0226_tool_group_names.sql`: Ukrainian for the tool group names (texts only).
 
+## v0.31.6 — Location chat (2026-12-21)
+
+- New chat tab: 📍 Location. What you say there is heard only by the heroes who stand in the same place as you: ask who is hunting here, find a party at the gate, greet whoever walks in. The tab follows you from place to place and shows what was said there in the last two hours. Lines can be reported like anywhere else.
+- Behind the scenes: more tools for the team's test lab.
+- (Staff) Test lab, new tab "🌙 Live on the server". Ticked test heroes can live on the server itself, with no browser open: every minute or few each one takes a turn (fights the monsters of its place by hand until Auto-Battle opens for them, walks to neighbouring places of its level, answers party, friend and guild invitations and trades, optionally duels) and counts in the "online" list. Start, Stop and "A turn now" are on the tab; the hero list marks them with 🌙 and shows what each did last.
+- (Staff) Test heroes speak far less and say far more: about 230 lines in English and Ukrainian (editable on the same tab) replace the ten built-in ones. A hero speaks at most once in 25 minutes, all of them together at most one line in 5 minutes in Global chat and one in 3 minutes per place (the pace can be changed on the tab). Beside a real player they mostly use Location chat. "Busy chat" is the one scenario that skips the waiting times.
+- (Staff) "ordinary names" when making heroes: Morwen, Talerik or GrimBard instead of Bot_001. New ready scenario: "Residents who live on the server".
+- (Developers) Migration `0225_lab_life.sql`: `place_chat` + `place_say()` + topic `tv:place:<zone>` (`rt_can_listen`, `rt_chat_row`), channel `place` in `report_chat` / `chat_drop` / `chat_purge` / `admin_mod_delete` / `admin_mod_hero`; `online_now()`; `lab_phrases`, `lab_say()`, `lab_step_core()`; `lab_live_set()`, `lab_live_poke()`, `lab_live_config()`, `lab_live_tick()` and the procedure `lab_live_run()` that the new cron job `tv-lab-life` calls every minute (small batches, each committed, so no hero's row stays locked for long). The job does nothing while the lab is switched off or nobody lives. See docs/DEVELOPMENT.md, "The test lab".
+- (Developers) For scripts: `tvlab.live(who, mode | null)`, `tvlab.liveNow(who)`, `tvlab.life()`, `tvlab.liveConfig({...})`, `tvlab.phrases()`, `tvlab.addPhrases()`, `tvlab.deletePhrases()`, `tvlab.spawn(n, { natural: true })`, scenario step `{ do: 'live', who, mode }`.
+
 ## v0.31.5 — The test lab, on every server (2026-12-21)
 
 - Behind the scenes: the team's test lab now works on every server where the team switches it on.

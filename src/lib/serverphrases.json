@@ -371,10 +371,6 @@
    "pvp_use_skill_v0170"
   ],
   [
-   "{0} has not answered for three turns and fights on instinct until they take command again.",
-   "pvp_timeout"
-  ],
-  [
    "{0} has not answered for three turns.",
    "pvp_timeout"
   ],
@@ -1981,6 +1977,14 @@
   ],
   [
    "tv:party:%",
+   "rt_can_listen"
+  ],
+  [
+   "tv:place:{0}",
+   "chat_drop"
+  ],
+  [
+   "tv:place:%",
    "rt_can_listen"
   ],
   [

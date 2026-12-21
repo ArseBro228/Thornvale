@@ -35,3 +35,7 @@ The admin Test lab (docs/DEVELOPMENT.md, "The test lab") is switched on by hand,
 (`update public.lab_switch set enabled = true;`, off again with `false`). Its migrations (0222, 0224) reach the
 live database at a release like any other and the switch starts off there. Since v0.31.5 it may be switched on on
 live too (Arsen's call, 2026-12-21): the same lab, and real players see and meet its test heroes there.
+Migration 0225 (v0.31.6) adds a cron job, `tv-lab-life` (`call public.lab_live_run()` every minute), for test
+heroes that live on the server; it does nothing while the lab is off or no hero has been told to live. After
+running 0225 check `select jobname, command from cron.job` and, a minute later,
+`select status, return_message from cron.job_run_details order by start_time desc limit 3`.
