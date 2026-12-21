@@ -24,7 +24,7 @@ export const FED_LINE = 50;
 export interface PotPreview extends Omit<Dish, 'id' | 'quality'> {
   burn: number; portions: number; known: boolean; mine: boolean;
   /** v0.31.9: chance of Plain, Good, Fine, Masterwork for this cook here; seconds a pot takes; cooking in a city Kitchen. */
-  quality?: number[]; secs?: number; kitchen?: boolean;
+  quality?: number[]; secs?: number; kitchen?: boolean; /** v0.32.6: the camp station that helps this pot */ station?: string | null;
   /** v0.32.0: nobody has cooked this pot yet: only main, drink and a strength range are told. */
   hidden?: boolean; strength_lo?: number; strength_hi?: number;
 }

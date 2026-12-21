@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { CAMP_INFO, CAMP_KINDS, type CampKind } from '../lib/types';
   import ArtSlot from './ArtSlot.svelte';
   // v0.27.1: the sky: the world clock, night and day, the season, the weather over your head, and how far the
   // hearth-light reaches. Opened from the sky chip in the top bar.
   import { onMount } from 'svelte';
   import { game, heroHp, serverNow } from '../lib/game.svelte';
-  import { fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { CAMP_LOG_MIN, CAMP_MAX_H, CAMP_WOOD, campFeed, campLeave, campMake, campOpen, camps, campSit, campStrike, loadCampsHere, logsHeld, OPEN_TO, type MyCamp, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
+  import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
+  import { CAMP_LOG_MIN, CAMP_MAX_H, CAMP_WOOD, campFeed, campLeave, campMake, campOpen, campPack, campUnpack, camps, campSit, campStrike, loadCampsHere, logsHeld, OPEN_TO, type MyCamp, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
 
   let view = $state<'now' | 'year' | 'weather' | 'dark'>('now');
   let now = $state(serverNow());
@@ -42,6 +43,10 @@
   const logs = $derived(logsHeld());
   /** Logs that would stack the fire to the most hours. */
   const others = $derived(camps.here.filter((k) => !k.mine && k.lit));
+  // v0.32.6: the Camp kit.
+  const kit = $derived(c?.camp_kit ?? []);
+  const kitKinds = $derived(CAMP_KINDS.filter((k) => kit.some((x) => x.kind === k)));
+  const gearHere = $derived(Object.entries(c?.camp_gear ?? {}).filter(([k]) => k in CAMP_INFO) as [CampKind, number][]);
   const toFull = $derived(camp ? Math.max(0, Math.floor((CAMP_MAX_H * 3600 - (camp.lit ? left(camp.lit_until) : 0)) / (CAMP_LOG_MIN * 60))) : 0);
 </script>
 
@@ -130,6 +135,31 @@
                 <button class="primary" disabled={game.busy || logs < CAMP_WOOD} onclick={() => campMake()}>Make camp</button>
                 <span class="muted">{logs.toLocaleString()} logs in your bag</span>
               </div>
+            {/if}
+          </div>
+        </div>
+      {/if}
+      {#if c.wild || camp || kit.length}
+        <div class="card">
+          <span class="big" aria-hidden="true">🎒</span>
+          <div class="grow">
+            <strong>Camp kit</strong>
+            {#if gearHere.length}
+              <div class="small">Gear at this fire: {gearHere.map(([k, t]) => `${CAMP_INFO[k].icon} ${CAMP_INFO[k].name}${k === 'hearth' ? '' : ` ${__t('tier {0}', [t])}`}`).join(' · ')}</div>
+            {/if}
+            {#if kit.length}
+              <div class="small muted">One piece of each kind goes in the kit. Packed gear leaves your bag and works at your own camp, for every guest at your fire too.</div>
+              {#each kitKinds as k (k)}
+                {@const packed = kit.find((x) => x.kind === k && x.packed)}
+                {@const spare = kit.filter((x) => x.kind === k && !x.packed).slice(0, 3)}
+                <div class="row small camprow">
+                  <span class="grow">{CAMP_INFO[k].icon} {#if packed}<strong>{trData(packed.name)}</strong>: {CAMP_INFO[k].does(packed.tier)}{:else}<span class="muted">{CAMP_INFO[k].name}: not packed</span>{/if}</span>
+                  {#if packed}<button class="small" disabled={game.busy} onclick={() => campUnpack(packed.id)}>Take out</button>{/if}
+                  {#each spare as x (x.id)}<button class="small" disabled={game.busy} onclick={() => campPack(x.id)}>{packed ? __t('Swap for {0}', [trData(x.name)]) : __t('Pack {0}', [trData(x.name)])}</button>{/each}
+                </div>
+              {/each}
+            {:else}
+              <div class="small muted">No camp gear yet. A bedroll heals faster, a tent keeps the weather off, a spit, cauldron or clay oven cooks like a Kitchen, ward stakes keep the dark away, and a Hearth-Stone stops the gloom at your fire. The Toolmaker sells tier 1 of each; the General Workshop makes tiers 1 to 10 (bedrolls by Tailoring, tents by Leatherworking, spits, cauldrons and ovens by Smithing, ward stakes by Woodworking). Hearth-Stones are found only in the last chest of a dungeon.</div>
             {/if}
           </div>
         </div>

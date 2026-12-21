@@ -6,6 +6,8 @@
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { askHint, cookFeast, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
+  import { CAMP_INFO, type CampKind } from '../lib/types';
 
   let { campfire = false, larderOnly = false }: { campfire?: boolean; larderOnly?: boolean } = $props();
 
@@ -158,7 +160,7 @@
           <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn{preview.secs ? ` · ${fmtSecs(preview.secs)} a pot` : ''} · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
           {#if preview.quality}
             <div class="small qline">{#each preview.quality as p, i (i)}{#if p > 0}<span class="q q{i}">{QUALITY[i]} {pct(p)}</span>{/if}{/each}
-              <span class="muted">{preview.kitchen ? '· Kitchen bonus' : '· a Kitchen in a city cooks better'}</span></div>
+              <span class="muted">{preview.kitchen ? '· Kitchen bonus' : preview.station ? __t('· camp {0} bonus', [CAMP_INFO[preview.station as CampKind]?.name ?? preview.station]) : '· a Kitchen in a city cooks better'}</span></div>
           {/if}
         </div>
       {:else if why}

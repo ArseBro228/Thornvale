@@ -2008,6 +2008,10 @@
    "tool_find_chest"
   ],
   [
+   "Under the relic lies a flat stone, warm to the touch: a Hearth-Stone.",
+   "hearth_find"
+  ],
+  [
    "unleashes its blow on",
    "battle_monster_strike_v0170"
   ],

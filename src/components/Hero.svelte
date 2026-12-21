@@ -509,7 +509,7 @@
           {:else if cant}
             {#if open}<button class="nope" disabled title="You cannot wear this yet">🔒 Equip</button>{/if}
           {:else}
-            <button disabled={game.busy || !usable(e)} onclick={() => equip(e.id)}>Equip</button>
+            <button disabled={game.busy || !usable(e)} title={e.item.slot === 'camp' ? __t('Into your Camp kit: out of the bag, working at your camp (sky window)') : undefined} onclick={() => equip(e.id)}>{e.item.slot === 'camp' ? __t('⛺ Pack') : 'Equip'}</button>
           {/if}
           {#if canSell}<button disabled={game.busy || e.locked} onclick={() => sellOne(e)}>Sell {valueOf(e)}g</button>{/if}
           {#if open && canSalvage(e)}<button disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" onclick={() => dismantleOne(e)}>🔨 Dismantle</button>{/if}

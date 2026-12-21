@@ -11,7 +11,7 @@
   import { baseStatList, bonusList, curseList } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
   import {
-    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, tierFull,
+    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, tierFull,
     type InventoryEntry, type ItemTemplate,
     modsText,
   } from '../lib/types';
@@ -79,8 +79,9 @@
     return f;
   });
   const tool = $derived(t?.slot === 'tool' && t.tool_kind ? TOOL_INFO[t.tool_kind] : null);
+  const campInfo = $derived(t?.slot === 'camp' && t.camp_kind ? CAMP_INFO[t.camp_kind as CampKind] ?? null : null);
   let cmp = $state(false);
-  const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'tool'].includes(t.slot) && !entry?.equipped);
+  const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'tool', 'camp'].includes(t.slot) && !entry?.equipped);
 
   const res = $derived(resource ? game.resources[resource] : null);
   const held = $derived(resource ? (me.resources?.[resource] ?? 0) : 0);
@@ -131,8 +132,9 @@
     {#if tool && entry}
       <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {entry.quality} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
     {/if}
+    {#if campInfo}<div class="small"><span class="muted">{campInfo.icon} {campInfo.name}:</span> {campInfo.does(t.tool_tier ?? 1)} {__t('Pack it into your Camp kit (one of each kind): it leaves your bag and works at your camp, for everyone at your fire. Only the tier counts.')}</div>{/if}
     {#if t.slot === 'tome'}<div class="small">Spent when you learn one of the strongest skills.</div>{/if}
-    {#if t.slot !== 'tome' && t.slot !== 'arrows'}
+    {#if t.slot !== 'tome' && t.slot !== 'arrows' && t.slot !== 'camp'}
       <ItemCompare {e} compare={cmp && canCompare} />
       {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
     {/if}

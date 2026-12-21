@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.32.6 — Camp gear (2026-12-21)
+
+- Cooking and camps, part 5: camp gear. Six kinds in tiers 1 to 10: a Bedroll (healing at your camp ×1.5, up to ×2), a Tent (weather adds no gloom at your camp, and the night takes 3% less per tier), a Roasting Spit, Camp Cauldron and Clay Oven (pots cooked at your camp roll quality like in a Kitchen: roast and fry on the spit; boil, stew and brew in the cauldron; bake in the oven), and Ward Stakes (the dark finds you at camp 7.5% less often per tier).
+- Pack one piece of each kind into your Camp kit with ⛺ Pack in the bag or from the sky window. Packed gear leaves your bag and works at your own camp, for every guest at your fire too. Camp gear has no rarity lines; only its tier counts.
+- Where to get it: the Toolmaker sells tier 1 of each. The General Workshop makes tiers 1 to 10 with the same level steps as tools: bedrolls by Tailoring (herbs and leather), tents by Leatherworking (leather and planks), spits, cauldrons and clay ovens by Smithing (ingots, plus planks or ore), ward stakes by Woodworking (planks and essence). Any piece can be sold at the auction house, traded or mailed.
+- The rare Hearth-Stone stops the gloom at your fire altogether. Only the last chest of a dungeon holds one (10%, the first time you reach the bottom).
+
 ## v0.32.5 — Where tools come from (2026-12-21)
 
 - Better tools are easier to get. Every tool a smith or carpenter makes has extra chances to come out a rarity higher: 12%, plus 1% for each profession level above the recipe, up to 45%, and each further step is a bit less likely. A skilled smith now makes Rare and Epic tools now and then.

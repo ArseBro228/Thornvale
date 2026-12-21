@@ -5,7 +5,7 @@ export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
   | 'ring' | 'necklace' | 'artifact'
-  | 'backpack' | 'belt' | 'mount' | 'tome' | 'tool';
+  | 'backpack' | 'belt' | 'mount' | 'tome' | 'tool' | 'camp';
 /** Template slots in display order (v0.5.6: armor split by body part, trinkets became accessories). */
 export const SLOTS: Slot[] = ['weapon', 'shield', 'arrows', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'mount'];
 /** Where an item is worn on the paper doll (inventory.equip_slot, v0.5.6). */
@@ -14,7 +14,8 @@ export type EquipSlot =
   | 'ring1' | 'ring2' | 'necklace' | 'artifact'
   | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount'
   | 'tool_pick' | 'tool_axe' | 'tool_sickle' | 'tool_skinknife' | 'tool_hammer' | 'tool_saw' | 'tool_knife'
-  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod' | 'tool_fishrod' | 'tool_cookpot';
+  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod' | 'tool_fishrod' | 'tool_cookpot'
+  | 'camp_bedroll' | 'camp_tent' | 'camp_spit' | 'camp_cauldron' | 'camp_oven' | 'camp_wards' | 'camp_hearth';
 /** v0.12.2: one slot per tool kind (0080). */
 export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod', 'cookpot'] as const;
 export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
@@ -32,6 +33,18 @@ export const TOOL_INFO: Record<string, { name: string; prof: string; does: strin
   fishrod: { name: 'Fishing rod', prof: 'Fishing', does: 'fishing' },
   cookpot: { name: 'Chef\'s pot', prof: 'Cooking', does: 'cooking' },
 };
+/** v0.32.6: camp gear, packed in the Camp kit (equip slot camp_<kind>); tier = tool_tier. Mirrors 0234. */
+export const CAMP_KINDS = ['bedroll', 'tent', 'spit', 'cauldron', 'oven', 'wards', 'hearth'] as const;
+export type CampKind = (typeof CAMP_KINDS)[number];
+export const CAMP_INFO: Record<CampKind, { name: string; icon: string; does: (tier: number) => string }> = {
+  bedroll: { name: 'Bedroll', icon: '🛏', does: (t) => __t('Healing at your camp ×{0}.', [(1.5 + 0.055 * (Math.max(1, t) - 1)).toFixed(2)]) },
+  tent: { name: 'Tent', icon: '⛺', does: (t) => __t('Weather adds no gloom at your camp; the night there takes {0}% less.', [3 * t]) },
+  spit: { name: 'Roasting spit', icon: '🍖', does: (t) => __t('Roast and fry at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * t)]) },
+  cauldron: { name: 'Camp cauldron', icon: '🍲', does: (t) => __t('Boil, stew and brew at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * t)]) },
+  oven: { name: 'Clay oven', icon: '🍞', does: (t) => __t('Bake at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * t)]) },
+  wards: { name: 'Ward stakes', icon: '🪧', does: (t) => __t('The dark finds you at your camp {0}% less often.', [Math.min(75, 7.5 * t)]) },
+  hearth: { name: 'Hearth-Stone', icon: '🪨', does: () => __t('No gloom at all at your camp.') },
+};
 /** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
 export function equipPlaces(s: Slot): EquipSlot[] {
   switch (s) {
@@ -41,13 +54,14 @@ export function equipPlaces(s: Slot): EquipSlot[] {
     case 'ring': return ['ring1', 'ring2'];
     case 'tome': return [];
     case 'tool': return [];
+    case 'camp': return [];
     default: return [s as EquipSlot];
   }
 }
 export const SLOT_LABEL: Record<Slot, string> = trObj({
   weapon: 'Weapon', shield: 'Shield', arrows: 'Arrows', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
   legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
-  belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool',
+  belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool', camp: 'Camp gear',
 });
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 /** v0.10.1: tier names (the lowest tier's id stays 'trash'; players see Junk). */
@@ -203,6 +217,7 @@ export interface ItemTemplate {
   mount_speed?: number;
   /** Tools only (v0.6.2): pick, axe or sickle. */
   tool_kind?: string | null;
+  camp_kind?: string | null;
   tool_tier?: number | null;
   /** v0.9.7: shields only, share of damage taken reflected back (Spikes). */
   spikes?: number;
