@@ -104,80 +104,22 @@
           {/if}
         </div>
       </div>
-      {#if c.wild || camp}
+      {#if c.wild || camp || others.length}
+        <!-- v0.33.9: the camp lives in the Cooking & camp window now; this card says how it stands and opens it. -->
         <div class="card">
           <span class="big" aria-hidden="true">⛺</span>
           <div class="grow">
             {#if camp}
               <strong>{camp.here ? 'Your camp' : `Your camp at ${trData(camp.zone_name)}`}</strong>
-              <div class="small">{camp.lit ? `The fire burns for ${fmtDur(left(camp.lit_until))} more.` : 'The fire is out. Feed it to light it again.'}</div>
-              {#if camp.here && camp.lit}<div class="small muted">While you stay here the night takes a quarter instead of half, you heal at 75% of the usual speed at least (gathering and crafting too), and the dark finds you three times less often.</div>
-              {:else if !camp.here}<div class="small muted">A camp only helps while you are there.</div>{/if}
-              {#if camp.guests}<div class="small">{camp.guests === 1 ? '1 guest sits at your fire.' : `${camp.guests} guests sit at your fire.`} <span>You learn a little Cooking for every hour they spend there.</span></div>{/if}
-              <div class="row small camprow">
-                {#if camp.here}
-                  <button disabled={game.busy || logs < 1 || toFull < 1} onclick={() => campFeed(Math.min(5, logs))}>Add 5 logs (+1 h)</button>
-                  <button disabled={game.busy || logs < 1 || toFull < 1} onclick={() => campFeed(Math.min(toFull, logs))}>Stack to {CAMP_MAX_H} h</button>
-                {:else if c.wild}
-                  <button disabled={game.busy || logs < CAMP_WOOD} onclick={() => campMake()}>Make camp here instead</button>
-                {/if}
-                <button disabled={game.busy} onclick={() => campStrike()}>Strike camp</button>
-                <select class="small" aria-label="Who may sit at your fire" value={camp.open_to}
-                  onchange={(e) => campOpen((e.currentTarget as HTMLSelectElement).value as MyCamp['open_to'])}>
-                  {#each Object.entries(OPEN_TO) as [k, f] (k)}<option value={k}>{f()}</option>{/each}
-                </select>
-                <span class="muted">{logs.toLocaleString()} logs in your bag</span>
-              </div>
+              <div class="small">{camp.lit ? `The fire burns for ${fmtDur(left(camp.lit_until))} more.` : 'The fire is out. Feed it to light it again.'}{#if gearHere.length}{' '}{__t('Gear: {0}', [gearHere.map(([k, t]) => `${CAMP_INFO[k].icon}${k === 'hearth' ? '' : t}`).join(' ')])}{/if}</div>
             {:else}
               <strong>No camp</strong>
-              <div class="small muted">Make camp here with {CAMP_WOOD} logs of firewood ({CAMP_WOOD * CAMP_LOG_MIN / 60} hours of fire, {CAMP_LOG_MIN} minutes a log, up to {CAMP_MAX_H} hours). While you stay by it, the night takes a quarter instead of half and you heal at 75% of the usual speed at least. Any log will do; Grocers sell Birch Logs.</div>
-              <div class="row small camprow">
-                <button class="primary" disabled={game.busy || logs < CAMP_WOOD} onclick={() => campMake()}>Make camp</button>
-                <span class="muted">{logs.toLocaleString()} logs in your bag</span>
-              </div>
+              <div class="small muted">Make camp here with {CAMP_WOOD} logs of firewood.{#if others.length}{' '}{__t('{0} other fires burn here.', [others.length])}{/if}</div>
             {/if}
-          </div>
-        </div>
-      {/if}
-      {#if c.wild || camp || kit.length}
-        <div class="card">
-          <span class="big" aria-hidden="true">🎒</span>
-          <div class="grow">
-            <strong>Camp kit</strong>
-            {#if gearHere.length}
-              <div class="small">Gear at this fire: {gearHere.map(([k, t]) => `${CAMP_INFO[k].icon} ${CAMP_INFO[k].name}${k === 'hearth' ? '' : ` ${__t('tier {0}', [t])}`}`).join(' · ')}</div>
-            {/if}
-            {#if kit.length}
-              <div class="small muted">One piece of each kind goes in the kit. Packed gear leaves your bag and works at your own camp, for every guest at your fire too.</div>
-              {#each kitKinds as k (k)}
-                {@const packed = kit.find((x) => x.kind === k && x.packed)}
-                {@const spare = kit.filter((x) => x.kind === k && !x.packed).slice(0, 3)}
-                <div class="row small camprow">
-                  <span class="grow">{CAMP_INFO[k].icon} {#if packed}<strong>{trData(packed.name)}</strong>: {CAMP_INFO[k].does(packed.tier)}{:else}<span class="muted">{CAMP_INFO[k].name}: not packed</span>{/if}</span>
-                  {#if packed}<button class="small" disabled={game.busy} onclick={() => campUnpack(packed.id)}>Take out</button>{/if}
-                  {#each spare as x (x.id)}<button class="small" disabled={game.busy} onclick={() => campPack(x.id)}>{packed ? __t('Swap for {0}', [trData(x.name)]) : __t('Pack {0}', [trData(x.name)])}</button>{/each}
-                </div>
-              {/each}
-            {:else}
-              <div class="small muted">No camp gear yet. A bedroll heals faster, a tent keeps the weather off, a spit, cauldron or clay oven cooks like a Kitchen, ward stakes keep the dark away, and a Hearth-Stone stops the gloom at your fire. The Toolmaker sells tier 1 of each; the General Workshop makes tiers 1 to 10 (bedrolls by Tailoring, tents by Leatherworking, spits, cauldrons and ovens by Smithing, ward stakes by Woodworking). Hearth-Stones are found only in the last chest of a dungeon.</div>
-            {/if}
-          </div>
-        </div>
-      {/if}
-      {#if others.length}
-        <div class="card">
-          <span class="big" aria-hidden="true">🔥</span>
-          <div class="grow">
-            <strong>Other fires here</strong>
-            {#each others as k (k.id)}
-              <div class="row small camprow">
-                <span class="grow">{k.owner}'s camp · {fmtDur(left(k.lit_until))} of fire{k.guests ? ` · ${k.guests} sitting` : ''}</span>
-                {#if k.sitting}<span class="good">You sit here</span><button class="small" disabled={game.busy} onclick={() => campLeave()}>Get up</button>
-                {:else if k.may_sit}<button class="small" disabled={game.busy} onclick={() => campSit(k.id)}>Sit at the fire</button>
-                {:else}<span class="muted">{k.open_to === 'me' ? 'kept to the owner' : 'for their party, guild and friends'}</span>{/if}
-              </div>
-            {/each}
-            <div class="small muted">Sitting at a burning camp gives you its night rules while you stay in this place. Walking off gets you up.</div>
+            <div class="row small camprow">
+              <button class="primary" onclick={() => { game.cookTab = 'camp'; game.cookOpen = true; climeData.open = false; }}>⛺ Open camp</button>
+              <span class="muted">Make camp, feed the fire, sit at others' fires and upgrade your camp in the Cooking &amp; camp window (🍲, key K).</span>
+            </div>
           </div>
         </div>
       {/if}

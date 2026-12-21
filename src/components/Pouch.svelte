@@ -11,7 +11,6 @@
   import { catOf, conIcon, effectText, isMana, isOther } from '../lib/consumables';
   import { prefs } from '../lib/prefs.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import Kitchen from './Kitchen.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -174,8 +173,12 @@
         Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.
       </p>
     {/if}
-    <!-- v0.21.8: dishes to eat anywhere; v0.30.5: the pot and water everywhere. -->
-    <Kitchen campfire={!inCity} />
+    <!-- v0.21.8: dishes to eat anywhere; v0.30.5: the pot and water everywhere. v0.33.9: in the Cooking & camp window. -->
+    <div class="row cookrow">
+      <button class="primary" onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; onclose(); }}>🍲 Cook and eat</button>
+      <button onclick={() => { game.cookTab = 'camp'; game.cookOpen = true; onclose(); }}>⛺ Camp</button>
+      <span class="muted small">The pot, the Larder and your camp are in the Cooking &amp; camp window (🍲 in the top bar, key K).</span>
+    </div>
   </div>
 </div>
 
@@ -184,6 +187,7 @@
   .modal { max-width: 520px; width: 100%; max-height: 88vh; overflow: auto; }
   h2 { margin: 0; }
   .x { min-width: 38px; }
+  .cookrow { flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .belt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .slot { border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.6rem; display: grid; gap: 0.3rem; min-height: 4rem;
     background: color-mix(in srgb, var(--accent) 5%, transparent); }

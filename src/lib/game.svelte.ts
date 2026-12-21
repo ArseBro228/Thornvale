@@ -114,6 +114,9 @@ export const game = $state({
   guideAsk: null as { tab: string; q: string } | null,
   /** v0.8.4: the consumables pouch window. */
   pouchOpen: false,
+  /** v0.33.9: the Cooking & camp window and its tab */
+  cookOpen: false,
+  cookTab: 'cook' as 'cook' | 'camp',
   // the fight that just ended, shown until the player moves on
   lastBattle: null as Battle | null,
   get lootNames(): Record<string, string> { return raw_lootNames; },

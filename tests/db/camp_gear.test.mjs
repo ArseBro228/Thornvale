@@ -95,13 +95,13 @@ test('ward stakes: the dark comes less often', async () => {
   assert.match(src, /'wards'/);
 });
 
-test('a cauldron at camp cooks stews like a Kitchen; a spit does nothing for them', async () => {
+test('a cauldron at camp cooks stews like a Kitchen; a spit leaves them at the plain fire bonus', async () => {
   const p = await camper('Stewer', await wildZone(1));
   await p.call('camp_make');
   const q = async (m) => Number((await sql(`select public.camp_station_q($1, $2, false) q`, [p.heroId, m]))[0].q);
-  assert.equal(await q('stew'), 0);
+  assert.ok(Math.abs(await q('stew') - 0.15 * 0.25) < 1e-9, 'v0.33.9: any burning camp is a cooking fire');
   await p.call('camp_pack', { p_inventory_id: await give(p, 'camp_spit_10') });
-  assert.equal(await q('stew'), 0);
+  assert.ok(Math.abs(await q('stew') - 0.15 * 0.25) < 1e-9);
   assert.ok(Math.abs(await q('roast') - 0.15) < 1e-9);
   await p.call('camp_pack', { p_inventory_id: await give(p, 'camp_cauldron_1') });
   assert.ok(Math.abs(await q('stew') - 0.15 * 0.55) < 1e-9);

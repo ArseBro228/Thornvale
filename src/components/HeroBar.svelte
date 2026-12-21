@@ -324,6 +324,7 @@
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
       <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl"> {__t('reputation')}</span></span>
       <button class="guide" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪<span class="lbl">Pouch</span></button>
+      <button class="guide" onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }} title="Cooking and camp: the pot, the Larder, your camp and its upgrades (key K)" aria-label="Cooking and camp">🍲<span class="lbl">Cooking</span></button>
       <button class="guide" onclick={() => (game.guideOpen = true)} aria-label="Guide">?<span class="lbl">Guide</span></button>
       <button class="guide gear" onclick={() => onsettings?.()} title="Settings: account, password, display" aria-label="Settings">⚙</button>
     </span>

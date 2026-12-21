@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.33.9 — Cooking & camp (2026-12-21)
+
+- New 🍲 Cooking & camp window: a button in the top bar (or key K, or More on phones) opens it from anywhere. The Cook & eat tab holds the pot, the Larder, Hunger and Thirst. The Camp tab holds everything about your camp: making it, feeding the fire, who may sit at it, other fires in the place, and your camp upgrades. The Pouch and the sky window point there.
+- Camp upgrades are easy to find now. For each kind of camp gear (bedroll, tent, spit, cauldron, clay oven, ward stakes, Hearth-Stone) the Camp tab shows what you have packed, what it does, what the next tier does and how to get it: the Toolmaker's tier 1 with its price, and the General Workshop recipe for the next tier with your profession level and the materials you hold. In a city, buttons walk you to the Toolmaker or the workshop; standing there you can buy or craft right from the tab, and pack the result.
+- Every burning camp is now a cooking fire: pots cooked there (yours, or one you sit at) roll quality a little better, a quarter of a Kitchen's bonus for every method but Raw. A spit, cauldron or clay oven in the kit still raises its own methods up to the full Kitchen bonus.
+- Auto-eat (a switch on the Cook & eat tab, off until you turn it on): when a fight starts with no meal working, you eat the strongest meal in your Larder, and when you start gathering with no drink working, the strongest drink. Auto-Battle eats too.
+
 ## v0.33.8 — Winning lands back, allies at the walls (2026-12-21)
 
 - Winning a land back: the defenders of a war can now besiege a claimed land they lost in it. A land that changed hands rests 12 hours before the next siege of the same war. A land won back returns to the guild it was taken from, also when an ally wins the battle, and it gives the defenders the same 40 points of war score.
