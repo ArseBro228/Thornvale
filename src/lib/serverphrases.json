@@ -123,6 +123,10 @@
    "chat"
   ],
   [
+   "{0} [{1}] answers our peace offer with other terms. Our leader can see them on the Diplomacy page.",
+   "war_peace"
+  ],
+  [
    "{0} [{1}] broke away from {2} and is now independent.",
    "guild_declare_independence",
    "chat"
@@ -186,9 +190,23 @@
    "diplo_settle"
   ],
   [
+   "{0} [{1}] has risen to {2} stars of Glory!",
+   "glory_add",
+   "chat"
+  ],
+  [
    "{0} [{1}] has taken {2}! {3}",
    "siege_won",
    "chat"
+  ],
+  [
+   "{0} [{1}] has won the war against {2} [{3}] ({4} to {5}).",
+   "war_end",
+   "chat"
+  ],
+  [
+   "{0} [{1}] has won the war against {2} [{3}] and enforced its terms. A truce of {4} hours begins.",
+   "war_end"
   ],
   [
    "{0} [{1}] is leaving the {2} in the middle of a war. Standing -{3}.",
@@ -1133,6 +1151,16 @@
    "battle_pack_next"
   ],
   [
+   "By the enforced terms, {0} passes to {1} [{2}].",
+   "war_enforce",
+   "chat"
+  ],
+  [
+   "By the peace terms, {0} passes to {1} [{2}].",
+   "war_peace_answer",
+   "chat"
+  ],
+  [
    "Call to arms: our ally {0} [{1}] is going to war with {2} [{3}]. Our leader can join on the Diplomacy page before the war opens.",
    "war_declare"
   ],
@@ -1566,6 +1594,10 @@
    "alliance_rename"
   ],
   [
+   "Our guild gains {0} Glory.",
+   "glory_add"
+  ],
+  [
    "Our pact with {0} [{1}] has run its course. Standing +{2}.",
    "diplo_settle"
   ],
@@ -1579,6 +1611,18 @@
   ],
   [
    "Peace before the war opened: {0} gold back to the treasury.",
+   "war_peace_answer"
+  ],
+  [
+   "Peace terms: a pact of {0} days begins.",
+   "war_peace_answer"
+  ],
+  [
+   "Peace terms: we pay {0} gold.",
+   "war_peace_answer"
+  ],
+  [
+   "Peace terms: we receive {0} gold.",
    "war_peace_answer"
   ],
   [
@@ -1756,6 +1800,14 @@
   [
    "Taken by {0} [{1}] in a siege.",
    "land_set_owner"
+  ],
+  [
+   "Terms enforced on us: we pay {0} gold.",
+   "war_enforce"
+  ],
+  [
+   "Terms enforced: we take {0} gold.",
+   "war_enforce"
   ],
   [
    "That spot lies outside {0}",

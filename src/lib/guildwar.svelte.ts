@@ -11,6 +11,7 @@ export interface WarSide {
   side: 'a' | 'd';
   joined: boolean;
   standing: number;
+  stars?: number;
   members: number;
 }
 
@@ -20,13 +21,14 @@ export interface WarClaim {
   min_level: number;
   tier: number;
   held: boolean;
+  taken?: boolean;
   owner: string | null;
 }
 
 export interface GuildWar {
   id: number;
   status: 'mobilising' | 'open' | 'ended';
-  result: 'peace' | 'time' | 'called_off' | 'unpaid' | null;
+  result: 'peace' | 'time' | 'called_off' | 'unpaid' | 'enforced' | null;
   declared_at: string;
   opens_at: string;
   ends_at: string;
@@ -40,6 +42,53 @@ export interface GuildWar {
   my_joined: boolean | null;
   sides: WarSide[];
   claims: WarClaim[];
+  // v0.33.1: war score and peace terms
+  score_a?: number;
+  score_d?: number;
+  winner?: 'a' | 'd' | null;
+  peace_terms?: PeaceTerms | null;
+  events?: WarEvent[];
+}
+
+/** Peace terms: gold the paying side gives, a claimed land it hands over, a pact after the truce. */
+export interface PeaceTerms {
+  gold: number;
+  payer: 'a' | 'd' | null;
+  land: string | null;
+  pact_days: number;
+}
+
+export interface WarEvent {
+  at: string;
+  side: 'a' | 'd';
+  kind: 'kill' | 'siege_won' | 'siege_held' | 'held' | 'terms' | 'enforced';
+  pts: number;
+  data: { winner?: string; loser?: string; land?: string | null; lands?: number; day?: number; gold?: number };
+}
+
+export interface LadderGuild {
+  id: string;
+  name: string;
+  tag: string;
+  color: string;
+  side: string | null;
+  independent: boolean;
+  glory: number;
+  stars: number;
+  standing: number;
+  wars_won: number;
+  wars_lost: number;
+  sieges_won: number;
+  sieges_held: number;
+  pacts_kept: number;
+  pacts_broken: number;
+  members: number;
+  lands: number;
+}
+export interface Ladder {
+  me: string | null;
+  stars: number[];
+  guilds: LadderGuild[];
 }
 
 export interface WarState {
@@ -50,6 +99,9 @@ export interface WarState {
   days?: number;
   upkeep?: number;
   truce_hours?: number;
+  enforce_lead?: number;
+  enforce_land_lead?: number;
+  enforce_pct?: number;
   oathbreaker_until?: string | null;
   alliance_ban_until?: string | null;
   wars: GuildWar[];
@@ -103,6 +155,16 @@ async function run(fn: string, args: Record<string, unknown>, done?: string) {
 export const declareWar = (guild: string, claims: string[], hours: number, breakPact: boolean) =>
   run('war_declare', { p_guild: guild, p_claims: claims, p_hours: hours, p_break_pact: breakPact }, 'War declared.');
 export const joinWar = (w: GuildWar, accept: boolean) => run('war_join', { p_war: w.id, p_accept: accept }, accept ? 'You joined the war.' : 'Call to arms refused.');
-export const offerPeace = (w: GuildWar) => run('war_peace', { p_war: w.id }, 'Peace offered.');
+export const offerPeace = (w: GuildWar, terms: PeaceTerms | null = null) => run('war_peace', { p_war: w.id, p_terms: terms }, 'Peace offered.');
+export const enforceTerms = (w: GuildWar, land: string | null) => run('war_enforce', { p_war: w.id, p_land: land }, 'Terms enforced.');
+
+export async function loadLadder(): Promise<Ladder | null> {
+  const { data, error } = await supabase.rpc('guild_ladder');
+  if (error) return null;
+  return (data ?? null) as Ladder | null;
+}
+
+/** ★★☆☆☆ for a guild's stars (0 to 5); empty for none. */
+export const starText = (n: number | undefined) => (n ? '★'.repeat(n) : '');
 export const answerPeace = (w: GuildWar, accept: boolean) => run('war_peace_answer', { p_war: w.id, p_accept: accept }, accept ? 'Peace made.' : 'Peace refused.');
 export const callOffWar = (w: GuildWar) => run('war_call_off', { p_war: w.id }, 'War called off.');
