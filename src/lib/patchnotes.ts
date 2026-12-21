@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.33.0',
+    date: '2026-12-21',
+    title: "Sieges with 30 minutes' notice",
+    changes: [
+      "Sieges with 30 minutes' notice, the third part of the new war system. Declaring a siege starts a 30 minute encirclement at once, in place of the 12 hours of warning and the 2 hour assault. Attackers strike the walls and defenders repair them as before; the walls start at a quarter of their old strength to fit the shorter time.",
+      "A guild's land goes to the battle for the land at minute 30, walls or no walls. What is left of the walls shields the defenders for the whole battle: +25% armour at full walls, +2.5% for every 10%. Walls broken to nothing give the attackers Breach: +10% attack for their first 10 turns. Breaking the walls early no longer brings the battle forward.",
+      "A ruler's land, or one held by no guild, must still have its walls broken inside the 30 minutes, or the siege fails.",
+      "Allies fight: heroes of guilds in the same alliance as the besiegers or the defenders who stand in the land join the battle on their side.",
+      "Quiet hours: no battle for a land may start between 00:00 and 08:00 Kyiv time, so the last siege of the evening is declared at 23:30. A battle already running at midnight is fought to the end.",
+      "Limits: a land that held is safe for 12 hours (a land that changed hands for 24, as before), and a guild can face at most 2 sieges a day.",
+    ],
+  },
+  {
     version: '0.32.9',
     date: '2026-12-21',
     title: "Guild wars",

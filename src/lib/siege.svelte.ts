@@ -1,7 +1,7 @@
 import { U } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
-// Sieges (v0.4.5): guilds declare a siege on a land, the holders get 12 hours of warning, then a
-// 2 hour assault where attackers wear down the garrison and defenders repair it.
+// Sieges (v0.4.5): guilds declare a siege on a land. Since v0.33.0 a 30 minute encirclement starts at once:
+// attackers wear down the walls and defenders repair them, then the battle for the land begins.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { allRows, game, refresh, toast } from './game.svelte';
@@ -82,6 +82,11 @@ export interface SiegeState {
   my_rank: 'leader' | 'officer' | 'member' | null;
   my_last: string | null;
   truces: Record<string, string>;
+  /** v0.33.0: minutes of notice, quiet hours (Kyiv) and whether a battle declared now would fall in them. */
+  notice_min?: number;
+  quiet_from?: number;
+  quiet_to?: number;
+  quiet_now?: boolean;
   sieges: Siege[];
 }
 
@@ -180,7 +185,7 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
 }
 
 export async function declareSiege(r: Region) {
-  if (await call('siege_declare', { p_region: r.id })) toast(`Siege declared on ${r.name}. The assault opens in 12 hours.`);
+  if (await call('siege_declare', { p_region: r.id })) toast(`Siege declared on ${r.name}. The battle begins in 30 minutes.`);
 }
 export async function cancelSiege() {
   if (await call('siege_cancel')) toast('The siege is called off.');

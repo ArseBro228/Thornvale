@@ -81,6 +81,7 @@
     if (!inLand) return `Stand in ${land.name} to declare a siege on it`;
     if (c.level < land.min_level) return `Needs level ${land.min_level}`;
     if (c.gold < d.cost) return `Costs ${d.cost.toLocaleString()} gold`;
+    if (d.quiet_now) return `Quiet hours: no battle for a land may start between ${String(d.quiet_from ?? 0).padStart(2, '0')}:00 and ${String(d.quiet_to ?? 8).padStart(2, '0')}:00 Kyiv time`;
     return null;
   });
 
@@ -92,7 +93,7 @@
   async function doDeclare() {
     if (!d) return;
     const who = land.owner_name ?? 'its holders';
-    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The assault opens in 12 hours and lasts 2. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
+    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The battle for the land begins in ${d.notice_min ?? 30} minutes: until then strike the walls, because what is left of them shields the defenders. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
       void declareSiege(land);
   }
 </script>
@@ -125,7 +126,7 @@
         {:else if ph === 'warning'}
           <p class="small muted tuck">
             {mySide === 'attack' ? 'Gather your guild in' : 'Your land is under threat. Be in'} {land.name} when the assault opens.
-            {mySide === 'attack' ? 'Members assault the garrison; if it falls inside the 2 hours, the land is yours.' : 'Members repair the garrison; if it stands for 2 hours, the siege fails.'}
+            {mySide === 'attack' ? 'Members strike the walls until the battle for the land begins.' : 'Members repair the walls until the battle for the land begins: what is left of them shields you.'}
           </p>
           {#if mySide === 'attack' && officer && !compact}
             <div class="row"><button class="small" disabled={game.busy} onclick={async () => { if (await confirm('Call off the siege? The gold is not refunded.')) void cancelSiege(); }}>Call it off</button></div>
@@ -151,7 +152,7 @@
       <p class="small">
         <span class="tag">{s.attacker_tag}</span> <strong>{s.attacker_name}</strong> besieges {land.name}, held by
         <strong>{s.defender_name ?? 'no one'}</strong>.
-        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })} and lasts 2 hours.{/if}
+        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.{:else if ph === 'assault' && s.defender_kind === 'guild'}The battle for the land begins when the time runs out, walls or no walls: what is left of them gives the defenders up to +25% armour, and walls broken to nothing give the attackers Breach.{:else if ph === 'assault'}Break the walls before the time runs out, or the siege fails.{/if}
       </p>
       <div class="spread small"><span>{s.breached_at ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
       <div class="gbar"><div style="width:{pct}%"></div></div>
@@ -190,7 +191,7 @@
           <p class="muted">
             {#if s.battle?.live && !s.battle.winner}The battle is being fought by hand, turn by turn: every hero picks their target and skills, the garrison companies fight on their own.
             {:else if s.breached_at}Everyone of both guilds standing in {land.name} when the countdown ends is called to a live, hand-played battle (30 seconds a turn). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
-            {:else}When the garrison bar is broken, both guilds get {Math.round((d.muster_secs ?? 300) / 60)} minutes to gather in {land.name}. Then a live battle starts, played by hand turn by turn: the besiegers there against the defenders there and every soldier stationed in the land's buildings. The winner holds the land.{/if}
+            {:else}When the time runs out, a live battle starts in {land.name}, played by hand turn by turn: the besiegers and their allies there against the defenders and their allies there and every soldier stationed in the land's buildings. What is left of the walls shields the defenders. The winner holds the land.{/if}
           </p>
           {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
             <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {mySide ? 'Open the battle' : 'Watch the battle'}</button>
@@ -223,9 +224,9 @@
       {#if !land.contestable}
         <p class="small muted">{land.id === 'hearthmoor_vale' ? 'The Watch will not give up the Vale. It cannot be besieged.' : 'This land cannot be besieged.'}</p>
       {:else if holdsIt}
-        <p class="small good">Your guild holds {land.name}. Other guilds can besiege it; you will get 12 hours of warning.</p>
+        <p class="small good">Your guild holds {land.name}. A guild at war with you can besiege it if its war claims it. You get 30 minutes' warning, and no battle starts between 00:00 and 08:00 Kyiv time.</p>
       {:else}
-        <p class="small muted tuck">A guild can besiege this land: declare, wait 12 hours, then break its garrison within 2 hours.{land.owner_kind === 'guild' ? ` Then comes the battle for the land against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}.` : ''}</p>
+        <p class="small muted tuck">{land.owner_kind === 'guild' ? `A guild's land can be besieged only in a war that claims it. 30 minutes after the siege is declared, the battle for the land begins against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}; strike the walls until then.` : 'A guild can besiege this land: declare, then break its walls within 30 minutes.'}</p>
         <div class="row">
           <button disabled={!!declareBlock || busy} onclick={doDeclare}>⚔ Declare a siege ({d.cost.toLocaleString()}g)</button>
           {#if declareBlock}<span class="small muted">{declareBlock}.</span>{/if}
