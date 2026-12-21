@@ -61,9 +61,9 @@ export interface PeaceTerms {
 export interface WarEvent {
   at: string;
   side: 'a' | 'd';
-  kind: 'kill' | 'siege_won' | 'siege_held' | 'held' | 'terms' | 'enforced';
+  kind: 'kill' | 'siege_won' | 'siege_held' | 'held' | 'terms' | 'enforced' | 'raid' | 'contract';
   pts: number;
-  data: { winner?: string; loser?: string; land?: string | null; lands?: number; day?: number; gold?: number };
+  data: { winner?: string; loser?: string; land?: string | null; lands?: number; day?: number; gold?: number; hero?: string; place?: string; front?: string };
 }
 
 export interface LadderGuild {

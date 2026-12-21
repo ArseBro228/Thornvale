@@ -1623,6 +1623,9 @@
         <li><strong>Peace terms:</strong> a peace offer can carry terms: gold one side pays, one claimed land the paying side holds handed over, and a pact of 3 or 7 days after the truce. The other side accepts, refuses, or answers with its own terms. Gold is capped at what the payer's treasury holds when the peace is made. Peace without terms is a draw.</li>
         <li><strong>Enforced terms:</strong> a side <strong>100 points</strong> ahead may end the war on its own terms and take 20% of the loser's treasury; <strong>150 points</strong> ahead it may also take one claimed land the loser holds.</li>
         <li><strong>Who wins:</strong> the side that receives the peace terms or enforces its own; at the 7 day limit, the side with more points; the defenders if the attacker cannot pay its upkeep.</li>
+        <li><strong>More war score:</strong> plundering an enemy settlement <strong>+3</strong> (at most 5 a day per side); a war or supply contract done on a front against the kingdom of a guild you are at war with <strong>+2</strong> (at most 10 a day per side).</li>
+        <li><strong>Kingdom fronts:</strong> a land a guild takes in a siege from a guild of another kingdom pushes the front between the two kingdoms <strong>10 points</strong> toward the winners.</li>
+        <li><strong>No bullying:</strong> declaring war on a side with under half your heroes costs 5 Standing, 10 under a third and 15 under a quarter.</li>
       </ul>
     </section>
 
@@ -1645,6 +1648,10 @@
         <li><strong>A guild's land</strong> goes to the battle for the land at minute 30, walls or no walls. What is left of the walls shields the defenders for the whole battle: +25% armour at full walls, +2.5% for every 10%. Walls broken to nothing give the attackers <strong>Breach</strong>: +10% attack for their first 10 turns. Breaking the walls early does not bring the battle forward.</li>
         <li><strong>Quiet hours:</strong> no battle for a land may start between <strong>00:00 and 08:00 Kyiv time</strong>, so the last siege of the evening is declared at 23:30. A battle already running at midnight is fought to the end.</li>
         <li><strong>Limits:</strong> a guild runs one siege at a time. A land that changed hands is safe for 24 hours, a land that held for 12. A guild can face at most 2 sieges a day.</li>
+        <li><strong>Where to declare:</strong> standing in the land itself or in a land next to it by road.</li>
+        <li><strong>Underdog bonus:</strong> when the attackers' heroes on the field outnumber the defenders' by more than 1.5 to 1, the defenders get <strong>+10% health and damage</strong> for every further 0.5 of the ratio, up to +30%.</li>
+        <li><strong>Reinforcements:</strong> a hero of either side who reaches the land after the battle began joins it at the start of every <strong>10th round</strong> (rounds 11, 21, 31 and on).</li>
+        <li><strong>👑 Crown soldiers:</strong> a kingdom guild defending its land against a guild of another kingdom, or an independent guild, can hire up to <strong>30 crown soldiers</strong> for that one siege, at the garrison price each, until the battle begins. They fight beside the defenders as one company.</li>
         <li><strong>The battle for the land:</strong> a <strong>guild's</strong> land is decided in a field battle at minute 30 of the siege, if any member of the holding guild (or of its alliance) stands in the land, or any of its buildings has soldiers. Otherwise it falls to the besiegers.
           <ul>
             <li><strong>Muster.</strong> The 30 minutes of the encirclement are the muster: both guilds are told in guild chat at once. The land's panel shows the countdown and who stands on the field. No new soldiers can be hired once the walls are down.</li>

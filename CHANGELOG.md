@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.33.2 — Kingdoms and the battle for the land (2026-12-21)
+
+- Kingdoms and the battle for the land, the fifth part of the new war system. A land a guild takes in a siege from a guild of another kingdom now pushes the kingdom front between the two kingdoms 10 points toward the winners.
+- More war score: plundering a settlement of the enemy gives +3 (at most 5 a day per side), and a war or supply contract done on a front against the kingdom of a guild you are at war with gives +2 (at most 10 a day per side).
+- No glory in bullying: declaring war on a side with under half your heroes costs 5 Standing, 10 under a third and 15 under a quarter.
+- Underdog bonus: when the attackers' heroes on the field outnumber the defenders' by more than 1.5 to 1, the defenders get +10% health and damage for every further 0.5 of the ratio, up to +30%.
+- Reinforcements: a hero of either side who reaches the land after the battle for it began joins the battle at the start of every 10th round (rounds 11, 21, 31 and on).
+- A siege can now be declared from the land itself or from a land next to it by road.
+- Crown soldiers: a kingdom guild defending its land against a guild of another kingdom, or an independent guild, can hire up to 30 crown soldiers for that one siege, at the garrison price each, until the battle begins. They fight beside the defenders as one company.
+
 ## v0.33.1 — War score, peace terms and Glory (2026-12-21)
 
 - War score, peace terms and Glory, the fourth part of the new war system. Each side of an open war now earns points: +40 to the attackers for a claimed land taken in a siege, +25 to the defenders for a siege beaten off, +5 to the defenders for each claimed land they still hold at the end of each war day, and +1 for each enemy hero beaten in the field (at most 15 a day per side, nothing for beating a hero 10 or more levels below you). The score and what earned it show on the war card on the Diplomacy page.

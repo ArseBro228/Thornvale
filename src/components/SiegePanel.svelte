@@ -10,6 +10,7 @@
     cancelSiege,
     countdown,
     declareSiege,
+    hireCrown,
     loadSieges,
     phase,
     recentSiege,
@@ -71,6 +72,8 @@
   const nextLand = $derived(!!hereLand && !inLand &&
     game.roads.some((rd) => (rd.a === hereLand && rd.b === land.id) || (rd.b === hereLand && rd.a === land.id)));
 
+  let crownWant = $state(10);
+
   /** Why this hero can't declare a siege here, or null. Mirrors siege_declare() on the server. */
   const declareBlock = $derived.by(() => {
     if (!d) return 'Loading…';
@@ -78,7 +81,7 @@
     if (!officer) return 'Only guild officers and the leader can declare a siege';
     if (ourSiegeElsewhere) return 'Your guild is already besieging another land';
     if (truce) return `Under truce until ${new Date(truce).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
-    if (!inLand) return `Stand in ${land.name} to declare a siege on it`;
+    if (!inLand && !nextLand) return `Stand in ${land.name} or a land next to it by road to declare a siege on it`;
     if (c.level < land.min_level) return `Needs level ${land.min_level}`;
     if (c.gold < d.cost) return `Costs ${d.cost.toLocaleString()} gold`;
     if (d.quiet_now) return `Quiet hours: no battle for a land may start between ${String(d.quiet_from ?? 0).padStart(2, '0')}:00 and ${String(d.quiet_to ?? 8).padStart(2, '0')}:00 Kyiv time`;
@@ -186,6 +189,7 @@
               <div class="muted">Defenders on the field</div>
               <div>{f.defenders.length ? f.defenders.map((h) => `${h.name} (${h.level})`).join(', ') : 'no heroes'}</div>
               <div>🛡 Regional garrison: <strong>{f.soldiers}</strong> {f.soldiers === 1 ? 'soldier' : 'soldiers'}{f.companies.length ? ` from ${f.companies.map((c) => `${c.icon} ${c.name} (${c.soldiers})`).join(', ')}` : ''}</div>
+              {#if s.crown_soldiers}<div>👑 Crown soldiers: <strong>{s.crown_soldiers}</strong></div>{/if}
             </div>
           </div>
           <p class="muted">
@@ -195,6 +199,13 @@
           </p>
           {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
             <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {mySide ? 'Open the battle' : 'Watch the battle'}</button>
+          {/if}
+          {#if mySide === 'defend' && s.crown_ok && officer && d}
+            <div class="row small">
+              <span>👑 The crown sends soldiers to a kingdom guild fighting another kingdom's guild: up to {d.crown_max ?? 30} for this siege, {d.crown_price ?? 0} gold each from the treasury.</span>
+              <label>Total <input type="number" min={(s.crown_soldiers ?? 0) + 1} max={d.crown_max ?? 30} bind:value={crownWant} style="width:4.5rem" /></label>
+              <button disabled={game.busy || crownWant <= (s.crown_soldiers ?? 0)} onclick={() => hireCrown(s.id, crownWant)}>Hire {Math.max(0, crownWant - (s.crown_soldiers ?? 0))} ({(Math.max(0, crownWant - (s.crown_soldiers ?? 0)) * (d.crown_price ?? 0)).toLocaleString()}g)</button>
+            </div>
           {/if}
           {#if mySide && s.breached_at && !s.battle?.live}
             <p class={inLand ? 'good' : 'warn'}>{inLand ? 'You are in the land: you will fight.' : `Travel to ${land.name} before the countdown ends to fight.`}</p>
