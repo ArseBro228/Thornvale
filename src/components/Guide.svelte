@@ -1627,6 +1627,7 @@
         <li><strong>Kingdom fronts:</strong> a land a guild takes in a siege from a guild of another kingdom pushes the front between the two kingdoms <strong>10 points</strong> toward the winners.</li>
         <li><strong>No bullying:</strong> declaring war on a side with under half your heroes costs 5 Standing, 10 under a third and 15 under a quarter.</li>
         <li><strong>Keeping watch:</strong> while your guild is at war, a badge beside your name counts down to the next thing that matters (a war opening, a siege's battle) and opens the Guild tab. On the World map, lands of guilds you fight are ringed in red, your allies' in blue, and the lands your wars claim carry a ⚑ flag.</li>
+        <li><strong>Guild Hall upgrades:</strong> each guild star opens one tier of upgrades, bought by the leader at the Guild Hall of a kingdom capital with gold from the treasury and materials (from the storehouse first, then the leader's bag). Stars are never spent. One star: War banner, Quartermaster (garrison soldiers 10% cheaper). Two: Mason's guild (repairs 25% stronger), War chest (wars 10% cheaper). Three: Fourth claim, Outriders (faster to your battles). Four: Barracks (25% bigger garrisons), Drill yard (soldiers +15% health). Five: the Royal charter, the right to found a kingdom. If Glory fades and the guild loses stars, upgrades above its stars switch off until it earns them back.</li>
       </ul>
     </section>
 

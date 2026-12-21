@@ -82,6 +82,8 @@ export interface LadderGuild {
   sieges_held: number;
   pacts_kept: number;
   pacts_broken: number;
+  banner?: boolean;   // v0.33.4 Guild Hall
+  charter?: boolean;
   members: number;
   lands: number;
 }
@@ -120,6 +122,8 @@ export interface WarQuote {
   outnumber_x: number;
   standing_x: number;
   front_x: number;
+  chest_x?: number;   // v0.33.4 War chest
+  max_claims?: number;
   mult: number;
 }
 

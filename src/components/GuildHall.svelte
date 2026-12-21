@@ -1,0 +1,78 @@
+<script lang="ts">
+  // v0.33.4: Guild Hall upgrades, bought with stars (never spent), gold and materials.
+  import { onMount } from 'svelte';
+  import { confirm } from '../lib/ask.svelte';
+  import { game } from '../lib/game.svelte';
+  import { buyUpgrade, hall, loadHall, type HallUpgrade } from '../lib/guildhall.svelte';
+  import { starText } from '../lib/guildwar.svelte';
+
+  let open = $state(false);
+  onMount(() => void loadHall());
+  // Re-read when the hero moves, so the buy buttons follow them into a capital's hall.
+  $effect(() => {
+    void game.me?.character.city_spot;
+    void loadHall();
+  });
+
+  const d = $derived(hall.data);
+  const leader = $derived(d?.rank === 'leader');
+  const tiers = $derived([1, 2, 3, 4, 5].map((t) => ({ t, ups: (d?.upgrades ?? []).filter((u) => u.tier === t) })));
+  const short = (m: { qty: number; store: number; bag: number }) => m.store + m.bag < m.qty;
+  const canBuy = (u: HallUpgrade) =>
+    !!d && leader && !!d.hall && !u.owned && d.stars >= u.tier && (d.treasury ?? 0) >= u.gold && !u.mats.some(short);
+
+  async function buy(u: HallUpgrade) {
+    const mats = u.mats.map((m) => `${m.qty} ${m.name ?? m.id}`).join(', ');
+    if (!await confirm(`Buy the ${u.name} for ${u.gold} gold from the treasury${mats ? ` and ${mats}` : ''}?`)) return;
+    await buyUpgrade(u);
+  }
+</script>
+
+{#if d && d.guild}
+  <div class="panel stack">
+    <button class="link small" onclick={() => (open = !open)}>
+      🏛 {open ? 'Hide the Guild Hall upgrades' : 'Guild Hall upgrades'}
+      {#if d.stars}<span class="stars">{starText(d.stars)}</span>{/if}
+    </button>
+    {#if open}
+      <p class="small muted">
+        Each guild star opens one tier. Stars are never spent: an upgrade costs gold from the treasury and materials,
+        taken from the guild storehouse first, then from your bag. If Glory fades and the guild loses stars, upgrades
+        above its stars switch off until it earns them back.
+      </p>
+      {#if d.hall}
+        <p class="small good">You are at the Guild Hall of {d.hall}.{#if !leader} Only the guild leader can buy upgrades.{/if}</p>
+      {:else}
+        <p class="small muted">Upgrades are bought by the leader at the Guild Hall of a capital: {d.capitals.join(', ')}.</p>
+      {/if}
+      {#each tiers as { t, ups } (t)}
+        <div class="tier" class:locked={d.stars < t}>
+          <div class="small"><strong>{'★'.repeat(t)}</strong> <span class="muted">{d.stars >= t ? 'open' : `needs ${t} star${t === 1 ? '' : 's'}`}</span></div>
+          {#each ups as u (u.id)}
+            <div class="item small">
+              <div class="grow">
+                <strong>{u.name}</strong>
+                {#if u.owned}<span class={u.on ? 'good' : 'warn'}> · {u.on ? 'active' : 'switched off (not enough stars)'}</span>{/if}
+                <div class="muted">{u.blurb}</div>
+                {#if !u.owned}
+                  <div class="muted">
+                    {u.gold} gold{#each u.mats as m (m.id)} · <span class:bad={short(m)}>{m.qty} {m.name ?? m.id} ({m.store + m.bag})</span>{/each}
+                  </div>
+                {/if}
+              </div>
+              {#if !u.owned && leader}
+                <button class="tiny" disabled={game.busy || !canBuy(u)} onclick={() => buy(u)}>Buy</button>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/each}
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .tier { border-top: 1px solid var(--line); padding-top: 0.35rem; }
+  .tier.locked { opacity: 0.6; }
+  .stars { color: #e8c25a; }
+</style>

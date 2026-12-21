@@ -90,7 +90,7 @@
   }
   function toggleClaim(id: string) {
     if (claims.includes(id)) claims = claims.filter((c) => c !== id);
-    else if (claims.length < (w?.max_claims ?? 3)) claims = [...claims, id];
+    else if (claims.length < (quote?.max_claims ?? w?.max_claims ?? 3)) claims = [...claims, id];
   }
   const cost = $derived(quote ? warCost(quote, claims) : 0);
   async function declare(x: DiploGuild) {
@@ -162,7 +162,7 @@
               {#each ladder.guilds as x, i (x.id)}
                 <tr class:mine={x.id === ladder.me} style="--gc:{x.color}">
                   <td>{i + 1}</td>
-                  <td><span class="tag">{x.tag}</span> {x.name} <span class="stars">{starText(x.stars)}</span></td>
+                  <td><span class="tag" class:charter={x.charter}>{x.tag}</span> {#if x.banner}<span title="War banner">⚑</span> {/if}{x.name} <span class="stars">{starText(x.stars)}</span></td>
                   <td>{x.glory}</td>
                   <td>{x.wars_won}/{x.wars_lost}</td>
                   <td>{x.sieges_won}/{x.sieges_held}</td>
@@ -293,7 +293,7 @@
             {:else if quote.blocked}
               <span class="bad">{errText({ message: quote.blocked.x ?? 'You cannot declare war on them now', details: JSON.stringify(quote.blocked) })}</span>
             {:else}
-              <div>Claim 1 to {w?.max_claims ?? 3} of their lands. Only claimed lands can be besieged in this war.</div>
+              <div>Claim 1 to {quote.max_claims ?? w?.max_claims ?? 3} of their lands. Only claimed lands can be besieged in this war.</div>
               {#each quote.lands as l (l.id)}
                 <label><input type="checkbox" checked={claims.includes(l.id)} onchange={() => toggleClaim(l.id)} /> {l.name} <span class="muted">· level {l.min_level} · tier {l.tier} · {l.cost} gold</span></label>
               {/each}
@@ -306,6 +306,7 @@
                 {#if quote.outnumber_x > 1} · ×{quote.outnumber_x} you outnumber them ({quote.a_heroes} heroes to {quote.d_heroes}){/if}
                 {#if quote.standing_x > 1} · ×{quote.standing_x} low Standing{/if}
                 {#if quote.front_x < 1} · ×{quote.front_x} your kingdoms fight on a front{/if}
+                {#if (quote.chest_x ?? 1) < 1} · ×{quote.chest_x} War chest{/if}
                 · upkeep {w?.upkeep ?? 300} gold a day · lasts at most {w?.days ?? 7} days
               </div>
               {#if quote.pact}
@@ -346,6 +347,7 @@
   .ladder { width: 100%; border-collapse: collapse; }
   .ladder th, .ladder td { text-align: left; padding: 0.25rem 0.3rem; border-top: 1px solid var(--line); }
   .ladder tr.mine td { font-weight: 700; }
+  .tag.charter { outline: 2px solid #e8c25a; outline-offset: 1px; }
   .ladder { display: block; overflow-x: auto; }
   .declare { padding: 0.5rem 0.6rem; border: 1px dashed var(--bad); border-radius: 6px; }
   .bad { color: var(--bad); }

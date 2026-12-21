@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.33.4',
+    date: '2026-12-21',
+    title: "Guild Hall upgrades",
+    changes: [
+      "Guild Hall upgrades: every guild star opens one tier of upgrades, bought by the guild leader at the Guild Hall of a kingdom capital (Skarnhold, Emberdeep, Lirethal, Saltgrave, Aurelis, Crownwatch or Ashcross) with gold from the treasury and materials. Stars are never spent. Find them on the Guild tab, under Diplomacy.",
+      "Tier 1: War banner (your banner over your lands on the World map and on the Guild ladder) and Quartermaster (garrison soldiers 10% cheaper to hire). Tier 2: Mason's guild (siege repairs 25% stronger) and War chest (declaring war 10% cheaper). Tier 3: Fourth claim (a war may claim 4 lands) and Outriders (faster to a land your guild besieges or defends). Tier 4: Barracks (garrisons hold 25% more soldiers) and Drill yard (garrison soldiers +15% health in the battle for the land). Tier 5: the Royal charter, the right to found a kingdom, with a gold-rimmed crest.",
+      "A guild that loses stars as Glory fades keeps what it bought, but upgrades above its stars switch off until it earns the stars back. Upgrades never raise heroes' own combat stats.",
+    ],
+  },
+  {
     version: '0.33.3',
     date: '2026-12-21',
     title: "War badge and war map",

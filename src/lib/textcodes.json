@@ -1077,6 +1077,10 @@
    "kind": "err",
    "text": "A guild with that name already exists"
   },
+  "e_hall_capital": {
+   "kind": "err",
+   "text": "Upgrades are bought at the Guild Hall of a kingdom capital"
+  },
   "e_hand_leadership_someone_else": {
    "kind": "err",
    "text": "Hand leadership to someone else first, or disband the guild"
@@ -2876,6 +2880,26 @@
   "e_unknown_step": {
    "kind": "err",
    "text": "Unknown step"
+  },
+  "e_upgrade_gold": {
+   "kind": "err",
+   "text": "The {0} costs {1} gold from the guild treasury"
+  },
+  "e_upgrade_mats": {
+   "kind": "err",
+   "text": "The {0} needs {1} {2}; the storehouse and your bag hold {3}"
+  },
+  "e_upgrade_owned": {
+   "kind": "err",
+   "text": "Your guild already has the {0}"
+  },
+  "e_upgrade_stars": {
+   "kind": "err",
+   "text": "The {0} needs {1} stars"
+  },
+  "e_upgrade_unknown": {
+   "kind": "err",
+   "text": "No such upgrade"
   },
   "e_upgrading_costs_gold": {
    "kind": "err",

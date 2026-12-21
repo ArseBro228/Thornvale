@@ -151,6 +151,11 @@
    "chat"
   ],
   [
+   "{0} [{1}] has been granted a Royal charter. A new crown may rise.",
+   "guild_upgrade_buy",
+   "chat"
+  ],
+  [
    "{0} [{1}] has broken its pact with {2} [{3}]! Oathbreaker. Standing -{4}.",
    "war_declare",
    "chat"
@@ -294,6 +299,10 @@
   [
    "{0} bought {1} × {2} from your listing. You get {3} gold ({4} auction cut).",
    "auction_buy_resource_untaxed"
+  ],
+  [
+   "{0} bought the {1} at the Guild Hall of {2}.",
+   "guild_upgrade_buy"
   ],
   [
    "{0} bought your {1}. You get {2} gold ({3} auction cut).",
@@ -2965,6 +2974,10 @@
   [
    "Your defeat on the quest \"{0}\" is posted on the board of the fallen.",
    "battle_quest_progress"
+  ],
+  [
+   "Your guild now has the {0}.",
+   "guild_upgrade_buy"
   ],
   [
    "Your guild took {0} in a siege.",
