@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.31.3',
+    date: '2026-12-21',
+    title: 'Big workshop jobs and where to sell',
+    changes: [
+      "Workshops no longer stop at 500 pieces. Craft max and the quantity box now take everything your materials and gold allow in one job (for gear, also what fits in your bag), so 3,000 ore becomes 1,000 ingots in a single go. The time is still per piece, and Stop still makes the pieces already finished.",
+      "A gold coin ◉ now marks every place where you can sell: on the map (a city's Shops quarter, villages and guild settlements with a trade post) and on the buildings of a city, with what the place buys: Buys your items (Junk Dealer), Buys trade goods (Market, trade posts), Sell to other heroes (auction house).",
+      "The Junk Dealer's stall has two clear tabs, Sell to him and Buy from his cart, and it opens on selling. Before, the sell list sat under his whole cart and was easy to miss.",
+      "Splitting essence can no longer overfill your Resource Bag: Craft max stops at what fits.",
+      "Fixed: big batches of arrows are worked out much faster, and crafting arrows no longer now and then announced a \"Thornblessed\" bundle in chat.",
+    ],
+  },
+  {
     version: '0.31.1',
     date: '2026-12-20',
     title: "A lighter, quicker game",

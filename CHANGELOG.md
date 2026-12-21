@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.31.3 — Big workshop jobs and where to sell (2026-12-21)
+
+- Workshops no longer stop at 500 pieces. Craft max and the quantity box now take everything your materials and gold allow in one job (for gear, also what fits in your bag), so 3,000 ore becomes 1,000 ingots in a single go. The time is still per piece, and Stop still makes the pieces already finished.
+- A gold coin ◉ now marks every place where you can sell: on the map (a city's Shops quarter, villages and guild settlements with a trade post) and on the buildings of a city, with what the place buys: Buys your items (Junk Dealer), Buys trade goods (Market, trade posts), Sell to other heroes (auction house).
+- The Junk Dealer's stall has two clear tabs, Sell to him and Buy from his cart, and it opens on selling. Before, the sell list sat under his whole cart and was easy to miss.
+- Splitting essence can no longer overfill your Resource Bag: Craft max stops at what fits.
+- Fixed: big batches of arrows are worked out much faster, and crafting arrows no longer now and then announced a "Thornblessed" bundle in chat.
+- (Developers) Migration `0223_craft_no_batch_limit.sql`: `craft_batch_max()` is 100,000 (a guard for the arithmetic, no longer a game rule); `craft_untaxed()` counts arrow bundles in its loop and adds them to the quiver once instead of rolling each as gear. `tests/db/craft_batch.test.mjs` covers jobs of 2,000+ pieces, stopping, and arrows.
+- (Developers) `sellsAt(spot)` in `src/lib/city.svelte.ts` says what a building buys; `SellTag.svelte` is the coin mark. A new kind of building that buys from players only needs a line in `sellsAt`.
+
 ## v0.31.1 — A lighter, quicker game (2026-12-20)
 
 - The game talks to the server far less. Spending a point, equipping or buying used to take about six requests and now takes one; an open game that just stands there asks 4 times a minute instead of 46; an Auto-Battle fight costs about 2 requests instead of 15. The game reacts quicker on a slow connection and the server can carry many more players.

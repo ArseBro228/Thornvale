@@ -13,7 +13,8 @@
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
-  import { city, districtOf, loadCity, questsFor } from '../lib/city.svelte';
+  import { city, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
+  import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
@@ -287,7 +288,7 @@
         {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
         {#if !z.city && z.trade}
           {#if here}<TradePost />
-          {:else}<p class="small muted tuck">{TRADE_SIZE[z.trade] ?? 'Village'} trade post: anyone may trade here. Walk here to see its prices and trade.</p>{/if}
+          {:else}<p class="small muted tuck"><SellTag what="goods" /> {TRADE_SIZE[z.trade] ?? 'Village'} trade post: anyone may trade here. Walk here to see its prices and trade.</p>{/if}
         {/if}
         {#if z.city}
           {@const quartered = city.spots.some((sp) => sp.city === z.id && districtOf(sp) !== 'square')}
@@ -298,12 +299,12 @@
         {:else}
           <p class="small muted">Walk into the city to use its buildings{area.district ? ':' : '.'}</p>
           {#if area.district}
-            <ul class="blist">{#each city.spots.filter((sp) => sp.city === z.id && districtOf(sp) === area.district) as sp (sp.id)}<li>{sp.name}</li>{/each}</ul>
+            <ul class="blist">{#each city.spots.filter((sp) => sp.city === z.id && districtOf(sp) === area.district) as sp (sp.id)}<li>{sp.name}{#if sellsAt(sp)}{' '}<SellTag what={sellsAt(sp)!} />{/if}</li>{/each}</ul>
           {/if}
         {/if}
       {:else if area.type === 'village'}
         {#if here}<TradePost />
-        {:else}<p class="small muted tuck">{TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
+        {:else}<p class="small muted tuck"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
       {:else if area.type === 'gather' && z.gather}
         {@const gi = GATHER_INFO[z.gather]}
         {@const g = me.gather}

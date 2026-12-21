@@ -2,6 +2,7 @@
   import { confirm } from '../lib/ask.svelte';
   import { screen } from '../lib/screen.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
+  import SellTag from './SellTag.svelte';
   import FallenBoard from './FallenBoard.svelte';
   import { __t, U } from '../lib/i18n/index.svelte';
   import { cityAt } from '../lib/settlement.svelte';
@@ -38,6 +39,7 @@
     walkTo,
     DISTRICTS,
     districtOf,
+    sellsAt,
     type District,
     type CitySpot,
     type Initiation,
@@ -264,6 +266,7 @@
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
     <span class="sname"><PlaceIcon spot={s} size={26} /> {__t(s.name)}{#if ready}<span class="dot"></span>{:else if offer}<span class="qmk" title="Someone here has work for you">!</span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
+    {#if sellsAt(s)}<SellTag what={sellsAt(s)!} />{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}</span>
   </button>
 {/snippet}
@@ -309,7 +312,7 @@
       {#if screen.phone && !walking && spot && districtOf(spot) === area && spot.kind !== 'gate' && !tilesOpen}
         <button class="herebar" onclick={() => (tilesOpen = true)} aria-expanded="false">
           <PlaceIcon {spot} size={26} />
-          <span class="grow"><strong>{__t(spot.name)}</strong></span>
+          <span class="grow"><strong>{__t(spot.name)}</strong>{#if sellsAt(spot)}{' '}<SellTag what={sellsAt(spot)!} />{/if}</span>
           <span class="small other">Other buildings ▾</span>
         </button>
       {:else}
@@ -344,9 +347,10 @@
       <div class="districts" role="tablist">
         {#each DISTRICTS.filter((d) => spots.some((s) => districtOf(s) === d.id)) as d (d.id)}
           {@const here_ = spot && !walking && districtOf(spot) === d.id}
+          {@const sells = (['items', 'goods', 'heroes'] as const).find((w) => spots.some((s) => districtOf(s) === d.id && sellsAt(s) === w))}
           {@const ready = spots.some((s) => districtOf(s) === d.id && (cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')))}
           <button role="tab" class="district" class:open={openDistrict === d.id} aria-selected={openDistrict === d.id} onclick={() => (district = d.id)}>
-            <span class="dicon"><PlaceIcon name={DGLYPH[d.id]} size={22} /></span><span class="dname">{d.name}</span>{#if ready}<span class="dot"></span>{/if}
+            <span class="dicon"><PlaceIcon name={DGLYPH[d.id]} size={22} /></span><span class="dname">{d.name}</span>{#if sells}<SellTag what={sells} mark />{/if}{#if ready}<span class="dot"></span>{/if}
             {#if here_}<span class="small good you">you</span>{/if}
           </button>
         {/each}
