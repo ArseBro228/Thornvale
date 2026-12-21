@@ -134,8 +134,8 @@ select pg_temp.patch('public.side_fx(uuid,text)'::regprocedure,
 
 -- Profession XP.
 select pg_temp.patch('public.prof_gain(uuid,text,integer)'::regprocedure,
-  $a$p_xp := round(p_xp * (1 + public.train_bonus(cid, 'prof_xp', p_prof)))::int;$a$,
-  $b$p_xp := round(p_xp * (1 + public.train_bonus(cid, 'prof_xp', p_prof) + public.food_fx(cid, 'prof_xp')))::int;  /* v0319 drinks */$b$);
+  $a$public.train_bonus(cid, 'prof_xp', p_prof)$a$,
+  $b$public.train_bonus(cid, 'prof_xp', p_prof) + public.food_fx(cid, 'prof_xp')  /* v0319 drinks */$b$);
 
 -- Fewer ambushes on the road and while gathering; extra finds while gathering.
 select pg_temp.patch('public.road_ambush_chance(uuid)'::regprocedure,
