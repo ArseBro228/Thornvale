@@ -111,7 +111,7 @@
 {#if diplo.missing}
   <!-- The server has no diplomacy yet (older database): show nothing. -->
 {:else if d?.guild}
-  <div class="panel stack" id="diplomacy">
+  <div class="panel stack">
     <div class="spread">
       <h3>Diplomacy</h3>
       <span class="small">
@@ -330,7 +330,6 @@
 {/if}
 
 <style>
-  #diplomacy { scroll-margin-top: 8rem; }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 10rem; }
   .tag {

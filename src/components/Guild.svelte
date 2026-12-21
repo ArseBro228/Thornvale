@@ -15,6 +15,7 @@
     foundGuild,
     guild,
     guildSettings,
+    guildView,
     kickMember,
     leaveGuild,
     loadGuild,
@@ -31,7 +32,9 @@
   import Diplomacy from './Diplomacy.svelte';
   import GuildHall from './GuildHall.svelte';
   import KingdomPanel from './KingdomPanel.svelte';
-  import { kingdom } from '../lib/kingdom.svelte';
+  import { kingdom, loadKingdom } from '../lib/kingdom.svelte';
+  import { diplo, loadDiplo } from '../lib/diplomacy.svelte';
+  import { loadWars, wars } from '../lib/guildwar.svelte';
   import { sideOf, sideName, loadSides, sides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -59,6 +62,9 @@
     void loadGuildList();
     if (!city.spots.length) void loadCity();
     void loadSides();
+    void loadKingdom(); // the banner needs it, and the tabs count what waits for an answer
+    void loadDiplo();
+    void loadWars();
   });
 
   const c = $derived(game.me!.character);
@@ -78,6 +84,17 @@
   const online = $derived(new Set(game.online));
   const landName = (id: string) => game.regions.find((r) => r.id === id)?.name ?? id;
   const ourSieges = $derived(siege.data?.sieges.filter((x) => x.status === 'pending' && g && (x.attacker === g.id || x.defender_ref === g.id)) ?? []);
+
+  // v0.33.8: the tabs, each with the number of things that wait for an answer.
+  const waiting = $derived(rank !== 'leader' ? 0 : (diplo.data?.offers_in?.length ?? 0)
+    + (wars.data?.wars ?? []).filter((w) => g && ((w.status === 'mobilising' && !w.my_joined)
+      || (w.status !== 'ended' && w.peace_from && w.peace_from !== g.id && (w.attacker === g.id || w.defender === g.id)))).length);
+  const tabs = $derived([
+    { id: 'guild' as const, label: 'Members', n: officer ? mine?.requests?.length ?? 0 : 0 },
+    { id: 'stores' as const, label: 'Treasury', n: 0 },
+    { id: 'diplomacy' as const, label: 'Diplomacy', n: waiting },
+    { id: 'hall' as const, label: 'Kingdom', n: kingdom.data?.reqs?.royal ? kingdom.data?.pledges?.length ?? 0 : 0 },
+  ]);
 
   // founding
   let fname = $state('');
@@ -133,225 +150,237 @@
 </script>
 
 <div class="stack">
-  {#if !embedded}<ArtSlot slot="scene-guild" />{/if}
+  {#if !embedded && !g}<ArtSlot slot="scene-guild" />{/if}
   {#if guild.missing}
     <div class="panel"><p class="muted">Guilds are still being chartered. (The server has not been updated for this version yet.)</p></div>
   {:else if !mine}
     <div class="panel"><p class="muted">Reading the guild rolls…</p></div>
   {:else if g}
     <!-- ======================= My guild ======================= -->
-    <div class="panel stack banner" style="--gc:{g.color}">
-      <div class="spread">
-        <h2><span class="tag">{g.tag}</span> {g.name}</h2>
-        <span class="muted small">{RANK_NAMES[rank]}</span>
-      </div>
-      {#if g.motto}<p class="small"><em>“{g.motto}”</em></p>{/if}
-      <p class="muted small">
-        {mine.members?.length ?? 0}/{mine.max_members} members · founded {since(g.created_at)} ·
-        {g.open ? 'open: anyone at a guild hall can join' : 'joining needs an officer’s yes'}
-      </p>
-      <p class="small sideinfo">
-        {#if g.independent}
-          ⚖ <strong>Independent</strong>: answers to no crown and takes heroes of every side.
-        {:else if gSide}
-          <span style="color:{gSide.color}">{gSide.crest} <strong>{trData(gSide.name)}</strong></span>: a kingdom guild. It only takes heroes of {trData(gSide.name)}.
-          {#if otherSide}<span class="bad">{otherSide} member(s) belong to another side.</span>{/if}
-        {:else}
-          <span class="muted">No side yet: the guild takes its side when its leader chooses one.</span>
-        {/if}
-      </p>
-      {#if rank === 'leader' && g.side}
-        <div class="row">
-          {#if !g.independent && kingdom.data?.reqs?.royal}
-            <span class="small muted">Your guild wears the crown: it cannot break away from its own kingdom.</span>
-          {:else if !g.independent}
-            <button disabled={game.busy}
-              title="An independent guild answers to no crown, takes heroes of every side and keeps all its land income"
-              onclick={async () => { if (await confirm(mine.independence_cost ? `Break away from ${sideName(g.side)} for ${mine.independence_cost.toLocaleString()} gold (treasury first, then your purse)?` : `Break away from ${sideName(g.side)}? It is free for guilds founded before the kingdoms, until Dec 27.`)) void declareIndependence(); }}>
-              ⚖ Declare independence{" "}{#if mine.independence_cost === 0}(free){:else}({(mine.independence_cost ?? 5000).toLocaleString()} gold){/if}</button>
-          {:else if mySideKind === 'kingdom'}
-            <button disabled={game.busy || rejoinLeft > 0}
-              title={rejoinLeft > 0 ? `Possible again in ${rejoinLeft} days` : 'Every member must belong to your kingdom'}
-              onclick={async () => { if (await confirm(`Swear ${g.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`)) void joinKingdom(); }}>
-              {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0} · in {rejoinLeft} days{/if}</button>
+    <!-- v0.33.8: the page in four tabs -->
+    <div class="tabs" role="tablist" aria-label="Guild page">
+      {#each tabs as t (t.id)}
+        <button role="tab" aria-selected={guildView.tab === t.id} class:sel={guildView.tab === t.id} onclick={() => (guildView.tab = t.id)}>
+          {t.label}{#if t.n}<span class="n">{t.n}</span>{/if}
+        </button>
+      {/each}
+    </div>
+
+    {#if guildView.tab === 'stores'}
+      {#if g.treasury !== undefined}
+        <div class="panel stack">
+          <div class="spread"><h3>Treasury</h3><strong class="gold">{(g.treasury ?? 0).toLocaleString()} gold</strong></div>
+          <p class="small muted tuck">
+            Pays for settlements and strategic points in lands your guild holds, and for their garrisons.
+            {#if upkeepDay}Garrisons cost <strong>{upkeepDay.toLocaleString()} gold a day</strong>; soldiers leave if it runs dry.{/if}
+          </p>
+          <div class="row">
+            <input type="number" min="1" max={c.gold} bind:value={gift} style="width:7rem" />
+            <button disabled={game.busy || gift < 1 || gift > c.gold} onclick={() => donate(Math.floor(gift))}>Give gold</button>
+            <span class="small muted">You have {c.gold.toLocaleString()}.</span>
+          </div>
+          {#if toll}
+            <div class="toll small">
+              <span>🐂 Caravan toll: {toll.pct}% of the value of the trade goods outsiders carry into your lands ({toll.lands} held). It goes to the treasury.</span>
+              {#if toll.can_set}
+                <span class="row">
+                  <select class="small" aria-label="Caravan toll" bind:value={tollPick}>
+                    {#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}<option value={v}>{v}%</option>{/each}
+                  </select>
+                  <button class="small" disabled={game.busy || tollPick === toll.pct} onclick={setToll}>Set toll</button>
+                </span>
+              {/if}
+            </div>
+          {/if}
+          {#if ours.length}
+            <div class="small">
+              {#each ours as x (x.id)}
+                <div>{typeOf(x.type)?.icon} <strong>{x.name}</strong> <span class="muted">· {landName(x.region)} · garrison {x.soldiers}{typeOf(x.type)?.kind === 'settlement' ? ` · stash ${x.stash.toLocaleString()}` : ''}</span></div>
+              {/each}
+            </div>
           {/if}
         </div>
       {/if}
-      <p class="small">
-        {#if mine.lands?.length}
-          Lands held: {mine.lands.map((l) => l.name).join(', ')}.
-        {:else}
-          Your guild holds no land yet. Officers can declare a siege on a land from the World map.
-        {/if}
-      </p>
-      {#each ourSieges as x (x.id)}
-        <p class="small warn">
-          ⚔ {x.attacker === g.id ? `We besiege ${landName(x.region)}` : `${x.attacker_name} besieges our land ${landName(x.region)}`}:
-          {phase(x) === 'warning' ? `assault opens in ${countdown(x.starts_at)}` : `assault under way, ${countdown(x.ends_at)} left`}.
-          <button class="link small" onclick={() => (game.mapOpen = true, game.wantTab = 'adventure')}>World map</button>
-        </p>
-      {/each}
-      {#if !embedded}
-        <p class="muted small">Talk to your guild in the <strong>Guild</strong> chat.</p>
-      {/if}
-    </div>
 
-    {#if g.treasury !== undefined}
-      <div class="panel stack">
-        <div class="spread"><h3>Treasury</h3><strong class="gold">{(g.treasury ?? 0).toLocaleString()} gold</strong></div>
-        <p class="small muted tuck">
-          Pays for settlements and strategic points in lands your guild holds, and for their garrisons.
-          {#if upkeepDay}Garrisons cost <strong>{upkeepDay.toLocaleString()} gold a day</strong>; soldiers leave if it runs dry.{/if}
-        </p>
-        <div class="row">
-          <input type="number" min="1" max={c.gold} bind:value={gift} style="width:7rem" />
-          <button disabled={game.busy || gift < 1 || gift > c.gold} onclick={() => donate(Math.floor(gift))}>Give gold</button>
-          <span class="small muted">You have {c.gold.toLocaleString()}.</span>
+      {#if g.treasury !== undefined && settle.data?.storehouse}
+        {@const store = Object.entries(settle.data.storehouse).filter(([, n]) => n > 0).sort((a, b) => (game.resources[a[0]]?.sort ?? 0) - (game.resources[b[0]]?.sort ?? 0))}
+        {@const myRes = Object.entries(game.me?.resources ?? {}).filter(([, n]) => n > 0)}
+        <div class="panel stack">
+          <div class="spread"><h3>Storehouse</h3><span class="small muted">{store.reduce((a, [, n]) => a + n, 0).toLocaleString()} goods</span></div>
+          <p class="small muted tuck">Ore, gems, logs and herbs from your mines, sawmills and gardens land here when someone collects them. Officers hand them out to members' Resource Bags; anyone can give.</p>
+          {#if !store.length}<p class="small muted">Empty for now.</p>{/if}
+          <div class="store">
+            {#each store as [id, n] (id)}
+              {@const r = game.resources[id]}
+              <div class="sres small">
+                <ItemIcon kind={RESOURCE_GLYPH[r?.kind ?? 'ore'] ?? 'ore'} tint={RESOURCE_TINT[r?.kind ?? 'ore']} size={22} />
+                <span class="grow">{r?.name ?? id} <strong>{n.toLocaleString()}</strong></span>
+                {#if officer}
+                  <button class="tiny" disabled={game.busy} onclick={() => storeGive(id, Math.min(n, 10), giveTo || null)}>Give 10</button>
+                  <button class="tiny" disabled={game.busy} onclick={async () => { const q = Number(await prompt(`How many ${r?.name ?? id}? (up to ${n})`, String(n))); if (q > 0) void storeGive(id, Math.min(n, Math.floor(q)), giveTo || null); }}>…</button>
+                {/if}
+              </div>
+            {/each}
+          </div>
+          {#if officer && store.length}
+            <label class="small row">Hand out to
+              <select bind:value={giveTo}>
+                <option value="">myself</option>
+                {#each mine.members ?? [] as mm (mm.id)}<option value={mm.id}>{mm.name}</option>{/each}
+              </select>
+            </label>
+          {/if}
+          {#if myRes.length}
+            <div class="row small">
+              <span class="muted">Give from your bag:</span>
+              <select bind:value={donRes}>
+                {#each myRes as [id, n] (id)}<option value={id}>{game.resources[id]?.name ?? id} ({n})</option>{/each}
+              </select>
+              <input type="number" min="1" bind:value={donQty} style="width:5rem" />
+              <button class="tiny" disabled={game.busy || !donRes || donQty < 1} onclick={() => storeDonate(donRes, Math.floor(donQty))}>Give</button>
+            </div>
+          {/if}
         </div>
-        {#if toll}
-          <div class="toll small">
-            <span>🐂 Caravan toll: {toll.pct}% of the value of the trade goods outsiders carry into your lands ({toll.lands} held). It goes to the treasury.</span>
-            {#if toll.can_set}
-              <span class="row">
-                <select class="small" aria-label="Caravan toll" bind:value={tollPick}>
-                  {#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}<option value={v}>{v}%</option>{/each}
-                </select>
-                <button class="small" disabled={game.busy || tollPick === toll.pct} onclick={setToll}>Set toll</button>
-              </span>
+      {/if}
+
+      <GuildOrders />
+    {:else if guildView.tab === 'diplomacy'}
+      <Diplomacy />
+    {:else if guildView.tab === 'hall'}
+      <GuildHall />
+
+      <KingdomPanel />
+    {:else}
+      {#if !embedded}<ArtSlot slot="scene-guild" />{/if}
+      <div class="panel stack banner" style="--gc:{g.color}">
+        <div class="spread">
+          <h2><span class="tag">{g.tag}</span> {g.name}</h2>
+          <span class="muted small">{RANK_NAMES[rank]}</span>
+        </div>
+        {#if g.motto}<p class="small"><em>“{g.motto}”</em></p>{/if}
+        <p class="muted small">
+          {mine.members?.length ?? 0}/{mine.max_members} members · founded {since(g.created_at)} ·
+          {g.open ? 'open: anyone at a guild hall can join' : 'joining needs an officer’s yes'}
+        </p>
+        <p class="small sideinfo">
+          {#if g.independent}
+            ⚖ <strong>Independent</strong>: answers to no crown and takes heroes of every side.
+          {:else if gSide}
+            <span style="color:{gSide.color}">{gSide.crest} <strong>{trData(gSide.name)}</strong></span>: a kingdom guild. It only takes heroes of {trData(gSide.name)}.
+            {#if otherSide}<span class="bad">{otherSide} member(s) belong to another side.</span>{/if}
+          {:else}
+            <span class="muted">No side yet: the guild takes its side when its leader chooses one.</span>
+          {/if}
+        </p>
+        {#if rank === 'leader' && g.side}
+          <div class="row">
+            {#if !g.independent && kingdom.data?.reqs?.royal}
+              <span class="small muted">Your guild wears the crown: it cannot break away from its own kingdom.</span>
+            {:else if !g.independent}
+              <button disabled={game.busy}
+                title="An independent guild answers to no crown, takes heroes of every side and keeps all its land income"
+                onclick={async () => { if (await confirm(mine.independence_cost ? `Break away from ${sideName(g.side)} for ${mine.independence_cost.toLocaleString()} gold (treasury first, then your purse)?` : `Break away from ${sideName(g.side)}? It is free for guilds founded before the kingdoms, until Dec 27.`)) void declareIndependence(); }}>
+                ⚖ Declare independence{" "}{#if mine.independence_cost === 0}(free){:else}({(mine.independence_cost ?? 5000).toLocaleString()} gold){/if}</button>
+            {:else if mySideKind === 'kingdom'}
+              <button disabled={game.busy || rejoinLeft > 0}
+                title={rejoinLeft > 0 ? `Possible again in ${rejoinLeft} days` : 'Every member must belong to your kingdom'}
+                onclick={async () => { if (await confirm(`Swear ${g.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`)) void joinKingdom(); }}>
+                {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0} · in {rejoinLeft} days{/if}</button>
             {/if}
           </div>
         {/if}
-        {#if ours.length}
-          <div class="small">
-            {#each ours as x (x.id)}
-              <div>{typeOf(x.type)?.icon} <strong>{x.name}</strong> <span class="muted">· {landName(x.region)} · garrison {x.soldiers}{typeOf(x.type)?.kind === 'settlement' ? ` · stash ${x.stash.toLocaleString()}` : ''}</span></div>
-            {/each}
-          </div>
+        <p class="small">
+          {#if mine.lands?.length}
+            Lands held: {mine.lands.map((l) => l.name).join(', ')}.
+          {:else}
+            Your guild holds no land yet. Officers can declare a siege on a land from the World map.
+          {/if}
+        </p>
+        {#each ourSieges as x (x.id)}
+          <p class="small warn">
+            ⚔ {x.attacker === g.id ? `We besiege ${landName(x.region)}` : `${x.attacker_name} besieges our land ${landName(x.region)}`}:
+            {phase(x) === 'warning' ? `assault opens in ${countdown(x.starts_at)}` : `assault under way, ${countdown(x.ends_at)} left`}.
+            <button class="link small" onclick={() => (game.mapOpen = true, game.wantTab = 'adventure')}>World map</button>
+          </p>
+        {/each}
+        {#if !embedded}
+          <p class="muted small">Talk to your guild in the <strong>Guild</strong> chat.</p>
         {/if}
       </div>
-    {/if}
 
-    {#if g.treasury !== undefined && settle.data?.storehouse}
-      {@const store = Object.entries(settle.data.storehouse).filter(([, n]) => n > 0).sort((a, b) => (game.resources[a[0]]?.sort ?? 0) - (game.resources[b[0]]?.sort ?? 0))}
-      {@const myRes = Object.entries(game.me?.resources ?? {}).filter(([, n]) => n > 0)}
-      <div class="panel stack">
-        <div class="spread"><h3>Storehouse</h3><span class="small muted">{store.reduce((a, [, n]) => a + n, 0).toLocaleString()} goods</span></div>
-        <p class="small muted tuck">Ore, gems, logs and herbs from your mines, sawmills and gardens land here when someone collects them. Officers hand them out to members' Resource Bags; anyone can give.</p>
-        {#if !store.length}<p class="small muted">Empty for now.</p>{/if}
-        <div class="store">
-          {#each store as [id, n] (id)}
-            {@const r = game.resources[id]}
-            <div class="sres small">
-              <ItemIcon kind={RESOURCE_GLYPH[r?.kind ?? 'ore'] ?? 'ore'} tint={RESOURCE_TINT[r?.kind ?? 'ore']} size={22} />
-              <span class="grow">{r?.name ?? id} <strong>{n.toLocaleString()}</strong></span>
-              {#if officer}
-                <button class="tiny" disabled={game.busy} onclick={() => storeGive(id, Math.min(n, 10), giveTo || null)}>Give 10</button>
-                <button class="tiny" disabled={game.busy} onclick={async () => { const q = Number(await prompt(`How many ${r?.name ?? id}? (up to ${n})`, String(n))); if (q > 0) void storeGive(id, Math.min(n, Math.floor(q)), giveTo || null); }}>…</button>
-              {/if}
+      {#if officer && (mine.requests?.length ?? 0) > 0}
+        <div class="panel stack">
+          <h3>Asking to join</h3>
+          {#each mine.requests ?? [] as r (r.id)}
+            <div class="item">
+              <div class="grow">
+                <strong>{r.name}</strong>
+                <span class="muted small">level {r.level} {className(r.class as ClassId | null)}</span>
+              </div>
+              <button class="primary" disabled={game.busy} onclick={() => answerRequest(r.id, true)}>Accept</button>
+              <button disabled={game.busy} onclick={() => answerRequest(r.id, false)}>Refuse</button>
             </div>
           {/each}
         </div>
-        {#if officer && store.length}
-          <label class="small row">Hand out to
-            <select bind:value={giveTo}>
-              <option value="">myself</option>
-              {#each mine.members ?? [] as mm (mm.id)}<option value={mm.id}>{mm.name}</option>{/each}
-            </select>
-          </label>
-        {/if}
-        {#if myRes.length}
-          <div class="row small">
-            <span class="muted">Give from your bag:</span>
-            <select bind:value={donRes}>
-              {#each myRes as [id, n] (id)}<option value={id}>{game.resources[id]?.name ?? id} ({n})</option>{/each}
-            </select>
-            <input type="number" min="1" bind:value={donQty} style="width:5rem" />
-            <button class="tiny" disabled={game.busy || !donRes || donQty < 1} onclick={() => storeDonate(donRes, Math.floor(donQty))}>Give</button>
-          </div>
-        {/if}
-      </div>
-    {/if}
+      {/if}
 
-    <GuildOrders />
-
-    <Diplomacy />
-
-    <GuildHall />
-
-    <KingdomPanel />
-
-    {#if officer && (mine.requests?.length ?? 0) > 0}
       <div class="panel stack">
-        <h3>Asking to join</h3>
-        {#each mine.requests ?? [] as r (r.id)}
+        <h3>Members</h3>
+        {#each mine.members ?? [] as m (m.id)}
           <div class="item">
+            <span class="on" class:yes={online.has(m.name)} title={online.has(m.name) ? 'Online' : 'Offline'}></span>
             <div class="grow">
-              <strong>{r.name}</strong>
-              <span class="muted small">level {r.level} {className(r.class as ClassId | null)}</span>
+              <strong>{m.name}</strong>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
+              <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]} {#if m.side}· {sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if}</div>
             </div>
-            <button class="primary" disabled={game.busy} onclick={() => answerRequest(r.id, true)}>Accept</button>
-            <button disabled={game.busy} onclick={() => answerRequest(r.id, false)}>Refuse</button>
+            {#if rank === 'leader' && m.id !== c.id}
+              {#if m.rank === 'member'}
+                <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'officer')}>Make officer</button>
+              {:else}
+                <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'member')}>Make member</button>
+              {/if}
+              <button class="small" disabled={game.busy}
+                onclick={async () => { if (await confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
+            {/if}
+            {#if canKick(m)}
+              <button class="small" disabled={game.busy}
+                onclick={async () => { if (await confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
+            {/if}
           </div>
         {/each}
       </div>
-    {/if}
 
-    <div class="panel stack">
-      <h3>Members</h3>
-      {#each mine.members ?? [] as m (m.id)}
-        <div class="item">
-          <span class="on" class:yes={online.has(m.name)} title={online.has(m.name) ? 'Online' : 'Offline'}></span>
-          <div class="grow">
-            <strong>{m.name}</strong>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
-            <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]} {#if m.side}· {sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if}</div>
-          </div>
-          {#if rank === 'leader' && m.id !== c.id}
-            {#if m.rank === 'member'}
-              <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'officer')}>Make officer</button>
-            {:else}
-              <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'member')}>Make member</button>
-            {/if}
-            <button class="small" disabled={game.busy}
-              onclick={async () => { if (await confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
+      <div class="panel stack">
+        <h3>Guild</h3>
+        {#if officer}
+          {#if editing}
+            <label class="small">Motto <input bind:value={motto} maxlength="140" style="width:100%" /></label>
+            <div class="row small">
+              <label>Banner colour <input type="color" bind:value={color} /></label>
+              <label><input type="checkbox" bind:checked={open} style="min-height:0" /> Open: anyone at a guild hall can join without asking</label>
+            </div>
+            <div class="row">
+              <button class="primary" disabled={game.busy} onclick={saveEdit}>Save</button>
+              <button onclick={() => (editing = false)}>Cancel</button>
+            </div>
+          {:else}
+            <div class="row"><button onclick={startEdit}>Edit motto, colour and joining</button></div>
           {/if}
-          {#if canKick(m)}
-            <button class="small" disabled={game.busy}
-              onclick={async () => { if (await confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
+        {/if}
+        <div class="row">
+          {#if rank === 'leader' && (mine.members?.length ?? 0) > 1}
+            <span class="muted small">To leave, make someone else leader first, or disband the guild.</span>
+          {:else}
+            <button disabled={game.busy}
+              onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
+          {/if}
+          {#if rank === 'leader'}
+            <button class="danger" disabled={game.busy}
+              onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
           {/if}
         </div>
-      {/each}
-    </div>
-
-    <div class="panel stack">
-      <h3>Guild</h3>
-      {#if officer}
-        {#if editing}
-          <label class="small">Motto <input bind:value={motto} maxlength="140" style="width:100%" /></label>
-          <div class="row small">
-            <label>Banner colour <input type="color" bind:value={color} /></label>
-            <label><input type="checkbox" bind:checked={open} style="min-height:0" /> Open: anyone at a guild hall can join without asking</label>
-          </div>
-          <div class="row">
-            <button class="primary" disabled={game.busy} onclick={saveEdit}>Save</button>
-            <button onclick={() => (editing = false)}>Cancel</button>
-          </div>
-        {:else}
-          <div class="row"><button onclick={startEdit}>Edit motto, colour and joining</button></div>
-        {/if}
-      {/if}
-      <div class="row">
-        {#if rank === 'leader' && (mine.members?.length ?? 0) > 1}
-          <span class="muted small">To leave, make someone else leader first, or disband the guild.</span>
-        {:else}
-          <button disabled={game.busy}
-            onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
-        {/if}
-        {#if rank === 'leader'}
-          <button class="danger" disabled={game.busy}
-            onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
-        {/if}
       </div>
-    </div>
+    {/if}
   {:else}
     <!-- ======================= No guild ======================= -->
     <div class="panel stack">
@@ -436,6 +465,11 @@
 </div>
 
 <style>
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.7rem; color: var(--muted); white-space: nowrap; }
+  @media (max-width: 480px) { .tabs button { padding: 0.45rem 0.5rem; font-size: 0.95rem; } }
+  .tabs button.sel { color: var(--accent); border-color: var(--accent); }
+  .tabs .n { margin-left: 0.35rem; padding: 0 0.4rem; border-radius: 999px; background: var(--accent); color: #14110a; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .item:first-of-type { border-top: none; }
   .grow { flex: 1; min-width: 10rem; }

@@ -7,6 +7,10 @@ import { listen, unlisten } from './realtime';
 import { game, refresh, toast } from './game.svelte';
 import type { ChatMessage } from './types';
 
+/** v0.33.8: the open tab of the Guild page (kept while the game is open). */
+export type GuildTab = 'guild' | 'stores' | 'diplomacy' | 'hall';
+export const guildView = $state({ tab: 'guild' as GuildTab });
+
 export type GuildRank = 'leader' | 'officer' | 'member';
 
 export interface Guild {

@@ -32,7 +32,8 @@
     const who = sideName(e.side);
     switch (e.kind) {
       case 'kill': return `${e.data.winner} beat ${e.data.loser} in the field.`;
-      case 'siege_won': return `${who} took ${e.data.land} in a siege.`;
+      case 'siege_won': if (e.data.back) return `${who} won back ${e.data.land} in a siege.`;
+        return `${who} took ${e.data.land} in a siege.`;
       case 'siege_held': return `${who} held ${e.data.land} against a siege.`;
       case 'held': return `${who} still holds ${e.data.lands} claimed lands at the end of day ${e.data.day}.`;
       case 'raid': return `${e.data.hero} plundered ${e.data.place}.`;
@@ -118,8 +119,11 @@
   {/if}
   <div class="small">
     Claims:
-    {#each war.claims as c, i (c.id)}{i ? ', ' : ''}<span class:muted={!c.held}>{c.name} (tier {c.tier}){c.held ? '' : ' · taken'}</span>{/each}
+    {#each war.claims as c, i (c.id)}{i ? ', ' : ''}<span class:muted={!c.held}>{c.name} (tier {c.tier}){c.held ? '' : ` · held by ${c.owner ?? 'no one'}`}</span>{/each}
   </div>
+  {#if war.status === 'open' && side === 'd' && war.my_joined && war.claims.some((c) => !c.held)}
+    <p class="small muted">A claimed land the attackers took can be besieged back 12 hours after it fell. Won back, it returns to {war.sides.find((x) => x.guild === war.defender)?.name ?? '?'}, whoever leads the siege.</p>
+  {/if}
   <div class="small muted">
     Attackers: {war.sides.filter((x) => x.side === 'a').map((x) => `${x.tag}${x.joined ? '' : ' (called)'}`).join(', ')}
     · Defenders: {war.sides.filter((x) => x.side === 'd').map((x) => `${x.tag}${x.joined ? '' : ' (called)'}`).join(', ')}

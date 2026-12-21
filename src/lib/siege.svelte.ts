@@ -66,6 +66,8 @@ export interface Siege {
   sfx?: { burn_until?: string; bastion?: string; treb?: string } | null;
   crown_soldiers?: number;   // v0.33.2
   crown_ok?: boolean;
+  /** v0.33.8: the side our guild takes: its own siege, or an ally's in a war we joined. */
+  my_side?: 'attack' | 'defend' | null;
 }
 
 export interface SiegeState {
@@ -86,6 +88,8 @@ export interface SiegeState {
   truces: Record<string, string>;
   /** v0.33.0: minutes of notice, quiet hours (Kyiv) and whether a battle declared now would fall in them. */
   notice_min?: number;
+  crown_notice_min?: number;   // v0.33.8
+  capitals?: string[];
   quiet_from?: number;
   quiet_to?: number;
   quiet_now?: boolean;
