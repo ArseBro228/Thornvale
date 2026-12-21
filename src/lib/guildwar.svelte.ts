@@ -63,7 +63,7 @@ export interface WarEvent {
   side: 'a' | 'd';
   kind: 'kill' | 'siege_won' | 'siege_held' | 'held' | 'terms' | 'enforced' | 'raid' | 'contract';
   pts: number;
-  data: { winner?: string; loser?: string; land?: string | null; lands?: number; day?: number; gold?: number; hero?: string; place?: string; front?: string };
+  data: { winner?: string; loser?: string; land?: string | null; lands?: number; day?: number; gold?: number; hero?: string; place?: string; front?: string; back?: boolean };
 }
 
 export interface LadderGuild {

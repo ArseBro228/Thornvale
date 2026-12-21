@@ -57,16 +57,12 @@
     if (s.defender_kind === 'guild' && s.defender_ref === d.my_guild) return 'defend';
     return null;
   });
-  // v0.33.7: our guild answered an ally's call to arms: it fights in the battle, on this side.
-  const allySide = $derived.by(() => {
-    if (!s || mySide || s.defender_kind !== 'guild') return null;
-    const w = (wars.data?.wars ?? []).find((x) => x.status === 'open' && x.my_joined && x.defender === s.defender_ref
-      && x.claims.some((k) => k.id === land.id) && x.sides.some((y) => y.guild === s.attacker && y.side === 'a' && y.joined));
-    return w ? (w.my_side === 'a' ? 'attack' : 'defend') : null;
-  });
-  // The open war in which our guild may besiege this land.
-  const warClaims = $derived((wars.data?.wars ?? []).some((x) => x.status === 'open' && x.my_joined && x.my_side === 'a'
-    && x.defender === land.owner_ref && x.claims.some((k) => k.id === land.id)));
+  // v0.33.8: our side in the siege, also when it is an ally's: allies who joined the war strike, repair and fight.
+  const ourSide = $derived(mySide ?? s?.my_side ?? null);
+  // The open war in which our guild may besiege this land: the attackers the claims the defender holds, the defending
+  // side a claim it lost to the attackers.
+  const warClaims = $derived((wars.data?.wars ?? []).some((x) => x.status === 'open' && x.my_joined && x.claims.some((k) => k.id === land.id)
+    && (x.my_side === 'a' ? x.defender === land.owner_ref : x.sides.some((y) => y.side === 'a' && y.joined && y.guild === land.owner_ref))));
   const holdsIt = $derived(land.owner_kind === 'guild' && !!d?.my_guild && land.owner_ref === d.my_guild);
   const truce = $derived(d?.truces[land.id]);
   const ourSiegeElsewhere = $derived(d?.sieges.find((x) => x.status === 'pending' && x.attacker === d.my_guild && x.region !== land.id));
@@ -77,9 +73,11 @@
   const pct = $derived(s ? Math.max(0, Math.min(100, (s.garrison_hp / s.garrison_max) * 100)) : 0);
   // v0.25.5: the guild armoury.
   $effect(() => {
-    if (mySide === 'attack' && ph === 'assault') void loadEngines();
+    if (ourSide === 'attack' && ph === 'assault') void loadEngines();
   });
   const arm = $derived(engines.state?.armoury ?? {});
+  // v0.33.8: a player kingdom's capital gets 3 hours' notice.
+  const capital = $derived(d?.capitals?.includes(land.id) ?? false);
   const nextLand = $derived(!!hereLand && !inLand &&
     game.roads.some((rd) => (rd.a === hereLand && rd.b === land.id) || (rd.b === hereLand && rd.a === land.id)));
 
@@ -108,7 +106,7 @@
   async function doDeclare() {
     if (!d) return;
     const who = land.owner_name ?? 'its holders';
-    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The battle for the land begins in ${d.notice_min ?? 30} minutes: until then strike the walls, because what is left of them shields the defenders. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
+    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The battle for the land begins in ${capital ? d.crown_notice_min ?? 180 : d.notice_min ?? 30} minutes: until then strike the walls, because what is left of them shields the defenders. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
       void declareSiege(land);
   }
 </script>
@@ -116,23 +114,27 @@
 <!-- v0.27.5: the assault buttons; on the Adventure tab they come right under the garrison bar so phones see them first. -->
 {#snippet actions()}
   {#if s}
-      {#if mySide}
+      {#if ourSide}
         {#if ph === 'assault'}
           {#if inLand}
             <div class="row">
-              <button class="primary" disabled={busy || cooldownLeft > 0 || liveHp() < 1 || (mySide === 'defend' && s.garrison_hp >= s.garrison_max)} onclick={strike}>
-                {mySide === 'attack' ? 'Assault the walls' : 'Repair the walls'}{cooldownLeft > 0 ? ` (${cooldownLeft}s)` : ''}
+              <button class="primary" disabled={busy || cooldownLeft > 0 || liveHp() < 1 || (ourSide === 'defend' && s.garrison_hp >= s.garrison_max)} onclick={strike}>
+                {ourSide === 'attack' ? 'Assault the walls' : 'Repair the walls'}{cooldownLeft > 0 ? ` (${cooldownLeft}s)` : ''}
               </button>
-              <span class="muted small">Once a minute. {mySide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>
+              <span class="muted small">Once a minute. {ourSide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>
             </div>
-            {#if mySide === 'attack' && ((arm.ram ?? 0) > 0 || (arm.fire_pot ?? 0) > 0)}
+            {#if ourSide === 'attack' && ((arm.ram ?? 0) > 0 || (arm.fire_pot ?? 0) > 0)}
               <div class="row">
                 {#if (arm.ram ?? 0) > 0}<button disabled={busy || cooldownLeft > 0 || liveHp() < 1} onclick={() => strikeWith('ram')}>🪵 Strike with a ram ({arm.ram})</button>{/if}
                 {#if (arm.fire_pot ?? 0) > 0}<button disabled={busy || cooldownLeft > 0 || liveHp() < 1} onclick={() => strikeWith('fire_pot')}>🔥 Throw a fire pot ({arm.fire_pot})</button>{/if}
               </div>
             {/if}
           {:else}
-            <p class="small warn">Your guild {mySide === 'attack' ? 'is attacking' : 'is defending'} {land.name}. Travel there to take part.</p>
+            {#if mySide}
+              <p class="small warn">Your guild {mySide === 'attack' ? 'is attacking' : 'is defending'} {land.name}. Travel there to take part.</p>
+            {:else}
+              <p class="small warn">{ourSide === 'attack' ? 'Our ally is attacking this land.' : 'Our ally is defending this land.'} Travel to {land.name} to strike or repair the walls and fight beside them.</p>
+            {/if}
             {#if mySide === 'attack' && (arm.trebuchet ?? 0) > 0 && nextLand && !s.sfx?.treb}
               <div class="row"><button disabled={busy} onclick={() => trebuchet(land.id)}>🪨 Trebuchet strike from here ({arm.trebuchet})</button>
                 <span class="muted small">Once per siege: 8% of the garrison.</span></div>
@@ -140,18 +142,12 @@
           {/if}
         {:else if ph === 'warning'}
           <p class="small muted tuck">
-            {mySide === 'attack' ? 'Gather your guild in' : 'Your land is under threat. Be in'} {land.name} when the assault opens.
-            {mySide === 'attack' ? 'Members strike the walls until the battle for the land begins.' : 'Members repair the walls until the battle for the land begins: what is left of them shields you.'}
+            {ourSide === 'attack' ? 'Gather your guild in' : 'Your land is under threat. Be in'} {land.name} when the assault opens.
+            {ourSide === 'attack' ? 'Members strike the walls until the battle for the land begins.' : 'Members repair the walls until the battle for the land begins: what is left of them shields you.'}
           </p>
           {#if mySide === 'attack' && officer && !compact}
             <div class="row"><button class="small" disabled={game.busy} onclick={async () => { if (await confirm('Call off the siege? The gold is not refunded.')) void cancelSiege(); }}>Call it off</button></div>
           {/if}
-        {/if}
-      {:else if allySide}
-        {#if s.breached_at && !s.battle?.live && !inLand}
-          <p class="small warn">Travel to {land.name} before the countdown ends to fight.</p>
-        {:else if !s.battle?.live}
-          <p class="small {inLand ? 'good' : 'warn'}">{allySide === 'attack' ? 'Our ally is attacking this land.' : 'Our ally is defending this land.'} Be in {land.name} when the countdown ends: you fight in the battle beside them.</p>
         {/if}
       {:else if !compact}
         <p class="small muted">Only {s.attacker_name}{s.defender_kind === 'guild' ? ` and ${s.defender_name}` : ''} can take part.</p>
@@ -221,7 +217,7 @@
             {:else}When the time runs out, a live battle starts in {land.name}, played by hand turn by turn: the besiegers and their allies there against the defenders and their allies there and every soldier stationed in the land's buildings. What is left of the walls shields the defenders. The winner holds the land.{/if}
           </p>
           {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
-            <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {mySide ? 'Open the battle' : 'Watch the battle'}</button>
+            <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {ourSide ? 'Open the battle' : 'Watch the battle'}</button>
           {/if}
           {#if mySide === 'defend' && s.crown_ok && officer && d}
             <div class="row small">
@@ -230,7 +226,7 @@
               <button disabled={game.busy || crownWant <= (s.crown_soldiers ?? 0)} onclick={() => hireCrown(s.id, crownWant)}>Hire {Math.max(0, crownWant - (s.crown_soldiers ?? 0))} ({(Math.max(0, crownWant - (s.crown_soldiers ?? 0)) * (d.crown_price ?? 0)).toLocaleString()}g)</button>
             </div>
           {/if}
-          {#if mySide && s.breached_at && !s.battle?.live}
+          {#if ourSide && s.breached_at && !s.battle?.live}
             <p class={inLand ? 'good' : 'warn'}>{inLand ? 'You are in the land: you will fight.' : `Travel to ${land.name} before the countdown ends to fight.`}</p>
           {/if}
         </svelte:element>
@@ -260,7 +256,7 @@
       {:else if holdsIt}
         <p class="small good">Your guild holds {land.name}. A guild at war with you can besiege it if its war claims it. You get 30 minutes' warning, and no battle starts between 00:00 and 08:00 Kyiv time.</p>
       {:else}
-        <p class="small muted tuck">{land.owner_kind === 'guild' ? `A guild's land can be besieged only in a war that claims it. 30 minutes after the siege is declared, the battle for the land begins against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}; strike the walls until then.` : 'A guild can besiege this land: declare, then break its walls within 30 minutes.'}</p>
+        <p class="small muted tuck">{capital ? "The capital of a player kingdom can be besieged only in a war that claims it. The battle begins 3 hours after the siege is declared, against its defenders and 30 crown soldiers; strike the walls until then." : land.owner_kind === 'guild' ? `A guild's land can be besieged only in a war that claims it. 30 minutes after the siege is declared, the battle for the land begins against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}; strike the walls until then.` : 'A guild can besiege this land: declare, then break its walls within 30 minutes.'}</p>
         <div class="row">
           <button disabled={!!declareBlock || busy} onclick={doDeclare}>⚔ Declare a siege ({d.cost.toLocaleString()}g)</button>
           {#if declareBlock}<span class="small muted">{declareBlock}.</span>{/if}

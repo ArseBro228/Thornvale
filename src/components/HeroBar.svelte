@@ -12,6 +12,7 @@
   import { dishName } from '../lib/cooking.svelte';
   import { sideName } from '../lib/sides.svelte';
   import { wars } from '../lib/guildwar.svelte';
+  import { guildView } from '../lib/guild.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
@@ -205,16 +206,16 @@
     const live = (w.sieges ?? []).find((x) => x.live);
     if (live) return { icon: '⚔', text: `Battle for ${live.land}`, title: 'The battle for the land is being fought' };
     const sg = [...(w.sieges ?? [])].sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
-    if (sg) return { icon: '🏹', text: `Siege of ${sg.land} ${fmt(secs(sg.ends_at))}`, title: sg.attacking ? 'Our siege: the battle for the land begins when the countdown ends' : 'Our land is besieged: the battle begins when the countdown ends' };
+    if (sg) return { icon: '🏹', text: `Siege of ${sg.land} ${fmt(secs(sg.ends_at))}`, title: sg.attacking ? 'Our side besieges this land: the battle begins when the countdown ends' : 'Our side defends this land: the battle begins when the countdown ends' };
     const mob = (w.wars ?? []).filter((x) => x.status === 'mobilising').sort((a, b) => a.opens_at.localeCompare(b.opens_at))[0];
     if (mob) return { icon: '⚑', text: `Mobilising ${fmt(secs(mob.opens_at))}`, title: 'A war of our guild opens when the countdown ends' };
     if ((w.wars ?? []).some((x) => x.status === 'open')) return { icon: '⚔', text: 'At war', title: 'Our guild is at war' };
     return null;
   });
-  // v0.33.7: straight to the Diplomacy part, which lies far down the Guild page.
+  // Straight to the Diplomacy tab of the Guild page.
   const openWar = () => {
+    guildView.tab = 'diplomacy';
     game.wantTab = 'guild';
-    setTimeout(() => document.getElementById('diplomacy')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
   };
 
   // Things that quietly block you, as small warnings beside your name.

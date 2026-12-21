@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.33.8',
+    date: '2026-12-21',
+    title: "Winning lands back, allies at the walls",
+    changes: [
+      "Winning a land back: the defenders of a war can now besiege a claimed land they lost in it. A land that changed hands rests 12 hours before the next siege of the same war. A land won back returns to the guild it was taken from, also when an ally wins the battle, and it gives the defenders the same 40 points of war score.",
+      "Allies at the walls: heroes of allied guilds that joined the war can now strike the walls or repair them for their side, with siege engines from their own guild's armoury. When a siege is declared, the allies of both sides are told in their guild chat.",
+      "The Guild tab has four pages now: Members, Treasury, Diplomacy and Kingdom, with a number on the page where an offer waits for an answer. The war badge opens Diplomacy.",
+      "Besieging the capital of a player kingdom: the confirmation now says that the battle comes after 3 hours, not 30 minutes.",
+      "Fixed: a battle for a land could hang forever if soldiers left the garrison while it was being fought. It also held up other battles and duels on the server.",
+    ],
+  },
+  {
     version: '0.33.7',
     date: '2026-12-21',
     title: "War and kingdoms: the big check",

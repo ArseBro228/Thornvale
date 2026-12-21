@@ -127,6 +127,10 @@
    "war_peace"
   ],
   [
+   "{0} [{1}] besieges {2}, a land of our ally {3}! The battle for the land begins in {4} minutes: be there, repair the walls and fight beside them.",
+   "siege_declare"
+  ],
+  [
    "{0} [{1}] broke away from {2} and is now independent.",
    "guild_declare_independence",
    "chat"
@@ -200,12 +204,17 @@
    "diplo_settle"
   ],
   [
-   "{0} [{1}] has risen to {2} stars of Glory!",
-   "glory_add",
+   "{0} [{1}] has taken {2}! {3}",
+   "siege_won",
    "chat"
   ],
   [
-   "{0} [{1}] has taken {2}! {3}",
+   "{0} [{1}] has won back {2} for {3} [{4}]! {5}",
+   "siege_won",
+   "chat"
+  ],
+  [
+   "{0} [{1}] has won back {2}! {3}",
    "siege_won",
    "chat"
   ],
@@ -251,6 +260,11 @@
   [
    "{0} [{1}] raised a {2} in {3}.",
    "settlement_build",
+   "chat"
+  ],
+  [
+   "{0} [{1}] rises in Glory! Stars: {2}.",
+   "glory_add",
    "chat"
   ],
   [
@@ -571,6 +585,10 @@
   [
    "{0} is now your friend.",
    "friend_add"
+  ],
+  [
+   "{0} is ours again! {1}",
+   "siege_won"
   ],
   [
    "{0} is ours! {1}",
@@ -1721,6 +1739,10 @@
    "alliance_rename"
   ],
   [
+   "Our ally {0} [{1}] besieges {2}. The battle for the land begins in {3} minutes: be there, strike the walls and fight beside them.",
+   "siege_declare"
+  ],
+  [
    "Our guild gains {0} Glory.",
    "glory_add"
   ],
@@ -2466,6 +2488,10 @@
    "kingdom_fall"
   ],
   [
+   "We won back {0} for our ally {1}. {2}",
+   "siege_won"
+  ],
+  [
    "What is left of the walls shields the defenders: +{0}% armour.",
    "siege_battle"
   ],
@@ -3164,6 +3190,10 @@
   ],
   [
    "Your guild took {0} in a siege.",
+   "siege_won"
+  ],
+  [
+   "Your guild won back {0} in a siege.",
    "siege_won"
   ],
   [
