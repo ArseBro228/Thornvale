@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs a list of load tests one after the other (each in its own process, from a clean start) and keeps every
 // result as JSON plus one summary line. Usage:
-//   node tests/load/matrix.mjs <plan> [out-dir]      plan: main | extra | quick
+//   node tests/load/matrix.mjs <plan> [out-dir]      plan: main | extra | limit | quick
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -36,6 +36,8 @@ const PLANS = {
     ...both('mix', [250, 500], 60, 'repeat3'),
     ...both('mix', [100, 250, 500], 60, 'crowd', CROWD),
   ],
+  // closer steps around the point where the test database gives up
+  limit: [...both('mix', [400, 450], 60, 'between')],
 };
 if (!PLANS[plan]) { console.error(`Unknown plan ${plan}`); process.exit(2); }
 const api = process.env.LOAD_API ?? 'http://127.0.0.1:54321';
