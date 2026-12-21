@@ -68,8 +68,8 @@ test('cooking works anywhere: every method and tier in the wild and in a city st
   const p = await at('Wildchef', 'mossy_hollow');
   const pot = { ing_bear_steak: 1, ing_river_water: 1 };
   await sql(`select public.res_add($1::uuid, k, 2) from unnest(array['ing_bear_steak', 'ing_river_water', 'ing_barley', 'ing_well_water']) k`, [p.heroId]);
-  assert.ok((await p.call('cook', { p_items: pot, p_method: 'boil' })).dish_id);
-  assert.ok((await p.call('cook', { p_items: { ing_barley: 1, ing_well_water: 1 }, p_method: 'bake' })).dish_id);
+  assert.ok((await p.cook({ p_items: pot, p_method: 'boil' })).dish_id);
+  assert.ok((await p.cook({ p_items: { ing_barley: 1, ing_well_water: 1 }, p_method: 'bake' })).dish_id);
   await sql(`update public.characters set location = 'hearthmoor', city_spot = null where id = $1`, [p.heroId]);
-  assert.ok((await p.call('cook', { p_items: pot, p_method: 'stew' })).dish_id);
+  assert.ok((await p.cook({ p_items: pot, p_method: 'stew' })).dish_id);
 });

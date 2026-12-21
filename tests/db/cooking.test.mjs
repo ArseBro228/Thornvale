@@ -1,7 +1,7 @@
 // v0.21.8: Cooking: the pot formula, kitchens and campfires, the Larder and meal bonuses.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, Player, GameError, sql } from './helpers.mjs';
+import { useDb, Player, GameError, sql, plainCooking, clime } from './helpers.mjs';
 
 useDb();
 
@@ -31,7 +31,8 @@ test('cooking in a kitchen makes portions, discovers the dish, and eating it giv
   const p = await Player.create('Chef');
   await sql(`update public.characters set location = 'hearthmoor', city_spot = 'hearthmoor_kitchen' where id = $1`, [p.heroId]);
   await give(p, STEW, 3);
-  const r = await p.call('cook', { p_items: STEW, p_method: 'stew', p_times: 3 });
+  await plainCooking();
+  const r = await p.cook({ p_items: STEW, p_method: 'stew', p_times: 3 });
   assert.equal(r.new, true);
   assert.ok(r.made + r.burnt * 0 > 0, JSON.stringify(r));
   const [{ left }] = await sql(`select coalesce(sum(qty), 0)::int left from public.character_resources where character_id = $1 and resource_id like 'ing\\_%'`, [p.heroId]);
@@ -52,7 +53,120 @@ test('cooking in a kitchen makes portions, discovers the dish, and eating it giv
   const q = await Player.create('Copycat');
   await sql(`update public.characters set location = 'hearthmoor', city_spot = 'hearthmoor_kitchen' where id = $1`, [q.heroId]);
   await give(q, STEW);
-  const r2 = await q.call('cook', { p_items: STEW, p_method: 'stew' });
+  const r2 = await q.cook({ p_items: STEW, p_method: 'stew' });
   assert.equal(r2.dish_id, r.dish_id);
   assert.equal(r2.new, false);
+});
+
+// v0.31.9: cooking takes time, dishes have a quality, drinks help work and travel.
+test('cooking is a timed job: ingredients are checked at the start and taken when the pots are done', async () => {
+  const p = await Player.create('Slowpot');
+  await give(p, STEW, 2);
+  const s = await p.call('cook', { p_items: STEW, p_method: 'stew', p_times: 2 });
+  assert.equal(s.started, true);
+  assert.equal(s.n, 2);
+  assert.ok(s.secs >= 8, `${s.secs}`);
+  const h = await p.hero();
+  assert.equal(h.action, 'craft');
+  assert.ok(h.craft_job.cook);
+  // busy: a second pot waits
+  await assert.rejects(p.call('cook', { p_items: STEW, p_method: 'stew' }), GameError);
+  // not done yet: nothing taken
+  const [{ n0 }] = await sql(`select coalesce(sum(qty), 0)::int n0 from public.character_resources where character_id = $1 and resource_id like 'ing\\_%'`, [p.heroId]);
+  assert.equal(n0, 10);
+  // stopped after one pot: one pot is cooked
+  await sql(`update public.characters set action_started_at = now() - make_interval(secs => $2 * 1.5) where id = $1`, [p.heroId, Number(s.secs)]);
+  await p.call('craft_stop');
+  const h2 = await p.hero();
+  assert.equal(h2.action, null);
+  assert.equal(h2.craft_last.n, 1);
+  const [{ n1 }] = await sql(`select coalesce(sum(qty), 0)::int n1 from public.character_resources where character_id = $1 and resource_id like 'ing\\_%'`, [p.heroId]);
+  assert.equal(n1, 5);
+  // too little for the pots asked
+  await assert.rejects(p.call('cook', { p_items: STEW, p_method: 'stew', p_times: 2 }), GameError);
+});
+
+test('skill and a Kitchen make better dishes; each quality is its own dish line, stronger and longer', async () => {
+  const novice = await Player.create('Novice');
+  await sql(`update public.characters set location = 'mossy_hollow', city_spot = null where id = $1`, [novice.heroId]);
+  const pv0 = await novice.call('cook_preview', { p_items: STEW, p_method: 'stew' });
+  assert.equal(pv0.kitchen, false);
+  assert.equal(pv0.quality.length, 4);
+  assert.ok(Math.abs(pv0.quality.reduce((a, b) => a + Number(b), 0) - 1) < 0.01);
+  assert.equal(Number(pv0.quality[3]), 0, 'no Masterwork for a novice at a campfire');
+  const master = await Player.create('Masterchef');
+  await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'cooking', public.prof_xp_for(90))
+             on conflict (character_id, prof_id) do update set xp = excluded.xp`, [master.heroId]);
+  await sql(`update public.characters set location = 'hearthmoor', city_spot = 'hearthmoor_kitchen' where id = $1`, [master.heroId]);
+  const pv1 = await master.call('cook_preview', { p_items: STEW, p_method: 'stew' });
+  assert.equal(pv1.kitchen, true);
+  assert.ok(Number(pv1.quality[2]) + Number(pv1.quality[3]) > 0.5, JSON.stringify(pv1.quality));
+  assert.ok(Number(pv1.burn) <= Number(pv0.burn));
+  await give(master, STEW, 10);
+  const r = await master.cook({ p_items: STEW, p_method: 'stew', p_times: 10 });
+  assert.ok(r.made > 0);
+  assert.ok(r.quality.fine + r.quality.masterwork > 0, JSON.stringify(r));
+  const rows = await sql(`select d.id, d.quality, d.strength, d.minutes, d.base_id, b.strength bs, b.minutes bm from public.character_dishes cd
+                            join public.dishes d on d.id = cd.dish_id left join public.dishes b on b.id = d.base_id
+                           where cd.character_id = $1 and d.quality > 0`, [master.heroId]);
+  assert.ok(rows.length > 0);
+  for (const x of rows) {
+    assert.equal(Number(x.base_id), Number(r.dish_id));
+    assert.ok(Number(x.strength) > Number(x.bs) && x.minutes >= x.bm);
+  }
+  // the world list counts the dish once
+  const l = await master.call('larder');
+  assert.equal(l.world.filter((w) => Number(w.id) === Number(r.dish_id)).length, 1);
+  assert.ok(l.world.every((w) => !rows.some((x) => Number(x.id) === Number(w.id))));
+});
+
+test('drinks help work and travel instead of fights', async () => {
+  const p = await Player.create('Brewer');
+  await plainCooking();
+  const BREW = { ing_well_water: 2, ing_barley: 2 };
+  await give(p, BREW);
+  const r = await p.cook({ p_items: BREW, p_method: 'brew' });
+  const [d] = await sql(`select public.dish_bonus(d) b, d.main from public.dishes d where id = $1`, [r.dish_id]);
+  const keys = Object.keys(d.b);
+  assert.ok(keys.every((k) => ['gloom_res', 'craft_speed', 'ambush_res', 'gather_pct', 'road_pct', 'prof_xp', 'field_regen', 'gather_extra'].includes(k)), keys.join());
+  // every virtue's drink effect lands somewhere
+  for (const [v, k] of [['hearty', 'gloom_res'], ['fiery', 'craft_speed'], ['stony', 'ambush_res'], ['keen', 'gather_pct'], ['swift', 'road_pct'],
+                        ['bright', 'prof_xp'], ['vigor', 'field_regen'], ['lucky', 'gather_extra']]) {
+    const [{ e }] = await sql('select public.food_effect($1, true) e', [v]);
+    assert.equal(e, k);
+  }
+  // a swift drink makes roads shorter, a bright one gives more profession XP, a stony one fewer ambushes
+  const [{ id: dish }] = await sql(`insert into public.dishes (sig, name, name_parts, method, drink, tier, strength, main, side, harmony, minutes, ingredients)
+     values ('test|drink', 'Test Drink', '{}', 'brew', true, 5, 10, 'swift', 'bright', 0.5, 60, '{}') returning id`);
+  const [{ a0, x0 }] = await sql(`select public.side_fx($1, 'road_pct') a0, public.road_ambush_chance($1) x0`, [p.heroId]);
+  await sql(`insert into public.character_meals (character_id, slot, dish_id, until) values ($1, 'drink', $2, now() + interval '1 hour')
+             on conflict (character_id, slot) do update set dish_id = excluded.dish_id, until = excluded.until`, [p.heroId, dish]);
+  const [{ a1, xp }] = await sql(`select public.side_fx($1, 'road_pct') a1, public.food_fx($1, 'prof_xp') xp`, [p.heroId]);
+  assert.ok(Number(a1) < Number(a0), `${a0} -> ${a1}`);
+  assert.ok(Number(xp) > 0);
+  await sql(`update public.dishes set main = 'stony', side = null where id = $1`, [dish]);
+  const [{ x1 }] = await sql(`select public.road_ambush_chance($1) x1`, [p.heroId]);
+  assert.ok(Number(x1) < Number(x0), `${x0} -> ${x1}`);
+  // drinks no longer add to fight stats
+  const [{ hp }] = await sql(`select public.food_fx($1, 'hp_pct') hp`, [p.heroId]);
+  assert.equal(Number(hp), 0);
+});
+
+test('a hearty drink holds the night gloom back while it lasts', async () => {
+  await clime({ on: true, night: true });
+  const [{ id: zone }] = await sql(`select z.id from public.zones z join public.regions r on r.id = z.region
+     where not z.city and z.dungeon is null and r.gloom >= 3 order by r.gloom, z.id limit 1`);
+  const mk = async (name) => {
+    const p = await Player.create(name);
+    await p.moveTo(zone);
+    await sql(`update public.characters set level = 30, hp = 100000, hp_updated_at = now() - interval '10 minutes' where id = $1`, [p.heroId]);
+    return p;
+  };
+  const a = await mk('Coldone'), b = await mk('Warmone');
+  const [{ id: dish }] = await sql(`insert into public.dishes (sig, name, name_parts, method, drink, tier, strength, main, side, harmony, minutes, ingredients)
+     values ('test|warm', 'Warm Drink', '{}', 'brew', true, 5, 20, 'hearty', null, 0.5, 60, '{}') returning id`);
+  await sql(`insert into public.character_meals (character_id, slot, dish_id, until) values ($1, 'drink', $2, now() + interval '1 hour')`, [b.heroId, dish]);
+  const [{ ha }] = await sql('select public.current_hp($1) ha', [a.heroId]);
+  const [{ hb }] = await sql('select public.current_hp($1) hb', [b.heroId]);
+  assert.ok(hb > ha, `${ha} vs ${hb}`);
 });

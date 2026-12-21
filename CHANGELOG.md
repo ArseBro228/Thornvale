@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.31.9 — Better cooks, better food (2026-12-21)
+
+- Cooking, part 1 of the new cooking and camps update. Every pot now comes out Plain, Good, Fine or Masterwork. Good is 15% stronger, Fine 30%, Masterwork 50%, and stronger dishes last longer. Your Cooking skill above the dish's tier makes better pots, and so does a city Kitchen, which also burns 25% less. The cooking window shows your chances before you cook, and each quality has its own line in the Larder.
+- Meals and drinks now do different jobs. Meals still help in fights and are 50% stronger than before (the Vigor regeneration bonus is four times as strong). Drinks now help work and travel: less gloom damage at night (Hearty), faster crafting (Fiery), fewer ambushes on roads and while gathering (Stony), more gathering yield (Keen), shorter journeys (Swift), more profession XP (Bright), faster healing outside fights (Vigor) and extra finds while gathering (Lucky). Drinks already in your Larder switch to the new bonuses.
+- Cooking takes a little time: 6 seconds plus 2 per tier for each pot. It runs like other crafting, so you can walk off, and Stop keeps the pots already done. A notice tells you what came out of the pot.
+- (Developers) Migration `0228_cooking_quality.sql`: `dishes.quality` + `base_id` (one row per quality, sig `<base sig>#q<n>`, made by `dish_at()`), `cook_q_base` / `cook_q_roll` / `cook_q_odds`, `tool_stat(cid, prof, stat)` (reads `tool_work()` from the tool update once it exists), `food_effect` / `food_coef` with a drink flag, drink effects hooked into `side_fx` (craft_speed, gather_pct, road_pct), `prof_gain`, `road_ambush_chance`, `gather_finish_v0206` and `gloom_hp`; `cook()` now starts a crafting job (`craft_job.cook`) and `craft_finish` runs `cook_core()`; `cook_v0215` dropped. Tests use `Player.cook()` and `plainCooking()`.
+
 ## v0.31.7 — Tool filter fix (2026-12-21)
 
 - Fixed: in the tool filters of the bag, the workshops and the auction house, every crafting tool (hammers, saws, needles, knives, mortars, chisels, rods) showed up as "Tools". Each kind now has its own name.

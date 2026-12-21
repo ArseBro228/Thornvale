@@ -68,8 +68,8 @@ test('attributes, the skill tree, a bounty: the errands fill from the real actio
   await sql(`update public.characters set city_spot = 'hm_board' where id = $1`, [p.heroId]);
   await p.call('claim_quest', { p_id: b.id });
   assert.equal((await cq(p, 'story_bounty')).status, 'ready');
-  // The wrappers are in place for the rest.
-  for (const fn of ['learn_perk', 'start_auto', 'party_auto_start', 'party_start_fight', 'join_fight', 'cook', 'dismantle_item', 'dismantle_items', 'auction_list', 'auction_list_resource']) {
+  // The wrappers are in place for the rest. (v0.31.9: cooking counts when the pots are done, in cook_core.)
+  for (const fn of ['learn_perk', 'start_auto', 'party_auto_start', 'party_start_fight', 'join_fight', 'cook_core', 'dismantle_item', 'dismantle_items', 'auction_list', 'auction_list_resource']) {
     const [{ src }] = await sql(`select prosrc src from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [fn]);
     assert.match(src, /quest_do/, fn);
   }

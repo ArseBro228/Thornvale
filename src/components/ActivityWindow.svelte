@@ -15,6 +15,7 @@
   import BattleLog from './BattleLog.svelte';
   import GroupAuto from './GroupAuto.svelte';
   import { clock, loadTurnClock } from '../lib/turnclock.svelte';
+  import { dishName } from '../lib/cooking.svelte';
 
   type ActivityKind = 'travel' | 'walk' | 'gather' | 'craft' | 'group' | 'auto' | 'catchup';
   interface ActivityHead { kind: string; icon: string; text: string; detail?: string; time?: string; pct?: number }
@@ -215,8 +216,13 @@
         </div>
       {:else if kind === 'craft' && job}
         <dl class="facts">
+          {#if job.cook}
+          <dt>Cooking</dt><dd>{dishName(job)}{job.cook.kitchen ? ' · in a Kitchen' : ''}</dd>
+          <dt>Pots</dt><dd>{Math.min(job.n, jobDone)} of {job.n} done · {fmt(job.secs)} each</dd>
+          {:else}
           <dt>Making</dt><dd>{job.name}{job.aim ? ` · aiming for ${rarityName(job.aim)}` : ''}</dd>
           <dt>Pieces</dt><dd>{Math.min(job.n, jobDone)} of {job.n} done · {fmt(job.secs)} each</dd>
+          {/if}
           {#if craftSpot}<dt>Bench</dt><dd>{craftSpot.name}</dd>{/if}
         </dl>
         <div class="pieces" aria-hidden="true">
