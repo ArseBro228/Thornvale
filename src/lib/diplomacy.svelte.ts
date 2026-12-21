@@ -2,7 +2,7 @@
 import { supabase } from './supabase';
 import { act, toast } from './game.svelte';
 
-export type Relation = 'self' | 'allied' | 'pact' | 'neutral';
+export type Relation = 'self' | 'allied' | 'pact' | 'neutral' | 'war' | 'truce';
 
 export interface DiploGuild {
   id: string;

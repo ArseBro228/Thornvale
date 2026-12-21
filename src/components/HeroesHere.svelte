@@ -129,6 +129,7 @@
                 {#if sideOf(h.side)}{@const sd = sideOf(h.side)!}<span class="small" style:color={sd.color} title={sd.name}>{sd.crest} {sd.name}</span>{/if}
                 {#if h.bounty}<span class="bad small" title="Beat them in the open world to claim it">💰 {h.bounty.toLocaleString()}</span>{/if}
                 {#if h.wanted}<span class="bad small" title="Wanted for robbery: anyone may attack them, anywhere outside safe places">⚠ Wanted</span>{/if}
+                {#if h.war}<span class="bad small" title="Your guilds are at war: you may fight anywhere outside the cities">⚔ At war</span>{/if}
                 {#if h.loaded}<span class="small cargo" title="Hauling trade goods">🐂 caravan{h.escort ? ' · 🛡 escort' : ''}</span>{/if}
                 {#if h.same_party}<span class="good small">your party</span>{:else if h.party}<span class="muted small">in a party</span>{/if}
               </span>
