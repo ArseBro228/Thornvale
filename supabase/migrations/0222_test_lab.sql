@@ -197,6 +197,8 @@ begin
   x := jsonb_build_object(
     'me', me.id, 'me_name', me.name, 'me_zone', me.location, 'me_spot', me.city_spot,
     'self', c.id, 'self_name', c.name, 'self_zone', c.location, 'self_spot', c.city_spot,
+    'me_region', (select z.region from public.zones z where z.id = me.location),
+    'self_region', (select z.region from public.zones z where z.id = c.location),
     'i', p_i, 'n', n,
     'first', fid, 'first_name', (select name from public.characters where id = fid),
     'prev', pid, 'prev_name', (select name from public.characters where id = pid),
@@ -787,6 +789,8 @@ grant execute on function public.lab_catalog() to authenticated;
 -- One step of "autopilot" for every bot in p_bots. p_mode says what they may do (all off by default):
 --   answer: true        accept what waits for them: party and guild invites, friend requests, duels, trades
 --   duel:   true        act in a live duel or land battle when it is their turn
+--   siege:  true        strike the walls of the land they stand in (besiegers) or mend them (defenders) whenever
+--                       the siege's own one-minute breath allows
 --   fight:  'attack' | 'skills' | 'defend'   take their turn in a fight with monsters (alone or with a party)
 --   hunt:   true        start a fight with a monster of the place when they are free and above a third of their health
 --   chat:   0..1        chance to say a line in the chat
@@ -839,6 +843,21 @@ begin
         if idx is not null and (f.state ->> 'actor')::int = idx and f.state -> 'f' -> idx ->> 'out' is null then
           e := public.lab_try((r.bot).user_id, 'pvp_act', jsonb_build_object('p_id', f.id, 'p_action', 'attack'));
           if e is null or e not like '%only just begun%' then did := did || coalesce('duel: ' || e, 'struck in the duel'); end if;
+        end if;
+      end if;
+    end if;
+
+    if coalesce((p_mode ->> 'siege')::boolean, false) then
+      select * into x from public.sieges sg
+       where sg.status = 'pending' and sg.starts_at <= now() and sg.breached_at is null
+         and sg.region = (select z.region from public.zones z where z.id = (r.hero).location) limit 1;
+      if x.id is not null then
+        e := public.lab_try((r.bot).user_id, 'siege_strike', '{}'::jsonb);
+        if e is null then
+          did := did || (case when x.attacker = (select gm.guild_id from public.guild_members gm where gm.character_id = (r.hero).id)
+                              then 'struck the walls' else 'mended the walls' end);
+        elsif e not like 'Catch your breath%' and e not like 'Only the besieging%' and e not like 'There is no siege%' and e not like 'The walls are down%' then
+          did := did || ('siege: ' || e);
         end if;
       end if;
     end if;
@@ -912,7 +931,7 @@ revoke all on function public.lab_shift_json(jsonb, interval) from public, anon,
 create or replace function public.lab_warp(p_ids uuid[], p_secs int, p_guild boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare who text := public.lab_check(); me public.characters; ids uuid[]; gids uuid[]; iv interval; t record; sets text; conds text; n bigint; total bigint := 0;
-  tables int := 0; r record;
+  tables int := 0; r record; gconds text;
 begin
   if p_secs is null or p_secs < 1 or p_secs > 30 * 86400 then
     raise exception 'Skip between 1 second and 30 days' using detail = public.err_ev('e_lab_warp_range', '[]'::jsonb);
@@ -922,6 +941,9 @@ begin
   select array_agg(c.id) into ids from public.characters c
    where c.id = any (coalesce(p_ids, '{}')) and (c.id = me.id or exists (select 1 from public.lab_bots b where b.character_id = c.id));
   if ids is null then return jsonb_build_object('heroes', 0, 'rows', 0); end if;
+  if p_guild then
+    select array_agg(distinct guild_id) into gids from public.guild_members where character_id = any (ids);
+  end if;
 
   for t in
     select k.conrelid as rel, k.conrelid::regclass::text as tbl, array_agg(distinct a.attname::text) as fks
@@ -936,7 +958,14 @@ begin
       from pg_attribute a where a.attrelid = t.rel and a.atttypid = 'timestamptz'::regtype and a.attnum > 0 and not a.attisdropped and a.attgenerated = '';
     continue when sets is null;
     select string_agg(format('%I = any ($1)', f), ' or ') into conds from unnest(t.fks) f;
-    execute format('update %s set %s where %s', t.tbl, sets, conds) using ids, iv;
+    -- a row that also belongs to one of the guilds (a siege has its herald and its guild) moves once, with the guild
+    gconds := null;
+    if gids is not null then
+      select string_agg(format('%I = any ($3)', a.attname), ' or ') into gconds
+        from pg_constraint k join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+       where k.contype = 'f' and k.confrelid = 'public.guilds'::regclass and array_length(k.conkey, 1) = 1 and k.conrelid = t.rel;
+    end if;
+    execute format('update %s set %s where (%s) and not coalesce(%s, false)', t.tbl, sets, conds, coalesce(gconds, 'false')) using ids, iv, gids;
     get diagnostics n = row_count;
     total := total + n; tables := tables + 1;
   end loop;
@@ -954,7 +983,6 @@ begin
    where c.id = any (ids);
 
   if p_guild then
-    select array_agg(distinct guild_id) into gids from public.guild_members where character_id = any (ids);
     if gids is not null then
       for t in
         select k.conrelid as rel, k.conrelid::regclass::text as tbl, array_agg(distinct a.attname::text) as fks

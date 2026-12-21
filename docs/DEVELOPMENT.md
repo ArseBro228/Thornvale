@@ -139,7 +139,7 @@ copied row or a switched flag is still not enough there. (3) The client never ca
 for the length of that call). Only functions players may call are allowed, never `admin_*`, `lab_*`, `play*`
 or `tr_*`, and only test heroes can be acted for. One hero's refusal does not stop the others; the answer lists
 every hero with `ok` or its error. Values may use words the server fills in for each hero:
-`$me $me_name $me_zone` (the admin), `$self $self_name`, `$first $prev $next` (+`_name`), `$i $n`, `$monster`,
+`$me $me_name $me_zone $me_region` (the admin), `$self $self_name $self_region`, `$first $prev $next` (+`_name`), `$i $n`, `$monster`,
 `$party $duel $trade $guild_invite $friend_req` (what waits for that hero), `$guild $first_guild $me_guild`,
 `$item`, `$fight`.
 
@@ -149,13 +149,22 @@ every hero with `ok` or its error. Values may use words the server fills in for 
 `place` (`'$me'`, a zone id or `{zone, spot}`), `heal`, `hp_pct`, `squad`, `free` (drop fights, parties, travel).
 
 **Autopilot** (`lab_step(bots, mode)`): one step of acting alone. `answer` accepts invitations, friend requests,
-duels and trades; `duel` plays duel turns; `fight: 'attack' | 'skills' | 'defend'` plays fights; `hunt` starts
+duels and trades; `duel` plays duel and land-battle turns; `siege` strikes the walls of the land the hero stands
+in (besiegers) or mends them (defenders); `fight: 'attack' | 'skills' | 'defend'` plays fights; `hunt` starts
 fights (`monster` to choose one); `chat` is a chance to say something. The admin's tab calls it every few
 seconds, so nothing runs on the server once the tab is closed.
 
 **Time** (`lab_warp(ids, secs, guild)`): "that much time has passed" for test heroes and the admin's own hero.
 It moves every timestamp on the hero's rows back and then syncs the hero, so journeys end, cooldowns run out,
 crafts finish. It does not touch other players or the world's clock (weather, sieges, auctions of others).
+
+**Sieges.** A siege is clocks (12 h of warning, a minute of breath between strikes, 5 min of muster) plus actions
+heroes take, so the lab carries a whole one: `siege_declare` as the guild's leader (`p_region: '$self_region'`),
+skip the warning with `guild: true` (the siege belongs to the guild, so the guild's clocks must move), the `siege`
+autopilot for the walls, skip the muster, the `duel` autopilot for the battle for the land. In a scenario
+`{ do: 'step', mode: { siege: true }, times: 60, skip: 61 }` strikes again and again with the breath skipped and
+stops when nobody can strike any more. Ready: Orders, Siege and the scenarios "A siege opens here", "A whole siege
+in a minute", "An army for my guild". `tests/db/lab.test.mjs` plays both kinds (a ruler's land, guild against guild).
 
 **From scripts** (`window.tvlab`, present for admins on a test server; `tvlab.help()` prints this):
 

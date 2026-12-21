@@ -287,3 +287,76 @@ test('a requirement of 0 is never unmet, even for a hero with an attribute below
   const [{ inv: inv2 }] = await sql(`select public.roll_item($1, $2) as inv`, [p.heroId, item]);
   await p.call('equip_item', { p_inventory_id: inv2 });
 });
+
+// Sieges: the warning, the breath between strikes and the muster are all clocks, so the lab's time skip (with the
+// heroes' guilds) and its siege autopilot carry a whole siege, walls and land battle, in moments.
+test('test heroes carry a whole siege: a ruler\'s land falls, a guild\'s land is fought for', async () => {
+  await labOn();
+  const boss = await admin();
+  const kit = { level: 30, class: 'spread', role: 'auto', race: 'spread', side: 'duskmere', stats: 'auto', gear: 'auto', skills: 'auto', gold: 5000000, place: { zone: 'hearthmoor', spot: 'hm_guildhall' }, heal: true };
+  const zone = (await sql(`select z.id from public.zones z where z.region = 'lisle_fens' order by z.id limit 1`))[0].id;
+  const siege = async () => (await sql(`select status, extract(epoch from starts_at - now())::int as opens, extract(epoch from ends_at - now())::int as ends, garrison_hp, breached_at,
+                                                extract(epoch from battle_at - now())::int as battle from public.sieges order by id desc limit 1`))[0];
+  const army = async (name, guild, tag) => {
+    const a = ids(await boss.call('lab_spawn', { p_count: 5, p_opts: { name, squad: name, set: kit } }));
+    await boss.call('lab_as', { p_bots: [a[0]], p_fn: 'guild_found', p_args: { p_name: guild, p_tag: tag, p_motto: 'x' } });
+    await boss.call('lab_as', { p_bots: [a[0]], p_fn: 'guild_settings', p_args: { p_motto: 'x', p_open: true, p_color: null } });
+    await boss.call('lab_as', { p_bots: a.slice(1), p_fn: 'guild_request', p_args: { p_guild: '$first_guild' }, p_opts: { all: a } });
+    await boss.call('lab_setup', { p_bots: a, p_set: { place: zone, heal: true } });
+    return a;
+  };
+  const walls = async (who) => {
+    for (let k = 0; k < 60; k++) {
+      const did = await boss.call('lab_step', { p_bots: who, p_mode: { siege: true } });
+      if (!did.length) return k;
+      await boss.call('lab_warp', { p_ids: who, p_secs: 61 });
+    }
+    return 60;
+  };
+
+  // 1. a land held by a world ruler
+  const rams = await army('Ram', 'Lab Rams', 'LRAM');
+  const dec = await boss.call('lab_as', { p_bots: [rams[0]], p_fn: 'siege_declare', p_args: { p_region: '$self_region' } });
+  assert.equal(dec[0].ok, true, dec[0].err);
+  assert.match((await boss.call('lab_step', { p_bots: rams, p_mode: { siege: true } })).map((r) => r.did.join()).join(), /^$/, 'nothing to strike before the assault opens');
+  await boss.call('lab_warp', { p_ids: rams, p_secs: 12 * 3600 + 30, p_guild: true });
+  let s = await siege();
+  // moved once, not twice (a siege belongs to its herald and to its guild): the assault opened 30 s ago and has almost 2 h left
+  assert.ok(s.opens <= -25 && s.opens >= -40, `opens ${s.opens}`);
+  assert.ok(s.ends > 7100, `ends ${s.ends}`);
+  const first = await boss.call('lab_step', { p_bots: rams, p_mode: { siege: true } });
+  assert.equal(first.length, 5);
+  assert.match(first[0].did.join(), /struck the walls/);
+  assert.deepEqual(await boss.call('lab_step', { p_bots: rams, p_mode: { siege: true } }), [], 'one strike a minute, quietly');
+  await boss.call('lab_warp', { p_ids: rams, p_secs: 61 });
+  assert.ok(await walls(rams) < 60);
+  assert.equal((await siege()).status, 'won');
+  assert.deepEqual((await sql(`select owner_kind, owner_name from public.regions where id = 'lisle_fens'`))[0], { owner_kind: 'guild', owner_name: 'Lab Rams' });
+
+  // 2. another guild comes for it: defenders mend, the walls fall, the muster passes, the land battle is played out
+  await boss.call('lab_warp', { p_ids: rams, p_secs: 24 * 3600 + 60, p_guild: true });      // the truce after the first siege
+  await boss.call('lab_setup', { p_bots: rams, p_set: { heal: true } });
+  const wolves = await army('Wolf', 'Lab Wolves', 'LWLF');
+  const dec2 = await boss.call('lab_as', { p_bots: [wolves[0]], p_fn: 'siege_declare', p_args: { p_region: 'lisle_fens' } });
+  assert.equal(dec2[0].ok, true, dec2[0].err);
+  await boss.call('lab_warp', { p_ids: wolves, p_secs: 12 * 3600 + 30, p_guild: true });
+  const mend = await boss.call('lab_step', { p_bots: rams.slice(0, 2), p_mode: { siege: true } });
+  assert.match(mend.map((r) => r.did.join()).join(), /mended the walls/);
+  assert.ok(await walls(wolves) < 60);
+  s = await siege();
+  assert.equal(s.status, 'pending');
+  assert.ok(s.breached_at, 'the walls are down');
+  await boss.call('lab_warp', { p_ids: wolves, p_secs: 5 * 60 + 30, p_guild: true });
+  await boss.call('lab_as', { p_bots: [wolves[0]], p_fn: 'siege_state', p_args: {} });
+  const field = (await sql(`select side_a, side_b from public.pvp_fights where kind = 'siege' and status = 'active'`))[0];
+  assert.ok(field, 'the battle for the land has begun');
+  assert.equal(field.side_a.length + field.side_b.length, 10, 'both guilds stand in it');
+  const all = [...wolves, ...rams];
+  let turns = 0;
+  await turnClock(0);
+  for (let k = 0; k < 400 && (await siege()).status === 'pending'; k++) {
+    turns += (await boss.call('lab_step', { p_bots: all, p_mode: { duel: true } })).length;
+  }
+  assert.ok(turns > 5, `${turns} turns taken`);
+  assert.match((await siege()).status, /^(won|failed)$/);
+});

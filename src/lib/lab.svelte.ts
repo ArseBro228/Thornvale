@@ -39,7 +39,7 @@ export interface Kit {
   place?: string | { zone: string; spot?: string | null }; heal?: boolean; hp_pct?: number;
 }
 /** What bots do on their own in one autopilot step. */
-export interface Mode { answer?: boolean; duel?: boolean; fight?: 'attack' | 'skills' | 'defend' | ''; hunt?: boolean; monster?: string; chat?: number }
+export interface Mode { answer?: boolean; duel?: boolean; siege?: boolean; fight?: 'attack' | 'skills' | 'defend' | ''; hunt?: boolean; monster?: string; chat?: number }
 
 /**
  * Whom an order is for: 'selected' (the ticked heroes), 'all', 'squad:<label>', 'first:<n>' and 'rest' (of the
@@ -54,7 +54,7 @@ export type Step =
   | { do: 'setup'; who?: Who; set: Kit }
   | { do: 'order'; who?: Who; fn: string; args?: Record<string, unknown>; each?: Who }
   | { do: 'me'; fn: string; args?: Record<string, unknown>; each?: Who }
-  | { do: 'step'; who?: Who; mode: Mode; times?: number; every?: number }
+  | { do: 'step'; who?: Who; mode: Mode; times?: number; every?: number; skip?: number }
   | { do: 'auto'; who?: Who; mode: Mode; every?: number; label?: string }
   | { do: 'auto_stop' }
   | { do: 'warp'; who?: Who; secs: number; me?: boolean; guild?: boolean }
@@ -236,7 +236,7 @@ function fill(args: Record<string, unknown> | undefined, t: { id: string; name: 
 /**
  * THE order: every hero in `who` does `fn(args)` as itself, exactly as if its player had pressed the button.
  * `fn` is any action a player can take (see catalog()). Values may use $words the server fills in per hero:
- * $me $me_name $me_zone, $self $self_name, $first $prev $next (and _name), $i $n, $monster (one from the hero's
+ * $me $me_name $me_zone $me_region, $self $self_name $self_region, $first $prev $next (and _name), $i $n, $monster (one from the hero's
  * place), $party $duel $trade $guild_invite $friend_req (what waits for it), $guild $first_guild $me_guild, $item, $fight.
  * With `each`, the order is given once for every hero in `each`, who is $each / $each_name (e.g. a leader inviting the rest).
  */
@@ -289,11 +289,11 @@ export function step(who: Who | undefined, mode: Mode, quiet = false): Promise<L
 }
 
 /** "secs seconds have passed" for the heroes (and for you with me: true, for their guilds with guild: true). */
-export function warp(who: Who | undefined, secs: number, opts: { me?: boolean; guild?: boolean } = {}): Promise<LogEntry> {
+export function warp(who: Who | undefined, secs: number, opts: { me?: boolean; guild?: boolean } = {}, quiet = false): Promise<LogEntry> {
   const ids = pick(who).map((b) => b.id);
   if (opts.me && lab.me) ids.push(lab.me.id);
   const step: Step = { do: 'warp', who: who ?? 'selected', secs, ...opts };
-  return order_(`Skipped ${spanText(secs)} for ${describe(who, ids.length)}${opts.guild ? ' and their guilds' : ''}`, step, async () => {
+  return order_(`Skipped ${spanText(secs)} for ${describe(who, ids.length)}${opts.guild ? ' and their guilds' : ''}`, quiet ? null : step, async () => {
     let rows = 0;
     for (const part of chunks(ids, 25)) rows += (await call<{ rows: number }>('lab_warp', { p_ids: part, p_secs: Math.round(secs), p_guild: opts.guild === true })).rows;
     if (opts.me) void refresh(true);
@@ -386,10 +386,13 @@ export async function run(steps: Step[], name = 'Script'): Promise<{ done: numbe
       else if (s.do === 'order') e = await order(s.who, s.fn, s.args ?? {}, { each: s.each });
       else if (s.do === 'me') e = await mine(s.fn, s.args ?? {}, s.each ?? 'selected');
       else if (s.do === 'step') {
+        // with `skip`, that many seconds pass for the heroes before each step (a cooldown gone at once), the
+        // steps follow each other without waiting, and they stop as soon as nobody has anything left to do
         for (let k = 0; k < Math.max(1, s.times ?? 1) && !stopRun; k++) {
+          if (s.skip) await warp(s.who, s.skip, {}, true);
           e = await step(s.who, s.mode, true);
-          if (e.error) break;
-          if (k + 1 < (s.times ?? 1)) await sleep((s.every ?? 2) * 1000);
+          if (e.error || (s.skip && !e.results.length)) break;
+          if (!s.skip && k + 1 < (s.times ?? 1)) await sleep((s.every ?? 2) * 1000);
         }
       } else if (s.do === 'auto') startAuto(s.who, s.mode, s.every ?? 3, s.label);
       else if (s.do === 'auto_stop') stopAuto();
@@ -428,6 +431,15 @@ export function builtins(): Scenario[] {
   const lv = Math.max(1, lab.me?.level ?? 10);
   const ready: Kit = { level: lv, class: 'spread', role: 'auto', race: 'spread', side: 'mine', stats: 'auto', gear: 'auto', skills: 'auto', gold: 2000, heal: true };
   const s = (name: string, about: string, steps: Step[]): Scenario => ({ name, about, steps, builtin: true });
+  // a fresh guild for the ticked heroes: the first founds it (open to all), the rest walk in
+  const foundGuild = (name: string, t: string): Step[] => {
+    const l = Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
+    return [
+      { do: 'order', who: 'first:1', fn: 'guild_found', args: { p_name: `${name} ${l[0].toUpperCase()}${l.slice(1)}`, p_tag: `${t}${l.slice(0, 3).toUpperCase()}`, p_motto: 'Made in the test lab' } },
+      { do: 'order', who: 'first:1', fn: 'guild_settings', args: { p_motto: 'Made in the test lab', p_open: true, p_color: null } },
+      { do: 'order', who: 'rest', fn: 'guild_request', args: { p_guild: '$first_guild' } },
+    ];
+  };
   // guild names take letters only and must be new each time
   const letters = Array.from({ length: 4 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
   return [
@@ -475,6 +487,31 @@ export function builtins(): Scenario[] {
       { do: 'order', who: 'odd', fn: 'pvp_challenge', args: { p_target: '$next', p_stake: 0 } },
       { do: 'auto', who: 'squad:arena', mode: { answer: true, duel: true }, every: 3, label: 'Arena: duels' },
     ]),
+    s('A siege opens here', 'Six heroes found a guild, come to the land you stand in and declare a siege on it; the 12 hours of warning are skipped, so the assault is open. They strike the walls once a minute and fight the battle for the land. In your own guild\'s land you are the defender. Stand in a land that can be besieged.', [
+      { do: 'spawn', count: 6, name: 'Ram', squad: 'siege', set: { level: Math.max(lv, 30), class: 'spread', role: 'auto', race: 'spread', side: 'mine', stats: 'auto', gear: 'auto', skills: 'auto', gold: 5000000, place: { zone: 'hearthmoor', spot: 'hm_guildhall' }, heal: true } },
+      ...foundGuild('Lab Rams', 'R'),
+      { do: 'setup', set: { place: '$me', heal: true } },
+      { do: 'order', who: 'first:1', fn: 'siege_declare', args: { p_region: '$me_region' } },
+      { do: 'warp', secs: 12 * 3600 + 30, guild: true },
+      { do: 'auto', who: 'squad:siege', mode: { siege: true, duel: true }, every: 5, label: 'Besiegers: walls and land battle' },
+    ]),
+    s('A whole siege in a minute', 'The same siege, played fast: the warning, every breath between strikes and the muster before the battle are skipped. A ruler\'s land falls to the heroes\' guild; in a guild\'s land the battle for the land begins and its defenders standing there are in it.', [
+      { do: 'spawn', count: 6, name: 'Ram', squad: 'siege', set: { level: Math.max(lv, 30), class: 'spread', role: 'auto', race: 'spread', side: 'mine', stats: 'auto', gear: 'auto', skills: 'auto', gold: 5000000, place: { zone: 'hearthmoor', spot: 'hm_guildhall' }, heal: true } },
+      ...foundGuild('Lab Rams', 'R'),
+      { do: 'setup', set: { place: '$me', heal: true } },
+      { do: 'order', who: 'first:1', fn: 'siege_declare', args: { p_region: '$me_region' } },
+      { do: 'warp', secs: 12 * 3600 + 30, guild: true },
+      { do: 'step', mode: { siege: true }, times: 60, skip: 61 },
+      { do: 'warp', secs: 5 * 60 + 30, guild: true },
+      { do: 'order', who: 'first:1', fn: 'siege_state' },
+      { do: 'auto', who: 'squad:siege', mode: { duel: true }, every: 3, label: 'Besiegers: land battle' },
+    ]),
+    s('An army for my guild', 'Eight heroes join your guild and stand with you; they strike or mend the walls of any siege in the land they stand in and fight its land battle. Declare the siege yourself (you need to be an officer), then skip 12 hours in Time with "my own hero" and "their guilds" ticked.', [
+      { do: 'spawn', count: 8, name: 'Sworn', squad: 'army', set: { ...ready, level: Math.max(lv, 30) } },
+      { do: 'me', fn: 'guild_invite', args: { p_char: '$each' } },
+      { do: 'step', mode: { answer: true } },
+      { do: 'auto', who: 'squad:army', mode: { answer: true, siege: true, duel: true }, every: 5, label: 'My army: walls and land battle' },
+    ]),
     s('Newcomers at the wreck', 'Five brand-new level 1 heroes wake at the Wreck of the Gull, exactly as new players do.', [
       { do: 'spawn', count: 5, name: 'Newbie', squad: 'new', set: { place: { zone: 'gull_wreck' } } },
     ]),
@@ -499,6 +536,7 @@ export function modeText(m: Mode): string {
   if (m.hunt) p.push(m.monster ? `hunt ${m.monster}` : 'hunt');
   if (m.fight) p.push(m.fight === 'skills' ? 'fight with skills' : m.fight === 'defend' ? 'defend' : 'attack');
   if (m.duel) p.push('duel');
+  if (m.siege) p.push('strike or mend siege walls');
   if (m.chat) p.push('chat');
   return p.join(', ') || 'nothing';
 }
@@ -530,7 +568,7 @@ export function stepText(s: Step): string {
     case 'setup': return `Set up${who}: ${kitText(s.set)}`;
     case 'order': return `${s.fn}${who}${s.each ? ` for each of ${s.each}` : ''} ${argText(s.args)}`;
     case 'me': return `I ${s.fn} each of ${s.each ?? 'selected'} ${argText(s.args)}`;
-    case 'step': return `${s.times && s.times > 1 ? `${s.times} autopilot steps` : 'One autopilot step'}${who}: ${modeText(s.mode)}`;
+    case 'step': return `${s.times && s.times > 1 ? `Up to ${s.times} autopilot steps` : 'One autopilot step'}${who}: ${modeText(s.mode)}${s.skip ? `, ${spanText(s.skip)} skipped between them` : ''}`;
     case 'auto': return `Start autopilot${who}: ${modeText(s.mode)}, every ${s.every ?? 3} s`;
     case 'auto_stop': return 'Stop every autopilot';
     case 'warp': return `Skip ${spanText(s.secs)}${who}${s.me ? ' and for me' : ''}${s.guild ? ' and their guilds' : ''}`;
@@ -551,7 +589,7 @@ const HELP = `Thornvale test lab (test servers only). Everything returns a promi
   tvlab.order('selected', 'send_chat', { p_body: 'Hi $me_name, I am $self_name' })   any player action, as each hero
   tvlab.order('first:1', 'party_invite_id', { p_char: '$each' }, { each: 'rest' })
   tvlab.mine('pvp_challenge', { p_target: '$each', p_stake: 0 }, 'first:1')          something YOU do to each hero
-  tvlab.step('selected', { answer: true, fight: 'skills', hunt: true, duel: true, chat: 0.1 })   one step on their own
+  tvlab.step('selected', { answer: true, fight: 'skills', hunt: true, duel: true, siege: true, chat: 0.1 })   one step on their own
   tvlab.startAuto('all', { answer: true, fight: 'attack' }, 3)   /  tvlab.stopAuto()   /  tvlab.autos()  tvlab.feed()
   tvlab.warp('selected', 3600, { me: true, guild: false })       an hour passes for them (and you)
   tvlab.peek(id)                      a hero's whole game state

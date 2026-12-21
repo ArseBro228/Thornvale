@@ -196,10 +196,10 @@
   }
 
   // ---- Autopilot ----------------------------------------------------------------------------------------------
-  let ap = $state({ answer: true, fight: 'skills' as Mode['fight'], hunt: false, duel: true, chat: 0, every: 3, who: 'selected' as string, monster: '' });
+  let ap = $state({ answer: true, fight: 'skills' as Mode['fight'], hunt: false, duel: true, siege: false, chat: 0, every: 3, who: 'selected' as string, monster: '' });
   const apMode = $derived.by((): Mode => ({
     ...(ap.answer ? { answer: true } : {}), ...(ap.fight ? { fight: ap.fight } : {}), ...(ap.hunt ? { hunt: true } : {}), ...(ap.hunt && ap.monster ? { monster: ap.monster } : {}),
-    ...(ap.duel ? { duel: true } : {}), ...(ap.chat > 0 ? { chat: ap.chat } : {}),
+    ...(ap.duel ? { duel: true } : {}), ...(ap.siege ? { siege: true } : {}), ...(ap.chat > 0 ? { chat: ap.chat } : {}),
   }));
 
   // ---- Time ---------------------------------------------------------------------------------------------------
@@ -526,6 +526,7 @@
             <label><input type="checkbox" bind:checked={ap.hunt} /> Start fights: hunt
               <select bind:value={ap.monster} disabled={!ap.hunt}><option value="">any monster of their place</option>{#each monsters as m (m.id)}<option value={m.id}>{m.name} (lv {m.level})</option>{/each}</select></label>
             <label><input type="checkbox" bind:checked={ap.duel} /> Take their turns in duels and land battles</label>
+            <label><input type="checkbox" bind:checked={ap.siege} /> In a siege: strike the walls (besiegers) or mend them (defenders)</label>
             <label>Chat now and then <select bind:value={ap.chat}><option value={0}>no</option><option value={0.05}>rarely</option><option value={0.15}>sometimes</option><option value={0.4}>a lot</option></select></label>
           </div>
           <div class="row wrap">

@@ -20,7 +20,7 @@ export interface Cmd {
 
 const TURN: [string, string][] = [['attack', 'Attack'], ['guard', 'Defend'], ['skip', 'Skip turn'], ['bandage', 'Bandage'], ['potion', 'Mana potion'], ['retreat', 'Fall back'], ['flee', 'Flee'], ['tick', 'Let the clock run out']];
 
-export const GROUPS = ['Talk', 'Friends', 'Party', 'Fight', 'Duels and PvP', 'Trade', 'Guild', 'Travel', 'Work'];
+export const GROUPS = ['Talk', 'Friends', 'Party', 'Fight', 'Duels and PvP', 'Trade', 'Guild', 'Siege', 'Travel', 'Work'];
 
 export const COMMANDS: Cmd[] = [
   // ---- Talk
@@ -120,9 +120,20 @@ export const COMMANDS: Cmd[] = [
     steps: () => [{ do: 'me', fn: 'guild_invite', args: { p_char: '$each' } }, { do: 'step', mode: { answer: true } }] },
   { id: 'guild_leave', group: 'Guild', label: 'Leave the guild', hint: '',
     steps: () => [{ do: 'order', fn: 'guild_leave' }] },
-  { id: 'siege', group: 'Guild', label: 'Leader declares a siege', hint: 'The first ticked hero (a guild leader) declares a siege on a land. Skip time "with their guilds" to reach the assault.',
-    fields: [{ key: 'region', label: 'Land id', kind: 'text', def: '' }],
-    steps: (f) => [{ do: 'order', who: 'first:1', fn: 'siege_declare', args: { p_region: f.region } }] },
+  // ---- Siege
+  { id: 'siege', group: 'Siege', label: 'Leader declares a siege', hint: 'The first ticked hero (a guild officer standing in the land) declares a siege: 1,000 gold, 12 hours of warning, then 2 hours of assault. Leave the land empty for the land they stand in.',
+    fields: [{ key: 'region', label: 'Land id (empty: where they stand)', kind: 'text', def: '' }],
+    steps: (f) => [{ do: 'order', who: 'first:1', fn: 'siege_declare', args: { p_region: String(f.region ?? '').trim() || '$self_region' } }] },
+  { id: 'siege_open', group: 'Siege', label: 'Skip the 12 hours of warning', hint: 'For the ticked heroes and their guilds, so the assault on the walls is open now.',
+    steps: () => [{ do: 'warp', secs: 12 * 3600 + 30, guild: true }] },
+  { id: 'siege_strike', group: 'Siege', label: 'Strike or mend the walls', hint: 'Besiegers strike, defenders mend. Each hero may do it once a minute; skip 1 minute in Time to do it again at once.',
+    steps: () => [{ do: 'order', fn: 'siege_strike' }] },
+  { id: 'siege_fast', group: 'Siege', label: 'Bring the walls down now', hint: 'The ticked heroes strike again and again with every minute of breath skipped, until the walls are down or the land is taken.',
+    steps: () => [{ do: 'step', mode: { siege: true }, times: 60, skip: 61 }] },
+  { id: 'siege_muster', group: 'Siege', label: 'Skip the muster', hint: 'After the walls fall there are 5 minutes before the battle for the land. This skips them for the ticked heroes\' guilds and starts the battle.',
+    steps: () => [{ do: 'warp', secs: 5 * 60 + 30, guild: true }, { do: 'order', who: 'first:1', fn: 'siege_state' }] },
+  { id: 'siege_truce', group: 'Siege', label: 'End the truce', hint: 'A land cannot be besieged for 24 hours after a siege. This skips a day for the ticked heroes\' guilds, which ends the truce after their own siege.',
+    steps: () => [{ do: 'warp', secs: 24 * 3600 + 60, guild: true }] },
 
   // ---- Travel
   { id: 'travel', group: 'Travel', label: 'Travel by road', hint: 'As players do, with the journey time. To put heroes somewhere at once use Move; to finish a journey use Time.',
