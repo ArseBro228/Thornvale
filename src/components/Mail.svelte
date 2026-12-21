@@ -7,6 +7,7 @@
   import { trData, U } from '../lib/i18n/index.svelte';
   import { friends } from '../lib/friends.svelte';
   import { rarityName } from '../lib/types';
+  import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import {
     mail, loadMail, sendMail, readMail, collectMail, returnMail, deleteMail, postage, needsLook, type Letter,
@@ -28,6 +29,7 @@
 
   onMount(() => {
     void loadMail();
+    if (!cooking.larder) void loadLarder();
     const h = setInterval(() => (now = Date.now()), 1000);
     const r = setInterval(() => void loadMail(), 60_000);
     return () => { clearInterval(h); clearInterval(r); };
@@ -54,6 +56,8 @@
   const mats = $derived(Object.entries(game.me?.resources ?? {}).filter(([, n]) => n > 0)
     .map(([id, n]) => ({ id, n, name: game.resources[id]?.name ?? id, tier: game.resources[id]?.tier ?? 0 }))
     .sort((a, b) => a.name.localeCompare(b.name)));
+  // v0.32.1: dishes and drinks from the Larder travel as 'dish:<id>' stacks.
+  const larderDishes = $derived((cooking.larder?.dishes ?? []).filter((d) => (d.qty ?? 0) > 0));
   const cost = $derived(postage({ items: [...items], res, gold: withParcel ? gold : 0 }));
   const stacksLeft = $derived(mail.maxStacks - cost.stacks);
   const canSend = $derived(!!mail.here && !!to.trim() && (cost.parcel || !!subject.trim() || !!body.trim())
@@ -73,6 +77,7 @@
   async function send() {
     const ok = await sendMail({ to, subject, body, post, items: withParcel ? [...items] : [], res: withParcel ? res : {}, gold: withParcel ? gold : 0 });
     if (!ok) return;
+    if (Object.keys(res).some((k) => k.startsWith('dish:'))) void loadLarder();
     subject = ''; body = ''; gold = 0; items = new Set(); res = {}; withParcel = false;
     view = 'road';
   }
@@ -149,7 +154,11 @@
                         <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)}</span></div>
                     {/each}
                     {#each m.res as r (r.id)}
-                      <div class="it">🪨 {r.qty} × {trData(r.name)} <span class="muted small">T{r.tier}</span></div>
+                      {#if String(r.id).startsWith('dish:')}
+                        <div class="it">🍲 {r.qty} × {dishName(r)}{#if r.quality}{" "}<span class="muted small">{QUALITY[r.quality]}</span>{/if} <span class="muted small">T{r.tier}</span></div>
+                      {:else}
+                        <div class="it">🪨 {r.qty} × {trData(r.name)} <span class="muted small">T{r.tier}</span></div>
+                      {/if}
                     {/each}
                   </div>
                   {#if m.collected}
@@ -162,7 +171,7 @@
                   {#if m.parcel && !m.collected}
                     <button class="primary" disabled={game.busy || mail.here?.id !== m.post}
                       title={mail.here?.id === m.post ? 'Take it into your bag' : 'Go to the post in ' + (m.post_name ?? '')}
-                      onclick={() => collectMail(m)}>📦 Collect</button>
+                      onclick={async () => { await collectMail(m); void loadLarder(); }}>📦 Collect</button>
                     {#if !m.returned && m.from_id && m.from_id !== game.me?.character.id}
                       <button disabled={game.busy} onclick={() => returnMail(m)}>↩ Send back</button>
                     {/if}
@@ -214,6 +223,16 @@
                 <li><span>{trData(r.name)} <span class="muted small">T{r.tier} · {r.n}</span></span>
                   <input type="number" min="0" max={r.n} value={res[r.id] ?? 0} aria-label="How many {r.name}"
                     oninput={(ev) => setRes(r.id, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
+              {/each}
+            </ul>
+          {/if}
+          {#if larderDishes.length}
+            <p class="muted small">From your Larder</p>
+            <ul class="mats">
+              {#each larderDishes as d (d.id)}
+                <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} · {/if}{d.qty}</span></span>
+                  <input type="number" min="0" max={d.qty} value={res['dish:' + d.id] ?? 0} aria-label="How many {dishName(d)}"
+                    oninput={(ev) => setRes('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
               {/each}
             </ul>
           {/if}

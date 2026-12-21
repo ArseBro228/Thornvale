@@ -369,6 +369,46 @@
    "kind": "err",
    "text": "Buy at least 1"
   },
+  "e_camp_away": {
+   "kind": "err",
+   "text": "Go back to your camp first"
+  },
+  "e_camp_closed": {
+   "kind": "err",
+   "text": "The owner keeps this fire to themselves"
+  },
+  "e_camp_full": {
+   "kind": "err",
+   "text": "The fire is stacked for {0} hours already"
+  },
+  "e_camp_here": {
+   "kind": "err",
+   "text": "Your camp is already here"
+  },
+  "e_camp_none": {
+   "kind": "err",
+   "text": "You have no camp"
+  },
+  "e_camp_not_here": {
+   "kind": "err",
+   "text": "There is no such camp here"
+  },
+  "e_camp_open": {
+   "kind": "err",
+   "text": "Unknown choice"
+  },
+  "e_camp_out": {
+   "kind": "err",
+   "text": "That fire is out"
+  },
+  "e_camp_wild": {
+   "kind": "err",
+   "text": "You can make camp only in the wild"
+  },
+  "e_camp_wood": {
+   "kind": "err",
+   "text": "You need {0} logs of firewood"
+  },
   "e_can_ask_at_most": {
    "kind": "err",
    "text": "You can ask at most 3 guilds at once. Withdraw a request first"
@@ -593,6 +633,14 @@
    "kind": "err",
    "text": "A brew needs water, milk, sap or honey"
   },
+  "e_cook_hint_city": {
+   "kind": "err",
+   "text": "The Master Cook is in the cities"
+  },
+  "e_cook_hint_wait": {
+   "kind": "err",
+   "text": "The Master Cook has told you enough for today"
+  },
   "e_cook_method": {
    "kind": "err",
    "text": "Pick a way to cook it"
@@ -665,6 +713,10 @@
    "kind": "err",
    "text": "Declaring a siege costs {0} gold"
   },
+  "e_dish_not_enough": {
+   "kind": "err",
+   "text": "You do not have that many"
+  },
   "e_don_t_have_that": {
    "kind": "err",
    "text": "You don't have that much gold"
@@ -712,6 +764,14 @@
   "e_everyone_on_side_needs": {
    "kind": "err",
    "text": "Everyone on your side needs {0} gold for that stake"
+  },
+  "e_feast_alone": {
+   "kind": "err",
+   "text": "A feast needs someone to share it with"
+  },
+  "e_feast_where": {
+   "kind": "err",
+   "text": "A feast needs a burning camp or a Kitchen"
   },
   "e_field_equip_first": {
    "kind": "err",
@@ -1516,6 +1576,10 @@
   "e_not_turn": {
    "kind": "err",
    "text": "It is not your turn"
+  },
+  "e_not_water": {
+   "kind": "err",
+   "text": "That is not water"
   },
   "e_not_while_land_under": {
    "kind": "err",

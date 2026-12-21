@@ -1020,6 +1020,8 @@
   const landPic = (r: Region): string | null => artUrl(landKind(r) === 'capital' ? 'icon-land-capital' : landKind(r) === 'town' ? 'icon-land-town' : 'icon-land');
   const areaFill = (x: AreaCell) =>
     x.area.type === 'settlement' ? (stlOf(x)?.color ?? '#c9a14a') : x.area.type === 'city' ? '#d9b25a' : x.area.type === 'gather' ? '#7d9b56' : x.area.type === 'lair' ? '#9b2d14' : x.area.type === 'dungeon' ? '#4a3f5c' : x.area.type === 'village' ? '#b8864a' : color({ ...byId[x.area.land], min_level: x.area.level } as Region);
+  // v0.32.2: the hero's pitched camp.
+  const myCamp = $derived(game.me?.clime?.my_camp ?? null);
   const isYou = (x: AreaCell) =>
     x.area.district || x.area.dungeon ? x.area.key === myAreaKey : x.area.zone.id === c.location && (x.area.type !== 'lair' || areaKey === x.area.key);
 
@@ -1334,6 +1336,7 @@
                 <circle r={rr} class="disc" class:lair={x.area.type === 'lair' || st === 'wild'} style="stroke-width:{2.5 * k}px{wk ? `;stroke:${wk.color}` : ''}" />
                 {#if st && st !== 'enterprise' && known}<text class="sitemark" x={-rr * 0.85} y={-rr * 0.55} style="font-size:{11 * k}px">{SITE_LABEL[st].icon}</text>{/if}
                 {#if you && myPic}<image class="youpic" href={myPic} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else if !you && (known || x.area.type !== 'hunt') && areaPic(x)}<image class="youpic" href={areaPic(x)} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>{/if}
+                {#if myCamp && myCamp.zone === x.area.zone.id && !x.area.district && !x.area.dungeon}<text x={-rr * 0.95} y={rr * 0.95} style="font-size:{13 * k}px" class:campout={!myCamp.lit}><title>{myCamp.lit ? 'Your camp' : 'Your camp (the fire is out)'}</title>⛺</text>{/if}
                 {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
                 {#if sellsHere(x)}<g class="coin" transform="translate({rr * 0.86} {rr * 0.72})"><title>You can sell here</title><circle r={8.5 * k} style="stroke-width:{1.8 * k}px" /><circle class="in" r={4.4 * k} style="stroke-width:{1.5 * k}px" /></g>{/if}
                 {#if you && hereCount}
@@ -1860,4 +1863,5 @@
   .asub { fill: #3d2e1c; paint-order: stroke; stroke: #d8c49a; }
   .badge { fill: #1d1a16; stroke: #7d6024; }
   .badge-t { fill: #e9e2d4; }
+  .campout { opacity: 0.45; }
 </style>

@@ -542,7 +542,7 @@
   ],
   [
    "{0} of your pots burnt.",
-   "cook_v0215"
+   "cook_core"
   ],
   [
    "{0} outbid you on {1} at the Junk Dealer in {2}. Your {3} gold is back.",
@@ -623,6 +623,10 @@
   [
    "{0} saved, {1} removed",
    "admin_tr_set"
+  ],
+  [
+   "{0} serves a feast: {1}. It lasts {2} minutes.",
+   "cook_feast"
   ],
   [
    "{0} set the garrison of {1} to {2} soldier{3}.",
@@ -1756,6 +1760,10 @@
    "enchant_random"
   ],
   [
+   "The feast burns. Nobody eats tonight.",
+   "cook_feast"
+  ],
+  [
    "The fight begins: {0} against {1}.{2}",
    "pvp_accept"
   ],
@@ -2199,7 +2207,7 @@
   ],
   [
    "You cook {0} × {1}.",
-   "cook_v0215"
+   "cook_core"
   ],
   [
    "You declared a siege on {0} for {1} gold.",
@@ -2366,6 +2374,10 @@
    "party_leave"
   ],
   [
+   "You leave your old camp at {0} to the wind.",
+   "camp_make"
+  ],
+  [
    "You left {0} for {1}, for {2} gold.",
    "change_side"
   ],
@@ -2384,6 +2396,10 @@
   [
    "You lost.",
    "pvp_finish_v0204"
+  ],
+  [
+   "You make camp at {0} and light the fire.",
+   "camp_make"
   ],
   [
    "You need {0} for the {1}",
@@ -2431,7 +2447,7 @@
   ],
   [
    "You put {0} × {1} up for auction at {2} gold each (fee {3}).",
-   "auction_list_resource_core"
+   "auction_list_dish"
   ],
   [
    "You put {0} up for auction at {1} gold (fee {2}).",
@@ -2514,6 +2530,10 @@
    "embassy_register"
   ],
   [
+   "You sit down at {0}'s fire.",
+   "camp_sit"
+  ],
+  [
    "You slip away",
    "party_text"
   ],
@@ -2524,6 +2544,10 @@
   [
    "You strike",
    "attack_label"
+  ],
+  [
+   "You strike camp at {0}.",
+   "camp_strike"
   ],
   [
    "You strike up {0}.",

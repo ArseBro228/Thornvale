@@ -93,8 +93,10 @@ export interface Character {
   gather_auto?: boolean;
   gather_run?: GatherRun | null;
   /** v0.16.0: the job at the bench, and how the last one came out. */
-  craft_job?: { recipe: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null } | null;
-  craft_last?: { recipe: string; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number } | null;
+  craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null;
+    /** v0.31.9: a cooking job: the pot, and the dish name in parts for other languages. */
+    cook?: { items: Record<string, number>; method: string; kitchen?: boolean }; name_parts?: { adj: string; ing: string; noun: string } } | null;
+  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number } | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;

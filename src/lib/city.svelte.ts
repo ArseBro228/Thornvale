@@ -7,6 +7,7 @@ import { errText } from './logtext.svelte';
 import { game, refresh, toast } from './game.svelte';
 import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
+import { loadLarder } from './cooking.svelte';
 
 export interface Consumable {
   id: string;
@@ -407,6 +408,13 @@ export interface MatListing {
   expired: boolean;
   /** v0.20.2: who may buy it. */
   scope?: AhScope;
+  /** v0.32.1: a stack of a cooked dish or drink (kind 'dish'); it goes to and from the Larder. */
+  dish_id?: number;
+  name_parts?: { adj: string; ing: string; noun: string } | null;
+  quality?: number;
+  drink?: boolean;
+  minutes?: number;
+  bonus?: Record<string, number>;
 }
 export interface MatQuery { search: string; kind: string; tier: number; sort: string; page: number }
 export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, ready: true });
@@ -441,14 +449,22 @@ export async function listMaterial(id: string, qty: number, unitPrice: number, s
   await Promise.all([loadMyMats(), browseMats()]);
   return ok;
 }
-export async function buyMaterial(id: number, qty: number) {
-  const ok = await call('auction_buy_resource', { p_listing: id, p_qty: qty }, 'Bought. It is in your Resource Bag.');
-  await browseMats();
+/** v0.32.1: put cooked dishes from the Larder up for sale. */
+export async function listDish(id: number, qty: number, unitPrice: number, scope: AhScope = 'global') {
+  const ok = await call('auction_list_dish', { p_dish: id, p_qty: qty, p_unit_price: unitPrice, p_scope: scope }, 'Listed on the auction house.');
+  await Promise.all([loadMyMats(), browseMats(), loadLarder()]);
   return ok;
 }
-export async function cancelMaterial(id: number) {
-  const ok = await call('auction_cancel_resource', { p_listing: id }, 'Back in your Resource Bag.');
+export async function buyMaterial(id: number, qty: number, dish = false) {
+  const ok = await call('auction_buy_resource', { p_listing: id, p_qty: qty }, dish ? 'Bought. It is in your Larder.' : 'Bought. It is in your Resource Bag.');
+  await browseMats();
+  if (dish) await loadLarder();
+  return ok;
+}
+export async function cancelMaterial(id: number, dish = false) {
+  const ok = await call('auction_cancel_resource', { p_listing: id }, dish ? 'Back in your Larder.' : 'Back in your Resource Bag.');
   await Promise.all([loadMyMats(), browseMats()]);
+  if (dish) await loadLarder();
   return ok;
 }
 

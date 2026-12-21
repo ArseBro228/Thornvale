@@ -9,6 +9,7 @@
   import NavIcon from './NavIcon.svelte';
   import HeroPortrait from './HeroPortrait.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
+  import { dishName } from '../lib/cooking.svelte';
   import { sideName } from '../lib/sides.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
@@ -172,6 +173,7 @@
     if (c.action === 'craft') {
       const j = c.craft_job;
       const done = j ? Math.min(j.n, Math.floor((snow - aStart) / 1000 / Math.max(1, j.secs))) : 0;
+      if (j?.cook) return { kind: 'craft', icon: '🍲', text: `Cooking ${dishName(j)}`, detail: `pot ${Math.min(j.n, done + 1)} of ${j.n}`, time: left > 0 ? fmt(left) : 'finishing…', pct: pctOf(aStart, aEnd) };  // v0.31.9
       return { kind: 'craft', icon: '⚒', text: `Crafting ${j?.name ?? ''}`.trim(), detail: j ? `piece ${Math.min(j.n, done + 1)} of ${j.n}` : undefined, time: left > 0 ? fmt(left) : 'finishing…', pct: pctOf(aStart, aEnd) };
     }
     if (c.action === 'walk') return { kind: 'walk', icon: '🚶', text: 'Walking across town', time: U(left, 's'), pct: pctOf(aStart, aEnd) };
@@ -245,7 +247,7 @@
     if (!cl || fight) return null;
     if (ward > 0 && (cl.tick ?? 0) > 0) return { icon: '🛡', text: __t('Warded: the gloom takes nothing'), detail: __t('{0} left', [fmtDur(ward)]) };
     if (bite > 0) return { icon: '🌑', text: __t('The gloom: −{0} HP every 5 s', [bite.toLocaleString()]),
-      detail: (cl.regen ?? 1) <= 0 ? __t('no natural healing') : cl.camp ? __t('your fire holds it back') : __t('slow healing') };
+      detail: (cl.regen ?? 1) <= 0 ? __t('no natural healing') : cl.pitched ? (cl.sit_camp ? __t('the camp fire holds it back') : __t('your camp holds it back')) : cl.camp ? __t('your fire holds it back') : __t('slow healing') };
     if (cl.aggro) return { icon: '🌙', text: __t('Night: the monsters here hunt you'), detail: __t('do not stand idle') };
     return null;
   });

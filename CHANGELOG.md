@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.31.8 — Tools that work (2026-12-21)
+## v0.32.4 — Tools that work (2026-12-21)
 
 - Tools work for their trade now. A tool's quality and Smith upgrades give it power (Crude ×0.85 up to Masterwork ×1.3, +2% a level for the first 10 upgrades and +1% a level after, with no cap), and power multiplies everything its tier gives: gathering speed, extra units, gold back and extra pieces at a workshop, crafting quality.
 - Rarity gives a tool work lines instead of combat stats: Uncommon 1, Rare 2, Epic 2 (stronger), Legendary 3, Mythical 4. Work speed, Yield, Finesse (gems and the next tier's material, better crafting quality), Steady hand (fewer ambushes at wild sites, fewer failed crafts), Thrift (crafting tools keep a piece's materials) and Learning (more profession experience).
@@ -11,6 +11,39 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Cooking has its own tool: the Chef's Pot, in ten tiers, forged by smiths and sold beside the smithing hammers.
 - The guide has a new part, How tools work, and item details show a tool's power.
 - (Developers) Migration `0227_tool_work_stats.sql`: `tool_work(cid, prof)` (every key always there, 0 when nothing helps; the Cooking thread uses it), work keys `w_*` (the tool's profession), `wg_*` / `wc_*` / `wa_*` (every gathering / crafting / profession), `roll_item` work lines, gathering and crafting hooks, tools in `ench_slots()`, `prof_tool('cooking') = 'cookpot'`. Tests: `tests/db/tool_work.test.mjs`.
+
+## v0.32.3 — Around the fire (2026-12-21)
+
+- Cooking and camps, part 6: shared fires. Heroes in the same place can sit at your burning camp from the sky window and get its night rules while they stay. Pick who may sit: everyone, your party, guild and friends (the default), or only you. You learn a little Cooking for every hour a guest spends at your fire.
+- Feasts: at a burning camp or in a city Kitchen, Serve a feast cooks a pot with three times the ingredients and serves it at once to everyone at the fire (your party, in a Kitchen). Each diner gets the bonus and fills Hunger and Thirst without using their Larder, and the cook keeps the portions.
+- Camp gear (bedroll, tent, cooking stations, ward stakes, hearth-stone) comes after the tool update.
+- (Developers) Migration `0232_shared_fires.sql`: `characters.camp_sit` / `camp_sit_at`, `hero_pitch()` counts the camp a hero sits at, `camp_may_sit()`, `camp_stamp_all()`, `camp_guest_pay()`, trigger `characters_camp_leave`, `camp_sit()` / `camp_leave()` / `camp_open()` / `camps_here()`, `cook_feast()`, `clime_state.sit_camp`.
+
+## v0.32.2 — Make camp (2026-12-21)
+
+- Cooking and camps, part 4: pitched camps. In the wild, make camp with 10 logs of firewood from the sky window (tap the sky chip in the top bar). A log burns 12 minutes and you can stack up to 12 hours. While you stay by your burning camp the night gloom takes a quarter instead of half, you heal at 75% of the usual speed at least, also while gathering and crafting, Auto-Battle rests by those numbers, and the dark finds you three times less often when you stand idle.
+- One camp per hero, marked ⛺ on the region map. Any log burns, cheapest first, and every Grocer now sells Birch Logs as firewood. The free fire on Auto-Battle, gathering and the road works as before.
+- (Developers) Migration `0231_camps.sql`: `camps` table (one per hero; `open_to` and `gear` kept for the next steps), `hero_pitch()`, `camp_parts()`, the camp's fire end as a break in `gloom_hp`, `rest_secs` and `night_watch` patched, `clime_state` gains `pitched` and `my_camp`, `camp_make()` / `camp_feed(p_logs)` / `camp_strike()`, Birch Logs in `grocer_goods` / `buy_food`.
+
+## v0.32.1 — Food on the market (2026-12-21)
+
+- Cooking, part 3: food for sale. Dishes and drinks from your Larder can now be sold on the auction house, on the Materials side: pick one under From your Larder, say how many and the price for one. Buyers see its quality, what it does and how long it lasts, and pick Dishes and drinks in the kind filter to see only food. What you buy goes to your Larder.
+- Dishes and drinks also travel by mail: add them to a parcel from your Larder, and the receiver collects them into theirs.
+- (Developers) Migration `0230_dish_market.sql`: `resource_listings.dish_id` (with `resource_id` now nullable, exactly one of them set), `dish_give()` / `dish_take()`, `auction_list_dish()`, dish fields in `resource_listing_json()` and a `p_kind = 'dish'` filter in `auction_browse_resources()`; buying and taking back a dish listing use the Larder; mail parcels carry `dish:<id>` keys in `res`.
+
+## v0.32.0 — Hunger and thirst (2026-12-21)
+
+- Cooking, part 2: Hunger and Thirst. Two new meters in the Larder, 0 to 100. Eating a dish fills both by what is in it (stews, broths and brews carry the most water), and a sip of water from your Resource Bag fills Thirst. Each drops 10 an hour. At 50 or more a full stomach heals you 25% faster outside fights, and a full flask takes 10% off the night gloom and adds 5% to what you gather. Going empty costs nothing.
+- Discoveries matter more. A pot nobody has cooked yet now shows only its main virtue and a strength range, so the first cook really finds it out, and learns five times as much Cooking from that first pot.
+- The Master Cook gives a tasting tip once a day in any city's Kitchen: two ingredients of your tiers that suit a virtue, and the way to cook them, with a button that fills the pot. The Guide lists which tastes go together.
+- (Developers) Migration `0229_hunger_thirst.sql`: `characters.hunger` / `thirst` / `food_at` (lazy drain, `hero_hunger()` / `hero_thirst()`, `meter_until()`), `food_fill()`, `dish_portion()`, `drink_water(p_res)`, `quench_gather()` in `side_fx`, fed/quenched breaks in `gloom_hp`; `cook_preview` hides undiscovered pots (`hidden`, `strength_lo/hi`); first-cook XP in `cook_core`; `cook_hint()` + `characters.cook_hint_at` / `cook_hints`; `larder()` adds `hunger`, `thirst`, `hints`, `hint_at`. Bonus-only meters: Arsen's pick, 2026-12-21.
+
+## v0.31.9 — Better cooks, better food (2026-12-21)
+
+- Cooking, part 1 of the new cooking and camps update. Every pot now comes out Plain, Good, Fine or Masterwork. Good is 15% stronger, Fine 30%, Masterwork 50%, and stronger dishes last longer. Your Cooking skill above the dish's tier makes better pots, and so does a city Kitchen, which also burns 25% less. The cooking window shows your chances before you cook, and each quality has its own line in the Larder.
+- Meals and drinks now do different jobs. Meals still help in fights and are 50% stronger than before (the Vigor regeneration bonus is four times as strong). Drinks now help work and travel: less gloom damage at night (Hearty), faster crafting (Fiery), fewer ambushes on roads and while gathering (Stony), more gathering yield (Keen), shorter journeys (Swift), more profession XP (Bright), faster healing outside fights (Vigor) and extra finds while gathering (Lucky). Drinks already in your Larder switch to the new bonuses.
+- Cooking takes a little time: 6 seconds plus 2 per tier for each pot. It runs like other crafting, so you can walk off, and Stop keeps the pots already done. A notice tells you what came out of the pot.
+- (Developers) Migration `0228_cooking_quality.sql`: `dishes.quality` + `base_id` (one row per quality, sig `<base sig>#q<n>`, made by `dish_at()`), `cook_q_base` / `cook_q_roll` / `cook_q_odds`, `tool_stat(cid, prof, stat)` (reads `tool_work()` from the tool update once it exists), `food_effect` / `food_coef` with a drink flag, drink effects hooked into `side_fx` (craft_speed, gather_pct, road_pct), `prof_gain`, `road_ambush_chance`, `gather_finish_v0206` and `gloom_hp`; `cook()` now starts a crafting job (`craft_job.cook`) and `craft_finish` runs `cook_core()`; `cook_v0215` dropped. Tests use `Player.cook()` and `plainCooking()`.
 
 ## v0.31.7 — Tool filter fix (2026-12-21)
 

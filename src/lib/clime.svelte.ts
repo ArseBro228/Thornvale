@@ -2,7 +2,7 @@
 // hours, and the hearth-light: cities keep the dark at bay, and beyond their barriers the gloom takes HP.
 // The server works all of it out from the time (nothing ticks there); get_my_state() carries `clime`, the sky
 // over the hero. Names and descriptions live here; the numbers come from the server.
-import { game, serverNow } from './game.svelte';
+import { act, game, serverNow } from './game.svelte';
 import { supabase } from './supabase';
 import { __t } from './i18n/index.svelte';
 
@@ -42,6 +42,12 @@ export interface Clime {
   hearth?: string | null;
   hearth_name?: string | null;
   camp?: boolean;
+  /** v0.32.2: the hero sits at their own burning camp */
+  pitched?: boolean;
+  /** v0.32.2: the hero's camp, wherever it is */
+  my_camp?: MyCamp | null;
+  /** v0.32.3: someone else's camp the hero sits at */
+  sit_camp?: { id: number; owner: string; lit_until: string; lit: boolean } | null;
   /** v0.27.7: the fire also heals (Auto-Battle, the road); at a gathering site it only halves the damage */
   fire_heals?: boolean;
   /** v0.27.7: a ward from a shield skill: the gloom takes nothing until then */
@@ -182,3 +188,35 @@ export function nightSpan(hours: number): string {
   };
   return `${f(25 * 60 - half)} – ${f(60 + half)}`;
 }
+
+// ---------------------------------------------------------------------------
+// v0.32.2: pitched camps. A camp in the wild burns logs from the Resource Bag; while its owner stays in that
+// place the night takes a quarter instead of half and healing runs at 75% at least.
+// ---------------------------------------------------------------------------
+export interface MyCamp {
+  id: number; zone: string; zone_name: string; region: string; lit_until: string; lit: boolean; made_at: string;
+  here: boolean; open_to: 'all' | 'friends' | 'me'; gear: Record<string, unknown>;
+  /** v0.32.3: heroes sitting at it now */
+  guests?: number;
+}
+/** v0.32.3: a camp in the hero's place. */
+export interface CampHere { id: number; owner: string; mine: boolean; lit_until: string; lit: boolean; open_to: MyCamp['open_to']; may_sit: boolean; sitting: boolean; guests: number }
+export const camps = $state({ here: [] as CampHere[] });
+export async function loadCampsHere() {
+  const { data } = await supabase.rpc('camps_here');
+  camps.here = (data as CampHere[]) ?? [];
+}
+/** Logs it takes to make camp, minutes one log burns, most hours of fire (same as the server's dials). */
+export const CAMP_WOOD = 10, CAMP_LOG_MIN = 12, CAMP_MAX_H = 12;
+/** Logs of any wood in the Resource Bag. */
+export const logsHeld = () => Object.entries(game.me?.resources ?? {})
+  .filter(([id, n]) => n > 0 && game.resources[id]?.kind === 'wood').reduce((a, [, n]) => a + n, 0);
+export const campMake = () => act('camp_make', {});
+export const campFeed = (n: number) => act('camp_feed', { p_logs: n });
+export const campStrike = () => act('camp_strike', {});
+export const OPEN_TO: Record<MyCamp['open_to'], () => string> = {
+  all: () => __t('Everyone'), friends: () => __t('Party, guild and friends'), me: () => __t('Only me'),
+};
+export async function campSit(id: number) { await act('camp_sit', { p_camp: id }); await loadCampsHere(); }
+export async function campLeave() { await act('camp_leave', {}); await loadCampsHere(); }
+export async function campOpen(o: MyCamp['open_to']) { await act('camp_open', { p_open: o }); await loadCampsHere(); }
