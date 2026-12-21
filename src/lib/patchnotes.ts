@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.7',
+    date: '2026-12-21',
+    title: "Trading goods",
+    changes: [
+      "The trade window takes materials and dishes too. Under Materials and dishes, put in up to 12 kinds of goods by count from your Resource Bag (ore, logs, herbs, ingots, ingredients and every other material) and your Larder (cooked dishes and drinks), then press Update goods. They change hands with the items and gold when you both accept.",
+      "As with items, any change clears both accepts. The swap checks again that each side still has the goods, and that each Resource Bag has room for what comes in. Dishes go straight to the Larder and need no room.",
+    ],
+  },
+  {
     version: '0.32.6',
     date: '2026-12-21',
     title: "Camp gear",

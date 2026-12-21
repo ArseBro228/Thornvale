@@ -2601,6 +2601,22 @@
    "kind": "err",
    "text": "Too many settings"
   },
+  "e_trade_goods_bad": {
+   "kind": "err",
+   "text": "Unknown goods"
+  },
+  "e_trade_goods_changed": {
+   "kind": "err",
+   "text": "Some goods changed (used, sold or gone). Check the offer again."
+  },
+  "e_trade_goods_many": {
+   "kind": "err",
+   "text": "At most 12 kinds of goods per side"
+  },
+  "e_trade_goods_short": {
+   "kind": "err",
+   "text": "You don't have that many: {0}"
+  },
   "e_trade_loaded": {
    "kind": "err",
    "text": "You are hauling trade goods. Sell or drop the load to {0} units first"
@@ -2620,6 +2636,10 @@
   "e_trade_not_here": {
    "kind": "err",
    "text": "This post does not deal in that"
+  },
+  "e_trade_res_full": {
+   "kind": "err",
+   "text": "{0}'s Resource Bag is too full"
   },
   "e_traders_deal_only_with": {
    "kind": "err",

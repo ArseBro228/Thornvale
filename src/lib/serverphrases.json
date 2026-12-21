@@ -1956,7 +1956,7 @@
    "chat"
   ],
   [
-   "Trade with {0} done: you gave {1} item(s) and {2} gold, got {3} item(s) and {4} gold.",
+   "Trade with {0} done: you gave {1} item(s), {2} stack(s) of goods and {3} gold, got {4} item(s), {5} stack(s) of goods and {6} gold.",
    "trade_accept"
   ],
   [
