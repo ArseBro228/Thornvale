@@ -260,7 +260,7 @@ begin
       on conflict (character_id, dish_id) do update set qty = character_dishes.qty + excluded.qty, made = character_dishes.made + excluded.made;
     end if;
   end loop;
-  perform public.prof_gain(c.id, 'cooking', round(xp * (1 + least(1, public.tool_stat(c.id, 'cooking', 'learning'))))::int);
+  perform public.prof_gain(c.id, 'cooking', xp);  -- the Chef's pot's Learning is counted in prof_gain (tool update)
   perform public.quest_do(c.id, 'craft');
   perform public.quest_do(c.id, 'cook');
   if v_made > 0 then

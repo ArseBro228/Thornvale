@@ -122,9 +122,9 @@ select pg_temp.patch('public.gloom_hp(characters,integer,integer,timestamp with 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The first cook of a dish learns more from it.
 select pg_temp.patch('public.cook_core(uuid,jsonb,text,integer,boolean)'::regprocedure,
-  $a$  perform public.prof_gain(c.id, 'cooking', round(xp *$a$,
+  $a$  perform public.prof_gain(c.id, 'cooking', xp);$a$,
   $b$  if fresh then xp := xp + public.ct('cook_first_xp') * greatest(1, round(3 * d.tier * units / 4.0)::int); end if;  /* v0320 */
-  perform public.prof_gain(c.id, 'cooking', round(xp *$b$);
+  perform public.prof_gain(c.id, 'cooking', xp);$b$);
 
 -- The preview of an undiscovered pot shows only its main virtue and a strength range.
 create or replace function public.cook_preview(p_items jsonb, p_method text) returns json
