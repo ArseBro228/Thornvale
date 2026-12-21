@@ -1297,6 +1297,7 @@
         <li><strong>Rings, necklaces and artifacts</strong> can roll small Work speed, Yield and Learning lines that help every profession at once.</li>
         <li><strong>Work enchantments:</strong> tools can be enchanted at the Enhancement Center, with work lines only (never combat ones). A line for the tool's own profession is the strongest; a line for every gathering or every crafting profession works at 60%, and one for every profession at 40%, but those help from any tool or jewelry you wear. Rings, necklaces and artifacts can take the wide work lines too, instead of combat ones. A tool enchants as an item of its tier's level.</li>
         <li>Each profession has its own tool slot, Cooking too: the <strong>Chef's Pot</strong>, forged by smiths and sold beside the smithing hammers.</li>
+        <li><strong>Where better tools come from:</strong> every tool a smith or carpenter makes has extra chances to come out a rarity higher (12%, plus 1% for each profession level above the recipe, up to 45%; each further step is a bit less likely). Gatherers now and then find a forgotten tool, at least Uncommon, and a dungeon guardian's chest often holds one, better on deeper floors. Found tools can be of any profession: sell the ones you don't need at the auction house.</li>
       </ul>
     </section>
 
