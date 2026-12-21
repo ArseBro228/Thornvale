@@ -1,0 +1,73 @@
+// v0.32.6: Ukrainian for camp gear.
+export const UI = [
+  ["<strong>Camp gear.</strong> Pack one piece of each kind into your <strong>Camp kit</strong> (⛺ Pack in the bag, or the sky window): it leaves your bag and works at your own camp, for every guest at your fire too. Only the tier (1 to 10) counts. A <strong>Bedroll</strong> heals ×1.5 at your camp (×2 at tier 10); a <strong>Tent</strong> keeps the weather from adding gloom and takes 3% off the night per tier; a <strong>Roasting Spit</strong> (roast, fry), <strong>Camp Cauldron</strong> (boil, stew, brew) or <strong>Clay Oven</strong> (bake) makes those pots roll quality like in a Kitchen (55% of its bonus at tier 1, all of it at tier 10); <strong>Ward Stakes</strong> make the dark find you 7.5% less often per tier. The <strong>Hearth-Stone</strong> stops the gloom at your fire altogether. The Toolmaker sells tier 1 of each; the General Workshop makes tiers 1 to 10 (bedrolls by Tailoring, tents by Leatherworking, spits, cauldrons and ovens by Smithing, ward stakes by Woodworking). Hearth-Stones are found only in the last chest of a dungeon (10%, the first time you reach the bottom).",
+   "<strong>Табірне спорядження.</strong> Покладіть по одній речі кожного виду у свій <strong>Табірний набір</strong> (⛺ Спакувати в торбі або у вікні неба): річ виходить із торби й працює у вашому власному таборі, і для кожного гостя біля вашого вогню теж. Важить лише рівень (від 1 до 10). <strong>Спальник</strong> лікує в таборі ×1,5 (×2 на рівні 10); <strong>Намет</strong> не дає погоді додавати морок і знімає 3% нічного мороку за рівень; <strong>Рожен</strong> (смажити на вогні, на пательні), <strong>Табірний казан</strong> (варити, тушкувати, заварювати) чи <strong>Глиняна піч</strong> (пекти) дають цим казанам якість, як на Кухні (55% її переваги на рівні 1, уся на рівні 10); <strong>Обережні кілки</strong> роблять так, що темрява знаходить вас на 7,5% рідше за рівень. <strong>Камінь вогнища</strong> зовсім зупиняє морок біля вашого вогню. Інструментар продає рівень 1 кожного виду; Загальна майстерня робить рівні від 1 до 10 (спальники — Кравецтво, намети — Шкірництво, рожни, казани й печі — Ковальство, обережні кілки — Деревообробка). Камені вогнища трапляються лише в останній скрині підземелля (10%, коли ви вперше дістаєтеся дна)."],
+  ["Into your Camp kit: out of the bag, working at your camp (sky window)", "До Табірного набору: геть із торби, працює у вашому таборі (вікно неба)"],
+  ["⛺ Pack", "⛺ Спакувати"],
+  ["Pack it into your Camp kit (one of each kind): it leaves your bag and works at your camp, for everyone at your fire. Only the tier counts.",
+   "Покладіть це у свій Табірний набір (по одному кожного виду): річ виходить із торби й працює у вашому таборі, для всіх біля вашого вогню. Важить лише рівень."],
+  ["· camp {0} bonus", "· перевага табору: {0}"],
+  ["Camp kit", "Табірний набір"],
+  ["Gear at this fire: {0}", "Спорядження біля цього вогню: {0}"],
+  ["One piece of each kind goes in the kit. Packed gear leaves your bag and works at your own camp, for every guest at your fire too.",
+   "У набір іде по одній речі кожного виду. Спаковане спорядження виходить із торби й працює у вашому власному таборі, і для кожного гостя біля вашого вогню теж."],
+  ["{0}: not packed", "{0}: не спаковано"],
+  ["No camp gear yet. A bedroll heals faster, a tent keeps the weather off, a spit, cauldron or clay oven cooks like a Kitchen, ward stakes keep the dark away, and a Hearth-Stone stops the gloom at your fire. The Toolmaker sells tier 1 of each; the General Workshop makes tiers 1 to 10 (bedrolls by Tailoring, tents by Leatherworking, spits, cauldrons and ovens by Smithing, ward stakes by Woodworking). Hearth-Stones are found only in the last chest of a dungeon.",
+   "Табірного спорядження поки немає. Спальник лікує швидше, намет захищає від негоди, рожен, казан чи глиняна піч готують, як на Кухні, обережні кілки тримають темряву на відстані, а Камінь вогнища зупиняє морок біля вашого вогню. Інструментар продає рівень 1 кожного виду; Загальна майстерня робить рівні від 1 до 10 (спальники — Кравецтво, намети — Шкірництво, рожни, казани й печі — Ковальство, обережні кілки — Деревообробка). Камені вогнища трапляються лише в останній скрині підземелля."],
+  ["Swap for {0}", "Замінити на: {0}"],
+  ["Pack {0}", "Спакувати: {0}"],
+  ["Dungeon chests", "Скрині підземель"],
+  ["The last chest of every dungeon, the first time you reach the bottom: 10%. Nothing else holds one.", "Остання скриня кожного підземелля, коли ви вперше дістаєтеся дна: 10%. Більше ніде його немає."],
+  ["{0}Pack it into your Camp kit from the sky window (one of each kind): it leaves your bag and works at your own camp, for every guest at your fire too. Only the tier counts.",
+   "{0}Покладіть це у свій Табірний набір у вікні неба (по одному кожного виду): річ виходить із торби й працює у вашому власному таборі, і для кожного гостя біля вашого вогню теж. Важить лише рівень."],
+  ["Camp gear", "Табірне спорядження"],
+  ["Cooking and camps, part 5: camp gear. Six kinds in tiers 1 to 10: a Bedroll (healing at your camp ×1.5, up to ×2), a Tent (weather adds no gloom at your camp, and the night takes 3% less per tier), a Roasting Spit, Camp Cauldron and Clay Oven (pots cooked at your camp roll quality like in a Kitchen: roast and fry on the spit; boil, stew and brew in the cauldron; bake in the oven), and Ward Stakes (the dark finds you at camp 7.5% less often per tier).",
+   "Кулінарія й табори, частина 5: табірне спорядження. Шість видів, рівні від 1 до 10: Спальник (лікування в таборі ×1,5, до ×2), Намет (погода не додає мороку в таборі, а ніч забирає на 3% менше за рівень), Рожен, Табірний казан і Глиняна піч (казани, зварені в таборі, отримують якість, як на Кухні: смажити на вогні й на пательні — на рожні; варити, тушкувати й заварювати — у казані; пекти — у печі) та Обережні кілки (темрява знаходить вас у таборі на 7,5% рідше за рівень)."],
+  ["Pack one piece of each kind into your Camp kit with ⛺ Pack in the bag or from the sky window. Packed gear leaves your bag and works at your own camp, for every guest at your fire too. Camp gear has no rarity lines; only its tier counts.",
+   "Покладіть по одній речі кожного виду у свій Табірний набір кнопкою ⛺ Спакувати в торбі або у вікні неба. Спаковане спорядження виходить із торби й працює у вашому власному таборі, і для кожного гостя біля вашого вогню теж. Табірне спорядження не має рядків рідкісності; важить лише його рівень."],
+  ["Where to get it: the Toolmaker sells tier 1 of each. The General Workshop makes tiers 1 to 10 with the same level steps as tools: bedrolls by Tailoring (herbs and leather), tents by Leatherworking (leather and planks), spits, cauldrons and clay ovens by Smithing (ingots, plus planks or ore), ward stakes by Woodworking (planks and essence). Any piece can be sold at the auction house, traded or mailed.",
+   "Де взяти: Інструментар продає рівень 1 кожного виду. Загальна майстерня робить рівні від 1 до 10 з тими самими кроками рівнів, що й інструменти: спальники — Кравецтво (трави й шкіра), намети — Шкірництво (шкіра й дошки), рожни, казани й глиняні печі — Ковальство (злитки, а також дошки чи руда), обережні кілки — Деревообробка (дошки й есенція). Будь-яку річ можна продати на аукціоні, обміняти чи надіслати поштою."],
+  ["The rare Hearth-Stone stops the gloom at your fire altogether. Only the last chest of a dungeon holds one (10%, the first time you reach the bottom).",
+   "Рідкісний Камінь вогнища зовсім зупиняє морок біля вашого вогню. Він трапляється лише в останній скрині підземелля (10%, коли ви вперше дістаєтеся дна)."],
+  ["Bedroll", "Спальник"],
+  ["Tent", "Намет"],
+  ["Roasting spit", "Рожен"],
+  ["Camp cauldron", "Табірний казан"],
+  ["Clay oven", "Глиняна піч"],
+  ["Ward stakes", "Обережні кілки"],
+  ["Hearth-Stone", "Камінь вогнища"],
+  ["Healing at your camp ×{0}.", "Лікування у вашому таборі ×{0}."],
+  ["Weather adds no gloom at your camp; the night there takes {0}% less.", "Погода не додає мороку у вашому таборі; ніч там забирає на {0}% менше."],
+  ["Roast and fry at your camp like in a Kitchen ({0}% of its quality bonus).", "Смажте на вогні й на пательні у таборі, як на Кухні ({0}% її переваги в якості)."],
+  ["Boil, stew and brew at your camp like in a Kitchen ({0}% of its quality bonus).", "Варіть, тушкуйте й заварюйте у таборі, як на Кухні ({0}% її переваги в якості)."],
+  ["Bake at your camp like in a Kitchen ({0}% of its quality bonus).", "Печіть у таборі, як на Кухні ({0}% її переваги в якості)."],
+  ["The dark finds you at your camp {0}% less often.", "Темрява знаходить вас у таборі на {0}% рідше."],
+  ["No gloom at all at your camp.", "У вашому таборі зовсім немає мороку."],
+  ["Under the relic lies a flat stone, warm to the touch: a Hearth-Stone.", "Під реліквією лежить плаский камінь, теплий на дотик: Камінь вогнища."],
+];
+
+export const CODE = [
+  ['e_camp_bag_full', 'Ваша торба повна', 'Your bag is full'],
+  ['e_camp_not_gear', 'Це не табірне спорядження', 'That is not camp gear'],
+];
+
+// Item names (adjective + noun, by tier), the Hearth-Stone and the flavor lines.
+const ADJ = [['Rough', 'Грубий', 'Груба', 'Грубі'], ['Plain', 'Простий', 'Проста', 'Прості'], ['Sturdy', 'Міцний', 'Міцна', 'Міцні'],
+  ['Stout', 'Кремезний', 'Кремезна', 'Кремезні'], ['Fine', 'Добротний', 'Добротна', 'Добротні'],
+  ['Ranger\'s', 'Слідопитів', 'Слідопитова', 'Слідопитові'], ['Veteran\'s', 'Ветеранів', 'Ветеранова', 'Ветеранові'],
+  ['Master\'s', 'Майстрів', 'Майстрова', 'Майстрові'], ['Warden\'s', 'Вартовий', 'Вартова', 'Вартові'],
+  ['Kingsroad', 'Королівський', 'Королівська', 'Королівські']];
+// noun, Ukrainian, gender index into ADJ (1 masc, 2 fem, 3 plural)
+const NOUN = [['Bedroll', 'спальник', 1], ['Tent', 'намет', 1], ['Roasting Spit', 'рожен', 1], ['Camp Cauldron', 'табірний казан', 1],
+  ['Clay Oven', 'глиняна піч', 2], ['Ward Stakes', 'обережні кілки', 3]];
+export const CONTENT = [
+  ...NOUN.flatMap(([n, un, g]) => ADJ.map((a) => [`${a[0]} ${n}`, `${a[g]} ${un}`])),
+  ['Hearth-Stone', 'Камінь вогнища'],
+  ['Rolled tight it fits behind a saddle. Rolled out it is the best bed for three days in any direction.', 'Скручений тісно, вміщається за сідлом. Розстелений, це найкраще ліжко на три дні дороги в будь-який бік.'],
+  ['Hide stretched on poles. Rain drums on it and gets no further.', 'Шкура, напнута на жердини. Дощ барабанить по ній і далі не проходить.'],
+  ['Two forked irons and a turning rod. Whatever goes on it comes off browner.', 'Дві залізні рогачки й прут, що обертається. Що б на нього не потрапило, знімається рум’янішим.'],
+  ['Black inside and out. It has boiled more soups than anyone remembers.', 'Чорний усередині й ззовні. Він зварив більше юшок, ніж хтось пам’ятає.'],
+  ['A dome of fired clay on an iron hoop. Bury it in embers and it bakes like a town oven.', 'Купол із випаленої глини на залізному обручі. Закопайте її в жар, і вона пече, як міська піч.'],
+  ['Six stakes cut with old signs. Things that hunt by night walk around the ring they make.', 'Шість кілків із вирізаними давніми знаками. Те, що полює вночі, обходить коло, яке вони творять.'],
+  ['A flat stone that stays warm in the snow. Set it in a fire ring and the dark will not come near that fire.', 'Плаский камінь, що лишається теплим навіть у снігу. Покладіть його в коло вогнища, і темрява не підійде до того вогню.'],
+];

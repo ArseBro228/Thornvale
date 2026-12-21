@@ -1,7 +1,7 @@
 // v0.9.9: one way to sort and group items everywhere (Arsen's update 6, point 4).
 // Weapons by weapon type, armor by armor category, accessories, travel gear and tools by kind.
 // Used by the bag, the Junk Dealer, the Smith, enchanting, the auction house and more.
-import { ARMOR_INFO, type ArmorType, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
+import { ARMOR_INFO, CAMP_INFO, CAMP_KINDS, type CampKind, type ArmorType, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
 
 export interface ItemCat {
   /** Top category id, e.g. 'weapons'. */
@@ -21,6 +21,7 @@ export const CATEGORIES: { id: string; label: string; icon: string }[] = [
   { id: 'accessories', label: 'Accessories', icon: 'ring' },
   { id: 'travel', label: 'Belts, bags & mounts', icon: 'backpack' },
   { id: 'tools', label: 'Tools', icon: 'tool' },
+  { id: 'camp', label: 'Camp gear', icon: 'tool' },
   { id: 'tomes', label: 'Tomes', icon: 'tome' },
   { id: 'other', label: 'Other', icon: 'chest' },
 ];
@@ -61,6 +62,10 @@ export function itemCat(t: ItemTemplate, types: Record<string, WeaponType>): Ite
   if (t.slot === 'tool') {
     const k = TOOLS[t.tool_kind ?? ''] ?? ['Tools', 99];
     return mk('tools', t.tool_kind ?? 'tool', k[0], k[1]);
+  }
+  if (t.slot === 'camp') {  // v0.32.6
+    const i = CAMP_KINDS.indexOf((t.camp_kind ?? '') as CampKind);
+    return mk('camp', t.camp_kind ?? 'camp', i < 0 ? 'Camp gear' : CAMP_INFO[CAMP_KINDS[i]].name, i < 0 ? 99 : i);
   }
   if (t.slot === 'tome') return mk('tomes', 'tome', 'Tomes', 0);
   return mk('other', t.slot, 'Other', 0);

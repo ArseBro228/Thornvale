@@ -48,6 +48,9 @@ export interface Clime {
   my_camp?: MyCamp | null;
   /** v0.32.3: someone else's camp the hero sits at */
   sit_camp?: { id: number; owner: string; lit_until: string; lit: boolean } | null;
+  /** v0.32.6: the gear of the camp the hero is at (kind -> tier), and the hero's camp gear (packed or in the bag) */
+  camp_gear?: Record<string, number> | null;
+  camp_kit?: CampKitItem[];
   /** v0.27.7: the fire also heals (Auto-Battle, the road); at a gathering site it only halves the damage */
   fire_heals?: boolean;
   /** v0.27.7: a ward from a shield skill: the gloom takes nothing until then */
@@ -219,4 +222,8 @@ export const OPEN_TO: Record<MyCamp['open_to'], () => string> = {
 };
 export async function campSit(id: number) { await act('camp_sit', { p_camp: id }); await loadCampsHere(); }
 export async function campLeave() { await act('camp_leave', {}); await loadCampsHere(); }
+/** v0.32.6: camp gear in the Camp kit. */
+export interface CampKitItem { id: number; item_id: string; name: string; kind: string; tier: number; packed: boolean }
+export const campPack = (id: number) => act('camp_pack', { p_inventory_id: id });
+export const campUnpack = (id: number) => act('camp_unpack', { p_inventory_id: id });
 export async function campOpen(o: MyCamp['open_to']) { await act('camp_open', { p_open: o }); await loadCampsHere(); }

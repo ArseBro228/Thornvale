@@ -8,8 +8,8 @@ import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
 import {
-  GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, rarityName,
-  type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
+  CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, rarityName,
+  type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
   modsText,
 } from './types';
 
@@ -99,7 +99,7 @@ function groupOf(t: ItemTemplate): DbGroup {
   if (t.slot === 'arrows') return 'ammo';
   if (t.slot === 'ring' || t.slot === 'necklace' || t.slot === 'artifact') return 'jewelry';
   if (t.slot === 'backpack' || t.slot === 'mount') return 'bag';
-  if (t.slot === 'tool' || t.slot === 'tome') return 'tool';
+  if (t.slot === 'tool' || t.slot === 'tome' || t.slot === 'camp') return 'tool';
   return 'armor';
 }
 
@@ -262,7 +262,8 @@ function build(
         more: zl.length === 1 ? undefined : lines,
       });
     }
-    for (const l of ownLoot.filter((x) => x.item_id === t.id)) {
+    if (t.id === 'camp_hearth_1') sources.push({ icon: '🏰', head: 'Dungeon chests', text: 'The last chest of every dungeon, the first time you reach the bottom: 10%. Nothing else holds one.' });
+    for (const l of ownLoot.filter((x) => x.item_id === t.id && t.id !== 'camp_hearth_1')) {
       const m = monsters[l.monster_id];
       if (!m) continue;
       const amb = m.kind === 'aggressive';
@@ -283,6 +284,9 @@ function build(
     const uses: DbLine[] = [];
     if (t.slot === 'tool') {
       uses.push({ icon: '🛠', head: 'Tool', text: (TOOL_USE[t.tool_kind ?? ''] ?? 'Worn in its own tool slot.') + (req.length ? ` Needs ${req.join(', ')}.` : '') });
+    } else if (t.slot === 'camp' && t.camp_kind) {
+      const ci = CAMP_INFO[t.camp_kind as CampKind];
+      uses.push({ icon: ci?.icon ?? '⛺', head: 'Camp kit', text: `${ci ? ci.does(t.tool_tier ?? 1) + ' ' : ''}Pack it into your Camp kit from the sky window (one of each kind): it leaves your bag and works at your own camp, for every guest at your fire too. Only the tier counts.` });
     } else if (t.slot === 'tome') {
       uses.push({ icon: '📖', head: 'Learn a tome skill', text: `Spent when you learn one of the strongest skills (it also costs 2 skill points and gold). ${tomeSkills.length} skills need one.`, more: tomeSkills.map((s) => `${s.name} (level ${s.min_level})`) });
     } else if (t.slot === 'arrows') {
@@ -294,7 +298,7 @@ function build(
     } else {
       uses.push({ icon: '🛡', head: 'Wear it', text: `${SLOT_LABEL[t.slot] ?? t.slot} slot${wt ? ` (${wt.name}, ${wt.hands === 2 ? 'two hands' : 'one hand'})` : ''}.${req.length ? ` Needs ${req.join(', ')}.` : ' No requirements.'}` });
     }
-    if (!['tome', 'arrows', 'mount', 'tool'].includes(t.slot)) {
+    if (!['tome', 'arrows', 'mount', 'tool', 'camp'].includes(t.slot)) {
       uses.push({ icon: '⬆', head: 'Improve it', text: `Enhancement Center: Smith upgrades (+8% base stats a level, no cap)${t.slot === 'backpack' ? '' : ', enchanting and rune sockets (1 for common and uncommon, 2 for rare, 3 for epic and better)'}.` });
     }
     const sv = salvage(t);

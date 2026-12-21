@@ -373,6 +373,10 @@
    "kind": "err",
    "text": "Go back to your camp first"
   },
+  "e_camp_bag_full": {
+   "kind": "err",
+   "text": "Your bag is full"
+  },
   "e_camp_closed": {
    "kind": "err",
    "text": "The owner keeps this fire to themselves"
@@ -388,6 +392,10 @@
   "e_camp_none": {
    "kind": "err",
    "text": "You have no camp"
+  },
+  "e_camp_not_gear": {
+   "kind": "err",
+   "text": "That is not camp gear"
   },
   "e_camp_not_here": {
    "kind": "err",
