@@ -389,4 +389,109 @@ begin
   end loop;
 end $$;
 
+-- ---- Ukrainian (written by scripts/l10n0227/gen.mjs) ----
+-- Interface, patch notes and journal lines (65)
+with t(k, uk, src) as (values
+  ('🛠 How tools work', '🛠 Як працюють інструменти', '🛠 How tools work'),
+  ('<strong>Tier</strong> sets what a tool does: in gathering, +10% speed and a 12% chance of one more unit per tier (and better odds in places of its tier); in a workshop, 4% gold back and a 3% chance of one extra material or brew per tier, plus +4% crafting quality per tier.', '<strong>Ранг</strong> визначає, що робить інструмент: у збиранні — +10% швидкості та 12% шансу на ще одну одиницю за ранг (і кращі шанси в місцях його рангу); у майстерні — 4% золота назад і 3% шансу на додатковий матеріал чи зілля за ранг, а також +4% якості виробу за ранг.', '<strong>Tier</strong> sets what a tool does: in gathering, +10% speed and a 12% chance of one more unit per tier (and better odds in places of its tier); in a workshop, 4% gold back and a 3% chance of one extra material or brew per tier, plus +4% crafting quality per tier.'),
+  ('<strong>Quality</strong> sets the tool''s <strong>power</strong>: Crude ×0.85, Normal ×1, Fine ×1.1, Superior ×1.2, Masterwork ×1.3. <strong>Smith upgrades</strong> add +2% power a level up to +10 and +1% a level after that, with no cap. Power multiplies everything the tier gives, so a Masterwork tool works like one a tier higher.', '<strong>Якість</strong> визначає <strong>силу</strong> інструмента: Грубий ×0,85, Звичайний ×1, Добрий ×1,1, Чудовий ×1,2, Шедевр ×1,3. <strong>Покращення в коваля</strong> додають +2% сили за рівень до +10 і +1% за рівень після того, без межі. Сила множить усе, що дає ранг, тож інструмент-шедевр працює як інструмент рангом вище.', '<strong>Quality</strong> sets the tool''s <strong>power</strong>: Crude ×0.85, Normal ×1, Fine ×1.1, Superior ×1.2, Masterwork ×1.3. <strong>Smith upgrades</strong> add +2% power a level up to +10 and +1% a level after that, with no cap. Power multiplies everything the tier gives, so a Masterwork tool works like one a tier higher.'),
+  ('<strong>Rarity</strong> gives a tool <strong>work lines</strong>, never combat stats: Uncommon 1, Rare 2, Epic 2 (stronger), Legendary 3, Mythical 4. Junk and Common tools have none.', '<strong>Рідкісність</strong> дає інструменту <strong>робочі рядки</strong>, а не бойові характеристики: Незвичайний — 1, Рідкісний — 2, Епічний — 2 (сильніші), Легендарний — 3, Міфічний — 4. Мотлох і Звичайні інструменти їх не мають.', '<strong>Rarity</strong> gives a tool <strong>work lines</strong>, never combat stats: Uncommon 1, Rare 2, Epic 2 (stronger), Legendary 3, Mythical 4. Junk and Common tools have none.'),
+  ('<strong>Work lines:</strong> Work speed (faster gathering and crafting), Yield (one more unit or piece), Finesse (gems and the next tier''s material when gathering, better quality when crafting), Steady hand (fewer ambushes at wild sites, fewer failed crafts), Thrift (crafting tools only: the materials of a piece are kept) and Learning (more experience in the tool''s profession).', '<strong>Робочі рядки:</strong> Швидкість роботи (швидше збирання й ремесло), Вихід (ще одна одиниця чи штука), Майстерність (самоцвіти й матеріал наступного рангу під час збирання, краща якість у ремеслі), Тверда рука (менше засідок у диких місцях, менше зіпсованих виробів), Ощадливість (лише ремісничі інструменти: матеріали штуки зберігаються) і Навчання (більше досвіду в професії інструмента).', '<strong>Work lines:</strong> Work speed (faster gathering and crafting), Yield (one more unit or piece), Finesse (gems and the next tier''s material when gathering, better quality when crafting), Steady hand (fewer ambushes at wild sites, fewer failed crafts), Thrift (crafting tools only: the materials of a piece are kept) and Learning (more experience in the tool''s profession).'),
+  ('<strong>Rings, necklaces and artifacts</strong> can roll small Work speed, Yield and Learning lines that help every profession at once.', '<strong>Каблучки, намиста й артефакти</strong> можуть отримати невеликі рядки Швидкості роботи, Виходу й Навчання, що допомагають одразу всім професіям.', '<strong>Rings, necklaces and artifacts</strong> can roll small Work speed, Yield and Learning lines that help every profession at once.'),
+  ('<strong>Work enchantments:</strong> tools can be enchanted at the Enhancement Center, with work lines only (never combat ones). A line for the tool''s own profession is the strongest; a line for every gathering or every crafting profession works at 60%, and one for every profession at 40%, but those help from any tool or jewelry you wear. Rings, necklaces and artifacts can take the wide work lines too, instead of combat ones. A tool enchants as an item of its tier''s level.', '<strong>Робочі зачарування:</strong> інструменти можна зачарувати в Центрі посилення, лише робочими рядками (ніколи бойовими). Рядок для власної професії інструмента найсильніший; рядок для всіх професій збирання чи всіх ремесел діє на 60%, а для всіх професій — на 40%, зате вони допомагають із будь-якого вдягненого інструмента чи прикраси. Каблучки, намиста й артефакти теж можуть отримати широкі робочі рядки замість бойових. Інструмент зачаровується як предмет рівня свого рангу.', '<strong>Work enchantments:</strong> tools can be enchanted at the Enhancement Center, with work lines only (never combat ones). A line for the tool''s own profession is the strongest; a line for every gathering or every crafting profession works at 60%, and one for every profession at 40%, but those help from any tool or jewelry you wear. Rings, necklaces and artifacts can take the wide work lines too, instead of combat ones. A tool enchants as an item of its tier''s level.'),
+  ('Each profession has its own tool slot, Cooking too: the <strong>Chef''s Pot</strong>, forged by smiths and sold beside the smithing hammers.', 'Кожна професія має власний слот інструмента, і кулінарія теж: <strong>Казан кухаря</strong>, який кують ковалі й продають поруч із ковальськими молотами.', 'Each profession has its own tool slot, Cooking too: the <strong>Chef''s Pot</strong>, forged by smiths and sold beside the smithing hammers.'),
+  ('Power ×{0}:', 'Сила ×{0}:', 'Power ×{0}:'),
+  ('{0} quality', 'якість: {0}', '{0} quality'),
+  (', +{0} upgrades (+{1}%)', ', +{0} покращень (+{1}%)', ', +{0} upgrades (+{1}%)'),
+  ('. Power multiplies what the tier gives; rarity adds work lines.', '. Сила множить те, що дає ранг; рідкісність додає робочі рядки.', '. Power multiplies what the tier gives; rarity adds work lines.'),
+  ('Worn in its own tool slot, it is your pot at every kitchen and campfire. Its work lines and power help your Cooking.', 'Вдягається у власний слот інструмента й служить тобі казаном на кожній кухні та при кожному багатті. Його робочі рядки й сила допомагають у кулінарії.', 'Worn in its own tool slot, it is your pot at every kitchen and campfire. Its work lines and power help your Cooking.'),
+  ('Chef''s pots', 'Казани кухаря', 'Chef''s pots'),
+  ('Chef''s pot', 'Казан кухаря', 'Chef''s pot'),
+  ('Tools that work', 'Інструменти, що працюють', 'Tools that work'),
+  ('Tools work for their trade now. A tool''s quality and Smith upgrades give it power (Crude ×0.85 up to Masterwork ×1.3, +2% a level for the first 10 upgrades and +1% a level after, with no cap), and power multiplies everything its tier gives: gathering speed, extra units, gold back and extra pieces at a workshop, crafting quality.', 'Інструменти тепер працюють на своє ремесло. Якість інструмента й покращення в коваля дають йому силу (від Грубого ×0,85 до Шедевра ×1,3, +2% за рівень перших 10 покращень і +1% за рівень після, без межі), а сила множить усе, що дає його ранг: швидкість збирання, додаткові одиниці, золото назад і додаткові штуки в майстерні, якість виробу.', 'Tools work for their trade now. A tool''s quality and Smith upgrades give it power (Crude ×0.85 up to Masterwork ×1.3, +2% a level for the first 10 upgrades and +1% a level after, with no cap), and power multiplies everything its tier gives: gathering speed, extra units, gold back and extra pieces at a workshop, crafting quality.'),
+  ('Rarity gives a tool work lines instead of combat stats: Uncommon 1, Rare 2, Epic 2 (stronger), Legendary 3, Mythical 4. Work speed, Yield, Finesse (gems and the next tier''s material, better crafting quality), Steady hand (fewer ambushes at wild sites, fewer failed crafts), Thrift (crafting tools keep a piece''s materials) and Learning (more profession experience).', 'Рідкісність дає інструменту робочі рядки замість бойових характеристик: Незвичайний — 1, Рідкісний — 2, Епічний — 2 (сильніші), Легендарний — 3, Міфічний — 4. Швидкість роботи, Вихід, Майстерність (самоцвіти й матеріал наступного рангу, краща якість виробу), Тверда рука (менше засідок у диких місцях, менше зіпсованих виробів), Ощадливість (ремісничі інструменти зберігають матеріали штуки) і Навчання (більше досвіду професії).', 'Rarity gives a tool work lines instead of combat stats: Uncommon 1, Rare 2, Epic 2 (stronger), Legendary 3, Mythical 4. Work speed, Yield, Finesse (gems and the next tier''s material, better crafting quality), Steady hand (fewer ambushes at wild sites, fewer failed crafts), Thrift (crafting tools keep a piece''s materials) and Learning (more profession experience).'),
+  ('Tools you already own: their combat stats have become work lines, at least as many as their rarity gives now.', 'Інструменти, які вже маєш: їхні бойові характеристики стали робочими рядками — щонайменше стільки, скільки тепер дає їхня рідкісність.', 'Tools you already own: their combat stats have become work lines, at least as many as their rarity gives now.'),
+  ('Work enchantments: tools can be enchanted at the Enhancement Center, with work lines only. A line for the tool''s own profession is the strongest; lines for every gathering profession, every crafting profession or every profession are weaker but help from any tool or jewelry you wear. Rings, necklaces and artifacts can be enchanted for work too, and now and then roll small work lines that help every profession.', 'Робочі зачарування: інструменти можна зачарувати в Центрі посилення, лише робочими рядками. Рядок для власної професії інструмента найсильніший; рядки для всіх професій збирання, усіх ремесел чи всіх професій слабші, зате допомагають із будь-якого вдягненого інструмента чи прикраси. Каблучки, намиста й артефакти теж можна зачарувати для роботи, і часом вони отримують невеликі робочі рядки, що допомагають усім професіям.', 'Work enchantments: tools can be enchanted at the Enhancement Center, with work lines only. A line for the tool''s own profession is the strongest; lines for every gathering profession, every crafting profession or every profession are weaker but help from any tool or jewelry you wear. Rings, necklaces and artifacts can be enchanted for work too, and now and then roll small work lines that help every profession.'),
+  ('Cooking has its own tool: the Chef''s Pot, in ten tiers, forged by smiths and sold beside the smithing hammers.', 'Кулінарія має власний інструмент: Казан кухаря, десяти рангів, який кують ковалі й продають поруч із ковальськими молотами.', 'Cooking has its own tool: the Chef''s Pot, in ten tiers, forged by smiths and sold beside the smithing hammers.'),
+  ('The guide has a new part, How tools work, and item details show a tool''s power.', 'У довіднику з’явився розділ «Як працюють інструменти», а в описі предмета видно силу інструмента.', 'The guide has a new part, How tools work, and item details show a tool''s power.'),
+  ('Work speed', 'Швидкість роботи', 'Work speed'),
+  ('+{0} work speed in this tool''s profession', '+{0} швидкості роботи в професії цього інструмента', '+{0} work speed in this tool''s profession'),
+  ('+{0} chance of one more unit or piece in this tool''s profession', '+{0} шансу на ще одну одиницю чи штуку в професії цього інструмента', '+{0} chance of one more unit or piece in this tool''s profession'),
+  ('Finesse', 'Майстерність', 'Finesse'),
+  ('+{0} finesse (rarer finds, better crafting quality)', '+{0} майстерності (рідкісніші знахідки, краща якість виробу)', '+{0} finesse (rarer finds, better crafting quality)'),
+  ('Steady hand', 'Тверда рука', 'Steady hand'),
+  ('+{0} steady hand (fewer ambushes at wild sites, fewer failed crafts)', '+{0} твердої руки (менше засідок у диких місцях, менше зіпсованих виробів)', '+{0} steady hand (fewer ambushes at wild sites, fewer failed crafts)'),
+  ('Thrift', 'Ощадливість', 'Thrift'),
+  ('+{0} chance to keep the materials of a piece', '+{0} шансу зберегти матеріали штуки', '+{0} chance to keep the materials of a piece'),
+  ('Learning', 'Навчання', 'Learning'),
+  ('+{0} experience in this tool''s profession', '+{0} досвіду в професії цього інструмента', '+{0} experience in this tool''s profession'),
+  ('Work speed (gathering)', 'Швидкість роботи (збирання)', 'Work speed (gathering)'),
+  ('+{0} work speed in every gathering profession', '+{0} швидкості роботи в усіх професіях збирання', '+{0} work speed in every gathering profession'),
+  ('Yield (gathering)', 'Вихід (збирання)', 'Yield (gathering)'),
+  ('+{0} chance of one more unit or piece in every gathering profession', '+{0} шансу на ще одну одиницю чи штуку в усіх професіях збирання', '+{0} chance of one more unit or piece in every gathering profession'),
+  ('Finesse (gathering)', 'Майстерність (збирання)', 'Finesse (gathering)'),
+  ('+{0} finesse in every gathering profession', '+{0} майстерності в усіх професіях збирання', '+{0} finesse in every gathering profession'),
+  ('Steady hand (gathering)', 'Тверда рука (збирання)', 'Steady hand (gathering)'),
+  ('+{0} steady hand in every gathering profession', '+{0} твердої руки в усіх професіях збирання', '+{0} steady hand in every gathering profession'),
+  ('Learning (gathering)', 'Навчання (збирання)', 'Learning (gathering)'),
+  ('+{0} profession experience in every gathering profession', '+{0} досвіду професії в усіх професіях збирання', '+{0} profession experience in every gathering profession'),
+  ('Work speed (crafting)', 'Швидкість роботи (ремесла)', 'Work speed (crafting)'),
+  ('+{0} work speed in every crafting profession', '+{0} швидкості роботи в усіх ремеслах', '+{0} work speed in every crafting profession'),
+  ('Yield (crafting)', 'Вихід (ремесла)', 'Yield (crafting)'),
+  ('+{0} chance of one more unit or piece in every crafting profession', '+{0} шансу на ще одну одиницю чи штуку в усіх ремеслах', '+{0} chance of one more unit or piece in every crafting profession'),
+  ('Finesse (crafting)', 'Майстерність (ремесла)', 'Finesse (crafting)'),
+  ('+{0} finesse in every crafting profession', '+{0} майстерності в усіх ремеслах', '+{0} finesse in every crafting profession'),
+  ('Steady hand (crafting)', 'Тверда рука (ремесла)', 'Steady hand (crafting)'),
+  ('+{0} steady hand in every crafting profession', '+{0} твердої руки в усіх ремеслах', '+{0} steady hand in every crafting profession'),
+  ('Thrift (crafting)', 'Ощадливість (ремесла)', 'Thrift (crafting)'),
+  ('+{0} chance to keep the materials of a piece in every crafting profession', '+{0} шансу зберегти матеріали штуки в усіх ремеслах', '+{0} chance to keep the materials of a piece in every crafting profession'),
+  ('Learning (crafting)', 'Навчання (ремесла)', 'Learning (crafting)'),
+  ('+{0} profession experience in every crafting profession', '+{0} досвіду професії в усіх ремеслах', '+{0} profession experience in every crafting profession'),
+  ('Work speed (all trades)', 'Швидкість роботи (усі професії)', 'Work speed (all trades)'),
+  ('+{0} work speed in every profession', '+{0} швидкості роботи в усіх професіях', '+{0} work speed in every profession'),
+  ('Yield (all trades)', 'Вихід (усі професії)', 'Yield (all trades)'),
+  ('+{0} chance of one more unit or piece in every profession', '+{0} шансу на ще одну одиницю чи штуку в усіх професіях', '+{0} chance of one more unit or piece in every profession'),
+  ('Finesse (all trades)', 'Майстерність (усі професії)', 'Finesse (all trades)'),
+  ('+{0} finesse in every profession', '+{0} майстерності в усіх професіях', '+{0} finesse in every profession'),
+  ('Steady hand (all trades)', 'Тверда рука (усі професії)', 'Steady hand (all trades)'),
+  ('+{0} steady hand in every profession', '+{0} твердої руки в усіх професіях', '+{0} steady hand in every profession'),
+  ('Learning (all trades)', 'Навчання (усі професії)', 'Learning (all trades)'),
+  ('+{0} profession experience in every profession', '+{0} досвіду професії в усіх професіях', '+{0} profession experience in every profession')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, t.uk, t.src, 'v0.31.8 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do nothing
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+-- Game content (11)
+with t(k, uk, src) as (values
+  ('Copper Chef''s Pot', 'Мідний казан кухаря', 'Copper Chef''s Pot'),
+  ('Iron Chef''s Pot', 'Залізний казан кухаря', 'Iron Chef''s Pot'),
+  ('Silver Chef''s Pot', 'Срібний казан кухаря', 'Silver Chef''s Pot'),
+  ('Blackiron Chef''s Pot', 'Чорнозалізний казан кухаря', 'Blackiron Chef''s Pot'),
+  ('Starsilver Chef''s Pot', 'Зорясрібний казан кухаря', 'Starsilver Chef''s Pot'),
+  ('Emberite Chef''s Pot', 'Жаритовий казан кухаря', 'Emberite Chef''s Pot'),
+  ('Thornheart Chef''s Pot', 'Терносерцевий казан кухаря', 'Thornheart Chef''s Pot'),
+  ('Duskiron Chef''s Pot', 'Казан кухаря із сутінкового заліза', 'Duskiron Chef''s Pot'),
+  ('Skyforge Chef''s Pot', 'Казан кухаря з небесної сталі', 'Skyforge Chef''s Pot'),
+  ('Heartstone Chef''s Pot', 'Казан кухаря із серцекаменю', 'Heartstone Chef''s Pot'),
+  ('Heavy enough to hold heat, light enough to carry to the next fire. Every cook swears theirs is seasoned.', 'Досить важкий, щоб тримати жар, і досить легкий, щоб донести до наступного багаття. Кожен кухар клянеться, що його казан — найкраще обпалений.', 'Heavy enough to hold heat, light enough to carry to the next fire. Every cook swears theirs is seasoned.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'content', t.k, t.uk, t.src, 'v0.31.8 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do nothing
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
 notify pgrst, 'reload schema';
