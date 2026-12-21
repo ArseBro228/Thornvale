@@ -23,6 +23,9 @@ export function useDb(seed = 0.42) {
   beforeEach(async () => {
     await db.query('begin');
     await db.query('select setseed($1)', [seed]);
+    // v0.31.1: the game rolls with the operating system's secure generator (rnd()). Tests switch back to
+    // random(), which setseed() fixes, so a fight plays out the same way every run. secureDice() undoes it.
+    await db.query(`select set_config('tv.rng_pg', '1', true)`);
     // v0.22.20: monsters are rolled a size and a rarity. Tests fight plain ones unless they ask otherwise.
     await variant('normal/common');
     // v0.22.24: a transaction keeps one clock, so the 2 s turn minimum would refuse every second action.
@@ -35,6 +38,11 @@ export function useDb(seed = 0.42) {
     await clime({ on: false });
   });
   afterEach(() => db.query('rollback'));
+}
+
+/** Rolls with the real (secure, unseedable) generator for the rest of the test, as the live game does. */
+export function secureDice() {
+  return db.query(`select set_config('tv.rng_pg', '', true)`);
 }
 
 /** Sets the shortest turn in seconds (0 = off, the game's 2 s in turnClock(2)). */

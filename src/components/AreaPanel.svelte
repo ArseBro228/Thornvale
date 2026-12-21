@@ -24,6 +24,7 @@
   import FirstSteps from './FirstSteps.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
+  import { onPulse } from '../lib/pulse';
   import Party from './Party.svelte';
   import City from './City.svelte';
   import PeopleHere from './PeopleHere.svelte';
@@ -163,12 +164,15 @@
   $effect(() => { if (tab === 'journal') void loadBattles().then((b) => (history = b)); });
   // v0.25.1: what lies on the ground here is loaded while you stand here (also after each fight, since a drop
   // that does not fit a full bag lands there), so the Ground tab can show how many.
+  // v0.31.1: no timer of its own any more. The heartbeat's ground stamp says when something was dropped or
+  // picked up here (also by others), and the effect is keyed on the values, not on the state object, so it
+  // no longer reloads after every sync.
+  const groundKey = $derived(`${game.lastBattle?.id ?? 0}|${c.location}`);
   $effect(() => {
     if (!here) return;
-    void game.lastBattle?.id; void c.action_started_at; void c.location;
+    void groundKey;
     void loadGround();
-    const t = setInterval(() => void loadGround(), 15000);
-    return () => clearInterval(t);
+    return onPulse('ground', () => void loadGround());
   });
   const groundN = $derived(here ? ground.items.filter((g) => new Date(g.expires_at).getTime() > now).length : 0);
   const ago = (iso: string) => {

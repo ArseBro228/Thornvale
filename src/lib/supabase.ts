@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { net, rulesFromLastVisit } from './net';
 
 export const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -13,7 +14,8 @@ export function setResponseHook(h: ((data: unknown) => unknown) | null) {
 }
 
 async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const res = await fetch(input, init);
+  // v0.31.1: calls made close together travel as one request (see net.ts). Each still gets its own answer here.
+  const res = await net.fetch(input, init);
   const hook = responseHook;
   if (!hook || !res.ok || res.status === 204) return res;
   const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -42,6 +44,8 @@ function linkParams(): URLSearchParams {
 }
 const lp = linkParams();
 export const emailLink = { type: lp.get('type'), errorCode: lp.get('error_code') ?? lp.get('error') };
+
+rulesFromLastVisit();
 
 // When the env vars are missing we still export a client object so imports
 // work; the app shows a setup screen instead of using it.

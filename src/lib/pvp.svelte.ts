@@ -3,6 +3,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
+import { onPulse, setHot } from './pulse';
 import { game, refresh, toast } from './game.svelte';
 import type { ClassId } from './types';
 import type { PvpFight } from './social.svelte';
@@ -226,6 +227,8 @@ async function poll() {
     if (error || !data) return;
     const d = data as { fight: number | null; challenges: PvpFight[] };
     pvp.challenges = d.challenges ?? [];
+    // While a challenge waits for its answer the heartbeat comes every 10 s (a safety net for a lost nudge).
+    setHot('pvp', pvp.challenges.length > 0 ? 10 : 0);
     if (d.fight && (!pvp.fight || pvp.fight.id !== d.fight)) await loadFight(d.fight);
   } finally {
     pollBusy = false;
@@ -234,23 +237,26 @@ async function poll() {
 
 let timer: ReturnType<typeof setInterval> | null = null;
 let tick = 0;
-/** Starts the background watch (once, from App). In a fight it looks every 1.5 s, else every 6 s. */
+/**
+ * Starts the background watch (once, from App). In a fight it looks every 1.5 s, as before. Outside a fight
+ * it no longer asks every 6 s (v0.31.1): the heartbeat's duel stamp and the server's nudge say when a
+ * challenge or a fight appeared, and only then the details are fetched.
+ */
 export function startPvpWatch(): () => void {
   if (timer) return () => {};
-  void poll();
+  const off = onPulse('pvp', () => void poll());
   timer = setInterval(() => {
     tick++;
     if (document.visibilityState !== 'visible') return;
     const inFight = pvp.fight?.status === 'active';
     const waiting = pvp.challenges.length > 0;
-    if (inFight || (waiting && tick % 2 === 0) || tick % 4 === 0) void poll();
+    if (inFight || (waiting && tick % 4 === 0)) void poll();
   }, 1500);
-  const onVis = () => document.visibilityState === 'visible' && void poll();
-  document.addEventListener('visibilitychange', onVis);
   return () => {
     if (timer) clearInterval(timer);
     timer = null;
-    document.removeEventListener('visibilitychange', onVis);
+    off();
+    setHot('pvp', 0);
     hangUp();
   };
 }

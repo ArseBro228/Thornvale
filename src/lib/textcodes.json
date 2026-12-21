@@ -1733,6 +1733,50 @@
    "kind": "err",
    "text": "Place {0} is too far from its land"
   },
+  "e_play_args": {
+   "kind": "err",
+   "text": "No such call"
+  },
+  "e_play_auth": {
+   "kind": "err",
+   "text": "Sign in first"
+  },
+  "e_play_bad": {
+   "kind": "err",
+   "text": "Bad request"
+  },
+  "e_play_busy": {
+   "kind": "err",
+   "text": "Another request of yours is still running. Try again."
+  },
+  "e_play_direct": {
+   "kind": "err",
+   "text": "This call cannot be part of a batch"
+  },
+  "e_play_key": {
+   "kind": "err",
+   "text": "Bad request key"
+  },
+  "e_play_key_reuse": {
+   "kind": "err",
+   "text": "This request key was used for something else"
+  },
+  "e_play_order": {
+   "kind": "err",
+   "text": "This request arrived out of order"
+  },
+  "e_play_rate": {
+   "kind": "err",
+   "text": "Too many requests. Wait a moment."
+  },
+  "e_play_size": {
+   "kind": "err",
+   "text": "Too many calls in one request"
+  },
+  "e_play_stale": {
+   "kind": "err",
+   "text": "This request is too old. Send it again."
+  },
   "e_population_food_must_be": {
    "kind": "err",
    "text": "Population and food must be 0 or more, stability 0 to 100"

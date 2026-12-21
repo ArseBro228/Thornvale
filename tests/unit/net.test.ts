@@ -1,0 +1,316 @@
+// v0.31.1: the request-merging transport (src/lib/net.ts), against a small stand-in for the server's play().
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeNet, CHAIN_HEADER, chainHeader } from '../../src/lib/net.ts';
+
+const URL0 = 'https://db.example/rest/v1/rpc/';
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+type Sent = { url: string; body: any; headers: Headers };
+type Handler = (args: any) => unknown;
+
+/** A stand-in server: answers /rpc/play like the database does, and single calls like the Data API does. */
+function server(fns: Record<string, Handler>, opts: { noPlay?: boolean; denied?: string[] } = {}) {
+  const sent: Sent[] = [];
+  const done = new Map<string, any[]>();
+  let rev = 100;
+  const s = {
+    sent,
+    /** Hooks a test can set: run before answering request number n (0-based). Throw = the network failed. */
+    before: null as null | ((n: number, req: Sent) => void | Response | Promise<void | Response>),
+    plays: () => sent.filter((x) => x.url.endsWith('/play')),
+    singles: () => sent.filter((x) => !x.url.endsWith('/play')),
+    async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+      const url = String(input);
+      const req = { url, body: JSON.parse(String(init?.body ?? '{}')), headers: new Headers(init?.headers) };
+      const n = sent.push(req) - 1;
+      const early = await s.before?.(n, req);
+      if (early) return early;
+      const fn = url.split('/').pop()!;
+      const one = (f: string, a: any): any => {
+        if (!fns[f]) return { e: ['No such call', JSON.stringify({ k: 'e_play_args', p: [f] }), null, 'P0001'] };
+        try { return { d: fns[f](a ?? {}) }; } catch (e: any) { return { e: [e.message, e.details ?? null, null, 'P0001'] }; }
+      };
+      if (fn !== 'play') {
+        const r = one(fn, req.body);
+        return r.e ? Response.json({ message: r.e[0], details: r.e[1], hint: null, code: r.e[3] }, { status: 400 }) : Response.json(r.d ?? null);
+      }
+      if (opts.noPlay) return Response.json({ code: 'PGRST202', message: 'Could not find the function public.play(p) in the schema cache' }, { status: 404 });
+      const p = req.body.p;
+      const stored = p.k ? done.get(p.k) : undefined;
+      const failed = new Set<string>();
+      const r = p.c.map((c: any, i: number) => {
+        if (opts.denied?.includes(c.f)) return { e: ['This call cannot be part of a batch', JSON.stringify({ k: 'e_play_direct', p: [c.f] }), null, 'P0001'] };
+        if (stored && stored[i]) return stored[i];
+        if (c.g && failed.has(c.g)) return { s: 1 };
+        const x = one(c.f, c.a);
+        if (x.e && c.g) failed.add(c.g);
+        if ('h' in c && !x.e) { const h = 'h' + JSON.stringify(x.d).length + JSON.stringify(x.d).slice(0, 40); return h === c.h ? { u: 1 } : { ...x, h }; }
+        return x;
+      });
+      if (p.k && !stored) done.set(p.k, r.map((x: any, i: number) => (p.c[i].f.startsWith('do_') ? x : null)));
+      return Response.json({ v: 1, rev: ++rev, t: Date.now(), hs: 'stamp' + rev, dup: !!stored, r });
+    },
+  };
+  return s;
+}
+
+function client(srv: ReturnType<typeof server>, rules = { read: ['sync', 'peek', 'poll', 'get_town'], act: ['do_spend', 'do_fail', 'do_big'] }) {
+  const net = makeNet({ fetch: (i, n) => srv.fetch(i, n), window: 10, retries: [5, 5], sleep: () => tick(1), hidden: () => false });
+  net.setRules(rules);
+  const rpc = async (fn: string, args: object = {}, chain?: string) => {
+    const headers: Record<string, string> = { authorization: 'Bearer t', 'content-type': 'application/json' };
+    if (chain) headers[CHAIN_HEADER] = chain;
+    const res = await net.fetch(URL0 + fn, { method: 'POST', headers, body: JSON.stringify(args) });
+    const body = await res.json();
+    return res.ok ? { data: body, error: null, status: res.status } : { data: null, error: body, status: res.status };
+  };
+  return { net, rpc };
+}
+
+const game = () => {
+  let points = 5;
+  let syncs = 0;
+  return {
+    sync: () => ({ points, n: ++syncs }),
+    peek: (a: any) => ({ saw: a.x ?? null }),
+    poll: () => 'same',
+    get_town: () => ({ town: 'Hearthmoor' }),
+    do_spend: (a: any) => { if (points < (a.n ?? 1)) throw new Error('Not enough points'); points -= a.n ?? 1; return points; },
+    do_fail: () => { throw Object.assign(new Error('Refused'), { details: JSON.stringify({ k: 'e_refused', p: [] }) }); },
+    fight_action: (a: any) => ({ hit: a.p_action }),
+  };
+};
+
+test('without rules (older server) every call goes out on its own, untouched', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  net.setRules(null);
+  const [a, b] = await Promise.all([rpc('sync'), rpc('peek', { x: 1 })]);
+  assert.equal(a.data.points, 5);
+  assert.equal(b.data.saw, 1);
+  assert.equal(srv.plays().length, 0);
+  assert.equal(srv.singles().length, 2);
+});
+
+test('reads made close together travel as one request, in order, each with its own answer', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  const all = await Promise.all([rpc('sync'), rpc('peek', { x: 1 }), rpc('peek', { x: 2 }), rpc('poll')]);
+  assert.equal(srv.sent.length, 1);
+  const p = srv.plays()[0].body.p;
+  assert.deepEqual(p.c.map((c: any) => c.f), ['sync', 'peek', 'peek', 'poll']);
+  assert.equal(p.k, undefined);                       // reads need no key
+  assert.deepEqual(all.map((r) => r.data), [{ points: 5, n: 1, _rev: 101 }, { saw: 1 }, { saw: 2 }, 'same']);
+  assert.equal(srv.plays()[0].headers.get('authorization'), 'Bearer t');
+  assert.equal(net.stats.batches, 1);
+  assert.equal(net.rev, 101);
+});
+
+test('calls that are not on the list are never held back or merged', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  const t0 = Date.now();
+  const hit = await rpc('fight_action', { p_action: 'attack' });
+  assert.deepEqual(hit.data, { hit: 'attack' });
+  assert.equal(srv.plays().length, 0);
+  assert.equal(srv.singles()[0].url, URL0 + 'fight_action');
+  assert.ok(Date.now() - t0 < 9, 'a direct call waited for the read window');
+  // special shapes (one row, a count) are left to the Data API as well
+  const net2 = client(srv).net;
+  await net2.fetch(URL0 + 'sync', { method: 'POST', headers: { accept: 'application/vnd.pgrst.object+json' }, body: '{}' });
+  await net2.fetch(URL0 + 'sync', { method: 'POST', headers: { prefer: 'count=exact' }, body: '{}' });
+  await net2.fetch(URL0.replace('/rpc/', '/battles?select=*'), { method: 'GET' }).catch(() => null);
+  assert.equal(srv.plays().length, 0);
+});
+
+test('an action leaves at once and takes the reads of the same tick with it; a chain keeps its order', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  // asked for in the "wrong" order on purpose: positions in the chain decide
+  const state = rpc('sync', {}, chainHeader('a1', 1));
+  const other = rpc('peek', { x: 9 });
+  const spend = rpc('do_spend', { n: 2 }, chainHeader('a1', 0));
+  const [s, o, d] = await Promise.all([state, other, spend]);
+  assert.equal(srv.sent.length, 1);
+  const p = srv.plays()[0].body.p;
+  assert.deepEqual(p.c.map((c: any) => [c.f, c.g ?? null]), [['do_spend', 'a1'], ['sync', 'a1'], ['peek', null]]);
+  assert.ok(typeof p.k === 'string' && p.k.length >= 8);
+  assert.equal(p.n, 1);
+  assert.ok(Math.abs(p.t - Date.now()) < 5000);
+  assert.equal(d.data, 3);
+  assert.equal(s.data.points, 3);                     // the state was read after the action
+  assert.equal(o.data.saw, 9);
+  // our own header never reaches the server
+  assert.equal(srv.plays()[0].headers.get(CHAIN_HEADER), null);
+});
+
+test('a refused action: its own error, the rest of its chain skipped, other calls answered', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  const [bad, state, other] = await Promise.all([rpc('do_fail', {}, 'c.0'), rpc('sync', {}, 'c.1'), rpc('peek', { x: 1 })]);
+  assert.equal(bad.status, 400);
+  assert.deepEqual(bad.error, { message: 'Refused', details: '{"k":"e_refused","p":[]}', hint: null, code: 'P0001' });
+  assert.equal(state.status, 409);
+  assert.equal(state.error.code, 'TV_SKIP');
+  assert.equal(other.data.saw, 1);
+});
+
+test('a lost answer: the same batch is sent again with the same key, and nothing happens twice', async () => {
+  const fns = game();
+  const srv = server(fns);
+  const { net, rpc } = client(srv);
+  // the server gets the first request and acts on it, but the answer never arrives
+  srv.before = async (n) => { if (n === 0) { await srv.fetch(srv.sent[0].url, { body: JSON.stringify(srv.sent[0].body) }); srv.sent.pop(); throw new TypeError('Failed to fetch'); } };
+  const [d, s] = await Promise.all([rpc('do_spend', { n: 1 }, 'r.0'), rpc('sync', {}, 'r.1')]);
+  assert.equal(srv.plays().length, 2);
+  assert.equal(srv.plays()[0].body.p.k, srv.plays()[1].body.p.k);
+  assert.equal(srv.plays()[0].body.p.n, srv.plays()[1].body.p.n);
+  assert.equal(d.data, 4);
+  assert.equal(s.data.points, 4);                     // spent once, not twice
+  assert.equal(fns.sync().points, 4);
+  assert.equal(net.stats.retries, 1);
+});
+
+test('the network stays down: after the retries every caller gets the failure', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  srv.before = () => { throw new TypeError('Failed to fetch'); };
+  const r = await Promise.allSettled([rpc('do_spend', { n: 1 }), rpc('sync')]);
+  assert.deepEqual(r.map((x) => x.status), ['rejected', 'rejected']);
+  assert.equal(srv.plays().length, 3);                // the first try and two more
+  assert.equal(new Set(srv.plays().map((x) => x.body.p.k)).size, 1);
+});
+
+test('a gateway error is retried too; a refusal of the whole batch reaches every caller as it is', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  srv.before = (n) => (n === 0 ? new Response('bad gateway', { status: 502 }) : undefined);
+  assert.equal((await rpc('sync')).data.points, 5);
+  assert.equal(srv.plays().length, 2);
+  srv.before = () => Response.json({ message: 'Too many requests. Wait a moment.', details: JSON.stringify({ k: 'e_play_rate', p: [] }), code: 'P0001' }, { status: 400 });
+  const [a, b] = await Promise.all([rpc('sync'), rpc('peek')]);
+  assert.equal(a.error.message, 'Too many requests. Wait a moment.');
+  assert.equal(b.error.message, 'Too many requests. Wait a moment.');
+});
+
+test('a database without play(): the calls are sent directly, now and from then on', async () => {
+  const srv = server(game(), { noPlay: true });
+  const { net, rpc } = client(srv);
+  const [d, s] = await Promise.all([rpc('do_spend', { n: 1 }, 'x.0'), rpc('sync', {}, 'x.1')]);
+  assert.equal(d.data, 4);
+  assert.ok(s.data.points === 4 || s.data.points === 5);
+  assert.equal(net.on, false);
+  assert.equal(srv.plays().length, 1);
+  assert.equal(srv.singles().length, 2);
+  await rpc('sync');
+  assert.equal(srv.plays().length, 1);
+  for (const x of srv.singles()) assert.equal(x.headers.get(CHAIN_HEADER), null);
+});
+
+test('a call the server no longer lets into a batch goes out on its own, now and from then on', async () => {
+  const srv = server(game(), { denied: ['peek'] });
+  const { net, rpc } = client(srv);
+  const [s, p] = await Promise.all([rpc('sync'), rpc('peek', { x: 4 })]);
+  assert.equal(s.data.points, 5);
+  assert.equal(p.data.saw, 4);
+  assert.equal(net.kindOf('peek'), null);
+  await rpc('peek', { x: 5 });
+  assert.equal(srv.singles().length, 2);
+  assert.equal(srv.plays().length, 1);
+});
+
+test('an unchanged answer is not downloaded again', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  const a = await rpc('get_town');
+  assert.equal(srv.plays()[0].body.p.c[0].h, '');
+  const b = await rpc('get_town');
+  assert.ok(srv.plays()[1].body.p.c[0].h.length > 0);
+  assert.deepEqual(b.data, a.data);
+  assert.equal(net.stats.unchanged, 1);
+  // other arguments are another question: the answer held is not used for it
+  const c = await rpc('get_town', { p_zone: 'x' });
+  assert.equal(srv.plays()[2].body.p.c[0].h, '');
+  assert.deepEqual(c.data, a.data);
+});
+
+test('the same question asked twice at once is sent once', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  const [a, b, c] = await Promise.all([rpc('peek', { x: 1 }), rpc('peek', { x: 1 }), rpc('peek', { x: 2 })]);
+  assert.equal(srv.plays()[0].body.p.c.length, 2);
+  assert.deepEqual([a.data, b.data, c.data], [{ saw: 1 }, { saw: 1 }, { saw: 2 }]);
+  assert.equal(net.stats.shared, 1);
+  // actions are never merged, however alike they look
+  await Promise.all([rpc('do_spend', { n: 1 }), rpc('do_spend', { n: 1 })]);
+  assert.equal(srv.plays()[1].body.p.c.length, 2);
+});
+
+test('one batch at a time: what is asked meanwhile waits and leaves together, in order', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  srv.before = async (n) => { if (n === 0) await gate; };
+  const first = rpc('do_spend', { n: 1 });
+  await tick(5);
+  const later = [rpc('peek', { x: 1 }), rpc('do_spend', { n: 1 }), rpc('sync')];
+  await tick(30);
+  assert.equal(srv.sent.length, 1);                   // nothing overtakes the batch on its way
+  release();
+  const [a, , c, d] = await Promise.all([first, ...later]);
+  assert.equal(srv.plays().length, 2);
+  assert.deepEqual(srv.plays()[1].body.p.c.map((x: any) => x.f), ['peek', 'do_spend', 'sync']);
+  assert.deepEqual([srv.plays()[0].body.p.n, srv.plays()[1].body.p.n], [1, 2]);
+  assert.equal(a.data, 4);
+  assert.equal(c.data, 3);
+  assert.equal(d.data.points, 3);
+});
+
+test('more calls than a batch may hold are split, chains stay whole', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv, { read: ['peek', 'sync'], act: ['do_spend'] });
+  net.setRules({ read: ['peek', 'sync'], act: ['do_spend'], max: 4 });
+  const calls = [rpc('peek', { x: 1 }), rpc('peek', { x: 2 }), rpc('peek', { x: 3 }), rpc('peek', { x: 4 }, 'k.0'), rpc('peek', { x: 5 }, 'k.1'), rpc('peek', { x: 6 })];
+  const all = await Promise.all(calls);
+  assert.deepEqual(all.map((r) => r.data.saw), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(srv.plays().map((p) => p.body.p.c.map((c: any) => c.a.x)), [[1, 2, 3], [4, 5, 6]]);
+});
+
+test('a clock that is off: the server says so once, the client takes the server\'s time and sends again', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  const serverTime = Date.now() + 3_600_000;
+  srv.before = (n) => (n === 0 ? Response.json({ message: 'This request is too old. Send it again.', details: JSON.stringify({ k: 'e_play_stale', p: [serverTime] }), code: 'P0001' }, { status: 400 }) : undefined);
+  const r = await rpc('do_spend', { n: 1 });
+  assert.equal(r.data, 4);
+  assert.equal(srv.plays().length, 2);
+  assert.ok(Math.abs(srv.plays()[1].body.p.t - serverTime) < 2000);
+  assert.equal(srv.plays()[0].body.p.k, srv.plays()[1].body.p.k);
+  assert.ok(Math.abs(net.serverNow() - Date.now()) < 5000);   // and the next answer sets the clock right again
+});
+
+test('a call the server had no time for is asked again, first in line', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  srv.before = (n, req) => (n === 0 ? Response.json({ v: 1, rev: 7, t: Date.now(), hs: 'x', dup: false, r: [{ d: { points: 5, n: 1 } }, { s: 2 }] }) : undefined);
+  const [s, p] = await Promise.all([rpc('sync'), rpc('peek', { x: 3 })]);
+  assert.equal(s.data._rev, 7);
+  assert.equal(p.data.saw, 3);
+  assert.equal(srv.plays().length, 2);
+  assert.deepEqual(srv.plays()[1].body.p.c.map((c: any) => c.f), ['peek']);
+});
+
+test('every answered batch reports the revision and the hero\'s stamp', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  const seen: any[] = [];
+  const off = net.onBatch((b) => seen.push(b));
+  await rpc('peek');
+  await rpc('sync');
+  off();
+  await rpc('peek');
+  assert.equal(seen.length, 2);
+  assert.deepEqual(seen.map((b) => [b.rev, b.hs, b.hadState, b.calls]), [[101, 'stamp101', false, 1], [102, 'stamp102', true, 1]]);
+});

@@ -2,6 +2,7 @@ import { trObj } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 // Heroes here, guild invites and PvP (v0.7.2).
 import { supabase } from './supabase';
+import { onBeat, setHot } from './pulse';
 import { game, refresh, refreshParty, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { acceptLive, attackLive, pvpPollNow } from './pvp.svelte';
@@ -121,8 +122,10 @@ export const KIND_TEXT: Record<PvpKind, string> = trObj({
 
 
 let seenDone = new Set<number>();
+let nearbyAt = 0;
 export async function loadNearby() {
   if (!game.me) return;
+  nearbyAt = Date.now();
   const { data, error } = await supabase.rpc('nearby');
   if (error) return;
   const d = data as Nearby;
@@ -143,19 +146,25 @@ export async function loadNearby() {
   social.data = d;
 }
 
-let timer: ReturnType<typeof setInterval> | null = null;
+let timer: (() => void) | null = null;
 let users = 0;
-/** Polls who is here while a "Heroes here" panel is on screen. */
+/**
+ * Keeps "who is here" fresh while a "Heroes here" panel is on screen. v0.31.1: instead of a timer of its own
+ * (a request every 15 s) the question rides in the heartbeat's request, which then comes every 15 s.
+ */
 export function watchNearby(): () => void {
   users++;
-  void loadNearby();
-  if (!timer) timer = setInterval(() => {
-    if (document.visibilityState === 'visible') void loadNearby();
-  }, 15000);
+  // Two panels show this list; the second one to open does not ask again for what just arrived.
+  if (Date.now() - nearbyAt > 3000) void loadNearby();
+  if (!timer) {
+    timer = onBeat(() => void loadNearby());
+    setHot('nearby', 15);
+  }
   return () => {
     users--;
     if (users <= 0 && timer) {
-      clearInterval(timer);
+      timer();
+      setHot('nearby', 0);
       timer = null;
     }
   };

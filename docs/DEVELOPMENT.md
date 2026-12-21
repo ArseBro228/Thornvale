@@ -62,6 +62,58 @@ A test makes players with `Player.create('Name')`, calls RPCs with `player.call(
 and checks the JSON that comes back (see `tests/db/helpers.mjs`). Each test runs in a transaction that is
 rolled back, and the random seed is fixed, so fights play out the same way every run.
 
+## Requests, batches and random numbers (v0.31.1)
+
+**One request for many calls.** The client still writes `supabase.rpc(fn, args)` everywhere. Underneath,
+`src/lib/net.ts` (the Supabase client's `fetch`) sends calls that are made close together as one request to
+`play()` (migration 0221), which runs them in order, each in its own savepoint, and answers each one.
+
+- What may travel together is the table `play_rules` on the server (`read` = safe to run again, `act` = changes
+  only the caller's own hero). The client learns the list from `play_info()`. **Anything not listed is sent at
+  once, on its own**: fights, PvP, trades between players, auctions, guilds, sieges, parties, chat. Keep it that
+  way: do not add a function to `play_rules` if it touches another player, a shared fight or the market.
+- `play()` runs with the caller's own rights (not `SECURITY DEFINER`), so a batch can never call anything the
+  player could not call directly.
+- A batch with actions carries an idempotency key, a sequence number and the time it was sent. If the answer is
+  lost, `net.ts` sends the same batch again and the server answers from `play_done` instead of acting twice.
+- `act()` in `game.svelte.ts` sends an action together with the `sync` that follows it as one chain: if the action
+  is refused, the server skips the rest of the chain.
+- Limits are rows in `net_tune` (calls per batch, calls and requests per minute and account, time budget).
+- **Transaction-local settings.** Game functions pass hints to each other in `tv.*` settings
+  (`set_config('tv.x', ..., true)`). A request used to be one call; in a batch every such setting is cleared
+  between calls by `play_tidy()`. The list is collected from the functions' own text (`play_gucs_refresh()`), and
+  `tests/db/play.test.mjs` fails if a `tv.*` setting is used that the list does not know. A new setting needs
+  nothing else, but never read a `tv.*` setting expecting a value from an *earlier request*.
+
+**One heartbeat instead of many timers.** `src/lib/pulse.ts` asks `pulse()` for one short stamp per feature
+(party, trade, pvp, mail, friends, ground) and reloads a feature only when its stamp changed. The database also
+nudges the hero over Realtime (`poke()` on `tv:me:<hero>`, sent by the `zz_poke` triggers) so news arrives at once.
+A new feature that would poll should instead add a stamp to `pulse()` (and a trigger if it should be instant) and
+subscribe with `onPulse(key, load)`; something that must ride along every heartbeat uses `onBeat(load)`.
+Effects that load data must depend on values (`$derived` keys), not on `game.me` itself, which is replaced on
+every sync.
+
+**Random numbers.**
+
+- Every gameplay roll in SQL uses `public.rnd()` (the operating system's secure generator), never `random()`;
+  `tests/db/rng.test.mjs` fails if a function calls `random()`. Tests set `tv.rng_pg = '1'` (done by `useDb()`),
+  which makes `rnd()` use `random()` so that `setseed()` still fixes a fight; `secureDice()` turns that off.
+- `rng_float / rng_int / rng_pick (key, stream, index)` is a counter-based generator (HMAC-SHA-256): any index,
+  any order, nothing stored, no modulo bias. `src/lib/rng.ts` gives bit-for-bit the same values in the browser.
+- Keys come from one master key (`rng_keys`, readable by nobody) through `rng_key(label)`. Labels starting with
+  `pub` are the only ones ever sent to a client (`rng_seeds()`: the hero's current and next seed and the world's,
+  30 minutes each). **Public seeds are for things that do not matter** (spreading timers, cosmetic variety).
+  Never roll loot, hits, rewards or anything with a price from a key a client can know; use `rnd()`, or a
+  server stream such as `rng_key('srv|weather')` when the result must be the same for everyone.
+
+**The stat sheet.** Passive bonuses are summed in one pass (`perk_bonus_map`) while a stat sheet is worked out:
+inside a replay and inside `get_my_state()` as before, and since 0221 also for any single `char_stats()` /
+`perk_set()` call (the fronts remember for the length of that one call and forget right after). A new source of
+passive bonuses must be added to `perk_bonus_map` *and* `perk_bonus_v0110_each`; `tests/db/play.test.mjs`
+compares the two.
+
+**Load tests** live in `tests/load/` (see its README). They only run against a local stack.
+
 ## Log lines and error messages (codes)
 
 Since v0.17.8 every fight log line and every server error carries a code and its values, next to the

@@ -1,0 +1,81 @@
+# Load tests
+
+These compare the **old client** (v0.30.9: one HTTP request per call, five polling timers) with the **new
+client** (v0.31.1: `play()` batches, one heartbeat) under many simultaneous players, and check the things that
+only show with truly simultaneous requests.
+
+**They only run against a local, throwaway stack.** `lib.mjs` refuses any API or database that is not on
+`127.0.0.1` / `localhost`. Never point them at the live game or at the testers' database: they create accounts,
+change heroes and flood the API on purpose.
+
+## Setting up
+
+```bash
+mkdir ~/sb && cd ~/sb && npx supabase init
+# supabase/config.toml: [auth] enable_anonymous_sign_ins = true
+npx supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+# apply every migration, one psql session per file (as test-db.mjs does), to postgresql://postgres:postgres@127.0.0.1:54322/postgres
+# optional, to make the database the small machine it is in production:
+docker update --cpus 2 --memory 1g --memory-swap 1g supabase_db_sb
+```
+
+## Running
+
+```bash
+node tests/load/run.mjs --mode old --work mix --players 250 --secs 60   # one test
+node tests/load/matrix.mjs main  results/      # baseline vs optimized, 50 to 1,000 players, per kind of play
+node tests/load/matrix.mjs extra results/      # idle players, a 10-minute run, repeats
+node tests/load/checks.mjs                     # double spends, replays, forged tokens, rate limit (real concurrency)
+```
+
+At 1,000 players the overloaded old client holds thousands of connections open, and Docker's port forwarder
+for the API died of it. From 500 players up, aim at the API container itself (finished runs are kept, so a
+stopped plan can be started again):
+
+```bash
+LOAD_API=http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' supabase_kong_sb):8000 \
+  node tests/load/matrix.mjs main results/
+```
+
+`--work`: `idle` (game open, nothing done), `clicks` (a small action every 5 s), `auto` (Auto-Battle), `fight`
+(fights by hand, an attack every 2.1 s), `mix` (35% idle, 25% Auto-Battle, 20% fighting, 20% clicking),
+`reconnect` (everyone loads the game in the same moment), `bigbatch` (24-call batches), `flood` (a client
+sending batches as fast as it can).
+
+## What a virtual player sends
+
+Both clients were recorded in a real browser (headless Chromium against the same local stack) and the virtual
+players replay those request patterns:
+
+| | old client | new client |
+|---|---|---|
+| always | `pvp_poll` 6 s, `nearby` 15 s, `ground_here` 15 s, `trade_state` 12 s, `party_state` 15 s, `mail_count` 2 min | one `play[pulse, nearby]` every 15 s unless a sync just carried the pulse |
+| fetching the hero | `sync` + `get_skill_points`, then `pvp_poll`, `ground_here` (+ `get_town`, `get_city_state`, `nearby`) | one `play[sync, get_skill_points, pulse]` |
+| an action | the action, then "fetching the hero" | one `play[action, sync, get_skill_points, pulse]` |
+| an Auto-Battle fight | "fetching the hero", then `battles`, `auto_sessions_mine`, `get_town`, `get_city_state`, `nearby` | `play[sync, ...]`, then `play[battles_recent, auto_sessions_mine, get_town, get_city_state]` |
+| a turn of a fight | `fight_action` | `fight_action` (fights never travel in a batch) |
+
+Synthetic players are heroes `Zz00001...` (level 12, 14 items in the bag, 12 passives). They stand 25 to a
+place (`LOAD_PER_PLACE`): Mossy Hollow and local copies of it (`zz_load_NNN`, each with its own copy of the
+Thornrat), so everyone plays the same fights. Players in one place see each other (`nearby()`), and that list
+costs more the bigger the crowd, so everyone in one spot is its own test: the `crowd` runs of the `extra` plan
+(`LOAD_PER_PLACE=100000`). Their
+tokens are signed locally with the local stack's demo secret, so the auth service is not part of the test.
+Every run starts from the same clean state (`reset()` in `lib.mjs`).
+
+## What is measured
+
+- From the players' side: requests, requests per second, latency (average, P50, P95, P99) per HTTP request,
+  errors, and the time of each **action** from the click to the fresh state on screen.
+- Network: bytes of request and answer bodies, plus a flat 420 bytes of request headers and 250 bytes of answer
+  headers per HTTP request (measured once on a real request; compression is not modelled).
+- From the server: CPU time and memory of the database, PostgREST and Kong containers (kernel cgroup counters,
+  100% = one core), and the database's own counters (statements, commits, rows read and written, WAL).
+- A run counts as **stable** when under 1% of requests fail, 95% of requests take under 1 s and fewer than 1 in
+  100 actions take over 2 s.
+
+## What it does not tell you
+
+The numbers describe this machine and this local stack, not Supabase's hosted platform: no network distance,
+no TLS, no connection pooler, no Realtime traffic, a different CPU. Use them to compare old against new and to
+see where the curve bends, not as a promise about production.

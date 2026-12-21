@@ -4,6 +4,7 @@
 import { catchUp, game, heroHp, refresh, serverNow } from './game.svelte';
 import { junk, loadCity, loadJunk } from './city.svelte';
 import { loadTrade, trade } from './trade.svelte';
+import { onPulse, pulseLive, setHot } from './pulse';
 
 const TIMED = new Set(['travel', 'hunt', 'gather', 'walk', 'craft', 'group']);
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -49,19 +50,26 @@ async function tick() {
   // v0.27.1: the sky. Dusk, dawn or the weather turned; something is on its way to a hero standing idle in the
   // wild at night (the server starts that fight when asked); or the gloom has taken the last of the hero's HP.
   const cl = me.clime;
+  if (!cl?.on) setHot('night', 0);
   if (cl?.on && me.battle?.status !== 'active') {
     const turn = Math.min(cl.until ? new Date(cl.until).getTime() : Infinity, cl.weather_until ? new Date(cl.weather_until).getTime() : Infinity);
     const idle = !c.action && !c.auto_monster;
     const felled = (cl.gloom ?? 0) > 0 && (cl.tick ?? 0) > 0 && heroHp().hp <= 0;
-    if ((now >= turn + 1000 && now - lastSky > 20_000) || (idle && cl.aggro && now - lastSky > 20_000) || (felled && now - lastSky > 10_000)) {
+    // v0.31.1: while something may come for an idle hero at night, the heartbeat keeps watch (pulse() runs the
+    // same night watch as sync() and the hero's stamp tells when a fight began), every 20 s at the latest.
+    // The whole state is no longer fetched every 20 s for it. Older databases: as before.
+    const watch = idle && !!cl.aggro;
+    setHot('night', watch ? 20 : 0);
+    if ((now >= turn + 1000 && now - lastSky > 20_000) || (watch && !pulseLive() && now - lastSky > 20_000) || (felled && now - lastSky > 10_000)) {
       lastSky = now;
       lastPoll = now;
       await catchUp();
       return;
     }
   }
-  // Trades: quick while a window is open, otherwise now and then for new requests.
-  if (now - lastTrade > (trade.current ? 2_500 : 12_000)) {
+  // Trades: quick while a window is open. v0.31.1: new requests no longer need a look every 12 s; the
+  // heartbeat's trade stamp and the server's nudge bring them (see startTicker).
+  if (trade.current && now - lastTrade > 2_500) {
     lastTrade = now;
     void loadTrade();
   }
@@ -78,6 +86,7 @@ async function tick() {
 export function startTicker() {
   if (timer) return;
   timer = setInterval(() => void tick(), 1000);
+  onPulse('trade', () => { lastTrade = serverNow(); void loadTrade(); });
   document.addEventListener('visibilitychange', () => {
     // Back from another app or tab: catch up at once.
     if (document.visibilityState === 'visible' && game.me) {

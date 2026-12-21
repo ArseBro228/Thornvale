@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.31.1',
+    date: '2026-12-20',
+    title: "A lighter, quicker game",
+    changes: [
+      "The game talks to the server far less. Spending a point, equipping or buying used to take about six requests and now takes one; an open game that just stands there asks 4 times a minute instead of 46; an Auto-Battle fight costs about 2 requests instead of 15. The game reacts quicker on a slow connection and the server can carry many more players.",
+      "News arrives at once: a party invitation, a duel challenge, a trade request, a letter or a friend request reaches you the moment it happens instead of at the next check.",
+      "A lost connection can no longer double an action. If the answer to a purchase, a craft or a learned node gets lost on the way, the game asks again by itself and the server answers from its record instead of doing it twice.",
+      "Fairer dice: every roll (hits, crits, loot, rewards) now comes from a secure generator that nobody can predict, and the weather can no longer be worked out ahead of time.",
+      "Behind the scenes: the hero's sheet is worked out faster on the server, five once-a-minute jobs became one, and fights, duels, trades, auctions, guilds and sieges are still sent at once, each on its own.",
+    ],
+  },
+  {
     version: '0.31.0',
     date: '2026-12-20',
     title: 'Keeping watch',

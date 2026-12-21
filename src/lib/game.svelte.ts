@@ -6,6 +6,8 @@ import { contentRevs, keptRows } from './contentcache';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
 import { errorCode } from './textcodes';
+import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
+import { askPulse, onPulse, pokePulse, setHot, startPulse, stopPulse } from './pulse';
 import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { applySigils } from './types';
@@ -251,8 +253,16 @@ async function afterLogin() {
     game.party = null;
     stopRealtime();
     stopPartyPoll();
+    stopPulse();
+    net.reset();
+    applied = 0;
+    appliedRev = 0;
+    stateStamp = null;
     return;
   }
+  // v0.31.1: which calls may share a request. Known from the last visit already; asked again without waiting.
+  if (net.on) void loadPlayRules();
+  else await loadPlayRules();
   let [, ok] = await Promise.all([loadContent(), refresh(true), checkAdmin()]);
   // v0.26.5: a busy server once left players on the loading screen for good. Ask again a few times before giving up.
   for (let i = 1; !ok && !game.banned && i <= 3; i++) {
@@ -264,6 +274,57 @@ async function afterLogin() {
   await Promise.all([loadChat(), loadBoss(), loadChatStatus()]);
   startRealtime();
   startPartyPoll();
+  startPulse(() => myChannel?.state === 'joined');
+}
+
+/** v0.31.1: asks the server which calls may travel together in one request (none on an older database). */
+async function loadPlayRules() {
+  const { data, error } = await supabase.rpc('play_info');
+  if (error) {
+    // No play() on this database: every call goes out on its own, as it always did.
+    if (error.code === 'PGRST202' || /could not find the function/i.test(error.message)) keepRules(null);
+    return;
+  }
+  keepRules(data as Rules);
+}
+
+// v0.31.1: answers can arrive out of order (a slow sync behind a quick action). Each question for the hero's
+// state gets a number; an answer older than what is already on screen is dropped instead of overwriting it.
+// Answers that came through play() also carry the server's own revision (_rev), which only grows.
+let asked = 0;
+let applied = 0;
+let appliedRev = 0;
+/** The hero's stamp (hero_stamp) that came with the state we show. */
+let stateStamp: string | null = null;
+function isFresh(tag: number, s: MyState | null): boolean {
+  const rev = s?._rev ?? 0;
+  if (tag < applied || (rev > 0 && rev < appliedRev)) return false;
+  applied = tag;
+  if (rev > 0) appliedRev = rev;
+  return true;
+}
+/** Says "what is on screen now is newer than any state asked for before this moment". */
+function stateTouched() {
+  applied = ++asked;
+}
+net.onBatch((b) => {
+  if (b.hadState) {
+    stateStamp = b.hs;
+    return;
+  }
+  // Any answer (also the small heartbeat) carries the hero's stamp. If it is not the one we show, something
+  // changed behind our back (a party leader's fight, an admin's gift, another tab): fetch the hero.
+  if (!b.hs || !stateStamp || b.hs === stateStamp || !game.me) return;
+  stateStamp = b.hs;
+  if (game.me.battle?.status === 'active' || game.busy || replaying) return;
+  void catchUp();
+});
+
+let chainN = 0;
+type Marked<B> = B & { setHeader(name: string, value: string): Marked<B> };
+/** Puts a call into chain `g` at position `pos` (no chain: the call is left as it is). */
+function inChain<B>(b: B, g: string | undefined, pos: number): B {
+  return g ? ((b as Marked<B>).setHeader(CHAIN_HEADER, chainHeader(g, pos)) as B) : b;
 }
 
 export async function playAsGuest() {
@@ -583,8 +644,9 @@ function applyState(s: MyState | null) {
   }
 }
 
-async function loadSkillPoints() {
-  const sp = await supabase.rpc('get_skill_points');
+async function loadSkillPoints(chain?: string, pos = 0) {
+  const sp = await inChain(supabase.rpc('get_skill_points'), chain, pos);
+  if (sp.error?.code === 'TV_SKIP') return;
   // Older databases have no get_skill_points(); then skills cost gold only.
   game.skillPoints = sp.error ? null : ((sp.data ?? null) as SkillPoints | null);
 }
@@ -601,9 +663,10 @@ async function replay() {
       }
       let failed = false;
       replayStep = (async () => {
+        const tag = ++asked;
         const { data, error } = await supabase.rpc('sync');
         if (error) failed = true;
-        else applyState(data as MyState | null);
+        else if (isFresh(tag, data as MyState | null)) applyState(data as MyState | null);
       })();
       await replayStep;
       replayStep = null;
@@ -633,7 +696,7 @@ export async function retryLogin() {
 
 /** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile.
  *  Returns false when the server call failed (quiet: no error toast, the caller retries). */
-export async function refresh(quiet = false): Promise<boolean> {
+export async function refresh(quiet = false, chain?: string, pos = 1): Promise<boolean> {
   // The background replay is already asking the server; wait for its current step instead of asking twice.
   if (replaying && hold === 0) {
     if (replayStep) await replayStep;
@@ -641,8 +704,16 @@ export async function refresh(quiet = false): Promise<boolean> {
   }
   // v0.17.9: a catch-up batch just failed; wait out the pause instead of asking again at once.
   if (game.me?.catching_up && Date.now() < replayBackoffUntil) return true;
-  const [{ data, error }] = await Promise.all([supabase.rpc('sync'), loadSkillPoints()]);
+  // v0.31.1: the state, the skill points and the heartbeat's stamps leave as one request (see net.ts).
+  const tag = ++asked;
+  const [{ data, error }] = await Promise.all([
+    inChain(supabase.rpc('sync'), chain, pos),
+    loadSkillPoints(chain, pos + 1),
+    askPulse(false, chain ? (b) => inChain(b, chain, pos + 2) : undefined),
+  ]);
   if (error) {
+    // Part of a chain whose action was refused: nothing changed, nothing to fetch.
+    if (error.code === 'TV_SKIP') return false;
     // v0.20.1: a banned hero gets the reason on a screen of its own instead of the game.
     if (errorCode(error)?.startsWith('e_banned')) {
       game.banned = errText(error);
@@ -655,6 +726,8 @@ export async function refresh(quiet = false): Promise<boolean> {
   }
   game.banned = null;
   const s = data as MyState | null;
+  // An answer that was overtaken by a newer one is dropped (the newer one is already on screen).
+  if (!isFresh(tag, s)) return true;
   applyState(s);
   if (s?.catching_up) void replay();
   return true;
@@ -696,6 +769,8 @@ async function loadBoard(generation: number) {
 // ---------------------------------------------------------------------------
 
 let channels: RealtimeChannel[] = [];
+/** The hero's own topic (tv:me:<id>): while it is joined, the server's nudges reach us. */
+let myChannel: RealtimeChannel | null = null;
 
 /** v0.20.1: your mute and unseen moderation notices. */
 export async function loadChatStatus() {
@@ -742,6 +817,8 @@ function startRealtime() {
   const me = game.me?.character.id;
   const mine = me
     ? listen(`tv:me:${me}`, {
+        // v0.31.1: the server says which part of the screen has news (party, trade, pvp, mail, friends).
+        poke: (m) => pokePulse(String(m.k ?? '')),
         sanction: (m) => {
           if (m.kind === 'ban') {
             void refresh();
@@ -769,6 +846,7 @@ function startRealtime() {
       if (status === 'SUBSCRIBED') await trackPresence(presence);
     });
   channels = [live, presence, ...(mine ? [mine] : [])];
+  myChannel = mine;
 }
 
 async function trackPresence(ch?: RealtimeChannel) {
@@ -779,6 +857,7 @@ async function trackPresence(ch?: RealtimeChannel) {
 function stopRealtime() {
   for (const c of channels) unlisten(c);
   channels = [];
+  myChannel = null;
 }
 
 // ---------------------------------------------------------------------------
@@ -791,6 +870,20 @@ export async function act<T>(fn: string, args?: Record<string, unknown>, reload 
   hold++;
   try {
     if (replayStep) await replayStep;
+    if (reload && net.kindOf(fn) === 'act') {
+      // v0.31.1: the action and the fresh state it needs afterwards leave together, as one request. The server
+      // runs them in this order and skips the state when the action is refused.
+      const g = `a${++chainN}`;
+      const first = inChain(supabase.rpc(fn, args), g, 0).then((r) => r);
+      const fresh = refresh(false, g);
+      const { data, error } = await first;
+      await fresh.catch(() => false);
+      if (error) {
+        toast(errText(error), 'error');
+        return null;
+      }
+      return data as T;
+    }
     const { data, error } = await supabase.rpc(fn, args);
     if (error) {
       toast(errText(error), 'error');
@@ -841,6 +934,8 @@ export async function fightAction(action: FightAction) {
     const b = withFullLog(prev, data as Battle) ?? (data as Battle);
     if (b.group_id) void refreshParty();
     if (b.status === 'active') {
+      // v0.31.1: a state asked for before this answer is older than the fight we now show.
+      stateTouched();
       game.me.battle = b;
     } else {
       game.lastBattle = b;
@@ -905,7 +1000,15 @@ export async function startAuto(monster: string) {
 }
 export const stopAuto = () => act('stop_auto');
 
+let battlesRpc = true;
 export async function loadBattles(limit = 15): Promise<Battle[]> {
+  // v0.31.1: as a function it can share a request with the sync that precedes it (older databases: the table).
+  if (battlesRpc) {
+    const r = await supabase.rpc('battles_recent', { p_limit: limit });
+    if (!r.error) return (r.data ?? []) as Battle[];
+    if (r.error.code === 'PGRST202' || /could not find the function/i.test(r.error.message)) battlesRpc = false;
+    else { toast(errText(r.error), 'error'); return []; }
+  }
   const { data, error } = await supabase
     .from('battles')
     .select('*')
@@ -1105,20 +1208,32 @@ export async function refreshParty() {
   }
 }
 
+let offParty: (() => void) | null = null;
+/**
+ * v0.31.1: the party is fetched when its stamp in the heartbeat changes or the server nudges us (an invite, a
+ * member, a fight). Only during a party fight it is still asked every 2 s, as before.
+ */
 function startPartyPoll() {
   stopPartyPoll();
-  const tick = async () => {
+  const look = async () => {
+    clearTimeout(partyTimer);
+    partyTimer = undefined;
     await refreshParty();
     const fighting = game.party?.fight?.status === 'active' || !!game.me?.battle?.group_id;
     const grouped = !!game.party?.party || (game.party?.invites.length ?? 0) > 0;
-    partyTimer = setTimeout(tick, fighting ? 2000 : grouped ? 3000 : 15000);
+    // In a party the heartbeat comes every 10 s (a safety net for a lost nudge).
+    setHot('party', grouped ? 10 : 0);
+    if (fighting && offParty && !partyTimer) partyTimer = setTimeout(() => void look(), 2000);
   };
-  partyTimer = setTimeout(tick, 500);
+  offParty = onPulse('party', () => void look());
 }
 
 function stopPartyPoll() {
   clearTimeout(partyTimer);
   partyTimer = undefined;
+  offParty?.();
+  offParty = null;
+  setHot('party', 0);
 }
 
 async function partyAct(fn: string, args?: Record<string, unknown>, okText?: string): Promise<boolean> {
@@ -1171,6 +1286,23 @@ export async function learnRoute(ids: string[]) {
   hold++;
   try {
     if (replayStep) await replayStep;
+    if (net.kindOf('learn_perk') === 'act') {
+      // v0.31.1: the whole route is one request (up to 20 nodes at a time); the server stops at the first refusal.
+      for (let at = 0; at < ids.length; at += 20) {
+        const part = ids.slice(at, at + 20);
+        const g = `a${++chainN}`;
+        const steps = part.map((id, i) => inChain(supabase.rpc('learn_perk', { p_perk: id }), g, i).then((r) => r));
+        const fresh = refresh(false, g, part.length);
+        const bad = (await Promise.all(steps)).find((r) => r.error && r.error.code !== 'TV_SKIP');
+        await fresh.catch(() => false);
+        if (bad?.error) {
+          toast(errText(bad.error), 'error');
+          await refresh();   // what was learned before the refusal
+          break;
+        }
+      }
+      return;
+    }
     for (const id of ids) {
       const { error } = await supabase.rpc('learn_perk', { p_perk: id });
       if (error) {
