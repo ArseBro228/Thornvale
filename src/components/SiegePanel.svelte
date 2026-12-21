@@ -24,6 +24,7 @@
   import type { Region } from '../lib/types';
   import SiegeBattle from './SiegeBattle.svelte';
   import { watchFight } from '../lib/pvp.svelte';
+  import { wars } from '../lib/guildwar.svelte';
 
   let { land, compact = false }: { land: Region; compact?: boolean } = $props();
 
@@ -56,6 +57,16 @@
     if (s.defender_kind === 'guild' && s.defender_ref === d.my_guild) return 'defend';
     return null;
   });
+  // v0.33.7: our guild answered an ally's call to arms: it fights in the battle, on this side.
+  const allySide = $derived.by(() => {
+    if (!s || mySide || s.defender_kind !== 'guild') return null;
+    const w = (wars.data?.wars ?? []).find((x) => x.status === 'open' && x.my_joined && x.defender === s.defender_ref
+      && x.claims.some((k) => k.id === land.id) && x.sides.some((y) => y.guild === s.attacker && y.side === 'a' && y.joined));
+    return w ? (w.my_side === 'a' ? 'attack' : 'defend') : null;
+  });
+  // The open war in which our guild may besiege this land.
+  const warClaims = $derived((wars.data?.wars ?? []).some((x) => x.status === 'open' && x.my_joined && x.my_side === 'a'
+    && x.defender === land.owner_ref && x.claims.some((k) => k.id === land.id)));
   const holdsIt = $derived(land.owner_kind === 'guild' && !!d?.my_guild && land.owner_ref === d.my_guild);
   const truce = $derived(d?.truces[land.id]);
   const ourSiegeElsewhere = $derived(d?.sieges.find((x) => x.status === 'pending' && x.attacker === d.my_guild && x.region !== land.id));
@@ -79,6 +90,7 @@
     if (!d) return 'Loading…';
     if (!d.my_guild) return 'Join a guild to lay sieges';
     if (!officer) return 'Only guild officers and the leader can declare a siege';
+    if (land.owner_kind === 'guild' && wars.data && !warClaims) return 'Your guild needs an open war that claims this land';
     if (ourSiegeElsewhere) return 'Your guild is already besieging another land';
     if (truce) return `Under truce until ${new Date(truce).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
     if (!inLand && !nextLand) return `Stand in ${land.name} or a land next to it by road to declare a siege on it`;
@@ -135,12 +147,20 @@
             <div class="row"><button class="small" disabled={game.busy} onclick={async () => { if (await confirm('Call off the siege? The gold is not refunded.')) void cancelSiege(); }}>Call it off</button></div>
           {/if}
         {/if}
+      {:else if allySide}
+        {#if s.breached_at && !s.battle?.live && !inLand}
+          <p class="small warn">Travel to {land.name} before the countdown ends to fight.</p>
+        {:else if !s.battle?.live}
+          <p class="small {inLand ? 'good' : 'warn'}">{allySide === 'attack' ? 'Our ally is attacking this land.' : 'Our ally is defending this land.'} Be in {land.name} when the countdown ends: you fight in the battle beside them.</p>
+        {/if}
       {:else if !compact}
         <p class="small muted">Only {s.attacker_name}{s.defender_kind === 'guild' ? ` and ${s.defender_name}` : ''} can take part.</p>
       {/if}
   {/if}
 {/snippet}
 
+
+{#snippet rule()}The battle for the land begins when the time runs out, walls or no walls: what is left of them gives the defenders up to +25% armour, and walls broken to nothing give the attackers Breach.{/snippet}
 
 {#if d && !siege.missing && land.open}
   <ArtSlot slot="scene-siege" />
@@ -155,11 +175,14 @@
       <p class="small">
         <span class="tag">{s.attacker_tag}</span> <strong>{s.attacker_name}</strong> besieges {land.name}, held by
         <strong>{s.defender_name ?? 'no one'}</strong>.
-        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.{:else if ph === 'assault' && s.defender_kind === 'guild'}The battle for the land begins when the time runs out, walls or no walls: what is left of them gives the defenders up to +25% armour, and walls broken to nothing give the attackers Breach.{:else if ph === 'assault'}Break the walls before the time runs out, or the siege fails.{/if}
+        {#if ph === 'warning'}The assault opens {new Date(s.starts_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.{:else if ph === 'assault' && s.defender_kind !== 'guild'}Break the walls before the time runs out, or the siege fails.{:else if ph === 'assault' && !compact}{@render rule()}{/if}
       </p>
-      <div class="spread small"><span>{s.breached_at ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
+      <div class="spread small"><span>{s.breached_at && s.garrison_hp <= 0 ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
       <div class="gbar"><div style="width:{pct}%"></div></div>
-      {#if compact}{@render actions()}{/if}
+      {#if compact}
+        {@render actions()}
+        {#if ph === 'assault' && s.defender_kind === 'guild'}<p class="small muted">{@render rule()}</p>{/if}
+      {/if}
       {#if s.sfx && (s.sfx.burn_until || s.sfx.bastion || s.sfx.treb)}
         {@const burning = !!s.sfx.burn_until && new Date(s.sfx.burn_until).getTime() > now}
         {@const holding = !!s.sfx.bastion && new Date(s.sfx.bastion).getTime() > now}
@@ -175,9 +198,9 @@
         <!-- v0.27.5: on the Adventure tab the field list folds away until the walls fall, so the assault buttons stay in view on phones. -->
         <svelte:element this={compact && !s.breached_at ? 'details' : 'div'} class="field small" class:hot={!!s.breached_at}>
           {#if compact && !s.breached_at}
-            <summary><strong>If the walls fall: the battle for the land</strong> <span class="muted">({f.attackers.length} vs {f.defenders.length}{f.soldiers ? ` + ${f.soldiers} ${f.soldiers === 1 ? 'soldier' : 'soldiers'}` : ''})</span></summary>
+            <summary><strong>The battle for the land</strong> <span class="muted">({f.attackers.length} vs {f.defenders.length}{f.soldiers ? ` + ${f.soldiers} ${f.soldiers === 1 ? 'soldier' : 'soldiers'}` : ''})</span></summary>
           {:else}
-          <div class="spread"><strong>{s.breached_at ? '⚔ The battle for the land' : 'If the walls fall: the battle for the land'}</strong>
+          <div class="spread"><strong>{s.breached_at ? '⚔ The battle for the land' : 'The battle for the land'}</strong>
             {#if ph === 'muster'}<span class="bad">{countdown(s.battle_at!, now)}</span>{/if}</div>
           {/if}
           <div class="sides">
@@ -194,7 +217,7 @@
           </div>
           <p class="muted">
             {#if s.battle?.live && !s.battle.winner}The battle is being fought by hand, turn by turn: every hero picks their target and skills, the garrison companies fight on their own.
-            {:else if s.breached_at}Everyone of both guilds standing in {land.name} when the countdown ends is called to a live, hand-played battle (30 seconds a turn). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
+            {:else if s.breached_at}Everyone of both sides standing in {land.name} when the countdown ends is called to a live, hand-played battle (30 seconds a turn). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
             {:else}When the time runs out, a live battle starts in {land.name}, played by hand turn by turn: the besiegers and their allies there against the defenders and their allies there and every soldier stationed in the land's buildings. What is left of the walls shields the defenders. The winner holds the land.{/if}
           </p>
           {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
@@ -230,7 +253,7 @@
         {#if past.battle}<SiegeBattle siege={past} landName={land.name} />{/if}
       {/if}
       {#if holdsIt && d.garrisons?.[land.id]}
-        <p class="small">🛡 Regional garrison: <strong>{d.garrisons[land.id].soldiers}</strong> soldiers in {d.garrisons[land.id].buildings} {d.garrisons[land.id].buildings === 1 ? 'building' : 'buildings'}. If the walls ever fall, they all fight for the land beside you.</p>
+        <p class="small">🛡 Regional garrison: <strong>{d.garrisons[land.id].soldiers}</strong> soldiers in {d.garrisons[land.id].buildings} {d.garrisons[land.id].buildings === 1 ? 'building' : 'buildings'}. In a battle for the land they all fight beside you.</p>
       {/if}
       {#if !land.contestable}
         <p class="small muted">{land.id === 'hearthmoor_vale' ? 'The Watch will not give up the Vale. It cannot be besieged.' : 'This land cannot be besieged.'}</p>

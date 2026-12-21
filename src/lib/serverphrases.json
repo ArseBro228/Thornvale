@@ -1244,7 +1244,7 @@
   ],
   [
    "Call to arms: our ally {0} [{1}] is going to war with {2} [{3}]. Our leader can join on the Diplomacy page before the war opens.",
-   "war_declare"
+   "war_call_new"
   ],
   [
    "called to the battle for the land",
@@ -1309,6 +1309,10 @@
   [
    "Crown soldiers",
    "siege_battle"
+  ],
+  [
+   "crown_settle: %",
+   "kingdom_settle"
   ],
   [
    "crushes",
@@ -1667,6 +1671,10 @@
   [
    "Neither side yields. A draw.",
    "pvp_finish_v0204"
+  ],
+  [
+   "No besieger stood on the field when the battle was called.",
+   "siege_battle"
   ],
   [
    "no one",
@@ -2258,6 +2266,11 @@
   [
    "The war between {0} [{1}] and {2} [{3}] is open! Their heroes may be fought anywhere outside the cities.",
    "war_settle"
+  ],
+  [
+   "The war is over, and the siege of {0} is lifted.",
+   "war_end",
+   "chat"
   ],
   [
    "The War of the crown! The capital of {0} is under siege.",

@@ -181,7 +181,7 @@
               {#each landsFor as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
             </select>
           </label>
-          <span class="muted">Gold is capped at what their treasury holds when the peace is made. Only a claimed land the paying side holds can be handed over.</span>
+          <span class="muted">The paying side's treasury must hold the gold when the peace is made. Only a claimed land it holds can be handed over.</span>
         {/if}
         <label>Pact afterwards
           <select bind:value={pactDays}>

@@ -111,11 +111,11 @@
 {#if diplo.missing}
   <!-- The server has no diplomacy yet (older database): show nothing. -->
 {:else if d?.guild}
-  <div class="panel stack">
+  <div class="panel stack" id="diplomacy">
     <div class="spread">
       <h3>Diplomacy</h3>
       <span class="small">
-        <span title="Glory comes from sieges and wars won. Stars at 10, 30, 75, 150 and 300 Glory; it fades 10% a month.">{#if d.stars}<span class="stars">{starText(d.stars)}</span> {/if}Glory <strong>{d.glory ?? 0}</strong></span>
+        <span title="Glory comes from sieges and wars won. Stars at 10, 30, 75, 150 and 300 Glory; it fades 10% a month.">{#if d.stars}<span class="stars">{starText(d.stars)}</span>{/if} Glory <strong>{d.glory ?? 0}</strong></span>
         · <span title="Standing goes up with kept pacts and alliances, and down for broken word. Low Standing will make wars dearer.">Standing <strong>{d.standing}</strong>/100</span>
       </span>
     </div>
@@ -141,7 +141,7 @@
         {#each past as war (war.id)}
           <div>
             {gname(war, war.attacker)} ⚔ {gname(war, war.defender)}: {RESULT[war.result ?? ''] ?? 'ended'}
-            · {war.score_a ?? 0} to {war.score_d ?? 0}{#if winnerOf(war)} · won by {winnerOf(war)}{:else if war.result !== 'called_off'} · a draw{/if}
+            · {war.score_a ?? 0} to {war.score_d ?? 0} {#if winnerOf(war)}· won by {winnerOf(war)}{:else if war.result !== 'called_off'}· a draw{/if}
           </div>
         {/each}
         {#each w?.truces ?? [] as t (t.guild)}<div>🏳 Truce with [{t.tag}] {t.name}: {left(t.until)} left</div>{/each}
@@ -272,17 +272,18 @@
             <div><span class="tag">{x.tag}</span> <strong>{x.name}</strong>{#if x.stars} <span class="stars" title="Guild stars">{starText(x.stars)}</span>{/if} <span class="rel {x.relation}">{REL[x.relation] ?? x.relation}</span></div>
             <div class="muted small">
               {#if x.independent}⚖ independent{:else if x.side}{sideOf(x.side)?.crest ?? ''} {sideName(x.side)}{/if}
-              · {x.members} members · {x.lands} lands · Standing {x.standing}{#if x.alliance} · {x.alliance}{/if}
+              · members: {x.members} · lands: {x.lands} · Standing {x.standing} {#if x.alliance}· {x.alliance}{/if}
             </div>
           </div>
           {#if leader && x.relation !== 'allied'}
-            <button class="small" disabled={game.busy || sentTo(x.id, 'alliance') || x.front_clash}
-              title={x.front_clash ? 'Your kingdoms are at war on a front' : sentTo(x.id, 'alliance') ? 'Offer sent' : ''}
+            <button class="small" disabled={game.busy || sentTo(x.id, 'alliance') || x.front_clash || x.relation === 'war'}
+              title={x.relation === 'war' ? 'You are at war with them' : x.front_clash ? 'Your kingdoms are at war on a front' : sentTo(x.id, 'alliance') ? 'Offer sent' : ''}
               onclick={() => ally(x)}>🤝 Alliance</button>
             <button class="small" disabled={game.busy || sentTo(x.id, 'pact') || x.relation === 'war'} title={sentTo(x.id, 'pact') ? 'Offer sent' : ''}
               onclick={() => pact(x)}>📜 Pact</button>
             {#if x.lands > 0 && x.relation !== 'war' && x.relation !== 'truce'}
-              <button class="small danger" disabled={game.busy} onclick={() => openWar(x)}>⚔ War</button>
+              <button class="small danger" disabled={game.busy || x.same_crown} title={x.same_crown ? 'Guilds of one kingdom cannot go to war with each other' : ''}
+                onclick={() => openWar(x)}>⚔ War</button>
             {/if}
           {/if}
         </div>
@@ -329,6 +330,7 @@
 {/if}
 
 <style>
+  #diplomacy { scroll-margin-top: 8rem; }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 10rem; }
   .tag {

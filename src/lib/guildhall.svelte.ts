@@ -1,6 +1,7 @@
 // v0.33.4: Guild Hall upgrades. Stars open tiers; the leader buys them at the Guild Hall of a kingdom capital.
 import { supabase } from './supabase';
 import { act, toast } from './game.svelte';
+import { loadKingdom } from './kingdom.svelte';
 
 export interface HallMat { id: string; name: string | null; qty: number; store: number; bag: number }
 export interface HallUpgrade {
@@ -42,6 +43,7 @@ export async function buyUpgrade(u: HallUpgrade) {
   if (r) {
     hall.data = r;
     toast(`Your guild now has the ${u.name}.`, 'ok');
+    if (u.id === 'royal_charter') void loadKingdom(); // the road to a crown appears below at once
   }
 }
 

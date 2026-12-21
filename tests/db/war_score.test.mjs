@@ -44,6 +44,7 @@ async function setup(prefix = 'A') {
 
 test('field kills score a point each, at most 15 a day, nothing against much lower heroes', async () => {
   const { gd, a, d, wid } = await setup('K');
+  await sql(`update public.combat_tune set val = 99 where key = 'war_kill_same'`);   // v0.33.7: its own test is in war_fixes
   for (let i = 0; i < 20; i++) await sql('select public.war_field_kill($1, $2)', [a.heroId, d.heroId]);
   assert.equal((await war(wid)).score_a, 15);
   const low = await member('Klowbie', gd, 'member', 20);
@@ -120,6 +121,7 @@ test('a land handed over by peace terms; peace without terms is a draw', async (
   assert.equal((await war(wid)).winner, 'a');
   assert.equal(Number((await g(ga)).glory), 10);
   const x = await setup('M');
+  await sql('update public.guild_wars set held_days = 1 where id = $1', [x.wid]);   // v0.33.7: a day of war at least
   await x.a.call('war_peace', { p_war: x.wid });
   await x.d.call('war_peace', { p_war: x.wid });
   const w = await war(x.wid);
