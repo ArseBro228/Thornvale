@@ -38,7 +38,7 @@
   <h3>🧺 Grocer</h3>
   <p class="small muted tuck">
     Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to tier {tier} here
-    (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Consumables window). Everything goes into your Resource Bag
+    (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag
     ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.
   </p>
   {#each goods as g (g.id)}

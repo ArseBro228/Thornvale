@@ -227,3 +227,22 @@ export interface CampKitItem { id: number; item_id: string; name: string; kind: 
 export const campPack = (id: number) => act('camp_pack', { p_inventory_id: id });
 export const campUnpack = (id: number) => act('camp_unpack', { p_inventory_id: id });
 export async function campOpen(o: MyCamp['open_to']) { await act('camp_open', { p_open: o }); await loadCampsHere(); }
+
+// ---------------------------------------------------------------------------
+// v0.33.9: the Camp tab of the Cooking & camp window (camp_info in 0247).
+// ---------------------------------------------------------------------------
+export interface CampRecipe { id: string; name: string; prof: string; prof_level: number; gold: number; inputs: Record<string, number>; my_level: number; held: Record<string, number> }
+export interface CampRung { kind: string; have: number; next: number; shop: number | null; recipe: CampRecipe | null }
+export interface CampInfo {
+  camp: MyCamp | null; wild: boolean; pitched: boolean; gear_here: Record<string, number> | null; kit: CampKitItem[];
+  logs: number; food_auto: boolean; in_city: boolean; ladder: CampRung[];
+}
+export const campTab = $state({ info: null as CampInfo | null });
+export async function loadCampInfo() {
+  const { data } = await supabase.rpc('camp_info');
+  campTab.info = (data as CampInfo) ?? null;
+}
+export async function setFoodAuto(on: boolean) {
+  await act('food_set_auto', { p_on: on });
+  await loadCampInfo();
+}

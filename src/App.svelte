@@ -49,6 +49,7 @@
   import Guild from './components/Guild.svelte';
   import Settings from './components/Settings.svelte';
   import Pouch from './components/Pouch.svelte';
+  import CookCamp from './components/CookCamp.svelte';
   import { prefs, savePrefs } from './lib/prefs.svelte';
   import { chat } from './lib/chat.svelte';
   import { climeData } from './lib/clime.svelte';
@@ -212,10 +213,12 @@
       else if (settingsOpen) settingsOpen = false;
       else if (game.guideOpen) game.guideOpen = false;
       else if (game.pouchOpen) game.pouchOpen = false;
+      else if (game.cookOpen) game.cookOpen = false;
       return;
     }
     if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
     if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
+    if (e.key.toLowerCase() === 'k') { e.preventDefault(); game.cookOpen = !game.cookOpen; }  // v0.33.9 Cooking & camp
   }
   // v0.19.7: friends: load once a hero is in, refresh every 3 minutes, and say when a friend comes online.
   // v0.31.1: friends and the unread-mail dot are fetched when their stamp in the heartbeat changes (and once at
@@ -333,6 +336,7 @@
               </button>
             {/each}
             <button class="tile" onclick={() => { moreOpen = false; game.pouchOpen = true; }}><span class="ic"><NavIcon name="pouch" size={28} /></span><span class="tl">Pouch</span></button>
+            <button class="tile" onclick={() => { moreOpen = false; game.cookOpen = true; }}><span class="ic" style="font-size:1.6rem">🍲</span><span class="tl">Cooking &amp; camp</span></button>
             <button class="tile" onclick={() => { moreOpen = false; game.guideOpen = true; }}><span class="ic"><NavIcon name="guide" size={28} /></span><span class="tl">Guide</span></button>
             <button class="tile" onclick={() => { moreOpen = false; settingsOpen = true; }}><span class="ic"><NavIcon name="settings" size={28} /></span><span class="tl">Settings</span></button>
             <button class="tile" onclick={() => { moreOpen = false; allNotes = true; notesOpen = true; }}><span class="ic"><NavIcon name="news" size={28} /></span><span class="tl">What's new</span></button>
@@ -387,6 +391,10 @@
 
 {#if game.pouchOpen && game.me}
   <Pouch onclose={() => (game.pouchOpen = false)} />
+{/if}
+
+{#if game.cookOpen && game.me}
+  <CookCamp onclose={() => (game.cookOpen = false)} />
 {/if}
 
 {#if game.guideOpen}

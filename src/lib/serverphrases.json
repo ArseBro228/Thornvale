@@ -2733,6 +2733,10 @@
    "drop_item"
   ],
   [
+   "You eat {0} from your Larder (auto-eat). It lasts {1} minutes.",
+   "food_auto_eat"
+  ],
+  [
    "You eat {0}. It lasts {1} minutes.",
    "eat_dish"
   ],
