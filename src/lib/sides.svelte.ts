@@ -7,7 +7,7 @@ import { trData } from './i18n/index.svelte';
 export interface Side {
   id: string;
   name: string;
-  kind: 'kingdom' | 'neutral';
+  kind: 'kingdom' | 'neutral' | 'crown';   // v0.33.5 crown: a player kingdom
   dir: string;
   capital: string;
   towns: string;

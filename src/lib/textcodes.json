@@ -713,21 +713,69 @@
    "kind": "err",
    "text": "Create a hero to chat"
   },
+  "e_crown_busy": {
+   "kind": "err",
+   "text": "Your guild's coronation is already under way"
+  },
+  "e_crown_charter": {
+   "kind": "err",
+   "text": "Your guild needs the Royal charter from a Guild Hall"
+  },
+  "e_crown_city": {
+   "kind": "err",
+   "text": "Pick one of your guild's cities, in a land your guild holds, as the capital"
+  },
   "e_crown_cost": {
    "kind": "err",
    "text": "Hiring {0} crown soldiers costs {1} gold from the treasury"
+  },
+  "e_crown_edict": {
+   "kind": "err",
+   "text": "Pick a royal edict"
+  },
+  "e_crown_gold": {
+   "kind": "err",
+   "text": "Proclaiming a kingdom costs {0} gold from the guild treasury"
+  },
+  "e_crown_independent": {
+   "kind": "err",
+   "text": "Only an independent guild can found a kingdom"
+  },
+  "e_crown_lands": {
+   "kind": "err",
+   "text": "The realm needs {0} lands joined by roads to the capital; it has {1}"
   },
   "e_crown_max": {
    "kind": "err",
    "text": "You can have up to {0} crown soldiers for one siege"
   },
+  "e_crown_name": {
+   "kind": "err",
+   "text": "A kingdom's name is 3 to 30 letters"
+  },
+  "e_crown_name_taken": {
+   "kind": "err",
+   "text": "There is already a kingdom called {0}"
+  },
   "e_crown_no": {
    "kind": "err",
    "text": "The crown sends soldiers only to a kingdom guild fighting another kingdom's guild, before the battle"
   },
+  "e_crown_none": {
+   "kind": "err",
+   "text": "Your guild has no coronation under way"
+  },
   "e_crown_not_yours": {
    "kind": "err",
    "text": "That siege is not against your guild"
+  },
+  "e_crown_regalia": {
+   "kind": "err",
+   "text": "The Crown regalia need {0} {1}; the storehouse and your bag hold {2}"
+  },
+  "e_crown_royal": {
+   "kind": "err",
+   "text": "Your guild already rules a kingdom"
   },
   "e_current_subclass_cannot_use": {
    "kind": "err",
@@ -2228,6 +2276,10 @@
   "e_side_change_wait": {
    "kind": "err",
    "text": "You can change sides again in {0} days"
+  },
+  "e_side_crown": {
+   "kind": "err",
+   "text": "Heroes join a player kingdom through its royal guild"
   },
   "e_side_same": {
    "kind": "err",
