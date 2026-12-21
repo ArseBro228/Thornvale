@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.32.1 — Food on the market (2026-12-21)
+
+- Cooking, part 3: food for sale. Dishes and drinks from your Larder can now be sold on the auction house, on the Materials side: pick one under From your Larder, say how many and the price for one. Buyers see its quality, what it does and how long it lasts, and pick Dishes and drinks in the kind filter to see only food. What you buy goes to your Larder.
+- Dishes and drinks also travel by mail: add them to a parcel from your Larder, and the receiver collects them into theirs.
+- (Developers) Migration `0230_dish_market.sql`: `resource_listings.dish_id` (with `resource_id` now nullable, exactly one of them set), `dish_give()` / `dish_take()`, `auction_list_dish()`, dish fields in `resource_listing_json()` and a `p_kind = 'dish'` filter in `auction_browse_resources()`; buying and taking back a dish listing use the Larder; mail parcels carry `dish:<id>` keys in `res`.
+
 ## v0.32.0 — Hunger and thirst (2026-12-21)
 
 - Cooking, part 2: Hunger and Thirst. Two new meters in the Larder, 0 to 100. Eating a dish fills both by what is in it (stews, broths and brews carry the most water), and a sip of water from your Resource Bag fills Thirst. Each drops 10 an hour. At 50 or more a full stomach heals you 25% faster outside fights, and a full flask takes 10% off the night gloom and adds 5% to what you gather. Going empty costs nothing.

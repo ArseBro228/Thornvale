@@ -240,3 +240,60 @@ test('the Master Cook gives a tip once in a while, in a city only', async () => 
   await q.moveTo('mossy_hollow');
   await assert.rejects(q.call('cook_hint'), GameError);
 });
+
+// v0.32.1: dishes on the auction house and in the mail.
+async function seller(name) {
+  const p = await Player.create(name);
+  await sql(`update public.characters set gold = 100000, level = 20 where id = $1`, [p.heroId]);
+  await p.moveTo('hearthmoor');
+  const [s] = await sql(`select id from public.city_spots where city = 'hearthmoor' and kind = 'auction' limit 1`);
+  await sql(`update public.characters set city_spot = $2, action = null where id = $1`, [p.heroId, s.id]);
+  return p;
+}
+const dishQty = async (p, id) => Number((await sql('select qty from public.character_dishes where character_id = $1 and dish_id = $2', [p.heroId, id]))[0]?.qty ?? 0);
+
+test('dishes go on the auction house like materials and land in the buyer\'s Larder', async () => {
+  const s = await seller('Saucier');
+  const b = await seller('Gourmand');
+  await plainCooking();
+  await give(s, STEW, 4);
+  await sql(`update public.characters set city_spot = 'hearthmoor_kitchen' where id = $1`, [s.heroId]);
+  const r = await s.cook({ p_items: STEW, p_method: 'stew', p_times: 4 });
+  const [a] = await sql(`select id from public.city_spots where city = 'hearthmoor' and kind = 'auction' limit 1`);
+  await sql(`update public.characters set city_spot = $2 where id = $1`, [s.heroId, a.id]);
+  const have = await dishQty(s, r.dish_id);
+  const lid = await s.call('auction_list_dish', { p_dish: r.dish_id, p_qty: 3, p_unit_price: 40 });
+  assert.equal(await dishQty(s, r.dish_id), have - 3);
+  await assert.rejects(s.call('auction_list_dish', { p_dish: r.dish_id, p_qty: 99, p_unit_price: 40 }), GameError);
+  const seen = (await b.call('auction_browse_resources', { p_kind: 'dish' })).find((e) => Number(e.id) === Number(lid));
+  assert.ok(seen && seen.kind === 'dish' && seen.name === 'Hearty Barley Stew' && Number(seen.dish_id) === Number(r.dish_id), JSON.stringify(seen));
+  assert.ok((await b.call('auction_browse_resources', { p_search: 'barley stew' })).some((e) => Number(e.id) === Number(lid)));
+  const g0 = (await s.hero()).gold;
+  await b.call('auction_buy_resource', { p_listing: lid, p_qty: 2 });
+  assert.equal(await dishQty(b, r.dish_id), 2);
+  assert.equal((await s.hero()).gold, g0 + 80 - Math.ceil(80 * 0.05));
+  // the rest comes back
+  await s.call('auction_cancel_resource', { p_listing: lid });
+  assert.equal(await dishQty(s, r.dish_id), have - 2);
+  // materials still work
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'ore_1', 5)`, [s.heroId]);
+  const ml = await s.call('auction_list_resource', { p_res: 'ore_1', p_qty: 5, p_unit_price: 3 });
+  await b.call('auction_buy_resource', { p_listing: ml, p_qty: 5 });
+});
+
+test('dishes can be sent in a parcel', async () => {
+  const s = await seller('Packer');
+  const b = await seller('Receiver');
+  await plainCooking();
+  await give(s, STEW, 2);
+  const r = await s.cook({ p_items: STEW, p_method: 'stew', p_times: 2 });
+  const have = await dishQty(s, r.dish_id);
+  const m = await s.call('mail_send', { p_to: 'Receiver', p_subject: 'Supper', p_body: '', p_post: 'hearthmoor', p_res: { [`dish:${r.dish_id}`]: 2 } });
+  assert.equal(await dishQty(s, r.dish_id), have - 2);
+  await sql(`update public.mail set arrives_at = now() - interval '1 second' where id = $1`, [m.id]);
+  const st = await b.call('mail_state');
+  const got = st.inbox.find((x) => Number(x.id) === Number(m.id));
+  assert.equal(got.res[0].name, 'Hearty Barley Stew');
+  await b.call('mail_collect', { p_id: m.id });
+  assert.equal(await dishQty(b, r.dish_id), 2);
+});

@@ -18,7 +18,7 @@ export interface Letter {
   gold: number;
   parcel: boolean;
   items: InventoryEntry[];
-  res: { id: string; name: string; tier: number; qty: number }[];
+  res: { id: string; name: string; tier: number; qty: number; quality?: number | null; name_parts?: { adj: string; ing: string; noun: string } | null }[];
   post: string | null;
   post_name: string | null;
   sent_at: string;

@@ -673,6 +673,10 @@
    "kind": "err",
    "text": "Declaring a siege costs {0} gold"
   },
+  "e_dish_not_enough": {
+   "kind": "err",
+   "text": "You do not have that many"
+  },
   "e_don_t_have_that": {
    "kind": "err",
    "text": "You don't have that much gold"

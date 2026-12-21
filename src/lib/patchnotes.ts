@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.1',
+    date: '2026-12-21',
+    title: "Food on the market",
+    changes: [
+      "Cooking, part 3: food for sale. Dishes and drinks from your Larder can now be sold on the auction house, on the Materials side: pick one under From your Larder, say how many and the price for one. Buyers see its quality, what it does and how long it lasts, and pick Dishes and drinks in the kind filter to see only food. What you buy goes to your Larder.",
+      "Dishes and drinks also travel by mail: add them to a parcel from your Larder, and the receiver collects them into theirs.",
+    ],
+  },
+  {
     version: '0.32.0',
     date: '2026-12-21',
     title: "Hunger and thirst",

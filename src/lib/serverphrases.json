@@ -2431,7 +2431,7 @@
   ],
   [
    "You put {0} × {1} up for auction at {2} gold each (fee {3}).",
-   "auction_list_resource_core"
+   "auction_list_dish"
   ],
   [
    "You put {0} up for auction at {1} gold (fee {2}).",
