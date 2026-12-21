@@ -26,6 +26,12 @@
     return () => clearInterval(t);
   });
 
+  // v0.31.3: two sides of the stall, each a tab: what he buys from you (first: that is what most come for) and
+  // his cart. Before, selling sat under the whole cart and many never found it.
+  type Side = 'sell' | 'cart';
+  let side = $state<Side>(localStorage.getItem('tv-junk-side') === 'cart' ? 'cart' : 'sell');
+  function pickSide(v: Side) { side = v; localStorage.setItem('tv-junk-side', v); }
+
   let now = $state(serverNow());
   $effect(() => {
     const t = setInterval(() => (now = serverNow()), 1000);
@@ -142,6 +148,7 @@
   );
   const matsGold = $derived(mats.reduce((a, x) => a + x.n * x.r.value, 0));
   let showMats = $state(false);
+  const sellItems = $derived(bag.filter((e) => !e.locked).length);
   // v0.13.1: filter the materials too (kind, tier, name).
   let matKind = $state('all');
   let matTier = $state(0);
@@ -161,6 +168,20 @@
         <p class="small muted quote">“{JUNK_DEALER.hello}”</p>
       </div>
     </div>
+    <div class="sides" role="tablist">
+      <button role="tab" class="side" class:on={side === 'sell'} aria-selected={side === 'sell'} onclick={() => pickSide('sell')}>
+        <span class="coin" aria-hidden="true">◉</span>
+        <span class="sl"><strong>Sell to him</strong><span class="small">{#if sellItems || mats.length || pouch.length}In your bag: {sellItems}{#if mats.length}<span class="also">· materials</span>{/if}{#if pouch.length}<span class="also">· consumables</span>{/if}{:else}Nothing to sell right now{/if}</span></span>
+      </button>
+      <button role="tab" class="side" class:on={side === 'cart'} aria-selected={side === 'cart'} onclick={() => pickSide('cart')}>
+        <span class="coin cartc" aria-hidden="true">🛒</span>
+        <span class="sl"><strong>Buy from his cart</strong><span class="small">{junk.stock.length} on the cart · new in {mmss(left)}</span></span>
+      </button>
+    </div>
+  </div>
+
+  {#if side === 'cart'}
+  <div class="panel stack">
     <p class="small">He is the only one who buys your items and materials for ready gold (other heroes buy both at the auction house). Tap <strong>All details</strong> on a lot, or the name of a thing in your bag, to see its tier, every stat and what it needs. His cart changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in {junk.city_name} bids on this one, and a dealer in a guild city leans towards finds for his land's level. <strong>Everything is auctioned:</strong> the first bid must meet the starting price, each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong>, the top bidder wins. Your gold is held while you lead and comes back if you are outbid. A lot with bids stays up past the hour until it is won; the winner gets it even while away. Items are rolled when they are handed over, like a drop, so quality, rarity and bonuses may come out better than shown.</p>
     <p class="small warn">☠ Buyer beware: his oddities and pawned finds sometimes carry a <strong>hidden curse</strong>. Nothing shows it at the cart or in your bag. It works as soon as you wear the thing (watch your numbers), and shows itself after your first fight in it. The Smith can lift a known curse, for a price.</p>
   </div>
@@ -224,12 +245,13 @@
       {/each}
     </div>
   </div>
-
+  {:else}
   <div class="panel stack">
     <div class="spread">
       <h3>Sell to him</h3>
       <span class="small muted">{bag.length} in your bag</span>
     </div>
+    <p class="small tuck">He pays ready gold for items, materials and spare consumables. Tap a price to sell one thing at once, or tick several and sell them together.</p>
     {#if bag.length}
       <div class="row small">
         <span class="muted">Select:</span>
@@ -311,6 +333,7 @@
       {/if}
     {/if}
   </div>
+  {/if}
 </div>
 
 <style>
@@ -320,6 +343,15 @@
   .who h2 { margin: 0; }
   .face { font-size: 2rem; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; border: 2px dashed #8a6d3b; flex: none; }
   .quote { margin: 0; font-style: italic; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .side { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.55rem 0.7rem; border-radius: 10px; min-width: 0; }
+  .side.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .side .coin { font-size: 1.5rem; line-height: 1; color: var(--accent); flex: none; }
+  .side .cartc { font-size: 1.3rem; }
+  .sl { display: flex; flex-direction: column; min-width: 0; }
+  .sl .small { color: var(--muted); overflow-wrap: anywhere; }
+  .also { margin-left: 0.3em; }
+  @media (max-width: 500px) { .side { padding: 0.5rem; gap: 0.4rem; } }
   .clock { padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-variant-numeric: tabular-nums; }
   .cart { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
   .offer { --rc: var(--common); color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.7rem;

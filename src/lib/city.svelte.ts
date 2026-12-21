@@ -181,6 +181,15 @@ export const districtOf = (s: CitySpot): District =>
   : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'kitchen' || s.id === 'hm_herbs' ? 'crafts'
   : 'square';
 
+/**
+ * v0.31.3: what a building buys from you, if anything: 'items' (the Junk Dealer: items, materials, consumables),
+ * 'goods' (a Market's trade post), 'heroes' (the auction house: you sell to other players). The coin mark
+ * (SellTag) follows this wherever a building is listed.
+ */
+export type SellsWhat = 'items' | 'goods' | 'heroes';
+export const sellsAt = (s: Pick<CitySpot, 'kind'>): SellsWhat | null =>
+  s.kind === 'junk' ? 'items' : s.kind === 'market' ? 'goods' : s.kind === 'auction' ? 'heroes' : null;
+
 /** Seconds to walk between two spots; same formula as the server's walk_seconds(). */
 /** Mirrors city_walk(): horses (mul < 1) shorten walks down to 2 s. */
 export function walkSeconds(a: CitySpot | undefined, b: CitySpot, mul = 1): number {

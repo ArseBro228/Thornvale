@@ -1,4 +1,4 @@
--- v0.31.3: the Test lab can be switched on on ANY server, the players' (release) one included.
+-- v0.31.5: the Test lab can be switched on on ANY server, the players' (release) one included.
 --
 -- 0222 refused the lab whenever a request came through the players' project, whatever the switch said. Arsen's
 -- call (2026-12-21): admins on the release server get the same lab, with the same powers. So one lock is left,
@@ -66,7 +66,7 @@ end $$;
 revoke all on function public.lab_hero_names() from public, anon;
 grant execute on function public.lab_hero_names() to authenticated;
 
--- ---- Ukrainian for the v0.31.3 patch notes -------------------------------------------------------------------
+-- ---- Ukrainian for the v0.31.5 patch notes -------------------------------------------------------------------
 with t(k, uk, src) as (values
   ('The test lab, on every server', 'Тестова лабораторія на кожному сервері', 'The test lab, on every server'),
   ('Behind the scenes: the team''s test lab now works on every server where the team switches it on.', 'За лаштунками: тестова лабораторія команди тепер працює на кожному сервері, де команда її вмикає.', 'Behind the scenes: the team''s test lab now works on every server where the team switches it on.')
@@ -75,7 +75,7 @@ with t(k, uk, src) as (values
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'ui', t.k, t.uk, t.src, 'v0.31.3 migration'
+  select l.code, 'ui', t.k, t.uk, t.src, 'v0.31.5 migration'
     from t cross join langs l
   on conflict (lang, section, key) do nothing
   returning lang

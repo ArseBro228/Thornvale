@@ -24,6 +24,15 @@ export const PATCH_NOTES: PatchNote[] = [
     changes: [
       "Fixed: a hero with an attribute below zero (a Hrim arcanist's Dexterity, for one) was refused every piece of gear with the message \"You need 0 Dexterity\". Gear that asks for none of an attribute can always be worn now.",
       "Behind the scenes: the team has a test lab on the testers' server. Whole crowds of test heroes can be made in seconds and sent through parties, duels, trades, guilds and fights, so new features get tried far more thoroughly before they reach you.",
+    version: '0.31.3',
+    date: '2026-12-21',
+    title: 'Big workshop jobs and where to sell',
+    changes: [
+      "Workshops no longer stop at 500 pieces. Craft max and the quantity box now take everything your materials and gold allow in one job (for gear, also what fits in your bag), so 3,000 ore becomes 1,000 ingots in a single go. The time is still per piece, and Stop still makes the pieces already finished.",
+      "A gold coin ◉ now marks every place where you can sell: on the map (a city's Shops quarter, villages and guild settlements with a trade post) and on the buildings of a city, with what the place buys: Buys your items (Junk Dealer), Buys trade goods (Market, trade posts), Sell to other heroes (auction house).",
+      "The Junk Dealer's stall has two clear tabs, Sell to him and Buy from his cart, and it opens on selling. Before, the sell list sat under his whole cart and was easy to miss.",
+      "Splitting essence can no longer overfill your Resource Bag: Craft max stops at what fits.",
+      "Fixed: big batches of arrows are worked out much faster, and crafting arrows no longer now and then announced a \"Thornblessed\" bundle in chat.",
     ],
   },
   {

@@ -99,11 +99,19 @@
     return Number.isFinite(n) ? n : 0;
   }
   // v0.16.1: Craft takes a quantity, and Craft max makes all that materials, gold and bag space allow.
-  /** Mirrors craft_batch_max() (0109); an older server quietly makes 20 at most. */
-  const BATCH_MAX = 500;
+  /**
+   * Mirrors craft_batch_max(). v0.31.3: it was 500 and cut big jobs short; now it is only a guard (100,000), and a
+   * job is bound by materials, gold and room. A server without migration 0223 still quietly makes 500 at most.
+   */
+  const BATCH_MAX = 100000;
   const bagBound = (r: Recipe) => r.out_kind === 'item' && r.kind !== 'ammo';
   const bagFree = $derived(me.bag ? Math.max(0, me.bag.capacity - me.bag.used) : Infinity);
-  const maxOf = (r: Recipe) => Math.max(0, Math.min(BATCH_MAX, canMake(r), bagBound(r) ? bagFree : Infinity));
+  // v0.31.3: a recipe that gives back more than it takes (splitting essence) must fit in the Resource Bag,
+  // or the server would drop what does not fit.
+  const resFree = $derived(Math.max(0, (me.res_cap ?? 10000) - Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0)));
+  const resGrow = (r: Recipe) => (r.out_kind === 'resource' ? r.out_qty - Object.values(r.inputs).reduce((a, v) => a + needOf(r, v), 0) : 0);
+  const resBound = (r: Recipe) => resGrow(r) > 0;
+  const maxOf = (r: Recipe) => Math.max(0, Math.min(BATCH_MAX, canMake(r), bagBound(r) ? bagFree : Infinity, resBound(r) ? Math.floor(resFree / resGrow(r)) : Infinity));
   let qty = $state<Record<string, number>>({});
   const qtyOf = (r: Recipe) => Math.max(1, Math.min(Math.max(1, maxOf(r)), qty[r.id] ?? 1));
   function setQty(r: Recipe, v: number) { qty[r.id] = Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1; }
@@ -288,7 +296,7 @@
               oninput={(e) => setQty(r, +(e.currentTarget as HTMLInputElement).value)} aria-label="Quantity of {rName(r)}" />
           </label>
           <button class="primary" disabled={game.busy || cap < 1 || !!job} title="{q} {q === 1 ? 'piece' : 'pieces'} · about {dur(secsOf(r) * q)}" onclick={() => craft(r.id, q, aimOf(r) || null)}>{missP(r) > 0 ? 'Attempt' : 'Craft'}</button>
-          <button disabled={game.busy || cap < 1 || !!job} title={cap < 1 ? 'You lack the materials' : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''} allow: ${cap} · about ${dur(secsOf(r) * cap)}`} onclick={() => craft(r.id, cap, aimOf(r) || null)}>Craft max{cap > 0 ? ` (${cap})` : ''}</button>
+          <button disabled={game.busy || cap < 1 || !!job} title={cap < 1 ? (n > 0 ? 'No room for what this makes' : 'You lack the materials') : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${dur(secsOf(r) * cap)}`} onclick={() => craft(r.id, cap, aimOf(r) || null)}>Craft max{cap > 0 ? ` (${cap.toLocaleString()})` : ''}</button>
         {:else}
           <button class="primary" disabled={game.busy || n < 1 || !!job} onclick={() => craft(r.id, 1)}>Make</button>
           {#if n > 1}<button disabled={game.busy || !!job} onclick={() => craft(r.id, Math.min(20, n))}>×{Math.min(20, n)}</button>{/if}
