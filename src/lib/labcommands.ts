@@ -1,5 +1,5 @@
 // i18n:skip
-// v0.31.2: the ready-made orders of the Test lab's "Orders" tab. Each one is a button; some ask for a value or two.
+// v0.31.4: the ready-made orders of the Test lab's "Orders" tab. Each one is a button; some ask for a value or two.
 // An order is a short list of scenario steps (see Step in lab.svelte.ts), so buttons, saved scenarios and scripts
 // all go the same way. `who` is left out on purpose: the steps act on the ticked heroes.
 import type { Step } from './lab.svelte';

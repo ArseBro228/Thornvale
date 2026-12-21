@@ -1,6 +1,7 @@
 // i18n:skip
-// v0.31.2: the Test lab. Test heroes ("bots") that an admin makes, sets up, moves, commands and fast-forwards
-// in bulk, on a TEST server only (migration 0222; the server refuses everywhere else and for everyone else).
+// v0.31.4: the Test lab. Test heroes ("bots") that an admin makes, sets up, moves, commands and fast-forwards
+// in bulk, on every server where the lab is switched on (migration 0222; v0.31.5 / 0224: the players' server too,
+// where real players see and meet these heroes: lab.release is true there and the screen says so).
 //
 // One set of functions serves three users:
 //   - the lab screen in the admin panel (components/AdminLab.svelte),
@@ -8,11 +9,9 @@
 //   - scripts: everything here is on `window.tvlab` while the lab is on, so a browser console or an
 //     automated test can drive it:  await tvlab.spawn(5, { set: { level: 20 } });  await tvlab.order('all', 'send_chat', { p_body: 'hi' })
 import { SvelteSet } from 'svelte/reactivity';
-import { supabase, url } from './supabase';
+import { supabase } from './supabase';
 import { game, refresh, toast } from './game.svelte';
 
-/** The players' database. The lab never even asks there (the server would refuse anyway). */
-const LIVE_REF = 'xziudquvqhtipdupznku';
 
 export interface Bot {
   id: string; name: string; n: number; squad: string; level: number; class: string | null; role: string | null; subclass: string | null;
@@ -70,6 +69,8 @@ export const lab = $state({
   on: false,
   checked: false,
   maxBots: 300,
+  /** True on the players' (release) server: real players see and meet the test heroes there. */
+  release: false,
   me: null as Me | null,
   bots: [] as Bot[],
   loaded: false,
@@ -140,11 +141,12 @@ const batch = (k: Kit | undefined, plain: number) =>
 export async function labInit(): Promise<boolean> {
   if (lab.checked) return lab.on;
   lab.checked = true;
-  if (!game.isAdmin || (url ?? '').includes(LIVE_REF)) return false;
+  if (!game.isAdmin) return false;
   try {
-    const info = await call<{ on: boolean; max_bots?: number; me?: Me | null }>('lab_info');
+    const info = await call<{ on: boolean; release?: boolean; max_bots?: number; me?: Me | null }>('lab_info');
     lab.on = info?.on === true;
     lab.maxBots = info?.max_bots ?? 300;
+    lab.release = info?.release === true;
     lab.me = info?.me ?? null;
   } catch {
     lab.on = false; // an older database without the lab
@@ -613,7 +615,7 @@ const argText = (a?: Record<string, unknown>) => (a && Object.keys(a).length ? J
 
 // ---- for scripts (window.tvlab) ------------------------------------------------------------------------------
 
-const HELP = `Thornvale test lab (test servers only). Everything returns a promise.
+const HELP = `Thornvale test lab (wherever it is switched on; tvlab.info().release is true on the players' server). Everything returns a promise.
   tvlab.bots()                        the test heroes (after tvlab.load())
   tvlab.spawn(5, { squad: 'a', set: { level: 20, class: 'spread', gear: 'auto', skills: 'auto', stats: 'auto' } })
   tvlab.select('squad:a')             tick heroes: 'all', 'squad:x', 'first:3', 'rest', 'odd', 'even', 'name:bot_00', [ids or names]
@@ -634,7 +636,7 @@ const HELP = `Thornvale test lab (test servers only). Everything returns a promi
 
 const api = {
   help: () => HELP,
-  info: () => ({ on: lab.on, me: lab.me, bots: lab.bots.length, max: lab.maxBots }),
+  info: () => ({ on: lab.on, release: lab.release, me: lab.me, bots: lab.bots.length, max: lab.maxBots }),
   load: loadBots,
   bots: () => JSON.parse(JSON.stringify(lab.bots)) as Bot[],
   selected: () => pick('selected').map((b) => b.name),

@@ -1,6 +1,6 @@
 <!-- i18n:skip -->
 <script lang="ts">
-  // v0.31.2 admin: the Test lab (test servers only). Test heroes ("bots") made, set up, moved, commanded and
+  // v0.31.4 admin: the Test lab (v0.31.5: on every server where it is switched on, the players' one included). Test heroes ("bots") made, set up, moved, commanded and
   // fast-forwarded in bulk. All the work is in lib/lab.svelte.ts; this is its screen.
   import { onDestroy, onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
@@ -270,8 +270,11 @@
 <div class="stack lab">
   <div class="spread head">
     <div>
-      <h3>🧪 Test lab <span class="tag good">test server only</span></h3>
+      <h3>🧪 Test lab {#if lab.release}<span class="tag bad">release server</span>{:else}<span class="tag good">test server</span>{/if}</h3>
       <p class="small muted">Test heroes are real heroes without a player. Tick some, then give an order: they do it exactly as players would.</p>
+      {#if lab.release}
+        <p class="small release-note">This is the players' server. Real players see these heroes in places, in chat and on the duel ladder, and can trade with, duel and fight beside them. Whatever a test hero gives away or takes is real. Autopilot runs only while this tab stays open.</p>
+      {/if}
     </div>
     <div class="small right">
       <strong>{lab.bots.length}</strong> / {lab.maxBots} heroes · <strong>{ticked.length}</strong> ticked
@@ -641,6 +644,8 @@
 
 <style>
   .lab { container-type: inline-size; }
+  .tag.bad { border-color: #a33; color: #ef5a5a; }
+  .release-note { margin: 0.35rem 0 0; padding: 0.4rem 0.6rem; border: 1px solid #a33; border-radius: 6px; color: #ef8a8a; max-width: 62ch; }
   .lab h3, .lab h4 { margin: 0; }
   .lab :global(input[type='checkbox']), .lab :global(input[type='radio']) { width: 1.05rem; height: 1.05rem; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--accent); }
   .lab input:not([type='checkbox']):not([type='radio']), .lab select { padding: 0.3rem 0.5rem; min-height: 2.1rem; }

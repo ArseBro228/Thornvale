@@ -1071,7 +1071,7 @@
   },
   "e_lab_off": {
    "kind": "err",
-   "text": "The test lab only works on a test server"
+   "text": "The test lab is switched off on this server"
   },
   "e_lab_scenario_name": {
    "kind": "err",

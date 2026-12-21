@@ -80,7 +80,7 @@
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
   let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'history' | 'language' | 'lab'>('heroes');
-  // v0.31.2: the Test lab tab exists only where the server allows it (test servers).
+  // v0.31.4: the Test lab tab exists only where the lab is switched on (v0.31.5: that may be the players' server too).
   const loadLab = () => import('./AdminLab.svelte');
   void labInit();
   let filter = $state('');

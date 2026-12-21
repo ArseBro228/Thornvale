@@ -23,7 +23,7 @@
   const loadGuideRu = () => import('./components/GuideRu.svelte');
   const loadAdmin = () => import('./components/Admin.svelte');
   const loadSkillTree = () => import('./components/SkillTree.svelte');
-  // v0.31.2: on a test server an admin also gets the Test lab's script interface (window.tvlab) at login.
+  // v0.31.4: where the lab is switched on an admin also gets the Test lab's script interface (window.tvlab) at login.
   // Players never load it, and on the players' server it does not even ask.
   $effect(() => { if (game.isAdmin) void import('./lib/lab.svelte').then((m) => m.labInit()); });
   import Login from './components/Login.svelte';

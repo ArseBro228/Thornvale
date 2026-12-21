@@ -10,7 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
-    version: '0.31.2',
+    version: '0.31.5',
+    date: '2026-12-21',
+    title: "The test lab, on every server",
+    changes: [
+      "Behind the scenes: the team's test lab now works on every server where the team switches it on.",
+    ],
+  },
+  {
+    version: '0.31.4',
     date: '2026-12-21',
     title: "The test lab",
     changes: [

@@ -1,5 +1,5 @@
-// v0.31.2: the Test lab (migration 0222): test heroes that admins create, set up, command and fast-forward,
-// on test servers only.
+// v0.31.4: the Test lab (migration 0222): test heroes that admins create, set up, command and fast-forward,
+// on any server where it is switched on (v0.31.5, migration 0224: the players' server too).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { db, useDb, sql, Player, turnClock } from './helpers.mjs';
@@ -16,26 +16,36 @@ async function admin(name = 'LabBoss') {
 const labOn = () => sql(`update public.lab_switch set enabled = true`);
 const ids = (rows) => rows.map((r) => r.id);
 
-test('the lab is off until switched on, is for admins only, and never runs on the players\' server', async () => {
+test('the lab is off until switched on, is for admins only, and says when it is on the players\' server', async () => {
   const boss = await admin();
   const player = await Player.create('Plainfolk');
   assert.deepEqual(await boss.call('lab_info'), { on: false });
-  await assert.rejects(boss.call('lab_spawn', { p_count: 1 }), /only works on a test server/);
-  await assert.rejects(boss.call('lab_list'), /only works on a test server/);
+  await assert.rejects(boss.call('lab_spawn', { p_count: 1 }), /switched off on this server/);
+  await assert.rejects(boss.call('lab_list'), /switched off on this server/);
   await labOn();
   assert.equal((await boss.call('lab_info')).on, true);
+  assert.equal((await boss.call('lab_info')).release, false);
   assert.deepEqual(await player.call('lab_info'), { on: false });
   for (const [fn, args] of [['lab_spawn', { p_count: 1 }], ['lab_list', {}], ['lab_as', { p_bots: [], p_fn: 'sync' }], ['lab_setup', { p_bots: [], p_set: {} }],
     ['lab_step', { p_bots: [], p_mode: {} }], ['lab_warp', { p_ids: [], p_secs: 60 }], ['lab_remove', { p_bots: [] }], ['lab_catalog', {}], ['lab_scenarios', {}]]) {
     await assert.rejects(player.call(fn, args), /Admins only/, fn);
   }
-  // the second lock: a request that came through the players' project is refused even with the switch on
-  await sql(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ iss: `https://${LIVE}.supabase.co/auth/v1`, sub: boss.userId })]);
+  // v0.31.5: the switch is the only lock. Through the players' project the lab works the same and says where it is
+  await sql(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ iss: `https://${LIVE}.supabase.co/auth/v1` })]);
+  const there = await boss.call('lab_info');
+  assert.equal(there.on, true);
+  assert.equal(there.release, true);
+  const made = await boss.call('lab_spawn', { p_count: 1 });
+  assert.equal(made.length, 1);
+  assert.deepEqual(await player.call('lab_info'), { on: false });
+  await assert.rejects(player.call('lab_spawn', { p_count: 1 }), /Admins only/);
+  // admins get the test heroes' names for their own lists; a player gets nothing
+  assert.deepEqual(await boss.call('lab_hero_names'), [made[0].name]);
+  assert.deepEqual(await player.call('lab_hero_names'), []);
+  // and off means off, there as anywhere
+  await sql(`update public.lab_switch set enabled = false`);
   assert.deepEqual(await boss.call('lab_info'), { on: false });
-  await assert.rejects(boss.call('lab_spawn', { p_count: 1 }), /only works on a test server/);
-  await sql(`select set_config('request.jwt.claims', '', true)`);
-  await sql(`select set_config('request.headers', $1, true)`, [JSON.stringify({ host: `${LIVE}.supabase.co` })]);
-  await assert.rejects(boss.call('lab_list'), /only works on a test server/);
+  await assert.rejects(boss.call('lab_list'), /switched off on this server/);
 });
 
 test('players cannot reach the parts that act as someone else', async () => {

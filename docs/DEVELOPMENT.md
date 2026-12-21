@@ -114,22 +114,28 @@ compares the two.
 
 **Load tests** live in `tests/load/` (see its README). They only run against a local stack.
 
-## The test lab (v0.31.2)
+## The test lab (v0.31.4)
 
 Admin panel, tab "🧪 Test lab": crowds of test heroes that do what they are told, for trying features by hand
-and from scripts. It exists on test servers only.
+and from scripts. It works on every server where it is switched on. Since v0.31.5 (migration 0224, Arsen's
+call) that may be the players' server too, with the same powers: there real players see the test heroes in
+places, in chat and on the duel ladder and can trade with, duel and fight beside them, and the lab screen says so
+in red (`lab_info().release`, `tvlab.info().release`).
 
-**Switching it on** (once per test database, never on live):
+**Switching it on** (once per database, by hand; `set enabled = false` switches it off again):
 
 ```sql
 update public.lab_switch set enabled = true;   -- and `set max_bots = 300` is the ceiling for test heroes
 ```
 
-**Three locks keep it away from players.** (1) `lab_switch.enabled` is false after the migration and only SQL
-can change it. (2) `lab_on()` refuses whenever the request's token or headers carry the live project's ref, so a
-copied row or a switched flag is still not enough there. (3) The client never calls a lab function when
-`VITE_SUPABASE_URL` is the live project (`src/lib/lab.svelte.ts`). Every lab function starts with `lab_check()`
-(an admin + the lab is on); the pieces that act for a hero are not callable by players at all.
+**One lock.** `lab_switch.enabled` is false after the migration and only SQL can change it. Up to v0.31.4 the
+server also refused the lab on the live project by its ref and the client never asked there; v0.31.5 removed both.
+Every lab function starts with `lab_check()` (an admin + the switch); the pieces that act for a hero are not
+callable by players at all, and only test heroes can be acted for. On the players' server keep in mind: autopilot
+runs from the admin's open tab (close the tab and the heroes stand still), each step is a real request against
+the players' database, a time skip "with their guilds" can open a siege on a real guild's land without its 12
+hours of warning, and gold or items a test hero hands to a player are real. `/watch` leaves test heroes out of its
+lists (`lab_hero_names()`).
 
 **Time limits.** A logged-in player's request is cut off after 8 seconds on the hosted servers. The lab's heavy
 calls (`lab_spawn`, `lab_setup`, `lab_as`, `lab_step`, `lab_warp`, `lab_remove`) carry `statement_timeout = '55s'`
@@ -172,7 +178,7 @@ autopilot for the walls, skip the muster, the `duel` autopilot for the battle fo
 stops when nobody can strike any more. Ready: Orders, Siege and the scenarios "A siege opens here", "A whole siege
 in a minute", "An army for my guild". `tests/db/lab.test.mjs` plays both kinds (a ruler's land, guild against guild).
 
-**From scripts** (`window.tvlab`, present for admins on a test server; `tvlab.help()` prints this):
+**From scripts** (`window.tvlab`, present for admins where the lab is on; `tvlab.help()` prints this):
 
 ```js
 await tvlab.spawn(6, { squad: 'a', set: { level: 20, class: 'spread', gear: 'auto', skills: 'auto', stats: 'auto' } });

@@ -19,7 +19,7 @@ export const PHRASES = join(root, 'src', 'lib', 'serverphrases.json');
 
 // Functions whose literals are not shown to players as sentences.
 // minute_tick, rng_*, play*: internal warnings and JSON only, nothing a player reads (v0.31.1)
-// lab_*: the staff test lab, English only, test servers only (v0.31.2)
+// lab_*: the staff test lab, English only, test servers only (v0.31.4)
 const SKIP_FNS = /^(admin_tr_content|tr_content_rows|log_ev|err_ev|log_entry|tc_|pg_temp|minute_tick|rng_|lab_|play(_|$))/;
 
 /** Prose a player reads: has two letters in a row and a space, or is a capitalised word or more. */

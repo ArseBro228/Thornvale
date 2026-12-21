@@ -31,7 +31,7 @@ released, and never push to `release` without a release.
 
 ## The test lab
 
-The admin Test lab (docs/DEVELOPMENT.md, "The test lab") is switched on by hand on the **test** database
-(`update public.lab_switch set enabled = true;`). Its migration reaches the live database at a release like any
-other, but the switch stays off there and the server also refuses the lab on the live project by its ref.
-Never switch it on on live.
+The admin Test lab (docs/DEVELOPMENT.md, "The test lab") is switched on by hand, per database
+(`update public.lab_switch set enabled = true;`, off again with `false`). Its migrations (0222, 0224) reach the
+live database at a release like any other and the switch starts off there. Since v0.31.5 it may be switched on on
+live too (Arsen's call, 2026-12-21): the same lab, and real players see and meet its test heroes there.

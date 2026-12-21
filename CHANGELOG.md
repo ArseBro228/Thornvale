@@ -2,7 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.31.2 — The test lab (2026-12-21)
+## v0.31.5 — The test lab, on every server (2026-12-21)
+
+- Behind the scenes: the team's test lab now works on every server where the team switches it on.
+- (Staff) The "🧪 Test lab" tab can now be switched on on the players' server too, with the same powers as on the testers' one. There it carries a red "release server" notice: real players see the test heroes in places, in chat and on the duel ladder, and can trade with, duel and fight beside them; whatever a test hero gives away or takes is real. Autopilot runs only while the admin's tab stays open. The `/watch` page leaves test heroes out of "New heroes" and "Last online" and sends no alert for them.
+- (Developers) Migration `0224_lab_release.sql`: `lab_on()` is the switch alone (the refusal by the live project's ref is gone, and so is the client's own check), `lab_info()` reports `release`, `lab_hero_names()` gives admins the test heroes' names. Switching on stays a manual SQL step per database: `update public.lab_switch set enabled = true;`.
+- (Developers) For scripts: `tvlab.me(fn, args)` does one thing as your own hero, and `tvlab.mine()` understands `$each_duel`, `$each_party` and `$each_guild` (what that hero has open), so a script can accept a hero's duel or invitation.
+
+## v0.31.4 — The test lab (2026-12-21)
 
 - Fixed: a hero with an attribute below zero (a Hrim arcanist's Dexterity, for one) was refused every piece of gear with the message "You need 0 Dexterity". Gear that asks for none of an attribute can always be worn now.
 - Behind the scenes: the team has a test lab on the testers' server. Whole crowds of test heroes can be made in seconds and sent through parties, duels, trades, guilds and fights, so new features get tried far more thoroughly before they reach you.

@@ -1,4 +1,4 @@
--- v0.31.2: the Test lab. Admins on a TEST server make test heroes ("bots"), set them up in bulk, move them, give
+-- v0.31.4: the Test lab. Admins on a TEST server make test heroes ("bots"), set them up in bulk, move them, give
 -- them commands (anything a player can do), let them act on their own and skip time, so that any scenario with
 -- many players can be tried by hand.
 --
@@ -1090,7 +1090,7 @@ begin
   return format('You need %s for the %s', array_to_string(miss, ' and '), t.name);
 end $$;
 
--- ---- Ukrainian for the v0.31.2 patch notes (the lab itself is an English-only staff tool) --------------------
+-- ---- Ukrainian for the v0.31.4 patch notes (the lab itself is an English-only staff tool) --------------------
 with t(k, uk, src) as (values
   ('The test lab', 'Тестова лабораторія', 'The test lab'),
   ('Fixed: a hero with an attribute below zero (a Hrim arcanist''s Dexterity, for one) was refused every piece of gear with the message "You need 0 Dexterity". Gear that asks for none of an attribute can always be worn now.', 'Виправлено: герой з характеристикою нижче нуля (наприклад, арканіст із расовим штрафом до Вправності) не міг одягнути жодної речі та бачив повідомлення «Потрібно 0 Вправності». Спорядження, яке не вимагає певної характеристики, тепер можна носити завжди.', 'Fixed: a hero with an attribute below zero (a Hrim arcanist''s Dexterity, for one) was refused every piece of gear with the message "You need 0 Dexterity". Gear that asks for none of an attribute can always be worn now.'),
@@ -1100,7 +1100,7 @@ with t(k, uk, src) as (values
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'ui', t.k, t.uk, t.src, 'v0.31.2 migration'
+  select l.code, 'ui', t.k, t.uk, t.src, 'v0.31.4 migration'
     from t cross join langs l
   on conflict (lang, section, key) do nothing
   returning lang

@@ -139,6 +139,17 @@ function makeServer(cfg: { id: string; title: string; url: string; key: string }
     return res.json();
   }
 
+  /** v0.31.5: the test lab's heroes (admin panel, Test lab) are not players: they stay out of both lists. */
+  async function testHeroes(): Promise<Set<string>> {
+    try {
+      const res = await post('/rest/v1/rpc/lab_hero_names', {}, await token());
+      const names: unknown = res.ok ? await res.json() : [];
+      return new Set(Array.isArray(names) ? (names as string[]) : []);
+    } catch {
+      return new Set(); // a server without the lab
+    }
+  }
+
   const line = (h: Hero, meta: string, cls = '') => el('li', { className: cls }, el('span', { className: 'who' }, h.name), el('span', { className: 'meta' }, meta));
 
   function addNew(h: Hero, fresh: boolean) {
@@ -175,8 +186,10 @@ function makeServer(cfg: { id: string; title: string; url: string; key: string }
   async function tick() {
     if (!admin) return;
     try {
+      const lab = await testHeroes();
+      const more = Math.min(lab.size, 300);
       if (!loaded) {
-        const recent = await heroes('order=created_at.desc&limit=15');
+        const recent = (await heroes(`order=created_at.desc&limit=${15 + more}`)).filter((h) => !lab.has(h.name)).slice(0, 15);
         newList.replaceChildren();
         recent.reverse().forEach((h) => addNew(h, false));
         // First run starts from the newest hero; later runs catch up on everyone who joined while the tab was shut.
@@ -184,16 +197,17 @@ function makeServer(cfg: { id: string; title: string; url: string; key: string }
         loaded = true;
         panel.hidden = false;
       }
-      const fresh = await heroes(`created_at=gt.${encodeURIComponent(since!)}&order=created_at.asc&limit=50`);
-      if (fresh.length) {
-        since = fresh[fresh.length - 1].created_at;
+      const all = await heroes(`created_at=gt.${encodeURIComponent(since!)}&order=created_at.asc&limit=${50 + more}`);
+      if (all.length) {
+        since = all[all.length - 1].created_at;
         localStorage.setItem(`${store}-since`, since);
+        const fresh = all.filter((h) => !lab.has(h.name));
         fresh.forEach((h) => addNew(h, true));
-        alertNew(cfg.title, fresh.map((h) => h.name));
+        if (fresh.length) alertNew(cfg.title, fresh.map((h) => h.name));
       }
-      const seen = await heroes('seen_at=not.is.null&order=seen_at.desc&limit=25');
+      const seen = (await heroes(`seen_at=not.is.null&order=seen_at.desc&limit=${25 + more}`)).filter((h) => !lab.has(h.name)).slice(0, 25);
       const now = seen.filter((h) => ago(h.seen_at!) === 'online now').length;
-      onTitle.textContent = `Last online · ${now} online now`;
+      onTitle.textContent = `Last online · ${now} online now${lab.size ? ` · ${lab.size} test heroes not shown` : ''}`;
       onList.replaceChildren(
         ...seen.map((h) => {
           const li = line(h, `lv ${h.level} · ${ago(h.seen_at!)}`);
