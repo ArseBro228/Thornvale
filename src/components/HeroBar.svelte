@@ -11,6 +11,7 @@
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { dishName } from '../lib/cooking.svelte';
   import { sideName } from '../lib/sides.svelte';
+  import { wars } from '../lib/guildwar.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
@@ -196,6 +197,22 @@
     }
     return null;
   });
+  // v0.33.3: the war badge: the next thing our guild's wars are counting down to. Tap it for the Guild tab.
+  const warBadge = $derived.by<{ icon: string; text: string; title: string } | null>(() => {
+    const w = wars.data;
+    if (!w) return null;
+    const secs = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - snow) / 1000));
+    const live = (w.sieges ?? []).find((x) => x.live);
+    if (live) return { icon: '⚔', text: `Battle for ${live.land}`, title: 'The battle for the land is being fought' };
+    const sg = [...(w.sieges ?? [])].sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
+    if (sg) return { icon: '🏹', text: `Siege of ${sg.land} ${fmt(secs(sg.ends_at))}`, title: sg.attacking ? 'Our siege: the battle for the land begins when the countdown ends' : 'Our land is besieged: the battle begins when the countdown ends' };
+    const mob = (w.wars ?? []).filter((x) => x.status === 'mobilising').sort((a, b) => a.opens_at.localeCompare(b.opens_at))[0];
+    if (mob) return { icon: '⚑', text: `Mobilising ${fmt(secs(mob.opens_at))}`, title: 'A war of our guild opens when the countdown ends' };
+    if ((w.wars ?? []).some((x) => x.status === 'open')) return { icon: '⚔', text: 'At war', title: 'Our guild is at war' };
+    return null;
+  });
+  const openWar = () => { game.wantTab = 'guild'; };
+
   // Things that quietly block you, as small warnings beside your name.
   const resUsed = $derived(Object.values(me.resources ?? {}).reduce((x, y) => x + y, 0));
   const warns = $derived([
@@ -282,6 +299,7 @@
         <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}</span>
       </span>
       <span class="tools">
+        {#if warBadge}<button class="pwarn pwar" title={`${warBadge.text}. ${warBadge.title}`} aria-label={warBadge.text} onclick={openWar}>{warBadge.icon}<i></i></button>{/if}
         {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon}<i></i></button>{/each}
         {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcon}</button>{/if}
         <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={19} /></button>
@@ -293,6 +311,7 @@
     <span class="who">
       <button class="dname" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero"><strong>{c.name}</strong></button>
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
+      {#if warBadge}<button class="warn small" title={warBadge.title} onclick={openWar}>{warBadge.icon} {warBadge.text}</button>{/if}
       {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon} {w.text}</button>{/each}
       {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
     </span>

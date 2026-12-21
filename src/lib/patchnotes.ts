@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.33.3',
+    date: '2026-12-21',
+    title: "War badge and war map",
+    changes: [
+      "A war badge beside your hero's name: while your guild is at war it counts down to the next thing that matters (a war opening, the battle of a siege by or against your guild) and opens the Guild tab. It updates with the game's heartbeat, with no extra requests.",
+      "The war layer on the World map: lands of guilds you are at war with are ringed in red, your allies' lands in blue, and the lands your guild's wars claim carry a ⚑ flag.",
+    ],
+  },
+  {
     version: '0.33.2',
     date: '2026-12-21',
     title: "Kingdoms and the battle for the land",

@@ -106,6 +106,7 @@ export interface WarState {
   alliance_ban_until?: string | null;
   wars: GuildWar[];
   truces?: { guild: string; name: string; tag: string; until: string }[];
+  sieges?: { id: number; region: string; land: string; attacking: boolean; ends_at: string; battle_at: string | null; live: boolean }[];   // v0.33.3
 }
 
 export interface WarQuote {

@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.33.3 — War badge and war map (2026-12-21)
+
+- A war badge beside your hero's name: while your guild is at war it counts down to the next thing that matters (a war opening, the battle of a siege by or against your guild) and opens the Guild tab. It updates with the game's heartbeat, with no extra requests.
+- The war layer on the World map: lands of guilds you are at war with are ringed in red, your allies' lands in blue, and the lands your guild's wars claim carry a ⚑ flag.
+
 ## v0.33.2 — Kingdoms and the battle for the land (2026-12-21)
 
 - Kingdoms and the battle for the land, the fifth part of the new war system. A land a guild takes in a siege from a guild of another kingdom now pushes the kingdom front between the two kingdoms 10 points toward the winners.
