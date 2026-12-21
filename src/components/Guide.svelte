@@ -1597,6 +1597,18 @@
     </section>
 
     <section data-tab="guilds" class:off={tab !== 'guilds'}>
+      <h2>🤝 Diplomacy: alliances, pacts and Standing</h2>
+      <ul>
+        <li>Every pair of guilds is <strong>Allied</strong>, under a <strong>Pact</strong> or <strong>Neutral</strong>. The <strong>Diplomacy</strong> part of the Guild tab lists every other guild with its kingdom, members, lands, Standing and your relation to it. Only the guild <strong>leader</strong> makes and answers offers; an offer lasts a day.</li>
+        <li><strong>Alliances</strong> are sworn for <strong>7 or 14 days</strong> and hold up to <strong>4 guilds</strong>. If one of the two guilds is already in an alliance, the other joins it until its term ends; two guilds that are both in alliances cannot merge them. When the term ends, the alliance ends and the guilds can swear a new one. The founding guild's leader names the alliance and picks its colour. Leaving takes <strong>24 hours' notice</strong>, which can be taken back; an alliance left with one guild ends.</li>
+        <li>Guilds of two kingdoms <strong>at war on a front</strong> cannot be allies. Independent guilds can ally with anyone.</li>
+        <li><strong>Pacts</strong> last <strong>3 or 7 days</strong>. Once wars between guilds arrive, guilds under a pact cannot declare war on each other.</li>
+        <li><strong>Standing</strong> (0 to 100, starting at 50) shows whether a guild keeps its word. Each pact or alliance that runs its course adds 2.</li>
+        <li>If a guild offers you exactly what you have already offered it, the two offers meet and it is done at once.</li>
+      </ul>
+    </section>
+
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
       <h2>🏹 Sieges and the battle for a land</h2>
       <ul>
         <li><strong>Sieges:</strong> any guild, even a guild of one, can take a land from its ruler or from another guild. An officer or the leader, standing in that land, declares a siege from the World map (1,000 gold, paid by them). Every land and province can be besieged except Hearthmoor Vale, so a guild can grow its realm one province at a time.</li>

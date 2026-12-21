@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.32.8 — Alliances and pacts (2026-12-21)
+
+- Diplomacy between guilds, the first part of the new war system. The Guild tab has a Diplomacy part: every other guild with its kingdom, members, lands, Standing and your relation to it (Allied, Pact or Neutral).
+- Alliances: a guild leader offers another guild an alliance for 7 or 14 days, and its leader accepts or refuses. Up to 4 guilds can be in one alliance; a guild that joins later stays until the term ends. When the term ends the alliance ends, and the guilds can swear a new one. Leaving takes 24 hours' notice, which can be taken back. Guilds of two kingdoms at war on a front cannot be allies; independent guilds can ally with anyone. The founding guild's leader names the alliance and picks its colour.
+- Pacts: two leaders agree on 3 or 7 days of peace. When wars come in the next part, guilds under a pact cannot declare war on each other.
+- Standing: every guild has a Standing from 0 to 100, starting at 50. Each kept pact or alliance adds 2. Later, breaking your word will cost Standing, and low Standing will make wars dearer.
+- Offers last a day. If a guild offers you what you have already offered it, the two offers meet and it is done at once.
+
 ## v0.32.7 — Trading goods (2026-12-21)
 
 - The trade window takes materials and dishes too. Under Materials and dishes, put in up to 12 kinds of goods by count from your Resource Bag (ore, logs, herbs, ingots, ingredients and every other material) and your Larder (cooked dishes and drinks), then press Update goods. They change hands with the items and gold when you both accept.

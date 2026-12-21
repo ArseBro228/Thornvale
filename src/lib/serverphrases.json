@@ -114,6 +114,15 @@
    "battle_hit_v0170"
   ],
   [
+   "{0} [{1}] and {2} [{3}] are allies now, in the {4}, until {5}.",
+   "diplo_accept"
+  ],
+  [
+   "{0} [{1}] and {2} [{3}] have sworn an alliance: the {4}.",
+   "diplo_accept",
+   "chat"
+  ],
+  [
    "{0} [{1}] broke away from {2} and is now independent.",
    "guild_declare_independence",
    "chat"
@@ -143,9 +152,21 @@
    "siege_declare"
   ],
   [
+   "{0} [{1}] has left the alliance.",
+   "diplo_settle"
+  ],
+  [
    "{0} [{1}] has taken {2}! {3}",
    "siege_won",
    "chat"
+  ],
+  [
+   "{0} [{1}] offers us a pact for {2} days. Our leader can answer on the Diplomacy page.",
+   "diplo_offer"
+  ],
+  [
+   "{0} [{1}] offers us an alliance for {2} days. Our leader can answer on the Diplomacy page.",
+   "diplo_offer"
   ],
   [
    "{0} [{1}] raised a {2} in {3}.",
@@ -153,9 +174,21 @@
    "chat"
   ],
   [
+   "{0} [{1}] stays in the {2}.",
+   "alliance_leave"
+  ],
+  [
    "{0} [{1}] swore its banners to {2}.",
    "guild_join_kingdom",
    "chat"
+  ],
+  [
+   "{0} [{1}] turned down our offer.",
+   "diplo_answer"
+  ],
+  [
+   "{0} [{1}] will leave the {2} in {3} hours.",
+   "alliance_leave"
   ],
   [
    "{0} {1} to fight for {2} turns ({3} HP)",
@@ -1134,7 +1167,7 @@
   ],
   [
    "DD Mon HH24:MI \"UTC\"",
-   "siege_declare"
+   "diplo_accept"
   ],
   [
    "Dead Riders",
@@ -1478,6 +1511,14 @@
    "battle_use_skill_v0188"
   ],
   [
+   "Our alliance is now called the {0}.",
+   "alliance_rename"
+  ],
+  [
+   "Our pact with {0} [{1}] has run its course. Standing +{2}.",
+   "diplo_settle"
+  ],
+  [
    "Our siege of {0} failed. {1}",
    "siege_lost"
   ],
@@ -1668,6 +1709,14 @@
   [
    "The {0} ends in a finale (crescendo {1}: +{2}%).",
    "cm_pre_skill"
+  ],
+  [
+   "The {0} has ended: its term is over. Standing +{1}.",
+   "diplo_settle"
+  ],
+  [
+   "The {0} has ended: no other guild is left in it.",
+   "diplo_settle"
   ],
   [
    "The {0} has fallen! Your share: {1} XP, {2} gold.",
@@ -2033,12 +2082,28 @@
    "chat"
   ],
   [
+   "We have left the {0}.",
+   "diplo_settle"
+  ],
+  [
    "We held {0} against {1}. {2}",
    "siege_lost"
   ],
   [
    "We lost {0} to {1}. {2}",
    "siege_won"
+  ],
+  [
+   "We made a pact with {0} [{1}] for {2} days.",
+   "diplo_accept"
+  ],
+  [
+   "We offered {0} [{1}] a pact for {2} days.",
+   "diplo_offer"
+  ],
+  [
+   "We offered {0} [{1}] an alliance for {2} days.",
+   "diplo_offer"
   ],
   [
    "Where the land's roads meet the walls. Everything else here is built by its guild.",

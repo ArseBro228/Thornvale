@@ -721,6 +721,66 @@
    "kind": "err",
    "text": "Declaring a siege costs {0} gold"
   },
+  "e_diplo_alliance_full": {
+   "kind": "err",
+   "text": "An alliance holds at most {0} guilds"
+  },
+  "e_diplo_allied": {
+   "kind": "err",
+   "text": "You are already allies"
+  },
+  "e_diplo_ally_days": {
+   "kind": "err",
+   "text": "An alliance is sworn for 7 or 14 days"
+  },
+  "e_diplo_both_allied": {
+   "kind": "err",
+   "text": "Both guilds are already in alliances"
+  },
+  "e_diplo_days": {
+   "kind": "err",
+   "text": "A pact lasts 3 or 7 days"
+  },
+  "e_diplo_front": {
+   "kind": "err",
+   "text": "Guilds of two kingdoms at war on a front cannot be allies ({0})"
+  },
+  "e_diplo_kind": {
+   "kind": "err",
+   "text": "Unknown offer"
+  },
+  "e_diplo_leaving": {
+   "kind": "err",
+   "text": "A guild that is leaving its alliance cannot make a new one"
+  },
+  "e_diplo_name": {
+   "kind": "err",
+   "text": "An alliance name needs 3 to 40 English letters"
+  },
+  "e_diplo_no_alliance": {
+   "kind": "err",
+   "text": "Your guild is in no alliance"
+  },
+  "e_diplo_no_guild": {
+   "kind": "err",
+   "text": "That guild does not exist"
+  },
+  "e_diplo_not_founder": {
+   "kind": "err",
+   "text": "Only the leader of the founding guild can name the alliance"
+  },
+  "e_diplo_offer_gone": {
+   "kind": "err",
+   "text": "That offer is gone"
+  },
+  "e_diplo_offer_open": {
+   "kind": "err",
+   "text": "You have already sent them that offer"
+  },
+  "e_diplo_self": {
+   "kind": "err",
+   "text": "That is your own guild"
+  },
   "e_dish_not_enough": {
    "kind": "err",
    "text": "You do not have that many"
