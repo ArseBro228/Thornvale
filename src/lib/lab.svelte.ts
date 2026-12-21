@@ -236,7 +236,12 @@ export function setup(who: Who | undefined, set: Kit, opts: { me?: boolean } = {
 
 function fill(args: Record<string, unknown> | undefined, t: { id: string; name: string } | null): Record<string, unknown> {
   if (!args || !t) return args ?? {};
-  return JSON.parse(JSON.stringify(args).replaceAll('$each_name', t.name).replaceAll('$each', t.id)) as Record<string, unknown>;
+  // what that hero has open right now, for things YOU answer: its duel, party and guild (the value itself, not text)
+  const b = lab.bots.find((x) => x.id === t.id);
+  const has = (v: unknown) => JSON.stringify(v ?? null);
+  return JSON.parse(JSON.stringify(args).replaceAll('$each_name', t.name)
+    .replaceAll('"$each_duel"', has(b?.duel?.id)).replaceAll('"$each_party"', has(b?.party?.id)).replaceAll('"$each_guild"', has(b?.guild?.id))
+    .replaceAll('$each', t.id)) as Record<string, unknown>;
 }
 
 /**
@@ -272,12 +277,24 @@ export function mine(fn: string, args: Record<string, unknown> = {}, each: Who =
   const step: Step = { do: 'me', fn, args, each };
   return order_(`I ${fn} · ${describe(each, targets.length)}`, step, async () => {
     const out: Result[] = [];
+    // $each_duel and the like come from the list, which has to be fresh (the duel may be a second old)
+    if (/\$each_(duel|party|guild)/.test(JSON.stringify(args))) await loadBots();
     for (const t of targets) {
       const { error } = await supabase.rpc(fn, fill(args, t));
       out.push({ id: t.id, name: t.name, ok: !error, ...(error ? { err: error.message } : {}) });
     }
     void refresh(true);
     return out;
+  });
+}
+
+/** One thing YOU do as your own hero, once, with its answer in the log (results[0].r). No hero is needed for it. */
+export function me(fn: string, args: Record<string, unknown> = {}): Promise<LogEntry> {
+  return order_(`I ${fn}`, null, async () => {
+    const { data, error } = await supabase.rpc(fn, args);
+    void refresh(true);
+    const who = { id: lab.me?.id ?? '', name: lab.me?.name ?? 'me' };
+    return [error ? { ...who, ok: false, err: error.message } : { ...who, ok: true, r: data }];
   });
 }
 
@@ -604,6 +621,8 @@ const HELP = `Thornvale test lab (test servers only). Everything returns a promi
   tvlab.order('selected', 'send_chat', { p_body: 'Hi $me_name, I am $self_name' })   any player action, as each hero
   tvlab.order('first:1', 'party_invite_id', { p_char: '$each' }, { each: 'rest' })
   tvlab.mine('pvp_challenge', { p_target: '$each', p_stake: 0 }, 'first:1')          something YOU do to each hero
+  tvlab.mine('pvp_accept', { p_id: '$each_duel' }, 'squad:duel')                     $each_duel $each_party $each_guild: what that hero has open
+  tvlab.me('start_fight', { p_monster: 'gull_thornrat' })                            one thing YOU do, answer in log()[0].results[0].r
   tvlab.step('selected', { answer: true, fight: 'skills', hunt: true, duel: true, siege: true, chat: 0.1 })   one step on their own
   tvlab.startAuto('all', { answer: true, fight: 'attack' }, 3)   /  tvlab.stopAuto()   /  tvlab.autos()  tvlab.feed()
   tvlab.warp('selected', 3600, { me: true, guild: false })       an hour passes for them (and you)
@@ -623,7 +642,7 @@ const api = {
   autos: () => lab.autos.map((a) => ({ id: a.id, label: a.label, who: a.who, every: a.every, ticks: a.ticks, acts: a.acts, last: a.last })),
   feed: (n = 20) => lab.feed.slice(0, n).map((f) => f.text),
   pick: (who: Who) => pick(who).map((b) => ({ id: b.id, name: b.name })),
-  select, spawn, setup, order, mine, step, warp, remove, peek, catalog, startAuto, stopAuto, run, stopScenario, builtins,
+  select, spawn, setup, order, mine, me, step, warp, remove, peek, catalog, startAuto, stopAuto, run, stopScenario, builtins,
   scenarios: async () => { await loadSaved(); return JSON.parse(JSON.stringify(lab.saved)) as Scenario[]; },
   saveScenario, deleteScenario,
 };

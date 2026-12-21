@@ -178,6 +178,8 @@ in a minute", "An army for my guild". `tests/db/lab.test.mjs` plays both kinds (
 await tvlab.spawn(6, { squad: 'a', set: { level: 20, class: 'spread', gear: 'auto', skills: 'auto', stats: 'auto' } });
 await tvlab.order('first:1', 'party_invite_id', { p_char: '$each' }, { each: 'rest' });
 await tvlab.step('rest', { answer: true });
+await tvlab.mine('pvp_accept', { p_id: '$each_duel' }, 'squad:duel'); // YOU answer each hero: $each_duel / $each_party / $each_guild
+await tvlab.me('start_fight', { p_monster: 'gull_thornrat' });          // one thing YOU do as your own hero
 tvlab.startAuto('squad:a', { hunt: true, fight: 'skills' }, 3);
 await tvlab.run([{ do: 'spawn', count: 3 }, { do: 'order', fn: 'friend_add', args: { p_name: '$me_name' } }]);
 tvlab.log();      // what each hero answered
