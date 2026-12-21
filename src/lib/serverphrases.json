@@ -156,12 +156,12 @@
    "war_end"
   ],
   [
-   "{0} [{1}] has declared a siege on {2}, held by {3}. The assault opens in 12 hours.",
+   "{0} [{1}] has declared a siege on {2}, held by {3}. The battle begins in 30 minutes.",
    "siege_declare",
    "chat"
   ],
   [
-   "{0} [{1}] has declared a siege on our land {2}! Be there when the assault opens.",
+   "{0} [{1}] has declared a siege on our land {2}! The battle begins in {3} minutes: be there and repair the walls.",
    "siege_declare"
   ],
   [
@@ -338,7 +338,7 @@
    "cm_refuse"
   ],
   [
-   "{0} declared a siege on {1}. The assault opens in 12 hours and lasts 2.",
+   "{0} declared a siege on {1}. The battle for the land begins in {2} minutes: strike the walls until then.",
    "siege_declare"
   ],
   [
@@ -2002,6 +2002,10 @@
    "settlement_upkeep"
   ],
   [
+   "The walls are down: the attackers pour through the breach.",
+   "siege_battle"
+  ],
+  [
    "The walls fell, but no besieger stood on the field when the battle was called.",
    "siege_battle"
   ],
@@ -2192,6 +2196,10 @@
   [
    "We offered peace to {0} [{1}].",
    "war_peace"
+  ],
+  [
+   "What is left of the walls shields the defenders: +{0}% armour.",
+   "siege_battle"
   ],
   [
    "Where the land's roads meet the walls. Everything else here is built by its guild.",

@@ -2225,6 +2225,14 @@
    "kind": "err",
    "text": "Finish the story on Hearthmoor Isle first: a banner is chosen at level 6"
   },
+  "e_siege_defender_day": {
+   "kind": "err",
+   "text": "{0} has already faced {1} sieges today"
+  },
+  "e_siege_quiet": {
+   "kind": "err",
+   "text": "No battle for a land may start between {0}:00 and {1}:00 Kyiv time"
+  },
   "e_sigil_does_not_fit": {
    "kind": "err",
    "text": "{0} does not fit {1}"

@@ -328,12 +328,10 @@ test('test heroes carry a whole siege: a ruler\'s land falls, a guild\'s land is
   const rams = await army('Ram', 'Lab Rams', 'LRAM');
   const dec = await boss.call('lab_as', { p_bots: [rams[0]], p_fn: 'siege_declare', p_args: { p_region: '$self_region' } });
   assert.equal(dec[0].ok, true, dec[0].err);
-  assert.match((await boss.call('lab_step', { p_bots: rams, p_mode: { siege: true } })).map((r) => r.did.join()).join(), /^$/, 'nothing to strike before the assault opens');
-  await boss.call('lab_warp', { p_ids: rams, p_secs: 12 * 3600 + 30, p_guild: true });
   let s = await siege();
-  // moved once, not twice (a siege belongs to its herald and to its guild): the assault opened 30 s ago and has almost 2 h left
-  assert.ok(s.opens <= -25 && s.opens >= -40, `opens ${s.opens}`);
-  assert.ok(s.ends > 7100, `ends ${s.ends}`);
+  // v0.33.0: no warning any more: the 30 minute encirclement starts at once
+  assert.ok(s.opens <= 0 && s.opens >= -5, `opens ${s.opens}`);
+  assert.ok(s.ends > 1790 && s.ends <= 1800, `ends ${s.ends}`);
   const first = await boss.call('lab_step', { p_bots: rams, p_mode: { siege: true } });
   assert.equal(first.length, 5);
   assert.match(first[0].did.join(), /struck the walls/);
@@ -355,14 +353,14 @@ test('test heroes carry a whole siege: a ruler\'s land falls, a guild\'s land is
              select id, attacker, 'a', now() from w union all select id, defender, 'd', now() from w`);
   const dec2 = await boss.call('lab_as', { p_bots: [wolves[0]], p_fn: 'siege_declare', p_args: { p_region: 'lisle_fens' } });
   assert.equal(dec2[0].ok, true, dec2[0].err);
-  await boss.call('lab_warp', { p_ids: wolves, p_secs: 12 * 3600 + 30, p_guild: true });
   const mend = await boss.call('lab_step', { p_bots: rams.slice(0, 2), p_mode: { siege: true } });
   assert.match(mend.map((r) => r.did.join()).join(), /mended the walls/);
   assert.ok(await walls(wolves) < 60);
   s = await siege();
   assert.equal(s.status, 'pending');
   assert.ok(s.breached_at, 'the walls are down');
-  await boss.call('lab_warp', { p_ids: wolves, p_secs: 5 * 60 + 30, p_guild: true });
+  // v0.33.0: the battle waits for minute 30 of the encirclement
+  await boss.call('lab_warp', { p_ids: wolves, p_secs: Math.max(0, s.ends) + 30, p_guild: true });
   await boss.call('lab_as', { p_bots: [wolves[0]], p_fn: 'siege_state', p_args: {} });
   const field = (await sql(`select side_a, side_b from public.pvp_fights where kind = 'siege' and status = 'active'`))[0];
   assert.ok(field, 'the battle for the land has begun');
