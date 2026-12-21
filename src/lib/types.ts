@@ -14,9 +14,9 @@ export type EquipSlot =
   | 'ring1' | 'ring2' | 'necklace' | 'artifact'
   | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount'
   | 'tool_pick' | 'tool_axe' | 'tool_sickle' | 'tool_skinknife' | 'tool_hammer' | 'tool_saw' | 'tool_knife'
-  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod' | 'tool_fishrod';
+  | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod' | 'tool_fishrod' | 'tool_cookpot';
 /** v0.12.2: one slot per tool kind (0080). */
-export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod'] as const;
+export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod', 'cookpot'] as const;
 export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
   pick: { name: 'Pickaxe', prof: 'Mining', does: 'mining' },
   axe: { name: 'Woodaxe', prof: 'Woodcutting', does: 'cutting logs' },
@@ -30,6 +30,7 @@ export const TOOL_INFO: Record<string, { name: string; prof: string; does: strin
   chisel: { name: 'Gem chisel', prof: 'Gemcutting', does: 'Gemcutting patterns' },
   rod: { name: 'Enchanter\'s rod', prof: 'Enchanting', does: 'Enchanting patterns' },
   fishrod: { name: 'Fishing rod', prof: 'Fishing', does: 'fishing' },
+  cookpot: { name: 'Chef\'s pot', prof: 'Cooking', does: 'cooking' },
 };
 /** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
 export function equipPlaces(s: Slot): EquipSlot[] {
@@ -219,9 +220,14 @@ export type BonusKey =
   | 'boss_pct' | 'xp_pct' | 'gold_pct' | 'loot_pct' | 'pet'
   // v0.17.6: summons and companions
   | 'summon_dmg' | 'summon_hp' | 'summon_def' | 'summon_leech' | 'summon_taunt' | 'ally_dmg' | 'ally_hp'
+  // v0.31.8: work lines (tools, and the wide ones on jewelry). They help a profession, never a fight.
+  | 'w_speed' | 'w_yield' | 'w_finesse' | 'w_steady' | 'w_thrift' | 'w_learn'
+  | 'wg_speed' | 'wg_yield' | 'wg_finesse' | 'wg_steady' | 'wg_learn'
+  | 'wc_speed' | 'wc_yield' | 'wc_finesse' | 'wc_steady' | 'wc_thrift' | 'wc_learn'
+  | 'wa_speed' | 'wa_yield' | 'wa_finesse' | 'wa_steady' | 'wa_learn'
   | 'res_fire' | 'res_frost' | 'res_lightning' | 'res_poison' | 'res_shadow' | 'res_arcane' | 'res_magic';
 
-export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Resistances' | 'Fortune' | 'Summons';
+export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Resistances' | 'Fortune' | 'Summons' | 'Work';
 /** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
  *  `int` = whole numbers, `flat` = a plain decimal (attack speed); everything else is a share shown as a percent. */
 export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; text: string; int?: boolean; flat?: boolean }> = {
@@ -272,8 +278,36 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   summon_taunt: { label: 'Summon taunt', group: 'Summons', text: '+{0} chance foes strike your summons instead of you' },
   ally_dmg: { label: 'Companion damage', group: 'Summons', text: '+{0} damage dealt by all your companions and summons' },
   ally_hp: { label: 'Companion health', group: 'Summons', text: '+{0} health for all your companions and summons' },
+  w_speed: { label: 'Work speed', group: 'Work', text: '+{0} work speed in this tool\'s profession' },
+  w_yield: { label: 'Yield', group: 'Work', text: '+{0} chance of one more unit or piece in this tool\'s profession' },
+  w_finesse: { label: 'Finesse', group: 'Work', text: '+{0} finesse (rarer finds, better crafting quality)' },
+  w_steady: { label: 'Steady hand', group: 'Work', text: '+{0} steady hand (fewer ambushes at wild sites, fewer failed crafts)' },
+  w_thrift: { label: 'Thrift', group: 'Work', text: '+{0} chance to keep the materials of a piece' },
+  w_learn: { label: 'Learning', group: 'Work', text: '+{0} experience in this tool\'s profession' },
+  wg_speed: { label: 'Work speed (gathering)', group: 'Work', text: '+{0} work speed in every gathering profession' },
+  wg_yield: { label: 'Yield (gathering)', group: 'Work', text: '+{0} chance of one more unit or piece in every gathering profession' },
+  wg_finesse: { label: 'Finesse (gathering)', group: 'Work', text: '+{0} finesse in every gathering profession' },
+  wg_steady: { label: 'Steady hand (gathering)', group: 'Work', text: '+{0} steady hand in every gathering profession' },
+  wg_learn: { label: 'Learning (gathering)', group: 'Work', text: '+{0} profession experience in every gathering profession' },
+  wc_speed: { label: 'Work speed (crafting)', group: 'Work', text: '+{0} work speed in every crafting profession' },
+  wc_yield: { label: 'Yield (crafting)', group: 'Work', text: '+{0} chance of one more unit or piece in every crafting profession' },
+  wc_finesse: { label: 'Finesse (crafting)', group: 'Work', text: '+{0} finesse in every crafting profession' },
+  wc_steady: { label: 'Steady hand (crafting)', group: 'Work', text: '+{0} steady hand in every crafting profession' },
+  wc_thrift: { label: 'Thrift (crafting)', group: 'Work', text: '+{0} chance to keep the materials of a piece in every crafting profession' },
+  wc_learn: { label: 'Learning (crafting)', group: 'Work', text: '+{0} profession experience in every crafting profession' },
+  wa_speed: { label: 'Work speed (all trades)', group: 'Work', text: '+{0} work speed in every profession' },
+  wa_yield: { label: 'Yield (all trades)', group: 'Work', text: '+{0} chance of one more unit or piece in every profession' },
+  wa_finesse: { label: 'Finesse (all trades)', group: 'Work', text: '+{0} finesse in every profession' },
+  wa_steady: { label: 'Steady hand (all trades)', group: 'Work', text: '+{0} steady hand in every profession' },
+  wa_learn: { label: 'Learning (all trades)', group: 'Work', text: '+{0} profession experience in every profession' },
 };
-export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Resistances', 'Fortune', 'Summons'];
+export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Resistances', 'Fortune', 'Summons', 'Work'];
+/** v0.31.8: a tool's power, mirrors tool_work() in 0227: quality x (1 + 2% per upgrade level to 10, 1% after). */
+export const QUALITY_POWER: Record<string, number> = { crude: 0.85, normal: 1, fine: 1.1, superior: 1.2, masterwork: 1.3 };
+export function toolUpBonus(up = 0): number { return 0.02 * Math.min(Math.max(up, 0), 10) + 0.01 * Math.max(up - 10, 0); }
+export function toolPower(quality: string | null | undefined, up = 0): number { return (QUALITY_POWER[quality ?? 'normal'] ?? 1) * (1 + toolUpBonus(up)); }
+/** v0.31.8: the work lines. */
+export const WORK_KEYS = ['w_speed', 'w_yield', 'w_finesse', 'w_steady', 'w_thrift', 'w_learn'] as const;
 /** v0.17.6: the summon and companion modifiers (fixed on some weapons, rolled, enchanted). */
 export const MINION_KEYS = ['summon_dmg', 'summon_hp', 'summon_def', 'summon_leech', 'summon_taunt', 'ally_dmg', 'ally_hp'] as const;
 /** "+12% summon damage, +15% summon health" for an item template's fixed modifiers, scaled by quality. */

@@ -36,6 +36,8 @@ export const FILTER_STATS: { id: string; label: string }[] = [
   // v0.14.0: the newer enchantment lines.
   ...(['mana', 'acc', 'pen', 'spen', 'block', 'tenacity', 'regen', 'mregen', 'heal_pow', 'crit_dmg', 'first_strike', 'thorns', 'boss_pct', 'xp_pct', 'gold_pct', 'loot_pct', 'pet'] as const)
     .map((id) => ({ id, label: BONUS_INFO[id].label })),
+  // v0.31.8: work lines on tools and jewelry.
+  ...(['w_speed', 'w_yield', 'w_finesse', 'w_steady', 'w_thrift', 'w_learn', 'wg_speed', 'wg_yield', 'wc_speed', 'wc_yield', 'wc_thrift', 'wa_speed', 'wa_yield', 'wa_learn'] as const).map((id) => ({ id, label: BONUS_INFO[id].label })),
 ];
 export const FILTER_FLAGS: { id: string; label: string; title: string }[] = [
   { id: 'wearable', label: 'Can wear now', title: 'Your level is high enough' },

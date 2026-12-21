@@ -31,7 +31,7 @@
   import WarBoard from './WarBoard.svelte';
   import SidePicker from './SidePicker.svelte';
   import { trData } from '../lib/i18n/index.svelte';
-  import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, toolPower, toolUpBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -221,6 +221,10 @@
   });
   // plural() answers "5 points" in the player's language; the counter draws the number itself.
   const wordOf = (counted: string) => counted.slice(counted.indexOf(' ') + 1);
+  /** The Smith upgrade level: sent as `upgrade` where the server has it, else read from the "+N" at the end of the name. */
+  function upLevel(e: InventoryEntry): number {
+    return e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0);
+  }
 </script>
 
 <div class="stack hero-root">
@@ -395,6 +399,7 @@
       {#if !e.equipped && e.item.slot !== 'tome'}<ReqTag item={e.item} />{/if}
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
+      {#if e.item.tool_kind}{@const up = upLevel(e)}<div class="small" title="Power multiplies what the tool's tier gives: quality and Smith upgrades raise it. Rarity adds the work lines below."><span class="muted">Tool power</span> ×{toolPower(e.quality, up).toFixed(2)} <span class="muted">({e.quality ?? 'normal'} quality{#if up > 0}, +{up} upgrades +{Math.round(toolUpBonus(up) * 100)}%{/if})</span></div>{/if}
       {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
       {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
       {#if e.max_durability && e.item.slot !== 'arrows'}

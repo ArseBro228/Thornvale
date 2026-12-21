@@ -1287,6 +1287,19 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🛠 How tools work</h2>
+      <ul>
+        <li><strong>Tier</strong> sets what a tool does: in gathering, +10% speed and a 12% chance of one more unit per tier (and better odds in places of its tier); in a workshop, 4% gold back and a 3% chance of one extra material or brew per tier, plus +4% crafting quality per tier.</li>
+        <li><strong>Quality</strong> sets the tool's <strong>power</strong>: Crude ×0.85, Normal ×1, Fine ×1.1, Superior ×1.2, Masterwork ×1.3. <strong>Smith upgrades</strong> add +2% power a level up to +10 and +1% a level after that, with no cap. Power multiplies everything the tier gives, so a Masterwork tool works like one a tier higher.</li>
+        <li><strong>Rarity</strong> gives a tool <strong>work lines</strong>, never combat stats: Uncommon 1, Rare 2, Epic 2 (stronger), Legendary 3, Mythical 4. Junk and Common tools have none.</li>
+        <li><strong>Work lines:</strong> Work speed (faster gathering and crafting), Yield (one more unit or piece), Finesse (gems and the next tier's material when gathering, better quality when crafting), Steady hand (fewer ambushes at wild sites, fewer failed crafts), Thrift (crafting tools only: the materials of a piece are kept) and Learning (more experience in the tool's profession).</li>
+        <li><strong>Rings, necklaces and artifacts</strong> can roll small Work speed, Yield and Learning lines that help every profession at once.</li>
+        <li><strong>Work enchantments:</strong> tools can be enchanted at the Enhancement Center, with work lines only (never combat ones). A line for the tool's own profession is the strongest; a line for every gathering or every crafting profession works at 60%, and one for every profession at 40%, but those help from any tool or jewelry you wear. Rings, necklaces and artifacts can take the wide work lines too, instead of combat ones. A tool enchants as an item of its tier's level.</li>
+        <li>Each profession has its own tool slot, Cooking too: the <strong>Chef's Pot</strong>, forged by smiths and sold beside the smithing hammers.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>📜 Specialist Charters</h2>
       <ul>
         <li>Every gathering and crafting profession has a <strong>Specialist Charter</strong>: three branches of 4 perks (<strong>Mastery</strong> for your own work, <strong>Guild service</strong> for sieges and cities, <strong>Workshop</strong> for helping your guild) and two <strong>capstones</strong>, of which you hold one. You may hold any number of charters.</li>

@@ -76,6 +76,7 @@ const TOOL_USE: Record<string, string> = {
   chisel: 'Worn in its tool slot: Gemcutting costs 4% less gold per tier, with a 3% chance per tier of one extra cut gem.',
   rod: 'Worn in its tool slot: Enchanting work at the Arcane Workshop costs 4% less gold per tier, with a 3% chance per tier of one extra essence.',
   fishrod: 'Worn in its own tool slot, it is your rod at fishing spots: it sets your chance, and every tier adds 10% fishing speed and a 12% chance of one more catch.',
+  cookpot: 'Worn in its own tool slot, it is your pot at every kitchen and campfire. Its work lines and power help your Cooking.',
 };
 
 export { levelTier };

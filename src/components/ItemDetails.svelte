@@ -11,7 +11,7 @@
   import { baseStatList, bonusList, curseList } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
   import {
-    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, consumableText, itemTier, levelTier, rarityName, tierFull,
+    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, tierFull,
     type InventoryEntry, type ItemTemplate,
     modsText,
   } from '../lib/types';
@@ -128,6 +128,9 @@
     {/if}
     {#if t.armor_type}<div class="small"><span class="muted">{ARMOR_INFO[t.armor_type].name}:</span> {ARMOR_INFO[t.armor_type].perk}.</div>{/if}
     {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({tool.prof}). A tool of tier {t.tool_tier ?? 1} is made for tier {t.tool_tier ?? 1} work (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
+    {#if tool && entry}
+      <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {entry.quality} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
+    {/if}
     {#if t.slot === 'tome'}<div class="small">Spent when you learn one of the strongest skills.</div>{/if}
     {#if t.slot !== 'tome' && t.slot !== 'arrows'}
       <ItemCompare {e} compare={cmp && canCompare} />
