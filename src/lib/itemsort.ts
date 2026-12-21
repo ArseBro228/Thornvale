@@ -34,7 +34,7 @@ const TRAVEL: Record<string, [string, number]> = { belt: ['Belts', 0], backpack:
 const TOOLS: Record<string, [string, number]> = {
   pick: ['Pickaxes', 0], axe: ['Woodaxes', 1], sickle: ['Sickles', 2], fishrod: ['Fishing rods', 3], skinknife: ['Skinning knives', 4],
   hammer: ['Smithing hammers', 5], saw: ['Carpenter\'s saws', 6], knife: ['Tanner\'s knives', 7], needle: ['Tailor\'s needles', 8],
-  mortar: ['Mortars and pestles', 9], chisel: ['Gem chisels', 10], rod: ['Enchanter\'s rods', 11],
+  mortar: ['Mortars and pestles', 9], chisel: ['Gem chisels', 10], rod: ['Enchanter\'s rods', 11], cookpot: ['Chef\'s pots', 12],
 };
 const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
 

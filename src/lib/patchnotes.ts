@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.31.8',
+    date: '2026-12-21',
+    title: "Tools that work",
+    changes: [
+      "Tools work for their trade now. A tool's quality and Smith upgrades give it power (Crude ×0.85 up to Masterwork ×1.3, +2% a level for the first 10 upgrades and +1% a level after, with no cap), and power multiplies everything its tier gives: gathering speed, extra units, gold back and extra pieces at a workshop, crafting quality.",
+      "Rarity gives a tool work lines instead of combat stats: Uncommon 1, Rare 2, Epic 2 (stronger), Legendary 3, Mythical 4. Work speed, Yield, Finesse (gems and the next tier's material, better crafting quality), Steady hand (fewer ambushes at wild sites, fewer failed crafts), Thrift (crafting tools keep a piece's materials) and Learning (more profession experience).",
+      "Tools you already own: their combat stats have become work lines, at least as many as their rarity gives now.",
+      "Work enchantments: tools can be enchanted at the Enhancement Center, with work lines only. A line for the tool's own profession is the strongest; lines for every gathering profession, every crafting profession or every profession are weaker but help from any tool or jewelry you wear. Rings, necklaces and artifacts can be enchanted for work too, and now and then roll small work lines that help every profession.",
+      "Cooking has its own tool: the Chef's Pot, in ten tiers, forged by smiths and sold beside the smithing hammers.",
+      "The guide has a new part, How tools work, and item details show a tool's power.",
+    ],
+  },
+  {
     version: '0.31.7',
     date: '2026-12-21',
     title: "Tool filter fix",
