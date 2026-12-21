@@ -6,7 +6,7 @@
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, stopRoute, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
-  import { city, districtOf, DISTRICTS, questZones } from '../lib/city.svelte';
+  import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
@@ -985,6 +985,18 @@
     while (f < 1 && insidePoly([best.c[0] + dx * f, best.c[1] + dy * f], t.poly)) f += 0.01;
     return { from: best.c, at: [best.c[0] + dx * f, best.c[1] + dy * f] };
   }
+  // v0.31.3: the coin mark on a place where you can sell: a city quarter with a buyer in it (Junk Dealer, Market,
+  // auction house), a village or a guild settlement with a trade post. Worked out once per spot list, not per marker.
+  const sellQuarters = $derived.by(() => {
+    const out = new Set<string>();
+    for (const sp of city.spots) if (sellsAt(sp)) { out.add(sp.city); out.add(`${sp.city}:${districtOf(sp)}`); }
+    return out;
+  });
+  const sellsHere = (x: AreaCell) =>
+    x.area.type === 'village' ? true
+    : x.area.type === 'city' ? sellQuarters.has(x.area.district ? `${x.area.zone.id}:${x.area.district}` : x.area.zone.id)
+    : x.area.type === 'settlement' ? (x.area.zone.city ? sellQuarters.has(x.area.zone.id) : !!x.area.zone.trade)
+    : false;
   // v0.22.11: a gathering place is a resource site; a guild's works on it show their own icon and colour.
   const siteOf = (x: AreaCell) => (x.area.type === 'gather' ? siteState(x.area.zone) : null);
   const worksOf = (x: AreaCell) => (x.area.type === 'gather' ? siteWorks(x.area.zone) : null);
@@ -1323,6 +1335,7 @@
                 {#if st && st !== 'enterprise' && known}<text class="sitemark" x={-rr * 0.85} y={-rr * 0.55} style="font-size:{11 * k}px">{SITE_LABEL[st].icon}</text>{/if}
                 {#if you && myPic}<image class="youpic" href={myPic} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else if !you && (known || x.area.type !== 'hunt') && areaPic(x)}<image class="youpic" href={areaPic(x)} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>{/if}
                 {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
+                {#if sellsHere(x)}<g class="coin" transform="translate({rr * 0.86} {rr * 0.72})"><title>You can sell here</title><circle r={8.5 * k} style="stroke-width:{1.8 * k}px" /><circle class="in" r={4.4 * k} style="stroke-width:{1.5 * k}px" /></g>{/if}
                 {#if you && hereCount}
                   <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 9 ? 36 : 30) * k} height={17 * k} />
                     <text class="badge-t" x={5 * k} y={4 * k} style="font-size:{11 * k}px">👥{hereCount}</text></g>
@@ -1345,6 +1358,7 @@
                   {#if you}
                     <circle r={11 * k} class="pyou" style="stroke-width:{2 * k}px" />{#if myPic}<image class="youpic" href={myPic} x={-11 * k} y={-11 * k} width={22 * k} height={22 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{14 * k}px">🧝</text>{/if}
                   {/if}
+                  {#if sellsHere(x)}<g class="coin" transform="translate({pr * 0.75} {-pr * 0.75})"><title>You can sell here</title><circle r={6 * k} style="stroke-width:{1.5 * k}px" /><circle class="in" r={3 * k} style="stroke-width:{1.2 * k}px" /></g>{/if}
                   <text class="aname pname" y={pr + 11 * k} style="text-anchor:middle;font-size:{(x.area.key === areaKey ? 13 : 11) * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.icon} {b.name}</text>
                   {#if !narrow && x.area.key === areaKey}
                     <text class="asub" y={pr + 25 * k} style="text-anchor:middle;font-size:{10.5 * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.name} · level {b.level ?? 1} · {b.guild_tag}{b.soldiers ? ` · 🛡 ${b.soldiers}` : ''}</text>
@@ -1830,6 +1844,8 @@
   .exit-s { text-anchor: middle; fill: #cbbd9c; paint-order: stroke; stroke: #1d1a16; }
   .anode { cursor: pointer; outline: none; }
   .anode .hit { fill: transparent; }
+  .coin circle { fill: #d9b45a; stroke: #1d1710; }
+  .coin circle.in { fill: none; stroke: #7d6024; }
   .anode .disc { fill: #1d1710; stroke: #c9a14a; }
   .anode .disc.lair { stroke: #9b2d14; }
   .anode.unknown .disc { fill: #2a2218; stroke-dasharray: 3 3; }
