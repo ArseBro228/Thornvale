@@ -90,7 +90,8 @@
           {#if (c.tick ?? 0) > 0}
             <div class="small"><span class="eff bad">−{bite.toLocaleString()} HP every 5 s ({pctOf(c.tick)}% of your HP)</span>
               <span class="eff" class:bad={(c.regen ?? 1) < 1}>{(c.regen ?? 1) <= 0 ? 'no natural healing' : `natural healing at ${Math.round((c.regen ?? 1) * 100)}%`}</span></div>
-            {#if c.pitched}<div class="small muted">Your camp's fire holds the dark to a quarter and keeps you healing.</div>
+            {#if c.pitched && c.sit_camp}<div class="small muted">{c.sit_camp.owner}'s camp fire holds the dark to a quarter and keeps you healing.</div>
+            {:else if c.pitched}<div class="small muted">Your camp's fire holds the dark to a quarter and keeps you healing.</div>
             {:else if c.camp && c.fire_heals === false}<div class="small muted">Your fire halves the damage while you gather, but it does not heal. Open the Pouch to use medicine or a healing skill.</div>
             {:else if c.camp}<div class="small muted">Your fire (a camp fire on Auto-Battle, a torch on the road) halves the damage and keeps some healing going.</div>
             {:else}<div class="small muted">Open the Pouch to use medicine, potions or a healing or shield skill outside a fight.</div>{/if}

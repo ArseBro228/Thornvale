@@ -247,7 +247,7 @@
     if (!cl || fight) return null;
     if (ward > 0 && (cl.tick ?? 0) > 0) return { icon: '🛡', text: __t('Warded: the gloom takes nothing'), detail: __t('{0} left', [fmtDur(ward)]) };
     if (bite > 0) return { icon: '🌑', text: __t('The gloom: −{0} HP every 5 s', [bite.toLocaleString()]),
-      detail: (cl.regen ?? 1) <= 0 ? __t('no natural healing') : cl.pitched ? __t('your camp holds it back') : cl.camp ? __t('your fire holds it back') : __t('slow healing') };
+      detail: (cl.regen ?? 1) <= 0 ? __t('no natural healing') : cl.pitched ? (cl.sit_camp ? __t('the camp fire holds it back') : __t('your camp holds it back')) : cl.camp ? __t('your fire holds it back') : __t('slow healing') };
     if (cl.aggro) return { icon: '🌙', text: __t('Night: the monsters here hunt you'), detail: __t('do not stand idle') };
     return null;
   });

@@ -1,5 +1,5 @@
 // v0.32.3: Ukrainian for shared fires and feasts.
-export const UI = [
+export const UI_BASE = [
  [
   "<strong>Sharing a fire.</strong> Other heroes in the same place see your burning camp in their sky window and can <strong>Sit at the fire</strong>: while they stay in that place they get the camp's night rules too. You pick who may sit: everyone, your party, guild and friends (the default), or only you. Walking off or taking to the road gets a guest up. You learn a little Cooking for every hour a guest spends at your fire. At night the dark still comes for an idle hero at a camp, a third as often; anyone there can join that fight with Call for help.",
   "<strong>Спільний вогонь.</strong> Інші герої в тому самому місці бачать ваш палаючий табір у своєму вікні неба й можуть <strong>Сісти біля вогню</strong>: поки вони в цьому місці, для них теж діють нічні правила табору. Ви вибираєте, хто може сідати: усі, ваш загін, гільдія й друзі (типово) або лише ви. Хто відходить чи вирушає в дорогу, той встає від вогню. За кожну годину гостя біля вашого вогню ви трохи вчитеся Кулінарії. Уночі темрява все одно приходить по героя, що стоїть без діла в таборі, утричі рідше; будь-хто поруч може долучитися до того бою через Поклик на допомогу."
@@ -113,6 +113,11 @@ export const UI = [
   "Усі"
  ]
 ];
+export const UI_EXTRA = [
+ ["the camp fire holds it back", "вогонь табору стримує його"],
+ ["{0}'s camp fire holds the dark to a quarter and keeps you healing.", "Вогонь табору {0} стримує темряву до чверті й не дає ранам стояти."],
+ ["Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag, and dishes and drinks from the Larder.", "Руда, деревина, трави, шкури, самоцвіти, злитки, дошки, шкіра й есенції з Торби ресурсів, а також страви й напої з Комори страв."]
+];
 export const CODE = [
  [
   "e_camp_not_here",
@@ -146,3 +151,4 @@ export const CODE = [
  ]
 ];
 export const CONTENT = [];
+export const UI = [...UI_BASE, ...UI_EXTRA];
