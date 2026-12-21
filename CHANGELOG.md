@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.32.7 — Trading goods (2026-12-21)
+
+- The trade window takes materials and dishes too. Under Materials and dishes, put in up to 12 kinds of goods by count from your Resource Bag (ore, logs, herbs, ingots, ingredients and every other material) and your Larder (cooked dishes and drinks), then press Update goods. They change hands with the items and gold when you both accept.
+- As with items, any change clears both accepts. The swap checks again that each side still has the goods, and that each Resource Bag has room for what comes in. Dishes go straight to the Larder and need no room.
+
 ## v0.32.6 — Camp gear (2026-12-21)
 
 - Cooking and camps, part 5: camp gear. Six kinds in tiers 1 to 10: a Bedroll (healing at your camp ×1.5, up to ×2), a Tent (weather adds no gloom at your camp, and the night takes 3% less per tier), a Roasting Spit, Camp Cauldron and Clay Oven (pots cooked at your camp roll quality like in a Kitchen: roast and fry on the spit; boil, stew and brew in the cauldron; bake in the oven), and Ward Stakes (the dark finds you at camp 7.5% less often per tier).

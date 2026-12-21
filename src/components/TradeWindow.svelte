@@ -5,7 +5,9 @@
   import { itemGlyph } from '../lib/icons';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
-  import { acceptTrade, answerTrade, cancelTrade, setOffer, trade } from '../lib/trade.svelte';
+  import { acceptTrade, answerTrade, cancelTrade, setGoods, setOffer, trade, type TradeGood } from '../lib/trade.svelte';
+  import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
+  import { __t, trData } from '../lib/i18n/index.svelte';
   import { rarityName, type InventoryEntry } from '../lib/types';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -37,6 +39,38 @@
     else if (n.size < 12) n.add(id);
     draft = n;
   }
+  // v0.32.7: materials from the Resource Bag and dishes from the Larder, by stack (up to 12 kinds).
+  const mats = $derived(Object.entries(me?.resources ?? {}).filter(([, n]) => n > 0)
+    .map(([id, n]) => ({ key: id, n, name: trData(game.resources[id]?.name ?? id), tier: game.resources[id]?.tier ?? 0 }))
+    .sort((a, b) => a.name.localeCompare(b.name)));
+  const larder = $derived((cooking.larder?.dishes ?? []).filter((d) => (d.qty ?? 0) > 0));
+  let goods = $state<Record<string, number>>({});
+  let goodsFor = '';
+  $effect(() => {
+    if (!t) return;
+    const key = `${t.id}:${JSON.stringify(t.my_goods ?? [])}`;
+    if (key !== goodsFor) {
+      goodsFor = key;
+      goods = Object.fromEntries((t.my_goods ?? []).map((g) => [g.key, g.qty]));
+    }
+  });
+  $effect(() => { if (t?.joined && !cooking.larder) void loadLarder(); });
+  const goodsSent = $derived(Object.fromEntries((t?.my_goods ?? []).map((g) => [g.key, g.qty])));
+  const goodsDirty = $derived(JSON.stringify(Object.entries(goods).filter(([, q]) => q > 0).sort()) !== JSON.stringify(Object.entries(goodsSent).sort()));
+  const kinds = $derived(Object.values(goods).filter((q) => q > 0).length);
+  function setQty(key: string, v: number, max: number) {
+    const q = Math.max(0, Math.min(max, Math.floor(v || 0)));
+    if (q > 0 && !(goods[key] > 0) && kinds >= 12) return;
+    goods = { ...goods, [key]: q };
+  }
+  const goodName = (g: TradeGood) => g.kind === 'dish' ? dishName(g as never) + (g.quality ? ` (${QUALITY[g.quality]})` : '') : trData(g.name);
+  async function sendGoods() {
+    await setGoods(Object.fromEntries(Object.entries(goods).filter(([, q]) => q > 0)));
+    if (Object.keys(goods).some((k) => k.startsWith('dish:'))) void loadLarder();
+  }
+  const resIn = $derived((t?.their_goods ?? []).filter((g) => g.kind === 'res').reduce((a, g) => a + g.qty, 0));
+  const resOut = $derived((t?.my_goods ?? []).filter((g) => g.kind === 'res').reduce((a, g) => a + g.qty, 0));
+  const resFree = $derived(me?.res_cap ? me.res_cap - Object.values(me.resources ?? {}).reduce((a, n) => a + n, 0) : Infinity);
   let cmp = $state<number | null>(null);
   const val = (xs: InventoryEntry[]) => xs.reduce((a, e) => a + (e.value ?? 0), 0);
   let now = $state(Date.now());
@@ -81,7 +115,7 @@
       {#if !t.joined}
         <p class="muted">Waiting for {t.other.name} to accept your request… (they see it under Heroes here and as a card on their screen)</p>
       {:else}
-        <p class="small muted tuck">Put in items and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
+        <p class="small muted tuck">Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
         <div class="sides">
           <section class="side">
             <h3>You give {#if t.my_ok}<span class="good small">✓ accepted</span>{/if}</h3>
@@ -110,6 +144,27 @@
               <button disabled={game.busy || !dirty} class:primary={dirty} onclick={() => setOffer([...draft], gold)}>Update offer</button>
               {#if dirty}<span class="small warn">Not sent yet</span>{/if}
             </div>
+            <details class="pickbox" open={(t.my_goods ?? []).length > 0}>
+              <summary class="small">Materials and dishes ({kinds}/12 kinds)</summary>
+              {#if mats.length || larder.length}
+                <ul class="mats">
+                  {#each mats as r (r.key)}
+                    <li><span>{r.name} <span class="muted small">T{r.tier} · {r.n.toLocaleString()}</span></span>
+                      <input type="number" min="0" max={r.n} value={goods[r.key] ?? 0} aria-label="How many {r.name}"
+                        oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
+                  {/each}
+                  {#each larder as d (d.id)}
+                    <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} · {/if}{d.qty} · Larder</span></span>
+                      <input type="number" min="0" max={d.qty} value={goods['dish:' + d.id] ?? 0} aria-label="How many {dishName(d)}"
+                        oninput={(ev) => setQty('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
+                  {/each}
+                </ul>
+              {:else}<p class="muted small">Your Resource Bag and Larder are empty.</p>{/if}
+              <div class="row">
+                <button disabled={game.busy || !goodsDirty} class:primary={goodsDirty} onclick={sendGoods}>Update goods</button>
+                {#if goodsDirty}<span class="small warn">Not sent yet</span>{/if}
+              </div>
+            </details>
           </section>
           <section class="side">
             <h3>{t.other.name} gives {#if t.their_ok}<span class="good small">✓ accepted</span>{/if}</h3>
@@ -125,6 +180,17 @@
                 </li>
               {:else}<li class="muted small">{t.their_gold > 0 ? 'No items, only gold.' : 'Nothing yet.'}</li>{/each}
             </ul>
+            {#if (t.their_goods ?? []).length}
+              <ul class="items">
+                {#each t.their_goods ?? [] as g (g.key)}
+                  <li><span>{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}</span><span>{goodName(g)}</span>
+                    <span class="muted small">×{g.qty.toLocaleString()}{g.kind === 'res' ? ` · T${g.tier}` : ' · to your Larder'}</span></li>
+                {/each}
+              </ul>
+            {/if}
+            {#if (t.my_goods ?? []).length}
+              <p class="small muted">You give: {(t.my_goods ?? []).map((g) => `${goodName(g)} ×${g.qty}`).join(', ')}.</p>
+            {/if}
             <p class="small muted">Shop value: you give {val(t.my_items).toLocaleString()}g in items, you get {val(t.their_items).toLocaleString()}g in items.</p>
           </section>
         </div>
@@ -133,6 +199,12 @@
         <div class="alert warn" role="alert">
           <span class="ai">🎒</span>
           <span><strong>Your bag is too full for this trade.</strong> You would get {t.their_items.length} item{s(t.their_items.length)} but have only {Math.max(0, free)} free slot{s(free)} after giving yours. Free {room} more slot{s(room)} (sell, dismantle or drop items), or ask {t.other.name} to offer fewer items.</span>
+        </div>
+      {/if}
+      {#if t.joined && resIn - resOut > resFree}
+        <div class="alert warn" role="alert">
+          <span class="ai">📦</span>
+          <span><strong>Your Resource Bag is too full for this trade.</strong> {__t('You would get {0} units of materials but have room for {1}.', [resIn, Math.max(0, resFree + resOut)])}</span>
         </div>
       {/if}
       {#if trade.error}
@@ -145,7 +217,7 @@
       <div class="row end">
         <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
         {#if t.joined}
-          <button class="primary" disabled={game.busy || dirty || t.my_ok || (!t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold)} onclick={acceptTrade}>
+          <button class="primary" disabled={game.busy || dirty || goodsDirty || t.my_ok || (!t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length)} onclick={acceptTrade}>
             {t.my_ok ? 'Waiting for them…' : t.their_ok ? 'Accept and trade' : 'Accept'}
           </button>
         {/if}
@@ -179,6 +251,9 @@
   .cell.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
   .cell .nm { font-size: max(0.7rem, var(--fs-min)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .goldc { color: var(--accent); }
+  .mats { list-style: none; margin: 0.3rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; max-height: 14rem; overflow-y: auto; }
+  .mats li { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
+  .mats input { width: 5.5rem; }
   .warn { color: var(--accent); }
   .end { justify-content: flex-end; }
 </style>

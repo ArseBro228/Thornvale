@@ -16,8 +16,16 @@ export interface Trade {
   their_ok: boolean;
   my_items: InventoryEntry[];
   their_items: InventoryEntry[];
+  /** v0.32.7: Resource Bag materials and Larder dishes, by stack */
+  my_goods?: TradeGood[];
+  their_goods?: TradeGood[];
   updated_at: string;
   expires_at: string;
+}
+/** v0.32.7: a stack of goods in a trade; key is the resource id or 'dish:<id>' (as in a mail parcel). */
+export interface TradeGood {
+  key: string; kind: 'res' | 'dish'; id: string | number; name: string; tier: number; qty: number;
+  rkind?: string; value?: number; name_parts?: { adj: string; ing: string; noun: string }; drink?: boolean; quality?: number;
 }
 export interface TradeOffer { id: number; from: string; level: number; created_at: string }
 
@@ -89,6 +97,11 @@ export async function answerTrade(id: number, yes: boolean) {
 export async function setOffer(items: number[], gold: number) {
   if (!trade.current) return;
   const t = await call('trade_set', { p_trade: trade.current.id, p_items: items, p_gold: Math.max(0, Math.floor(gold || 0)) });
+  if (t) trade.current = t;
+}
+export async function setGoods(goods: Record<string, number>) {
+  if (!trade.current) return;
+  const t = await call('trade_set_goods', { p_trade: trade.current.id, p_goods: goods });
   if (t) trade.current = t;
 }
 export async function acceptTrade() {
