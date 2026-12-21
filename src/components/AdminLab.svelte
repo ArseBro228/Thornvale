@@ -12,11 +12,12 @@
   import {
     lab, selected, loadBots, squads, pick, select, spawn, setup, order, step, warp, remove, peek, catalog, startAuto, stopAuto,
     run, stopScenario, builtins, loadSaved, saveScenario, deleteScenario, stepText, modeText, spanText,
-    type Bot, type Kit, type Mode, type Scenario, type Step, type Who, type Action, type LogEntry,
+    live, liveNow, liveConfig, liveText, loadPhrases, addPhrases, deletePhrases,
+    type Bot, type Kit, type Mode, type Scenario, type Step, type Who, type Action, type LogEntry, type Live, type Phrase,
   } from '../lib/lab.svelte';
   import { COMMANDS, GROUPS, type Cmd } from '../lib/labcommands';
 
-  type Tab = 'make' | 'setup' | 'move' | 'orders' | 'auto' | 'time' | 'scenarios';
+  type Tab = 'make' | 'setup' | 'move' | 'orders' | 'auto' | 'life' | 'time' | 'scenarios';
   let tab = $state<Tab>('make');
   let search = $state('');
   let openLog = $state<number | null>(null);
@@ -87,6 +88,7 @@
   let mkCount = $state(5);
   let mkName = $state('Bot');
   let mkSquad = $state('');
+  let mkNatural = $state(false);
   let mkKind = $state<'ready' | 'plain' | 'new'>('ready');
   let mkLevel = $state(0);
   let mkClass = $state('spread');
@@ -113,8 +115,8 @@
     const base: Kit = mkKind === 'new' ? {} : { level: Math.max(1, mkLevel), race: mkRace, side: mkSide, gold: mkGold, heal: true };
     const kit: Kit = mkKind === 'ready' ? { ...base, class: mkClass, role: 'auto', stats: 'auto', gear: 'auto', skills: 'auto' } : mkKind === 'plain' ? { ...base, ...(mkClass !== 'spread' || true ? { class: mkClass } : {}) } : {};
     const count = Math.max(1, Math.min(60, Math.round(mkCount)));
-    const s: Step = { do: 'spawn', count, name: mkName.trim() || 'Bot', ...(mkSquad.trim() ? { squad: mkSquad.trim() } : {}), set: { ...kit, place } };
-    await spawn(s.count, { name: s.name, squad: s.squad, set: s.set });
+    const s: Step = { do: 'spawn', count, name: mkName.trim() || 'Bot', ...(mkSquad.trim() ? { squad: mkSquad.trim() } : {}), ...(mkNatural ? { natural: true } : {}), set: { ...kit, place } };
+    await spawn(s.count, { name: s.name, squad: s.squad, set: s.set, natural: s.natural });
   }
 
   // ---- Set up -------------------------------------------------------------------------------------------------
@@ -202,6 +204,46 @@
     ...(ap.duel ? { duel: true } : {}), ...(ap.siege ? { siege: true } : {}), ...(ap.chat > 0 ? { chat: ap.chat } : {}),
   }));
 
+  // ---- Life on the server (v0.31.6) ---------------------------------------------------------------------------
+  let lf = $state({ hunt: true, wander: true, answer: true, duels: false, chat: 'rare' as NonNullable<Live['chat']>, en: true, ua: true, who: 'selected' as string });
+  const lfMode = $derived.by((): Live => ({
+    hunt: lf.hunt, wander: lf.wander, answer: lf.answer, duels: lf.duels, chat: lf.chat,
+    langs: [...(lf.en ? ['en'] : []), ...(lf.ua ? ['ua'] : [])],
+  }));
+  const living = $derived(lab.bots.filter((b) => b.live));
+  let pace = $state({ live_batch: 60, chat_gap_global: 300, chat_gap_place: 180, chat_gap_hero: 1500 });
+  let paceFor = '';
+  $effect(() => {
+    const l = lab.life;
+    const key = l ? `${l.live_batch}|${l.chat_gap_global}|${l.chat_gap_place}|${l.chat_gap_hero}` : '';
+    if (l && key !== paceFor) { paceFor = key; pace = { live_batch: l.live_batch, chat_gap_global: l.chat_gap_global, chat_gap_place: l.chat_gap_place, chat_gap_hero: l.chat_gap_hero }; }
+  });
+  const ago = (iso: string | null | undefined) => {
+    if (!iso) return 'never';
+    const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    return s < 90 ? `${s} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+  };
+  // chat lines
+  let phOpen = $state(false);
+  let phLang = $state('en');
+  let phKind = $state<Phrase['kind']>('any');
+  let phScope = $state<Phrase['scope']>('both');
+  let phText = $state('');
+  let phFilter = $state('');
+  const phShown = $derived((lab.phrases ?? []).filter((p) => p.lang === phLang && (!phFilter.trim() || p.body.toLowerCase().includes(phFilter.trim().toLowerCase()))));
+  const phLangs = $derived([...new Set(['en', 'ua', ...Object.keys(lab.life?.phrases ?? {})])]);
+  async function openPhrases() {
+    phOpen = !phOpen;
+    if (phOpen && !lab.phrases) await loadPhrases();
+  }
+  async function addLines() {
+    const lines = phText.split('\n').map((x) => x.trim()).filter(Boolean);
+    if (!lines.length) return;
+    await addPhrases(phLang, phKind, phScope, lines);
+    phText = '';
+    void loadBots();
+  }
+
   // ---- Time ---------------------------------------------------------------------------------------------------
   let tm = $state({ bots: true, me: false, guild: false, custom: 10, unit: 60 });
   const SPANS: [number, string][] = [[60, '1 minute'], [300, '5 minutes'], [1800, '30 minutes'], [3600, '1 hour'], [6 * 3600, '6 hours'], [86400, '1 day'], [7 * 86400, '7 days']];
@@ -263,7 +305,7 @@
     await remove('all');
   }
   const resultText = (e: LogEntry) => (e.error ? `failed: ${e.error}` : `${e.ok} done${e.bad ? `, ${e.bad} refused` : ''}`);
-  const TABS: [Tab, string][] = [['make', '➕ Make'], ['setup', '🎒 Set up'], ['move', '📍 Move'], ['orders', '📣 Orders'], ['auto', '🤖 Autopilot'], ['time', '⏩ Time'], ['scenarios', '🎬 Scenarios']];
+  const TABS: [Tab, string][] = [['make', '➕ Make'], ['setup', '🎒 Set up'], ['move', '📍 Move'], ['orders', '📣 Orders'], ['auto', '🤖 Autopilot'], ['life', '🌙 Live on the server'], ['time', '⏩ Time'], ['scenarios', '🎬 Scenarios']];
   const needTick = $derived(ticked.length === 0);
 </script>
 
@@ -273,7 +315,7 @@
       <h3>🧪 Test lab {#if lab.release}<span class="tag bad">release server</span>{:else}<span class="tag good">test server</span>{/if}</h3>
       <p class="small muted">Test heroes are real heroes without a player. Tick some, then give an order: they do it exactly as players would.</p>
       {#if lab.release}
-        <p class="small release-note">This is the players' server. Real players see these heroes in places, in chat and on the duel ladder, and can trade with, duel and fight beside them. Whatever a test hero gives away or takes is real. Autopilot runs only while this tab stays open.</p>
+        <p class="small release-note">This is the players' server. Real players see these heroes in places, in chat and on the duel ladder, and can trade with, duel and fight beside them. Whatever a test hero gives away or takes is real. Autopilot runs only while this tab stays open; heroes told to live on the server go on without it.</p>
       {/if}
     </div>
     <div class="small right">
@@ -328,6 +370,7 @@
             <button class="who link" onclick={() => toggle(b)} title="Tick or untick">
               <strong>{b.name}</strong>
               <span class="muted">lv {b.level}{b.class ? ` ${className(b.class as never) ?? b.class}` : ''}{b.role ? ` · ${b.role}` : ''}</span>
+              {#if b.live}<span class="tag" title="Lives on the server: {liveText(b.live)}. Last turn {ago(b.live_at)}{b.live_did ? `: ${b.live_did}` : ''}">🌙</span>{/if}
               {#if b.squad}<span class="tag">{b.squad}</span>{/if}
               {#if b.guild}<span class="tag">[{b.guild.tag}]</span>{/if}
               {#if b.party}<span class="tag" title="In a party of {b.party.size}">👥 {b.party.size}{b.party.leader ? ' ★' : ''}</span>{/if}
@@ -335,8 +378,9 @@
             </button>
             <span class="where small">{b.location_name ?? b.location}{b.city_spot ? ` · ${spots.find((s) => s.id === b.city_spot)?.name ?? b.city_spot}` : ''}</span>
             <span class="doing small">{doing(b)}</span>
-            <span class="last small" title={b.last?.err ?? ''}>
-              {#if b.last}<span class:bad={!b.last.ok} class:good={b.last.ok}>{b.last.ok ? '✓' : '✗'}</span> {b.last.fn}{b.last.err ? `: ${b.last.err}` : ''}{/if}
+            <span class="last small" title={b.live && b.live_did ? b.live_did : b.last?.err ?? ''}>
+              {#if b.live && b.live_did}🌙 {b.live_did}
+              {:else if b.last}<span class:bad={!b.last.ok} class:good={b.last.ok}>{b.last.ok ? '✓' : '✗'}</span> {b.last.fn}{b.last.err ? `: ${b.last.err}` : ''}{/if}
             </span>
             <button class="link small eye" onclick={() => void look(b)} title="See this hero's own state">👁</button>
           </div>
@@ -370,7 +414,8 @@
         <div class="stack">
           <div class="row wrap">
             <label>How many <input type="number" min="1" max="60" bind:value={mkCount} style="width:4.5rem" /></label>
-            <label>Name <input bind:value={mkName} maxlength="10" style="width:7rem" /></label>
+            <label>Name <input bind:value={mkName} maxlength="10" style="width:7rem" disabled={mkNatural} /></label>
+            <label title="Names like Morwen, Talerik or GrimBard instead of Bot_001"><input type="checkbox" bind:checked={mkNatural} /> ordinary names</label>
             <label>Squad <input bind:value={mkSquad} maxlength="24" placeholder="optional label" style="width:9rem" /></label>
           </div>
           <div class="kinds">
@@ -521,7 +566,7 @@
 
       {:else if tab === 'auto'}
         <div class="stack">
-          <p class="small muted">Heroes that keep acting by themselves while this page is open. Nothing runs when you close it.</p>
+          <p class="small muted">Heroes that keep acting by themselves while this page is open. Nothing runs when you close it (for that, see 🌙 Live on the server).</p>
           <div class="opts">
             <label><input type="checkbox" bind:checked={ap.answer} /> Accept invitations, requests, challenges and trades</label>
             <label>In fights with monsters
@@ -541,6 +586,64 @@
           {#if lab.feed.length}
             <div class="feed small">{#each lab.feed as f, i (f.at + ':' + i)}<div><span class="muted">{new Date(f.at).toLocaleTimeString()}</span> {f.text}</div>{/each}</div>
           {/if}
+        </div>
+
+      {:else if tab === 'life'}
+        <div class="stack">
+          <p class="small muted">Heroes that live on the server itself: no page has to stay open, not even this one. Every minute or few each of them gets a turn: it fights the monsters of its place by hand until Auto-Battle opens for them, walks to places nearby, answers invitations and, rarely, says a line in chat (Location chat when a player stands beside it, otherwise Global). They also count in the "online" list.</p>
+          <div class="opts">
+            <label><input type="checkbox" bind:checked={lf.hunt} /> Hunt the monsters of their place</label>
+            <label><input type="checkbox" bind:checked={lf.wander} /> Walk to neighbouring places of their level</label>
+            <label><input type="checkbox" bind:checked={lf.answer} /> Accept party, friend and guild invitations and trades</label>
+            <label title="A player can then win duel rating from them"><input type="checkbox" bind:checked={lf.duels} /> Accept duels and fight them</label>
+            <label>Speak <select bind:value={lf.chat}><option value="off">never</option><option value="rare">rarely</option><option value="some">sometimes</option><option value="often">often</option></select></label>
+            <span class="row">Lines in <label><input type="checkbox" bind:checked={lf.en} /> English</label> <label><input type="checkbox" bind:checked={lf.ua} /> Ukrainian</label></span>
+          </div>
+          <div class="row wrap">
+            <label>Who <select bind:value={lf.who}><option value="selected">the {ticked.length} ticked</option><option value="all">all test heroes</option>{#each squadList as s (s.name)}<option value={`squad:${s.name}`}>squad {s.name}</option>{/each}</select></label>
+            <button class="primary" disabled={lab.busy || (lf.who === 'selected' && needTick)} onclick={() => void live(lf.who as Who, lfMode)}>Start living</button>
+            <button disabled={lab.busy || (lf.who === 'selected' && needTick)} onclick={() => void live(lf.who as Who, null)}>Stop</button>
+            <button disabled={lab.busy || !living.length} title="Do not wait for the minute: the living heroes among them take a turn at once" onclick={() => void liveNow(lf.who as Who)}>A turn now</button>
+          </div>
+          <p class="small">
+            <strong>{living.length}</strong> of {lab.bots.length} live on the server.
+            <span class="muted">Last round: {ago(lab.life?.ran_at)}{lab.life?.note ? ` (${lab.life.note})` : ''}. {liveText(lfMode)}.</span>
+          </p>
+          <details>
+            <summary class="small">Pace and waiting times between chat lines</summary>
+            <div class="row wrap small" style="margin-top:0.4rem">
+              <label title="How many heroes get a turn in one minute at most">Turns a minute <input type="number" min="1" max="300" bind:value={pace.live_batch} style="width:5rem" /></label>
+              <label title="All test heroes together say at most one line in Global chat in this many seconds">Global: one line in <input type="number" min="10" bind:value={pace.chat_gap_global} style="width:5.5rem" /> s</label>
+              <label title="In one place they say at most one line in Location chat in this many seconds">A place: one line in <input type="number" min="10" bind:value={pace.chat_gap_place} style="width:5.5rem" /> s</label>
+              <label title="One hero waits this long between two lines of its own">One hero: one line in <input type="number" min="10" bind:value={pace.chat_gap_hero} style="width:5.5rem" /> s</label>
+              <button class="small" disabled={lab.busy} onclick={() => void liveConfig(pace)}>Save</button>
+            </div>
+          </details>
+          <div>
+            <button class="link small" onclick={() => void openPhrases()}>{phOpen ? '▾' : '▸'} Chat lines ({Object.entries(lab.life?.phrases ?? {}).map(([l, n]) => `${l}: ${n}`).join(', ') || 'none'})</button>
+            {#if phOpen}
+              <div class="stack" style="margin-top:0.4rem">
+                <div class="row wrap small">
+                  <label>Language <select bind:value={phLang}>{#each phLangs as l (l)}<option value={l}>{l}</option>{/each}</select></label>
+                  <input class="small" bind:value={phFilter} placeholder="Find a line" aria-label="Find a line" style="flex:1;min-width:8rem" />
+                  <span class="muted">{phShown.length} lines</span>
+                </div>
+                <div class="feed small">
+                  {#each phShown as p (p.id)}
+                    <div class="spread"><span><span class="muted">{p.kind === 'any' ? '' : p.kind === 'wild' ? 'wilds · ' : 'city · '}{p.scope === 'both' ? '' : p.scope === 'place' ? 'Location · ' : 'Global · '}</span><span data-noi18n>{p.body}</span></span>
+                      <button class="link" aria-label="Remove this line" onclick={() => void deletePhrases([p.id]).then(() => loadBots())}>✕</button></div>
+                  {/each}
+                  {#if !phShown.length}<span class="muted">No lines in this language yet.</span>{/if}
+                </div>
+                <textarea rows="3" bind:value={phText} placeholder={'New lines, one per line. {place} and {monster} are filled in.'} aria-label="New lines"></textarea>
+                <div class="row wrap small">
+                  <label>Fits <select bind:value={phKind}><option value="any">anywhere</option><option value="wild">in the wilds</option><option value="city">in a city</option></select></label>
+                  <label>Said in <select bind:value={phScope}><option value="both">Location or Global</option><option value="place">Location only</option><option value="global">Global only</option></select></label>
+                  <button class="small" disabled={!phText.trim()} onclick={() => void addLines()}>Add lines</button>
+                </div>
+              </div>
+            {/if}
+          </div>
         </div>
 
       {:else if tab === 'time'}

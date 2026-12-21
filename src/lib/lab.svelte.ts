@@ -23,6 +23,8 @@ export interface Bot {
   party: { id: number; leader: boolean; size: number } | null;
   guild: { id: string; tag: string; name: string; rank: string } | null;
   waiting: number;
+  /** v0.31.6: how the hero lives on the server without a browser (null: it does not), and its last turn. */
+  live: Live | null; live_at: string | null; live_did: string | null; lang: string;
 }
 export interface Result { id: string; name: string; ok: boolean; err?: string; code?: string; r?: unknown; did?: string[] }
 export interface LogEntry { id: number; at: number; title: string; ok: number; bad: number; results: Result[]; note?: string; error?: string; ms: number }
@@ -37,8 +39,20 @@ export interface Kit {
   consumables?: { id: string; qty: number }[]; resources?: { id: string; qty: number }[];
   place?: string | { zone: string; spot?: string | null }; heal?: boolean; hp_pct?: number;
 }
-/** What bots do on their own in one autopilot step. */
-export interface Mode { answer?: boolean; duel?: boolean; siege?: boolean; fight?: 'attack' | 'skills' | 'defend' | ''; hunt?: boolean; monster?: string; chat?: number }
+/**
+ * What bots do on their own in one autopilot step. `chat` is the chance of a line per step; the lines come from
+ * the lab's phrase list and keep its waiting times unless `chat_free` is set (for chat load tests).
+ */
+export interface Mode { answer?: boolean; duels?: boolean; duel?: boolean; siege?: boolean; fight?: 'attack' | 'skills' | 'defend' | ''; hunt?: boolean; monster?: string; chat?: number; chat_free?: boolean }
+/**
+ * v0.31.6: life on the server, with no browser open. The server gives the hero a turn every minute or few:
+ * hunt (fights by hand, Auto-Battle once the monster allows it), wander (walks to neighbouring places),
+ * answer (party, friend and guild invitations, trades), duels (accepts and fights duels), chat (how often it
+ * speaks) and langs (the languages of its lines, one is drawn per hero).
+ */
+export interface Live { hunt?: boolean; wander?: boolean; answer?: boolean; duels?: boolean; chat?: 'off' | 'rare' | 'some' | 'often'; langs?: string[] }
+export interface Life { living: number; ran_at: string | null; note: string | null; live_batch: number; chat_gap_global: number; chat_gap_place: number; chat_gap_hero: number; phrases: Record<string, number> }
+export interface Phrase { id: number; lang: string; kind: 'any' | 'wild' | 'city'; scope: 'both' | 'place' | 'global'; body: string; used_at: string | null }
 
 /**
  * Whom an order is for: 'selected' (the ticked heroes), 'all', 'squad:<label>', 'first:<n>' and 'rest' (of the
@@ -49,7 +63,8 @@ export type Who = string | string[];
 
 /** One step of a scenario. `who` defaults to 'selected'; a `spawn` step ticks the heroes it made. */
 export type Step =
-  | { do: 'spawn'; count: number; name?: string; squad?: string; set?: Kit }
+  | { do: 'spawn'; count: number; name?: string; squad?: string; set?: Kit; natural?: boolean }
+  | { do: 'live'; who?: Who; mode: Live | null }
   | { do: 'setup'; who?: Who; set: Kit }
   | { do: 'order'; who?: Who; fn: string; args?: Record<string, unknown>; each?: Who }
   | { do: 'me'; fn: string; args?: Record<string, unknown>; each?: Who }
@@ -71,6 +86,9 @@ export const lab = $state({
   maxBots: 300,
   /** True on the players' (release) server: real players see and meet the test heroes there. */
   release: false,
+  /** v0.31.6: heroes living on the server, the pace and the chat waiting times. */
+  life: null as Life | null,
+  phrases: null as Phrase[] | null,
   me: null as Me | null,
   bots: [] as Bot[],
   loaded: false,
@@ -143,8 +161,9 @@ export async function labInit(): Promise<boolean> {
   lab.checked = true;
   if (!game.isAdmin) return false;
   try {
-    const info = await call<{ on: boolean; release?: boolean; max_bots?: number; me?: Me | null }>('lab_info');
+    const info = await call<{ on: boolean; release?: boolean; max_bots?: number; me?: Me | null; life?: Life }>('lab_info');
     lab.on = info?.on === true;
+    lab.life = info?.life ?? null;
     lab.maxBots = info?.max_bots ?? 300;
     lab.release = info?.release === true;
     lab.me = info?.me ?? null;
@@ -156,9 +175,10 @@ export async function labInit(): Promise<boolean> {
 }
 
 export async function loadBots(): Promise<Bot[]> {
-  const [bots, info] = await Promise.all([call<Bot[]>('lab_list'), call<{ me?: Me | null; max_bots?: number }>('lab_info')]);
+  const [bots, info] = await Promise.all([call<Bot[]>('lab_list'), call<{ me?: Me | null; max_bots?: number; life?: Life }>('lab_info')]);
   lab.bots = bots ?? [];
   lab.me = info?.me ?? lab.me;
+  lab.life = info?.life ?? lab.life;
   lab.loaded = true;
   const alive = new Set(lab.bots.map((b) => b.id));
   for (const id of [...selected]) if (!alive.has(id)) selected.delete(id);
@@ -203,7 +223,7 @@ const describe = (who: Who | undefined, n: number) => `${n} ${n === 1 ? 'hero' :
 // ---- the orders --------------------------------------------------------------------------------------------
 
 /** Makes `count` new test heroes and ticks them (so the next order is for them). */
-export function spawn(count: number, opts: { name?: string; squad?: string; set?: Kit } = {}): Promise<LogEntry> {
+export function spawn(count: number, opts: { name?: string; squad?: string; set?: Kit; natural?: boolean } = {}): Promise<LogEntry> {
   const step: Step = { do: 'spawn', count, ...opts };
   return order_(`Made ${count} ${count === 1 ? 'hero' : 'heroes'}${opts.squad ? ` (squad ${opts.squad})` : ''}`, step, async () => {
     const out: Result[] = [];
@@ -313,6 +333,59 @@ export function step(who: Who | undefined, mode: Mode, quiet = false): Promise<L
   });
 }
 
+// ---- life on the server (v0.31.6) ----------------------------------------------------------------------------
+
+/** Lets heroes live on the server with no browser open (see Live), or stops that with `null`. */
+export function live(who: Who | undefined, mode: Live | null): Promise<LogEntry> {
+  const ids = pick(who).map((b) => b.id);
+  const title = mode ? `Life on the server · ${describe(who, ids.length)}: ${liveText(mode)}` : `Life on the server stopped · ${describe(who, ids.length)}`;
+  return order_(title, { do: 'live', who: who ?? 'selected', mode }, async () => {
+    const n = await call<number>('lab_live_set', { p_bots: ids, p_mode: mode });
+    return [{ id: '', name: mode ? `${n} live on the server now` : `${n} stopped`, ok: true }];
+  });
+}
+/** A turn right now for the living heroes among `who`, instead of waiting for their minute. */
+export function liveNow(who: Who | undefined): Promise<LogEntry> {
+  const ids = pick(who).filter((b) => b.live).map((b) => b.id);
+  return order_(`A turn now · ${describe(who, ids.length)}`, null, async () => {
+    let n = 0;
+    for (const part of chunks(ids, 25)) n += await call<number>('lab_live_poke', { p_bots: part });
+    await loadBots();
+    return lab.bots.filter((b) => ids.includes(b.id) && b.live_did).map((b) => ({ id: b.id, name: b.name, ok: true, r: b.live_did })) as Result[];
+  }, false);
+}
+/** The pace of life and the chat waiting times, in seconds: { live_batch, chat_gap_global, chat_gap_place, chat_gap_hero }. */
+export async function liveConfig(cfg: Partial<Pick<Life, 'live_batch' | 'chat_gap_global' | 'chat_gap_place' | 'chat_gap_hero'>>): Promise<Life | null> {
+  const info = await call<{ life?: Life }>('lab_live_config', { p: cfg });
+  lab.life = info?.life ?? lab.life;
+  return lab.life;
+}
+export async function loadPhrases(): Promise<Phrase[]> {
+  lab.phrases = (await call<Phrase[]>('lab_phrases_list')) ?? [];
+  return lab.phrases;
+}
+export async function addPhrases(lang: string, kind: Phrase['kind'], scope: Phrase['scope'], lines: string[]): Promise<number> {
+  const n = await call<number>('lab_phrases_add', { p_lang: lang, p_kind: kind, p_scope: scope, p_lines: lines });
+  await loadPhrases();
+  return n;
+}
+export async function deletePhrases(ids: number[]): Promise<number> {
+  const n = await call<number>('lab_phrases_del', { p_ids: ids });
+  await loadPhrases();
+  return n;
+}
+export function liveText(m: Live): string {
+  const p: string[] = [];
+  if (m.hunt !== false) p.push('hunt');
+  if (m.wander !== false) p.push('wander');
+  if (m.answer !== false) p.push('answer invitations');
+  if (m.duels) p.push('duel');
+  const c = m.chat ?? 'rare';
+  p.push(c === 'off' ? 'silent' : c === 'rare' ? 'speak rarely' : c === 'some' ? 'speak sometimes' : 'speak often');
+  if (m.langs?.length) p.push(m.langs.join(' + '));
+  return p.join(', ');
+}
+
 /** "secs seconds have passed" for the heroes (and for you with me: true, for their guilds with guild: true). */
 export function warp(who: Who | undefined, secs: number, opts: { me?: boolean; guild?: boolean } = {}, quiet = false): Promise<LogEntry> {
   const ids = pick(who).map((b) => b.id);
@@ -406,7 +479,8 @@ export async function run(steps: Step[], name = 'Script'): Promise<{ done: numbe
       const s = steps[i];
       lab.running = { name, at: i + 1, total: steps.length, what: stepText(s) };
       let e: LogEntry | null = null;
-      if (s.do === 'spawn') e = await spawn(s.count, { name: s.name, squad: s.squad, set: s.set });
+      if (s.do === 'spawn') e = await spawn(s.count, { name: s.name, squad: s.squad, set: s.set, natural: s.natural });
+      else if (s.do === 'live') e = await live(s.who, s.mode);
       else if (s.do === 'setup') e = await setup(s.who, s.set);
       else if (s.do === 'order') e = await order(s.who, s.fn, s.args ?? {}, { each: s.each });
       else if (s.do === 'me') e = await mine(s.fn, s.args ?? {}, s.each ?? 'selected');
@@ -549,9 +623,13 @@ export function builtins(): Scenario[] {
     s('Newcomers at the wreck', 'Five brand-new level 1 heroes wake at the Wreck of the Gull, exactly as new players do.', [
       { do: 'spawn', count: 5, name: 'Newbie', squad: 'new', set: { place: { zone: 'gull_wreck' } } },
     ]),
-    s('Busy chat', 'Ten heroes talk in Global chat for a while. For chat, reports and moderation.', [
+    s('Busy chat', 'Ten heroes talk a lot for a while, in Global chat and, beside a real player, in Location chat. For chat, reports and moderation. (Only here do they skip the waiting times between lines.)', [
       { do: 'spawn', count: 10, squad: 'chatty', set: { level: Math.max(lv, 5) } },
-      { do: 'auto', who: 'squad:chatty', mode: { chat: 0.35 }, every: 4, label: 'Chatter' },
+      { do: 'auto', who: 'squad:chatty', mode: { chat: 0.12, chat_free: true }, every: 4, label: 'Chatter' },
+    ]),
+    s('Residents who live on the server', 'Twelve heroes with ordinary names get your level and a kit, stand beside you and then live on the server: they hunt, walk to places nearby, answer invitations and rarely say a line. Your browser can be closed; stop them in Autopilot, "Life on the server".', [
+      { do: 'spawn', count: 12, squad: 'residents', natural: true, set: ready },
+      { do: 'live', who: 'squad:residents', mode: { hunt: true, wander: true, answer: true, duels: false, chat: 'rare', langs: ['en', 'ua'] } },
     ]),
   ];
 }
@@ -598,7 +676,8 @@ export function kitText(k: Kit): string {
 export function stepText(s: Step): string {
   const who = 'who' in s && s.who && s.who !== 'selected' ? ` (${Array.isArray(s.who) ? s.who.length + ' heroes' : s.who})` : '';
   switch (s.do) {
-    case 'spawn': return `Make ${s.count} ${s.count === 1 ? 'hero' : 'heroes'}${s.squad ? `, squad ${s.squad}` : ''}${s.set ? `: ${kitText(s.set)}` : ''}`;
+    case 'spawn': return `Make ${s.count} ${s.count === 1 ? 'hero' : 'heroes'}${s.natural ? ' with ordinary names' : ''}${s.squad ? `, squad ${s.squad}` : ''}${s.set ? `: ${kitText(s.set)}` : ''}`;
+    case 'live': return s.mode ? `Live on the server${who}: ${liveText(s.mode)}` : `Stop living on the server${who}`;
     case 'setup': return `Set up${who}: ${kitText(s.set)}`;
     case 'order': return `${s.fn}${who}${s.each ? ` for each of ${s.each}` : ''} ${argText(s.args)}`;
     case 'me': return `I ${s.fn} each of ${s.each ?? 'selected'} ${argText(s.args)}`;
@@ -627,6 +706,11 @@ const HELP = `Thornvale test lab (wherever it is switched on; tvlab.info().relea
   tvlab.me('start_fight', { p_monster: 'gull_thornrat' })                            one thing YOU do, answer in log()[0].results[0].r
   tvlab.step('selected', { answer: true, fight: 'skills', hunt: true, duel: true, siege: true, chat: 0.1 })   one step on their own
   tvlab.startAuto('all', { answer: true, fight: 'attack' }, 3)   /  tvlab.stopAuto()   /  tvlab.autos()  tvlab.feed()
+  tvlab.live('squad:a', { hunt: true, wander: true, answer: true, duels: false, chat: 'rare', langs: ['en', 'ua'] })   they live on the SERVER, no browser needed
+  tvlab.live('squad:a', null)  stops it  /  tvlab.liveNow('squad:a')  a turn at once  /  tvlab.life()  pace and chat waiting times
+  tvlab.liveConfig({ live_batch: 60, chat_gap_global: 300, chat_gap_place: 180, chat_gap_hero: 1500 })   seconds
+  tvlab.phrases()  /  tvlab.addPhrases('en', 'any', 'both', ['a line'])  /  tvlab.deletePhrases([ids])     kind any|wild|city, scope both|place|global
+  tvlab.spawn(5, { natural: true })   ordinary names instead of Bot_001
   tvlab.warp('selected', 3600, { me: true, guild: false })       an hour passes for them (and you)
   tvlab.peek(id)                      a hero's whole game state
   tvlab.run([{ do: 'spawn', count: 3 }, { do: 'order', fn: 'friend_add', args: { p_name: '$me_name' } }])
@@ -645,6 +729,8 @@ const api = {
   feed: (n = 20) => lab.feed.slice(0, n).map((f) => f.text),
   pick: (who: Who) => pick(who).map((b) => ({ id: b.id, name: b.name })),
   select, spawn, setup, order, mine, me, step, warp, remove, peek, catalog, startAuto, stopAuto, run, stopScenario, builtins,
+  live, liveNow, liveConfig, life: () => JSON.parse(JSON.stringify(lab.life)) as Life | null,
+  phrases: async () => JSON.parse(JSON.stringify(await loadPhrases())) as Phrase[], addPhrases, deletePhrases,
   scenarios: async () => { await loadSaved(); return JSON.parse(JSON.stringify(lab.saved)) as Scenario[]; },
   saveScenario, deleteScenario,
 };
