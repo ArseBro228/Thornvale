@@ -10,6 +10,54 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.3',
+    date: '2026-12-21',
+    title: "Around the fire",
+    changes: [
+      "Cooking and camps, part 6: shared fires. Heroes in the same place can sit at your burning camp from the sky window and get its night rules while they stay. Pick who may sit: everyone, your party, guild and friends (the default), or only you. You learn a little Cooking for every hour a guest spends at your fire.",
+      "Feasts: at a burning camp or in a city Kitchen, Serve a feast cooks a pot with three times the ingredients and serves it at once to everyone at the fire (your party, in a Kitchen). Each diner gets the bonus and fills Hunger and Thirst without using their Larder, and the cook keeps the portions.",
+      "Camp gear (bedroll, tent, cooking stations, ward stakes, hearth-stone) comes after the tool update.",
+    ],
+  },
+  {
+    version: '0.32.2',
+    date: '2026-12-21',
+    title: "Make camp",
+    changes: [
+      "Cooking and camps, part 4: pitched camps. In the wild, make camp with 10 logs of firewood from the sky window (tap the sky chip in the top bar). A log burns 12 minutes and you can stack up to 12 hours. While you stay by your burning camp the night gloom takes a quarter instead of half, you heal at 75% of the usual speed at least, also while gathering and crafting, Auto-Battle rests by those numbers, and the dark finds you three times less often when you stand idle.",
+      "One camp per hero, marked ⛺ on the region map. Any log burns, cheapest first, and every Grocer now sells Birch Logs as firewood. The free fire on Auto-Battle, gathering and the road works as before.",
+    ],
+  },
+  {
+    version: '0.32.1',
+    date: '2026-12-21',
+    title: "Food on the market",
+    changes: [
+      "Cooking, part 3: food for sale. Dishes and drinks from your Larder can now be sold on the auction house, on the Materials side: pick one under From your Larder, say how many and the price for one. Buyers see its quality, what it does and how long it lasts, and pick Dishes and drinks in the kind filter to see only food. What you buy goes to your Larder.",
+      "Dishes and drinks also travel by mail: add them to a parcel from your Larder, and the receiver collects them into theirs.",
+    ],
+  },
+  {
+    version: '0.32.0',
+    date: '2026-12-21',
+    title: "Hunger and thirst",
+    changes: [
+      "Cooking, part 2: Hunger and Thirst. Two new meters in the Larder, 0 to 100. Eating a dish fills both by what is in it (stews, broths and brews carry the most water), and a sip of water from your Resource Bag fills Thirst. Each drops 10 an hour. At 50 or more a full stomach heals you 25% faster outside fights, and a full flask takes 10% off the night gloom and adds 5% to what you gather. Going empty costs nothing.",
+      "Discoveries matter more. A pot nobody has cooked yet now shows only its main virtue and a strength range, so the first cook really finds it out, and learns five times as much Cooking from that first pot.",
+      "The Master Cook gives a tasting tip once a day in any city's Kitchen: two ingredients of your tiers that suit a virtue, and the way to cook them, with a button that fills the pot. The Guide lists which tastes go together.",
+    ],
+  },
+  {
+    version: '0.31.9',
+    date: '2026-12-21',
+    title: "Better cooks, better food",
+    changes: [
+      "Cooking, part 1 of the new cooking and camps update. Every pot now comes out Plain, Good, Fine or Masterwork. Good is 15% stronger, Fine 30%, Masterwork 50%, and stronger dishes last longer. Your Cooking skill above the dish's tier makes better pots, and so does a city Kitchen, which also burns 25% less. The cooking window shows your chances before you cook, and each quality has its own line in the Larder.",
+      "Meals and drinks now do different jobs. Meals still help in fights and are 50% stronger than before (the Vigor regeneration bonus is four times as strong). Drinks now help work and travel: less gloom damage at night (Hearty), faster crafting (Fiery), fewer ambushes on roads and while gathering (Stony), more gathering yield (Keen), shorter journeys (Swift), more profession XP (Bright), faster healing outside fights (Vigor) and extra finds while gathering (Lucky). Drinks already in your Larder switch to the new bonuses.",
+      "Cooking takes a little time: 6 seconds plus 2 per tier for each pot. It runs like other crafting, so you can walk off, and Stop keeps the pots already done. A notice tells you what came out of the pot.",
+    ],
+  },
+  {
     version: '0.31.7',
     date: '2026-12-21',
     title: "Tool filter fix",

@@ -7,14 +7,31 @@ export interface Dish {
   id: number; name: string; name_parts?: { adj: string; ing: string; noun: string }; method: string; drink: boolean; tier: number; strength: number;
   main: string; side: string | null; harmony: number; minutes: number; bonus: Record<string, number>; ingredients?: Record<string, number>;
   qty?: number; made?: number; discovered_name?: string | null; first?: boolean;
+  /** v0.31.9: 0 Plain, 1 Good, 2 Fine, 3 Masterwork; base_id is the Plain (discovered) dish. */
+  quality?: number; base_id?: number;
 }
 export interface Larder {
   dishes: Dish[];
-  active: { slot: 'meal' | 'drink'; id: number; name: string; name_parts?: Dish['name_parts']; until: string; bonus: Record<string, number> }[];
+  active: { slot: 'meal' | 'drink'; id: number; name: string; name_parts?: Dish['name_parts']; until: string; bonus: Record<string, number>; quality?: number }[];
   world: (Dish & { discovered_at: string })[];
   world_count: number; burn_base: number; skill: number;
+  /** v0.32.0: the meters (0-100) and the Master Cook's tips; hint_at = when the next tip can be asked. */
+  hunger?: number; thirst?: number; hints?: CookHint[]; hint_at?: string | null;
 }
-export interface PotPreview extends Omit<Dish, 'id'> { burn: number; portions: number; known: boolean; mine: boolean }
+export interface CookHint { virtue: string; method: Method; a: string; b: string; at: string }
+/** v0.32.0: a meter at or above this gives its bonus. */
+export const FED_LINE = 50;
+export interface PotPreview extends Omit<Dish, 'id' | 'quality'> {
+  burn: number; portions: number; known: boolean; mine: boolean;
+  /** v0.31.9: chance of Plain, Good, Fine, Masterwork for this cook here; seconds a pot takes; cooking in a city Kitchen. */
+  quality?: number[]; secs?: number; kitchen?: boolean;
+  /** v0.32.0: nobody has cooked this pot yet: only main, drink and a strength range are told. */
+  hidden?: boolean; strength_lo?: number; strength_hi?: number;
+}
+
+// v0.31.9: dish quality.
+export const QUALITY: string[] = trObj({ q: ['Plain', 'Good', 'Fine', 'Masterwork'] }).q;
+export const QUALITY_MULT = [1, 1.15, 1.3, 1.5];
 
 // v0.22.0: a dish's English name is "<Adjective> <Ingredient> <Kind>". Other languages need the adjective to agree
 // with the kind of dish, so the name is rebuilt from its parts: "Ситний бульйон (Ячмінь)".
@@ -45,7 +62,7 @@ export const METHOD_INFO: Record<Method, { name: string; icon: string; does: str
   fry: { name: 'Fry', icon: '🍳', does: 'Swift and Fiery up.' },
   bake: { name: 'Bake', icon: '🥧', does: 'Stony and Hearty up. Needs grain.' },
   raw: { name: 'Raw', icon: '🥗', does: 'Keen and Swift up. Raw food keeps its toxins.' },
-  brew: { name: 'Brew', icon: '🫖', does: 'A drink: Bright and Lucky up. Needs water, milk, sap or honey.' },
+  brew: { name: 'Brew', icon: '🫖', does: 'A drink for work and travel: Bright and Lucky up. Needs water, milk, sap or honey.' },
 });
 export const VIRTUE: Record<string, string> = trObj({
   hearty: 'Hearty', vigor: 'Vigor', bright: 'Bright', fiery: 'Fiery', stony: 'Stony', keen: 'Keen', swift: 'Swift', lucky: 'Lucky',
@@ -55,9 +72,23 @@ export const TASTE: Record<string, string> = trObj({
 });
 const BONUS_TEXT: Record<string, string> = trObj({
   hp_pct: 'max health', atk_pct: 'attack', def_pct: 'armor', crit: 'crit chance', dodge: 'dodge', mana_pct: 'max mana', regen: 'health regeneration a turn', gold_pct: 'gold',
+  // v0.31.9: what drinks do
+  gloom_res: 'less gloom damage at night', craft_speed: 'crafting speed', ambush_res: 'fewer ambushes', gather_pct: 'gathering yield',
+  road_pct: 'travel time', prof_xp: 'profession XP', field_regen: 'healing outside fights', gather_extra: 'chance of an extra find while gathering',
 });
 export const bonusText = (b: Record<string, number>) =>
-  Object.entries(b).map(([k, v]) => `+${Math.round(v * 1000) / 10}% ${BONUS_TEXT[k] ?? k}`).join(', ');
+  Object.entries(b).map(([k, v]) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 1000) / 10}% ${BONUS_TEXT[k] ?? k}`).join(', ');
+/** v0.31.9: what each virtue does in a meal and in a drink, for the Guide and the window. */
+export const VIRTUE_DOES: Record<string, { meal: string; drink: string }> = trObj({
+  hearty: { meal: 'max health', drink: 'less gloom damage at night' },
+  fiery: { meal: 'attack', drink: 'crafting speed' },
+  stony: { meal: 'armor', drink: 'fewer ambushes on roads and while gathering' },
+  keen: { meal: 'crit chance', drink: 'gathering yield' },
+  swift: { meal: 'dodge', drink: 'shorter journeys' },
+  bright: { meal: 'max mana', drink: 'profession XP' },
+  vigor: { meal: 'health regeneration a turn', drink: 'healing outside fights' },
+  lucky: { meal: 'gold', drink: 'extra finds while gathering' },
+});
 
 export const cooking = $state({ larder: null as Larder | null });
 
@@ -70,20 +101,48 @@ export async function previewPot(items: Record<string, number>, method: Method):
   if (error) return { error: error.message };
   return { dish: data as PotPreview };
 }
+// v0.31.9: cooking is a job that takes a little time; the pots are cooked when it ends.
 export async function cookPot(items: Record<string, number>, method: Method, times = 1) {
-  const r = await act<{ dish_id: number; name: string; made: number; burnt: number; new: boolean }>('cook', { p_items: items, p_method: method, p_times: times });
-  if (r) {
-    await loadLarder();
-    const dish = cooking.larder?.dishes.find((x) => x.id === r.dish_id);
-    const name = dish ? dishName(dish) : r.name;
-    game.toast = {
-      text: r.made ? `You cook ${r.made} × ${name}${r.new ? '. A new dish: you discovered it' : ''}.${r.burnt ? ` ${r.burnt} burnt.` : ''}` : `It burnt. Nothing to eat.`,
-      kind: r.made ? 'ok' : 'error',
-    };
+  const r = await act<{ started: boolean; name: string; name_parts?: Dish['name_parts']; n: number; secs: number }>('cook', { p_items: items, p_method: method, p_times: times });
+  if (r?.started) {
+    const name = dishName(r);
+    const total = Math.round(r.n * r.secs);
+    const dur = total >= 120 ? `${Math.round(total / 60)} min` : `${total} s`;
+    game.toast = { text: r.n === 1 ? `Cooking ${name}: ${dur}.` : `Cooking ${r.n} pots of ${name}: ${dur}.`, kind: 'ok' };
   }
   return r;
+}
+/** v0.31.9: the line a finished cooking job leaves (craft_last.cook). */
+export interface CookResult { dish_id: number; name: string; made: number; burnt: number; new: boolean; kept?: number; best?: number;
+  quality?: { plain: number; good: number; fine: number; masterwork: number } }
+export function cookResultText(name: string, r: CookResult): string {
+  if (!r.made) return `${name}: every pot burnt. Nothing to eat.`;
+  const q = r.quality;
+  const kinds = q ? ([[q.masterwork, 3], [q.fine, 2], [q.good, 1], [q.plain, 0]] as const).filter(([n]) => n > 0).map(([n, i]) => `${n} ${QUALITY[i]}`).join(', ') : '';
+  const out = [kinds ? `${name}: ${r.made} portions (${kinds}).` : `${name}: ${r.made} portions.`];
+  if (r.new) out.push(`A new dish: you discovered it.`);
+  if (r.burnt) out.push(`Pots burnt: ${r.burnt}.`);
+  if (r.kept) out.push(`Ingredients left over: ${r.kept}.`);
+  return out.join(' ');
 }
 export async function eatDish(id: number) {
   const r = await act('eat_dish', { p_dish: id });
   if (r) await loadLarder();
+}
+// v0.32.0: a sip of water, and the Master Cook's tip.
+export async function drinkWater(id: string) {
+  const r = await act<{ hunger: number; thirst: number }>('drink_water', { p_res: id });
+  if (r) await loadLarder();
+  return r;
+}
+/** v0.32.3: a feast at a burning camp or in a Kitchen: three times the ingredients, served to everyone at the fire. */
+export async function cookFeast(items: Record<string, number>, method: Method) {
+  const r = await act<{ served: number; dish?: string; name_parts?: Dish['name_parts']; quality?: number }>('cook_feast', { p_items: items, p_method: method });
+  if (r) await loadLarder();
+  return r;
+}
+export async function askHint() {
+  const r = await act<CookHint>('cook_hint', {});
+  if (r) await loadLarder();
+  return r;
 }

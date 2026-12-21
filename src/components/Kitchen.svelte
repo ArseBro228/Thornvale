@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
-  import { cooking, cookPot, bonusText, dishName, eatDish, loadLarder, METHOD_INFO, METHODS, previewPot, TASTE, VIRTUE, type Method, type PotPreview } from '../lib/cooking.svelte';
+  import { askHint, cookFeast, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
 
   let { campfire = false, larderOnly = false }: { campfire?: boolean; larderOnly?: boolean } = $props();
 
@@ -60,9 +60,31 @@
     const my = ++seq;
     void previewPot(items, m).then((r) => { if (my !== seq) return; preview = r.dish ?? null; why = r.error ?? ''; });
   });
+  // v0.31.9: cooking takes a little time; while a pot is on, the hero is busy.
+  const cookingNow = $derived(game.me?.character.action === 'craft' && !!(game.me?.character.craft_job as { cook?: unknown } | null | undefined)?.cook);
+  const busyHero = $derived(!!game.me?.character.action);
+  const fmtSecs = (s: number) => (s >= 120 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`);
+  // the cookbook lists each dish once, whatever qualities you made of it
+  const book = $derived.by(() => {
+    const seen = new Set<number>();
+    return (L?.dishes ?? []).filter((d) => { const b = d.base_id ?? d.id; if (seen.has(b)) return false; seen.add(b); return true; });
+  });
+  const madeAll = (d: { id: number; base_id?: number }) => (L?.dishes ?? []).filter((x) => (x.base_id ?? x.id) === (d.base_id ?? d.id)).reduce((a, x) => a + (x.made ?? 0), 0);
+  // v0.32.0: water in the bag to sip, and the Master Cook's tips
+  const waterInBag = $derived(Object.entries(game.me?.resources ?? {})
+    .filter(([id, q]) => (q as number) > 0 && game.ingredients[id]?.family === 'water')
+    .map(([id, q]) => ({ id, qty: q as number, name: game.resources[id]?.name ?? id })));
+  const hintReady = $derived(!cooking.larder?.hint_at || new Date(cooking.larder.hint_at).getTime() <= Date.now());
+  const ingName = (id: string) => game.resources[id]?.name ?? id;
   const enough = $derived(Object.entries(pot).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * times));
   async function cook() {
     await cookPot({ ...pot }, method, times);
+  }
+  // v0.32.3: a feast for everyone at the fire (or your party in a Kitchen).
+  const feastOk = $derived(Object.entries(pot).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * 3));
+  async function feast() {
+    const r = await cookFeast({ ...pot }, method);
+    if (r?.served) game.toast = { text: `The feast is served to ${r.served}.`, kind: 'ok' };
   }
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const L = $derived(cooking.larder);
@@ -81,7 +103,7 @@
   <h3>{campfire ? '🔥 Campfire' : '🍲 Kitchen'}</h3>
   <p class="small muted tuck">
     {#if campfire}A campfire cooks anything a Kitchen does, wherever you are.{/if} Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it.
-    Cooking {L?.skill ?? 0}.
+    Cooking {L?.skill ?? 0}. Meals help in fights; drinks help gathering, crafting and travel. Your skill, a Chef's pot and a city Kitchen make better dishes: Good, Fine, even Masterwork (up to ×1.5 strength).
   </p>
   <div class="water">
     <h5>💧 Water here</h5>
@@ -124,18 +146,32 @@
       <p class="small muted">{METHOD_INFO[method].does}</p>
       {#if preview}
         <div class="preview">
+          {#if preview.hidden}
+          {#if preview.drink}<strong>An undiscovered drink</strong>{:else}<strong>An undiscovered dish</strong>{/if}
+          <div class="small">Mostly {VIRTUE[preview.main]} ({preview.drink ? VIRTUE_DOES[preview.main]?.drink : VIRTUE_DOES[preview.main]?.meal}) · strength about {preview.strength_lo}–{preview.strength_hi}</div>
+          <div class="small muted">Nobody has cooked this pot yet. Cook it to learn the rest, name it after yourself and learn five times as much from the first pot.</div>
+          {:else}
           <strong>{dishName(preview)}</strong>{#if preview.drink} <span class="muted small">(drink)</span>{/if}
           <div class="small">{bonusText(preview.bonus)} for {preview.minutes} min · strength {preview.strength}</div>
           <div class="small muted">Main: {VIRTUE[preview.main]}{preview.side ? `, then ${VIRTUE[preview.side]}` : ''} · tastes go together {preview.harmony >= 0.5 ? 'well' : preview.harmony >= 0 ? 'so-so' : 'badly'} ({preview.harmony})</div>
-          <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
+          {/if}
+          <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn{preview.secs ? ` · ${fmtSecs(preview.secs)} a pot` : ''} · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
+          {#if preview.quality}
+            <div class="small qline">{#each preview.quality as p, i (i)}{#if p > 0}<span class="q q{i}">{QUALITY[i]} {pct(p)}</span>{/if}{/each}
+              <span class="muted">{preview.kitchen ? '· Kitchen bonus' : '· a Kitchen in a city cooks better'}</span></div>
+          {/if}
         </div>
       {:else if why}
         <p class="small bad">{why}</p>
       {/if}
       <div class="row">
         <select class="small" aria-label="How many pots" bind:value={times}>{#each [1, 5, 10] as o (o)}<option value={o}>{o} pot{o === 1 ? '' : 's'}</option>{/each}</select>
-        <button class="primary" disabled={game.busy || !preview || !enough} onclick={cook}>Cook</button>
+        <button class="primary" disabled={game.busy || busyHero || !preview || !enough} onclick={cook}>Cook</button>
+        <button disabled={game.busy || busyHero || !preview || !feastOk} title="Three times the ingredients, served at once to everyone at your fire, or to your party in a Kitchen" onclick={feast}>Serve a feast</button>
+        {#if preview?.secs}<span class="small muted">{fmtSecs(preview.secs * times)}</span>{/if}
       </div>
+      {#if cookingNow}<p class="small good">🍲 Something is on the fire. The status line shows how long it has left; you can do other things meanwhile.</p>
+      {:else if busyHero}<p class="small muted">You are busy with something else. Cooking can start when it is done.</p>{/if}
     </div>
   </div>
 </div>
@@ -144,24 +180,42 @@
 <div class="panel stack">
   <h3>🥘 Larder</h3>
   {#if L}
+    <!-- v0.32.0: Hunger and Thirst -->
+    <div class="meters">
+      <div class="meter"><span>🍖 Hunger</span><span class="bar"><i class:full={(L.hunger ?? 0) >= FED_LINE} style:width="{Math.min(100, L.hunger ?? 0)}%"></i></span><b>{Math.round(L.hunger ?? 0)}</b></div>
+      <div class="meter"><span>💧 Thirst</span><span class="bar"><i class:full={(L.thirst ?? 0) >= FED_LINE} style:width="{Math.min(100, L.thirst ?? 0)}%"></i></span><b>{Math.round(L.thirst ?? 0)}</b></div>
+      <p class="small muted tuck">Eating fills both by what is in the dish; a sip of water fills Thirst. Each drops 10 an hour. At {FED_LINE} or more: <span class:good={(L.hunger ?? 0) >= FED_LINE}>a full stomach heals you 25% faster outside fights</span>, <span class:good={(L.thirst ?? 0) >= FED_LINE}>a full flask takes 10% off the night gloom and adds 5% to gathering</span>. Going empty costs nothing.</p>
+      {#if waterInBag.length}
+        <div class="row small">{#each waterInBag as w (w.id)}<button class="small" disabled={game.busy} onclick={() => drinkWater(w.id)}>💧 Drink {w.name} <span class="muted">× {w.qty}</span></button>{/each}</div>
+      {/if}
+    </div>
     {#each L.active as a (a.slot)}
-      <p class="small"><span class="good">{a.slot === 'drink' ? 'Drink' : 'Meal'}:</span> {dishName(a)} · {bonusText(a.bonus)} · {left(a.until)} min left</p>
+      <p class="small"><span class="good">{a.slot === 'drink' ? 'Drink' : 'Meal'}:</span> {dishName(a)}{#if a.quality}<span class="q q{a.quality}">{QUALITY[a.quality]}</span>{/if} · {bonusText(a.bonus)} · {left(a.until)} min left</p>
     {:else}
       <p class="small muted">You have eaten nothing. One meal and one drink can work at a time, in every fight (Auto-Battle too).</p>
     {/each}
     {#each L.dishes.filter((d) => (d.qty ?? 0) > 0) as d (d.id)}
       <div class="item">
-        <div class="grow"><strong>{dishName(d)}</strong> <span class="muted small">× {d.qty}{d.first ? ' · your discovery' : ''}</span>
+        <div class="grow"><strong>{dishName(d)}</strong>{#if d.quality}<span class="q q{d.quality}">{QUALITY[d.quality]}</span>{/if} <span class="muted small">× {d.qty}{d.first ? ' · your discovery' : ''}</span>
           <div class="small">{bonusText(d.bonus)} for {d.minutes} min</div></div>
         <button class="small" disabled={game.busy} onclick={() => eatDish(d.id)}>{d.drink ? 'Drink' : 'Eat'}</button>
       </div>
     {:else}
       <p class="small muted">No dishes yet.</p>
     {/each}
-    {#if !larderOnly && L.dishes.length}
+    {#if !larderOnly && !campfire}
+      <h5>🧑‍🍳 The Master Cook's tips</h5>
+      <div class="row small"><button class="small" disabled={game.busy || !hintReady} onclick={() => askHint()}>Ask for a tip</button>
+        <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
+      {#each (L.hints ?? []).slice(0, 5) as h (h.at)}
+        <div class="row small"><span class="grow">For a {VIRTUE[h.virtue]} pot: {ingName(h.a)} with {ingName(h.b)}, {METHOD_INFO[h.method]?.name}.</span>
+          <button class="link small" onclick={() => { pot = { [h.a]: 1, [h.b]: 1 }; method = h.method; }}>Fill the pot</button></div>
+      {/each}
+    {/if}
+    {#if !larderOnly && book.length}
       <h5>Your cookbook</h5>
-      {#each L.dishes as d (d.id)}
-        <div class="row small"><span class="grow">{dishName(d)} <span class="muted">· {METHOD_INFO[d.method as Method]?.name} · made {d.made}</span></span><button class="link small" onclick={() => reuse(d)}>Fill the pot</button></div>
+      {#each book as d (d.id)}
+        <div class="row small"><span class="grow">{dishName(d)} <span class="muted">· {METHOD_INFO[d.method as Method]?.name} · made {madeAll(d)}</span></span><button class="link small" onclick={() => reuse(d)}>Fill the pot</button></div>
       {/each}
     {/if}
     {#if !larderOnly}
@@ -185,5 +239,17 @@
   .potrow button { min-width: 1.8rem; padding: 0.1rem 0.3rem; }
   .ing.on { outline: 1px solid var(--accent, #c9a46a); }
   .methods { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .q { font-size: 0.75rem; border: 1px solid var(--line, #444); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.3rem; white-space: nowrap; }
+  .q1 { color: #8fd18f; border-color: #4f7f4f; }
+  .q2 { color: #7fb4ff; border-color: #3f6aa8; }
+  .q3 { color: #e0b04f; border-color: #a07a2a; }
+  .qline { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+  .qline .q { margin-left: 0; }
+  .meters { display: grid; gap: 0.25rem; }
+  .meter { display: grid; grid-template-columns: 6.5rem 1fr 2rem; gap: 0.4rem; align-items: center; font-size: 0.85rem; }
+  .meter .bar { height: 0.5rem; border-radius: 4px; background: color-mix(in srgb, var(--line, #444) 60%, transparent); overflow: hidden; }
+  .meter .bar i { display: block; height: 100%; background: #9a8b6a; }
+  .meter .bar i.full { background: #7fbf6f; }
+  .meter b { text-align: right; }
   .preview { border: 1px solid var(--line, #444); border-radius: 6px; padding: 0.5rem; }
 </style>

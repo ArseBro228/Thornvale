@@ -219,7 +219,7 @@
     <div class="what" role="radiogroup" aria-label="What to trade">
       <button class="chip" class:on={what === 'items'} role="radio" aria-checked={what === 'items'} onclick={() => (what = 'items')}>⚔ Items{#if tab === 'mine' && waiting}<span class="badge">{waiting}</span>{/if}</button>
       <button class="chip" class:on={what === 'mats'} role="radio" aria-checked={what === 'mats'} onclick={() => (what = 'mats')}>⛏ Materials{#if tab === 'mine' && matWaiting}<span class="badge">{matWaiting}</span>{/if}</button>
-      <span class="small muted">{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag.' : 'Gear, tools and tomes from your bag.'}</span>
+      <span class="small muted">{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag, and dishes and drinks from the Larder.' : 'Gear, tools and tomes from your bag.'}</span>
     </div>
   {/if}
 

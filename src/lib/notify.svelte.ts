@@ -2,6 +2,7 @@
 // job, a gathering run, a road, Auto-Battle, a level. Worked out from the difference between two
 // states, so it works whatever tab is open and after coming back to the game.
 import { PROF_LABEL, profLevel, type MyState } from './types';
+import { cookResultText, dishName } from './cooking.svelte';
 
 export interface Notice { id: number; icon: string; text: string; kind: 'ok' | 'warn' | 'bad' }
 export const notices = $state<{ list: Notice[] }>({ list: [] });
@@ -33,6 +34,7 @@ export function noticeChanges(
   const cl = b.craft_last;
   if (cl && cl.at !== a.craft_last?.at) {
     if (cl.error) notify('⚒', `${cl.name}: the work came to nothing. ${cl.error}`, 'bad');
+    else if (cl.cook) notify('🍲', cookResultText(dishName(cl), cl.cook), cl.cook.made ? 'ok' : 'bad');  // v0.31.9
     else {
       const parts = [`${cl.ok ?? 0} of ${cl.n} made`];
       if (cl.up) parts.push(`◆ ${cl.up} rarer than the aim`);

@@ -65,6 +65,11 @@ export async function clime({ on = true, night = null } = {}) {
 }
 
 /** Fixes what every new monster is ('huge/rare', 'normal/common'...); null lets the game roll. */
+/** v0.31.9: cooked dishes come out Plain (no quality roll), for tests that do not look at quality. */
+export function plainCooking() {
+  return sql(`update public.combat_tune set val = 0 where key in ('cook_q_spread', 'cook_kitchen_q')`);
+}
+
 export function variant(v) {
   return db.query(`select set_config('tv.mvar_force', $1, true)`, [v ?? '']);
 }
@@ -127,6 +132,16 @@ export class Player {
     await sql(`update public.characters set location = $2, action = null, action_ends_at = null,
                  discovered = array(select distinct unnest(discovered || array[$2::text]))
                where id = $1`, [this.heroId, zone]);
+  }
+
+  /** v0.31.9: cooking is a timed job. Starts it, lets it run out, and returns what the pots made (or throws). */
+  async cook(args) {
+    await this.call('cook', args);
+    await sql(`update public.characters set action_started_at = now() - interval '1 day', action_ends_at = now() - interval '1 second' where id = $1`, [this.heroId]);
+    await sql('select public.craft_finish($1)', [this.heroId]);
+    const h = await this.hero();
+    if (h.craft_last?.error) throw new GameError(h.craft_last.error);
+    return h.craft_last?.cook;
   }
 
   async hero() {

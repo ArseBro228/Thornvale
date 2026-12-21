@@ -1,7 +1,7 @@
 // v0.21.9: food in the regions: real granaries, deliveries, hunger effects and supply contracts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, Player, GameError, sql } from './helpers.mjs';
+import { useDb, Player, GameError, sql, plainCooking } from './helpers.mjs';
 
 useDb();
 
@@ -124,7 +124,8 @@ test('cooked dishes can be delivered too, and go further than their ingredients'
   await sql(`update public.characters set location = 'hearthmoor', city_spot = 'hearthmoor_kitchen' where id = $1`, [p.heroId]);
   const STEW = { ing_barley: 2, ing_turnips: 1, ing_well_water: 1, ing_rock_salt: 1 };
   for (const [k, q] of Object.entries(STEW)) await sql('select public.res_add($1::uuid, $2::text, $3::int)', [p.heroId, k, q * 4]);
-  const c = await p.call('cook', { p_items: STEW, p_method: 'stew', p_times: 4 });
+  await plainCooking();
+  const c = await p.cook({ p_items: STEW, p_method: 'stew', p_times: 4 });
   const [{ id: zid }] = await sql(`select id from public.zones where region = $1 and not city and id not like 'stl%' order by id limit 1`, [r]);
   await sql(`update public.characters set city_spot = null where id = $1`, [p.heroId]);
   await p.moveTo(zid);
