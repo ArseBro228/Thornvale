@@ -1286,6 +1286,10 @@
    "summon_shape"
   ],
   [
+   "Half buried where you worked, you find a forgotten tool: {0}.",
+   "tool_find_gather"
+  ],
+  [
    "healed to {0} HP",
    "admin_heal"
   ],
@@ -1998,6 +2002,10 @@
   [
    "tv:world",
    "chat_drop"
+  ],
+  [
+   "Under the gold in the chest lies a well-kept tool: {0}.",
+   "tool_find_chest"
   ],
   [
    "unleashes its blow on",

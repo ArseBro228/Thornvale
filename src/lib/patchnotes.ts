@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.5',
+    date: '2026-12-21',
+    title: "Where tools come from",
+    changes: [
+      "Better tools are easier to get. Every tool a smith or carpenter makes has extra chances to come out a rarity higher: 12%, plus 1% for each profession level above the recipe, up to 45%, and each further step is a bit less likely. A skilled smith now makes Rare and Epic tools now and then.",
+      "Gatherers now and then find a forgotten tool where they work, at least Uncommon, of any profession.",
+      "A dungeon guardian's chest holds a tool 30% of the time, at least Uncommon and better on deeper floors.",
+      "Bag and tool slot details show a tool's power (quality and Smith upgrades).",
+    ],
+  },
+  {
     version: '0.32.4',
     date: '2026-12-21',
     title: "Tools that work",

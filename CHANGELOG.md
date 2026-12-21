@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.32.5 — Where tools come from (2026-12-21)
+
+- Better tools are easier to get. Every tool a smith or carpenter makes has extra chances to come out a rarity higher: 12%, plus 1% for each profession level above the recipe, up to 45%, and each further step is a bit less likely. A skilled smith now makes Rare and Epic tools now and then.
+- Gatherers now and then find a forgotten tool where they work, at least Uncommon, of any profession.
+- A dungeon guardian's chest holds a tool 30% of the time, at least Uncommon and better on deeper floors.
+- Bag and tool slot details show a tool's power (quality and Smith upgrades).
+- (Developers) Migration `0233_tool_sources.sql`: `tool_set_rarity`, `tool_rarity_bump` (hooked into `craft_untaxed` for recipes of kind 'tool'), `tool_find`, `tool_find_gather` (in `gather_finish_v0206`), `tool_find_chest` (in `dungeon_floor_cleared`); slot 'tool' only. Tunables `tool_up_*`, `tool_find_*` in `combat_tune`. Tests: `tests/db/tool_sources.test.mjs`.
+
 ## v0.32.4 — Tools that work (2026-12-21)
 
 - Tools work for their trade now. A tool's quality and Smith upgrades give it power (Crude ×0.85 up to Masterwork ×1.3, +2% a level for the first 10 upgrades and +1% a level after, with no cap), and power multiplies everything its tier gives: gathering speed, extra units, gold back and extra pieces at a workshop, crafting quality.
