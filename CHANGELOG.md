@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.31.2 — The test lab (2026-12-21)
+
+- Fixed: a hero with an attribute below zero (a Hrim arcanist's Dexterity, for one) was refused every piece of gear with the message "You need 0 Dexterity". Gear that asks for none of an attribute can always be worn now.
+- Behind the scenes: the team has a test lab on the testers' server. Whole crowds of test heroes can be made in seconds and sent through parties, duels, trades, guilds and fights, so new features get tried far more thoroughly before they reach you.
+- (Staff) Admin panel, tab "🧪 Test lab" (testers' and private sites only; the tab does not exist on the players' site). Make up to 25 test heroes at a time with a kit (level, class, race, kingdom, gear, skills, gold, place), tick some and give them orders: any of the 600+ things a player can do, each hero doing it as itself. Ready orders cover chat, friends, parties, fights, duels, trades, guilds, travel and work. Autopilot keeps heroes answering invitations, hunting, fighting and duelling while the tab is open. Time skips hours or days for the ticked heroes (and for you). Ready scenarios set up a whole situation with one press, and your own orders can be written down and saved as a scenario for all admins.
+- (Developers) Migration `0222_test_lab.sql`. Test heroes are ordinary heroes with an account nobody can log in to (`lab_bots`). `lab_as()` runs a player function as each hero; only functions players may call, never `admin_*`/`lab_*`/`play*`, and only test heroes can be acted for. Two server locks: `lab_switch.enabled` (off by default, switched on by SQL on the test database only) and a refusal whenever the request carries the live project's ref; the client never asks on the live database either. `window.tvlab` is the same tool for scripts (and for Claude). See docs/DEVELOPMENT.md, "The test lab".
+- (Developers) `admin_note()` can be silenced inside one lab call (`lab.quiet`), and `gear_req_error()` no longer counts a requirement of 0 as unmet.
+
 ## v0.31.1 — A lighter, quicker game (2026-12-20)
 
 - The game talks to the server far less. Spending a point, equipping or buying used to take about six requests and now takes one; an open game that just stands there asks 4 times a minute instead of 46; an Auto-Battle fight costs about 2 requests instead of 15. The game reacts quicker on a slow connection and the server can carry many more players.

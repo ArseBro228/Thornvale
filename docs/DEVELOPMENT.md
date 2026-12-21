@@ -114,6 +114,68 @@ compares the two.
 
 **Load tests** live in `tests/load/` (see its README). They only run against a local stack.
 
+## The test lab (v0.31.2)
+
+Admin panel, tab "🧪 Test lab": crowds of test heroes that do what they are told, for trying features by hand
+and from scripts. It exists on test servers only.
+
+**Switching it on** (once per test database, never on live):
+
+```sql
+update public.lab_switch set enabled = true;   -- and `set max_bots = 300` is the ceiling for test heroes
+```
+
+**Three locks keep it away from players.** (1) `lab_switch.enabled` is false after the migration and only SQL
+can change it. (2) `lab_on()` refuses whenever the request's token or headers carry the live project's ref, so a
+copied row or a switched flag is still not enough there. (3) The client never calls a lab function when
+`VITE_SUPABASE_URL` is the live project (`src/lib/lab.svelte.ts`). Every lab function starts with `lab_check()`
+(an admin + the lab is on); the pieces that act for a hero are not callable by players at all.
+
+**Test heroes** are ordinary heroes (`characters` rows with a real `auth.users` row that has no password and an
+`@bots.thornvale.invalid` address), listed in `lab_bots`. Everything the game does to players happens to them.
+`lab_remove()` deletes the hero, its account and a guild it leaves empty.
+
+**Orders.** `lab_as(bots, fn, args)` makes each hero call a player function as itself (`auth.uid()` is the hero's
+for the length of that call). Only functions players may call are allowed, never `admin_*`, `lab_*`, `play*`
+or `tr_*`, and only test heroes can be acted for. One hero's refusal does not stop the others; the answer lists
+every hero with `ok` or its error. Values may use words the server fills in for each hero:
+`$me $me_name $me_zone` (the admin), `$self $self_name`, `$first $prev $next` (+`_name`), `$i $n`, `$monster`,
+`$party $duel $trade $guild_invite $friend_req` (what waits for that hero), `$guild $first_guild $me_guild`,
+`$item`, `$fight`.
+
+**Kits.** `lab_spawn(count, {name, squad, set})` and `lab_setup(bots, set)` take a kit: `level`, `class` /
+`role` / `spec` / `race` / `side` (an id, `'spread'` or `'random'`; `side: 'mine'`), `stats: 'auto'`,
+`gear: 'auto'`, `skills: 'auto'`, `profs`, `gold`, `items`, `consumables`, `resources`,
+`place` (`'$me'`, a zone id or `{zone, spot}`), `heal`, `hp_pct`, `squad`, `free` (drop fights, parties, travel).
+
+**Autopilot** (`lab_step(bots, mode)`): one step of acting alone. `answer` accepts invitations, friend requests,
+duels and trades; `duel` plays duel turns; `fight: 'attack' | 'skills' | 'defend'` plays fights; `hunt` starts
+fights (`monster` to choose one); `chat` is a chance to say something. The admin's tab calls it every few
+seconds, so nothing runs on the server once the tab is closed.
+
+**Time** (`lab_warp(ids, secs, guild)`): "that much time has passed" for test heroes and the admin's own hero.
+It moves every timestamp on the hero's rows back and then syncs the hero, so journeys end, cooldowns run out,
+crafts finish. It does not touch other players or the world's clock (weather, sieges, auctions of others).
+
+**From scripts** (`window.tvlab`, present for admins on a test server; `tvlab.help()` prints this):
+
+```js
+await tvlab.spawn(6, { squad: 'a', set: { level: 20, class: 'spread', gear: 'auto', skills: 'auto', stats: 'auto' } });
+await tvlab.order('first:1', 'party_invite_id', { p_char: '$each' }, { each: 'rest' });
+await tvlab.step('rest', { answer: true });
+tvlab.startAuto('squad:a', { hunt: true, fight: 'skills' }, 3);
+await tvlab.run([{ do: 'spawn', count: 3 }, { do: 'order', fn: 'friend_add', args: { p_name: '$me_name' } }]);
+tvlab.log();      // what each hero answered
+```
+
+A scenario is a list of steps: `spawn`, `setup`, `order`, `me` (something the admin's own hero does to each
+ticked hero), `step`, `auto`, `auto_stop`, `warp`, `wait`, `select`, `remove`. `who` is `'selected'`, `'all'`,
+`'squad:x'`, `'first:n'`, `'rest'`, `'odd'`, `'even'`, `'name:part'` or a list of ids or names. Saved scenarios
+(`lab_scenarios`) are shared by all admins of that server.
+
+New player functions need nothing to work in the lab: `lab_catalog()` reads them from the database. Add a ready
+order to `src/lib/labcommands.ts` when a feature deserves one button. `tests/db/lab.test.mjs` covers the locks.
+
 ## Log lines and error messages (codes)
 
 Since v0.17.8 every fight log line and every server error carries a code and its values, next to the

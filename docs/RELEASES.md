@@ -28,3 +28,10 @@ released, and never push to `release` without a release.
 
 `dev` is Arsen's own sandbox: bring it up to `main` with
 `git push origin main:dev`, or push work there for him to try first.
+
+## The test lab
+
+The admin Test lab (docs/DEVELOPMENT.md, "The test lab") is switched on by hand on the **test** database
+(`update public.lab_switch set enabled = true;`). Its migration reaches the live database at a release like any
+other, but the switch stays off there and the server also refuses the lab on the live project by its ref.
+Never switch it on on live.

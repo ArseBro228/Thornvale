@@ -14,6 +14,7 @@
   import AdminPlaces from './AdminPlaces.svelte';
   import AdminLocalization from './AdminLocalization.svelte';
   import AdminModeration from './AdminModeration.svelte';
+  import { lab, labInit } from '../lib/lab.svelte';
   import {
     SLOTS,
     className,
@@ -78,7 +79,10 @@
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
-  let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'history' | 'language'>('heroes');
+  let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'history' | 'language' | 'lab'>('heroes');
+  // v0.31.2: the Test lab tab exists only where the server allows it (test servers).
+  const loadLab = () => import('./AdminLab.svelte');
+  void labInit();
   let filter = $state('');
   let query = $state('');
   let found = $state<Found[]>([]);
@@ -214,10 +218,12 @@
       <button class:active={section === 'moderation'} onclick={() => (section = 'moderation')}>Moderation</button>
       <button class:active={section === 'history'} onclick={() => { section = 'history'; void loadHistory(); }}>History</button>
       <button class:active={section === 'language'} onclick={() => (section = 'language')}>Localization</button>
+      {#if lab.on}<button data-noi18n class:active={section === 'lab'} onclick={() => (section = 'lab')}>🧪 Test lab</button>{/if}
     </div>
   </div>
 
   {#if section === 'world'}<AdminWorld />{/if}
+  {#if section === 'lab' && lab.on}<div class="panel">{#await loadLab() then m}<m.default />{/await}</div>{/if}
   {#if section === 'places'}<AdminPlaces />{/if}
   {#if section === 'moderation'}<div class="panel"><AdminModeration /></div>{/if}
   {#if section === 'language'}<AdminLocalization />{/if}

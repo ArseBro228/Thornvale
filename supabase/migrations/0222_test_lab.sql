@@ -202,7 +202,7 @@ begin
     'prev', pid, 'prev_name', (select name from public.characters where id = pid),
     'next', nid, 'next_name', (select name from public.characters where id = nid));
   if p_text like '%$monster%' then
-    x := x || jsonb_build_object('monster', (select m.id from public.monsters m where m.zone_id = c.location order by public.rnd() limit 1));
+    x := x || jsonb_build_object('monster', (select m.id from public.monsters m where m.zone_id = c.location order by (m.kind = 'normal') desc, public.rnd() limit 1));
   end if;
   if p_text like '%$party%' then
     x := x || jsonb_build_object('party', (select party_id from public.party_invites where character_id = c.id order by created_at desc limit 1));
@@ -281,7 +281,7 @@ begin
   for r in select * from public.lab_pick(p_bots) loop
     ans := null; msg := null; det := null;
     begin
-      args := public.lab_fill(p_args, public.lab_ctx(r.hero, v_off + r.ord, everyone, me, txt));
+      args := public.lab_fill(p_args, public.lab_ctx(r.hero, coalesce(array_position(everyone, (r.hero).id), v_off + r.ord), everyone, me, txt));
       perform public.lab_wear((r.bot).user_id);
       perform public.play_tidy();
       ans := public.lab_call(p_fn, args);
@@ -821,11 +821,11 @@ begin
         e := public.lab_try((r.bot).user_id, 'pvp_accept', jsonb_build_object('p_id', x.id));
         did := did || coalesce('duel: ' || e, 'accepted a duel');
       end loop;
-      for x in select id, b_joined, a_ok, b_ok from public.trades where status = 'open' and b = (r.hero).id loop
-        if not x.b_joined then
+      for x in select id, b_joined, a_ok, b_ok, (a = (r.hero).id) as mine from public.trades where status = 'open' and (r.hero).id in (a, b) loop
+        if not x.mine and not x.b_joined then
           e := public.lab_try((r.bot).user_id, 'trade_answer', jsonb_build_object('p_trade', x.id, 'p_yes', true));
           did := did || coalesce('trade: ' || e, 'opened the trade');
-        elsif x.a_ok and not x.b_ok then
+        elsif x.b_joined and ((x.mine and x.b_ok and not x.a_ok) or (not x.mine and x.a_ok and not x.b_ok)) then
           e := public.lab_try((r.bot).user_id, 'trade_accept', jsonb_build_object('p_trade', x.id));
           did := did || coalesce('trade: ' || e, 'accepted the trade');
         end if;
@@ -862,7 +862,7 @@ begin
     elsif coalesce((p_mode ->> 'hunt')::boolean, false) and bt.id is null then
       select * into c from public.characters where id = (r.hero).id;
       if c.action is null and public.current_hp(c.id) * 3 >= (select max_hp from public.char_stats(c.id)) then
-        mon := coalesce(nullif(p_mode ->> 'monster', ''), (select m.id from public.monsters m where m.zone_id = c.location order by public.rnd() limit 1));
+        mon := coalesce(nullif(p_mode ->> 'monster', ''), (select m.id from public.monsters m where m.zone_id = c.location order by (m.kind = 'normal') desc, public.rnd() limit 1));
         if mon is not null then
           e := public.lab_try((r.bot).user_id, 'start_fight', jsonb_build_object('p_monster', mon));
           did := did || coalesce('hunt: ' || e, 'attacked ' || mon);
@@ -1045,5 +1045,22 @@ begin
   if cardinality(miss) = 0 then return null; end if;
   return format('You need %s for the %s', array_to_string(miss, ' and '), t.name);
 end $$;
+
+-- ---- Ukrainian for the v0.31.2 patch notes (the lab itself is an English-only staff tool) --------------------
+with t(k, uk, src) as (values
+  ('The test lab', 'Тестова лабораторія', 'The test lab'),
+  ('Fixed: a hero with an attribute below zero (a Hrim arcanist''s Dexterity, for one) was refused every piece of gear with the message "You need 0 Dexterity". Gear that asks for none of an attribute can always be worn now.', 'Виправлено: герой з характеристикою нижче нуля (наприклад, арканіст із расовим штрафом до Вправності) не міг одягнути жодної речі та бачив повідомлення «Потрібно 0 Вправності». Спорядження, яке не вимагає певної характеристики, тепер можна носити завжди.', 'Fixed: a hero with an attribute below zero (a Hrim arcanist''s Dexterity, for one) was refused every piece of gear with the message "You need 0 Dexterity". Gear that asks for none of an attribute can always be worn now.'),
+  ('Behind the scenes: the team has a test lab on the testers'' server. Whole crowds of test heroes can be made in seconds and sent through parties, duels, trades, guilds and fights, so new features get tried far more thoroughly before they reach you.', 'За лаштунками: команда отримала тестову лабораторію на сервері тестувальників. Цілі натовпи тестових героїв створюються за секунди і проходять через загони, дуелі, обміни, гільдії та бої, тож нові можливості перевіряються значно ретельніше, перш ніж потраплять до вас.', 'Behind the scenes: the team has a test lab on the testers'' server. Whole crowds of test heroes can be made in seconds and sent through parties, duels, trades, guilds and fights, so new features get tried far more thoroughly before they reach you.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, t.uk, t.src, 'v0.31.2 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do nothing
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
 
 notify pgrst, 'reload schema';
