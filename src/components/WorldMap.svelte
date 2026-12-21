@@ -339,7 +339,14 @@
         ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
       // The name sits on the outer part of the wedge, beyond the capital (the Free City's above the crater).
       const k = side === 'ashcross' ? 0 : 1.4;
-      const [x, y] = cap && k ? [cap.x * STEP * k, cap.y * STEP * k] : [0, -1.7 * STEP];
+      let [x, y] = cap && k ? [cap.x * STEP * k, cap.y * STEP * k] : [0, -1.7 * STEP];
+      if (s?.kind === 'crown') {
+        // v0.33.6: a player kingdom's name sits on the land nearest the middle of its realm.
+        const ls = territories.filter((t) => t.r.side === side).map((t) => t.r);
+        const mx = ls.reduce((a, r) => a + r.x, 0) / ls.length, my = ls.reduce((a, r) => a + r.y, 0) / ls.length;
+        const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
+        [x, y] = [mid.x * STEP, mid.y * STEP];
+      }
       return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: groupBorder(polys, keys, side, 7), x, y };
     });
   });

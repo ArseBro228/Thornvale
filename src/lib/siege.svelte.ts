@@ -168,6 +168,7 @@ export function phase(s: Siege, now = serverMs()): 'warning' | 'assault' | 'must
 export function countdown(iso: string, now = serverMs()): string {
   const ms = Math.max(0, new Date(iso).getTime() - now);
   const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), s = Math.floor((ms % 60000) / 1000);
+  if (h >= 48) return `${U(Math.floor(h / 24), 'd')} ${U(h % 24, 'h')}`;   // v0.33.6
   if (h > 0) return `${U(h, 'h')} ${U(m, 'm')}`;
   if (m > 0) return `${U(m, 'm')} ${U(s, 's')}`;
   return U(s, 's');
@@ -189,7 +190,11 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
 }
 
 export async function declareSiege(r: Region) {
-  if (await call('siege_declare', { p_region: r.id })) toast(`Siege declared on ${r.name}. The battle begins in 30 minutes.`);
+  if (await call('siege_declare', { p_region: r.id })) {
+    // v0.33.6: a kingdom's capital gets 3 hours' notice instead of 30 minutes.
+    const s = siege.data?.sieges.find((x) => x.region === r.id && x.status === 'pending');
+    toast(s ? `Siege declared on ${r.name}. The battle begins in ${countdown(s.ends_at)}.` : `Siege declared on ${r.name}.`);
+  }
 }
 /** v0.33.2: hires crown soldiers (up to the total given) for one siege of our land. */
 export async function hireCrown(siegeId: number, soldiers: number) {

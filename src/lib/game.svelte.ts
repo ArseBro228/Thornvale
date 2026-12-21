@@ -1011,7 +1011,7 @@ export function borderDue(from: string | null | undefined, to: string): string |
   const t = game.regions.find((r) => r.id === to);
   const f = from ? game.regions.find((r) => r.id === from) : undefined;
   const side = t?.side;
-  if (!side || side === 'ashcross' || side === me.character.side || side === f?.side) return null;
+  if (!side || side === 'ashcross' || side.startsWith('crown_') || side === me.character.side || side === f?.side) return null;   // v0.33.6: player kingdoms ask no writ
   const until = me.border_writs?.[side];
   if (until && new Date(until).getTime() > Date.now()) return null;
   return side;

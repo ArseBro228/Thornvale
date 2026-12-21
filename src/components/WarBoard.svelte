@@ -1,7 +1,7 @@
 <script lang="ts">
   import ArtSlot from './ArtSlot.svelte';
   // v0.20.6: the war board: every front, its meter, recent flips and war contracts.
-  import { trData } from '../lib/i18n/index.svelte';
+  import { __t, trData } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { dropContract, takeContract, wars, type WarFront } from '../lib/wars.svelte';
@@ -11,7 +11,10 @@
   const sideLabel = (id: string) => (id === 'thornwild' ? '🌿 The Thornwild' : `${sideOf(id)?.crest ?? ''} ${trData(sideOf(id)?.name ?? id)}`);
   const sideColor = (id: string) => (id === 'thornwild' ? '#5d7a3a' : sideOf(id)?.color ?? '#888');
   const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const frontName = (id: string) => b?.fronts.find((f) => f.id === id)?.name ?? id;
+  // v0.33.6: a front with a player kingdom has no name of its own in the dictionary: it is built from the two sides.
+  const isCrown = (f: WarFront) => f.a.startsWith('crown_');
+  const nameOf = (f: WarFront) => (isCrown(f) ? __t('{0} against {1}', [trData(sideOf(f.a)?.name ?? f.a), trData(sideOf(f.b)?.name ?? f.b)]) : trData(f.name));
+  const frontName = (id: string) => { const f = b?.fronts.find((x) => x.id === id); return f ? nameOf(f) : id; };
   const leading = (f: WarFront) => (f.meter === 0 ? 'Even' : `${f.meter > 0 ? sideLabel(f.a) : sideLabel(f.b)} ahead`);
   function close() { wars.open = false; }
   // v0.21.9: standing in a land of the front of your supply contract: hand food over right here.
@@ -35,9 +38,9 @@
         {@const k = b.contract}
         <div class="note">
           {#if k.kind === 'supply'}
-            <span class="grow">🌾 Your supply contract on <strong>{trData(frontName(k.front))}</strong>: {k.done}/{k.need} food delivered in its front lands. Reward {k.reward.toLocaleString()} gold. Ends {when(k.expires_at)}.</span>
+            <span class="grow">🌾 Your supply contract on <strong>{frontName(k.front)}</strong>: {k.done}/{k.need} food delivered in its front lands. Reward {k.reward.toLocaleString()} gold. Ends {when(k.expires_at)}.</span>
           {:else}
-            <span class="grow">📜 Your contract on <strong>{trData(frontName(k.front))}</strong>: {k.done}/{k.need} monsters slain in its front lands. Reward {k.reward.toLocaleString()} gold. Ends {when(k.expires_at)}.</span>
+            <span class="grow">📜 Your contract on <strong>{frontName(k.front)}</strong>: {k.done}/{k.need} monsters slain in its front lands. Reward {k.reward.toLocaleString()} gold. Ends {when(k.expires_at)}.</span>
           {/if}
           <button class="small" disabled={game.busy} onclick={dropContract}>Give up</button>
         </div>
@@ -56,10 +59,14 @@
         {@const pct = (f.meter + 100) / 2}
         <div class="front" class:mine={f.mine}>
           <div class="spread">
-            <strong>{trData(f.name)}</strong>
+            <strong>{nameOf(f)}</strong>
             <span class="muted small">{leading(f)}{#if f.meter !== 0} · {Math.abs(f.meter)}/100{/if}</span>
           </div>
-          <p class="muted small why">{trData(f.why)}</p>
+          {#if isCrown(f)}
+            <p class="muted small why">An old crown does not suffer a new one on its border. Lands held by guilds do not flip here: a full meter wins 5,000 gold in tribute from the other crown.</p>
+          {:else}
+            <p class="muted small why">{trData(f.why)}</p>
+          {/if}
           <div class="meter-row small">
             <span style:color={sideColor(f.a)}>{sideLabel(f.a)}</span>
             <span class="bar" style="--ca:{sideColor(f.a)};--cb:{sideColor(f.b)}"><span class="mark" style:left="{100 - pct}%"></span></span>
@@ -84,7 +91,7 @@
       {#if !b.flips.length}<p class="muted small">No land has changed hands yet.</p>{/if}
       <ul class="flips small">
         {#each b.flips as x (x.at + x.region)}
-          <li><span class="muted">{when(x.at)}</span> {x.name ?? x.region} fell to {sideLabel(x.to)} ({trData(frontName(x.front))}).</li>
+          <li><span class="muted">{when(x.at)}</span> {x.name ?? x.region} fell to {sideLabel(x.to)} ({frontName(x.front)}).</li>
         {/each}
       </ul>
     {/if}

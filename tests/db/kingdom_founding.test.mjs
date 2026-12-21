@@ -82,10 +82,11 @@ test('a guild proclaims a kingdom, is open to war during the coronation, and is 
   assert.equal(st.kingdoms.length, 1);
   await assert.rejects(f.p.call('kingdom_proclaim', { p_name: 'Seekertwo', p_capital: f.city, p_edict: 'forge' }), /already rules a kingdom/);
 
-  // Others cannot pick the new kingdom yet.
+  // Another hero swears to the new crown (v0.33.6; the rest is in kingdom_life.test.mjs).
   const w = await Player.create('Wouldbecitizen');
-  await sql('update public.characters set level = 10, side = null where id = $1', [w.heroId]);
-  await assert.rejects(w.call('choose_side', { p_side: g.side }), /through its royal guild/);
+  await sql(`update public.characters set level = 10, side = null, location = (select id from public.zones where name = 'Skarnhold' and city) where id = $1`, [w.heroId]);
+  await w.call('choose_side', { p_side: g.side });
+  assert.equal((await one('select side from public.characters where id = $1', [w.heroId])).side, g.side);
 });
 
 test('a realm that falls below 8 lands fails its coronation and gets half the gold back; giving up does too', async () => {

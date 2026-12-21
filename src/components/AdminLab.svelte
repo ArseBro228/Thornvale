@@ -8,7 +8,7 @@
   import { confirm } from '../lib/ask.svelte';
   import { className } from '../lib/types';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
-  import { sides, loadSides, sideName } from '../lib/sides.svelte';
+  import { openSides, loadSides, sideName } from '../lib/sides.svelte';
   import {
     lab, selected, loadBots, squads, pick, select, spawn, setup, order, step, warp, remove, peek, catalog, startAuto, stopAuto,
     run, stopScenario, builtins, loadSaved, saveScenario, deleteScenario, stepText, modeText, spanText,
@@ -436,7 +436,7 @@
                 <select bind:value={mkRace}><option value="spread">each in turn</option><option value="random">random</option>{#each races.list as r (r.id)}<option value={r.id}>{raceName(r.id)}</option>{/each}</select>
               </label>
               <label>Side
-                <select bind:value={mkSide}><option value="mine">mine</option><option value="spread">each in turn</option><option value="random">random</option>{#each sides.list as s (s.id)}<option value={s.id}>{sideName(s.id)}</option>{/each}</select>
+                <select bind:value={mkSide}><option value="mine">mine</option><option value="spread">each in turn</option><option value="random">random</option>{#each openSides() as s (s.id)}<option value={s.id}>{sideName(s.id)}</option>{/each}</select>
               </label>
               <label>Gold <input type="number" min="0" bind:value={mkGold} style="width:7rem" /></label>
             </div>
@@ -465,7 +465,7 @@
             <label><input type="checkbox" bind:checked={su.race} /> Race
               <select bind:value={su.raceV} disabled={!su.race}><option value="spread">each in turn</option><option value="random">random</option>{#each races.list as r (r.id)}<option value={r.id}>{raceName(r.id)}</option>{/each}</select></label>
             <label><input type="checkbox" bind:checked={su.side} /> Side
-              <select bind:value={su.sideV} disabled={!su.side}><option value="mine">mine</option><option value="spread">each in turn</option><option value="random">random</option>{#each sides.list as s (s.id)}<option value={s.id}>{sideName(s.id)}</option>{/each}</select></label>
+              <select bind:value={su.sideV} disabled={!su.side}><option value="mine">mine</option><option value="spread">each in turn</option><option value="random">random</option>{#each openSides() as s (s.id)}<option value={s.id}>{sideName(s.id)}</option>{/each}</select></label>
             <label><input type="checkbox" bind:checked={su.gold} /> Gold, exactly <input type="number" min="0" bind:value={su.goldV} disabled={!su.gold} style="width:7rem" /></label>
             <label><input type="checkbox" bind:checked={su.profs} /> Every proficiency at least <input type="number" min="0" max="100" bind:value={su.profsV} disabled={!su.profs} style="width:4.5rem" /></label>
             <label><input type="checkbox" bind:checked={su.stats} /> Spend free stat points</label>

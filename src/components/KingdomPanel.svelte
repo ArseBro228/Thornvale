@@ -5,14 +5,15 @@
   import { confirm } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
   import { countdown } from '../lib/siege.svelte';
-  import { abandonCrown, kingdom, loadKingdom, proclaim } from '../lib/kingdom.svelte';
+  import { abandonCrown, answerPledge, kingdom, loadKingdom, pledge, proclaim, unpledge } from '../lib/kingdom.svelte';
+  import CrownPanel from './CrownPanel.svelte';
 
   onMount(() => void loadKingdom());
   const d = $derived(kingdom.data);
   const r = $derived(d?.reqs ?? null);
   const leader = $derived(d?.rank === 'leader');
   const mine = $derived(d?.mine?.status === 'coronation' ? d.mine : null);
-  const show = $derived(!!d && (!!r?.charter || !!mine || !!r?.royal || (d.kingdoms.length + d.coronations.length) > 0));
+  const show = $derived(!!d && (!!r?.charter || !!mine || !!r?.royal || !!d.crown || !!d.pledge || !!d.pledge_to?.length || (d.kingdoms.length + d.coronations.length) > 0));
 
   let name = $state('');
   let capital = $state<number | null>(null);
@@ -23,13 +24,19 @@
   const city = $derived(d?.cities.find((x) => x.id === capital) ?? null);
   const realmOk = $derived((city?.realm ?? 0) >= (r?.lands_min ?? 8));
   const regaliaOk = $derived(!!r && r.regalia.every((m) => m.have >= m.qty));
-  const ready = $derived(!!r && r.independent && r.charter && !r.royal && !r.busy && r.crowns < r.crowns_max && !!city && realmOk
+  const ready = $derived(!!r && r.independent && r.charter && !r.royal && !r.busy && !r.wait_until && r.crowns < r.crowns_max && !!city && realmOk
     && r.treasury >= r.gold && regaliaOk && name.trim().length >= 3 && !!edict);
 
   async function go() {
     if (!r || !capital) return;
     if (!await confirm(`Proclaim the Kingdom of ${name.trim()} with ${city?.name} as its capital, for ${r.gold} gold and the Crown regalia? For ${d?.days ?? 7} days any guild may declare war on you.`)) return;
     await proclaim(name.trim(), capital, edict);
+  }
+  async function swear(x: { id: string; name: string; tag: string; kingdom: string | null }) {
+    const msg = x.kingdom
+      ? `Ask to become a vassal of ${x.kingdom}? If its Monarch accepts, your guild is no longer independent and every hero in it becomes a citizen of ${x.kingdom}, for free.`
+      : `Pledge your guild to ${x.name} [${x.tag}]? Your lands count toward their realm, and at the crowning your guild becomes their vassal and every hero in it a citizen of the new kingdom.`;
+    if (await confirm(msg)) await pledge(x.id);
   }
   async function giveUp() {
     if (!mine) return;
@@ -44,7 +51,7 @@
     {#if d.kingdoms.length}
       <div class="small">
         {#each d.kingdoms as k (k.id)}
-          <div><strong>{k.name}</strong> <span class="muted">· capital {k.capital}{#if k.tag} · [{k.tag}] {k.guild_name}{/if} · {k.advantage} {k.drawback}</span></div>
+          <div><strong>{k.name}</strong> <span class="muted">· capital {k.capital} {#if k.tag}· [{k.tag}] {k.guild_name}{" "}{/if}· {k.advantage} {k.drawback} {#if k.citizens_max !== undefined}· lands {k.size} · heroes {k.citizens}/{k.citizens_max}{/if}</span></div>
         {/each}
       </div>
     {/if}
@@ -63,7 +70,9 @@
         {#if leader}<div><button class="tiny danger" disabled={game.busy} onclick={giveUp}>Give up the coronation</button></div>{/if}
       </div>
     {:else if r?.royal}
-      <p class="small good">Your guild rules a kingdom.</p>
+      <!-- The crown panel below says the rest. -->
+    {:else if r?.wait_until}
+      <p class="small muted">Your guild's kingdom ended. It can found another in {countdown(r.wait_until)}.</p>
     {:else if r?.charter}
       <p class="small muted">
         Your guild holds a Royal charter. To found a kingdom it must be independent and hold {r.lands_min} lands joined by roads,
@@ -100,6 +109,37 @@
         <p class="small muted">Only the guild leader can proclaim a kingdom.</p>
       {/if}
     {/if}
+
+    {#if d.pledges?.length}
+      <h4>Guilds pledged to your crown</h4>
+      {#each d.pledges as x (x.id)}
+        <div class="small row">
+          <span class="grow">[{x.tag}] <strong>{x.name}</strong> <span class="muted">· heroes {x.members} · lands {x.lands}</span></span>
+          {#if leader}
+            {#if r?.royal}<button class="tiny" disabled={game.busy} onclick={() => answerPledge(x.id, true)}>Accept as vassal</button>{/if}
+            <button class="tiny danger" disabled={game.busy} onclick={() => answerPledge(x.id, false)}>Turn down</button>
+          {/if}
+        </div>
+      {/each}
+      {#if !r?.royal}<p class="small muted">Their lands count toward your realm while you are allies. At the crowning they become your vassals.</p>{/if}
+    {/if}
+    {#if d.pledge}
+      <div class="small row">
+        <span class="grow">Your guild is pledged to <strong>{d.pledge.kingdom ?? `${d.pledge.name} [${d.pledge.tag}]`}</strong>. <span class="muted">{d.pledge.kingdom ? 'The Monarch has yet to answer.' : 'At its crowning you become its vassal.'}</span></span>
+        {#if leader}<button class="tiny danger" disabled={game.busy} onclick={unpledge}>Take the pledge back</button>{/if}
+      </div>
+    {:else if d.pledge_to?.length && !mine}
+      <h4>Pledge to a crown</h4>
+      <p class="small muted">An independent guild can become the vassal of a player kingdom. It keeps its lands, its treasury and its leader; its lands join the realm and its heroes become citizens for free. A vassal can leave again by declaring independence.</p>
+      {#each d.pledge_to as x (x.id)}
+        <div class="small row">
+          <span class="grow">[{x.tag}] <strong>{x.name}</strong> <span class="muted">{x.kingdom ? `· rules ${x.kingdom}` : '· holds a Royal charter'}</span></span>
+          <button class="tiny" disabled={game.busy} onclick={() => swear(x)}>Pledge</button>
+        </div>
+      {/each}
+    {/if}
+
+    {#if d.crown}<CrownPanel crown={d.crown} {leader} royal={!!r?.royal} vassal={!!d.guild && d.crown.guilds.some((g) => g.id === d.guild)} />{/if}
   </div>
 {/if}
 
@@ -107,5 +147,8 @@
   .reqs { margin: 0; padding-left: 1rem; list-style: none; }
   .reqs li { color: var(--bad, #d0463b); }
   .reqs li.ok { color: var(--good, #6fae5f); }
+  .row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  .grow { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+  h4 { margin: 0.4rem 0 0; }
   .edict { display: flex; gap: 0.4rem; align-items: flex-start; }
 </style>
