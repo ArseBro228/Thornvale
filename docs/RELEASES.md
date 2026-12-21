@@ -28,3 +28,10 @@ released, and never push to `release` without a release.
 
 `dev` is Arsen's own sandbox: bring it up to `main` with
 `git push origin main:dev`, or push work there for him to try first.
+
+## The test lab
+
+The admin Test lab (docs/DEVELOPMENT.md, "The test lab") is switched on by hand, per database
+(`update public.lab_switch set enabled = true;`, off again with `false`). Its migrations (0222, 0224) reach the
+live database at a release like any other and the switch starts off there. Since v0.31.5 it may be switched on on
+live too (Arsen's call, 2026-12-21): the same lab, and real players see and meet its test heroes there.

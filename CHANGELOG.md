@@ -2,6 +2,21 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.31.5 — The test lab, on every server (2026-12-21)
+
+- Behind the scenes: the team's test lab now works on every server where the team switches it on.
+- (Staff) The "🧪 Test lab" tab can now be switched on on the players' server too, with the same powers as on the testers' one. There it carries a red "release server" notice: real players see the test heroes in places, in chat and on the duel ladder, and can trade with, duel and fight beside them; whatever a test hero gives away or takes is real. Autopilot runs only while the admin's tab stays open. The `/watch` page leaves test heroes out of "New heroes" and "Last online" and sends no alert for them.
+- (Developers) Migration `0224_lab_release.sql`: `lab_on()` is the switch alone (the refusal by the live project's ref is gone, and so is the client's own check), `lab_info()` reports `release`, `lab_hero_names()` gives admins the test heroes' names. Switching on stays a manual SQL step per database: `update public.lab_switch set enabled = true;`.
+- (Developers) For scripts: `tvlab.me(fn, args)` does one thing as your own hero, and `tvlab.mine()` understands `$each_duel`, `$each_party` and `$each_guild` (what that hero has open), so a script can accept a hero's duel or invitation.
+
+## v0.31.4 — The test lab (2026-12-21)
+
+- Fixed: a hero with an attribute below zero (a Hrim arcanist's Dexterity, for one) was refused every piece of gear with the message "You need 0 Dexterity". Gear that asks for none of an attribute can always be worn now.
+- Behind the scenes: the team has a test lab on the testers' server. Whole crowds of test heroes can be made in seconds and sent through parties, duels, trades, guilds and fights, so new features get tried far more thoroughly before they reach you.
+- (Staff) Admin panel, tab "🧪 Test lab" (testers' and private sites only; the tab does not exist on the players' site). Make up to 25 test heroes at a time with a kit (level, class, race, kingdom, gear, skills, gold, place), tick some and give them orders: any of the 600+ things a player can do, each hero doing it as itself. Ready orders cover chat, friends, parties, fights, duels, trades, guilds, travel and work. Autopilot keeps heroes answering invitations, hunting, fighting and duelling while the tab is open. Time skips hours or days for the ticked heroes (and for you). Sieges can be played whole in a minute: test heroes found a guild, declare, the 12 hours of warning and the breath between strikes are skipped, the walls fall and the battle for the land is fought, with you as the defender if the land is your guild's. Ready scenarios set up a whole situation with one press, and your own orders can be written down and saved as a scenario for all admins.
+- (Developers) Migration `0222_test_lab.sql`. Test heroes are ordinary heroes with an account nobody can log in to (`lab_bots`). `lab_as()` runs a player function as each hero; only functions players may call, never `admin_*`/`lab_*`/`play*`, and only test heroes can be acted for. Two server locks: `lab_switch.enabled` (off by default, switched on by SQL on the test database only) and a refusal whenever the request carries the live project's ref; the client never asks on the live database either. `window.tvlab` is the same tool for scripts (and for Claude). See docs/DEVELOPMENT.md, "The test lab".
+- (Developers) `admin_note()` can be silenced inside one lab call (`lab.quiet`), and `gear_req_error()` no longer counts a requirement of 0 as unmet.
+
 ## v0.31.3 — Big workshop jobs and where to sell (2026-12-21)
 
 - Workshops no longer stop at 500 pieces. Craft max and the quantity box now take everything your materials and gold allow in one job (for gear, also what fits in your bag), so 3,000 ore becomes 1,000 ingots in a single go. The time is still per piece, and Stop still makes the pieces already finished.

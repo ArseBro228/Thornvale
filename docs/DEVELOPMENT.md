@@ -114,6 +114,91 @@ compares the two.
 
 **Load tests** live in `tests/load/` (see its README). They only run against a local stack.
 
+## The test lab (v0.31.4)
+
+Admin panel, tab "🧪 Test lab": crowds of test heroes that do what they are told, for trying features by hand
+and from scripts. It works on every server where it is switched on. Since v0.31.5 (migration 0224, Arsen's
+call) that may be the players' server too, with the same powers: there real players see the test heroes in
+places, in chat and on the duel ladder and can trade with, duel and fight beside them, and the lab screen says so
+in red (`lab_info().release`, `tvlab.info().release`).
+
+**Switching it on** (once per database, by hand; `set enabled = false` switches it off again):
+
+```sql
+update public.lab_switch set enabled = true;   -- and `set max_bots = 300` is the ceiling for test heroes
+```
+
+**One lock.** `lab_switch.enabled` is false after the migration and only SQL can change it. Up to v0.31.4 the
+server also refused the lab on the live project by its ref and the client never asked there; v0.31.5 removed both.
+Every lab function starts with `lab_check()` (an admin + the switch); the pieces that act for a hero are not
+callable by players at all, and only test heroes can be acted for. On the players' server keep in mind: autopilot
+runs from the admin's open tab (close the tab and the heroes stand still), each step is a real request against
+the players' database, a time skip "with their guilds" can open a siege on a real guild's land without its 12
+hours of warning, and gold or items a test hero hands to a player are real. `/watch` leaves test heroes out of its
+lists (`lab_hero_names()`).
+
+**Time limits.** A logged-in player's request is cut off after 8 seconds on the hosted servers. The lab's heavy
+calls (`lab_spawn`, `lab_setup`, `lab_as`, `lab_step`, `lab_warp`, `lab_remove`) carry `statement_timeout = '55s'`
+on the function, which the API applies to the request; the screen also sends heroes in small batches and asks once
+more after a cut-off request (it changed nothing). On the small test database one fully kitted hero takes 0.5 to
+6 seconds, against 0.2 locally.
+
+**Test heroes** are ordinary heroes (`characters` rows with a real `auth.users` row that has no password and an
+`@bots.thornvale.invalid` address), listed in `lab_bots`. Everything the game does to players happens to them.
+`lab_remove()` deletes the hero, its account and a guild it leaves empty.
+
+**Orders.** `lab_as(bots, fn, args)` makes each hero call a player function as itself (`auth.uid()` is the hero's
+for the length of that call). Only functions players may call are allowed, never `admin_*`, `lab_*`, `play*`
+or `tr_*`, and only test heroes can be acted for. One hero's refusal does not stop the others; the answer lists
+every hero with `ok` or its error. Values may use words the server fills in for each hero:
+`$me $me_name $me_zone $me_region` (the admin), `$self $self_name $self_region`, `$first $prev $next` (+`_name`), `$i $n`, `$monster`,
+`$party $duel $trade $guild_invite $friend_req` (what waits for that hero), `$guild $first_guild $me_guild`,
+`$item`, `$fight`.
+
+**Kits.** `lab_spawn(count, {name, squad, set})` and `lab_setup(bots, set)` take a kit: `level`, `class` /
+`role` / `spec` / `race` / `side` (an id, `'spread'` or `'random'`; `side: 'mine'` is the admin's side, or the first side when the admin has none yet), `stats: 'auto'`,
+`gear: 'auto'`, `skills: 'auto'`, `profs`, `gold`, `items`, `consumables`, `resources`,
+`place` (`'$me'`, a zone id or `{zone, spot}`), `heal`, `hp_pct`, `squad`, `free` (drop fights, parties, travel).
+
+**Autopilot** (`lab_step(bots, mode)`): one step of acting alone. `answer` accepts invitations, friend requests,
+duels and trades; `duel` plays duel and land-battle turns; `siege` strikes the walls of the land the hero stands
+in (besiegers) or mends them (defenders); `fight: 'attack' | 'skills' | 'defend'` plays fights; `hunt` starts
+fights (`monster` to choose one); `chat` is a chance to say something. The admin's tab calls it every few
+seconds, so nothing runs on the server once the tab is closed.
+
+**Time** (`lab_warp(ids, secs, guild)`): "that much time has passed" for test heroes and the admin's own hero.
+It moves every timestamp on the hero's rows back and then syncs the hero, so journeys end, cooldowns run out,
+crafts finish. It does not touch other players or the world's clock (weather, sieges, auctions of others).
+
+**Sieges.** A siege is clocks (12 h of warning, a minute of breath between strikes, 5 min of muster) plus actions
+heroes take, so the lab carries a whole one: `siege_declare` as the guild's leader (`p_region: '$self_region'`),
+skip the warning with `guild: true` (the siege belongs to the guild, so the guild's clocks must move), the `siege`
+autopilot for the walls, skip the muster, the `duel` autopilot for the battle for the land. In a scenario
+`{ do: 'step', mode: { siege: true }, times: 60, skip: 61 }` strikes again and again with the breath skipped and
+stops when nobody can strike any more. Ready: Orders, Siege and the scenarios "A siege opens here", "A whole siege
+in a minute", "An army for my guild". `tests/db/lab.test.mjs` plays both kinds (a ruler's land, guild against guild).
+
+**From scripts** (`window.tvlab`, present for admins where the lab is on; `tvlab.help()` prints this):
+
+```js
+await tvlab.spawn(6, { squad: 'a', set: { level: 20, class: 'spread', gear: 'auto', skills: 'auto', stats: 'auto' } });
+await tvlab.order('first:1', 'party_invite_id', { p_char: '$each' }, { each: 'rest' });
+await tvlab.step('rest', { answer: true });
+await tvlab.mine('pvp_accept', { p_id: '$each_duel' }, 'squad:duel'); // YOU answer each hero: $each_duel / $each_party / $each_guild
+await tvlab.me('start_fight', { p_monster: 'gull_thornrat' });          // one thing YOU do as your own hero
+tvlab.startAuto('squad:a', { hunt: true, fight: 'skills' }, 3);
+await tvlab.run([{ do: 'spawn', count: 3 }, { do: 'order', fn: 'friend_add', args: { p_name: '$me_name' } }]);
+tvlab.log();      // what each hero answered
+```
+
+A scenario is a list of steps: `spawn`, `setup`, `order`, `me` (something the admin's own hero does to each
+ticked hero), `step`, `auto`, `auto_stop`, `warp`, `wait`, `select`, `remove`. `who` is `'selected'`, `'all'`,
+`'squad:x'`, `'first:n'`, `'rest'`, `'odd'`, `'even'`, `'name:part'` or a list of ids or names. Saved scenarios
+(`lab_scenarios`) are shared by all admins of that server.
+
+New player functions need nothing to work in the lab: `lab_catalog()` reads them from the database. Add a ready
+order to `src/lib/labcommands.ts` when a feature deserves one button. `tests/db/lab.test.mjs` covers the locks.
+
 ## Log lines and error messages (codes)
 
 Since v0.17.8 every fight log line and every server error carries a code and its values, next to the

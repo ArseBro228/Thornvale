@@ -1053,6 +1053,50 @@
    "kind": "err",
    "text": "You know of no curse on it"
   },
+  "e_lab_full": {
+   "kind": "err",
+   "text": "That would be more than {0} test heroes. Remove some first."
+  },
+  "e_lab_name": {
+   "kind": "err",
+   "text": "The name must be 2 to 10 letters or numbers and start with a letter"
+  },
+  "e_lab_no_action": {
+   "kind": "err",
+   "text": "No player action \"{0}\" takes these arguments"
+  },
+  "e_lab_not_bot": {
+   "kind": "err",
+   "text": "That is not a test hero"
+  },
+  "e_lab_off": {
+   "kind": "err",
+   "text": "The test lab is switched off on this server"
+  },
+  "e_lab_scenario_name": {
+   "kind": "err",
+   "text": "Give the scenario a name of 2 to 60 characters"
+  },
+  "e_lab_scenario_steps": {
+   "kind": "err",
+   "text": "A scenario has 1 to 200 steps"
+  },
+  "e_lab_spawn_count": {
+   "kind": "err",
+   "text": "Make 1 to 25 heroes at a time"
+  },
+  "e_lab_too_many": {
+   "kind": "err",
+   "text": "At most 100 heroes per order"
+  },
+  "e_lab_too_many_setup": {
+   "kind": "err",
+   "text": "At most 60 heroes per set-up"
+  },
+  "e_lab_warp_range": {
+   "kind": "err",
+   "text": "Skip between 1 second and 30 days"
+  },
   "e_land_holds_at_most": {
    "kind": "err",
    "text": "A land holds at most {0} settlements"

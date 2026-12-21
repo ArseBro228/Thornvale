@@ -10,6 +10,23 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.31.5',
+    date: '2026-12-21',
+    title: "The test lab, on every server",
+    changes: [
+      "Behind the scenes: the team's test lab now works on every server where the team switches it on.",
+    ],
+  },
+  {
+    version: '0.31.4',
+    date: '2026-12-21',
+    title: "The test lab",
+    changes: [
+      "Fixed: a hero with an attribute below zero (a Hrim arcanist's Dexterity, for one) was refused every piece of gear with the message \"You need 0 Dexterity\". Gear that asks for none of an attribute can always be worn now.",
+      "Behind the scenes: the team has a test lab on the testers' server. Whole crowds of test heroes can be made in seconds and sent through parties, duels, trades, guilds and fights, so new features get tried far more thoroughly before they reach you.",
+    ],
+  },
+  {
     version: '0.31.3',
     date: '2026-12-21',
     title: 'Big workshop jobs and where to sell',
