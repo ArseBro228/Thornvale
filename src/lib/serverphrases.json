@@ -625,6 +625,10 @@
    "admin_tr_set"
   ],
   [
+   "{0} serves a feast: {1}. It lasts {2} minutes.",
+   "cook_feast"
+  ],
+  [
    "{0} set the garrison of {1} to {2} soldier{3}.",
    "settlement_garrison"
   ],
@@ -1756,6 +1760,10 @@
    "enchant_random"
   ],
   [
+   "The feast burns. Nobody eats tonight.",
+   "cook_feast"
+  ],
+  [
    "The fight begins: {0} against {1}.{2}",
    "pvp_accept"
   ],
@@ -2520,6 +2528,10 @@
   [
    "You sign the Embassy's ledger and pay {0} gold. You are now a Peddler of the merchants' league.",
    "embassy_register"
+  ],
+  [
+   "You sit down at {0}'s fire.",
+   "camp_sit"
   ],
   [
    "You slip away",

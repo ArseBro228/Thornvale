@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
-  import { askHint, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
+  import { askHint, cookFeast, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
 
   let { campfire = false, larderOnly = false }: { campfire?: boolean; larderOnly?: boolean } = $props();
 
@@ -79,6 +79,12 @@
   const enough = $derived(Object.entries(pot).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * times));
   async function cook() {
     await cookPot({ ...pot }, method, times);
+  }
+  // v0.32.3: a feast for everyone at the fire (or your party in a Kitchen).
+  const feastOk = $derived(Object.entries(pot).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * 3));
+  async function feast() {
+    const r = await cookFeast({ ...pot }, method);
+    if (r?.served) game.toast = { text: `The feast is served to ${r.served}.`, kind: 'ok' };
   }
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const L = $derived(cooking.larder);
@@ -161,6 +167,7 @@
       <div class="row">
         <select class="small" aria-label="How many pots" bind:value={times}>{#each [1, 5, 10] as o (o)}<option value={o}>{o} pot{o === 1 ? '' : 's'}</option>{/each}</select>
         <button class="primary" disabled={game.busy || busyHero || !preview || !enough} onclick={cook}>Cook</button>
+        <button disabled={game.busy || busyHero || !preview || !feastOk} title="Three times the ingredients, served at once to everyone at your fire, or to your party in a Kitchen" onclick={feast}>Serve a feast</button>
         {#if preview?.secs}<span class="small muted">{fmtSecs(preview.secs * times)}</span>{/if}
       </div>
       {#if cookingNow}<p class="small good">🍲 Something is on the fire. The status line shows how long it has left; you can do other things meanwhile.</p>

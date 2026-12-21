@@ -5,12 +5,13 @@
   import { onMount } from 'svelte';
   import { game, heroHp, serverNow } from '../lib/game.svelte';
   import { fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { CAMP_LOG_MIN, CAMP_MAX_H, CAMP_WOOD, campFeed, campMake, campStrike, logsHeld, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
+  import { CAMP_LOG_MIN, CAMP_MAX_H, CAMP_WOOD, campFeed, campLeave, campMake, campOpen, camps, campSit, campStrike, loadCampsHere, logsHeld, OPEN_TO, type MyCamp, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
 
   let view = $state<'now' | 'year' | 'weather' | 'dark'>('now');
   let now = $state(serverNow());
   onMount(() => {
     void loadAlmanac();
+    void loadCampsHere();
     const t = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(t);
   });
@@ -40,6 +41,7 @@
   const camp = $derived(c?.my_camp ?? null);
   const logs = $derived(logsHeld());
   /** Logs that would stack the fire to the most hours. */
+  const others = $derived(camps.here.filter((k) => !k.mine && k.lit));
   const toFull = $derived(camp ? Math.max(0, Math.floor((CAMP_MAX_H * 3600 - (camp.lit ? left(camp.lit_until) : 0)) / (CAMP_LOG_MIN * 60))) : 0);
 </script>
 
@@ -105,6 +107,7 @@
               <div class="small">{camp.lit ? `The fire burns for ${fmtDur(left(camp.lit_until))} more.` : 'The fire is out. Feed it to light it again.'}</div>
               {#if camp.here && camp.lit}<div class="small muted">While you stay here the night takes a quarter instead of half, you heal at 75% of the usual speed at least (gathering and crafting too), and the dark finds you three times less often.</div>
               {:else if !camp.here}<div class="small muted">A camp only helps while you are there.</div>{/if}
+              {#if camp.guests}<div class="small">{camp.guests === 1 ? '1 guest sits at your fire.' : `${camp.guests} guests sit at your fire.`} <span>You learn a little Cooking for every hour they spend there.</span></div>{/if}
               <div class="row small camprow">
                 {#if camp.here}
                   <button disabled={game.busy || logs < 1 || toFull < 1} onclick={() => campFeed(Math.min(5, logs))}>Add 5 logs (+1 h)</button>
@@ -113,6 +116,10 @@
                   <button disabled={game.busy || logs < CAMP_WOOD} onclick={() => campMake()}>Make camp here instead</button>
                 {/if}
                 <button disabled={game.busy} onclick={() => campStrike()}>Strike camp</button>
+                <select class="small" aria-label="Who may sit at your fire" value={camp.open_to}
+                  onchange={(e) => campOpen((e.currentTarget as HTMLSelectElement).value as MyCamp['open_to'])}>
+                  {#each Object.entries(OPEN_TO) as [k, f] (k)}<option value={k}>{f()}</option>{/each}
+                </select>
                 <span class="muted">{logs.toLocaleString()} logs in your bag</span>
               </div>
             {:else}
@@ -123,6 +130,23 @@
                 <span class="muted">{logs.toLocaleString()} logs in your bag</span>
               </div>
             {/if}
+          </div>
+        </div>
+      {/if}
+      {#if others.length}
+        <div class="card">
+          <span class="big" aria-hidden="true">🔥</span>
+          <div class="grow">
+            <strong>Other fires here</strong>
+            {#each others as k (k.id)}
+              <div class="row small camprow">
+                <span class="grow">{k.owner}'s camp · {fmtDur(left(k.lit_until))} of fire{k.guests ? ` · ${k.guests} sitting` : ''}</span>
+                {#if k.sitting}<span class="good">You sit here</span><button class="small" disabled={game.busy} onclick={() => campLeave()}>Get up</button>
+                {:else if k.may_sit}<button class="small" disabled={game.busy} onclick={() => campSit(k.id)}>Sit at the fire</button>
+                {:else}<span class="muted">{k.open_to === 'me' ? 'kept to the owner' : 'for their party, guild and friends'}</span>{/if}
+              </div>
+            {/each}
+            <div class="small muted">Sitting at a burning camp gives you its night rules while you stay in this place. Walking off gets you up.</div>
           </div>
         </div>
       {/if}

@@ -373,6 +373,10 @@
    "kind": "err",
    "text": "Go back to your camp first"
   },
+  "e_camp_closed": {
+   "kind": "err",
+   "text": "The owner keeps this fire to themselves"
+  },
   "e_camp_full": {
    "kind": "err",
    "text": "The fire is stacked for {0} hours already"
@@ -384,6 +388,18 @@
   "e_camp_none": {
    "kind": "err",
    "text": "You have no camp"
+  },
+  "e_camp_not_here": {
+   "kind": "err",
+   "text": "There is no such camp here"
+  },
+  "e_camp_open": {
+   "kind": "err",
+   "text": "Unknown choice"
+  },
+  "e_camp_out": {
+   "kind": "err",
+   "text": "That fire is out"
   },
   "e_camp_wild": {
    "kind": "err",
@@ -748,6 +764,14 @@
   "e_everyone_on_side_needs": {
    "kind": "err",
    "text": "Everyone on your side needs {0} gold for that stake"
+  },
+  "e_feast_alone": {
+   "kind": "err",
+   "text": "A feast needs someone to share it with"
+  },
+  "e_feast_where": {
+   "kind": "err",
+   "text": "A feast needs a burning camp or a Kitchen"
   },
   "e_field_equip_first": {
    "kind": "err",

@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.32.3',
+    date: '2026-12-21',
+    title: "Around the fire",
+    changes: [
+      "Cooking and camps, part 6: shared fires. Heroes in the same place can sit at your burning camp from the sky window and get its night rules while they stay. Pick who may sit: everyone, your party, guild and friends (the default), or only you. You learn a little Cooking for every hour a guest spends at your fire.",
+      "Feasts: at a burning camp or in a city Kitchen, Serve a feast cooks a pot with three times the ingredients and serves it at once to everyone at the fire (your party, in a Kitchen). Each diner gets the bonus and fills Hunger and Thirst without using their Larder, and the cook keeps the portions.",
+      "Camp gear (bedroll, tent, cooking stations, ward stakes, hearth-stone) comes after the tool update.",
+    ],
+  },
+  {
     version: '0.32.2',
     date: '2026-12-21',
     title: "Make camp",

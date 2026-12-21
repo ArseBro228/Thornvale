@@ -135,6 +135,12 @@ export async function drinkWater(id: string) {
   if (r) await loadLarder();
   return r;
 }
+/** v0.32.3: a feast at a burning camp or in a Kitchen: three times the ingredients, served to everyone at the fire. */
+export async function cookFeast(items: Record<string, number>, method: Method) {
+  const r = await act<{ served: number; dish?: string; name_parts?: Dish['name_parts']; quality?: number }>('cook_feast', { p_items: items, p_method: method });
+  if (r) await loadLarder();
+  return r;
+}
 export async function askHint() {
   const r = await act<CookHint>('cook_hint', {});
   if (r) await loadLarder();
