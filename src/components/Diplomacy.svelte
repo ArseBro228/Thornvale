@@ -6,9 +6,10 @@
   import { sideOf, sideName } from '../lib/sides.svelte';
   import { answer, cancelOffer, diplo, left, leaveAlliance, loadDiplo, offer, renameAlliance, type DiploGuild } from '../lib/diplomacy.svelte';
   import {
-    answerPeace, callOffWar, declareWar, joinWar, loadWars, offerPeace, warCost, warQuote, wars,
-    type GuildWar, type WarQuote,
+    declareWar, loadLadder, loadWars, starText, warCost, warQuote, wars,
+    type GuildWar, type Ladder, type WarQuote,
   } from '../lib/guildwar.svelte';
+  import WarCard from './WarCard.svelte';
   import { errText } from '../lib/logtext.svelte';
 
   onMount(() => {
@@ -58,12 +59,16 @@
   };
   const RESULT: Record<string, string> = {
     peace: 'ended in peace', time: 'ran its 7 days', called_off: 'was called off', unpaid: 'ended: the attacker could not pay',
+    enforced: 'ended with terms enforced',
   };
-  async function peace(war: GuildWar) {
-    if (await confirm('Offer peace? The war ends only if the other side accepts.')) void offerPeace(war);
-  }
-  async function callOff(war: GuildWar) {
-    if (await confirm(`Call the war off? Half the cost (${Math.floor(war.cost / 2)} gold) comes back, and your Standing drops by 5.`)) void callOffWar(war);
+  const winnerOf = (war: GuildWar) => (war.winner ? gname(war, war.winner === 'a' ? war.attacker : war.defender) : null);
+
+  // v0.33.1: the guild ladder (Glory and stars)
+  let ladder = $state<Ladder | null>(null);
+  let ladderOpen = $state(false);
+  async function toggleLadder() {
+    ladderOpen = !ladderOpen;
+    if (ladderOpen) ladder = await loadLadder();
   }
 
   let warOn = $state<string | null>(null);
@@ -109,7 +114,10 @@
   <div class="panel stack">
     <div class="spread">
       <h3>Diplomacy</h3>
-      <span class="small" title="Standing goes up with kept pacts and alliances, and down for broken word. Low Standing will make wars dearer.">Standing <strong>{d.standing}</strong>/100</span>
+      <span class="small">
+        <span title="Glory comes from sieges and wars won. Stars at 10, 30, 75, 150 and 300 Glory; it fades 10% a month.">{#if d.stars}<span class="stars">{starText(d.stars)}</span> {/if}Glory <strong>{d.glory ?? 0}</strong></span>
+        · <span title="Standing goes up with kept pacts and alliances, and down for broken word. Low Standing will make wars dearer.">Standing <strong>{d.standing}</strong>/100</span>
+      </span>
     </div>
     <p class="small muted tuck">
       Every guild is your ally, under a pact with you, neutral, at war with you or in a truce. Allies stand together; a pact means no war between you while it lasts. A guild's lands can only be besieged in a war that claims them.
@@ -124,63 +132,49 @@
       <div class="stack">
         <h4>⚔ Wars</h4>
         {#each live as war (war.id)}
-          {@const mine = war.attacker === d.guild || war.defender === d.guild}
-          <div class="war stack">
-            <div class="spread">
-              <strong>{gname(war, war.attacker)} ⚔ {gname(war, war.defender)}</strong>
-              {#if war.status === 'mobilising'}
-                <span class="small warn">Mobilising · opens in {left(war.opens_at)}</span>
-              {:else}
-                <span class="small bad">Open · ends in {left(war.ends_at)}</span>
-              {/if}
-            </div>
-            <div class="small">
-              Claims:
-              {#each war.claims as c, i (c.id)}{i ? ', ' : ''}<span class:muted={!c.held}>{c.name} (tier {c.tier}){c.held ? '' : ' · taken'}</span>{/each}
-            </div>
-            <div class="small muted">
-              Attackers: {war.sides.filter((x) => x.side === 'a').map((x) => `${x.tag}${x.joined ? '' : ' (called)'}`).join(', ')}
-              · Defenders: {war.sides.filter((x) => x.side === 'd').map((x) => `${x.tag}${x.joined ? '' : ' (called)'}`).join(', ')}
-            </div>
-            {#if war.status === 'mobilising' && !war.my_joined}
-              {#if war.my_side === 'a'}
-                <p class="small">Call to arms: our ally asks us to join its attack. Answer before the war opens.</p>
-              {:else}
-                <p class="small">Call to arms: our ally asks us to help defend it. Answer before the war opens.</p>
-              {/if}
-            {/if}
-            {#if war.peace_from && mine}
-              <p class="small">{war.peace_from === d.guild ? 'We offered peace; waiting for their answer.' : 'They offer peace.'}</p>
-            {/if}
-            {#if leader}
-              <div class="row">
-                {#if war.status === 'mobilising' && !war.my_joined}
-                  <button class="small primary" disabled={game.busy} onclick={() => joinWar(war, true)}>Join the war</button>
-                  <button class="small" disabled={game.busy} onclick={() => joinWar(war, false)}>Stay out</button>
-                {/if}
-                {#if mine}
-                  {#if war.peace_from && war.peace_from !== d.guild}
-                    <button class="small primary" disabled={game.busy} onclick={() => answerPeace(war, true)}>Accept peace</button>
-                    <button class="small" disabled={game.busy} onclick={() => answerPeace(war, false)}>Refuse</button>
-                  {:else if !war.peace_from}
-                    <button class="small" disabled={game.busy} onclick={() => peace(war)}>🕊 Offer peace</button>
-                  {/if}
-                  {#if war.attacker === d.guild && war.status === 'mobilising'}
-                    <button class="small danger" disabled={game.busy} onclick={() => callOff(war)}>Call off</button>
-                  {/if}
-                {/if}
-              </div>
-            {/if}
-          </div>
+          <WarCard {war} guild={d.guild} {leader} ws={w} />
         {/each}
       </div>
     {/if}
     {#if past.length || w?.truces?.length}
       <div class="small muted">
-        {#each past as war (war.id)}<div>{gname(war, war.attacker)} ⚔ {gname(war, war.defender)}: {RESULT[war.result ?? ''] ?? 'ended'}</div>{/each}
+        {#each past as war (war.id)}
+          <div>
+            {gname(war, war.attacker)} ⚔ {gname(war, war.defender)}: {RESULT[war.result ?? ''] ?? 'ended'}
+            · {war.score_a ?? 0} to {war.score_d ?? 0}{#if winnerOf(war)} · won by {winnerOf(war)}{:else if war.result !== 'called_off'} · a draw{/if}
+          </div>
+        {/each}
         {#each w?.truces ?? [] as t (t.guild)}<div>🏳 Truce with [{t.tag}] {t.name}: {left(t.until)} left</div>{/each}
       </div>
     {/if}
+
+    <div class="stack">
+      <button class="link small" onclick={toggleLadder}>🏆 {ladderOpen ? 'Hide the guild ladder' : 'Guild ladder: Glory and war records'}</button>
+      {#if ladderOpen}
+        {#if !ladder}
+          <span class="small muted">Loading…</span>
+        {:else if !ladder.guilds.length}
+          <span class="small muted">No guild has won Glory yet.</span>
+        {:else}
+          <table class="ladder small">
+            <thead><tr><th>#</th><th>Guild</th><th>Glory</th><th title="Wars won and lost">Wars</th><th title="Sieges won and held">Sieges</th><th title="Pacts kept and broken">Pacts</th><th>Standing</th></tr></thead>
+            <tbody>
+              {#each ladder.guilds as x, i (x.id)}
+                <tr class:mine={x.id === ladder.me} style="--gc:{x.color}">
+                  <td>{i + 1}</td>
+                  <td><span class="tag">{x.tag}</span> {x.name} <span class="stars">{starText(x.stars)}</span></td>
+                  <td>{x.glory}</td>
+                  <td>{x.wars_won}/{x.wars_lost}</td>
+                  <td>{x.sieges_won}/{x.sieges_held}</td>
+                  <td>{x.pacts_kept}/{x.pacts_broken}</td>
+                  <td>{x.standing}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+      {/if}
+    </div>
 
     {#if d.offers_in?.length}
       <div class="stack">
@@ -275,7 +269,7 @@
       {#each shown as x (x.id)}
         <div class="item" style="--gc:{x.color}">
           <div class="grow">
-            <div><span class="tag">{x.tag}</span> <strong>{x.name}</strong> <span class="rel {x.relation}">{REL[x.relation] ?? x.relation}</span></div>
+            <div><span class="tag">{x.tag}</span> <strong>{x.name}</strong>{#if x.stars} <span class="stars" title="Guild stars">{starText(x.stars)}</span>{/if} <span class="rel {x.relation}">{REL[x.relation] ?? x.relation}</span></div>
             <div class="muted small">
               {#if x.independent}⚖ independent{:else if x.side}{sideOf(x.side)?.crest ?? ''} {sideName(x.side)}{/if}
               · {x.members} members · {x.lands} lands · Standing {x.standing}{#if x.alliance} · {x.alliance}{/if}
@@ -348,7 +342,11 @@
   .rel.neutral { color: var(--muted, inherit); }
   .rel.war { border-color: var(--bad); color: var(--bad); }
   .rel.truce { color: var(--accent); }
-  .war { border-left: 4px solid var(--bad); padding-left: 0.6rem; }
+  .stars { color: var(--accent); letter-spacing: 0.05em; }
+  .ladder { width: 100%; border-collapse: collapse; }
+  .ladder th, .ladder td { text-align: left; padding: 0.25rem 0.3rem; border-top: 1px solid var(--line); }
+  .ladder tr.mine td { font-weight: 700; }
+  .ladder { display: block; overflow-x: auto; }
   .declare { padding: 0.5rem 0.6rem; border: 1px dashed var(--bad); border-radius: 6px; }
   .bad { color: var(--bad); }
   .warn { color: var(--accent); }

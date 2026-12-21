@@ -2953,9 +2953,17 @@
    "kind": "err",
    "text": "You cannot fight {0}: same kingdom, a pact or a truce"
   },
+  "e_war_land_lead": {
+   "kind": "err",
+   "text": "Taking a land needs a lead of {0} points"
+  },
   "e_war_landless": {
    "kind": "err",
    "text": "A guild that holds no land cannot be declared on"
+  },
+  "e_war_lead": {
+   "kind": "err",
+   "text": "You need a lead of {0} points to enforce terms"
   },
   "e_war_needed": {
    "kind": "err",
@@ -2969,6 +2977,10 @@
    "kind": "err",
    "text": "There is no peace offer to answer"
   },
+  "e_war_not_open": {
+   "kind": "err",
+   "text": "Terms can be enforced only while the war is open"
+  },
   "e_war_not_your_front": {
    "kind": "err",
    "text": "Your side does not fight on that front"
@@ -2976,6 +2988,18 @@
   "e_war_pact": {
    "kind": "err",
    "text": "You have a pact with them"
+  },
+  "e_war_terms_land": {
+   "kind": "err",
+   "text": "Only a claimed land the paying side holds can be handed over"
+  },
+  "e_war_terms_pact": {
+   "kind": "err",
+   "text": "A pact after the war lasts 3 or 7 days"
+  },
+  "e_war_terms_payer": {
+   "kind": "err",
+   "text": "Say which side pays"
   },
   "e_war_too_many": {
    "kind": "err",

@@ -1619,6 +1619,20 @@
         <li><strong>Open war:</strong> heroes of the two sides can attack each other anywhere outside cities and the isle, whatever their kingdoms (⚔ At war beside their name). The attacking side can besiege the claimed lands.</li>
         <li><strong>Peace</strong> is always an offer the other side must accept; peace before the war opens gives the attacker half the cost back. A war ends by itself after <strong>7 days</strong>. Every ending brings a <strong>72 hour truce</strong>.</li>
         <li>Leaving an alliance while it fights a war on your side is <strong>betrayal</strong>: Standing -20 and no alliance for 48 hours.</li>
+        <li><strong>War score:</strong> each side of an open war earns points. A claimed land taken in a siege gives the attackers <strong>+40</strong>; a siege beaten off gives the defenders <strong>+25</strong>; at the end of each war day the defenders get <strong>+5</strong> for each claimed land they still hold; each enemy hero beaten in the field gives <strong>+1</strong> (at most 15 a day per side, nothing for a hero 10 or more levels below you). The war card shows the score and what earned it.</li>
+        <li><strong>Peace terms:</strong> a peace offer can carry terms: gold one side pays, one claimed land the paying side holds handed over, and a pact of 3 or 7 days after the truce. The other side accepts, refuses, or answers with its own terms. Gold is capped at what the payer's treasury holds when the peace is made. Peace without terms is a draw.</li>
+        <li><strong>Enforced terms:</strong> a side <strong>100 points</strong> ahead may end the war on its own terms and take 20% of the loser's treasury; <strong>150 points</strong> ahead it may also take one claimed land the loser holds.</li>
+        <li><strong>Who wins:</strong> the side that receives the peace terms or enforces its own; at the 7 day limit, the side with more points; the defenders if the attacker cannot pay its upkeep.</li>
+      </ul>
+    </section>
+
+    <section data-tab="guilds" class:off={tab !== 'guilds'}>
+      <h2>★ Glory and guild stars</h2>
+      <ul>
+        <li><strong>Glory</strong> is a guild's record of victory: a siege won against a guild <strong>3</strong>, a siege held <strong>2</strong>, a ruler's or crown land taken <strong>1</strong>, a war won <strong>10</strong>, defenders who kept every claimed land through an open war <strong>6</strong>, each ally on the winning side <strong>4</strong>.</li>
+        <li>No glory in beating the weak: Glory is <strong>halved</strong> when the enemy side has under half your heroes, and <strong>none</strong> is given under a quarter.</li>
+        <li><strong>Stars</strong> come at 10, 30, 75, 150 and 300 Glory and show beside the guild's name. Glory fades by <strong>10% each month</strong>, so stars must be kept by fighting.</li>
+        <li>The <strong>guild ladder</strong> on the Diplomacy page ranks guilds by Glory and shows their wars won and lost, sieges won and held, and pacts kept and broken.</li>
       </ul>
     </section>
 

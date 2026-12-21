@@ -17,6 +17,7 @@ export interface DiploGuild {
   alliance: string | null;
   relation: Relation;
   front_clash: boolean;
+  stars?: number;
 }
 
 export interface DiploOffer {
@@ -45,6 +46,8 @@ export interface DiploState {
   guild: string | null;
   rank?: 'leader' | 'officer' | 'member';
   standing?: number;
+  glory?: number;
+  stars?: number;
   alliance_max?: number;
   leave_hours?: number;
   alliance?: Alliance | null;

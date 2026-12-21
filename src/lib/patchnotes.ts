@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.33.1',
+    date: '2026-12-21',
+    title: "War score, peace terms and Glory",
+    changes: [
+      "War score, peace terms and Glory, the fourth part of the new war system. Each side of an open war now earns points: +40 to the attackers for a claimed land taken in a siege, +25 to the defenders for a siege beaten off, +5 to the defenders for each claimed land they still hold at the end of each war day, and +1 for each enemy hero beaten in the field (at most 15 a day per side, nothing for beating a hero 10 or more levels below you). The score and what earned it show on the war card on the Diplomacy page.",
+      "Peace terms: a peace offer can now carry terms: gold one side pays the other, one claimed land the paying side holds handed over, and a pact of 3 or 7 days after the truce. The other side accepts the terms as written, refuses, or answers with its own terms. Peace without terms is a draw.",
+      "Enforced terms: a side 100 points ahead may end the war on its own terms and take 20% of the loser's treasury. At 150 points ahead it may also take one claimed land the loser holds.",
+      "At the end of its 7 days a war is won by the side with more points. A war that ends because the attacker cannot pay its upkeep is won by the defenders.",
+      "Glory and guild stars: a siege won against a guild gives 3 Glory, a siege held 2, a ruler's or crown land taken 1, a war won 10, defenders who kept every claimed land 6, and each ally on the winning side 4. Glory is halved when the enemy side has under half your heroes, and none is given under a quarter. Guilds earn stars at 10, 30, 75, 150 and 300 Glory; Glory fades by 10% each month. Stars show beside guild names on the Diplomacy page.",
+      "Guild ladder: the Diplomacy page lists the guilds with the most Glory, with their wars won and lost, sieges won and held, and pacts kept and broken.",
+    ],
+  },
+  {
     version: '0.33.0',
     date: '2026-12-21',
     title: "Sieges with 30 minutes' notice",
