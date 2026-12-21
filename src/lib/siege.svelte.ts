@@ -64,6 +64,8 @@ export interface Siege {
   field?: FieldNow | null;
   /** v0.25.6: siege effects: walls burning until (fire pot), Bastion Crystal holding until, trebuchet fired at. */
   sfx?: { burn_until?: string; bastion?: string; treb?: string } | null;
+  crown_soldiers?: number;   // v0.33.2
+  crown_ok?: boolean;
 }
 
 export interface SiegeState {
@@ -87,6 +89,8 @@ export interface SiegeState {
   quiet_from?: number;
   quiet_to?: number;
   quiet_now?: boolean;
+  crown_max?: number;   // v0.33.2: crown soldiers for kingdom guilds
+  crown_price?: number;
   sieges: Siege[];
 }
 
@@ -186,6 +190,10 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
 
 export async function declareSiege(r: Region) {
   if (await call('siege_declare', { p_region: r.id })) toast(`Siege declared on ${r.name}. The battle begins in 30 minutes.`);
+}
+/** v0.33.2: hires crown soldiers (up to the total given) for one siege of our land. */
+export async function hireCrown(siegeId: number, soldiers: number) {
+  if ((await call('siege_crown_hire', { p_siege: siegeId, p_soldiers: soldiers })) !== null) toast('Crown soldiers hired.');
 }
 export async function cancelSiege() {
   if (await call('siege_cancel')) toast('The siege is called off.');

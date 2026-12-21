@@ -356,6 +356,10 @@
    "cm_refuse"
   ],
   [
+   "{0} crown soldiers stand with the defenders.",
+   "siege_battle"
+  ],
+  [
    "{0} declared a siege on {1}. The battle for the land begins in {2} minutes: strike the walls until then.",
    "siege_declare"
   ],
@@ -479,6 +483,10 @@
   [
    "{0} hesitates, and instinct takes over.",
    "party_timeout"
+  ],
+  [
+   "{0} hired {1} crown soldiers for the siege of {2}, for {3} gold.",
+   "siege_crown_hire"
   ],
   [
    "{0} hired a {1} for {2} for {3} gold.",
@@ -983,6 +991,10 @@
    "battle_use_skill_core"
   ],
   [
+   "A war on a side with far fewer heroes than ours: Standing -{0}.",
+   "war_declare"
+  ],
+  [
    "Aimed for {0}.",
    "craft_untaxed"
   ],
@@ -1223,6 +1235,10 @@
   [
    "Crown of Thorns",
    "has_crown_of_thorns"
+  ],
+  [
+   "Crown soldiers",
+   "siege_battle"
   ],
   [
    "crushes",
@@ -1610,6 +1626,10 @@
    "attack_label"
   ],
   [
+   "Outnumbered, the defenders fight harder: +{0}% health and damage.",
+   "siege_battle"
+  ],
+  [
    "Peace before the war opened: {0} gold back to the treasury.",
    "war_peace_answer"
   ],
@@ -1668,6 +1688,10 @@
   [
    "realtime.send(jsonb,text,text,boolean)",
    "rt_send"
+  ],
+  [
+   "Reinforcements reach the field: {0}.",
+   "siege_reinforce"
   ],
   [
    "removed as admin",
@@ -1886,6 +1910,10 @@
   [
    "The charter",
    "charter_unlock"
+  ],
+  [
+   "the crown",
+   "siege_battle"
   ],
   [
    "The crown pays {0} a bounty of {1} gold for an enemy of the realm.",
@@ -2577,6 +2605,10 @@
   [
    "You hit again",
    "party_text"
+  ],
+  [
+   "You join the battle for the land as a reinforcement: it is your turn when your name glows.",
+   "siege_reinforce"
   ],
   [
    "You join the party.",

@@ -15,6 +15,8 @@
   import { artUrl, heroArt } from '../lib/art';
   import { plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
+  import { diplo, loadDiplo } from '../lib/diplomacy.svelte';
+  import { loadWars, wars } from '../lib/guildwar.svelte';
   import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
   import { loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
@@ -373,6 +375,11 @@
   /** Lands next to you: their rings pulse. */
   const pulsing = $derived(game.regions.filter((r) => !r.water && !fogged(r) && landState(r) === 'open'));
   const sieged = $derived(game.regions.filter((r) => activeSiege(r.id) && !fogged(r)));
+  // v0.33.3: the war layer: lands of guilds we fight ringed red, of our allies blue, and the lands our wars claim flagged.
+  const relOf = $derived(new Map((diplo.data?.guilds ?? []).map((x) => [x.id, x.relation] as const)));
+  const claimed = $derived(new Set((wars.data?.wars ?? []).filter((w) => w.status !== 'ended').flatMap((w) => w.claims.map((c) => c.id))));
+  const warLands = $derived(game.regions.filter((r) => !fogged(r) && (claimed.has(r.id) ||
+    (r.owner_kind === 'guild' && ['war', 'allied'].includes(relOf.get(r.owner_ref ?? '') ?? '')))));
   // v0.26.7: lands with a world event going on (in the land or at one of its trade posts).
   const evLands = $derived(news.data ? game.regions.filter((r) => !r.water && !fogged(r) && eventsIn(r.id).length) : []);
   /** The long road you are on, trimmed to the rims of the two lands' rings so it runs under them as before. */
@@ -630,6 +637,8 @@
   onMount(() => {
     void loadNews();
     void loadSkyMap();
+    if (!diplo.data) void loadDiplo();   // v0.33.3: the war layer
+    if (!wars.data) void loadWars();
     const mq = window.matchMedia('(max-width: 860px)');
     const on = () => (narrow = mq.matches);
     mq.addEventListener('change', on);
@@ -1419,6 +1428,22 @@
             {/each}
           </svg>
         {/if}
+        {#if warLands.length}
+          <svg class="fx warmap" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
+            {#each warLands as r (r.id)}
+              {@const rel = r.owner_kind === 'guild' ? relOf.get(r.owner_ref ?? '') : undefined}
+              {#if rel === 'war' || rel === 'allied'}
+                <circle class="wring {rel}" cx={r.x * STEP} cy={r.y * STEP} r={R * 1.15} />
+              {/if}
+              {#if claimed.has(r.id)}
+                <g class="claim-mark" transform="translate({r.x * STEP - R * 1.05} {r.y * STEP + R * 1.05})">
+                  <circle r="10" />
+                  <text dy="0.35em">⚑</text>
+                </g>
+              {/if}
+            {/each}
+          </svg>
+        {/if}
         {#if sieged.length}
           <svg class="fx siege" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
             {#each sieged as r (r.id)}
@@ -1629,6 +1654,11 @@
   .settle-mark circle, .settle-mark rect { fill: #1d1710; stroke: var(--g); stroke-width: 2.5; }
   .settle-mark text { font-size: 11px; text-anchor: middle; }
   .settle-mark.rest { opacity: 0.5; }
+  .wring { fill: none; stroke-width: 3; stroke-dasharray: 7 5; opacity: 0.85; }
+  .wring.war { stroke: #d0463b; }
+  .wring.allied { stroke: #4a7fc9; }
+  .claim-mark circle { fill: #1d1710; stroke: #d0463b; stroke-width: 2; }
+  .claim-mark text { font-size: 12px; text-anchor: middle; fill: #e8a39c; }
   .siege-mark circle { fill: #1d1710; stroke: var(--a); stroke-width: 2.5; }
   .siege-mark text { font-size: 13px; text-anchor: middle; fill: #e0c27a; }
   .fx.siege { animation: siege-pulse 1.6s ease-in-out infinite; }

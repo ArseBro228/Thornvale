@@ -10,6 +10,29 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.33.3',
+    date: '2026-12-21',
+    title: "War badge and war map",
+    changes: [
+      "A war badge beside your hero's name: while your guild is at war it counts down to the next thing that matters (a war opening, the battle of a siege by or against your guild) and opens the Guild tab. It updates with the game's heartbeat, with no extra requests.",
+      "The war layer on the World map: lands of guilds you are at war with are ringed in red, your allies' lands in blue, and the lands your guild's wars claim carry a ⚑ flag.",
+    ],
+  },
+  {
+    version: '0.33.2',
+    date: '2026-12-21',
+    title: "Kingdoms and the battle for the land",
+    changes: [
+      "Kingdoms and the battle for the land, the fifth part of the new war system. A land a guild takes in a siege from a guild of another kingdom now pushes the kingdom front between the two kingdoms 10 points toward the winners.",
+      "More war score: plundering a settlement of the enemy gives +3 (at most 5 a day per side), and a war or supply contract done on a front against the kingdom of a guild you are at war with gives +2 (at most 10 a day per side).",
+      "No glory in bullying: declaring war on a side with under half your heroes costs 5 Standing, 10 under a third and 15 under a quarter.",
+      "Underdog bonus: when the attackers' heroes on the field outnumber the defenders' by more than 1.5 to 1, the defenders get +10% health and damage for every further 0.5 of the ratio, up to +30%.",
+      "Reinforcements: a hero of either side who reaches the land after the battle for it began joins the battle at the start of every 10th round (rounds 11, 21, 31 and on).",
+      "A siege can now be declared from the land itself or from a land next to it by road.",
+      "Crown soldiers: a kingdom guild defending its land against a guild of another kingdom, or an independent guild, can hire up to 30 crown soldiers for that one siege, at the garrison price each, until the battle begins. They fight beside the defenders as one company.",
+    ],
+  },
+  {
     version: '0.33.1',
     date: '2026-12-21',
     title: "War score, peace terms and Glory",

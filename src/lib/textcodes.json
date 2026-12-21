@@ -713,6 +713,22 @@
    "kind": "err",
    "text": "Create a hero to chat"
   },
+  "e_crown_cost": {
+   "kind": "err",
+   "text": "Hiring {0} crown soldiers costs {1} gold from the treasury"
+  },
+  "e_crown_max": {
+   "kind": "err",
+   "text": "You can have up to {0} crown soldiers for one siege"
+  },
+  "e_crown_no": {
+   "kind": "err",
+   "text": "The crown sends soldiers only to a kingdom guild fighting another kingdom's guild, before the battle"
+  },
+  "e_crown_not_yours": {
+   "kind": "err",
+   "text": "That siege is not against your guild"
+  },
   "e_current_subclass_cannot_use": {
    "kind": "err",
    "text": "Your current subclass cannot use {0}"
@@ -1400,10 +1416,6 @@
   "e_mod_word_length": {
    "kind": "err",
    "text": "Words are 1-40 characters"
-  },
-  "e_must_be_in_declare": {
-   "kind": "err",
-   "text": "You must be in {0} to declare a siege on it"
   },
   "e_must_stand_in_same": {
    "kind": "err",
@@ -2228,6 +2240,10 @@
   "e_siege_defender_day": {
    "kind": "err",
    "text": "{0} has already faced {1} sieges today"
+  },
+  "e_siege_near": {
+   "kind": "err",
+   "text": "You must be in {0} or a land next to it by road to declare a siege on it"
   },
   "e_siege_quiet": {
    "kind": "err",

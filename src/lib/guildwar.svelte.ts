@@ -61,9 +61,9 @@ export interface PeaceTerms {
 export interface WarEvent {
   at: string;
   side: 'a' | 'd';
-  kind: 'kill' | 'siege_won' | 'siege_held' | 'held' | 'terms' | 'enforced';
+  kind: 'kill' | 'siege_won' | 'siege_held' | 'held' | 'terms' | 'enforced' | 'raid' | 'contract';
   pts: number;
-  data: { winner?: string; loser?: string; land?: string | null; lands?: number; day?: number; gold?: number };
+  data: { winner?: string; loser?: string; land?: string | null; lands?: number; day?: number; gold?: number; hero?: string; place?: string; front?: string };
 }
 
 export interface LadderGuild {
@@ -106,6 +106,7 @@ export interface WarState {
   alliance_ban_until?: string | null;
   wars: GuildWar[];
   truces?: { guild: string; name: string; tag: string; until: string }[];
+  sieges?: { id: number; region: string; land: string; attacking: boolean; ends_at: string; battle_at: string | null; live: boolean }[];   // v0.33.3
 }
 
 export interface WarQuote {

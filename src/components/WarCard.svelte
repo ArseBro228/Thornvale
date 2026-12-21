@@ -35,6 +35,8 @@
       case 'siege_won': return `${who} took ${e.data.land} in a siege.`;
       case 'siege_held': return `${who} held ${e.data.land} against a siege.`;
       case 'held': return `${who} still holds ${e.data.lands} claimed lands at the end of day ${e.data.day}.`;
+      case 'raid': return `${e.data.hero} plundered ${e.data.place}.`;
+      case 'contract': return `${e.data.hero} finished a contract on ${e.data.front}.`;
       case 'terms': return `Peace terms: ${who} receives ${e.data.gold ?? 0} gold${e.data.land ? ` and ${e.data.land}` : ''}.`;
       case 'enforced': return `${who} enforced its terms: ${e.data.gold ?? 0} gold${e.data.land ? ` and ${e.data.land}` : ''}.`;
       default: return '';

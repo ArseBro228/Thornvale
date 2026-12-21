@@ -12,6 +12,7 @@
   import InstallHint from './components/InstallHint.svelte';
   import { app, escapeClosesTopWindow, handleBackButton, installApp, installable } from './lib/pwa.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
+  import { loadWars } from './lib/guildwar.svelte';
   import { onPulse } from './lib/pulse';
   import { configured } from './lib/supabase';
   import { game, initAuth, onIsle, refresh, retryLogin, signOut, toast, wandererOpen } from './lib/game.svelte';
@@ -223,7 +224,8 @@
     if (!heroId) return;
     const f = onPulse('friends', () => { if (game.me) void loadFriends(); });
     const m = onPulse('mail', () => { if (game.me) void countMail(); });
-    return () => { f(); m(); };
+    const w = onPulse('war', () => { if (game.me) void loadWars(); });   // v0.33.3: the war badge
+    return () => { f(); m(); w(); };
   });
   $effect(() => { noticeOnline([...game.online]); });
 </script>
