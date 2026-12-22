@@ -837,11 +837,15 @@ export interface MState {
   aid?: number;
   /** v0.22.29: every monster killed in this fight, by monster id (split halves are not counted). */
   slain?: Record<string, number>;
-  cur?: { name: string; level: number };
+  cur?: { name: string; level: number; kind?: string };
   main?: { name: string; level: number };
   stolen?: number;
   atk?: number;
   p2?: MonsterPhase2;
+  /** v0.34.5: combo states open on the foe in front, its Poise, and the chain of combos. */
+  cs?: import('./combos').OpenStates;
+  po?: import('./combos').Poise;
+  ch?: { n: number; t: number };
 }
 /** v0.13.5: what the monster has done to you (turns left). */
 export interface HState {

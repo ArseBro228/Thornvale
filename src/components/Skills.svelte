@@ -7,6 +7,7 @@
   import { effSkill, equipSkill, game, learnSkill, setSkillSigils, skillOpen, wandererOpen } from '../lib/game.svelte';
   import { DMG_INFO, className, type Skill, roleEffects, WEB_TAGS, tagName, perkFx, sigilFits, socketLevel, treeBonusFor, SIGIL_BRANDS } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
+  import ComboTag from './ComboTag.svelte';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -207,7 +208,7 @@
             <button class="tile on" class:sel={picked === sk.id} style="--c:{typeColor(sk)}"
               onclick={() => { picked = picked === sk.id ? null : sk.id; picking = false; }} title={__t(sk.description)}>
               <SkillIcon skill={sk} size={38} />
-              <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted">{tileLine(sk)}</span></span>
+              <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted">{tileLine(sk)} <ComboTag skill={effSkill(sk)} short /></span></span>
             </button>
           {:else if i < slots}
             <button class="tile empty" class:sel={picking} onclick={() => { picking = !picking; picked = null; }}>
@@ -226,7 +227,7 @@
         <div class="pick" style="--c:{typeColor(pickedSkill)}">
           <SkillIcon skill={pickedSkill} size={40} />
           <div class="grow">
-            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span></div>
+            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span> <ComboTag skill={effSkill(pickedSkill)} /></div>
             <div class="small">{__t(pickedSkill.description)}</div>
             {@render tagRow(pickedSkill)}
             <SkillFacts skill={effSkill(pickedSkill)} compact />
@@ -290,6 +291,7 @@
                   <span class="muted small">
                     {kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}{#if s.party}{' · '}<span class="party">👥 whole party</span>{/if}
                   </span>
+                  {' '}<ComboTag skill={st === 'equipped' || st === 'learned' ? effSkill(s) : s} />
                 </span>
                 <span class="chev" aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
               </button>

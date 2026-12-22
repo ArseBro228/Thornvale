@@ -6,7 +6,7 @@
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
   import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
-  import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
+  import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, DMG_INFO, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
@@ -15,6 +15,8 @@
   import { races, loadRaces } from '../lib/races.svelte';
   import { openSides, loadSides } from '../lib/sides.svelte';
   import { trData } from '../lib/i18n/index.svelte';
+  import { STATES, TYPES } from '../lib/combos';
+  import { STATE_TEXT, TWIST_TEXT } from '../lib/combotext';
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
@@ -23,7 +25,7 @@
     { id: 'start', label: 'Start here', icon: '📖', blurb: 'New to Thornvale? Where everything is, your first hour, levels and rewards, and the words the game uses.' },
     { id: 'classes', label: 'Classes', icon: '🎭', blurb: 'Eight classes, sixteen subclasses and eighty specializations: what each one does and how to grow into it.' },
     { id: 'hero', label: 'Hero & build', icon: '🧙', blurb: 'Attributes, the skill tree, skills and masteries, training with the Masters, and proficiencies.' },
-    { id: 'combat', label: 'Combat', icon: '⚔', blurb: 'How a fight works: reach and distance, skills, damage types, monster traits and packs, bosses, companions and Auto-Battle.' },
+    { id: 'combat', label: 'Combat', icon: '⚔', blurb: 'How a fight works: skill combos, reach and distance, damage types, monster traits and packs, bosses, companions and Auto-Battle.' },
     { id: 'party', label: 'Party & PvP', icon: '👥', blurb: 'Friends, mail and blocking, fighting together, Group Auto-Battle, meeting and trading with other heroes, and the live PvP ring.' },
     { id: 'kingdoms', label: 'Kingdoms & races', icon: '👑', blurb: 'From Hearthmoor Isle to a banner: the six races, the six kingdoms and the Free City, open-world PvP and the endless wars.' },
     { id: 'gear', label: 'Gear', icon: '🛡', blurb: 'Your mannequin and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.' },
@@ -225,7 +227,7 @@
           <tr><th>Adventure</th><td>The map and the place you stand in: monsters, buildings, people, other heroes. Every journey starts here.</td></tr>
           <tr><th>Quests</th><td>What you carry, how far you are and who to hand it in to.</td></tr>
           <tr><th>Hero</th><td>Gear &amp; bag, Stats, Professions, Materials, Companions.</td></tr>
-          <tr><th>Skills</th><td>The skills you fight with, and the Skill tree.</td></tr>
+          <tr><th>Skills</th><td>The skills you fight with, the Skill tree, and the Combo book.</td></tr>
           <tr><th>Guild</th><td>Members, Treasury, Diplomacy, Kingdom.</td></tr>
           <tr><th>Social</th><td>Friends and Mail.</td></tr>
           <tr><th>Boss</th><td>The world boss everyone fights together.</td></tr>
@@ -730,6 +732,31 @@
         <li>On a keyboard: A attack, R fall back, S skills (then 1-9, 0), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
         <li><strong>The turn clock.</strong> Every turn lasts at least <strong>2 seconds</strong> and at most <strong>30 seconds</strong>, in every kind of fight: solo, party, the ring and the battle for a land. The bar above the buttons empties as the turn runs; for the first moments of a turn it says <em>Get ready</em> and the buttons wait. When the 30 seconds run out your hero <strong>fights on instinct</strong> with your Auto-Battle settings for that monster, and the next turn begins. A fight you leave open goes on the same way while you are away, one instinct turn every 30 seconds.</li>
         <li><strong>No knockout before you can act.</strong> An ambusher's first strike can wound you but never knocks you out, so every fight gives you at least one turn: fight, drink, or flee. When the monster in front of you falls and another steps up, <strong>nothing strikes you for the rest of that turn</strong>.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>⚡ Skill combos</h2>
+      <p>Many skills leave something behind on a foe. That <strong>opens</strong> a state on it for <strong>3 turns</strong>. The next skill that only hits <strong>cashes the state in</strong> and wins something extra. Every skill says which of the two it does, on the Skills page and in the fight.</p>
+      <h3>The seven states</h3>
+      <table class="small"><tbody>
+        <tr><th>State</th><th>What opens it</th><th>What you win</th></tr>
+        {#each STATES as s (s.id)}<tr><th style="color:{s.color}">{s.icon} {STATE_TEXT[s.id].name}</th><td>{STATE_TEXT[s.id].blurb}</td><td>{STATE_TEXT[s.id].text}</td></tr>{/each}
+      </tbody></table>
+      <h3>The twist of the second skill</h3>
+      <table class="small"><tbody>
+        {#each TYPES as t (t)}<tr><th style="color:{DMG_INFO[t].color}">{DMG_INFO[t].icon} {DMG_INFO[t].name}</th><td>{TWIST_TEXT[t].text}</td></tr>{/each}
+      </tbody></table>
+      <ul>
+        <li><strong>Which state goes first?</strong> The one that runs out first. A skill that opens a state and also hits cashes in only its own state, when that one is already open. A plain Attack never uses a state up.</li>
+        <li><strong>Chains.</strong> Combos within 4 turns of each other make a chain: each link adds 10% to what a combo wins, a little less after the third.</li>
+        <li><strong>Duets.</strong> In a party or a battle for a land, cash in what another hero opened: the combo wins 30% more, cracks one more point of Poise, and both of you recover 5% of your mana.</li>
+        <li><strong>Poise.</strong> The small diamonds under a foe's health bar. Every combo cracks one, physical ones two. Ordinary monsters have 3, guards 4 and bosses 5, plus one for each extra hero in a party. At zero the foe is <strong>Broken</strong>: it drops the move it was about to make, does not strike that turn and takes <strong>30% more damage</strong> until the end of your next turn. After that its Poise is back, one point higher. Save a combo for a wound-up blow.</li>
+        <li><strong>Grand combos.</strong> Twelve secret orders of three to five states. Each step must follow within 4 turns of the last. The Combo book holds a riddle for each one; the first hero of Thornvale to land one is announced to everybody and named in every book.</li>
+        <li><strong>The Combo book</strong> (Skills, Combo book) keeps every combo you have landed. A page makes all your combos 0.5% stronger, a grand combo 2%.</li>
+        <li><strong>Packs.</strong> States belong to the foe they were opened on. Turn to another one and they stay with the first, ticking down.</li>
+        <li><strong>The ring.</strong> Heroes can be Burning or Off balance too. There a combo wins 60% of the usual bonus, everyone has 4 points of Poise, and a Broken hero loses their guard and takes 20% more damage, but never loses a turn.</li>
+        <li><strong>Auto-Battle</strong> uses combos on its own: it opens a state with a skill that hits and cashes it in with the next one. It does not go looking for grand combos.</li>
       </ul>
     </section>
 

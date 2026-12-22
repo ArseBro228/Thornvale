@@ -615,6 +615,11 @@
    "pvp_use_skill_v0170"
   ],
   [
+   "{0} is the first hero of Thornvale to land the grand combo {1}!",
+   "combo_note",
+   "chat"
+  ],
+  [
    "{0} is Wanted for robbing caravans in {1}. Bounty: {2} gold.",
    "pvp_rob",
    "chat"
@@ -924,7 +929,7 @@
   ],
   [
    "{0}: Grace turns the spare healing into a shield of {1}.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0344"
   ],
   [
    "{0}'s {1} bursts on",
@@ -945,6 +950,10 @@
   [
    "{0}'s parting shot strikes",
    "pvp_do_v0170"
+  ],
+  [
+   "{0}'s Poise breaks: the guard drops, and they take {1}% more damage until the end of the next round.",
+   "pvp_crack"
   ],
   [
    "{0}'s request was turned down.",
@@ -1012,7 +1021,7 @@
   ],
   [
    "^(You recover|A shield of)",
-   "battle_use_skill"
+   "battle_use_skill_v0344"
   ],
   [
    "+{0}% attack for {1} turns",
@@ -1059,6 +1068,10 @@
    "kingdom_crown"
   ],
   [
+   "A new page in {0}'s Combo book: {1}.",
+   "pvp_use_skill"
+  ],
+  [
    "A parting arrow strikes",
    "battle_act_core_v0170"
   ],
@@ -1081,6 +1094,14 @@
   [
    "Aimed for {0}.",
    "craft_untaxed"
+  ],
+  [
+   "All the poison in {0} strikes at once for {1}.",
+   "pvp_use_skill"
+  ],
+  [
+   "All the poison in it strikes at once",
+   "battle_use_skill"
   ],
   [
    "Alpha Wolf",
@@ -1301,6 +1322,10 @@
    "summon_shape"
   ],
   [
+   "Combo: {0}! {1} cashes in {2}{3} for +{4}% damage.",
+   "pvp_use_skill"
+  ],
+  [
    "comes closer",
    "battle_monster_advance"
   ],
@@ -1462,6 +1487,10 @@
    "admin_mod_config"
   ],
   [
+   "GRAND COMBO: {0} lands {1}! {2}",
+   "pvp_use_skill"
+  ],
+  [
    "Grave Knight",
    "summon_shape"
   ],
@@ -1532,6 +1561,10 @@
   [
    "Hobb trains your {0}: saddlebags {1} for {2} gold.",
    "train_mount"
+  ],
+  [
+   "in a duet with {0}",
+   "pvp_use_skill"
   ],
   [
    "In harmony: your support lands 40% stronger and you recover 5% mana.",
@@ -2112,6 +2145,10 @@
   [
    "The fight begins: {0} vs {1}.",
    "pvp_accept"
+  ],
+  [
+   "The fire leaps to {0} more for {1} each.",
+   "pvp_use_skill"
   ],
   [
    "the free lands",

@@ -23,6 +23,7 @@
   const loadGuide = () => import('./components/Guide.svelte');
   const loadGuideRu = () => import('./components/GuideRu.svelte');
   const loadAdmin = () => import('./components/Admin.svelte');
+  import ComboBook from './components/ComboBook.svelte';
   const loadSkillTree = () => import('./components/SkillTree.svelte');
   // v0.31.4: where the lab is switched on an admin also gets the Test lab's script interface (window.tvlab) at login.
   // Players never load it, and on the players' server it does not even ask.
@@ -341,8 +342,8 @@
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
         <div class="subnav"><Tabs label="Skills" value={game.perksView} onpick={(v) => (game.perksView = v as typeof game.perksView)}
-          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }]} /></div>
-        {#if game.perksView === 'skills'}<Skills />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
+          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, { id: 'combos', label: 'Combo book' }]} /></div>
+        {#if game.perksView === 'skills'}<Skills />{:else if game.perksView === 'combos'}<ComboBook />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'friends'}<Social />{/if}

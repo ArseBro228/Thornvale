@@ -2,7 +2,7 @@
   import ArtSlot from './ArtSlot.svelte';
   // v0.15.0: the ring. A live, turn-by-turn fight between heroes: both sides, the distance
   // between duellists, the turn clock, your actions, and the log as it is written.
-  import { game } from '../lib/game.svelte';
+  import { effSkill, game } from '../lib/game.svelte';
   import { className, DMG_INFO, type DmgType, type Skill } from '../lib/types';
   import { KIND_TEXT } from '../lib/social.svelte';
   import { mechChips } from '../lib/classmech';
@@ -13,6 +13,9 @@
   import SkillIcon from './SkillIcon.svelte';
   import { clock, loadTurnClock } from '../lib/turnclock.svelte';
   import { forOne } from '../lib/targeting';
+  import ComboTag from './ComboTag.svelte';
+  import { closes, isBroken, openStates, stateLook } from '../lib/combos';
+  import { STATE_TEXT } from '../lib/combotext';
 
   const f = $derived(pvp.fight);
   const meI = $derived(f?.me?.i ?? null);
@@ -157,6 +160,8 @@
     if (x.guard) out.push({ t: '🛡 defending', c: 'good', tip: 'Takes half damage until their next turn' });
     if (x.stun > 0) out.push({ t: '💫 stunned', c: 'danger', tip: 'Loses the next turn' });
     else if (x.steady > 0) out.push({ t: '✊ steady', c: 'state', tip: `Has just shaken off a stun and cannot be stunned for ${x.steady} more turn${x.steady === 1 ? '' : 's'}` });
+    if (isBroken(x.po, f?.round ?? 0)) out.push({ t: '💥 broken', c: 'danger', tip: 'Poise broken: takes 20% more damage until the end of the round' });
+    for (const o of openStates(x.cs, f?.round ?? 0)) out.push({ t: `${stateLook(o.id).icon} ${STATE_TEXT[o.id].name} · ${o.left}`, c: 'combo', tip: STATE_TEXT[o.id].text });
     if (x.weak) out.push({ t: `⬇ ${Math.round(x.weak.p * 100)}% weaker · ${x.weak.t}`, c: 'danger', tip: 'Deals less damage' });
     for (const d of x.dots) out.push({ t: `☠ ${d.name} ${d.d}/turn · ${d.t}`, c: 'danger', tip: 'Damage at the start of each of their turns' });
     for (const b of x.buffs) out.push({ t: `⬆ ${b.name} · ${Math.max(1, b.t + 1)}`, c: 'state', tip: b.k === 'atk' ? 'More attack' : b.k === 'crit' ? 'More critical hits' : 'More resistance to everything' });
@@ -297,11 +302,13 @@
             <div class="skills">
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
-                <button class="skill" disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
+                {@const cb = forOne(s.sk) || !target ? null : closes(target.cs, effSkill(s.sk), f.round)}
+                <button class="skill" class:lit={!!cb && !why} style={cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
                     <span class="t">{s.sk.name}{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
-                    <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`}</span>
+                    <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
+                    {#if cb}<span class="small cbl" title={STATE_TEXT[cb].text}>⚡ {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{/if}
                   </span>
                 </button>
               {/each}
@@ -385,7 +392,9 @@
   .pip.spent { background: var(--line); }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1.2rem; }
   .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.02rem 0.45rem; font-size: max(0.72rem, var(--fs-min)); background: color-mix(in srgb, var(--c) 10%, transparent); }
-  .chip.state { --c: var(--accent); } .chip.danger { --c: var(--bad); } .chip.good { --c: var(--good); }
+  .chip.state { --c: var(--accent); } .chip.danger { --c: var(--bad); } .chip.good { --c: var(--good); } .chip.combo { --c: #f0c860; }
+  .skill.lit { border-color: var(--c); box-shadow: inset 3px 0 0 var(--c); }
+  .cbl { color: var(--c); font-weight: 600; }
   .range { display: grid; gap: 0.25rem; justify-items: center; }
   .cells { display: flex; gap: 3px; }
   .cell { width: 26px; height: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); }

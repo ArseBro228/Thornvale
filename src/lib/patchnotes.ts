@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.34.5',
+    date: '2026-12-22',
+    title: "Skill combos",
+    changes: [
+      "Skills work together now. A skill that leaves something behind (a stun, a wound, fire, frost, poison, a curse or a mark) opens a state on the foe for 3 turns, and the next skill that only hits cashes it in: bigger hits, healing, poison that strikes all at once, fire that leaps to the whole pack. Seven states and seven damage types make 49 combos, and no two are the same.",
+      "Every skill says what it opens or that it cashes in. In a fight the open states stand under the foe's health bar with the turns left, and a skill that would land a combo now lights up and says what it wins.",
+      "Poise: every combo cracks a foe's Poise. When it breaks, the foe drops the move it was about to make, cannot strike that turn and takes 30% more damage until the end of your next turn. A combo at the right moment stops a wound-up blow.",
+      "Duets: in a party you can cash in what a friend has opened. It hits harder, cracks more Poise and gives mana to both of you. Combos close together make a chain, and each link is stronger than the last.",
+      "The Combo book, a new page under Skills. It writes down every combo you land, and every page makes all your combos a little stronger.",
+      "Twelve secret grand combos. The book has only an old riddle for each. The first hero of Thornvale to land one is announced to everybody and stays in the book of every player.",
+      "Combos work in the ring and in the battle for a land too, with smaller numbers. Auto-Battle uses them on its own.",
+      "The guide has a chapter about combos under Combat.",
+    ],
+  },
+  {
     version: '0.34.4',
     date: '2026-12-22',
     title: "The road to level 30",

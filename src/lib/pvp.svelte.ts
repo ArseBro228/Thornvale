@@ -36,6 +36,9 @@ export interface LiveFighter {
   /** v0.17.1 subclass signature mechanic state. */
   cm?: import('./classmech').ClassMech | null;
   role?: string | null;
+  /** v0.34.5: combo states open on them, and their Poise. */
+  cs?: import('./combos').OpenStates | null;
+  po?: import('./combos').Poise | null;
   /** v0.16.8 battle for the land: played by the server (a garrison company, or a hero on instinct). */
   ai?: boolean;
   /** A hero who was away when the battle began or missed three turns. */
