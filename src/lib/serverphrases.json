@@ -720,11 +720,11 @@
   ],
   [
    "{0} of {1} costs nothing this time.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0349"
   ],
   [
    "{0} of {1} is ready again right away.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0349"
   ],
   [
    "{0} of tier {1}+",
@@ -737,6 +737,10 @@
   [
    "{0} outbid you on {1} at the Junk Dealer in {2}. Your {3} gold is back.",
    "junk_bid"
+  ],
+  [
+   "{0} pays it back and hits",
+   "pvp_hit"
   ],
   [
    "{0} picked up the {1} you dropped.",
@@ -784,6 +788,10 @@
   [
    "{0} removed you from the party.",
    "party_kick"
+  ],
+  [
+   "{0} repeats {1}, almost as well.",
+   "pvp_use_skill"
   ],
   [
    "{0} reported {1} ({2}): \"{3}\" Reason: {4}",
@@ -1093,6 +1101,10 @@
    "kingdom_crown"
   ],
   [
+   "A new hide for your collection: {0}.",
+   "echo_learn"
+  ],
+  [
    "A new page in {0}'s Combo book: {1}.",
    "pvp_use_skill_v0348"
   ],
@@ -1103,6 +1115,10 @@
   [
    "A parting bolt strikes",
    "battle_act_core_v0170"
+  ],
+  [
+   "A perfect copy by {0}: +{1}%.",
+   "pvp_use_skill"
   ],
   [
    "A player kingdom",
@@ -1347,6 +1363,10 @@
    "city_make_town"
   ],
   [
+   "Clash! {0} of {1} meets the last skill of {2} head on. It rests 2 turns longer.",
+   "pvp_use_skill"
+  ],
+  [
    "closed to outsiders",
    "city_set_policy"
   ],
@@ -1544,6 +1564,10 @@
    "summon_shape"
   ],
   [
+   "Grey Sisters",
+   "summon_shape"
+  ],
+  [
    "Grey Wolf",
    "hero_pets"
   ],
@@ -1576,6 +1600,10 @@
    "party_auto_start_v0215"
   ],
   [
+   "Grown Brood",
+   "summon_shape"
+  ],
+  [
    "Guardian Ancestor",
    "summon_shape"
   ],
@@ -1602,6 +1630,10 @@
   [
    "Hobb trains your {0}: saddlebags {1} for {2} gold.",
    "train_mount"
+  ],
+  [
+   "Howling Pack",
+   "summon_shape"
   ],
   [
    "in a duet with {0}",
@@ -1763,6 +1795,14 @@
   [
    "Neither side yields. A draw.",
    "pvp_finish_v0204"
+  ],
+  [
+   "New in your Echo book: {0}. Wear it on the Skills page.",
+   "echo_learn"
+  ],
+  [
+   "New in your Echo book: {0}. You wear it already.",
+   "echo_learn"
   ],
   [
    "No besieger stood on the field when the battle was called.",
@@ -2172,6 +2212,10 @@
    "siege_field_end"
   ],
   [
+   "The Echo of {0} eats {1} Hunger: +{2}%.",
+   "pvp_use_skill"
+  ],
+  [
    "the Enhancement Center",
    "city_require"
   ],
@@ -2353,6 +2397,10 @@
   [
    "The treasury could not pay the garrison of {0}. {1} soldier{2} left.",
    "settlement_upkeep"
+  ],
+  [
+   "The voice of {0} is gone for a moment: resting skills rest a turn longer.",
+   "pvp_use_skill"
   ],
   [
    "The walls are down: the attackers pour through the breach.",
@@ -2997,6 +3045,10 @@
   [
    "You pay {0} gold toll on the roads of {1}.",
    "journey_leg_v0211"
+  ],
+  [
+   "You pay it back and hit",
+   "echo_counter"
   ],
   [
    "You pick {0} back up.",

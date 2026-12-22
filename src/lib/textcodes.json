@@ -937,6 +937,18 @@
    "kind": "err",
    "text": "The stair down is barred. Beat {0} on the floor above first."
   },
+  "e_echo_great_slot": {
+   "kind": "err",
+   "text": "You can wear one great Echo at a time, from level 10. Take the other one off first"
+  },
+  "e_echo_not_taught": {
+   "kind": "err",
+   "text": "Nobody teaches an Echo. Live through the move, win the fight, and it is yours"
+  },
+  "e_echo_slots_full": {
+   "kind": "err",
+   "text": "You already wear {0} Echoes. Take one off first"
+  },
   "e_engine_attack_only": {
    "kind": "err",
    "text": "Siege engines are for the besiegers"
@@ -1296,6 +1308,18 @@
   "e_hero_other_side": {
    "kind": "err",
    "text": "{0} belongs to another side"
+  },
+  "e_hide_ravener": {
+   "kind": "err",
+   "text": "Only a Ravener wears hides"
+  },
+  "e_hide_slots": {
+   "kind": "err",
+   "text": "You can wear {0} hides at your level. Take one off first"
+  },
+  "e_hide_unknown": {
+   "kind": "err",
+   "text": "You do not have that hide"
   },
   "e_hiring_costs_gold": {
    "kind": "err",
@@ -3465,6 +3489,14 @@
    "kind": "log",
    "text": "You charge in on {0}."
   },
+  "l_clash": {
+   "kind": "log",
+   "text": "Clash! {0} meets the move head on. {1} loses it, and its strike with it."
+  },
+  "l_clash_lost": {
+   "kind": "log",
+   "text": "{0} is still shaking off its own move and does not strike."
+  },
   "l_close_in_on": {
    "kind": "log",
    "text": "You close in on {0}."
@@ -3560,6 +3592,18 @@
   "l_drinks_hp_from_wound": {
    "kind": "log",
    "text": "{0} drinks {1} HP from the wound."
+  },
+  "l_echo_borrow": {
+   "kind": "log",
+   "text": "{0}: you do what it does. {1}."
+  },
+  "l_echo_copy": {
+   "kind": "log",
+   "text": "A perfect copy: +{0}%."
+  },
+  "l_echo_eats": {
+   "kind": "log",
+   "text": "The Echo eats {0} Hunger: +{1}%."
   },
   "l_fall": {
    "kind": "log",
@@ -3697,6 +3741,10 @@
    "kind": "log",
    "text": "You should be dead. Something you wear says no: you stand at {0} HP."
   },
+  "l_marked_open": {
+   "kind": "log",
+   "text": "{0} is open: +{1}% damage taken (turns: {2})."
+  },
   "l_mends_hp": {
    "kind": "log",
    "text": "{0} mends you (+{1} HP)."
@@ -3776,6 +3824,10 @@
   "l_roots_drink_deep_hp": {
    "kind": "log",
    "text": "Your roots drink deep (+{0} HP)."
+  },
+  "l_sealed": {
+   "kind": "log",
+   "text": "{0} cannot use its special moves (turns: {1})."
   },
   "l_shrugs_off_stun": {
    "kind": "log",

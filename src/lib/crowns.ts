@@ -2,7 +2,7 @@
 // The wood and the leaves are drawn once on a canvas that lies under the nodes (thousands of leaves would be far too much SVG).
 export type Leaf = 'scale' | 'petal' | 'rune' | 'blade' | 'thorn' | 'drop' | 'bone' | 'bolt' | 'flame' | 'frost' | 'star' | 'eye' | 'leaf' | 'glass' | 'feather' | 'paw' | 'moon' | 'fang' | 'note' | 'wave';
 
-/** specialization: [colour, leaves, sign]. The same table is in scripts/branchtrees/crowns.mjs (a test compares them). */
+/** specialization: [colour, leaves, sign]. The same looks are in scripts/branchtrees/crowns.mjs and scripts/newclass (a test compares them). */
 export const CROWNS: Record<string, [string, Leaf, string]> = {
   bulwark: ['#8fb4dc', 'scale', 'shield'],
   oathkeeper: ['#f2cf6b', 'petal', 'flag'],
@@ -84,6 +84,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   dissonant: ['#d15fae', 'bolt', 'lute'],
   jester: ['#f2d250', 'star', 'mask'],
   mummer: ['#c9b48f', 'eye', 'mask'],
+  // v0.35.0: the Mimic
+  stonehide: ['#a9a08c', 'scale', 'shield'],
+  wyrmblood: ['#ef7a3c', 'flame', 'flame'],
+  packlord: ['#b59a76', 'paw', 'paw'],
+  gorger: ['#d2504a', 'fang', 'drop'],
+  broodmother: ['#9ccf57', 'drop', 'drop'],
+  copycat: ['#d66aa8', 'eye', 'mask'],
+  facestealer: ['#c7a2e6', 'petal', 'mask'],
+  understudy: ['#f0c987', 'feather', 'heart'],
+  nullblade: ['#aeb7c4', 'blade', 'sword'],
+  echoer: ['#7fd0d8', 'wave', 'wave'],
 };
 export const crownColor = (spec: string | null | undefined, fallback = '#c9a14a') => CROWNS[spec ?? '']?.[0] ?? fallback;
 

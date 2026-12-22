@@ -20,7 +20,7 @@ async function arcanistInFight(name) {
 
 test('dials and the class band exist for every class', async () => {
   const cls = await sql(`select class, dmg::float, hp::float from public.class_balance order by class`);
-  assert.equal(cls.length, 8);
+  assert.deepEqual(cls.map((c) => c.class), (await sql(`select distinct class c from public.subclasses order by 1`)).map((r) => r.c));
   for (const c of cls) { assert.ok(c.dmg > 0.3 && c.dmg < 5, c.class); assert.ok(c.hp > 0.3 && c.hp < 3, c.class); }
   const [r] = await sql(`select public.ct('turn_limit')::int a, public.ct('turn_limit_p2')::int b, public.ct('tempo_start')::float c, public.ct('nope')::int d`);
   assert.deepEqual(r, { a: 80, b: 120, c: 1, d: 1 });

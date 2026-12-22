@@ -6,6 +6,8 @@
   import { className, DMG_INFO, type DmgType, type Skill } from '../lib/types';
   import { KIND_TEXT } from '../lib/social.svelte';
   import { mechChips } from '../lib/classmech';
+  import { echoOf, fullLikeness, isEcho, isGreat, plainEcho } from '../lib/echoes';
+  import { __t } from '../lib/i18n/index.svelte';
   import {
     pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
@@ -165,6 +167,9 @@
     else if (x.steady > 0) out.push({ t: '✊ steady', c: 'state', tip: `Has just shaken off a stun and cannot be stunned for ${x.steady} more turn${x.steady === 1 ? '' : 's'}` });
     if (isBroken(x.po, f?.round ?? 0)) out.push({ t: '💥 broken', c: 'danger', tip: 'Poise broken: takes 20% more damage until the end of the round' });
     else if (x.po?.m && (x.po.n ?? x.po.m) < x.po.m) out.push({ t: `◆ Poise ${x.po.n}/${x.po.m}`, c: 'state', tip: 'Every combo cracks it. At zero the hero is Broken' });
+    // v0.35.0: open to more damage, and (for a Mimic) the last skill of a rival, which an Echo may meet.
+    if (x.mk && x.mk.u >= (f?.round ?? 0)) out.push({ t: `🎯 open +${Math.round(x.mk.p * 100)}% · ${x.mk.u - (f?.round ?? 0) + 1}`, c: 'danger', tip: 'Takes more damage' });
+    if (mine?.class === 'mimic' && x.side !== mine.side && x.last?.mv && x.last.r >= (f?.round ?? 0) - 1) out.push({ t: `👥 ${__t('last: {0}', [game.monsterMoves[x.last.mv]?.name ?? x.last.mv])}`, c: 'combo', tip: 'The kind of move their last skill was. Your Echo of the same move clashes with it: 35% stronger, their skill rests 2 turns longer and their Poise cracks.' });
     for (const o of openStates(x.cs, f?.round ?? 0)) out.push({ t: `${stateLook(o.id).icon} ${STATE_TEXT[o.id].name} · ${o.left}`, c: 'combo', tip: STATE_TEXT[o.id].text });
     if (x.weak) out.push({ t: `⬇ ${Math.round(x.weak.p * 100)}% weaker · ${x.weak.t}`, c: 'danger', tip: 'Deals less damage' });
     for (const d of x.dots) out.push({ t: `☠ ${d.name} ${d.d}/turn · ${d.t}`, c: 'danger', tip: 'Damage at the start of each of their turns' });
@@ -307,11 +312,13 @@
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
                 {@const cb = forOne(s.sk) || !target ? null : closes(target.cs, effSkill(s.sk), f.round)}
-                <button class="skill" class:lit={!!cb && !why} style={cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
+                {@const meets = !!target?.last?.mv && target.last.r >= f.round - 1 && !!echoOf(s.sk) && (echoOf(s.sk) === target.last.mv || fullLikeness(mine?.cm))}
+                <button class="skill" class:lit={(!!cb || meets) && !why} style={meets ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
-                    <span class="t">{s.sk.name}{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
-                    <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
+                    <span class="t">{isEcho(s.sk) && !isGreat(s.sk) ? `👥 ${plainEcho(s.sk.name)}` : s.sk.name}{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
+                    <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb && !meets}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
+                    {#if meets}<span class="small cbl" title="Meets their last skill: 35% stronger, that skill rests 2 turns longer, and their Poise cracks twice.">💥 clash</span>{/if}
                     {#if cb}<span class="small cbl" title={STATE_TEXT[cb].text}>🔗 {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{/if}
                   </span>
                 </button>

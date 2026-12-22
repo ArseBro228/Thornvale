@@ -72,6 +72,9 @@
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
   // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.
+  // v0.35.0: the Echo book is a page of its own for Mimics.
+  const mimic = $derived(game.me?.character.class === 'mimic');
+  const skillsView = $derived(game.perksView === 'echoes' && !mimic ? 'skills' : game.perksView);
   const treeView = $derived(tab === 'perks' && game.perksView === 'perks');
   let allNotes = $state(false);
   let settingsOpen = $state(false);
@@ -341,9 +344,9 @@
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
-        <div class="subnav"><Tabs label="Skills" value={game.perksView} onpick={(v) => (game.perksView = v as typeof game.perksView)}
-          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, { id: 'combos', label: 'Combo book' }]} /></div>
-        {#if game.perksView === 'skills'}<Skills />{:else if game.perksView === 'combos'}<ComboBook />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
+        <div class="subnav"><Tabs label="Skills" value={skillsView} onpick={(v) => (game.perksView = v as typeof game.perksView)}
+          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, ...(mimic ? [{ id: 'echoes', label: 'Echo book' }] : []), { id: 'combos', label: 'Combo book' }]} /></div>
+        {#if skillsView === 'skills' || skillsView === 'echoes'}<Skills echoes={skillsView === 'echoes'} />{:else if skillsView === 'combos'}<ComboBook />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'friends'}<Social />{/if}

@@ -3,7 +3,7 @@ import { __t, trObj } from './i18n/index.svelte';
 import { opens, stateOf } from './combos';
 import { describeMagic, isMagic } from './magic';
 import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
-export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -164,7 +164,7 @@ export interface Stats {
   matk?: number;
   max_mana?: number;
   /** The attribute your weapon uses for attack. */
-  scale?: 'str' | 'dex' | 'int';
+  scale?: 'str' | 'dex' | 'int' | 'agi';
   /** Above this an attribute counts at half value. */
   cap?: number;
   acc?: number;
@@ -541,6 +541,8 @@ export interface MyState {
   skill_slots?: number;
   /** Learned skills: id -> equipped. */
   my_skills?: Record<string, boolean>;
+  /** v0.35.0: the hides a Mimic has: trait id -> worn. */
+  hides?: Record<string, boolean> | null;
   log: LogEntry[];
 }
 
@@ -731,7 +733,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
-  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -880,6 +882,12 @@ export interface MState {
   cs?: import('./combos').OpenStates;
   po?: import('./combos').Poise;
   ch?: { n: number; t: number };
+  /** v0.35.0: what a Mimic does to it: open to more damage (p, until turn u), its special moves sealed until this turn, the turn its
+   *  move was met by an Echo, and the last special move it made. */
+  mk?: { p: number; u: number };
+  seal?: number;
+  cl?: number;
+  lm?: string;
 }
 /** v0.13.5: what the monster has done to you (turns left). */
 export interface HState {
@@ -1042,7 +1050,8 @@ export function consumableText(k: Partial<KitItem>): string {
 
 export interface Skill {
   id: string;
-  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role';
+  /** v0.35.0: 'echo' = a move a Mimic learned by living through it (fx.echo; a great one also says whose it was: fx.of). */
+  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role' | 'echo';
   /** v0.13.8: for scope 'role', the subclass it belongs to. */
   role?: string | null;
   class: ClassId | null;
@@ -1109,6 +1118,8 @@ export interface Answer {
   fx: Record<string, unknown>;
 }
 export interface AnswerState { id: string; r: number }
+/** v0.35.0: a trait of beaten monsters that a Ravener can wear. */
+export interface Hide { trait: string; sort: number; effects: Partial<Record<PerkEffect, number>>; flavor: string }
 
 /** v0.18.7: a skill modifier, unlocked on a diamond Sigil node of the Thornweb. */
 export interface Sigil {
@@ -1293,6 +1304,11 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Singer of war songs and dirty tricks. Dexterity and a lute; songs bless the party every turn and build to a crescendo, and Finales cash it in.',
     primary: 'dex',
   },
+  mimic: {
+    name: 'Mimic',
+    blurb: 'Learns by being hit. Agility and a chain blade; every special move you live through becomes an Echo you can use yourself, and an Echo thrown against the same move cancels it.',
+    primary: 'agi',
+  },
 });
 
 /** "Warden", or "Classless" before initiation. */
@@ -1312,7 +1328,7 @@ export const STAT_BLURB: Record<StatId, string> = {
   // v0.22.20: what a point gives today, with its numbers (kept in step with char_stats_calc on the server).
   str: 'Each point: +1.5 attack with swords, axes, maces, hammers and polearms, +0.1% armor penetration, and +0.1% block with a shield in hand. Every 4 points: +1 armor. Every 5 points: +1 bag slot.',
   dex: "Each point: +1.5 attack with bows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
-  agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. It adds no damage of its own.',
+  agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. With a chain blade in hand it is your attack too: +1.5 a point.',
   intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes and totems. It gives nothing else.',
   spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger.',
   vit: 'Each point: +10 health and a little more health back each turn of a fight. Every 2 points: +1 armor. It also raises poison resistance.',
@@ -1488,13 +1504,13 @@ export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Elemen
 /** v0.18.6: each class's colour on the web (crest ring, start label). */
 export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
-  ranger: '#7fb069', monk: '#e8973a', wanderer: '#cfc6ad',
+  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', wanderer: '#cfc6ad',
   // v0.34.7: classes that have a place on the tree and are still to come
-  mimic: '#d66aa8', twinsoul: '#93a4f5', artificer: '#d1935c', augur: '#4fc3c9', hourkeeper: '#dcb77f', oathsworn: '#d5dbe6', marshal: '#d24a56',
+  twinsoul: '#93a4f5', artificer: '#d1935c', augur: '#4fc3c9', hourkeeper: '#dcb77f', oathsworn: '#d5dbe6', marshal: '#d24a56',
 };
 /** v0.34.7: the names of the classes that are still to come. Their crests on the tree are closed. */
 export const COMING_CLASSES: Record<string, string> = trObj({
-  mimic: 'Mimic', twinsoul: 'Twinsoul', artificer: 'Artificer', augur: 'Augur', hourkeeper: 'Hourkeeper', oathsworn: 'Oathsworn', marshal: 'Marshal',
+  twinsoul: 'Twinsoul', artificer: 'Artificer', augur: 'Augur', hourkeeper: 'Hourkeeper', oathsworn: 'Oathsworn', marshal: 'Marshal',
 });
 
 export interface SkillPoints {

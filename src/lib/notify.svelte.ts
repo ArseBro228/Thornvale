@@ -3,6 +3,7 @@
 // states, so it works whatever tab is open and after coming back to the game.
 import { PROF_LABEL, profLevel, type MyState } from './types';
 import { cookResultText, dishName } from './cooking.svelte';
+import { __t } from './i18n/index.svelte';
 
 export interface Notice { id: number; icon: string; text: string; kind: 'ok' | 'warn' | 'bad' }
 export const notices = $state<{ list: Notice[] }>({ list: [] });
@@ -23,7 +24,7 @@ const resUsed = (s: MyState) => Object.values(s.resources ?? {}).reduce((a, b) =
 export function noticeChanges(
   prev: MyState | null,
   next: MyState | null,
-  names: { zone: (id: string | null) => string; resource: (id: string) => string },
+  names: { zone: (id: string | null) => string; resource: (id: string) => string; skill?: (id: string) => string; hide?: (id: string) => string },
   /** The refresh follows something the player just pressed (Stop and the like need no notice). */
   byUser = false,
 ) {
@@ -72,6 +73,14 @@ export function noticeChanges(
   for (const [prof, xp] of Object.entries(next.profs ?? {})) {
     const was = profLevel(prev.profs?.[prof]), now = profLevel(xp);
     if (now > was) notify('🎓', `${PROF_LABEL[prof] ?? prof} reached level ${now}.`);
+  }
+
+  // v0.35.0: what a Mimic took away from its last fights.
+  if (prev.my_skills && next.my_skills) {
+    const got = Object.keys(next.my_skills).filter((id) => id.startsWith('ec_') && prev.my_skills![id] === undefined);
+    if (got.length) notify('👥', __t('New in your Echo book: {0}.', [got.map((id) => names.skill?.(id) ?? id).join(', ')]), 'ok', 12000);
+    const hides = Object.keys(next.hides ?? {}).filter((id) => prev.hides?.[id] === undefined);
+    if (hides.length) notify('🐾', __t('New hides: {0}.', [hides.map((id) => names.hide?.(id) ?? id).join(', ')]), 'ok', 12000);
   }
 
   const cap = next.res_cap ?? 0;

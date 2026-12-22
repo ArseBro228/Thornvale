@@ -9,12 +9,23 @@
   import SpecChooser from './SpecChooser.svelte';
   import ComboTag from './ComboTag.svelte';
   import AnswerPick from './AnswerPick.svelte';
+  import EchoBook from './EchoBook.svelte';
+  import { echoGreatSlots, echoSlots, isEcho, isGreat, plainEcho } from '../lib/echoes';
+
+  let { echoes = false }: { /** v0.35.0: the Echo book of a Mimic instead of the skills */ echoes?: boolean } = $props();
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const learned = $derived(me.my_skills ?? {});
   const slots = $derived(me.skill_slots ?? 0);
-  const usedSlots = $derived(game.skills.filter((s) => learned[s.id] && skillOpen(s)).length);
+  // v0.35.0: Echoes have slots of their own (EchoBook.svelte).
+  const usedSlots = $derived(game.skills.filter((s) => learned[s.id] && skillOpen(s) && s.scope !== 'echo').length);
+  const wornEchoes = $derived(game.skills.filter((s) => isEcho(s) && learned[s.id] === true && skillOpen(s)).sort((a, b) => Number(isGreat(a)) - Number(isGreat(b)) || a.sort - b.sort));
+  const freeEcho = $derived.by(() => {
+    const worn = wornEchoes.filter((s) => !isGreat(s)).length, spare = (great: boolean) => game.skills.some((s) => isEcho(s) && isGreat(s) === great && learned[s.id] === false && c.level >= s.min_level);
+    return (worn < echoSlots(c.level) && spare(false)) || (wornEchoes.length === worn && echoGreatSlots(c.level) > 0 && spare(true));
+  });
+  const toBook = () => { game.perksView = 'echoes'; };
   const tomes = $derived(me.inventory.filter((i) => i.item.slot === 'tome' && !i.equipped).length);
   const sub = $derived(game.subclasses.find((s) => s.id === c.subclass));
   const sub2 = $derived(game.subclasses.find((s) => s.id === c.subclass2));
@@ -66,8 +77,8 @@
 
   // v0.14.4: the loadout. One tile per slot, so the whole set of equipped skills is in view at once.
   const MAX_SLOTS = 10;
-  const equipped = $derived(game.skills.filter((s) => learned[s.id] === true && skillOpen(s)));
-  const bench = $derived(game.skills.filter((s) => learned[s.id] === false && skillOpen(s)));
+  const equipped = $derived(game.skills.filter((s) => learned[s.id] === true && skillOpen(s) && s.scope !== 'echo'));
+  const bench = $derived(game.skills.filter((s) => learned[s.id] === false && skillOpen(s) && s.scope !== 'echo'));
   /** Level at which slot n (counted from 1) opens: 2 to start, then one every 5 levels. */
   const slotLevel = (n: number) => (n <= 2 ? 1 : (n - 2) * 5);
   let picked = $state<string | null>(null);
@@ -94,6 +105,7 @@
     return t;
   });
   let sockPick = $state<number | null>(null);
+  let sockOf = $state<string | null>(null);
   $effect(() => { void picked; sockPick = null; });
   /** Sigils you could put in socket i of this skill (owned, fitting, not already in it, one Brand). */
   function choices(s: Skill, i: number) {
@@ -169,13 +181,13 @@
       {:else if g}
         <button class="sock on" disabled={game.busy || fighting} title={sigil(g)?.description} onclick={() => putSigil(s, i, null)}>◆ {sigil(g)?.name ?? g} <span class="muted">✕</span></button>
       {:else if i === sigOf(s.id).length}
-        <button class="sock" class:sel={sockPick === i} disabled={game.busy || fighting} onclick={() => (sockPick = sockPick === i ? null : i)}>◇ empty</button>
+        <button class="sock" class:sel={sockOf === s.id && sockPick === i} disabled={game.busy || fighting} onclick={() => { sockPick = sockOf === s.id && sockPick === i ? null : i; sockOf = s.id; }}>◇ empty</button>
       {:else}
         <span class="sock off">◇ empty</span>
       {/if}
     {/each}
   </div>
-  {#if sockPick !== null}
+  {#if sockPick !== null && sockOf === s.id}
     {@const ch = choices(s, sockPick)}
     <div class="sigpick">
       {#if ch.length === 0}
@@ -192,6 +204,8 @@
 <div class="stack">
   {#if me.skill_slots === undefined}
     <div class="panel"><p class="muted">Skills arrive with the next update.</p></div>
+  {:else if echoes}
+    <EchoBook sockets={socketRow} />
   {:else}
     {#if choosing}<SpecChooser />{/if}
     <div class="panel loadout">
@@ -255,6 +269,13 @@
       {/if}
     </div>
 
+    {#if c.class === 'mimic'}
+      <div class="panel echoes">
+        <span class="small muted">Your Echoes</span>
+        {#each wornEchoes as s (s.id)}<button class="chip small" style="--c:{typeColor(s)}" title={__t(s.description)} onclick={toBook}>{plainEcho(__t(s.name))}</button>{:else}<span class="small">none worn</span>{/each}
+        <button class="small" class:primary={freeEcho} onclick={toBook}>{freeEcho ? 'Fill a free Echo slot' : 'Open the Echo book'}</button>
+      </div>
+    {/if}
     <AnswerPick />
 
     <div class="panel filt">
@@ -336,6 +357,9 @@
   .filt .chip { flex: none; white-space: nowrap; }
   .sel { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .sel select { flex: 1 1 8rem; min-width: 0; max-width: 16rem; }
+  .echoes { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  .echoes .chip { border-left: 4px solid var(--c); }
+  .echoes > button:last-child { margin-left: auto; }
   .loadout { position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
   .loadout h2 { margin: 0; }
   .loadout p { margin: 0; }

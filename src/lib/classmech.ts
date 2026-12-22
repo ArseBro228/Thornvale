@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -93,6 +93,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'Alternate attack and support: each makes the other stronger.',
     long: 'A damaging action right after a support skill hits 40% harder. A support skill right after a damaging action heals and shields 40% more and gives back 5% mana. Two of the same in a row get nothing.',
   },
+  ravener: {
+    name: 'Hunger', icon: '🍖', max: 5,
+    short: 'Hunger grows every turn; your next Echo eats all of it and heals you.',
+    long: 'You gain 1 Hunger every turn, and 1 more for every special move the foe makes (max 5). Each Hunger means 3% more damage. Your next Echo eats all of it: +10% power and 2% of your max HP back for each. A Ravener also wears hides, the traits of monsters you have beaten: one from level 10, two from level 30.',
+  },
+  doppelganger: {
+    name: 'Likeness', icon: '🎭', max: 5,
+    short: 'The more you look like the foe, the softer it hits; at full Likeness your next Echo is a perfect copy.',
+    long: 'You gain 1 Likeness every turn, and 1 more for every special move the foe makes (max 5). Each Likeness means 3% less damage taken. When it is full, your next Echo is a perfect copy: 40% stronger, and it clashes with any special move, not only its own.',
+  },
 };
 
 const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form', wolf: 'Wolf form', tree: 'Tree form' };
@@ -104,7 +114,7 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
   const out: { icon: string; text: string; title: string }[] = [];
   const info = role ? ROLE_MECH[role] : undefined;   // the new classes' subclasses show through their class chips
   if (info && info.max) {
-    const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.['zeal:need'] ?? 0);
+    const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
   } else if (info && cm.k === 'attune') {
     out.push({ icon: info.icon, text: cm.el ? `Reactions · last: ${cm.el}` : 'Reactions', title: info.long });
@@ -156,5 +166,10 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Songs', icon: '🎵',
     short: 'A song pulses every turn and builds to a crescendo; a Finale cashes it in.',
     long: 'A song skill starts a song that plays while you fight: at the end of each of your turns it pulses (party blessings, healing, damage or curses on the foe) and grows its Crescendo by 1 (max 5), each step making the pulse 20% stronger. Starting another song resets the Crescendo. A Finale ends the song: +30% per Crescendo. Being dazed or stunned breaks the song.',
+  },
+  mimic: {
+    name: 'Echoes', icon: '👥',
+    short: 'Live through a special move and win, and it is yours; throw it back at the right moment and it cancels theirs.',
+    long: 'Every special move a foe makes while you fight it is yours after the win: it lands in your Echo book on the Skills page, and Echoes have slots of their own (1, then 2 at level 6, 3 at 14, 4 at 26). The last guardian of every dungeon teaches a great Echo, stronger than the common ones, with one more slot from level 10. Clash: use an Echo in the same turn the foe is about to make that very move, and yours is 50% stronger, its move and its strike are lost, and its Poise cracks twice. In the ring an Echo clashes with the last skill your rival used.',
   },
 };

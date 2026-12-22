@@ -71,8 +71,16 @@ const RULES: [RegExp, string][] = [
   [/strike|slash|cut|sword|edge|riposte|lunge|thrust/i, 'sword'],
 ];
 
+/** The Echo of a monster's move: by its id, so that the sign is the same in every language. */
+const ECHO_GLYPH: Record<string, string> = {
+  pierce: 'arrow', heavy: 'hammer', windup: 'wind', flurry: 'arrows', bleed: 'dagger', burn: 'flame', poison: 'drop', sunder: 'axe', drain: 'fang', mend: 'cross',
+  enfeeble: 'frost', barrier: 'shield', mana_burn: 'swirl', silence: 'horn', daze: 'fist', counter: 'sword', hex: 'skull', steal: 'star', guard: 'shield', rally: 'horn',
+};
+
 /** Pick a glyph for a skill from its name, then its flags, then its damage type. */
 export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill, 'dmg_type' | 'id'>> & Record<string, unknown>): string {
+  const echo = s.id?.startsWith('ec_') ? ECHO_GLYPH[s.id.slice(3)] : undefined;
+  if (echo) return echo;
   const text = `${s.name} ${s.id ?? ''}`;
   for (const [re, g] of RULES) if (re.test(text)) return g;
   if (Number(s.heal_pct ?? 0) > 0) return 'cross';

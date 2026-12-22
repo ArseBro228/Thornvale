@@ -2,6 +2,20 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.35.0 — The Mimic (2026-12-22)
+
+- A ninth class: the Mimic. It fights with Agility and a chain blade, and it learns by being hit. Its trainer, Tamsin Twice, waits in the Class Masters district, and in every city that has class trainers.
+- Echoes: live through a special move of a monster, win the fight, and the move is yours. Twenty moves are out there. Echoes have slots of their own, so they never take room from your other skills.
+- Sixty great Echoes, one for the last guardian of every dungeon, from Gnawed Through to the ones at level 70. A Mimic wears one of them from level 10.
+- Clash: use the Echo of a move in the very turn the foe is about to make it. Yours hits 50% harder, its move and its strike are lost, and its Poise cracks twice. The fight screen marks the moment.
+- The Ravener eats what it beats. Hunger grows every turn, and the next Echo swallows all of it for more power and health. It also wears hides, the traits of beaten monsters: eighteen of them, from a shell to a pocket full of gold.
+- The Doppelganger becomes the one it fights. The more alike you are, the softer you are hit, and at full Likeness your next Echo is a perfect copy that clashes with anything. Borrowed Face does whatever the foe is about to do.
+- Ten specializations: Stonehide, Wyrmblood, Packlord, Gorger and Broodmother; Copycat, Facestealer, Understudy, Nullblade and Echoer. Each has skills, a crown and leaves of its own on two new subclass trees with 192 nodes.
+- In the ring a Mimic clashes with the last skill of its rival and can repeat it. Everyone's last skill is shown to it under their name.
+- New gear: chain blades, the first weapon that hits with Agility, and beast masks, in all ten tiers, at the Weaponsmith, the Armorer and the workshops. Twelve chain blades with a name of their own wait in the wild.
+- Also new: three answers, a hired Masked Stranger at the tavern, a companion tree, lessons at the trainer, and a chapter in the guide with every move and what its Echo does.
+- The Mimic's crest on the Thornweb is open. Its portraits are still being painted.
+
 ## v0.34.9 — Sixteen trees (2026-12-22)
 
 - Every subclass branch is now a tree of its own: sixteen trees with about ninety nodes each, painted with a trunk, roots and five crowns with their own leaves and colours. There are 560 new nodes in all.
