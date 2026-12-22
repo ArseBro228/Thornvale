@@ -20,6 +20,8 @@ export interface PlotInfo {
   soldiers?: number;
   /** Improvement levels by track id (irrigation, granary, walls, ...). */
   upgrades?: Record<string, number>;
+  /** v0.34.3: how many wards a city has, and those that have something built in them: houses leave their middle free. */
+  wards?: { n: number; used: number[] };
   /** Plundered or burned: recovering. */
   resting?: boolean;
 }
@@ -74,6 +76,77 @@ export function plotPolys(sites: PlotSite[], landPoly: Pt[]): Map<number, Pt[]> 
     out.set(s.id, poly);
   }
   return out;
+}
+
+/** How far the outline is from the middle (0,0) in a direction. */
+function reachOf(poly: Pt[], a: number): number {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  let best = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+    const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = (ax * ey - ay * ex) / den, s = (ax * dy - ay * dx) / den;
+    if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6) best = Math.max(best, t);
+  }
+  return best;
+}
+/**
+ * The main streets of a city with `n` wards run from its square to its walls, evenly spread. The first runs south and
+ * the rest follow clockwise; each city is turned a few degrees its own way.
+ */
+const streetAngle = (id: number, i: number, n: number) => Math.PI / 2 + (i * 2 * Math.PI) / n + ((((id * 37) % 17) - 8) * Math.PI) / 180;
+const cityStreets = (poly: Pt[], id: number, n: number): Pt[] =>
+  Array.from({ length: n }, (_, i) => { const a = streetAngle(id, i, n), d = reachOf(poly, a); return [Math.cos(a) * d, Math.sin(a) * d] as Pt; });
+
+export interface Ward {
+  /** The block as drawn: inside the walls, a little off the streets and the square. */
+  block: Pt[];
+  /** All the ground that belongs to it, up to the streets and the outside of the wall: where a tap counts. */
+  hit: Pt[];
+  /** The middle of the block, and the radius of the circle that fits there. */
+  c: Pt;
+  r: number;
+}
+/** A city is cut into this many wards at least; one with more sections than that gets one ward for each. */
+export const MIN_WARDS = 3;
+/**
+ * v0.34.3: which ward each section of a city stands in, and how many wards there are. `ring` is the order of the
+ * sections around the square, clockwise from the south; its last one closes the ring. Up to MIN_WARDS sections each
+ * keep a seat of their own, so nothing moves when another one is built. With more, they stand in the ring's order, and
+ * sections the ring does not know come just before its last one.
+ */
+export function wardSeats<T>(built: T[], ring: T[]): { n: number; seat: Map<T, number> } {
+  const rank = (x: T) => { const i = ring.indexOf(x); return i < 0 ? ring.length - 1.5 : i; };
+  const list = [...new Set(built)].sort((a, b) => rank(a) - rank(b));
+  const n = Math.max(MIN_WARDS, list.length), seat = new Map<T, number>();
+  if (n > MIN_WARDS) list.forEach((x, i) => seat.set(x, i));
+  else {
+    const last = ring[ring.length - 1], free = new Set(Array.from({ length: n }, (_, i) => i));
+    const take = (x: T, i: number) => { if (free.delete(i)) seat.set(x, i); };
+    if (list.includes(last)) take(last, n - 1);
+    for (const x of list) if (!seat.has(x)) take(x, ring.indexOf(x));
+    for (const x of list) if (!seat.has(x)) take(x, Math.min(...free));
+  }
+  return { n, seat };
+}
+/** The wards between the main streets of a city, around the middle (0,0), clockwise from the south. */
+export function cityWards(poly: Pt[], R: number, id: number, n: number): Ward[] {
+  const u = R / 20, half = Math.PI / n, narrow = Math.sin(Math.min(Math.PI / 2, half)), gap = Math.min(0.8, 3.2 / n) * u;
+  return Array.from({ length: n }, (_, i) => {
+    const a = streetAngle(id, i, n), b = a + 2 * half, m = a + half;
+    const cut = (from: Pt[], off: number, core: number): Pt[] => {
+      const na: Pt = [Math.sin(a), -Math.cos(a)], nb: Pt = [-Math.sin(b), Math.cos(b)], nm: Pt = [-Math.cos(m), -Math.sin(m)];
+      return clip(clip(clip(from, [-na[0] * off, -na[1] * off], na), [-nb[0] * off, -nb[1] * off], nb), [Math.cos(m) * core, Math.sin(m) * core], nm);
+    };
+    const wall = reachOf(poly, m) * 0.9, core = 4.6 * u;
+    // In a narrow ward the sign stands nearer the wall, where there is more room between the streets.
+    const at = Math.max(core, (core + wall) / 2 + 0.3 * u, (wall + gap) / (1 + narrow));
+    return {
+      block: cut(shrink(poly, 0.89), gap, core), hit: cut(poly, 0, 4 * u),
+      c: [Math.cos(m) * at, Math.sin(m) * at] as Pt, r: Math.max(1.5 * u, Math.min(wall - at, at * narrow - gap)),
+    };
+  });
 }
 
 const ROOFS = ['#8b4a2b', '#7a3f24', '#6b5a48', '#94603a', '#5e4b3b'];
@@ -194,10 +267,14 @@ export function plotArt(info: PlotInfo, poly: Pt[], R: number, detail = false): 
     case 'city': {
       ground('#b7ab93', '#3a2e22');
       // Streets from the middle to the gates, and a ring street.
-      const gates: Pt[] = [0, 1, 2, 3].map((i) => { const p = poly[Math.floor((i * poly.length) / 4) % poly.length], q = poly[(Math.floor((i * poly.length) / 4) + 1) % poly.length]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] as Pt; });
+      const n = info.wards?.n ?? MIN_WARDS, gates = cityStreets(poly, info.id, n);
+      const wards = cityWards(poly, R, info.id, n), used = (info.wards?.used ?? []).map((i) => wards[i]);
       for (const g of gates) S.push({ k: 'line', pts: [[0, 0], g], stroke: '#cdc2a8', sw: 1.4 * u, round: true });
       S.push({ k: 'poly', pts: shrink(poly, 0.55), fill: 'none', stroke: '#cdc2a8', sw: 0.9 * u });
-      for (const [x, y] of spots(18 + lv * 5, 2.7 * u, 4.4 * u, shrink(poly, 0.84))) house(x, y, (1.9 + r() * 1.3) * u, (1.5 + r() * 0.8) * u, Math.round(r() * 180));
+      for (const [x, y] of spots(18 + lv * 5, 2.7 * u, 4.4 * u, shrink(poly, 0.84))) {
+        if (used.some((w) => Math.hypot(x - w.c[0], y - w.c[1]) < w.r * 0.95 + (n > 6 ? u : 0))) continue; // room for the ward's sign
+        house(x, y, (1.9 + r() * 1.3) * u, (1.5 + r() * 0.8) * u, Math.round(r() * 180));
+      }
       S.push({ k: 'circle', x: 0, y: 0, r: 3.6 * u, fill: '#cdc2a8', stroke: '#857a65', sw: 0.2 * u });
       house(0, -0.3 * u, 4.2 * u, 3 * u, 0, '#5e3b2b');
       // Walls with towers and gates; City walls improvements thicken them.
@@ -208,7 +285,7 @@ export function plotArt(info: PlotInfo, poly: Pt[], R: number, detail = false): 
       for (const g of gates) S.push({ k: 'rect', x: g[0] * 0.95 - 1.1 * u, y: g[1] * 0.95 - 1.1 * u, w: 2.2 * u, h: 2.2 * u, rx: 0.3 * u, fill: '#5a3d22', stroke: '#2a1c10', sw: 0.2 * u });
       flag(0, -1.6 * u);
       barracks(-R * 0.6, R * 0.3);
-      if (detail) F.push({ x: 0, y: 2.6 * u, name: 'Town hall', note: up('hall') ? `Guild hall ${info.upgrades?.hall}` : undefined }, { x: gates[0][0] * 0.8, y: gates[0][1] * 0.8, name: 'Gate' }, { x: R * 0.45, y: -R * 0.55, name: 'Streets and shops' }, { x: -R * 0.5, y: -R * 0.72, name: 'City walls', note: up('walls') ? `level ${info.upgrades?.walls}` : undefined });
+      if (detail) F.push({ x: 0, y: 2.6 * u, name: 'Town hall', note: up('hall') ? `Guild hall ${info.upgrades?.hall}` : undefined }, { x: gates[0][0] * 0.8, y: gates[0][1] * 0.8, name: 'Gate' }, { x: 0, y: -R * 0.97, name: 'City walls', note: up('walls') ? `level ${info.upgrades?.walls}` : undefined });
       break;
     }
     case 'camp': {

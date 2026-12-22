@@ -20,7 +20,7 @@
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
   import SettlementArt from './SettlementArt.svelte';
   import { artUrl, heroArt } from '../lib/art';
-  import { plotRadius } from '../lib/plots';
+  import { cityWards, plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { diplo, loadDiplo } from '../lib/diplomacy.svelte';
   import { loadWars, wars } from '../lib/guildwar.svelte';
@@ -36,8 +36,9 @@
   import { geoCached } from '../lib/geocache';
   import { hashOf } from '../lib/bake';
   import AreaPanel from './AreaPanel.svelte';
+  import CityWards from './CityWards.svelte';
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
-  import { areaLinks, areasOf, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, wardInfo, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
@@ -616,7 +617,7 @@
     }
     return m;
   });
-  const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b) });
+  const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b), wards: b.type === 'city' ? wardInfo(b.zone, city.spots) : undefined });
   /** v0.26.4: the area with this key (`zone`, `zone:district`, `zone:lair` or `dungeon:id`), found in its own land. */
   function findArea(key: string | null): AreaCell | null {
     if (!key) return null;
@@ -706,7 +707,6 @@
   const walkMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
   const focusPlots = $derived(focus ? (plots.get(focus) ?? []) : []);
-  const focusQuarters = $derived(focus ? (quarters.get(focus) ?? []) : []);
   /** v0.17.0: where a place sits on the region map (its area marker, or its plot). */
   const zoneAt = (zid: string): [number, number] | null => {
     const x = [...focusCells, ...focusPlots].find((q) => inArea(q.area, zid) && q.area.type !== 'lair' && (!q.area.district || q.area.district === 'square'));
@@ -844,16 +844,55 @@
     panel = 'land';
     sheetOpen = true;
   }
-  function pickArea(cell: AreaCell) {
-    // v0.17.0: while planning a walk, tapping a place adds it to the route (or takes it out).
-    if (walkPlan.on && cell.area.land === hereRegion && cell.area.type !== 'lair' && !cell.area.district) {
+  function pickArea(cell: AreaCell, inPanel = false) {
+    // v0.17.0: while planning a walk, tapping a place adds it to the route (or takes it out). A guild city is one place.
+    if (walkPlan.on && cell.area.land === hereRegion && cell.area.type !== 'lair' && (!cell.area.district || cell.area.settlement)) {
       planToggle(cell.area.zone.id);
       return;
     }
+    if (focus !== cell.area.land) openRegion(cell.area.land);
     areaKey = cell.area.key;
     panel = 'area';
     sheetOpen = true;
-    if (focus !== cell.area.land) openRegion(cell.area.land);
+    if (cell.area.settlement != null) nearCity(cell, inPanel);
+  }
+  /** A pick made in the panel (or of a city's section): the panel stays open. */
+  const pickKey = (key: string) => {
+    const x = findArea(key);
+    if (x) pickArea(x, true);
+  };
+  /** v0.34.3: a section of a city is a button of its own once a circle of this radius (pixels) fits into its block. */
+  const WARD_PX = 22;
+  /** That radius in map units, for the narrowest section of each guild city. The more sections, the narrower. */
+  const wardRoom = $derived.by(() => {
+    const m = new Map<number, number>();
+    for (const x of [...plots.values()].flat()) {
+      const b = stlOf(x);
+      if (b?.type !== 'city') continue;
+      const ws = cityWards(x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]]), plotRadius(b.type, b.level), b.id, wardInfo(b.zone, city.spots).n);
+      m.set(b.id, Math.min(...ws.map((w) => w.r)));
+    }
+    return m;
+  });
+  const wardsLive = (id: number) => (wardRoom.get(id) ?? 0) * cam.zoom >= WARD_PX;
+  /**
+   * Picking a guild city whose sections are smaller than that brings it closer, so that they are easy to hit. On a phone
+   * the panel folds away for it; picking a section opens the panel again and fits the city into what is left above it.
+   */
+  function nearCity(cell: AreaCell, inPanel: boolean) {
+    const id = cell.area.settlement!, room = wardRoom.get(id);
+    const b = settle.data?.settlements.find((q) => q.id === id);
+    const x = [...plots.values()].flat().find((q) => q.area.settlement === id);
+    if (!b || !room || !x || !cam.w) return;
+    const small = room * cam.target.z < WARD_PX;
+    if (narrow) sheetOpen = inPanel || !small;
+    else if (!small) return;
+    const R = plotRadius(b.type, b.level), view = Math.min(cam.w, visibleH());
+    const z = Math.min(cam.max, Math.max((WARD_PX * 1.05) / room, (0.4 * view) / R));
+    // A city with so many sections that it does not fit is shown around the one you picked.
+    const at = R * z > 0.55 * view ? cell.c : x.c;
+    // The path at the top of the map covers a strip of it: on a phone the city stands a little lower.
+    cam.goTo({ x: at[0], y: at[1] - (lift() + (narrow ? 14 : 0)) / z, z });
   }
   function openRegion(id: string) {
     const t = territories.find((x) => x.r.id === id);
@@ -1308,15 +1347,6 @@
                 {#each town.gates as g, i (i)}<rect x={g[0] - 3.2} y={g[1] - 3.2} width="6.4" height="6.4" rx="1" class="gate" />{/each}
               </g>
             {/if}
-            {#each focusPlots as x (x.area.key)}
-              {@const b = stlOf(x)}
-              {#if b}
-                <g class="plot" class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="button" tabindex="0"
-                  aria-label="{b.name}, {typeOf(b.type)?.name}" onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
-                  <SettlementArt info={plotInfo(b)} poly={x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]])} R={plotRadius(b.type, b.level)} />
-                </g>
-              {/if}
-            {/each}
             {#each edges.filter((e) => e.a.id === focus || e.b.id === focus) as e (e.road.a + e.road.b)}
               {@const to = e.a.id === focus ? e.b : e.a}
               {@const ex = exitOf(to)}
@@ -1346,6 +1376,16 @@
                 <path d={tr.d} class="trail" /><path d={tr.d} class="walk near" />
               {:else}
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk near" />
+              {/if}
+            {/each}
+            <!-- v0.34.3: over the trails, so a path that runs past a city does not cross its sections. -->
+            {#each focusPlots as x (x.area.key)}
+              {@const b = stlOf(x)}
+              {#if b}
+                <g class="plot" class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="button" tabindex="0"
+                  aria-label="{b.name}, {typeOf(b.type)?.name}" onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
+                  <SettlementArt info={plotInfo(b)} poly={x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]])} R={plotRadius(b.type, b.level)} />
+                </g>
               {/if}
             {/each}
             {#each focusCells as x (x.area.key)}
@@ -1388,7 +1428,8 @@
                 <g class="plabel" class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="presentation">
                   {#if x.area.key === areaKey}<circle r={pr + 3 * k} class="pring" style="stroke-width:{2.5 * k}px" />{/if}
                   {#if you}
-                    <circle r={11 * k} class="pyou" style="stroke-width:{2 * k}px" />{#if myPic}<image class="youpic" href={myPic} x={-11 * k} y={-11 * k} width={22 * k} height={22 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{14 * k}px">🧝</text>{/if}
+                    {@const yr = Math.max(11 * k, b.type === 'city' ? pr * 0.2 : 0)}
+                    <circle r={yr} class="pyou" style="stroke-width:{2 * k}px" />{#if myPic}<image class="youpic" href={myPic} x={-yr} y={-yr} width={yr * 2} height={yr * 2} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{yr * 1.27}px">🧝</text>{/if}
                   {/if}
                   {#if sellsHere(x)}<g class="coin" transform="translate({pr * 0.75} {-pr * 0.75})"><title>You can sell here</title><circle r={6 * k} style="stroke-width:{1.5 * k}px" /><circle class="in" r={3 * k} style="stroke-width:{1.2 * k}px" /></g>{/if}
                   <text class="aname pname" y={pr + 11 * k} style="text-anchor:middle;font-size:{(x.area.key === areaKey ? 13 : 11) * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.icon} {b.name}</text>
@@ -1406,21 +1447,15 @@
                 {#if q}<g class="via" transform="translate({q[0]} {q[1]})"><circle r={9 * k} /><text dy="0.36em" style="font-size:{10 * k}px">{i + 1}</text></g>{/if}
               {/each}
             {/if}
-            {#each focusQuarters as x (x.area.key)}
-              {@const p = focusPlots.find((q) => q.area.settlement === x.area.settlement)}
-              {@const you = myAreaKey === x.area.key}
-              {#if p}<line x1={p.c[0]} y1={p.c[1]} x2={x.c[0]} y2={x.c[1]} class="walk near" />{/if}
-              <g class="anode quarter" class:you class:on={x.area.key === areaKey} transform="translate({x.c[0]} {x.c[1]})"
-                onclick={() => pickArea(x)} role="button" tabindex="0" aria-label={x.area.name}
-                onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
-                <circle r={15 * k} class="hit" />
-                {#if x.area.key === areaKey}<circle r={13 * k} class="ring" />{/if}
-                <circle r={10 * k} class="disc" style="stroke-width:{1.8 * k}px" />
-                {#if you && myPic}<image class="youpic" href={myPic} x={-10 * k} y={-10 * k} width={20 * k} height={20 * k} clip-path="url(#tv-you-clip)" />{:else if !you && areaPic(x)}<image class="youpic" href={areaPic(x)} x={-10 * k} y={-10 * k} width={20 * k} height={20 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{11.5 * k}px">{you ? '🧝' : areaIcon(x)}</text>{/if}
-                {#if x.area.key === areaKey}
-                  <text class="aname" y={-12 * k} style="text-anchor:middle;font-size:{11 * k}px;stroke-width:{3 * k}px">{x.area.name}</text>
-                {/if}
-              </g>
+            {#each focusPlots as x (x.area.key)}
+              {@const b = stlOf(x)}
+              {#if b?.type === 'city'}
+                {@const pr = plotRadius(b.type, b.level)}
+                <g transform="translate({x.c[0]} {x.c[1]})">
+                  <CityWards id={b.id} zone={x.area.zone.id} poly={x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]])} R={pr} {k} spots={city.spots}
+                    names={wardsLive(b.id)} live={wardsLive(b.id)} picked={areaKey} mine={myAreaKey} {myPic} onpick={pickKey} />
+                </g>
+              {/if}
             {/each}
           </svg>
         {/if}
@@ -1511,7 +1546,7 @@
       </div>
     {/if}
     {#if panel === 'area' && pickedArea}
-      <AreaPanel area={pickedArea.area} phone={narrow} />
+      <AreaPanel area={pickedArea.area} phone={narrow} onpick={pickKey} />
     {:else if sel}
     {@const why = blocker(sel)}
     {@const rd = road(hereRegion, sel.id)}

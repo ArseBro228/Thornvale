@@ -5,16 +5,21 @@
   import { plotOutline, type PlotInfo } from '../lib/plots';
   import { maxSoldiers, resting, settle, typeOf } from '../lib/settlement.svelte';
   import { trData } from '../lib/i18n/index.svelte';
+  import { wardInfo } from '../lib/areas';
+  import { city } from '../lib/city.svelte';
+  import CityWards from './CityWards.svelte';
   import SettlementArt from './SettlementArt.svelte';
   import Granary from './Granary.svelte';
 
-  let { id, here = false }: { id: number; here?: boolean } = $props();
+  let { id, here = false, onpick }: { id: number; here?: boolean; onpick?: (key: string) => void } = $props();
+  /** Width of the drawing on the screen (200 units). */
+  let w = $state(360);
   const s = $derived(settle.data?.settlements.find((x) => x.id === id) ?? null);
   const t = $derived(s ? typeOf(s.type) : undefined);
   const R = 74;
   const poly = $derived(s ? plotOutline(s.type, R, s.id * 7919 + 17) : []);
   const info = $derived<PlotInfo | null>(
-    s ? { id: s.id, type: s.type, level: s.level ?? 1, color: s.color, soldiers: s.soldiers, upgrades: s.upgrades, resting: resting(s) } : null,
+    s ? { id: s.id, type: s.type, level: s.level ?? 1, color: s.color, soldiers: s.soldiers, upgrades: s.upgrades, resting: resting(s), wards: s.type === 'city' ? wardInfo(s.zone, city.spots) : undefined } : null,
   );
   const eco = $derived(s ? (settle.data?.lands?.[s.region] ?? null) : null);
   const goods = $derived(Object.entries(s?.res_stash ?? {}).filter(([, n]) => n >= 1));
@@ -43,10 +48,14 @@
       <span><span class="ticon">{t.icon}</span> <strong>{t.name}</strong> <span class="muted small">level {s.level ?? 1}</span></span>
       <span class="tag">{s.guild_tag}</span>
     </div>
-    <svg viewBox="-100 -84 200 168" role="img" aria-label="{s.name}, a {t.name} of level {s.level ?? 1}, seen from above">
+    <!-- v0.34.3: a city's sections are buttons here too. -->
+    <div bind:clientWidth={w}>
+    <svg viewBox="-100 -84 200 168" role="group" aria-label="{s.name}, a {t.name} of level {s.level ?? 1}, seen from above">
       <rect x="-100" y="-84" width="200" height="168" class="land" />
       <SettlementArt {info} {poly} {R} detail />
+      {#if s.type === 'city' && s.zone && onpick}<CityWards id={s.id} zone={s.zone} {poly} {R} k={200 / (w || 360)} spots={city.spots} {onpick} />{/if}
     </svg>
+    </div>
     <p class="small muted blurb">{t.blurb}</p>
     <ul class="does small">
       {#each does as line (line)}<li>{line}</li>{/each}
