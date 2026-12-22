@@ -161,6 +161,7 @@
     if (x.stun > 0) out.push({ t: '💫 stunned', c: 'danger', tip: 'Loses the next turn' });
     else if (x.steady > 0) out.push({ t: '✊ steady', c: 'state', tip: `Has just shaken off a stun and cannot be stunned for ${x.steady} more turn${x.steady === 1 ? '' : 's'}` });
     if (isBroken(x.po, f?.round ?? 0)) out.push({ t: '💥 broken', c: 'danger', tip: 'Poise broken: takes 20% more damage until the end of the round' });
+    else if (x.po?.m && (x.po.n ?? x.po.m) < x.po.m) out.push({ t: `◆ Poise ${x.po.n}/${x.po.m}`, c: 'state', tip: 'Every combo cracks it. At zero the hero is Broken' });
     for (const o of openStates(x.cs, f?.round ?? 0)) out.push({ t: `${stateLook(o.id).icon} ${STATE_TEXT[o.id].name} · ${o.left}`, c: 'combo', tip: STATE_TEXT[o.id].text });
     if (x.weak) out.push({ t: `⬇ ${Math.round(x.weak.p * 100)}% weaker · ${x.weak.t}`, c: 'danger', tip: 'Deals less damage' });
     for (const d of x.dots) out.push({ t: `☠ ${d.name} ${d.d}/turn · ${d.t}`, c: 'danger', tip: 'Damage at the start of each of their turns' });
@@ -308,7 +309,7 @@
                   <span class="sn">
                     <span class="t">{s.sk.name}{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
                     <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
-                    {#if cb}<span class="small cbl" title={STATE_TEXT[cb].text}>⚡ {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{/if}
+                    {#if cb}<span class="small cbl" title={STATE_TEXT[cb].text}>🔗 {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{/if}
                   </span>
                 </button>
               {/each}

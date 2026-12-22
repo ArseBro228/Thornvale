@@ -736,7 +736,7 @@
     </section>
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
-      <h2>⚡ Skill combos</h2>
+      <h2>🔗 Skill combos</h2>
       <p>Many skills leave something behind on a foe. That <strong>opens</strong> a state on it for <strong>3 turns</strong>. The next skill that only hits <strong>cashes the state in</strong> and wins something extra. Every skill says which of the two it does, on the Skills page and in the fight.</p>
       <h3>The seven states</h3>
       <table class="small"><tbody>

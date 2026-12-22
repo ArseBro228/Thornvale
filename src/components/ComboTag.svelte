@@ -10,7 +10,7 @@
 {#if op && look}
   <span class="ct" style="--c:{look.color}" title="Leaves the foe {STATE_TEXT[op].name} for 3 turns: a skill that only hits can cash that in.">{#if short}{look.icon}{:else}opens {look.icon} {STATE_TEXT[op].name}{/if}</span>
 {:else if cashes(skill)}
-  <span class="ct cash" title="Cashes in whatever state is open on the foe.">{#if short}⚡{:else}⚡ cashes in{/if}</span>
+  <span class="ct cash" title="Cashes in whatever state is open on the foe.">{#if short}🔗{:else}🔗 cashes in{/if}</span>
 {/if}
 
 <style>

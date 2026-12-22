@@ -1,38 +1,20 @@
-<script lang="ts" module>
-  export interface ComboPage { id: string; state: ComboState; by: DmgType; name: string; at: string; first?: string | null }
-  export interface GrandPage {
-    n: number; riddle: string; steps: number; first?: string; first_at?: string;
-    /** Only once this hero has landed it: */
-    id?: string; name?: string; blurb?: string; recipe?: ComboState[]; dtype?: DmgType; m?: number; fx?: GrandFx;
-  }
-  interface GrandFx { heal?: number; shield?: number; mana?: number; weak?: [number, number]; splash?: number; cds?: number; swings?: number; crack?: number }
-  export interface Book { combos: ComboPage[]; total: number; grand: GrandPage[]; mastery: number }
-  import type { ComboState } from '../lib/combos';
-  import type { DmgType } from '../lib/types';
-  let kept: Book | null = null;   // the last book, shown at once while a fresh one loads
-</script>
-
 <script lang="ts">
   // v0.34.5: the Combo book. A page for every combo this hero has landed; the rest stay blank, and the grand combos
   // are riddles until somebody solves them. The server sends only what the hero has found.
   import Info from './Info.svelte';
   import Meter from './Meter.svelte';
-  import { supabase } from '../lib/supabase';
-  import { errText } from '../lib/logtext.svelte';
+  import { comboBook, loadComboBook, type GrandPage } from '../lib/combobook.svelte';
+  import { game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { STATES, TYPES, stateLook } from '../lib/combos';
   import { STATE_TEXT, TWIST_TEXT } from '../lib/combotext';
   import { DMG_INFO } from '../lib/types';
 
-  let book = $state<Book | null>(kept);
-  let err = $state('');
+  const book = $derived(comboBook.book);
+  const err = $derived(comboBook.err);
   let picked = $state<string | null>(null);
-  $effect(() => {
-    void supabase.rpc('combo_book').then(({ data, error }) => {
-      if (error) err = errText(error);
-      else if (data) kept = book = data as Book;
-    });
-  });
+  const hero = game.me?.character.id;
+  if (hero) void loadComboBook(hero, true);
   const found = $derived(new Map((book?.combos ?? []).map((c) => [`${c.state}_${c.by}`, c])));
   const grandFound = $derived((book?.grand ?? []).filter((g) => g.name).length);
   const pc = (x: number) => Math.round(x * 1000) / 10;
@@ -52,7 +34,7 @@
 
 <div class="stack">
   <div class="panel">
-    <h2>Combo book<Info label="How combos work"><p>A skill that leaves something behind (a stun, a wound, a fire, a curse...) <strong>opens</strong> a state on the foe for 3 turns. A skill that only hits <strong>cashes it in</strong>. The state decides what you win, and the damage type of the second skill adds its own twist: seven states and seven damage types make 49 combos.</p><p>A page is written the first time you land a combo. Every page makes all your combos 0.5% stronger, a grand combo 2%. In a party you can cash in what a friend has opened: a <strong>duet</strong> hits harder, gives mana to both of you, and both of you get the page.</p></Info></h2>
+    <h2>Combo book<Info label="How combos work"><p>A skill that leaves something behind (a stun, a wound, a fire, a curse...) opens a state on the foe for 3 turns. A skill that only hits cashes it in. The state decides what you win, and the damage type of the second skill adds its own twist: seven states and seven damage types make 49 combos.</p><p>A page is written the first time you land a combo. Every page makes all your combos 0.5% stronger, a grand combo 2%. In a party you can cash in what a friend has opened. That is a duet: it hits harder, gives mana to both of you, and both of you get the page.</p></Info></h2>
     {#if err}<p class="bad small">{err}</p>{/if}
     {#if book}
       <Meter value={book.combos.length} max={book.total} kind="xp" label="Combos found" />
@@ -95,7 +77,7 @@
               <p class="small">{trData(g.blurb ?? '')}</p>
               <p class="small muted">{fxWords(g)}.</p>
             {:else}<p class="small riddle">{trData(g.riddle)}</p>{/if}
-            <p class="small muted">{#if g.first}First landed by <strong>{g.first}</strong>{:else}Nobody has landed it yet{/if}</p>
+            <p class="small muted">{#if g.first}First landed by {g.first}.{:else}Nobody has landed it yet{/if}</p>
           </div>
         {/each}
       </div>
@@ -109,7 +91,7 @@
   .states { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.7rem; }
   .st { border-top: 3px solid var(--c); min-width: 0; }
   .st h3 { color: var(--c); }
-  .cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; margin-top: 0.5rem; }
+  .cells { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; margin-top: 0.5rem; }
   .cell { display: flex; align-items: center; gap: 0.4rem; min-width: 0; min-height: 2.4rem; padding: 0.2rem 0.5rem; text-align: left; border-style: dashed; background: transparent; color: var(--muted); }
   .cell.got { border-style: solid; border-color: color-mix(in srgb, var(--c) 55%, var(--line)); background: color-mix(in srgb, var(--c) 10%, var(--panel-2)); color: var(--text); font-weight: 600; }
   .cell.sel { outline: 2px solid var(--accent); }

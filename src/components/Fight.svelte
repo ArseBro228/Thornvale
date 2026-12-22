@@ -25,6 +25,7 @@
   import ComboTag from './ComboTag.svelte';
   import { closes, isBroken, openStates, plan, poise, stateLook } from '../lib/combos';
   import { STATE_TEXT, planWords } from '../lib/combotext';
+  import { comboBook, loadComboBook } from '../lib/combobook.svelte';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -189,6 +190,7 @@
   const broken = $derived(active && isBroken(ms.po, turnNow));
   const reeling = $derived(active && ms.po?.k === turnNow);
   const venom = $derived(((pf && active ? pf.dot_turns : battle.dot_turns) ?? 0) > 0 && (pf && active ? pf.dot_type : battle.dot_type) === 'poison');
+  $effect(() => { if (open.length) void loadComboBook(me.character.id); });
   /** What a skill would win now, or null. */
   function combo(sk: (typeof skills)[number]) {
     const st = active ? closes(ms.cs, sk, turnNow) : null;
@@ -196,7 +198,7 @@
     const by = ms.cs?.[st]?.by;
     const chained = ms.ch && ms.ch.t + 4 >= turnNow ? ms.ch.n + 1 : 1;
     const duet = !!pf && !!by && by !== me.character.id && !!names[by];
-    return { st, duet, with: duet ? names[by!] : null, p: plan(st, sk.dmg_type, { hp: monHp / Math.max(1, monMax), alone: !(ms.pack ?? []).some((x) => x.in), venom, chain: chained, duet }) };
+    return { st, duet, with: duet ? names[by!] : null, p: plan(st, sk.dmg_type, { hp: monHp / Math.max(1, monMax), alone: !(ms.pack ?? []).some((x) => x.in), venom, chain: chained, duet, mastery: comboBook.book?.mastery ?? 0 }) };
   }
   const comboReady = $derived(open.length > 0 && skills.some((s) => usable(s) && skillReach(s.kind) && !!combo(s)));
   // What the monster does this turn: a move, or a plain attack (v0.22.6 intents).
@@ -287,7 +289,7 @@
         </span>
         {#each open as o (o.id)}
           {@const look = stateLook(o.id)}
-          <span class="cstate" style="--c:{look.color}" title="{STATE_TEXT[o.id].name}: {STATE_TEXT[o.id].text}">{look.icon} {STATE_TEXT[o.id].name} · {o.left}{#if o.by && o.by !== me.character.id && names[o.by]}<span class="muted"> · {names[o.by]}</span>{/if}</span>
+          <span class="cstate" style="--c:{look.color}" title="{STATE_TEXT[o.id].name}: {STATE_TEXT[o.id].text}">{look.icon} {STATE_TEXT[o.id].name} · {o.left}{#if o.by && o.by !== me.character.id && names[o.by]}<span class="muted">{' '}· {names[o.by]}</span>{/if}</span>
         {/each}
         {#if ms.ch && ms.ch.n > 1 && ms.ch.t + 4 >= turnNow}<span class="muted" title="Combos within 4 turns of each other: each one hits harder than the last.">Chain ×{ms.ch.n}</span>{/if}
       </div>
@@ -441,7 +443,7 @@
         <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
       {/if}
       <button class="drop" class:open={skillsOpen} class:lit={comboReady && !skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
-        <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : comboReady ? ' (combo!)' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
+        <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : comboReady ? '\u00a0🔗' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>
       <button disabled={hold} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
       {#if kit}
@@ -517,7 +519,7 @@
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
             <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
-            {#if cb}<span class="small cbl">⚡ {STATE_TEXT[cb.st].name}: {planWords(cb.p)}{#if cb.with}<span class="muted">{' '}· a duet with {cb.with}</span>{/if}</span>
+            {#if cb}<span class="small cbl">🔗 {STATE_TEXT[cb.st].name}: {planWords(cb.p)}{#if cb.with}{' '}<span class="muted">· a duet with {cb.with}</span>{/if}</span>
             {:else}<ComboTag skill={sk} />{/if}
             <span class="small muted">{__t(sk.description)}</span>
             <SkillFacts skill={sk} compact />
@@ -629,7 +631,8 @@
   .cbl { color: var(--c); font-weight: 600; }
   .actions .drop.lit { border-style: solid; border-color: #f0c860; color: #f0c860; box-shadow: 0 0 10px rgba(240, 200, 96, 0.35); }
   .combo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
-  .poise { display: inline-flex; align-items: center; gap: 0.25rem; }
+  .poise { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .poise .muted { margin-right: 0.2rem; }
   .poise i { width: 0.6rem; height: 0.6rem; transform: rotate(45deg); background: #cdb98a; border-radius: 1px; }
   .poise i.gone { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
   .poise.broken { color: #f0c860; font-weight: 600; }
