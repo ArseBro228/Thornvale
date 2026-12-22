@@ -3421,6 +3421,38 @@
    "kind": "log",
    "text": "Thorns on {0} tear the foe for {1}."
   },
+  "l_combo": {
+   "kind": "log",
+   "text": "Combo: {0}! {1} cashes in {2} for +{3}% damage."
+  },
+  "l_combo_chain": {
+   "kind": "log",
+   "text": "Chain of {0} combos: each one hits harder than the last."
+  },
+  "l_combo_duet": {
+   "kind": "log",
+   "text": "A duet with {0}: it lands harder, and mana comes back to both of you."
+  },
+  "l_combo_first": {
+   "kind": "log",
+   "text": "Nobody in Thornvale has landed {0} before you. Your name goes into the book."
+  },
+  "l_combo_grand": {
+   "kind": "log",
+   "text": "GRAND COMBO: {0}! {1}"
+  },
+  "l_combo_new": {
+   "kind": "log",
+   "text": "A new page in your Combo book: {0} ({1} found)."
+  },
+  "l_combo_splash": {
+   "kind": "log",
+   "text": "It leaps to the others: {0}{1} damage in all."
+  },
+  "l_combo_swing": {
+   "kind": "log",
+   "text": "The jolt carries you on: one more attack this turn."
+  },
   "l_comes_apart_into_two": {
    "kind": "log",
    "text": "{0} comes apart into two lesser ones!"
@@ -3592,6 +3624,14 @@
   "l_pieces": {
    "kind": "log",
    "text": "{0} {1} to pieces."
+  },
+  "l_poise_break": {
+   "kind": "log",
+   "text": "{0} breaks! It drops its next move, cannot strike this turn and takes {1}% more damage until the end of the next turn."
+  },
+  "l_poise_reels": {
+   "kind": "log",
+   "text": "{0} reels, broken, and cannot strike."
   },
   "l_poison_eats_at_for": {
    "kind": "log",

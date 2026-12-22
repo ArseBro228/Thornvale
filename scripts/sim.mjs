@@ -4,6 +4,8 @@
 //   TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres npm run sim
 //   ... npm run sim -- --levels 10,20,30,40,50,60,70 --classes warden,ranger --fights 6 --bosses 3
 //   ... npm run sim -- --json > /tmp/sim.json
+//   ... npm run sim -- --role 1            the class's second subclass (0 = first, the default)
+//   ... npm run sim -- --patch old.sql     runs a SQL file first (rolled back too): compare rules without a second database
 //
 // For every class and level it builds a plain hero the way a player would at that level, inside one
 // transaction that is rolled back at the end (the database is left as it was):
@@ -15,11 +17,12 @@
 // Then it fights normal monsters of its own level and warlords four levels above it with the game's own
 // Auto-Battle (battle_autoplay, default style), each fight on a fresh copy of the hero, and prints wins, turns and
 // health left. Numbers are for comparing levels and classes with each other, not absolute truths.
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const LEVELS = arg('levels', '5,10,15,20,25,30,35,40,45,50,55,60,65,70').split(',').map(Number);
-const FIGHTS = +arg('fights', 6), BOSSES = +arg('bosses', 3);
+const FIGHTS = +arg('fights', 6), BOSSES = +arg('bosses', 3), ROLE = +arg('role', 0);
 // class: [weapon type, armour type, main attribute, second attribute]
 const KIT = {
   warden: ['slash2', 'heavy', 'str', 'resolve'], arcanist: ['staff', 'robe', 'intellect', 'spirit'],
@@ -34,6 +37,8 @@ await db.connect();
 const q = async (s, p = []) => (await db.query(s, p)).rows;
 await q('begin');
 await q(`select setseed(0.42)`);
+await q(`select set_config('tv.rng_pg', '1', true)`);   // seeded dice: two runs of the same rules give the same numbers
+if (arg('patch', '')) await db.query(readFileSync(arg('patch', ''), 'utf8'));
 
 /** A statement that may fail without spoiling the transaction. */
 async function tryq(s, p = []) {
@@ -59,12 +64,12 @@ async function as(uid, fn, args = []) {
 
 async function build(cls, L) {
   const [{ id: uid }] = await q(`insert into auth.users (id) values (gen_random_uuid()) returning id`);
-  const cid = await as(uid, `public.create_character(p_name => $1, p_class => null)`, [`Sim${++n}`]);
+  const cid = await as(uid, `public.create_character(p_name => $1, p_class => null)`, [`Sim${process.pid % 9000}n${++n}`]);
   const xp = (await q(`select coalesce(sum(public.xp_to_next(l)), 0)::bigint s from generate_series(1, $1 - 1) l`, [L]))[0].s;
   await q(`update public.characters set class = $2 where id = $1`, [cid, cls]);
   if (+xp > 0) await q(`select public.give_xp($1, $2::int)`, [cid, Math.min(+xp, 2e9)]);
   await q(`update public.characters set level = $2 where id = $1 and level < $2`, [cid, L]);
-  const role = (await q(`select id from public.class_roles where class = $1 order by id limit 1`, [cls]))[0]?.id;
+  const role = (await q(`select id from public.class_roles where class = $1 order by id offset $2 limit 1`, [cls, ROLE]))[0]?.id;
   if (L >= 10 && role) await as(uid, `public.choose_role($1)`, [role]);
   if (L >= 20 && role) {
     const sub = (await q(`select id from public.subclasses where role = $1 order by id limit 1`, [role]))[0]?.id;
@@ -143,8 +148,8 @@ async function build(cls, L) {
   const [{ slots }] = await q(`select public.skill_slots($1) slots`, [L]);
   const [c] = await q(`select role, subclass from public.characters where id = $1`, [cid]);
   const sk = await tryq(`insert into public.character_skills (character_id, skill_id, equipped)
-           select $1, id, true from (select id from public.skills where class = $2 and min_level <= $3
-             and (scope = 'class' or (scope = 'role' and role = $4) or (scope = 'spec' and subclass = $5))
+           select $1, id, true from (select id from public.skills where min_level <= $3
+             and ((scope = 'class' and class = $2) or (scope = 'role' and role = $4) or (scope = 'subclass' and subclass = $5))
              order by min_level desc, id limit $6) s
            on conflict do nothing`, [cid, cls, L, c.role, c.subclass, slots]);
   if (sk.error) console.error('skills:', sk.error);
