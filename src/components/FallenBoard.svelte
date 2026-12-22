@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.15.7: the board of the fallen, nailed up beside the Bounty Board. Heroes beaten by a monster
   // that one of their quests asked for. Beat that monster within a day and the Watch pays a purse.
@@ -21,15 +22,11 @@
 </script>
 
 <div class="panel fallen">
-<ArtSlot slot="scene-fallen" />
+  <ArtSlot slot="scene-fallen" />
   <div class="spread">
-    <h3>☠ Board of the fallen</h3>
+    <h3>☠ Board of the fallen<Info>Heroes beaten by a monster their quest asked for. A Bounty Board contract is lost with the fight and has to be taken again; quests from people keep their progress. <strong>Avenge them:</strong> beat the same monster within a day of the posting and the Watch pays you the purse.</Info></h3>
     <button class="link small" disabled={game.busy} onclick={() => void loadFallen()}>Refresh</button>
   </div>
-  <p class="muted small tuck">
-    Heroes beaten by a monster their quest asked for. A Bounty Board contract is lost with the fight and has to be taken again; quests from people keep their progress.
-    <strong>Avenge them:</strong> beat the same monster within a day of the posting and the Watch pays you the purse.
-  </p>
   {#if fallen.missing}
     <p class="muted small">The board goes up with the next server update.</p>
   {:else if !fallen.loaded}

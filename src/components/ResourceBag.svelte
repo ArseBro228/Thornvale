@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -31,7 +32,6 @@
   const used = $derived(held.reduce((a, x) => a + x.n, 0));
   const kinds = $derived([...new Set(held.map((x) => x.r.kind))] as ResourceKind[]);
   const atCurios = $derived(atJunk());
-  let open = $state(true);
   const parts = $derived(me.res_cap_parts ?? null);
   const total = $derived(Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0));
   const full = $derived(total >= (me.res_cap ?? 10000));
@@ -39,18 +39,12 @@
 
 <div class="panel stack">
   <div class="spread">
-    <h3>Resource Bag <span class="muted small">· {total.toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></h3>
-    <span class="row"><button class="link small" onclick={() => openItemDb()} title="Where every material comes from and what it is for">🔎 Item database</button>
-      <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button></span>
+    <h3>Resource Bag <span class="muted small">· {total.toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span><Info>{#if parts}<p>Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.{#if parts.charter} Charters add {parts.charter.toLocaleString()}.{/if}</p>{/if}<p>T1 to T7 is a material's tier: tier 1 comes from lands of level 1-4, tier 7 from level 30 and up, and gear of a tier is made from materials of that tier.</p><p>The Junk Dealer at any city's market buys materials, and the auction house sells them to other heroes. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p></Info></h3>
+    <span class="row"><button class="link small" onclick={() => openItemDb()} title="Where every material comes from and what it is for">🔎 Item database</button></span>
   </div>
-  {#if open}
-    {#if parts}
-      <p class="small muted tuck">
-        {#if full}<span class="bad">Full: nothing more fits until you use or sell some. </span>{/if}Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.{#if parts.charter} Charters add {parts.charter.toLocaleString()}.{/if}
-      </p>
-    {/if}
+    {#if full}<p class="small bad">Full: nothing more fits until you use or sell some.</p>{/if}
     {#if !held.length}
-      <p class="small muted tuck">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides and gems from monsters, or dismantle gear from your bag (🔨).</p>
+      <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides and gems from monsters, or dismantle gear from your bag (🔨).</p>
     {/if}
     {#if Object.keys(me.resources ?? {}).length}
       <div class="row small tools">
@@ -78,9 +72,6 @@
         </div>
       </div>
     {/each}
-    {#if held.length}<p class="small muted tuck">T1 to T7 is a material's tier: tier 1 comes from lands of level 1-4, tier 7 from level 30 and up, and gear of a tier is made from materials of that tier.</p>{/if}
-    {#if held.length && !atCurios}<p class="small muted tuck">The Junk Dealer at any city's market buys materials, and the auction house sells them to other heroes. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p>{/if}
-  {/if}
 </div>
 
 <style>

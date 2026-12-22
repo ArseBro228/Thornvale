@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import AutoDrops from './AutoDrops.svelte';
   // v0.18.2: tap the status line and this window opens on what your hero is doing right now: the journey
   // road by road, the gathering run and its haul, the crafting job, Auto-Battle with its tally, the Group
@@ -142,7 +143,7 @@
     {#if ended}
       <div class="done">
         <p><strong>{kind === 'catchup' ? 'All caught up.' : 'This has finished.'}</strong></p>
-        <p class="muted small tuck">{kind === 'catchup' ? 'Every fight from while you were away has been played. The Journal on the map lists them.' : 'Nothing of this kind is running any more. A notice at the top of the screen told you how it ended, and the Journal on the map keeps the details.'}</p>
+        <p class="muted small">{kind === 'catchup' ? 'Every fight from while you were away has been played. The Journal on the map lists them.' : 'Nothing of this kind is running any more. A notice at the top of the screen told you how it ended, and the Journal on the map keeps the details.'}</p>
         <div class="row"><button class="primary" onclick={showOnMap}>🗺 Go to the map</button><button onclick={onclose}>Close</button></div>
       </div>
     {:else}
@@ -167,7 +168,7 @@
 
       {#if kind === 'travel'}
         {#if segs}
-          <h3 class="small">The journey, road by road · {fmt(tripLeft)} in all</h3>
+          <h3 class="small">The journey, road by road · {fmt(tripLeft)} in all<Info>On a long road something may jump you; the fight waits for you if you are away. Your horse and its Barding training make the roads faster and safer.</Info></h3>
           <ol class="legs">
             {#each segs as g, i (i)}
               <li class={g.state}>
@@ -188,7 +189,6 @@
         {:else}
           <p class="small muted">From {zoneName(c.location) || regionName(zone(c.location)?.region)} to {zoneName(c.action_zone)}{isJourney ? `, in ${regionName(zone(c.action_zone)?.region)}` : ''}. You arrive even if you close the game.</p>
         {/if}
-        {#if isJourney}<p class="small muted tuck">On a long road something may jump you; the fight waits for you if you are away. Your horse and its Barding training make the roads faster and safer.</p>{/if}
         <div class="row">
           <button disabled={game.busy} onclick={cancelTravel} title="Go back to where you set out from">↩ Turn back</button>
           {#if c.route?.length}<button disabled={game.busy} onclick={stopRoute}>Stop at {regionName(zone(c.action_zone)?.region) || 'the next land'}</button>{/if}
@@ -220,7 +220,7 @@
           <dt>Cooking</dt><dd>{dishName(job)}{job.cook.kitchen ? ' · in a Kitchen' : ''}</dd>
           <dt>Pots</dt><dd>{Math.min(job.n, jobDone)} of {job.n} done · {fmt(job.secs)} each</dd>
           {:else}
-          <dt>Making</dt><dd>{job.name}{job.aim ? ` · aiming for ${rarityName(job.aim)}` : ''}</dd>
+          <dt>Making<Info>Materials are used and every piece is rolled when the job ends, also while you are away. Stop makes the pieces already finished and costs nothing for the rest.</Info></dt><dd>{job.name}{job.aim ? ` · aiming for ${rarityName(job.aim)}` : ''}</dd>
           <dt>Pieces</dt><dd>{Math.min(job.n, jobDone)} of {job.n} done · {fmt(job.secs)} each</dd>
           {/if}
           {#if craftSpot}<dt>Bench</dt><dd>{craftSpot.name}</dd>{/if}
@@ -228,7 +228,6 @@
         <div class="pieces" aria-hidden="true">
           {#each Array.from({ length: Math.min(job.n, 40) }) as _, i (i)}<i class:on={i < Math.floor((jobDone / job.n) * Math.min(job.n, 40))}></i>{/each}
         </div>
-        <p class="small muted tuck">Materials are used and every piece is rolled when the job ends, also while you are away. Stop makes the pieces already finished and costs nothing for the rest.</p>
         {#if job.prof}<ProfProgress prof={job.prof} />{/if}
         <div class="row">
           <button disabled={game.busy} onclick={() => void act('craft_stop')}>■ Stop</button>

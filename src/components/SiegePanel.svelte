@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import { U, dateLocale } from '../lib/i18n/index.svelte';
@@ -141,7 +142,7 @@
             {/if}
           {/if}
         {:else if ph === 'warning'}
-          <p class="small muted tuck">
+          <p class="small muted">
             {ourSide === 'attack' ? 'Gather your guild in' : 'Your land is under threat. Be in'} {land.name} when the assault opens.
             {ourSide === 'attack' ? 'Members strike the walls until the battle for the land begins.' : 'Members repair the walls until the battle for the land begins: what is left of them shields you.'}
           </p>
@@ -163,7 +164,7 @@
   <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
     {#if s}
       <div class="spread">
-        <strong>⚔ Siege of {land.name}</strong>
+        <strong class="grow">⚔ Siege of {land.name}</strong>
         <span class="small {ph === 'assault' ? 'bad' : 'muted'}">
           {ph === 'warning' ? `assault opens in ${countdown(s.starts_at, now)}` : ph === 'assault' ? `${countdown(s.ends_at, now)} left` : ph === 'muster' ? `battle in ${countdown(s.battle_at!, now)}` : s.breached_at ? 'the battle is being fought…' : 'ending…'}
         </span>
@@ -256,11 +257,14 @@
       {:else if holdsIt}
         <p class="small good">Your guild holds {land.name}. A guild at war with you can besiege it if its war claims it. You get 30 minutes' warning, and no battle starts between 00:00 and 08:00 Kyiv time.</p>
       {:else}
-        <p class="small muted tuck">{capital ? "The capital of a player kingdom can be besieged only in a war that claims it. The battle begins 3 hours after the siege is declared, against its defenders and 30 crown soldiers; strike the walls until then." : land.owner_kind === 'guild' ? `A guild's land can be besieged only in a war that claims it. 30 minutes after the siege is declared, the battle for the land begins against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}; strike the walls until then.` : 'A guild can besiege this land: declare, then break its walls within 30 minutes.'}</p>
-        <div class="row">
-          <button disabled={!!declareBlock || busy} onclick={doDeclare}>⚔ Declare a siege ({d.cost.toLocaleString()}g)</button>
-          {#if declareBlock}<span class="small muted">{declareBlock}.</span>{/if}
-        </div>
+        {#if d.my_guild}
+          <div class="row">
+            <button disabled={!!declareBlock || busy} onclick={doDeclare}>⚔ Declare a siege ({d.cost.toLocaleString()}g)</button>
+            {#if declareBlock}<span class="small muted">{declareBlock}.</span>{/if}<Info label="How a siege works">{capital ? "The capital of a player kingdom can be besieged only in a war that claims it. The battle begins 3 hours after the siege is declared, against its defenders and 30 crown soldiers; strike the walls until then." : land.owner_kind === 'guild' ? `A guild's land can be besieged only in a war that claims it. 30 minutes after the siege is declared, the battle for the land begins against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}; strike the walls until then.` : 'A guild can besiege this land: declare, then break its walls within 30 minutes.'}</Info>
+          </div>
+        {:else}
+          <p class="small muted">⚔ Guilds can besiege this land.<Info label="How a siege works">{capital ? "The capital of a player kingdom can be besieged only in a war that claims it. The battle begins 3 hours after the siege is declared, against its defenders and 30 crown soldiers; strike the walls until then." : land.owner_kind === 'guild' ? `A guild's land can be besieged only in a war that claims it. 30 minutes after the siege is declared, the battle for the land begins against its defenders${d.garrisons?.[land.id] ? ` and the ${d.garrisons[land.id].soldiers} soldiers stationed here` : ''}; strike the walls until then.` : 'A guild can besiege this land: declare, then break its walls within 30 minutes.'}</Info></p>
+        {/if}
       {/if}
     {/if}
   </div>

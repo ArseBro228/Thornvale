@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.32.8: the Diplomacy part of the Guild page: our alliance, pacts, offers, and every other guild with our relation.
+  import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
@@ -113,16 +114,12 @@
 {:else if d?.guild}
   <div class="panel stack">
     <div class="spread">
-      <h3>Diplomacy</h3>
+      <h3>Diplomacy<Info>Every guild is your ally, under a pact with you, neutral, at war with you or in a truce. Allies stand together; a pact means no war between you while it lasts. A guild's lands can only be besieged in a war that claims them. Only the guild leader makes or answers offers; offers last a day.</Info></h3>
       <span class="small">
         <span title="Glory comes from sieges and wars won. Stars at 10, 30, 75, 150 and 300 Glory; it fades 10% a month.">{#if d.stars}<span class="stars">{starText(d.stars)}</span>{/if} Glory <strong>{d.glory ?? 0}</strong></span>
         · <span title="Standing goes up with kept pacts and alliances, and down for broken word. Low Standing will make wars dearer.">Standing <strong>{d.standing}</strong>/100</span>
       </span>
     </div>
-    <p class="small muted tuck">
-      Every guild is your ally, under a pact with you, neutral, at war with you or in a truce. Allies stand together; a pact means no war between you while it lasts. A guild's lands can only be besieged in a war that claims them.
-      Only the guild leader makes or answers offers; offers last a day.
-    </p>
 
 
     {#if w?.oathbreaker_until}<p class="small bad">⚠ Oathbreaker until {new Date(w.oathbreaker_until).toLocaleString()}: we broke a pact.</p>{/if}

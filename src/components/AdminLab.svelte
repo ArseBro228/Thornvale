@@ -2,6 +2,8 @@
 <script lang="ts">
   // v0.31.4 admin: the Test lab (v0.31.5: on every server where it is switched on, the players' one included). Test heroes ("bots") made, set up, moved, commanded and
   // fast-forwarded in bulk. All the work is in lib/lab.svelte.ts; this is its screen.
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { game } from '../lib/game.svelte';
@@ -312,8 +314,7 @@
 <div class="stack lab">
   <div class="spread head">
     <div>
-      <h3>🧪 Test lab {#if lab.release}<span class="tag bad">release server</span>{:else}<span class="tag good">test server</span>{/if}</h3>
-      <p class="small muted">Test heroes are real heroes without a player. Tick some, then give an order: they do it exactly as players would.</p>
+      <h3>🧪 Test lab {#if lab.release}<span class="tag bad">release server</span>{:else}<span class="tag good">test server</span>{/if}<Info>Test heroes are real heroes without a player. Tick some, then give an order: they do it exactly as players would.</Info></h3>
       {#if lab.release}
         <p class="small release-note">This is the players' server. Real players see these heroes in places, in chat and on the duel ladder, and can trade with, duel and fight beside them. Whatever a test hero gives away or takes is real. Autopilot runs only while this tab stays open; heroes told to live on the server go on without it.</p>
       {/if}
@@ -404,11 +405,7 @@
 
     <!-- the orders -->
     <section class="tool stack">
-      <div class="row tabs wrap">
-        {#each TABS as [id, label] (id)}
-          <button class:active={tab === id} onclick={() => { tab = id; if (id === 'orders') void openAny(); }}>{label}</button>
-        {/each}
-      </div>
+      <Tabs label="Test lab" value={tab} onpick={(v) => { tab = v as typeof tab; if (v === 'orders') void openAny(); }} tabs={TABS.map(([id, label]) => ({ id, label }))} />
 
       {#if tab === 'make'}
         <div class="stack">
@@ -752,7 +749,6 @@
   .lab h3, .lab h4 { margin: 0; }
   .lab :global(input[type='checkbox']), .lab :global(input[type='radio']) { width: 1.05rem; height: 1.05rem; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--accent); }
   .lab input:not([type='checkbox']):not([type='radio']), .lab select { padding: 0.3rem 0.5rem; min-height: 2.1rem; }
-  .tabs button { padding: 0.3rem 0.65rem; font-size: 0.92rem; min-height: 2.1rem; }
   .kt { display: inline-flex; align-items: center; gap: 0.4rem; }
   .head p { margin: 0.2rem 0 0; }
   .right { text-align: right; white-space: nowrap; }
@@ -778,7 +774,7 @@
   .tag.good { border-color: #5a8a3a; color: #7fb069; }
   .tag.warn { border-color: #c9a14a; color: #c9a14a; }
   .chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; min-height: 0; }
-  .chip.active, .tabs button.active { border-color: var(--accent); color: var(--accent); }
+  .chip.active { border-color: var(--accent); color: var(--accent); }
   .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.5rem; }
   .kind { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
   .kind.on { border-color: var(--accent); }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.15.4: materials at the auction house. Stacks are listed at a price per unit and buyers take
   // any part of a stack. Drawn inside AuctionHouse.svelte under the same Buy / Sell / My listings tabs.
@@ -285,7 +286,7 @@
         </div>
       </article>
     {:else}
-      <p class="muted small tuck">Pick a material from your Resource Bag or a dish from your Larder, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</p>
+      <p class="muted small">Pick what to sell.<Info>Pick a material from your Resource Bag or a dish from your Larder, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</Info></p>
     {/if}
     {#if dishes.length}
       <h5 class="ghead">From your Larder <span class="muted">{dishes.length}</span></h5>

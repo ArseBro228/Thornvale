@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   /**
    * v0.22.26: one companion's own tree. Columns are branches (which ones depend on its rarity and class),
@@ -38,7 +39,7 @@
 
 <div class="ctree">
   <div class="spread head">
-    <span class="small">Points left <strong class="pts">{comp.points}</strong> <span class="muted">· {spent} spent · 1 per level</span></span>
+    <span class="small">Points left <strong class="pts">{comp.points}</strong> <span class="muted">· {spent} spent · 1 per level</span><Info>Pick a node to read it. Square nodes are notables, double rings are companion skills (used on their own every few turns), diamonds are keystones.</Info></span>
     {#if atTavern && spent > 0}
       <button class="small" disabled={game.busy || inFight} onclick={doReset}>Reset ({comp.reset_cost.toLocaleString()}g)</button>
     {/if}
@@ -82,8 +83,6 @@
         {:else if comp.points <= 0}<span class="small muted">No points left. Points come with levels.</span>{/if}
       </div>
     </div>
-  {:else}
-    <p class="small muted tuck">Pick a node to read it. Square nodes are notables, double rings are companion skills (used on their own every few turns), diamonds are keystones.</p>
   {/if}
 </div>
 

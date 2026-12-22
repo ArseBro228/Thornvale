@@ -3,6 +3,8 @@
   // who may sit at it, the Camp kit, and for every kind of camp gear what you have, what the next tier does and how to
   // get it (the Toolmaker's tier 1, the General Workshop's recipe with your materials). Arsen: "it's not at all clear
   // where or how to go about making upgrades to your camp".
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { act, buyItem, game } from '../lib/game.svelte';
   import { city, loadTown, walkTo } from '../lib/city.svelte';
@@ -50,15 +52,19 @@
   const packedOf = (k: string) => kit.find((x) => x.kind === k && x.packed);
   const hs = $derived(kit.find((x) => x.kind === 'hearth'));
   const spareOf = (k: string) => kit.filter((x) => x.kind === k && !x.packed).slice(0, 3);
+  /** The kind of gear whose details are open. */
+  let openRung = $state<string | null>(null);
 </script>
 
 <div class="stack camp">
   <!-- How it works, in three steps -->
+  <Fold id="campsteps" title="How a camp works" note={`${[logs >= CAMP_WOOD || !!camp, !!camp, gearHere.length > 0].filter(Boolean).length}/3`} start={!camp} plain>
   <ol class="steps small">
     <li class:done={logs >= CAMP_WOOD || !!camp}><strong>Firewood.</strong> {CAMP_WOOD} logs make a camp; each log burns {CAMP_LOG_MIN} minutes. Any log will do: chop wood, or buy Birch Logs at any Grocer. <span class="muted">{__t('You carry {0}.', [logs.toLocaleString()])}</span></li>
     <li class:done={!!camp}><strong>Make camp</strong> in any wild place (not a city, village, hearth place or dungeon). While you stay and the fire burns, the night takes a quarter instead of half, you heal at 75% at least, the dark finds you three times less often, and every pot you cook there comes out a little better.</li>
     <li class:done={gearHere.length > 0}><strong>Upgrade it with camp gear</strong> (below): pack one piece of each kind into your Camp kit and it works at your camp for you and your guests.</li>
   </ol>
+  </Fold>
 
   <!-- Your camp -->
   <div class="card">
@@ -101,16 +107,17 @@
   </div>
 
   <!-- Upgrades: every kind of gear -->
-  <h4>Camp upgrades</h4>
-  <p class="small muted tuck">Each kind of gear has tiers 1 to 10. The Toolmaker in every city sells tier 1; the General Workshop makes every tier (one tier above your best). Pack the best one: it leaves your bag and works at your camp. Only the tier counts.</p>
+  <h4>Camp upgrades<Info>Each kind of gear has tiers 1 to 10. The Toolmaker in every city sells tier 1; the General Workshop makes every tier (one tier above your best). Pack the best one: it leaves your bag and works at your camp. Only the tier counts.</Info></h4>
   {#each info?.ladder ?? [] as r (r.kind)}
     {@const ci = CAMP_INFO[r.kind as CampKind]}
     {@const packed = packedOf(r.kind)}
+    {@const opened = openRung === r.kind}
     <div class="rung">
-      <div class="row nowrap"><span class="ic" aria-hidden="true">{ci.icon}</span>
+      <button class="rh" aria-expanded={opened} onclick={() => (openRung = opened ? null : r.kind)}><span class="ic" aria-hidden="true">{ci.icon}</span>
         <strong class="grow">{ci.name}</strong>
-        {#if packed}<span class="good small">{__t('Packed: tier {0}', [packed.tier])}</span>{:else if r.have}<span class="warn small">Not packed</span>{:else}<span class="muted small">None yet</span>{/if}
-      </div>
+        {#if packed}<span class="good small">{__t('Packed: tier {0}', [packed.tier])}</span>{:else if r.have}<span class="warn small">Not packed</span>{:else}<span class="muted small">None yet</span>{/if}<span class="muted" aria-hidden="true">{opened ? '▴' : '▾'}</span>
+      </button>
+      {#if opened || (!packed && r.have)}
       <div class="small">{#if packed}{ci.does(packed.tier)}{:else}<span class="muted">{ci.does(r.next)}</span>{/if}</div>
       <div class="row small camprow">
         {#if packed}<button class="small" disabled={game.busy} onclick={() => run(() => campUnpack(packed.id))}>Take out</button>{/if}
@@ -132,6 +139,7 @@
           {:else if workshop}<button class="small" disabled={game.busy} onclick={() => walkTo(workshop)}>Walk to the General Workshop</button>{/if}
         </div>
       {:else if r.have >= 10}<div class="small good how">Tier 10: the best there is.</div>{/if}
+      {/if}
     </div>
   {/each}
   <div class="rung">
@@ -142,7 +150,7 @@
   </div>
 
   {#if others.length}
-    <h4>Other fires here</h4>
+    <h4>Other fires here<Info>Sitting at a burning camp gives you its night rules, its gear and its cooking fire while you stay in this place. Walking off gets you up.</Info></h4>
     {#each others as k (k.id)}
       <div class="row small camprow">
         <span class="grow">{k.owner}'s camp · {fmtDur(left(k.lit_until))} of fire{k.guests ? ` · ${k.guests} sitting` : ''}</span>
@@ -151,11 +159,11 @@
         {:else}<span class="muted">{k.open_to === 'me' ? 'kept to the owner' : 'for their party, guild and friends'}</span>{/if}
       </div>
     {/each}
-    <div class="small muted">Sitting at a burning camp gives you its night rules, its gear and its cooking fire while you stay in this place. Walking off gets you up.</div>
   {/if}
 </div>
 
 <style>
+  .rh { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.4rem; padding: 0; background: none; border: 0; text-align: left; }
   .camp { gap: 0.6rem; }
   .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
   .steps li.done::marker { color: var(--good, #8cc06a); }

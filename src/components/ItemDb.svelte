@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.14.7: the item database inside the guide. Search every item, material and consumable; each
   // entry says where it comes from and what it is for, with links to the things it mentions.
+  import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game } from '../lib/game.svelte';
@@ -119,10 +120,9 @@
       {@render lines(current.uses, 'u')}
     </div>
   {:else}
-    <p class="small muted tuck">Every item, material and consumable in the game: {itemdb.entries.length.toLocaleString()} entries. Search by name, or narrow the list down, then tap an entry to see every way to get it and everything it is used for.</p>
     <div class="row tools">
       <!-- svelte-ignore a11y_autofocus -->
-      <input type="search" placeholder="Search: iron ore, pickaxe, salve, bow…" bind:value={q} aria-label="Search the item database" />
+      <input type="search" placeholder="Search: iron ore, pickaxe, salve, bow…" bind:value={q} aria-label="Search the item database" /><Info>Every item, material and consumable in the game: {itemdb.entries.length.toLocaleString()} entries. Search by name, or narrow the list down, then tap an entry to see every way to get it and everything it is used for.</Info>
       <select bind:value={tier} aria-label="Tier">
         <option value={0}>Any level</option>
         {#each ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'] as lv, i (lv)}<option value={i + 1}>Tier {i + 1} (lv {lv})</option>{/each}

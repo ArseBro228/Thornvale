@@ -1,5 +1,7 @@
 <script lang="ts">
   import ArtSlot from './ArtSlot.svelte';
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
   import QtyInput from './QtyInput.svelte';
   // v0.21.8: the pot (a city Kitchen, or a campfire in the wild) and the Larder.
   import { onMount } from 'svelte';
@@ -9,7 +11,8 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { CAMP_INFO, type CampKind } from '../lib/types';
 
-  let { campfire = false, larderOnly = false }: { campfire?: boolean; larderOnly?: boolean } = $props();
+  /** v0.34.0: `part` shows one half of it (the Cooking & camp window has a tab for each). */
+  let { campfire = false, part }: { campfire?: boolean; part?: 'pot' | 'larder' } = $props();
 
   // v0.30.5: water you can draw where you stand (a city well, the water at a fishing spot, rain or snow).
   interface Water { id: string; name: string; tier: number; from: 'well' | 'spot' | 'weather'; water?: string; weather?: string }
@@ -99,27 +102,9 @@
   const left = (iso: string) => Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
 </script>
 
-{#if !larderOnly}
+{#if part !== 'larder'}
 <div class="panel stack">
   {#if campfire}<ArtSlot slot="scene-campfire" />{/if}
-  <h3>{campfire ? '🔥 Campfire' : '🍲 Kitchen'}</h3>
-  <p class="small muted tuck">
-    {#if campfire}A campfire cooks anything a Kitchen does, wherever you are.{/if} Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it.
-    Cooking {L?.skill ?? 0}. Meals help in fights; drinks help gathering, crafting and travel. Your skill, a Chef's pot and a city Kitchen make better dishes: Good, Fine, even Masterwork (up to ×1.5 strength).
-  </p>
-  <div class="water">
-    <h5>💧 Water here</h5>
-    {#if waters.length}
-      {#each waters as w (w.id)}
-        <div class="row small"><span class="grow"><strong>{w.name}</strong> <span class="muted">· tier {w.tier} · {WATER_FROM[w.from]} · free{(game.me?.resources ?? {})[w.id] ? ` · you have ${(game.me?.resources ?? {})[w.id]}` : ''}</span></span>
-          <QtyInput value={wantWater} max={500} label="How much {w.name}" onchange={(v) => (wantWater = v)} />
-          <button class="small" disabled={game.busy} onclick={() => draw(w, wantWater)}>Draw</button>
-        </div>
-      {/each}
-    {:else}
-      <p class="small muted">No water to draw here. Water comes from city wells (Well Water), fishing spots (river, lake, sea, marsh or glacier water), rain and storms (Rainwater) and snow (Snowmelt). The Guide (Gathering and crafting) lists every source.</p>
-    {/if}
-  </div>
   <div class="cols">
     <div class="stack">
       <h5>Your ingredients</h5>
@@ -134,7 +119,7 @@
       </div>
     </div>
     <div class="stack">
-      <h5>The pot</h5>
+      <h5>The pot<Info>{#if campfire}A campfire cooks anything a Kitchen does, wherever you are.{/if} Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it. Cooking {L?.skill ?? 0}. Meals help in fights; drinks help gathering, crafting and travel. Your skill, a Chef's pot and a city Kitchen make better dishes: Good, Fine, even Masterwork (up to ×1.5 strength).</Info></h5>
       {#each Object.entries(pot) as [id, q] (id)}
         <div class="potrow small"><button class="small" onclick={() => less(id)} aria-label="One less">−</button><span class="grow">{q} × {game.resources[id]?.name}</span><button class="small" onclick={() => add(id)} aria-label="One more">+</button></div>
       {:else}
@@ -176,17 +161,53 @@
       {:else if busyHero}<p class="small muted">You are busy with something else. Cooking can start when it is done.</p>{/if}
     </div>
   </div>
+  <Fold id="water" title="💧 Water here" note={waters.length ? '' : __t('none')} plain>
+    {#if waters.length}
+      {#each waters as w (w.id)}
+        <div class="row small"><span class="grow"><strong>{w.name}</strong> <span class="muted">· tier {w.tier} · {WATER_FROM[w.from]} · free{(game.me?.resources ?? {})[w.id] ? ` · you have ${(game.me?.resources ?? {})[w.id]}` : ''}</span></span>
+          <QtyInput value={wantWater} max={500} label="How much {w.name}" onchange={(v) => (wantWater = v)} />
+          <button class="small" disabled={game.busy} onclick={() => draw(w, wantWater)}>Draw</button>
+        </div>
+      {/each}
+    {:else}
+      <p class="small muted">No water to draw here. Water comes from city wells (Well Water), fishing spots (river, lake, sea, marsh or glacier water), rain and storms (Rainwater) and snow (Snowmelt). The Guide (Gathering and crafting) lists every source.</p>
+    {/if}
+  </Fold>
+  {#if L}
+    {#if !campfire}
+      <Fold id="cooktips" title="🧑‍🍳 The Master Cook's tips" note={hintReady ? __t('One is ready') : ''} plain>
+        <div class="row small"><button class="small" disabled={game.busy || !hintReady} onclick={() => askHint()}>Ask for a tip</button>
+          <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
+        {#each (L.hints ?? []).slice(0, 5) as h (h.at)}
+          <div class="row small"><span class="grow">For a {VIRTUE[h.virtue]} pot: {ingName(h.a)} with {ingName(h.b)}, {METHOD_INFO[h.method]?.name}.</span>
+            <button class="link small" onclick={() => { pot = { [h.a]: 1, [h.b]: 1 }; method = h.method; }}>Fill the pot</button></div>
+        {/each}
+      </Fold>
+    {/if}
+    {#if book.length}
+      <Fold id="cookbook" title="Your cookbook" note={String(book.length)} plain>
+        {#each book as d (d.id)}
+          <div class="row small"><span class="grow">{dishName(d)} <span class="muted">· {METHOD_INFO[d.method as Method]?.name} · made {madeAll(d)}</span></span><button class="link small" onclick={() => reuse(d)}>Fill the pot</button></div>
+        {/each}
+      </Fold>
+    {/if}
+    <Fold id="cookworld" title="Latest discoveries in the world" note={__t('{0} dishes known', [L.world_count])} plain>
+      {#each L.world.slice(0, 10) as w (w.id)}
+        <div class="small">{dishName(w)} <span class="muted">· {VIRTUE[w.main]} · by {w.discovered_name ?? 'someone'}</span></div>
+      {/each}
+    </Fold>
+  {/if}
 </div>
 {/if}
 
+{#if part !== 'pot'}
 <div class="panel stack">
-  <h3>🥘 Larder</h3>
+  {#if !part}<h3>🥘 Larder</h3>{/if}
   {#if L}
     <!-- v0.32.0: Hunger and Thirst -->
     <div class="meters">
-      <div class="meter"><span>🍖 Hunger</span><span class="bar"><i class:full={(L.hunger ?? 0) >= FED_LINE} style:width="{Math.min(100, L.hunger ?? 0)}%"></i></span><b>{Math.round(L.hunger ?? 0)}</b></div>
+      <div class="meter"><span>🍖 Hunger<Info>Eating fills both by what is in the dish; a sip of water fills Thirst. Each drops 10 an hour. At {FED_LINE} or more: <span class:good={(L.hunger ?? 0) >= FED_LINE}>a full stomach heals you 25% faster outside fights</span>, <span class:good={(L.thirst ?? 0) >= FED_LINE}>a full flask takes 10% off the night gloom and adds 5% to gathering</span>. Going empty costs nothing.</Info></span><span class="bar"><i class:full={(L.hunger ?? 0) >= FED_LINE} style:width="{Math.min(100, L.hunger ?? 0)}%"></i></span><b>{Math.round(L.hunger ?? 0)}</b></div>
       <div class="meter"><span>💧 Thirst</span><span class="bar"><i class:full={(L.thirst ?? 0) >= FED_LINE} style:width="{Math.min(100, L.thirst ?? 0)}%"></i></span><b>{Math.round(L.thirst ?? 0)}</b></div>
-      <p class="small muted tuck">Eating fills both by what is in the dish; a sip of water fills Thirst. Each drops 10 an hour. At {FED_LINE} or more: <span class:good={(L.hunger ?? 0) >= FED_LINE}>a full stomach heals you 25% faster outside fights</span>, <span class:good={(L.thirst ?? 0) >= FED_LINE}>a full flask takes 10% off the night gloom and adds 5% to gathering</span>. Going empty costs nothing.</p>
       {#if waterInBag.length}
         <div class="row small">{#each waterInBag as w (w.id)}<button class="small" disabled={game.busy} onclick={() => drinkWater(w.id)}>💧 Drink {w.name} <span class="muted">× {w.qty}</span></button>{/each}</div>
       {/if}
@@ -205,36 +226,15 @@
     {:else}
       <p class="small muted">No dishes yet.</p>
     {/each}
-    {#if !larderOnly && !campfire}
-      <h5>🧑‍🍳 The Master Cook's tips</h5>
-      <div class="row small"><button class="small" disabled={game.busy || !hintReady} onclick={() => askHint()}>Ask for a tip</button>
-        <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
-      {#each (L.hints ?? []).slice(0, 5) as h (h.at)}
-        <div class="row small"><span class="grow">For a {VIRTUE[h.virtue]} pot: {ingName(h.a)} with {ingName(h.b)}, {METHOD_INFO[h.method]?.name}.</span>
-          <button class="link small" onclick={() => { pot = { [h.a]: 1, [h.b]: 1 }; method = h.method; }}>Fill the pot</button></div>
-      {/each}
-    {/if}
-    {#if !larderOnly && book.length}
-      <h5>Your cookbook</h5>
-      {#each book as d (d.id)}
-        <div class="row small"><span class="grow">{dishName(d)} <span class="muted">· {METHOD_INFO[d.method as Method]?.name} · made {madeAll(d)}</span></span><button class="link small" onclick={() => reuse(d)}>Fill the pot</button></div>
-      {/each}
-    {/if}
-    {#if !larderOnly}
-      <h5>Latest discoveries in the world <span class="muted">({L.world_count} dishes known)</span></h5>
-      {#each L.world.slice(0, 10) as w (w.id)}
-        <div class="small">{dishName(w)} <span class="muted">· {VIRTUE[w.main]} · by {w.discovered_name ?? 'someone'}</span></div>
-      {/each}
-    {/if}
   {:else}
     <p class="small muted">Loading…</p>
   {/if}
 </div>
+{/if}
 
 <style>
   .cols { display: grid; gap: 0.75rem; }
   .water { display: grid; gap: 0.2rem; }
-  .water .row { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
   .ings { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .ing { display: inline-flex; gap: 0.35rem; align-items: baseline; padding: 0.2rem 0.5rem; font-size: 0.85rem; }
   .potrow { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; }

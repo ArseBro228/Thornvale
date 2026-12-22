@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Fold from './Fold.svelte';
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { allocate, atJunk, dismantle, equip, game, lockItem, resText, sell, sellMany } from '../lib/game.svelte';
@@ -225,121 +228,131 @@
   function upLevel(e: InventoryEntry): number {
     return e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0);
   }
+  /** Ready-made picks of the quick sell / dismantle box. */
+  const PICKS: Record<string, () => void> = {
+    junk: () => pickWhere((e) => rarityOf(e) === 0 && !e.enchanted),
+    common: () => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted),
+    uncommon: () => pickWhere((e) => rarityOf(e) <= 2 && !e.enchanted),
+    crude: () => pickWhere((e) => e.quality === 'crude'),
+    low: () => pickWhere((e) => e.item.min_level <= c.level - 5 && rarityOf(e) <= 2 && !e.enchanted),
+    all: () => pickWhere(() => true),
+    none: () => (picked = new Set()),
+  };
 </script>
 
 <div class="stack hero-root">
-  <!-- v0.22.20: one compact row. On phones only the open view spells out its name; the others are icons. -->
   <div class="views">
-    <HScroll role="tablist" label="Hero">
-      <button role="tab" aria-selected={view === 'gear'} class:active={view === 'gear'} title="Gear &amp; bag" onclick={() => (view = 'gear')}>
-        <NavIcon name="bag" size={20} /><span class="vl wide">Gear &amp; bag</span><span class="vl narrow">Gear</span><span class="cnt" class:full={bagFull}>{bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}</span>
-      </button>
-      <button role="tab" aria-selected={view === 'stats'} class:active={view === 'stats'} title="Stats" onclick={() => (view = 'stats')}>
-        <NavIcon name="swords" size={20} /><span class="vl">Stats</span>{#if c.stat_points > 0}<span class="pts" title="Attribute points to spend">{c.stat_points}</span>{:else if (me.relics ?? []).some((r) => !r.used_at)}<span class="dot"></span>{/if}
-      </button>
-      <button role="tab" aria-selected={view === 'prof'} class:active={view === 'prof'} title="Professions" onclick={() => (view = 'prof')}>
-        <NavIcon name="pick" size={20} /><span class="vl">Professions</span>
-      </button>
-      <button role="tab" aria-selected={view === 'materials'} class:active={view === 'materials'} title="Materials" onclick={() => (view = 'materials')}>
-        <NavIcon name="box" size={20} /><span class="vl">Materials</span>
-      </button>
-      <button role="tab" aria-selected={view === 'companions'} class:active={view === 'companions'} title="Companions" onclick={() => (view = 'companions')}>
-        <NavIcon name="paw" size={20} /><span class="vl">Companions</span>
-      </button>
-    </HScroll>
+    <Tabs label="Hero" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
+      { id: 'gear', label: 'Gear & bag', count: `${bagInfo.used}${bagInfo.capacity ? `/${bagInfo.capacity}` : ''}`, full: bagFull },
+      { id: 'stats', label: 'Stats', points: c.stat_points || undefined, dot: (me.relics ?? []).some((r) => !r.used_at), title: c.stat_points ? 'Attribute points to spend' : undefined },
+      { id: 'prof', label: 'Professions' }, { id: 'materials', label: 'Materials' }, { id: 'companions', label: 'Companions' },
+    ]} />
   </div>
 
   {#if view === 'stats'}
   <div class="panel stack">
-    <div class="spread">
-      <span class="hp-who"><HeroPortrait {c} size={56} /><h2>{c.name}</h2></span>
-      <span class="muted">Level {c.level}{" "}{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}{#if ladderLine} · {ladderLine}{/if}</span>
+    <div class="hp-who">
+      <HeroPortrait {c} size={56} />
+      <div class="who">
+        <h2>{c.name}</h2>
+        <div class="muted small">Level {c.level}{" "}{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}{#if ladderLine}{' · '}{ladderLine}{/if}</div>
+        {#if mySide}<div class="small side"><span class="crest">{mySide.crest}</span> {trData(mySide.name)}<Info><p><span class="good">＋ {trData(mySide.advantage)}</span></p><p><span class="bad">－ {trData(mySide.drawback)}</span></p></Info></div>{/if}
+      </div>
+      {#if mySide}
+        <div class="who-b">
+          <button class="small" onclick={openWars} title="Every front, its war meter and war contracts">⚔ War board</button>
+          <button class="link small" disabled={sideWait > 0} title={sideWait > 0 ? `You can change sides again in ${sideWait} days` : `Costs ${sideChangeCost(c.level).toLocaleString()} gold`}
+            onclick={() => (sideOpen = true)}>Change side</button>
+        </div>
+      {/if}
     </div>
     <!-- v0.22.20: the points you have not spent, always in sight while you go down the list. -->
-    <div class="points" class:have={c.stat_points > 0} role="status">
-      <span class="pn">{c.stat_points}</span>
-      <span class="pt">
+    {#if c.stat_points > 0}
+      <div class="points have" role="status">
+        <span class="pn">{c.stat_points}</span>
         <strong>{wordOf(plural(c.stat_points, 'attribute point to spend', 'attribute points to spend'))}</strong>
-        {#if c.stat_points > 0}<span class="small tuck one">Press + on an attribute. Spent points stay: only your class trainer in a city can reset them.</span>
-        {:else}<span class="small muted">You get 5 more with every level.</span>{/if}
-      </span>
-    </div>
-    {#if mySide}
-      <div class="sideline" style="--c:{mySide.color}">
-        <span class="sidetext"><span class="crest">{mySide.crest}</span> <strong>{trData(mySide.name)}</strong>
-          <span class="muted small tuck one">· <span class="good">＋ {trData(mySide.advantage)}</span> <span class="bad">－ {trData(mySide.drawback)}</span></span></span>
-        <button class="small" disabled={sideWait > 0} title={sideWait > 0 ? `You can change sides again in ${sideWait} days` : `Costs ${sideChangeCost(c.level).toLocaleString()} gold`}
-          onclick={() => (sideOpen = true)}>Change side</button>
-        <button class="small" onclick={openWars} title="Every front, its war meter and war contracts">⚔ War board</button>
+        <Info>Press + on an attribute. Spent points stay: only your class trainer in a city can reset them.</Info>
       </div>
     {/if}
     {#if sideOpen}<SidePicker mode="change" onclose={() => (sideOpen = false)} />{/if}
     {#if wars.open}<WarBoard />{/if}
+    <h3>Attributes<Info><p>⚔ marks the attribute your weapon in hand strikes with{c.class ? ", ★ your class's usual main attribute" : ''}. The big number is your own points; <span class="gb">(+N bonus)</span> is what worn gear, the skill tree, your race and your side add (broken gear adds nothing). Past <strong>{cap}</strong> (20 + 4 per level) a point counts half for everything but health, mana and bag slots, so spreading points pays.</p>{#if newSheet}{#each statIds as s (s)}<p><strong>{STAT_NAMES[s]}</strong>: {STAT_BLURB[s]}</p>{/each}{/if}<p>You get 5 more with every level.</p></Info></h3>
     <div class="attrs">
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
         {@const own = c[s] ?? 0}
         {@const tot = me.stats[s] ?? own}
         {@const gb = tot - own}
-        <div class="attr" class:main={scaleStat === s}>
-          <div class="stat">
-            <span class="sl">{STAT_NAMES[s]}{scaleStat === s ? ' ⚔' : ''}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}:</span>
-            <span class="sv">
-              <strong class="base" title="Your own points">{own}</strong>
-              {#if gb !== 0}<span class="gb" class:neg={gb < 0} title="From equipped items, the skill tree, your race and your side">({gb > 0 ? '+' : '−'}{Math.abs(gb)} bonus)</span>{/if}
-              {#if gb !== 0}<span class="tot" title="Total">= {tot}</span>{/if}
-              {#if cap && tot > cap}<span class="over" title="Points above {cap} count at half value at your level">over the cap</span>{/if}
-            </span>
-            {#if c.stat_points > 0}
-              <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
-              {#if c.stat_points >= 10}
-                <button aria-label="Add 10 points to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s, 10)}>+10</button>
-              {/if}
+        <div class="attr" class:main={scaleStat === s} title={newSheet ? STAT_BLURB[s] : undefined}>
+          <span class="sl">{STAT_NAMES[s]}{scaleStat === s ? ' ⚔' : ''}{c.class && CLASSES[c.class].primary === s ? ' ★' : ''}</span>
+          {#if cap && tot > cap}<span class="over" title="Points above {cap} count at half value at your level">over the cap</span>{/if}
+          {#if gb !== 0}<span class="small muted parts"><span title="Your own points">{own}</span> <span class="gb" class:neg={gb < 0} title="From equipped items, the skill tree, your race and your side">{gb > 0 ? '+' : '−'}{Math.abs(gb)}</span></span>{/if}
+          <strong class="base" title="Total">{tot}</strong>
+          {#if c.stat_points > 0}
+            <button aria-label="Add a point to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s)}>+</button>
+            {#if c.stat_points >= 10}
+              <button aria-label="Add 10 points to {STAT_NAMES[s]}" disabled={game.busy} onclick={() => allocate(s, 10)}>+10</button>
             {/if}
-          </div>
-          {#if newSheet}<div class="small muted blurb tuck">{STAT_BLURB[s]}</div>{/if}
+          {/if}
         </div>
       {/each}
     </div>
-    {#if newSheet}
-      <p class="small muted legend tuck">⚔ marks the attribute your weapon in hand strikes with{c.class ? ", ★ your class's usual main attribute" : ''}. The big number is your own points; <span class="gb">(+N bonus)</span> is what worn gear, the skill tree, your race and your side add (broken gear adds nothing). Past <strong>{cap}</strong> (20 + 4 per level) a point counts half for everything but health, mana and bag slots, so spreading points pays.</p>
-    {:else}
+    {#if !newSheet}
       <p class="small muted legend"><strong>Base</strong> is what you put in with level-up points. <span class="gb">(+N from equipment)</span> is what your worn gear adds (broken gear adds nothing).</p>
     {/if}
-    <div class="grid two">
-      <div class="stat"><span class="sl">Attack:</span><span class="sv"><strong class="base">{me.stats.atk - gearAtk}</strong>{#if gearAtk}<span class="gb">(+{gearAtk} from equipment)</span>{/if}</span></div>
-      <div class="stat"><span class="sl">Armor:</span><span class="sv"><strong class="base">{me.stats.def - gearDef}</strong>{#if gearDef}<span class="gb">(+{gearDef} from equipment)</span>{/if}</span></div>
-    </div>
+  </div>
+
+  <div class="panel stack">
     {#if newSheet}
       <div class="sheet small">
-        <div><span>Attack</span><b>{me.stats.atk}</b></div>
-        <div title="What magic skills strike with"><span>Spell attack</span><b>{me.stats.matk}</b></div>
-        <div><span>Max HP</span><b>{me.stats.max_hp}</b></div>
-        <div><span>Mana</span><b>{me.max_mana}</b></div>
-        <div><span>Armor</span><b>{me.stats.def}</b></div>
-        <div title="Chance to halve a physical blow, with a shield in hand"><span>Block</span><b>{p1(me.stats.block)}</b></div>
-        <div><span>Crit chance</span><b>{p1(me.stats.crit)}</b></div>
-        <div title="A critical hit deals this many times the damage of a normal one (base ×2.00, more from the skill tree, masteries, enchantments and your Class Master)"><span>Crit damage</span><b>×{(sh?.crit_mult ?? 2 + (me.perk_effects?.crit_dmg ?? 0)).toFixed(2)}</b></div>
-        <div title="Takes from the chance that an evasive monster slips your hit"><span>Accuracy</span><b>{p1(me.stats.acc)}</b></div>
-        <div><span>Dodge</span><b>{p1(me.stats.dodge)}</b></div>
-        <div><span>Attack speed</span><b>{me.stats.speed.toFixed(2)}</b></div>
-        <div><span>Double strike</span><b>{p1(me.stats.double)}</b></div>
-        <div title="Share of a monster's physical resistance your hits ignore"><span>Armor penetration</span><b>{p1(me.stats.pen)}</b></div>
-        <div title="Share of a monster's magic resistance your spells ignore (from gear)"><span>Spell penetration</span><b>{p1(me.stats.spen)}</b></div>
-        <div title="Weakens bleeding, burning, poison and roars on you; chance to shake off seals and dazes"><span>Tenacity</span><b>{p1(me.stats.tenacity)}</b></div>
-        <div title="Health back each turn of a fight"><span>HP recovery</span><b>{p1(me.stats.regen)}/turn</b></div>
-        <div title="Mana back each turn of a fight"><span>Mana recovery</span><b>{p1(me.stats.mregen)}/turn</b></div>
-        <div title="Makes your own healing and shield skills stronger"><span>Healing power</span><b>+{p1(me.stats.heal_pow)}</b></div>
-        {#if sh}
-          <div title="Added to the damage of magic abilities, on top of Spell attack"><span>Spell damage</span><b>+{p1(sh.spell_dmg)}</b></div>
-          <div title="Added to the damage of physical skills"><span>Skill damage</span><b>+{p1(sh.skill_dmg)}</b></div>
-          <div title="Shortens the cooldown of magic abilities. Global reduction is already counted in."><span>Magic cooldowns</span><b>−{p1(softUp(sh.cdr + sh.cdr_magic, 0.5))}</b></div>
-          <div title="Shortens the cooldown of physical skills. Global reduction is already counted in."><span>Skill cooldowns</span><b>−{p1(softUp(sh.cdr + sh.cdr_skill, 0.5))}</b></div>
-          <div title="Shortens every cooldown, magic and skill alike"><span>Global cooldowns</span><b>−{p1(softUp(sh.cdr, 0.5))}</b></div>
-        {/if}
-        <div title="How much sooner Auto-Battle finds the next monster (also your walking speed). Past 40% it grows more slowly."><span>Auto-Battle speed</span><b>+{p1(me.perk_effects?.hunt_speed ?? 0)}</b></div>
-        <div><span>Kills</span><b>{c.kills}</b></div>
+        <section>
+          <h4>Attack</h4>
+          <div class="rows">
+            <div title={gearAtk ? `${me.stats.atk - gearAtk} (+${gearAtk} from equipment)` : undefined}><span>Attack</span><b>{me.stats.atk}</b></div>
+            <div title="What magic skills strike with"><span>Spell attack</span><b>{me.stats.matk}</b></div>
+            {#if sh}
+              <div title="Added to the damage of physical skills"><span>Skill damage</span><b>+{p1(sh.skill_dmg)}</b></div>
+              <div title="Added to the damage of magic abilities, on top of Spell attack"><span>Spell damage</span><b>+{p1(sh.spell_dmg)}</b></div>
+            {/if}
+            <div><span>Crit chance</span><b>{p1(me.stats.crit)}</b></div>
+            <div title="A critical hit deals this many times the damage of a normal one (base ×2.00, more from the skill tree, masteries, enchantments and your Class Master)"><span>Crit damage</span><b>×{(sh?.crit_mult ?? 2 + (me.perk_effects?.crit_dmg ?? 0)).toFixed(2)}</b></div>
+            <div><span>Attack speed</span><b>{me.stats.speed.toFixed(2)}</b></div>
+            <div><span>Double strike</span><b>{p1(me.stats.double)}</b></div>
+            <div title="Takes from the chance that an evasive monster slips your hit"><span>Accuracy</span><b>{p1(me.stats.acc)}</b></div>
+            <div title="Share of a monster's physical resistance your hits ignore"><span>Armor penetration</span><b>{p1(me.stats.pen)}</b></div>
+            <div title="Share of a monster's magic resistance your spells ignore (from gear)"><span>Spell penetration</span><b>{p1(me.stats.spen)}</b></div>
+          </div>
+        </section>
+        <section>
+          <h4>Defence</h4>
+          <div class="rows">
+            <div><span>Max HP</span><b>{me.stats.max_hp}</b></div>
+            <div title={gearDef ? `${me.stats.def - gearDef} (+${gearDef} from equipment)` : undefined}><span>Armor</span><b>{me.stats.def}</b></div>
+            <div><span>Dodge</span><b>{p1(me.stats.dodge)}</b></div>
+            <div title="Chance to halve a physical blow, with a shield in hand"><span>Block</span><b>{p1(me.stats.block)}</b></div>
+            <div title="Weakens bleeding, burning, poison and roars on you; chance to shake off seals and dazes"><span>Tenacity</span><b>{p1(me.stats.tenacity)}</b></div>
+          </div>
+        </section>
+        <section>
+          <h4>Recovery</h4>
+          <div class="rows">
+            <div><span>Mana</span><b>{me.max_mana}</b></div>
+            <div title="Health back each turn of a fight"><span>HP recovery</span><b>{p1(me.stats.regen)}/turn</b></div>
+            <div title="Mana back each turn of a fight"><span>Mana recovery</span><b>{p1(me.stats.mregen)}/turn</b></div>
+            <div title="Makes your own healing and shield skills stronger"><span>Healing power</span><b>+{p1(me.stats.heal_pow)}</b></div>
+          </div>
+        </section>
+        <section>
+          <h4>Speed and cooldowns{#if sh}<Info>Cooldown reduction tops out at 50% and never takes a cooldown below 1 turn; a part of a turn is rolled each time (a 4-turn skill at −10% comes back in 3 turns 4 times out of 10). Spell and skill damage, cooldowns and Auto-Battle speed are trained at your Class Master in the Hall of Masters.</Info>{/if}</h4>
+          <div class="rows">
+            <div title="How much sooner Auto-Battle finds the next monster (also your walking speed). Past 40% it grows more slowly."><span>Auto-Battle speed</span><b>+{p1(me.perk_effects?.hunt_speed ?? 0)}</b></div>
+            {#if sh}
+              <div title="Shortens the cooldown of physical skills. Global reduction is already counted in."><span>Skill cooldowns</span><b>−{p1(softUp(sh.cdr + sh.cdr_skill, 0.5))}</b></div>
+              <div title="Shortens the cooldown of magic abilities. Global reduction is already counted in."><span>Magic cooldowns</span><b>−{p1(softUp(sh.cdr + sh.cdr_magic, 0.5))}</b></div>
+              <div title="Shortens every cooldown, magic and skill alike"><span>Global cooldowns</span><b>−{p1(softUp(sh.cdr, 0.5))}</b></div>
+            {/if}
+          </div>
+        </section>
       </div>
-      {#if sh}<p class="small muted tuck">Cooldown reduction tops out at 50% and never takes a cooldown below 1 turn; a part of a turn is rolled each time (a 4-turn skill at −10% comes back in 3 turns 4 times out of 10). Spell and skill damage, cooldowns and Auto-Battle speed are trained at your Class Master in the Hall of Masters.</p>{/if}
     {:else}
       <p class="small muted">
         Attack {me.stats.atk} · Armor {me.stats.def} · Max HP {me.stats.max_hp} · Crit {Math.round(me.stats.crit * 100)}% ·
@@ -361,6 +374,7 @@
       <p class="small">✶ Reflect <strong>{Math.round((tp + sp) * 1000) / 10}%</strong> of the damage you take <span class="muted">({tp ? `${Math.round(tp * 1000) / 10}% thorns from the tree` : ''}{tp && sp ? ', ' : ''}{sp ? `${Math.round(sp * 1000) / 10}% spikes from shields` : ''})</span></p>
     {/if}
     {#if me.stats.res}
+      <h4 class="rh">Resistances<Info>Resistances: <strong>Physical</strong> comes from your armor (gear armor, 1 per 2 Vitality, 1 per 4 Strength, armor nodes of the skill tree): armor ÷ (armor + 40 + 8 × level), slower past 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear and your race can add more; past 75% a resistance rises slowly and never reaches 100%.</Info></h4>
       <div class="res" aria-label="Resistances">
         {#each DMG_TYPES as t (t)}
           {@const v = me.stats.res[t] ?? 0}
@@ -371,20 +385,18 @@
           </div>
         {/each}
       </div>
-      <p class="muted small tuck">Resistances: <strong>Physical</strong> comes from your armor (gear armor, 1 per 2 Vitality, 1 per 4 Strength, armor nodes of the skill tree): armor ÷ (armor + 40 + 8 × level), slower past 60%. Resolve raises fire, frost, lightning, shadow and arcane; Vitality raises poison. Gear and your race can add more; past 75% a resistance rises slowly and never reaches 100%.</p>
     {/if}
   </div>
 
   <Keepsakes />
 
-  <div class="panel">
-    <h3>Combat record</h3>
+  <Fold id="record" title="Combat record" note={__t('{0} won, {1} lost', [totals.kills.toLocaleString(), totals.deaths.toLocaleString()])}>
     <p class="small">
       Fights {totals.fights} · Won {totals.kills} · Lost {totals.deaths} · Damage dealt {totals.dealt.toLocaleString()} ·
       Damage taken {totals.taken.toLocaleString()} · Crits {totals.crits} · Best hit {totals.best}
     </p>
     <p class="muted small">Per-monster records are on the Adventure tab. Counted from v0.1.3.</p>
-  </div>
+  </Fold>
 
   {/if}
   {#if view === 'prof'}
@@ -427,7 +439,7 @@
 
   <div class="panel">
     <div class="spread wrap">
-      <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})</h3>
+      <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info></h3>
       <div class="row">
         <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)">🧪 Consumables</button>
         {#if bag.length}
@@ -439,25 +451,21 @@
     {#if bagFull && !me.auto_salvage?.on}
       <p class="small bad">Your bag is full: new loot is left behind. <button class="link small" onclick={openSalvage}>Turn on auto-dismantle</button> so junk never needs a slot.</p>
     {/if}
-    {#if bagInfo.capacity}
-      <p class="muted small">
-        {bagFull && me.auto_salvage?.on ? 'Your bag is full: drops your auto-dismantle rules don\'t take are left behind. ' : ''}20 slots, +{bagInfo.from_str} from Strength (1 per 5){equipped.some((e) => e.item.slot === 'backpack') ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.
-      </p>
-    {/if}
-    {#if !canSell && bag.length}
-      <p class="muted small tuck">🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p>
-    {/if}
+    {#if bagFull && me.auto_salvage?.on}<p class="small bad">Your bag is full: drops your auto-dismantle rules don't take are left behind.</p>{/if}
     {#if selecting}
       <div class="quick stack">
         <div class="row small">
-          <span class="muted">Select:</span>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) === 0 && !e.enchanted)}>All junk</button>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 1 && !e.enchanted)}>Junk + common</button>
-          <button class="small" onclick={() => pickWhere((e) => rarityOf(e) <= 2 && !e.enchanted)}>Up to uncommon</button>
-          <button class="small" onclick={() => pickWhere((e) => e.quality === 'crude')}>All crude</button>
-          <button class="small" onclick={() => pickWhere((e) => e.item.min_level <= c.level - 5 && rarityOf(e) <= 2 && !e.enchanted)}>Low level</button>
-          <button class="small" onclick={() => pickWhere(() => true)}>Everything</button>
-          <button class="small" onclick={() => (picked = new Set())}>None</button>
+          <select aria-label="Pick items" value="" onchange={(ev) => { const s = ev.currentTarget as HTMLSelectElement; PICKS[s.value]?.(); s.value = ''; }}>
+            <option value="" disabled>Pick for me…</option>
+            <option value="junk">All junk</option>
+            <option value="common">Junk + common</option>
+            <option value="uncommon">Up to uncommon</option>
+            <option value="crude">All crude</option>
+            <option value="low">Low level</option>
+            <option value="all">Everything</option>
+            <option value="none">None</option>
+          </select>
+          <span class="muted">Locked 🔒 items are never sold or dismantled.</span>
         </div>
         <div class="row">
           {#if canSell}
@@ -468,7 +476,6 @@
           <button disabled={game.busy || !salvageList.length} onclick={dismantlePicked} title="Take them apart into materials for your Resource Bag">
             🔨 Dismantle {salvageList.length}
           </button>
-          <span class="muted small">Locked 🔒 items are never sold or dismantled.</span>
         </div>
         {#if salvageList.length}<p class="small muted salv">Dismantling gives {resText(salvageSum)}.</p>{/if}
       </div>
@@ -524,8 +531,7 @@
   {#if view === 'materials'}<ResourceBag />{/if}
   {#if view === 'companions'}
     <div class="panel stack">
-      <h3>Companions</h3>
-      <p class="muted small">Hired at a tavern. Call them to your side or send them back from anywhere; training happens at a tavern.</p>
+      <h3>Companions<Info>Hired at a tavern. Call them to your side or send them back from anywhere; training happens at a tavern.</Info></h3>
       <CompanionRoster />
     </div>
   {/if}
@@ -533,46 +539,20 @@
 
 <style>
   .hp-who { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
-  .sideline { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; border-left: 3px solid var(--c); padding: 0.2rem 0 0.2rem 0.6rem; }
-  .sidetext { min-width: 0; flex: 1 1 12rem; }
-  .sideline .good { color: var(--good, #7fbf7f); }
-  .sideline .bad { color: var(--bad, #d98a7a); }
+  .who { flex: 1; min-width: 0; }
+  .who h2 { margin: 0; }
+  .who-b { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; flex: none; }
   .cursed { color: #d0644f; }
   .bad { color: var(--bad); margin: 0; }
-  .hero-root { --views-h: calc(40px + 0.6rem); }
-  .views { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.3rem 0; }
-  .views button { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap; padding: 0 0.7rem; }
-  .views .vl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .views .vl.narrow { display: none; }
-  .views button.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
-  .views .cnt { font-size: max(0.8rem, var(--fs-min)); color: var(--muted); font-variant-numeric: tabular-nums; }
-  .views .cnt.full { color: var(--bad); }
-  .views .pts { min-width: 1.35rem; height: 1.35rem; padding: 0 0.3rem; border-radius: 999px; display: inline-grid; place-items: center; background: var(--good); color: #10200c;
-    font-family: var(--font-body); font-size: max(0.8rem, var(--fs-min)); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-  .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
-  @media (max-width: 860px) {
-    /* The row sticks to the very top of the scrolling screen, covering the gap above it. */
-    .hero-root { --views-h: calc(40px + 0.3rem); --hs-gap: 0.25rem; }
-    .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.75rem; }
-    /* Only the open view spells out its name; the other four are icons, so all five are one tap away.
-       If a long name still does not fit, the row slides and HScroll shows the arrow. */
-    .views button { flex: 0 0 auto; min-width: 40px; padding: 0 0.5rem; }
-    .views button.active { flex: 1 0 auto; padding: 0 0.55rem; }
-    .views .vl.wide, .views button:not(.active) .vl { display: none; }
-    .views button.active .vl.narrow { display: inline; }
-    /* Room for that name: the bag count stays in the Bag heading (the tab keeps it in red when the bag is
-       full), and the points badge leaves the Stats tab while the big counter under it is on screen. */
-    .views .cnt:not(.full), .views button.active .pts { display: none; }
-  }
+  /* The row of views stays in sight; on phones it covers the gap above it. */
+  .views { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+  @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.4rem; } }
   /* v0.22.20: unspent attribute points, in sight all the way down the list. */
-  .points { position: sticky; top: var(--views-h); z-index: 1; display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.7rem; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--panel-2); }
-  .points .pn { flex: none; min-width: 2.4rem; height: 2.4rem; padding: 0 0.4rem; border-radius: 999px; display: grid; place-items: center; font-family: var(--font-body);
-    font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); border: 2px solid var(--line); }
-  .points .pt { display: grid; gap: 0.1rem; min-width: 0; line-height: 1.3; }
-  .points.have { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
-  .points.have .pn { color: #10200c; background: var(--good); border-color: var(--good); }
-  .points.have strong { color: var(--good); }
+  .points { position: sticky; top: 3rem; z-index: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 10px;
+    border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); }
+  .points .pn { flex: none; min-width: 1.9rem; height: 1.9rem; padding: 0 0.4rem; border-radius: 999px; display: grid; place-items: center; font-family: var(--font-body);
+    font-weight: 700; font-variant-numeric: tabular-nums; color: #10200c; background: var(--good); }
+  .points strong { color: var(--good); }
   .usable { white-space: nowrap; display: flex; gap: 0.3rem; align-items: center; }
   .item.compact { padding: 0.25rem 0; flex-wrap: nowrap; }
   .line.grow { min-width: 0; }
@@ -597,27 +577,23 @@
     .item.compact .line { align-items: center; }
     .item.compact .line > span:first-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
   }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-  .attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-  .attr { display: grid; gap: 0.15rem; align-content: start; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
-  .attr.main { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-  .attr .blurb { line-height: 1.3; }
-  .over { font-size: max(0.72rem, var(--fs-min)); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.3rem; }
-  .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem 0.9rem; }
-  .sheet div { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px dotted var(--line); padding: 0.1rem 0; }
-  .sheet span { color: var(--muted); }
-  @media (max-width: 700px) { .sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 520px) { .attrs { grid-template-columns: 1fr; } .sheet { grid-template-columns: 1fr; } }
-  .stat { display: flex; align-items: center; gap: 0.5rem; background: var(--panel-2); border-radius: 8px; padding: 0.4rem 0.6rem; }
-  .stat .sl { flex: none; }
-  .stat .sv { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; font-variant-numeric: tabular-nums; }
-  .base { font-size: 1.1rem; }
-  .gb { color: var(--good); font-size: 0.85rem; }
+  .attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.6rem; }
+  .attr { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; border-bottom: 1px solid var(--line); }
+  .attr .sl { flex: 1; min-width: 0; }
+  .attr.main .sl { color: var(--accent); }
+  .attr .parts { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .attr button { min-height: 32px; min-width: 32px; padding: 0 0.6rem; }
+  .base { min-width: 2.2rem; text-align: right; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .over { font-size: max(0.72rem, var(--fs-min)); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; }
+  .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; align-items: start; }
+  .sheet h4, .rh { margin: 0 0 0.3rem; color: var(--accent); font-size: 0.95rem; }
+  .rows div { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0; }
+  .rows span { color: var(--muted); }
+  .rows b { font-variant-numeric: tabular-nums; }
+  @media (max-width: 520px) { .attrs, .sheet { grid-template-columns: minmax(0, 1fr); } }
+  .gb { color: var(--good); }
   .gb.neg { color: var(--bad); }
-  .tot { color: var(--muted); font-size: 0.8rem; margin-left: auto; }
   .legend { margin: 0.2rem 0 0; }
-  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
-  .stat button { min-height: 30px; padding: 0 0.6rem; }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .slot { display: grid; place-items: center; flex: none; }
   .grow { flex: 1; min-width: 10rem; }

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Fold from './Fold.svelte';
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import { CAMP_INFO, CAMP_KINDS, type CampKind } from '../lib/types';
   import ArtSlot from './ArtSlot.svelte';
   // v0.27.1: the sky: the world clock, night and day, the season, the weather over your head, and how far the
@@ -53,38 +56,31 @@
 <div class="backdrop" role="presentation" onclick={close}>
   <div class="panel stack modal" role="dialog" aria-label="The sky" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
     <ArtSlot slot={c?.night ? 'scene-sky-night' : 'scene-sky-day'} />
-    <div class="spread"><h2>{c?.night ? '🌙' : '☀'} The sky</h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
-    <div class="tabs small">
-      <button class:on={view === 'now'} onclick={() => (view = 'now')}>Now</button>
-      <button class:on={view === 'dark'} onclick={() => (view = 'dark')}>Hearths and the dark</button>
-      <button class:on={view === 'year'} onclick={() => (view = 'year')}>The year</button>
-      <button class:on={view === 'weather'} onclick={() => (view = 'weather')}>Weather</button>
-    </div>
+    <div class="spread"><h2>{c?.night ? '🌙' : '☀'} The sky<Info><p>A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p><p>The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
+    <Tabs label="The sky" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
+      { id: 'now', label: 'Now' }, { id: 'dark', label: 'Hearths and the dark' }, { id: 'year', label: 'The year' }, { id: 'weather', label: 'Weather' }]} />
     {#if !c}
       <p class="muted small">The sky is quiet.</p>
     {:else if view === 'now'}
       <div class="card" class:night={c.night}>
         <span class="big" aria-hidden="true">{c.night ? '🌙' : '☀'}</span>
         <div class="grow">
-          <div class="spread"><strong>{c.night ? 'Night' : 'Day'}</strong><span class="small muted">World time {worldClock(now)}</span></div>
+          <div class="spread"><span><strong>{c.night ? 'Night' : 'Day'}</strong><Info>{#if c.night}Until dawn every monster outside a hearth place hunts on its own: ambushes on arrival, on the road, while gathering and on Auto-Battle, and a hero standing idle is found. Fights won out there pay more XP.{:else}By day only the aggressive monsters ambush. At dusk that changes.{/if}</Info></span><span class="small muted">World time {worldClock(now)}</span></div>
           <div class="small">{#if c.night}Dawn in {fmtDur(left(c.until))}.{:else}Dusk in {fmtDur(left(c.until))}.{/if}{" "}Tonight: dusk {c.dusk}, dawn {c.dawn}.</div>
-          <div class="small muted">{#if c.night}Until dawn every monster outside a hearth place hunts on its own: ambushes on arrival, on the road, while gathering and on Auto-Battle, and a hero standing idle is found. Fights won out there pay more XP.{:else}By day only the aggressive monsters ambush. At dusk that changes.{/if}</div>
         </div>
       </div>
       <div class="card">
         <span class="big" aria-hidden="true">{season.icon}</span>
         <div class="grow">
-          <div class="spread"><strong>{season.name()}</strong><span class="small muted">day {c.season_day} of 7 · {fmtDur(left(c.season_ends))} left</span></div>
+          <div class="spread"><span><strong>{season.name()}</strong><Info>{season.blurb()}</Info></span><span class="small muted">day {c.season_day} of 7 · {fmtDur(left(c.season_ends))} left</span></div>
           <div class="small">{#each fxLines(seasonFx) as l, i (i)}<span class="eff" class:bad={!l.good}>{l.text}</span>{/each}</div>
-          <div class="small muted">{season.blurb()}</div>
         </div>
       </div>
       <div class="card">
         <span class="big" aria-hidden="true">{weather.icon}</span>
         <div class="grow">
-          <div class="spread"><strong>{weather.name()}</strong><span class="small muted">{landName}{#if c.weather_until}{" "}· may turn in {fmtDur(left(c.weather_until))}{/if}</span></div>
+          <div class="spread"><span><strong>{weather.name()}</strong><Info>{c.underground ? 'No weather reaches underground.' : weather.blurb()}</Info></span><span class="small muted">{landName}{#if c.weather_until}{" "}· may turn in {fmtDur(left(c.weather_until))}{/if}</span></div>
           <div class="small">{#each fxLines(weatherFx) as l, i (i)}<span class="eff" class:bad={!l.good}>{l.text}</span>{/each}</div>
-          <div class="small muted">{c.underground ? 'No weather reaches underground.' : weather.blurb()}</div>
         </div>
       </div>
       <div class="card" class:danger={bite > 0}>
@@ -118,14 +114,11 @@
             {/if}
             <div class="row small camprow">
               <button class="primary" onclick={() => { game.cookTab = 'camp'; game.cookOpen = true; climeData.open = false; }}>⛺ Open camp</button>
-              <span class="muted">Make camp, feed the fire, sit at others' fires and upgrade your camp in the Cooking &amp; camp window (🍲, key K).</span>
             </div>
           </div>
         </div>
       {/if}
     {:else if view === 'dark'}
-      <p class="small">Every city keeps a Great Hearth, lit from the old hearth-fire. Its light makes a barrier the dark cannot cross, and the barrier ends at the city walls. Villages and guild settlements keep a hearth-stone with one ember: the place itself is safe. Everywhere else is the gloom.</p>
-      <p class="small">By day the sun holds the gloom down: it takes nothing and you heal as usual. At night, outside a hearth place, your wounds do not close and the dark takes a share of your HP every 5 seconds. It is weakest in the land around a city (gloom 1) and grows with every land farther out. Weather and season change it too. Heroes below level 3 are spared.</p>
       {#if rows.length}
         <table class="small">
           <thead><tr><th>Gloom of the land</th><th>At night, every 5 s</th></tr></thead>
@@ -135,12 +128,17 @@
             {/each}
           </tbody>
         </table>
-        <p class="small muted">On Auto-Battle and on the road you keep a fire at night: the dark takes half as much, and you heal at {Math.round(Number(tune?.gloom_camp_regen ?? 0.35) * 100)}% of the usual speed. If even that cannot keep up, Auto-Battle stops. While gathering in the wild the fire halves the damage but does not heal. A town's own works and a guild's works are hearth places. From the Pouch you can use medicine, potions and healing or shield skills outside a fight; a shield wards off the gloom for a while.</p>
       {/if}
-      <p class="small">Night: from dusk to dawn every ordinary monster outside a hearth place turns aggressive: they ambush about {Number(tune?.night_ambush ?? 2.5)}× as often, come to the noise of a fight more often, and find a hero who stands idle in the wild. A fight won at night out there pays +{Math.round(Number(tune?.night_xp ?? 0.15) * 100)}% XP, and {Math.round(Number(tune?.night_xp_gloom ?? 0.02) * 100)}% more for every step of gloom. Dungeons are underground: no night, no gloom and no weather there.</p>
-      <p class="small muted">The map shows the gloom of each land and which hearth is nearest.</p>
+      <Fold id="gloom" title="How it works" plain>
+        <p class="small">Every city keeps a Great Hearth, lit from the old hearth-fire. Its light makes a barrier the dark cannot cross, and the barrier ends at the city walls. Villages and guild settlements keep a hearth-stone with one ember: the place itself is safe. Everywhere else is the gloom.</p>
+        <p class="small">By day the sun holds the gloom down: it takes nothing and you heal as usual. At night, outside a hearth place, your wounds do not close and the dark takes a share of your HP every 5 seconds. It is weakest in the land around a city (gloom 1) and grows with every land farther out. Weather and season change it too. Heroes below level 3 are spared.</p>
+        {#if rows.length}
+          <p class="small muted">On Auto-Battle and on the road you keep a fire at night: the dark takes half as much, and you heal at {Math.round(Number(tune?.gloom_camp_regen ?? 0.35) * 100)}% of the usual speed. If even that cannot keep up, Auto-Battle stops. While gathering in the wild the fire halves the damage but does not heal. A town's own works and a guild's works are hearth places. From the Pouch you can use medicine, potions and healing or shield skills outside a fight; a shield wards off the gloom for a while.</p>
+        {/if}
+        <p class="small">Night: from dusk to dawn every ordinary monster outside a hearth place turns aggressive: they ambush about {Number(tune?.night_ambush ?? 2.5)}× as often, come to the noise of a fight more often, and find a hero who stands idle in the wild. A fight won at night out there pays +{Math.round(Number(tune?.night_xp ?? 0.15) * 100)}% XP, and {Math.round(Number(tune?.night_xp_gloom ?? 0.02) * 100)}% more for every step of gloom. Dungeons are underground: no night, no gloom and no weather there.</p>
+        <p class="small muted">The map shows the gloom of each land and which hearth is nearest.</p>
+      </Fold>
     {:else if view === 'year'}
-      <p class="small tuck">A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p>
       {#each SEASONS as s (s.id)}
         {@const days = al?.days.filter((d) => d.season === s.id) ?? []}
         {@const fx = al?.seasons.find((x) => x.id === s.id)?.fx}
@@ -155,7 +153,6 @@
         </div>
       {/each}
     {:else}
-      <p class="small tuck">The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.</p>
       {#each Object.entries(WEATHER) as [id, w] (id)}
         {@const fx = al?.weather.find((x) => x.id === id)?.fx}
         <div class="card" class:here={id === c.weather}>
@@ -176,9 +173,6 @@
   .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
   .x { background: transparent; border: none; font-size: 1.1rem; }
   h2 { margin: 0; }
-  .tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; }
-  .tabs button { white-space: nowrap; }
-  .tabs button.on { border-color: var(--gold, #c9a14a); }
   .card { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.55rem; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid transparent; }
   .card.night { background: rgba(90, 110, 190, 0.12); }
   .card.danger { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }

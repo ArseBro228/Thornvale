@@ -8,6 +8,7 @@ import { game, refresh, toast } from './game.svelte';
 import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 import { loadLarder } from './cooking.svelte';
+import { artUrl } from './art';
 
 export interface Consumable {
   id: string;
@@ -181,6 +182,28 @@ export const districtOf = (s: CitySpot): District =>
   : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'grocer' || s.kind === 'stable' ? 'market'
   : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'kitchen' || s.id === 'hm_herbs' ? 'crafts'
   : 'square';
+
+/** v0.34.0: the open view of the Enhancement Center (its picture stands in the head of the place). */
+const savedEc = (() => { try { return localStorage.getItem('tv-ec-tab'); } catch { return null; } })();
+export const cityView = $state<{ ec: 'upgrade' | 'enchant' | 'runes' }>({ ec: savedEc === 'enchant' || savedEc === 'runes' ? savedEc : 'upgrade' });
+
+/** Professions whose Master also writes charters. */
+export const CHARTER_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'alchemy', 'gemcutting', 'enchanting', 'cooking', 'mining', 'woodcutting', 'herbalism', 'skinning', 'fishing'];
+
+const SPOT_ART: Record<string, string> = {
+  guild: 'scene-guild', stable: 'scene-stable', tavern: 'scene-tavern', junk: 'scene-junk-dealer', grocer: 'scene-grocer',
+  market: 'scene-trade-post', embassy: 'scene-embassy', kitchen: 'scene-kitchen', court: 'scene-royal-court',
+  trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction',
+};
+/** The painting of a building, or null when it has none of its own (then its district's is shown). */
+export function spotArt(s: CitySpot): string | null {
+  const npc = s.npc as string;
+  const k = s.kind === 'craft' ? (s.station === 'alchemy' ? 'scene-alchemy' : 'scene-workshop')
+    : s.kind === 'smith' ? (cityView.ec === 'enchant' ? 'scene-enchanting' : cityView.ec === 'runes' ? 'scene-runes' : 'scene-workshop')
+    : s.kind === 'master' ? (['woodworking', 'alchemy'].includes(npc) ? 'scene-siege-engines' : CHARTER_PROFS.includes(npc) ? 'scene-charters' : 'scene-trainer')
+    : SPOT_ART[s.kind];
+  return k && artUrl(k) ? k : null;
+}
 
 /**
  * v0.31.3: what a building buys from you, if anything: 'items' (the Junk Dealer: items, materials, consumables),

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { addFriend, blockHero, isFriend } from '../lib/friends.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
@@ -20,7 +21,6 @@
   const canParty = $derived(!party || (party.leader_id === me.character.id && party.members.length < PARTY_MAX));
   const myGuild = $derived(!!guild.mine?.guild);
 
-  let open = $state(localStorage.getItem('tv-here-open') !== '0');
   let picked = $state<string | null>(null);
   let stake = $state(0);
   let now = $state(Date.now());
@@ -30,7 +30,6 @@
     const t = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(t);
   });
-  $effect(() => localStorage.setItem('tv-here-open', open ? '1' : '0'));
 
   const left = (iso: string, _t: number) => Math.max(0, Math.round((new Date(iso).getTime() - serverNow()) / 1000));
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -66,10 +65,9 @@
 {#if d}
   <div class="panel stack heroes">
     <div class="spread">
-      <h3>Heroes here <span class="muted small">({here.length})</span></h3>
+      <h3>Heroes <span class="muted small">({here.length})</span></h3>
       <span class="row">
         <button class="link small" onclick={openLadder} title="The best duellists of Thornvale">🏆 Duel ladder{d.rating != null ? ` · ${d.rating}` : ''}</button>
-        <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
       </span>
     </div>
 
@@ -115,7 +113,6 @@
       </div>
     {/each}
 
-    {#if open}
       {#if !here.length}<p class="muted small">Nobody else is here right now.</p>{/if}
       <ul class="list">
         {#each here as h (h.id)}
@@ -153,7 +150,7 @@
                   {@const why = attackBlock(h, meLite, myGuildId, now)}
                   <div class="fight">
                     <button class="danger" disabled={game.busy || !!why || !!me.battle || (!!me.character.action && !['hunt', 'gather', 'walk'].includes(me.character.action)) || h.action === 'pvp' || h.action === 'fight' || h.action === 'group'}
-                      title={why ?? 'Attack now: the fight starts at once'} onclick={() => hit(h)}>🗡 Attack</button>
+                      title={why ?? 'Attack now: the fight starts at once'} onclick={() => hit(h)}>🗡 Attack</button><Info>An attack starts a live fight at once, 30 seconds a turn. Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes.</Info>
                     {#if why}<span class="muted small">{why}.</span>{/if}
                   </div>
                   {#if !why && pv.area === 'open' && h.level <= me.character.level - pv.gank_gap}
@@ -166,23 +163,21 @@
                         title={rwhy ?? 'Fall on their caravan: win and you take a quarter of their trade goods'} onclick={() => robIt(h)}>💰 Rob caravan</button>
                       {#if rwhy}<span class="muted small">{rwhy}.</span>{/if}
                     </div>
-                    <p class="small tuck" class:bad={pv.area === 'kingdom'} class:muted={pv.area !== 'kingdom'}>
+                    <p class="small" class:bad={pv.area === 'kingdom'} class:muted={pv.area !== 'kingdom'}>
                       {pv.area === 'kingdom'
                         ? 'Robbery in the kingdom lands is a crime: you will be Wanted for 6 hours, a bounty goes on your head, and no city will let you in.'
                         : 'In the neutral lands robbery is no crime.'}
                       Win and you take a quarter of each trade good they carry{h.escort ? ' (an eighth: they ride with an escort)' : ''}.
                     </p>
                   {/if}
-                  <p class="muted small tuck">An attack starts a live fight at once, 30 seconds a turn. Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes.</p>
                 {/if}
                 {#if !h.same_party}
                   <div class="fight">
                     <label class="small">Stake <input type="number" min="0" step="10" bind:value={stake} inputmode="numeric" /></label>
                     <button class="primary" disabled={game.busy || !!me.battle || !!me.character.action || !!b} onclick={() => fight(h)}>
                       ⚔ Challenge{party && party.members.length > 1 ? ' with party' : ''}
-                    </button>
+                    </button><Info>Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. Each hero puts in the stake and the winners share the pot.</Info>
                   </div>
-                  <p class="muted small tuck">Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. Each hero puts in the stake and the winners share the pot.</p>
                 {/if}
               </div>
             {/if}
@@ -197,7 +192,6 @@
           {/each}
         </div>
       {/if}
-    {/if}
   </div>
 {/if}
 

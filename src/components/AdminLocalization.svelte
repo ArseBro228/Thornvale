@@ -1,6 +1,8 @@
 <script lang="ts">
   // v0.19.2: admins manage the game's languages: add one, translate it, see what is missing or outdated,
   // export / import files, and publish it for players (Settings > Language).
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, game, toast } from '../lib/game.svelte';
@@ -471,10 +473,7 @@
 </script>
 
 <div class="panel stack">
-  <div class="spread">
-    <h3>Localization</h3>
-    <span class="small muted">English is the source. Players see a language once it is published; untranslated text falls back to English.</span>
-  </div>
+  <h3>Localization<Info>English is the source. Players see a language once it is published; untranslated text falls back to English.</Info></h3>
   {#if loadErr}<p class="small bad">{loadErr}</p>{/if}
 
   <div class="row wrap">
@@ -496,18 +495,20 @@
   {/if}
 
   {#if cur}
-    <div class="row wrap">
-      <input bind:value={renameName} maxlength="40" aria-label="Name in English" style="width:9rem" />
-      <input bind:value={renameNative} maxlength="40" aria-label="Own name" style="width:9rem" />
-      <button onclick={() => void saveLang(cur.published)} disabled={renameName === cur.name && renameNative === cur.native}>Rename</button>
-      {#if cur.published}
-        <button onclick={() => void saveLang(false)}>Hide from players</button>
-      {:else}
-        <button class="primary" onclick={() => void saveLang(true)}>Publish</button>
-      {/if}
-      {#if i18n.lang !== cur.code}<button onclick={() => setLang(cur.code)}>Play in {cur.native}</button>{/if}
-      <button class:danger={delArmed} onclick={() => void deleteLang()}>{delArmed ? `Delete ${cur.name} and all its translations?` : 'Delete'}</button>
-    </div>
+    <Fold id="admlang" title="Name, publish, delete" note={cur.name} plain>
+      <div class="row wrap">
+        <input bind:value={renameName} maxlength="40" aria-label="Name in English" style="width:9rem" />
+        <input bind:value={renameNative} maxlength="40" aria-label="Own name" style="width:9rem" />
+        <button onclick={() => void saveLang(cur.published)} disabled={renameName === cur.name && renameNative === cur.native}>Rename</button>
+        {#if cur.published}
+          <button onclick={() => void saveLang(false)}>Hide from players</button>
+        {:else}
+          <button class="primary" onclick={() => void saveLang(true)}>Publish</button>
+        {/if}
+        {#if i18n.lang !== cur.code}<button onclick={() => setLang(cur.code)}>Play in {cur.native}</button>{/if}
+        <button class:danger={delArmed} onclick={() => void deleteLang()}>{delArmed ? `Delete ${cur.name} and all its translations?` : 'Delete'}</button>
+      </div>
+    </Fold>
   {/if}
 </div>
 
@@ -532,15 +533,17 @@
       <strong>{cur.name}: {pct(stats.all.done, stats.all.total)}% translated</strong>
       <span class="small muted">{stats.all.done.toLocaleString()} of {stats.all.total.toLocaleString()} · {(stats.all.total - stats.all.done).toLocaleString()} missing · {stats.all.outdated} outdated</span>
     </div>
-    <div class="cats">
-      {#each stats.cats as c (c.cat)}
-        <button class="cat" class:active={cat === c.cat} onclick={() => setFilter(c.cat)}>
-          <span class="spread"><span>{c.cat}</span><span class="small muted">{c.done}/{c.total}</span></span>
-          <span class="meter"><span style="width:{pct(c.done, c.total)}%"></span></span>
-          {#if c.outdated}<span class="small warn">{c.outdated} outdated</span>{/if}
-        </button>
-      {/each}
-    </div>
+    <Fold id="admcats" title="Progress by category" plain>
+      <div class="cats">
+        {#each stats.cats as c (c.cat)}
+          <button class="cat" class:active={cat === c.cat} onclick={() => setFilter(c.cat)}>
+            <span class="spread"><span>{c.cat}</span><span class="small muted">{c.done}/{c.total}</span></span>
+            <span class="meter"><span style="width:{pct(c.done, c.total)}%"></span></span>
+            {#if c.outdated}<span class="small warn">{c.outdated} outdated</span>{/if}
+          </button>
+        {/each}
+      </div>
+    </Fold>
     {#if unusedCount}
       <p class="small muted">{unusedCount} saved translations are for English text that is no longer in the game (changed or removed).
         <button class="link" onclick={() => setFilter('', 'unused')}>Show them</button></p>

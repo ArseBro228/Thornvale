@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.12.6: a monster's card on the unified map: stats, your record and what it can drop, with chances
   // worked out from the same loot tables the server rolls on.
+  import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { mobArt, monsterIcon } from '../lib/areas';
@@ -121,7 +122,7 @@
       {#if mobArt(monster.name)}<span class="av pic"><img src={artUrl(mobArt(monster.name)!)} alt="" /></span>{:else}<span class="av">{monsterIcon(monster)}</span>{/if}
       <div class="grow">
         <h2>{monster.name} <span class="muted lv">lv {monster.level}</span>
-          {#if monster.kind === 'boss'}<span class="tag boss">boss</span>{:else if monster.kind === 'aggressive'}<span class="tag ag">ambusher</span>{/if}</h2>
+          {#if monster.kind === 'boss'}<span class="tag boss">boss</span>{:else if monster.kind === 'aggressive'}<span class="tag ag">ambusher</span>{/if}<Info>⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 120 turns, not 80.' : ''}</span></Info></h2>
         <div class="small muted">{zone?.name}{monster.flavor ? ` · ${monster.flavor}` : ''}</div>
       </div>
       <button onclick={onclose} aria-label="Close">✕</button>
@@ -132,7 +133,6 @@
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
     </div>
-    <p class="small limit">⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 120 turns, not 80.' : ''}</span></p>
     {#if monster.dmg_type || resistList(monster.resist).length}
       <div class="chips">
         {#if monster.dmg_type}<span class="chip" style="color:{DMG_INFO[monster.dmg_type].color}">{DMG_INFO[monster.dmg_type].icon} deals {DMG_INFO[monster.dmg_type].name.toLowerCase()}</span>{/if}
@@ -144,7 +144,7 @@
     {#if vinfo && (sizes.length || rars.length)}
       <div class="kinds" class:open={showKinds}>
         <button class="kb" aria-expanded={showKinds} onclick={() => (showKinds = !showKinds)}>
-          <span class="kt">🎲 <strong>No two are alike.</strong> <span class="muted">The numbers above are the usual ones. Some come smaller, larger or of a rarer kind.</span></span>
+          <span class="kt">🎲 <strong>No two are alike.</strong></span>
           <span class="muted caret">{showKinds ? '▴' : '▾'}</span>
         </button>
         {#if showKinds}
@@ -171,15 +171,13 @@
               </tbody>
             </table>
           {/if}
+          <p class="small muted kn">The numbers above are the usual ones. Some come smaller, larger or of a rarer kind.</p>
           <p class="small muted kn">Size and rarity are rolled apart and multiply, so a Huge Rare one has both. Gear is the chance of an item drop. Weak monsters have fewer kinds. Auto-Battle meets them too.</p>
         {/if}
       </div>
     {/if}
     {#if packs}
-      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong>
-        <span class="muted">{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call.
-        They arrive over the first turns, hit you from the flank at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength while they wait, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls.
-        Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</span></p>
+      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They arrive over the first turns, hit you from the flank at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength while they wait, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
     {/if}
     {#if traits.length || moves.length || p2}
       <div class="kit">
@@ -203,7 +201,7 @@
       </div>
     {/if}
     <table>
-      <thead><tr><th>Possible drops</th><th>Base rarity</th><th class="n">Chance</th></tr></thead>
+      <thead><tr><th>Possible drops<Info>{#if monster.kind === 'boss'}XP and gold are for one win{monster.phase2 ? ' with both bars beaten' : ''}. A boss always drops one of these. Tap an item to see everything about it. {:else}XP and gold are for one win by yourself{monster.phase2 ? ' with both bars beaten' : ''}{packs ? `; each pack member that joins adds ${Math.round(PACK.pay * 100)}% of its own` : ''}. In a party each hero gets full XP and 75% of the gold. <strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else; a <strong>land's name</strong> means only places in that land drop it; <strong>N places</strong> is common gear found in many places. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}{dropGap(me.character.level, monster.level) < 1 ? `, and only ${Math.round(dropGap(me.character.level, monster.level) * 100)}% of it because it is far below your level` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}</Info></th><th>Base rarity</th><th class="n">Chance</th></tr></thead>
       <tbody>
         <tr class="pay"><td>★ <b>{reward.xp.toLocaleString()} XP</b>
             <span class="muted small">{reward.baseXp.toLocaleString()} base{reward.gap !== 1 ? ` · ${reward.gap > 1 ? '+' : '−'}${Math.round(Math.abs(reward.gap - 1) * 100)}% level gap (you are lv ${me.character.level})` : ''}{xpPct ? ` · +${Math.round(xpPct * 100)}% from your bonuses` : ''}</span></td>
@@ -230,10 +228,6 @@
         {/if}
       </tbody>
     </table>
-    <p class="small muted tuck">
-      {#if monster.kind === 'boss'}XP and gold are for one win{monster.phase2 ? ' with both bars beaten' : ''}. A boss always drops one of these. Tap an item to see everything about it.
-      {:else}XP and gold are for one win by yourself{monster.phase2 ? ' with both bars beaten' : ''}{packs ? `; each pack member that joins adds ${Math.round(PACK.pay * 100)}% of its own` : ''}. In a party each hero gets full XP and 75% of the gold. <strong>Its own</strong> drops only from this monster; <strong>this place</strong> drops from any monster here and nowhere else; a <strong>land's name</strong> means only places in that land drop it; <strong>N places</strong> is common gear found in many places. Tap an item to see everything about it. Each item has its own chance{monster.kind === 'aggressive' ? ' (ambushers drop three times as often)' : ''}{lootPct ? `, plus your +${Math.round(lootPct * 100)}% from skills` : ''}{dropGap(me.character.level, monster.level) < 1 ? `, and only ${Math.round(dropGap(me.character.level, monster.level) * 100)}% of it because it is far below your level` : ''}; at most one item drops per win. Rarity and stats are rolled when it drops.{/if}
-    </p>
     {#if onfight || onauto}
       <div class="row">
         {#if onfight}<button class="primary grow" onclick={onfight}>⚔ {monster.kind === 'boss' ? 'Challenge' : 'Fight'}</button>{/if}

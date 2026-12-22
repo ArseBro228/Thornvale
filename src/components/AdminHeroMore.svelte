@@ -7,7 +7,8 @@
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
 
-  let { charId, onchange }: { charId: string; onchange: () => void } = $props();
+  // v0.34.0: `part` picks what to show: things to give, or what to change on the hero.
+  let { charId, onchange, part }: { charId: string; onchange: () => void ; part: 'give' | 'hero' } = $props();
 
   interface Named { id: string; name: string; kind?: string; tier?: number; city?: boolean }
   interface More {
@@ -104,6 +105,7 @@
   </p>
 
   <div class="grid">
+    {#if part === 'give'}
     <div class="tool stack">
       <h3>Resources and essences</h3>
       <input type="search" placeholder="Search: name, kind (ore, herb...) or T5" bind:value={resQ} />
@@ -168,6 +170,7 @@
       </ul>
     </div>
 
+    {:else}
     <div class="tool stack">
       <h3>Location and mana</h3>
       <input placeholder="Filter places" bind:value={zoneFilter} />
@@ -179,9 +182,10 @@
       </div>
       <div><button disabled={game.busy} onclick={() => run('admin_fill_mana', {}, 'Mana filled.')}>Fill mana</button></div>
     </div>
+    {/if}
   </div>
 
-  {#if more.horses.length}
+  {#if part === 'hero' && more.horses.length}
     <div class="tool stack">
       <h3>Horse training</h3>
       {#each more.horses as h (h.id)}
@@ -199,6 +203,7 @@
     </div>
   {/if}
 
+  {#if part === 'hero'}
   <details class="tool">
     <summary><strong>Proficiencies</strong> <span class="muted small">(set any level 0-100)</span></summary>
     <div class="profs">
@@ -212,10 +217,11 @@
       {/each}
     </div>
   </details>
+  {/if}
 {/if}
 
 <style>
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0.75rem; }
   .tool { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; }
   .tool input[type='number'] { width: 6rem; }
   .list { list-style: none; margin: 0; padding: 0; }

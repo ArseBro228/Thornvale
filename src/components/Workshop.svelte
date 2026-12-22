@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tabs from './Tabs.svelte';
+  import Info from './Info.svelte';
   import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -12,7 +14,7 @@
   import { craftAim, craftAimCost, craftExc, craftFail, craftQuality, craftSecs, qualityChances, QUALITIES, QUALITY_LABEL, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type ProfSheet, type Recipe, type Station } from '../lib/types';
   import { supabase } from '../lib/supabase';
 
-  let { npc = 'tilda', station: at = null }: { npc?: string | null; station?: Station | null } = $props();
+  let { npc = 'tilda', station: at = null, head = false }: { npc?: string | null; station?: Station | null; /** its own heading: it stands under something else */ head?: boolean } = $props();
 
   const me = $derived(game.me!);
   const have = (id: string) => me.resources?.[id] ?? 0;
@@ -199,10 +201,7 @@
 </script>
 
 <div class="panel stack">
-  <h2>{station === 'alchemy' ? '⚗ Alchemy' : S.name} <span class="muted small">· {station === 'alchemy' && npc === 'mag' ? 'Old Mag\'s bench' : S.who}</span></h2>
-  <p class="small muted tuck"><em>"{S.quote}"</em>
-    Resource Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}.</p>
-  <p class="small muted">Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p>
+  {#if head}<h3>{station === 'alchemy' ? '⚗ Alchemy' : S.name}</h3>{/if}
   {#if job}
     <div class="job stack">
       <div class="spread"><strong>⚒ Making {job.name}{#if job.aim} <span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}</strong><span>{jobLeft > 0 ? dur(jobLeft) + ' left' : 'finishing…'}</span></div>
@@ -222,15 +221,7 @@
     </div>
   {/if}
   {#if kinds.length > 1}
-  <div class="subnav">
-    {#each kinds as k (k)}
-      <button class:active={tab === k} onclick={() => { pick(k); group = ''; }}>{KIND_LABEL[k]} <span class="muted">{mine.filter((r) => r.kind === k).length}</span></button>
-    {/each}
-  </div>
-  {/if}
-  <p class="small muted tuck">{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes: tier, stats and what you need to wear it.</p>
-  {#if tab === 'medicine'}
-    <p class="small">Extra brew chance: <strong>{extraPct}%</strong> <span class="muted">(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {profLevel(me.profs?.alchemy)} × 0.25%, max 60%)</span></p>
+    <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={kinds.map((k) => ({ id: k, label: KIND_LABEL[k], count: mine.filter((r) => r.kind === k).length }))} />
   {/if}
   <div class="row small filters">
     {#if groupsAll.length > 1}
@@ -248,7 +239,13 @@
       </select>
     </label>
     <label><input type="checkbox" bind:checked={onlyCan} /> Only what I can make</label>
+    <Info><p><em>"{S.quote}"</em> {station === 'alchemy' && npc === 'mag' ? 'Old Mag\'s bench' : S.who}</p>
+      <p>{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes: tier, stats and what you need to wear it.</p>
+      <p>Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p></Info>
   </div>
+  {#if tab === 'medicine'}
+    <p class="small">Extra brew chance: <strong>{extraPct}%</strong><Info>(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {profLevel(me.profs?.alchemy)} × 0.25%, max 60%)</Info></p>
+  {/if}
 
   {#if !shownCount}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
   {#each groups as g (g.key)}
@@ -315,13 +312,12 @@
 </div>
 
 <style>
-  .subnav { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   @media (max-width: 600px) {
-    .subnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -0.25rem; padding: 0 0.25rem 0.2rem; }
-    .subnav button { flex: 0 0 auto; }
   }
-  .subnav button.active { border-color: var(--accent); color: var(--accent); }
-  .filters { gap: 1rem; align-items: center; }
+  .filters { gap: 0.5rem 1rem; align-items: center; }
+  .filters label { display: inline-flex; gap: 0.4rem; align-items: center; }
+  .filters select { max-width: 11rem; }
+  @media (max-width: 860px) { .filters select { max-width: 7rem; } }
   .recipe { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 12rem; }
   .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }

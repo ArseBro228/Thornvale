@@ -1,6 +1,7 @@
 <script lang="ts">
+  import ScreenHead from './ScreenHead.svelte';
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
-  import ArtSlot from './ArtSlot.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import {
@@ -20,7 +21,7 @@
   } from '../lib/city.svelte';
   import { CLASSES } from '../lib/types';
   import { sides, loadSides } from '../lib/sides.svelte';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { plural, trData } from '../lib/i18n/index.svelte';
   import StoryTag from './StoryTag.svelte';
   import { CHAPTERS, STORY } from '../lib/storyline';
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
@@ -78,35 +79,21 @@
 </script>
 
 <div class="stack">
-  <ArtSlot slot="scene-quest-log" />
-  <div class="panel stack">
-    <div class="spread">
-      <h2>Quest log</h2>
-      <span class="small" class:bad={quests.length >= max}>{quests.length}/{max} quests</span>
-    </div>
-    <div class="slots" aria-hidden="true">
-      {#each Array(max) as _, i (i)}
-        <span class:used={i < quests.length} class:done={i < ready.length}></span>
-      {/each}
-    </div>
-    <p class="muted small tuck">
-      You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in.
-      Quest givers live in Hearthmoor; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the
-      Adventure tab.
-      {#if quests.length >= max}<span class="bad">Your log is full. Hand in or abandon a quest to take a new one.</span>{/if}
-    </p>
-  </div>
+  <ScreenHead title="Quest log" art="scene-quest-log">
+    {#snippet info()}<Info>You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in. Quest givers live in Hearthmoor; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the Adventure tab.</Info>{/snippet}
+    {#snippet right()}<strong class:bad={quests.length >= max}>{quests.length}/{max}</strong>{/snippet}
+    {#snippet sub()}{#if quests.length >= max}<span class="bad">Your log is full. Hand in or abandon a quest to take a new one.</span>{:else}{ready.length ? plural(ready.length, 'quest ready to hand in', 'quests ready to hand in') : plural(active.length, 'quest in progress', 'quests in progress')}{/if}{/snippet}
+  </ScreenHead>
 
   {#if showPath}
     <div class="panel stack path">
       <div class="spread">
-        <h3>🌱 Hearthmoor Isle · the beginner's path</h3>
+        <h3>🌱 Hearthmoor Isle · the beginner's path<Info><p>Story quests (gold) carry the tale of the isle; errands (green) are a first try of one thing each. Do as many as you like before you sail: whatever you try here, you will know how to do over the water.</p><p>✓ done · ! ready to take · … in progress · ? hand it in · faded: later</p></Info></h3>
         <span class="row"><span class="small">{triedCount}/{pathIds.length} done</span>
           <button class="link small" onclick={() => (pathOpen = !pathOpen)}>{pathOpen ? 'Hide' : 'Show'}</button></span>
       </div>
       <div class="pbar" aria-hidden="true"><div style="width:{(triedCount / pathIds.length) * 100}%"></div></div>
       {#if pathOpen}
-        <p class="muted small tuck">Story quests (gold) carry the tale of the isle; errands (green) are a first try of one thing each. Do as many as you like before you sail: whatever you try here, you will know how to do over the water.</p>
         {#each CHAPTERS as ch (ch.n)}
           {@const ids = pathIds.filter((id) => STORY[id].chapter === ch.n)}
           <div class="chap">
@@ -121,7 +108,6 @@
             </div>
           </div>
         {/each}
-        <p class="muted small legend">✓ done · ! ready to take · … in progress · ? hand it in · faded: later</p>
       {/if}
     </div>
   {/if}
@@ -145,7 +131,7 @@
     {#each active as q (q.id)}{@render questCard(q)}{/each}
   {/if}
   {#if royal.length}
-    <h3 class="sect">👑 Royal Court tasks</h3>
+    <h3 class="sect">👑 Royal Court tasks<Info>Hand them in at the {court.state?.side === 'ashcross' ? 'Free Council' : 'Royal Court'} in {court.state?.city_name ?? capitalName}. Unfinished tasks run out with their day or week.</Info></h3>
     <div class="panel stack">
       {#each royal as t (t.id)}
         <div class="spread small">
@@ -153,7 +139,6 @@
           <span class={t.status === 'ready' ? 'good' : 'muted'}>{t.status === 'ready' ? 'Ready to hand in' : `${t.progress}/${t.need}`}</span>
         </div>
       {/each}
-      <p class="muted small tuck">Hand them in at the {court.state?.side === 'ashcross' ? 'Free Council' : 'Royal Court'} in {court.state?.city_name ?? capitalName}. Unfinished tasks run out with their day or week.</p>
     </div>
   {/if}
 </div>
@@ -163,12 +148,10 @@
   {@const spot = handInAt(q)}
   {@const tl = teller(q)}
   <div class="panel quest" class:ready={q.status === 'ready'} class:beginner={q.id in STORY}>
-    <StoryTag id={q.id} tip={q.status === 'active'} />
     <div class="spread">
       <strong>{isInitiation(q) ? 'Initiation: ' : ''}{q.title}</strong>
       <span class="muted small">{questGiver(q.npc)}</span>
     </div>
-    <p class="small muted"><em>“{q.intro}”</em></p>
     <div class="small">
       {questGoal(q)}{#if where && q.kind !== 'land'}<span class="muted">{' '}· {q.kind === 'kill' ? 'at' : 'in'} {where}</span>{/if}
       {#if q.status === 'active' && hereToo(q)}<span class="good">{' '}· you are here</span>{/if}
@@ -181,13 +164,15 @@
     {#if q.status === 'ready'}
       <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
+    <StoryTag id={q.id} tip={q.status === 'active'} />
+    <p class="small story">“{q.intro}”</p>
     <div class="row">
       {#if q.status === 'ready' && tl}
         <button class="primary" onclick={() => (dialogue.with = tl.id)}>💬 Talk to {tl.name}</button>
       {:else if q.status === 'ready'}
         <button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button>
       {:else}
-        <button class="small" disabled={game.busy} onclick={() => abandon(q)}>Abandon</button>
+        <button class="link small" disabled={game.busy} onclick={() => abandon(q)}>Abandon</button>
       {/if}
     </div>
   </div>
@@ -196,8 +181,6 @@
 <style>
   .slots { display: flex; gap: 0.3rem; }
   .slots span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
-  .slots span.used { background: var(--accent); }
-  .slots span.done { background: var(--good); }
   .sect { margin: 0.4rem 0 -0.2rem; }
   .quest { display: flex; flex-direction: column; gap: 0.35rem; border-left: 3px solid var(--accent); }
   .quest.ready { border-left-color: var(--good); }

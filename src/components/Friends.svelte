@@ -1,5 +1,7 @@
 <script lang="ts">
-  import ArtSlot from './ArtSlot.svelte';
+  import Fold from './Fold.svelte';
+  import ScreenHead from './ScreenHead.svelte';
+  import Info from './Info.svelte';
   // v0.19.7: friends list, friend requests and the block list.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -37,11 +39,10 @@
 </script>
 
 <div class="stack">
-  <ArtSlot slot="scene-friends" />
-  <div class="spread">
-    <h2>👥 Friends</h2>
-    <span class="muted small">{friends.list.length}/{friends.max} · {onlineCount} online</span>
-  </div>
+  <ScreenHead title="Friends" art="scene-friends">
+    {#snippet sub()}{friends.list.length}/{friends.max} · {onlineCount} online{/snippet}
+  </ScreenHead>
+  <div class="panel stack">
   <form class="row" onsubmit={async (e) => { e.preventDefault(); if (await addFriend(name)) name = ''; }}>
     <input bind:value={name} maxlength="16" placeholder="Hero name" aria-label="Hero name to add as a friend" style="flex:1;min-width:0" />
     <button type="submit" disabled={game.busy || !name.trim()}>➕ Add friend</button>
@@ -114,8 +115,8 @@
     </ul>
   {/if}
 
-  <h3>🚫 Blocked</h3>
-  <p class="muted small tuck">A blocked hero's chat lines are hidden from you, and neither of you can send the other friend requests, party or guild invites, trades or duel challenges.</p>
+  <Fold id="blocked" title="Blocked" note={friends.blocked.length ? String(friends.blocked.length) : ''} plain>
+    {#snippet info()}<Info>A blocked hero's chat lines are hidden from you, and neither of you can send the other friend requests, party or guild invites, trades or duel challenges.</Info>{/snippet}
   <form class="row" onsubmit={async (e) => { e.preventDefault(); if (blockName.trim() && (await blockHero(blockName))) blockName = ''; }}>
     <input bind:value={blockName} maxlength="16" placeholder="Hero name" aria-label="Hero name to block" style="flex:1;min-width:0" />
     <button type="submit" disabled={game.busy || !blockName.trim()}>Block</button>
@@ -130,6 +131,8 @@
       {/each}
     </ul>
   {/if}
+  </Fold>
+  </div>
 </div>
 
 <style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.8.8: Masteries. Very strong perks, several big bonuses each (some with a drawback).
   // A hero wears up to 3 at once: slots open at levels 10, 25 and 40. Swap freely outside fights.
+  import Info from './Info.svelte';
   import { game, setMastery, treeClass } from '../lib/game.svelte';
   import { EFFECT_GLYPH, SPEC_COLORS, className, describeEffect, type Mastery, type PerkEffect } from '../lib/types';
 
@@ -63,9 +64,7 @@
 
 {#if embedded}
   <div class="emb">
-    <p class="small muted tuck">
-      The strongest perks in the game. Wear up to 3 (slots open at levels 10, 25 and 40) and swap them freely whenever you are not fighting.
-    </p>
+    <strong>Your masteries<Info>The strongest perks in the game. Wear up to 3 (slots open at levels 10, 25 and 40) and swap them freely whenever you are not fighting.</Info></strong>
     <div class="slots one">
       {#each SLOT_LEVELS as lv, i (lv)}
         {@const m = worn[i]}
@@ -97,15 +96,9 @@
 <div class="stack">
   <div class="panel stack">
     <div class="spread">
-      <h2>Masteries</h2>
+      <h2>Masteries<Info>Masteries are the strongest perks in the game: each gives several big bonuses at once, and a few ask for something in return. You can wear <strong>up to 3</strong>: slots open at levels <strong>10</strong>, <strong>25</strong> and <strong>40</strong>. Put them on and take them off for free whenever you are not fighting, so you can try builds. Class masteries are open to everyone in your class; the others need that specialization.</Info></h2>
       <span class="small">{worn.length} / {slots} worn</span>
     </div>
-    <p class="small muted tuck">
-      Masteries are the strongest perks in the game: each gives several big bonuses at once, and a few ask for something in
-      return. You can wear <strong>up to 3</strong>: slots open at levels <strong>10</strong>, <strong>25</strong> and
-      <strong>40</strong>. Put them on and take them off for free whenever you are not fighting, so you can try builds.
-      Class masteries are open to everyone in your class; the others need that specialization.
-    </p>
     {#if !tc}
       <p class="small muted">Join a class at a trainer in the Hearthmoor class hall first.</p>
     {:else}

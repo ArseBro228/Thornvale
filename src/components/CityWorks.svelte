@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.7.8: a guild city grows into a full town. v0.17.0: it starts as a bare gate and every building
@@ -106,12 +107,7 @@
 {#if works}
   <div class="panel stack works">
     <ArtSlot slot="scene-city-works" />
-    <div class="spread"><h3>🏗 City works</h3><span class="small muted">Treasury <strong class="gold">{works.treasury.toLocaleString()}</strong></span></div>
-    <p class="small muted tuck">
-      {city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials,
-      from their own bag or (officers) from the guild's treasury and storehouse. When everything is delivered the builders need time to finish.
-      Up to {works.max_builds} buildings go up at once. Land now: {works.population} people, stability {works.stability}.
-    </p>
+    <div class="spread"><h3>🏗 City works<Info>{city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials, from their own bag or (officers) from the guild's treasury and storehouse. When everything is delivered the builders need time to finish. Up to {works.max_builds} buildings go up at once. Land now: {works.population} people, stability {works.stability}.</Info></h3><span class="small muted">Treasury <strong class="gold">{works.treasury.toLocaleString()}</strong></span></div>
     {#if !here}<p class="small muted">Stand in the city to start works or bring materials.</p>{/if}
 
     {#if building.length}

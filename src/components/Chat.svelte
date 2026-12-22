@@ -27,6 +27,12 @@
   const shown = $derived(CHANNELS.filter((c) => !c.admin || game.isAdmin));
   const ch = $derived<Channel>(shown.some((c) => c.id === chat.channel) ? chat.channel : 'global');
   const info = $derived(CHANNELS.find((c) => c.id === ch)!);
+  // v0.34.0: where people talk is one row; the read-only news channels and the admins' wait behind "News".
+  const TALK: Channel[] = ['global', 'place', 'guild', 'party'];
+  const talk = $derived(shown.filter((c) => TALK.includes(c.id)));
+  const rest = $derived(shown.filter((c) => !TALK.includes(c.id)));
+  let restOpen = $state(false);
+  const restShown = $derived(restOpen || !TALK.includes(ch));
 
   function msgsOf(c: Channel): ChatMessage[] {
     switch (c) {
@@ -69,6 +75,7 @@
     const s = seen[c];
     return s === undefined ? 0 : msgsOf(c).filter((m) => m.id > s).length;
   };
+  const restUnread = $derived(rest.filter((c) => c.id === 'admin').reduce((a, c) => a + unread(c.id), 0));
   $effect(() => {
     chat.unreadTotal = shown.filter((c) => c.id !== 'system' && c.id !== 'adminsys' && c.id !== 'guildsys').reduce((a, c) => a + unread(c.id), 0);
   });
@@ -156,6 +163,16 @@
   const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 </script>
 
+{#snippet chan(c: (typeof CHANNELS)[number])}
+  {@const n = unread(c.id)}
+  {@const off = (c.id === 'guild' && !g) || (c.id === 'party' && !partyId)}
+  <button role="tab" aria-selected={ch === c.id} class="chan" class:on={ch === c.id} class:off style="--c:{c.color}"
+    title={c.label} onclick={() => openChannel(c.id)}>
+    <span class="cl">{c.short}</span>
+    {#if n > 0 && ch !== c.id}<span class="unread">{n > 99 ? '99+' : n}</span>{/if}
+  </button>
+{/snippet}
+
 <div class="chat panel" style="--cc:{info.color}">
   <div class="top">
     <h3>Chat</h3>
@@ -165,16 +182,15 @@
     </div>
   </div>
   <div class="channels" role="tablist" aria-label="Chat channels">
-    {#each shown as c (c.id)}
-      {@const n = unread(c.id)}
-      {@const off = (c.id === 'guild' && !g) || (c.id === 'party' && !partyId)}
-      <button role="tab" aria-selected={ch === c.id} class="chan" class:on={ch === c.id} class:off style="--c:{c.color}"
-        title={c.label} onclick={() => openChannel(c.id)}>
-        <span class="ci" aria-hidden="true">{c.icon}</span><span class="cl">{c.short}</span>
-        {#if n > 0 && ch !== c.id}<span class="unread">{n > 99 ? '99+' : n}</span>{/if}
-      </button>
-    {/each}
+    {#each talk as c (c.id)}{@render chan(c)}{/each}
+    <button class="chan more" class:on={restShown} aria-expanded={restShown} title="News channels: System, your guild's news"
+      onclick={() => { if (restShown) { restOpen = false; if (!TALK.includes(ch)) openChannel('global'); } else restOpen = true; }}>
+      <span class="cl">News</span> <span aria-hidden="true">{restShown ? '▴' : '▾'}</span>{#if !restShown && restUnread > 0}<span class="unread">{restUnread > 99 ? '99+' : restUnread}</span>{/if}
+    </button>
   </div>
+  {#if restShown}
+    <div class="channels" role="tablist" aria-label="News channels">{#each rest as c (c.id)}{@render chan(c)}{/each}</div>
+  {/if}
   {#if showOnline}
     <p class="small muted">{game.online.join(', ')}</p>
   {/if}
@@ -274,11 +290,12 @@
   .hide { min-height: 30px; padding: 0 0.6rem; font-size: 1rem; }
   .channels { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .here { margin: 0; }
-  .chan { --c: var(--text); position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 30px; padding: 0.15rem 0.55rem;
+  .chan { --c: var(--text); position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 30px; padding: 0.15rem 0.42rem;
     font-size: 0.8rem; border-radius: 999px; border-color: color-mix(in srgb, var(--c) 25%, var(--line)); }
   .chan.on { color: #16130e; background: var(--c); border-color: var(--c); font-weight: 600; }
   .chan.off:not(.on) { opacity: 0.5; }
-  .ci { font-size: 0.85rem; }
+  .chan.more { margin-left: auto; color: var(--muted); }
+  .chan.more.on { background: none; color: var(--text); border-color: var(--line); font-weight: 400; }
   .unread { background: var(--c); color: #16130e; border-radius: 8px; padding: 0 0.35rem; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; }
   .msgs { list-style: none; margin: 0; padding: 0.3rem 0.5rem; overflow-y: auto; flex: 1; min-height: 0; word-wrap: break-word;
     border-left: 3px solid var(--cc); background: color-mix(in srgb, var(--cc) 4%, transparent); border-radius: 0 6px 6px 0; }

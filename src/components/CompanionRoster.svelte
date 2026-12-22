@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
+  import { confirm } from '../lib/ask.svelte';
   // v0.8.1: your hired companions. Call to your side / send back anywhere; train only at a tavern.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -39,7 +39,7 @@
 {#if st}
   {#if !atTavern}<ArtSlot slot="scene-companions" />{/if}
   {#if st.mine.length === 0}
-    <p class="muted small tuck">{atTavern ? 'No one follows you yet.' : 'No companions. Hire one at a tavern: The Thorn & Tankard in Hearthmoor, or a guild city with a tavern.'}</p>
+    <p class="muted small">{atTavern ? 'No one follows you yet.' : 'No companions. Hire one at a tavern: The Thorn & Tankard in Hearthmoor, or a guild city with a tavern.'}</p>
   {:else}
     <div class="roster">
       {#each st.mine as m (m.id)}

@@ -1,8 +1,12 @@
 <script lang="ts">
+  import Info from './Info.svelte';
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
   import { PARTY_MAX, className } from '../lib/types';
   import Meter from './Meter.svelte';
   import GroupAuto from './GroupAuto.svelte';
+
+  // v0.34.0: with no party, no invitation and no run the panel draws nothing, unless it is the place to form one (`form`).
+  let { form = false }: { form?: boolean } = $props();
 
   const me = $derived(game.me!);
   const st = $derived(game.party);
@@ -31,11 +35,11 @@
   }
 </script>
 
-{#if st}
+{#if st && (form || party || st.invites.length || st.auto?.run)}
   <div class="panel stack party" class:slim={!party && !open && !st.invites.length}>
     <div class="spread">
-      <h3>Party{party ? ` (${party.members.length}/${PARTY_MAX})` : ''}</h3>
-      {#if !party}<button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Form a party'}</button>{/if}
+      <h3>Party{party ? ` (${party.members.length}/${PARTY_MAX})` : ''}{#if party}<Info>{#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if} The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold. {#if leader}<strong>👥⟳</strong> next to a regular monster starts Group Auto-Battle: the party keeps fighting it by itself, each hero in their own role.{/if}</Info>{/if}</h3>
+      {#if !party && form}<button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Form a party'}</button>{/if}
     </div>
 
     {#each st.invites as inv (inv.party_id)}
@@ -69,15 +73,10 @@
         {/each}
       </div>
       {#if party.invited.length}<p class="muted small">Invited: {party.invited.join(', ')}</p>{/if}
-      <p class="muted small tuck">
-        {#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if}
-        The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold.
-        {#if leader}<strong>👥⟳</strong> next to a regular monster starts Group Auto-Battle: the party keeps fighting it by itself, each hero in their own role.{/if}
-      </p>
       <GroupAuto />
     {/if}
 
-    {#if (party && leader && !full) || (!party && open)}
+    {#if (party && leader && !full) || (!party && form && open)}
       <form class="row" onsubmit={invite}>
         <input placeholder="Hero name" bind:value={name} maxlength="24" aria-label="Hero name to invite" />
         <button disabled={game.busy || !name.trim()}>Invite</button>
