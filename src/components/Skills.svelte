@@ -8,6 +8,7 @@
   import { DMG_INFO, className, type Skill, roleEffects, WEB_TAGS, tagName, perkFx, sigilFits, socketLevel, treeBonusFor, SIGIL_BRANDS } from '../lib/types';
   import SpecChooser from './SpecChooser.svelte';
   import ComboTag from './ComboTag.svelte';
+  import AnswerPick from './AnswerPick.svelte';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -253,6 +254,8 @@
         </div>
       {/if}
     </div>
+
+    <AnswerPick />
 
     <div class="panel filt">
       <HScroll role="group" label="Which skills">

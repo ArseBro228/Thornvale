@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.34.6',
+    date: '2026-12-22',
+    title: "Answers",
+    changes: [
+      "Every class has answers now: skills that fire by themselves on the enemy's turn. A Warden catches a crushing blow on the shield and throws it back, an Arcanist blinks away and leaves a fire behind, a Priest does not let a friend fall.",
+      "There are 24, three for each class, at levels 12, 18 and 24. You keep one ready on the Skills page and change it for free outside a fight. An answer costs no mana and no turn, and rests for a few turns after it fires.",
+      "Each waits for its own moment: an announced blow, a wound, a dodge, a foe that steps up to you, little health left, or a blow that would kill.",
+      "Answers feed your combos. Many leave a foe Burning, Chilled, Cursed or Off balance, so your next skill can cash that in.",
+      "Some answers also protect the members of your party: Last Wall, Not Yet, Mercy, Second Spring and One More Song.",
+      "Answers work in the ring and in the battle for a land, with smaller numbers. Your rival sees which one you had ready only when it fires. Auto-Battle uses them too.",
+      "In a fight a small chip shows whether your answer is ready. The guide has a chapter about answers under Combat.",
+    ],
+  },
+  {
     version: '0.34.5',
     date: '2026-12-22',
     title: "Skill combos",

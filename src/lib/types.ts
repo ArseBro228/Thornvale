@@ -431,6 +431,8 @@ export interface MyState {
   branch_points?: number;
   branch_total?: number;
   web_start?: string | null;
+  /** v0.34.6: the readied answer (null below level 12, missing on an older server). */
+  answer?: string | null;
   node_refund_cost?: number;
   free_respec_until?: string | null;
   /** v0.18.7: sockets every skill has at your level (1 at 10, 2 at 20, 3 at 35). */
@@ -864,6 +866,8 @@ export interface HState {
   charged?: boolean;
   /** v0.17.1: the hero's signature mechanic (Grit, Chi, Aim, songs, forms...). */
   cm?: import('./classmech').ClassMech;
+  /** v0.34.6: the answer this hero has ready, and the first turn it can fire again. */
+  an?: AnswerState;
 }
 
 export interface ZonePath {
@@ -1053,6 +1057,26 @@ export interface Skill {
   /** v0.17.1: class mechanic hooks (song, hot, form...). */
   fx?: Record<string, unknown>;
 }
+
+/** v0.34.6: a skill that fires by itself on the enemy's turn. Three per class. */
+export interface Answer {
+  id: string;
+  class: ClassId;
+  sort: number;
+  name: string;
+  /** When it fires: "an announced blow comes". */
+  when_text: string;
+  what: string;
+  line: string;
+  trig: string[];
+  ally: boolean;
+  min_level: number;
+  /** Turns until it is ready again; 999 = once a fight. */
+  cd: number;
+  dtype: DmgType;
+  fx: Record<string, unknown>;
+}
+export interface AnswerState { id: string; r: number }
 
 /** v0.18.7: a skill modifier, unlocked on a diamond Sigil node of the Thornweb. */
 export interface Sigil {

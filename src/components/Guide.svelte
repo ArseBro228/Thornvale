@@ -8,6 +8,7 @@
   import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
   import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, DMG_INFO, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
+  import { className } from '../lib/types';
   import { TRAINERS } from '../lib/city.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
@@ -17,6 +18,7 @@
   import { trData } from '../lib/i18n/index.svelte';
   import { STATES, TYPES } from '../lib/combos';
   import { STATE_TEXT, TWIST_TEXT } from '../lib/combotext';
+  import { answerRest, answerWhen } from '../lib/answers';
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
@@ -759,6 +761,26 @@
         <li><strong>Auto-Battle</strong> uses combos on its own: it opens a state with a skill that hits and cashes it in with the next one. It does not go looking for grand combos.</li>
       </ul>
     </section>
+
+    {#if game.answers.length}
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>🛡 Answers</h2>
+      <p>An answer is a skill for the <strong>enemy's turn</strong>. You ready one on the Skills page, and it fires by itself when its moment comes. It costs no mana and none of your turns, then it rests. Every class has three: at levels 12, 18 and 24.</p>
+      <ul>
+        <li><strong>An announced blow.</strong> A crushing, piercing or unleashed blow, a daze, a seal or a mana burn. The answer halves it and shakes off what it would leave behind. If you press <strong>Defend</strong> yourself, the answer is saved for later.</li>
+        <li><strong>Answers and combos.</strong> Many answers leave a state on the foe. It stays open for your own next turns, so your next skill can cash it in.</li>
+        <li><strong>For others.</strong> Answers marked 👥 also fire for a member of your party who runs low or is about to fall.</li>
+        <li><strong>The ring.</strong> Answers work there and in the battle for a land. Their blows hit half as hard and their heals and shields follow the ring's healing. A blow of 180% or more counts as an announced one. Nobody sees which answer you have ready, and an answer never calls another answer.</li>
+        <li><strong>Auto-Battle</strong> uses your answer too.</li>
+      </ul>
+      {#each [...new Set(game.answers.map((a) => a.class))] as cl (cl)}
+        <h3>{className(cl)}</h3>
+        <table class="small"><tbody>
+          {#each game.answers.filter((a) => a.class === cl) as a (a.id)}<tr><th>{a.name}<br /><span class="muted">level {a.min_level}</span></th><td>{answerWhen(a)}: {a.what} <span class="muted">{answerRest(a)}{a.ally ? ' · 👥' : ''}</span></td></tr>{/each}
+        </tbody></table>
+      {/each}
+    </section>
+    {/if}
 
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>📈 Stats past their knee</h2>
