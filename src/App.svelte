@@ -70,9 +70,8 @@
   $effect(() => { if (tab === 'adventure' || tab === 'chat') advSeen = true; });
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
-  let perksView = $state<'skills' | 'perks'>('skills');
   // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.
-  const treeView = $derived(tab === 'perks' && perksView === 'perks');
+  const treeView = $derived(tab === 'perks' && game.perksView === 'perks');
   let allNotes = $state(false);
   let settingsOpen = $state(false);
   // v0.9.1: the chat can be folded away on wide screens; the game then takes the whole width.
@@ -341,9 +340,9 @@
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
-        <div class="subnav"><Tabs label="Skills" value={perksView} onpick={(v) => (perksView = v as typeof perksView)}
+        <div class="subnav"><Tabs label="Skills" value={game.perksView} onpick={(v) => (game.perksView = v as typeof game.perksView)}
           tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }]} /></div>
-        {#if perksView === 'skills'}<Skills />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
+        {#if game.perksView === 'skills'}<Skills />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'friends'}<Social />{/if}

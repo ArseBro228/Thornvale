@@ -3,7 +3,8 @@
   import PlaceIcon from './PlaceIcon.svelte';
   import SellTag from './SellTag.svelte';
   import FallenBoard from './FallenBoard.svelte';
-  import { __t, U } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, U } from '../lib/i18n/index.svelte';
+  import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -216,12 +217,12 @@
   }
   const activeCount = $derived(cs ? cs.quests.filter((q) => q.status === 'active' || q.status === 'ready').length : 0);
   const readyCount = $derived(cs ? cs.quests.filter((q) => q.status === 'ready').length : 0);
-  // The board lists what you hold first, then Wanted notices and land bounties nearest your level.
+  // The board lists what you hold first, then the notices that suit you: near your level, and not too far a road.
   const byNpc = (npc: QuestNpc) => {
     const list = cs ? cs.quests.filter((q) => q.npc === npc) : [];
     if (npc !== 'board') return list;
     const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : 2);
-    return [...list].sort((x, y) => held(x) - held(y) || Math.abs(x.min_level - c.level) - Math.abs(y.min_level - c.level) || x.min_level - y.min_level);
+    return [...list].sort((x, y) => held(x) - held(y) || noticeOrder(x) - noticeOrder(y) || x.min_level - y.min_level);
   };
   let boardAll = $state(false);
   const waitText = (iso: string) => {
@@ -546,7 +547,7 @@
               {#if q.min_level > c.level}<span class="muted small">needs lv {q.min_level}</span>{/if}
             </div>
             <p class="small story">“{q.intro}”</p>
-            <div class="small">{goal(q)}</div>
+            <div class="small">{goal(q)}{#if npc === 'board'}{@const road = noticeSeconds(q)}{#if road}<span class="muted">{' '}· 🚶 {fmtDur(road)}</span>{/if}{/if}</div>
             {#if q.status === 'active' || q.status === 'ready'}
               <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
               <div class="small muted">{q.progress}/{q.need}</div>

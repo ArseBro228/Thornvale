@@ -454,8 +454,30 @@ const FAMILIES: [string, RegExp][] = [
   ['crystal', /crystal|glass|shard|prism|quartz|\bgem|geode|mirror|reflection|refractor/i],
   ['storm', /storm|thunder|lightning|spark|gale/i], ['scorpion', /scorpion|venomtail/i], ['fish', /\bfish|shark|\bpike\b|kelp|reef/i],
 ];
+// v0.34.4: the outer lands. Asked only when nothing above fits, so no monster that already had a picture changes it.
+const OUTER: [string, RegExp][] = [
+  ['soldier', /garrison|legion|squire|crossbow|archer|shield|berserker|harpoon|rider|mercenary|sellsword|tribune|legate|proctor|oathless|unbowed|standard|bloodaxe|stonebelly|last charge|winter jarl|sea-king|quaestor|oath unbroken/i],
+  ['bandit', /corsair|poacher|deserter|scavenger|outcast|assassin|hookhand|blackflag|blackmane|greenhood|admiral|huntsman|coiner|redcap|pretender|hoarder|gallows pick/i],
+  ['cat', /lion|clawmother/i], ['wolf', /hyena|mastiff|alpha|pack(mother|lord)|litter/i], ['stag', /\bhart\b/i], ['bird', /griffon|vulture|crowmother|cloudclaw|old wing/i],
+  ['beast', /behemoth|\bhulk\b|mauler|greyhide|ore-eater|gnaw/i], ['rat', /kobold|burrow/i],
+  ['giant', /jotun|goldscale|stone-stacker|mountain|earthshaker|ravager|stonejaw/i],
+  ['construct', /saint\b|thrall|vault|brass|watcher|colonnade|crucible|hoist|unquenched|slagfather|bellows/i],
+  ['crystal', /heartstone|facets|resonance|seam|lode|red vein|heart shard/i],
+  ['plant', /seedling|seedbearer|oakfather|thistle|nettle|undying|glade/i], ['fungus', /rot-mother|plague/i],
+  ['spider', /brood|venom-mother|hatch|crawling|moults/i], ['reptile', /marsh-king|mire-mother/i],
+  ['horror', /deep one|the deep\b|lure|lanternjaw|thing in|pearl eater|sleeper|pool dweller|lowtide|lightless|unseen|larder|tide/i],
+  ['crab', /scuttler|saltmaw/i], ['fae', /trickster|mist-(walker|queen)|fog-?(mother|walker)|\bveil\b/i],
+  ['caster', /warlock|whisperer|archivist|heresiarch|embalmer|satrap|clerk|starborn|flagellant|pilgrim|sun-eyed|magistrate|sheikh/i],
+  ['fire', /khan of ashes|ever-burning|candle|tallow/i], ['serpent', /skyrender|sand-king|\bsinks\b/i],
+  ['ghost', /weeping|lost soul|\bsoul\b|shadow|vigil|lamplighter|sunken bell|^pale /i],
+  ['undead', /unburied|buried|grave|court|mound|sexton|pallbearer|\bking\b|\blord\b|\bqueen\b|last (mayor|shift)|bell ringer|long sleep|tomb/i],
+  ['soldier', /dwarf|foreman|knocker|goldtail|goldblind|exile|unchained|mother|marta|idwal|octavian|shift/i],
+];
 // v0.29.3: named bosses and odd ones out that no word above catches, picked from their lore.
 const NAMED: Record<string, string> = {
+  // v0.34.4: under and inside Ashcross
+  'Cellar Bravo': 'bandit', 'Cellar Hexer': 'caster', 'Under-Gardener': 'plant', 'Returned Miner': 'undead',
+  'Nan Threepence': 'bandit', 'The Head Gardener': 'plant', 'The Last Lamplighter': 'ghost',
   'Ashen Vulture': 'bird', 'Fenrik the White': 'wolf', 'Iceworm': 'serpent', 'The Great Iceworm': 'serpent',
   'Old Blackjaw': 'fish', 'Old Hob Hollin': 'scarecrow', 'One-Eyed Morrow': 'bandit',
   'Skyrender': 'serpent', 'The Bellringer': 'undead', 'The Brood Queen': 'serpent', 'The Brood Tyrant': 'scorpion',
@@ -465,7 +487,12 @@ const NAMED: Record<string, string> = {
   'The Rotfather': 'plant', 'The Salt King': 'crystal', 'The Steppe Burner': 'fire', 'The Sun-Eaten Prince': 'undead',
   'The Tide Mother': 'serpent', 'The Unlit': 'horror', 'The Withered Matron': 'plant',
 };
-export const monsterFamily = (name: string) => NAMED[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? null;
+/** Dungeon kin carry their home in front of the name; the picture goes by the creature itself. */
+const HOME = /^(Brass-Bound|Burrow|Vault|Lode-Mad|Heart-Brood|Brood|Larder|Tunnel) /;
+export const monsterFamily = (name: string): string | null => {
+  const bare = name.replace(HOME, '');
+  return NAMED[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? OUTER.find(([, re]) => re.test(bare))?.[0] ?? null;
+};
 export const mobArt = (name: string): string | null => {
   const f = monsterFamily(name);
   return [`mob-${artSlug(name)}`, f ? `mob-${f}` : ''].find((k) => k && artUrl(k)) ?? null;

@@ -84,7 +84,7 @@
 
 <div class="stack">
   <ScreenHead title="Quest log" art="scene-quest-log">
-    {#snippet info()}<Info>You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in. Quest givers live in Hearthmoor; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the Adventure tab.</Info>{/snippet}
+    {#snippet info()}<Info>You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in. {#if c.side}The steward of {capitalName} has the story of your banner, and every city has a Bounty board by the gate{:else}Quest givers live in Hearthmoor{/if}; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the Adventure tab.</Info>{/snippet}
     {#snippet right()}<strong class:bad={quests.length >= max}>{quests.length}/{max}</strong>{/snippet}
     {#snippet sub()}{#if quests.length >= max}<span class="bad">Your log is full. Hand in or abandon a quest to take a new one.</span>{:else}{ready.length ? plural(ready.length, 'quest ready to hand in', 'quests ready to hand in') : plural(active.length, 'quest in progress', 'quests in progress')}{/if}{/snippet}
   </ScreenHead>
@@ -120,8 +120,12 @@
     <div class="panel"><p class="muted">Reading your notes…</p></div>
   {:else if quests.length === 0}
     <div class="panel stack">
+      {#if c.side}
+        <p class="small">You have no quests. The steward in {capitalName} has the story of your banner, and the Bounty board by the gate of any city pays for wins in the lands around it.</p>
+      {:else}
       <p class="small">You have no quests. The people of Hearthmoor always need something done: Captain Brannoc at the Watch house,
         Old Mag in her Herb Garden, Sister Wren on the chapel steps, and the bounty board by the gate.</p>
+      {/if}
       <div class="row"><button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button></div>
     </div>
   {/if}
@@ -166,7 +170,7 @@
       <span class="muted">Reward: {rewardText(q)}</span>
     </div>
     {#if q.status === 'ready'}
-      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
+      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : q.npc === 'board' ? ', in any city' : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <StoryTag id={q.id} tip={q.status === 'active'} />
     <p class="small story">“{q.intro}”</p>
