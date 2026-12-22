@@ -3,7 +3,8 @@
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
-  let mode = $state<'login' | 'signup' | 'forgot'>('login');
+  // v0.34.2: somebody new gets one big button; a device that has played before opens on the log-in form.
+  let mode = $state<'start' | 'login' | 'signup' | 'forgot'>(localStorage.getItem('tv-known') ? 'login' : 'start');
   let login = $state('');
   let email = $state('');
   let password = $state('');
@@ -33,6 +34,15 @@
       the same world.
     </p>
 
+    {#if mode === 'start'}
+      <button class="primary big" disabled={game.busy} onclick={playAsGuest}>▶ Play now</button>
+      <p class="muted small">Free, and no account needed. Save your hero with an email and password at any time, in Settings: without that, a hero cannot be reached again after logging out or from another device.</p>
+      <hr />
+      <div class="row two">
+        <button onclick={() => go('login')}>I have a hero: log in</button>
+        <button onclick={() => go('signup')}>Create account</button>
+      </div>
+    {:else}
     <div class="tabs" role="tablist">
       <button role="tab" class:active={mode === 'login'} onclick={() => go('login')}>Log in</button>
       <button role="tab" class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
@@ -115,11 +125,8 @@
     {/if}
 
     <hr />
-    <button disabled={game.busy} onclick={playAsGuest}>Play now as a guest</button>
-    <p class="muted small">
-      Guests can't log back in after logging out or on another device. You can save a guest hero with an email and
-      password at any time, in Settings.
-    </p>
+    <button class="link small" type="button" onclick={() => go('start')}>New here? Play now without an account</button>
+    {/if}
   </div>
 </div>
 
@@ -129,6 +136,8 @@
   @media (max-aspect-ratio: 1/1) { .wrap { margin-top: calc(56.25vw - 2.5rem); } }
   .top h1 { margin: 0; }
   hr { border: none; border-top: 1px solid var(--line); width: 100%; }
+  .big { width: 100%; font-size: 1.15rem; padding: 0.8rem; }
+  .two button { flex: 1 1 10rem; }
   .tabs { display: flex; gap: 0.25rem; }
   .tabs button { flex: 1; }
   .tabs button.active { background: var(--accent); color: var(--bg); }

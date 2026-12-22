@@ -28,6 +28,7 @@ export const STORY: Record<string, StoryMeta> = trObj({
   story_flotsam: { chapter: 1, main: false, learn: 'Hunting', icon: '🦀', tip: 'Nell Gannet walks the tideline at the Wreck of the Gull.' },
   story_fish: { chapter: 1, main: false, learn: 'Fishing', icon: '🎣', tip: 'Corwin Salt sits on the Hearthmoor Isle Shore.' },
 
+  story_calling: { chapter: 2, main: true, learn: 'Class', icon: '🏛', tip: 'The Class Masters district: every trainer takes recruits from level 1.' },
   story_market: { chapter: 2, main: true, learn: 'Selling', icon: '🪙', tip: 'The Junk Dealer is in the Shops district of Hearthmoor.' },
   story_shop: { chapter: 2, main: true, learn: 'Shops', icon: '🛒', tip: 'Any shop in the Shops district.' },
   story_mill: { chapter: 2, main: true, learn: 'Hunting lands', icon: '🗺', tip: 'Millbrook is a land of its own on the isle: walk there on the map.' },
@@ -44,7 +45,6 @@ export const STORY: Record<string, StoryMeta> = trObj({
   story_wild: { chapter: 3, main: false, learn: 'Resource sites', icon: '☠', tip: 'Ada Hollin keeps the Hollin Fields, in Hollin Farm.' },
   story_bounty: { chapter: 3, main: false, learn: 'Bounties', icon: '📌', tip: 'Pell Rooke, at the Bounty board.' },
 
-  story_calling: { chapter: 4, main: true, learn: 'Class', icon: '🏛', tip: 'The Class Masters district: every trainer takes recruits from level 1.' },
   story_deep: { chapter: 4, main: true, learn: 'Dungeons', icon: '🕳', tip: 'The Gnawed Deep opens off the Old Quarry Road.' },
   story_company: { chapter: 4, main: false, learn: 'Parties', icon: '👥', tip: 'Marda Fenn keeps the Thorn & Tankard in the Central Square.' },
   story_deep2: { chapter: 4, main: false, learn: 'Dungeon floors', icon: '🕯', tip: 'Ebb Cotter sits at the Quarry Cut, by the mouth of the Deep.' },

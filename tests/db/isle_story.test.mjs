@@ -12,8 +12,8 @@ const take = (p, id) => sql(`insert into public.character_quests (character_id, 
   values ($1, $2, 'active', 0, now()) on conflict (character_id, quest_id) do update set status = 'active', progress = 0`, [p.heroId, id]);
 
 test('the story chain runs through the new quests, one after another', async () => {
-  const chain = ['story_wreck', 'story_clothes', 'story_people', 'story_market', 'story_shop', 'story_mill', 'story_teller', 'story_seal',
-    'story_gather', 'story_craft', 'story_calling', 'story_deep', 'story_envoys', 'story_moot', 'story_banner'];
+  const chain = ['story_wreck', 'story_clothes', 'story_people', 'story_calling', 'story_market', 'story_shop', 'story_mill', 'story_teller', 'story_seal',
+    'story_gather', 'story_craft', 'story_deep', 'story_envoys', 'story_moot', 'story_banner'];
   const rows = await sql(`select id, requires, sort from public.quests where id = any($1)`, [chain]);
   const by = Object.fromEntries(rows.map((r) => [r.id, r]));
   chain.forEach((id, i) => {
@@ -29,6 +29,62 @@ test('the story chain runs through the new quests, one after another', async () 
   assert.deepEqual(kills, []);
 });
 
+test('v0.34.2: a level 1 hero is offered the class right after the townsfolk, and the isle has short roads', async () => {
+  const p = await Player.create('Newcomer');
+  for (const id of ['story_wreck', 'story_clothes', 'story_people']) await done(p, id);
+  await sql(`update public.characters set location = 'hearthmoor', city_spot = 'hm_watch' where id = $1`, [p.heroId]);
+  await assert.rejects(p.call('accept_quest', { p_id: 'story_market' }), 'the market waits for the calling');
+  await p.call('accept_quest', { p_id: 'story_calling' });
+  assert.ok(await cq(p, 'story_calling'));
+  const isle = ['hearthmoor_vale', 'millbrook', 'eastmarch', 'hollin_farm', 'quarry_road'];
+  const roads = await sql(`select seconds from public.region_roads where kind = 'road' and a = any($1) and b = any($1)`, [isle]);
+  assert.equal(roads.length, 7);
+  assert.ok(roads.every((r) => r.seconds <= 180));
+  // The big world keeps its long roads.
+  const [{ n }] = await sql(`select min(seconds)::int n from public.region_roads where kind = 'road' and not (a = any($1) and b = any($1))`, [isle]);
+  assert.ok(n >= 600, `shortest road elsewhere ${n}`);
+});
+
+test('v0.34.2: a hero already past the townsfolk keeps going and is still offered the calling', async () => {
+  const p = await Player.create('Midway');
+  for (const id of ['story_wreck', 'story_clothes', 'story_people', 'story_market', 'story_shop', 'story_mill', 'story_teller', 'story_seal', 'story_gather', 'story_craft']) await done(p, id);
+  await sql(`update public.characters set level = 4, location = 'hearthmoor', city_spot = 'hm_watch' where id = $1`, [p.heroId]);
+  await p.call('accept_quest', { p_id: 'story_deep' });
+  await p.call('accept_quest', { p_id: 'story_calling' });
+  assert.equal((await cq(p, 'story_deep')).status, 'active');
+});
+
+test('v0.34.2: on the isle nothing far above the hero ambushes; elsewhere it still may', async () => {
+  const p = await Player.create('Wanderer');
+  await sql(`update public.characters set level = 4 where id = $1`, [p.heroId]);
+  const hits = async (zone) => (await sql(`select count(x)::int n from (select public.ambush_pick_at($1, $2, 1.0, now()) x from generate_series(1, 1500)) q`, [p.heroId, zone]))[0].n;
+  assert.equal(await hits('whisperwood'), 0, 'the lynx is level 6');
+  await sql(`update public.characters set level = 5 where id = $1`, [p.heroId]);
+  assert.ok(await hits('whisperwood') > 0, 'from level 5 it hunts');
+  const [far] = await sql(`select m.zone_id, m.level from public.monsters m join public.zones z on z.id = m.zone_id
+    where m.kind = 'aggressive' and not public.on_isle(z.region) and m.level between 8 and 20 limit 1`);
+  assert.ok(await hits(far.zone_id) > 0);
+});
+
+test('v0.34.2: nor on the roads of the isle, where a level 1 or 2 hero walks in peace', async () => {
+  const p = await Player.create('Roadwalker');
+  await sql(`update public.characters set location = 'hearthmoor' where id = $1`, [p.heroId]);
+  // Every ambusher a hero of this level meets on 150 walks from Hearthmoor to the Quarry Road.
+  const met = async (level) => {
+    await sql(`update public.characters set level = $2 where id = $1`, [p.heroId, level]);
+    const seen = [];
+    for (let i = 0; i < 150; i++) {
+      await sql(`select public.journey_leg_untolled($1, 'quarry_road', now())`, [p.heroId]);
+      const [r] = await sql(`select m.level from public.characters c left join public.monsters m on m.id = c.road_ambush_monster where c.id = $1`, [p.heroId]);
+      if (r.level) seen.push(r.level);
+    }
+    return seen;
+  };
+  assert.deepEqual(await met(2), []);
+  assert.ok((await met(4)).every((l) => l <= 5));
+  assert.ok((await met(7)).length > 0, 'later there is somebody at the roadside again');
+});
+
 test('talking counts each person once, and only while a talk quest is open', async () => {
   const p = await Player.create('Listener');
   await p.call('story_talk', { p_npc: 'tobin' });            // nothing open: not remembered
@@ -40,6 +96,49 @@ test('talking counts each person once, and only while a talk quest is open', asy
   await p.call('story_talk', { p_npc: 'pell' });
   await p.call('story_talk', { p_npc: 'jory' });
   assert.equal((await cq(p, 'story_people')).status, 'ready');
+});
+
+test('v0.34.2: every finished try of gathering counts, one press at a time or ten', async () => {
+  const p = await Player.create('Picker');
+  await take(p, 'story_gather');
+  await p.moveTo('g_herbs_hearthmoor_vale');
+  const later = (secs) => sql(`update public.characters set action_started_at = action_started_at - make_interval(secs => $2),
+    action_ends_at = action_ends_at - make_interval(secs => $2) where id = $1`, [p.heroId, secs]);
+  await p.call('gather', { p_times: 1 });
+  await sql('select public.gather_finish($1)', [p.heroId]);
+  assert.equal((await cq(p, 'story_gather')).progress, 0, 'nothing is done yet');
+  await later(60);
+  await sql('select public.gather_finish($1)', [p.heroId]);
+  assert.equal((await cq(p, 'story_gather')).progress, 1);
+  await sql('select public.gather_finish($1)', [p.heroId]);
+  assert.equal((await cq(p, 'story_gather')).progress, 1, 'looking again adds nothing');
+  await p.call('gather', { p_times: 10 });
+  await later(30);
+  await sql('select public.gather_finish($1)', [p.heroId]);
+  assert.equal((await cq(p, 'story_gather')).progress, 2, 'one try of the ten is done');
+  await later(300);
+  await sql('select public.gather_finish($1)', [p.heroId]);
+  assert.equal((await cq(p, 'story_gather')).status, 'ready');
+});
+
+test('v0.34.2: an ordinary craft counts when the bench is done with it, aimed or not', async () => {
+  const p = await Player.create('Maker');
+  await take(p, 'story_craft');
+  await sql(`update public.characters set city_spot = 'hm_herbs', gold = 500 where id = $1`, [p.heroId]);
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'herb_1', 20)`, [p.heroId]);
+  await p.call('craft', { p_recipe: 'r_bandage', p_times: 1 });
+  assert.equal((await cq(p, 'story_craft')).status, 'active', 'not before it is made');
+  const finish = async () => {
+    await sql(`update public.characters set action_started_at = now() - interval '1 hour', action_ends_at = now() - interval '1 second' where id = $1`, [p.heroId]);
+    await sql('select public.craft_finish($1)', [p.heroId]);
+  };
+  await finish();
+  assert.equal((await cq(p, 'story_craft')).status, 'ready');
+  await take(p, 'story_craft');
+  await p.call('craft_start', { p_recipe: 'r_bandage', p_times: 1, p_aim: null });
+  assert.equal((await cq(p, 'story_craft')).status, 'active');
+  await finish();
+  assert.equal((await cq(p, 'story_craft')).status, 'ready');
 });
 
 test('fishing on the Shore counts as gathering and as fishing; wild sites count as wild', async () => {

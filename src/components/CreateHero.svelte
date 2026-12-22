@@ -2,11 +2,14 @@
   import { createHero, game, signOut } from '../lib/game.svelte';
   import { CLASSES } from '../lib/types';
   import LangPicker from './LangPicker.svelte';
+  import ArtSlot from './ArtSlot.svelte';
+  import Fold from './Fold.svelte';
 
   let name = $state('');
   const valid = $derived(/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name));
 </script>
 
+<ArtSlot slot="login" mode="backdrop" />
 <div class="wrap">
   <form
     class="panel stack"
@@ -24,22 +27,22 @@
       <input bind:value={name} maxlength="16" autocomplete="off" />
       <span class="small en-note">Names must be written in English (Latin letters A-Z).</span>
     </label>
-    <p class="small">
-      Every hero starts as a <strong>castaway</strong>: the only one the sea gave back from the wreck of the Gull, on the
-      shore of Hearthmoor Isle. The isle's story teaches you the game step by step, up to level 6, and then a ship takes
-      you to the banner you choose. There is no way back. On the way, the trainers of Hearthmoor's class hall take
-      recruits. Finish one's initiation quest to join their class:
-    </p>
-    <div class="classes">
-      {#each Object.values(CLASSES) as c (c.name)}
-        <div class="cls">
-          <strong>{c.name}</strong>
-          <span class="muted small">{c.blurb}</span>
-        </div>
-      {/each}
-    </div>
-    <p class="small muted">Next you choose your race.</p>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
+    <p class="small">
+      Every hero starts as a <strong>castaway</strong> on Hearthmoor Isle. Its story teaches you the game step by step, up
+      to level 6; then a ship takes you to the banner you choose, one way. Next you choose your race. Your class comes in
+      the town, from one of its eight trainers.
+    </p>
+    <Fold id="create-classes" title="The eight classes" plain>
+      <div class="classes">
+        {#each Object.values(CLASSES) as c (c.name)}
+          <div class="cls">
+            <strong>{c.name}</strong>
+            <span class="muted small">{c.blurb}</span>
+          </div>
+        {/each}
+      </div>
+    </Fold>
     <div class="spread">
       <button class="link small" type="button" onclick={() => (game.guideOpen = true)}>How to play</button>
       <button class="link small" type="button" onclick={signOut}>Log out</button>
@@ -48,7 +51,9 @@
 </div>
 
 <style>
-  .wrap { max-width: 560px; margin: 6vh auto; padding: 1rem; }
+  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 6vh auto; padding: 1rem; }
+  @media (max-aspect-ratio: 1/1) { .wrap { margin-top: calc(56.25vw - 2.5rem); } }
+  form > button.primary { width: 100%; }
   .top h1 { margin: 0; }
   label.stack { display: block; }
   input { width: 100%; }

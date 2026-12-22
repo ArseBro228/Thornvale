@@ -86,7 +86,8 @@ test('first days: the steward in your capital, only for your side; the Chronicle
   assert.deepEqual(ch.map((x) => x.id), ['first_kaldmark_1']);
   const st = await p.call('get_city_state');
   const ids = (st.quests ?? []).map((q) => q.id);
-  assert.ok(ids.includes('first_kaldmark_2'));
+  assert.ok(ids.includes('first_kaldmark_3'), 'the threat at home comes first');
+  assert.ok(!ids.includes('first_kaldmark_2'), 'the letter comes after it');
   assert.ok(!ids.some((id) => id.startsWith('first_sunreach')));
   assert.equal((await sql(`select target from public.quests where id = 'story_moot'`))[0].target, 'briarsworn_assassin');
 });

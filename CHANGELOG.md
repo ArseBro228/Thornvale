@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.34.2 — A better first hour (2026-12-22)
+
+- New heroes get a Next step card on the map: what the story asks for now, and one button that walks you there (road, path and street, one after another) or does it. It is also a line on the other pages and on the result of a fight.
+- The card looks after a young hero (up to level 10): it spends attribute points for you if you like, puts found gear on empty slots with one press, and tells you to rest before a fight when you are badly hurt.
+- The first page has one big button, Play now. Making a hero asks for a name and starts; you choose your class on the isle, much earlier than before, in a window that compares all eight classes with your own portrait in each.
+- Every capital has a hunting ground outside its gate for levels 6 to 10: seven new places, 28 monsters and 42 pieces of gear. Until now the nearest monsters were 30 to 50 minutes away and often far too strong. The steward's first quests lead there, and then to the land next door.
+- Roads on Hearthmoor Isle take about 3 minutes instead of about 30. The long roads of the big world stay as they are.
+- Fairer first fights: the Shingle Crab, the Moss Beetle, the Mouth Guard and the Briarsworn Assassin have less health, and nothing on the isle ambushes you if it is more than one level above you. A class initiation asks for three wins.
+- Fixed: single presses of Gather and ordinary crafts did not count for quests (the story, errands and the Royal Court). They do now.
+- Talking to people is quicker: the window opens at the quest, the answer buttons stay in view, and Take me there leads you to the place the quest is about. On the choice of a kingdom, the button to swear stays in view.
+
 ## v0.34.1 — A smoother map (2026-12-22)
 
 - The world map is drawn in a new way. Zooming with the wheel, the buttons or two fingers is smooth from the whole world down to one street, and so is dragging: the map keeps sliding a little when you let go.

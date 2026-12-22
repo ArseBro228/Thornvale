@@ -1,4 +1,6 @@
 <script lang="ts">
+  import NextStep from './NextStep.svelte';
+  import { stepAfterFight } from '../lib/nextstep.svelte';
   import Info from './Info.svelte';
   import { mobArt } from '../lib/areas';
   import { artUrl } from '../lib/art';
@@ -71,6 +73,8 @@
   // --- Party fight -----------------------------------------------------------
   const pf = $derived(game.party?.fight && battle.group_id && game.party.fight.id === battle.group_id ? game.party.fight : null);
   const party = $derived(!!battle.group_id);
+  /** v0.34.2: the story has a next step somewhere else: that button leads, "Fight another" stands back. */
+  const onward = $derived(!!stepAfterFight());
   /** v0.15.1: "Fight another" only where it can work: not for ambushers (they find you) and only where the monster lives. */
   const canAgain = $derived.by(() => {
     const m = game.monsters.find((x) => x.id === battle.monster_id);
@@ -505,14 +509,15 @@
       {/if}
     </div>
     {#if battle.mode === 'manual'}
+      <NextStep after />
       <div class="row again">
         {#if party && isLeader && canAgain}
-          <button class="primary" disabled={game.busy || !!me.character.action} onclick={() => partyFight(battle.monster_id)}>
+          <button class:primary={!onward} disabled={game.busy || !!me.character.action} onclick={() => partyFight(battle.monster_id)}>
             Fight another together
           </button>
         {/if}
         {#if canAgain}
-        <button class:primary={!(party && isLeader)} disabled={game.busy || !!me.character.action} onclick={() => startFight(battle.monster_id)}>
+        <button class:primary={!onward && !(party && isLeader)} disabled={game.busy || !!me.character.action} onclick={() => startFight(battle.monster_id)}>
           Fight another {battle.monster_name}{party ? ' alone' : ''}
         </button>
         {/if}

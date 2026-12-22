@@ -47,6 +47,8 @@ export const mail = $state({
   unread: 0,
   /** Who the compose form should open for (set from the Friends list). */
   composeTo: '' as string,
+  /** Open on an empty letter (the next step card asks for one). */
+  write: false,
   /** Which half of the Social tab is showing. */
   social: 'friends' as 'friends' | 'mail',
 });

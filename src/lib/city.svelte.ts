@@ -345,7 +345,8 @@ export async function walkTo(spot: CitySpot) {
 export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
 /** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
-export const story = $state<{ scene: { title: string; npc: string; intro: string } | null; board: boolean }>({ scene: null, board: false });
+/** `board`: the Harbourmaster's list of banners is open. `classes` (v0.34.2): the class chooser is open. */
+export const story = $state<{ scene: { title: string; npc: string; intro: string } | null; board: boolean; classes: boolean }>({ scene: null, board: false, classes: false });
 /** v0.21.5: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen).
  *  v0.22.8: it ends where the hero really is now: on the shingle at the Wreck of the Gull. */
 export const PROLOGUE = {
@@ -361,7 +362,8 @@ export async function acceptQuest(id: string, quiet = false) {
   return r;
 }
 /** v0.22.15: who you are talking to (the dialogue window), by townsperson id. */
-export const dialogue = $state<{ with: string | null }>({ with: null });
+/** v0.34.2: `quest` opens the conversation right at that quest. */
+export const dialogue = $state<{ with: string | null; quest: string | null }>({ with: null, quest: null });
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
 export const listItem = (id: number, price: number, scope: AhScope = 'global') =>
@@ -595,7 +597,7 @@ export function doGoal(target: string, need: number): string {
     case 'sell': return 'Sell something to the Junk Dealer or a shop';
     case 'buy': return 'Buy something at a shop';
     case 'gather': return need === 1 ? 'Gather once at a gathering place' : `Gather ${need} times at gathering places`;
-    case 'craft': return 'Start a craft at a bench or a workshop';
+    case 'craft': return 'Craft something at a bench or a workshop';
     case 'mail': return 'Send a letter or a parcel';
     case 'duel': return 'Fight a duel';
     case 'upgrade': return 'Upgrade an item at the Smith';
@@ -603,7 +605,7 @@ export function doGoal(target: string, need: number): string {
     case 'envoy': return `Do ${need} of the envoys' errands: a duel, a letter, an upgrade or a companion`;
     case 'level': return `Reach level ${need}`;
     case 'class': return 'Take a class at a trainer';
-    case 'side': return 'Choose a banner at the harbour and board your ship';
+    case 'side': return game.me?.character.side ? 'Hear the steward out' : 'Choose a banner at the harbour and board your ship';
     // v0.22.15: the beginner errands.
     case 'talk': return __t('Talk to {0} people of Hearthmoor', [need]);
     case 'stats': return __t('Spend an attribute point on the Hero tab');

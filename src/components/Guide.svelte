@@ -5,6 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
+  import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
   import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { TRAINERS } from '../lib/city.svelte';
@@ -113,19 +114,6 @@
   });
 
   // --- Classes, from the game's own data -------------------------------------------------------
-  const CLASS_ORDER: ClassId[] = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard'];
-  /** Mirrors class_weapon(), the class HP bonus in char_stats_calc() and max_mana() (0118). */
-  const CLASS_INFO: Record<ClassId, { icon: string; gear: string; start: string; hp: string; mana: number }> = {
-    warden: { icon: '🛡', gear: 'Swords, axes, maces, hammers and shields; heavy armor', start: 'rusty_sword', hp: '+20, +6 a level', mana: 0 },
-    arcanist: { icon: '🔥', gear: 'Wands, staves and grimoires; robes', start: 'ash_wand', hp: '-', mana: 20 },
-    ranger: { icon: '🏹', gear: 'Bows and arrows, daggers; light armor', start: 'hunting_bow', hp: '-', mana: 0 },
-    priest: { icon: '✚', gear: 'Maces, wands and grimoires; robes', start: 'chapel_mace', hp: '+10, +2 a level', mana: 25 },
-    monk: { icon: '👊', gear: 'Bare fists, knuckles and quarterstaves; light armor', start: 'training_staff', hp: '+10, +3 a level', mana: 10 },
-    necromancer: { icon: '💀', gear: 'Scythes and bone grimoires; robes, the bone circlet', start: 'grave_sickle', hp: '+5, +1 a level', mana: 20 },
-    druid: { icon: '🐾', gear: 'Totems; medium armor, the antler crown', start: 'oak_totem', hp: '+10, +3 a level', mana: 15 },
-    bard: { icon: '🎵', gear: 'Lutes; light armor, the feathered hat', start: 'travel_lute', hp: '+10, +3 a level', mana: 15 },
-  };
-  const ATTR: Record<string, string> = { str: 'Strength', dex: 'Dexterity', intellect: 'Intellect', agi: 'Agility' };
   /** pvp_role_hp() (0119): how much of its health a subclass fights with in the ring. */
   const PVP_HP: Record<string, number> = {
     guardian: 0.6, elementalist: 0.8, wildshaper: 0.8, grovewarden: 0.9, skald: 1.15, purifier: 1.3, sage: 1.5, trickster: 1.5,
@@ -282,12 +270,12 @@
       <h2>🌅 Your first hour</h2>
       <ol>
         <li><strong>You wash ashore on Hearthmoor Isle</strong>, at the Wreck of the Gull below the town, with no class, an Oak Cudgel, a Worn Belt, the skill Heavy Blow, 20 Bandages and 10 Dewdrop Vials. The Adventure tab is the map; the top bar shows your HP, mana, XP and gold.</li>
-        <li><strong>Follow the story.</strong> Captain Brannoc finds you on the shore and gives you the first story quest at once: win two fights at the wreck, then walk up to the town and hand it in at the Watch house. His story quests (most of them also give a <strong>keepsake</strong>, used once on the Hero tab for permanent points) (and the bounty board) pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>First steps</strong> card on the map ticks off your first goals as you reach them.</li>
+        <li><strong>Follow the story.</strong> Captain Brannoc finds you on the shore and gives you the first story quest at once: win two fights at the wreck, then walk up to the town and hand it in at the Watch house. His story quests (most of them also give a <strong>keepsake</strong>, used once on the Hero tab for permanent points) (and the bounty board) pay gold and XP for fights you were going to have anyway. The Quests tab lists what you carry (6 at most). The <strong>next step</strong> card on the map always shows what comes next in the story; its button takes you there (road, path and street, one after another) or does it. In your kingdom's capital the steward goes on with the story: outside every capital there is a hunting ground for levels 6 to 10.</li>
         <li><strong>Your first fights</strong> are at the wreck, and next in Mossy Hollow (45 seconds from the city): open Hearthmoor Isle on the map, tap an area and press Walk here. Pick a monster and press Fight. Attack until it falls; press Defend when a ⚠ warning shows; use a Bandage (key B) when you are low.</li>
         <li><strong>Spend your points after every level.</strong> Hero tab, Stats: 5 attribute points a level. Skills tab: learn classless skills with skill points and gold, and put them in your skill slots.</li>
         <li><strong>Put on what drops.</strong> Hero tab, Gear &amp; bag: tap an item to see it against what you wear. A red ✕ means you cannot use it yet. Sell what you do not need to the Junk Dealer (Shops district) or dismantle it (🔨) for materials.</li>
         <li><strong>Level 3:</strong> the Boss tab opens. Strike the Briar King every 30 seconds for a share of his reward.</li>
-        <li><strong>Choose a class</strong> whenever you like, from level 1: walk to the Class Masters district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5.</li>
+        <li><strong>Choose a class</strong> early: the story sends you there right after you meet the townsfolk. Walk to the Class Masters district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5.</li>
         <li><strong>Level 6: choose a banner.</strong> After the Hearth Moot, go to the Harbour in Hearthmoor, pick a kingdom or the Free City of Ashcross from the Harbourmaster and sail to its capital, one way. See <em>Kingdoms &amp; races</em> for what each side gives and takes, and report to the Steward's hall when you land.</li>
         <li><strong>Let the hero work for you.</strong> After {AUTO_COMBAT_KILLS} wins against one kind of monster, ⟳ Auto-Battle fights it for you, offline too. At a mine, timberwood or herb glade, ∞ Auto-Gather fills your Resource Bag the same way. Buy a Copper Pickaxe, Woodaxe or Sickle from the Toolmaker first.</li>
         <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. Crafting costs far less gold than the shops.</li>
@@ -486,7 +474,7 @@
         <thead><tr><th>Class</th><th>Strikes with</th><th>Weapons and armor</th><th>Starts with</th><th class="n">Extra HP</th><th class="n">Extra mana</th></tr></thead>
         <tbody>
           {#each CLASS_ORDER as cls (cls)}
-            <tr><th>{CLASS_INFO[cls].icon} {CLASSES[cls].name}</th><td>{ATTR[CLASSES[cls].primary] ?? ''}</td><td>{CLASS_INFO[cls].gear}</td><td>{startName(CLASS_INFO[cls].start)}</td><td class="n">{CLASS_INFO[cls].hp}</td><td class="n">{CLASS_INFO[cls].mana ? `+${CLASS_INFO[cls].mana}`: '-'}</td></tr>
+            <tr><th>{CLASS_INFO[cls].icon} {CLASSES[cls].name}</th><td>{ATTR[CLASSES[cls].primary] ?? ''}</td><td>{CLASS_INFO[cls].gear}</td><td>{startName(CLASS_START[cls])}</td><td class="n">{CLASS_INFO[cls].hp}</td><td class="n">{CLASS_INFO[cls].mana ? `+${CLASS_INFO[cls].mana}`: '-'}</td></tr>
           {/each}
         </tbody>
       </table></div>
@@ -834,7 +822,7 @@
         <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
         <li><strong>Flee</strong> works 50% of the time plus your dodge chance (slower past 90%). A failed try costs the turn.</li>
         <li><strong>Wear</strong>: after every fight each piece of gear you wear has a 10% chance to lose 1 durability.</li>
-        <li><strong>Ambush</strong> chance (level 3 and up): 4%, raised by how far below the ambusher's level you are and how wounded you are, never above 35%. Its first strike never knocks you out.</li>
+        <li><strong>Ambush</strong> chance (level 3 and up): 4%, raised by how far below the ambusher's level you are and how wounded you are, never above 35%. Its first strike never knocks you out. On Hearthmoor Isle nothing more than one level above you ambushes you.</li>
         <li><strong>Changing gear</strong> is allowed any time except in the middle of a fight, so you can swap weapons while travelling, gathering or between Auto-Battle fights.</li>
       </ul>
     </section>
@@ -1213,7 +1201,7 @@
         <li>Most lands have two places; the smaller ones, <strong>provinces</strong>, have one place with three monsters and a warlord boss. Every province starts in the <strong>realm</strong> of the land next to it.</li>
         <li>A <strong>realm</strong> is all the lands one ruler holds. The World map draws a realm inside one coloured border with its name, and lists every realm and how many lands it has under the map. When a guild takes lands, they form that guild's realm.</li>
         <li><strong>Inside a land</strong> you walk area to area on its region map: open an area and press Walk here, and you follow the shortest path there, stop after stop, without clicking each one; or plan your own route through the places you choose. Each step takes about 1 to 6 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
-        <li><strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
+        <li><strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). On Hearthmoor Isle the roads are short: about 3 minutes. It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
         <li>The map <strong>reveals itself</strong>: lands you have visited are drawn in full, their neighbours show as unexplored outlines (?), the rest is fog.</li>
         <li><strong>Road ambushes:</strong> each long road has a 30% chance that a monster from one of its two lands jumps you on the way (horse Barding lowers it by 10% per level). Win or flee and you ride on; lose and you limp back to where you set out from.</li>
         <li>Lands are sealed from each other: no path leads from one land into another, so the World map is the only way across. On the map, the small marks next to a land are its places (filled once found, hollow while unexplored, a house for a city).</li>

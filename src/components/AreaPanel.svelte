@@ -25,7 +25,7 @@
   import GroupAutoSetup from './GroupAutoSetup.svelte';
   import MonsterInfo from './MonsterInfo.svelte';
   import HeroesHere from './HeroesHere.svelte';
-  import FirstSteps from './FirstSteps.svelte';
+  import NextStep from './NextStep.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
   import { onPulse } from '../lib/pulse';
@@ -78,6 +78,10 @@
   const mons = $derived(floors.length ? (monstersByZone(game.monsters).get(z.id) ?? []).filter((m) => m.kind === 'normal' || m.kind === 'boss') : area.monsters);
   const barred = $derived(floors.length > 0 && !floorOpen(floorNo));
   const here = $derived(c.location === z.id);
+  // v0.34.2: another place or building starts at its top, not where the last one was scrolled to.
+  let body = $state<HTMLDivElement | null>(null);
+  const spotKey = $derived(`${z.id}|${here ? c.city_spot : ''}`);
+  $effect(() => { void spotKey; body?.scrollTo({ top: 0 }); });
   const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
@@ -276,6 +280,7 @@
     </div>
     {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
+    <NextStep />
     <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
     <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
       { id: 'main', label: mainLabel, count: roaming.length || undefined },
@@ -286,11 +291,10 @@
     ]} />
   </div>
 
-  <div class="pb stack">
+  <div class="pb stack" bind:this={body}>
     {#if !z.city}<ArtSlot slot={landArt} />{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
-      <FirstSteps />
       {#if here && !me.battle}<Party />{/if}
       {#if area.type === 'settlement' && area.settlement != null}
         <SettlementInside id={area.settlement} {here} />
