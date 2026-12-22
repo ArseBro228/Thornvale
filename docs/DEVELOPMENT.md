@@ -256,6 +256,21 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
    the file in the SQL Editor before merging.
 4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
 
+## The world map (v0.34.1)
+
+The map is one canvas the size of its window, drawn once per frame while something moves (`src/lib/mapdraw.ts`).
+
+- **Background** (`maptiledraw.ts`, `maptiles.ts`): ground, water, symbols, borders and fog are square tiles of 512 pixels
+  in seven steps of detail, drawn in a worker (or on the page where a worker can't). A missing tile is covered by a
+  coarser or finer one. Anything new that stays put on the map belongs here.
+- **Markers, names and roads** are drawn over the tiles every frame from the `scene` in `WorldMap.svelte`. Their sizes are
+  screen pixels. Draw text and markers through `sprite()`, never with `fillText` in a frame.
+- **Camera** (`mapcam.svelte.ts`): the only thing that moves the map. Layout that is costly follows `cam.zoom` (set when it
+  comes to rest), not `cam.at` (every frame).
+- **The region view and guild buildings** are SVG over the canvas, moved as a whole by the same camera.
+- Pulsing rings are small elements animated by CSS. Do not animate anything on the canvas while the map is at rest.
+- The shapes of the terrain symbols are in `MapSymbols.svelte`, where they stand is in `mapterrain.ts`.
+
 ## Places inside lands (spots)
 
 Every place a land shows on its region map (hunting ground, lair, dungeon, gathering spot, village, city) stands on a

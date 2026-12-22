@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.34.1 — A smoother map (2026-12-22)
+
+- The world map is drawn in a new way. Zooming with the wheel, the buttons or two fingers is smooth from the whole world down to one street, and so is dragging: the map keeps sliding a little when you let go.
+- The map opens faster and uses less memory. A slow phone draws it a little softer while it moves and sharp again when it stops.
+- You can zoom out until the whole world fits on the screen. From there you see kingdoms, capitals and towns; the other lands get their markers and names as you come closer.
+- Markers and names keep a readable size at every zoom, and names make room for each other instead of piling up.
+- A tidier look: roads are pale tracks that bend instead of dotted lines, travel times sit on small plates, borders are fine ink lines with a soft band of the kingdom's colour, coasts have engraved shorelines, and trees and hills stand in groves.
+- While you travel, your portrait moves along the road on the map.
+- Less clutter: the shield on a marker now means that a guild or a hero holds the land (monster rulers are named in the panel), and the title, the compass and the stray river line are gone.
+
 ## v0.34.0 — A simpler screen (2026-12-21)
 
 - The game has one menu now: a strip on the left on a computer, the bar at the bottom with More on a phone. The rows of buttons at the top are gone.
