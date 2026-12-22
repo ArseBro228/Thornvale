@@ -66,6 +66,8 @@ export const UI = [
   ["Other monsters hear the noise of a fight only during its first 8 turns, and a little less often (12% a turn instead of 15%), so a long fight no longer gets longer and longer.",
    "Інші монстри чують шум бою лише впродовж перших 8 ходів і трохи рідше (12% щоходу замість 15%), тож довгий бій більше не затягується ще дужче."],
   ["Bows deal 10% less damage at point blank instead of 25%.", "Луки впритул завдають на 10% менше шкоди, а не на 25%."],
+  ["Proctor Varian in the Buried Archive has less health and no longer regrows it: a bard could hardly beat him.",
+   "Проктор Варіан у «Похованому Архіві» має менше здоров'я й більше його не відновлює: бард майже не мав шансів."],
   ["The choice of a subclass or a specialization stands at the top of the Skills page when it is open.",
    "Коли відкрито вибір підкласу чи спеціалізації, він стоїть угорі сторінки навичок."],
   ["About a thousand monsters of the outer lands had only a small symbol. Each now has a painted portrait of its kind.",

@@ -214,6 +214,10 @@ on conflict (id) do update set title = excluded.title, intro = excluded.intro, m
   kind = excluded.kind, target = excluded.target, need = excluded.need, target_level = excluded.target_level, reward_gold = excluded.reward_gold,
   reward_xp = excluded.reward_xp, reward_item = excluded.reward_item, reward_relic = excluded.reward_relic, sort = excluded.sort;
 
+-- Proctor Varian (the Buried Archive, a story boss of Sunreach) healed faster than a bard could wound him: 6 of 16 fights
+-- won at level 23. Without his regrowth and with a tenth less health it is 15 of 16, and every other class still wins.
+update public.monsters set hp = 7060, traits = array_remove(traits, 'regrowth') where id = 'dg_buried_archive_4_g' and hp = 7844;
+
 -- The steward names the next task six levels ahead (two before): the last two quests are four levels apart.
 select pg_temp.patch('public.get_city_state_core()', 'or (q.min_level <= c.level + 2 and not (q.id like',
   'or (q.min_level <= c.level + case when q.npc = ''steward'' then 6 else 2 end /* v0344 */ and not (q.id like');

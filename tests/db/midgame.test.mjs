@@ -98,6 +98,11 @@ test('the story of every banner runs from level 6 to 30, one quest after another
   }
 });
 
+test('Proctor Varian does not outheal the hero any more', async () => {
+  const v = await one(`select hp, traits from public.monsters where id = 'dg_buried_archive_4_g'`);
+  assert.ok(v.hp <= 7060 && !v.traits.includes('regrowth'));
+});
+
 test('the crown pays three gifts to every class', async () => {
   const rows = await sql(`select id, reward_item from public.quests where id like 'first\\_%' and reward_item like 'crown\\_%'`);
   assert.equal(rows.length, 21);

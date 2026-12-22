@@ -11,6 +11,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Fairer fights at levels 11 to 21: ordinary monsters had grown faster than your gear and skills, and one fight in six was lost at level 14. They have less health and attack there now, and reach their full strength at level 22.
 - Other monsters hear the noise of a fight only during its first 8 turns, and a little less often (12% a turn instead of 15%), so a long fight no longer gets longer and longer.
 - Bows deal 10% less damage at point blank instead of 25%.
+- Proctor Varian in the Buried Archive has less health and no longer regrows it: a bard could hardly beat him.
 - The choice of a subclass or a specialization stands at the top of the Skills page when it is open.
 - About a thousand monsters of the outer lands had only a small symbol. Each now has a painted portrait of its kind.
 
