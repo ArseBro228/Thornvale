@@ -284,6 +284,15 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - Admins move and lock places in the admin panel (Places tab).
 - Guild buildings keep world coordinates; a trigger moves them when their land moves.
 
+## The first hours (v0.34.2)
+
+- `src/lib/nextstep.svelte.ts` works out the one thing a young hero should do next: rest, spend points, wear found gear
+  (`getReady`), then the story quest at hand (`storyStep`). `NextStep.svelte` shows it on the map, on the other pages and
+  after a fight. A new story quest needs a branch there only when a player must do something other than walk and fight.
+- The hunting ground outside each capital (levels 6 to 10) is written by `node scripts/homehunt.mjs` into migration 0250:
+  places, monsters, loot, the steward's quests and their Ukrainian. Change the script, not the SQL. Once 0250 is on the
+  hosted databases, a change needs a new migration.
+
 ## Translations
 
 English is the source text. At build time `scripts/i18n-preprocess.js` wraps the text in every component

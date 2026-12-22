@@ -20,8 +20,9 @@
     type TrainerNpc,
   } from '../lib/city.svelte';
   import { CLASSES } from '../lib/types';
+  import { atTarget, giverTarget, goTo, secondsTo, stepFor } from '../lib/nextstep.svelte';
   import { sides, loadSides } from '../lib/sides.svelte';
-  import { plural, trData } from '../lib/i18n/index.svelte';
+  import { fmtDur, plural, trData } from '../lib/i18n/index.svelte';
   import StoryTag from './StoryTag.svelte';
   import { CHAPTERS, STORY } from '../lib/storyline';
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
@@ -44,6 +45,9 @@
   const c = $derived(game.me!.character);
   const here = $derived(game.zones.find((z) => z.id === c.location));
   const capitalName = $derived(trData(sides.list.find((s) => s.id === c.side)?.capital ?? 'your capital'));
+
+  /** v0.34.2: "Take me there" needs a hero who stands still. */
+  const wayBlocked = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
 
   const isInitiation = (q: Quest) => q.npc in TRAINERS;
   // v0.22.15: the beginner's path of Hearthmoor Isle, chapter by chapter.
@@ -168,10 +172,24 @@
     <p class="small story">“{q.intro}”</p>
     <div class="row">
       {#if q.status === 'ready' && tl}
-        <button class="primary" onclick={() => (dialogue.with = tl.id)}>💬 Talk to {tl.name}</button>
+        {@const t = giverTarget(q)}
+        {#if t && !atTarget(t)}
+          <button class="primary" disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
+          <button onclick={() => (dialogue.with = tl.id)}>💬 {tl.name}</button>
+        {:else}
+          <button class="primary" onclick={() => (dialogue.with = tl.id)}>💬 Talk to {tl.name}</button>
+        {/if}
+      {:else if q.status === 'ready' && giverTarget(q) && !atTarget(giverTarget(q)!)}
+        {@const t = giverTarget(q)!}
+        <button class="primary" disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
       {:else if q.status === 'ready'}
         <button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button>
       {:else}
+        {@const s = stepFor(q)}
+        {#if s?.target && !atTarget(s.target)}
+          {@const t = s.target}
+          <button disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
+        {/if}
         <button class="link small" disabled={game.busy} onclick={() => abandon(q)}>Abandon</button>
       {/if}
     </div>

@@ -46,6 +46,9 @@
     }
   });
   $effect(() => {
+    if (mail.write) { mail.write = false; view = 'write'; }
+  });
+  $effect(() => {
     if (!post && mail.posts.length) post = mail.here?.id ?? mail.posts[0].id;
   });
   // Anything that arrives while waiting on the road tab shows up in the inbox.

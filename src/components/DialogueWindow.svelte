@@ -6,13 +6,14 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import {
-    abandonQuest, acceptQuest, city, claimQuest, dialogue, loadCity, questGoal, questPlace, questRewards, refreshQuests, walkTo,
+    abandonQuest, acceptQuest, city, claimQuest, dialogue, loadCity, questGoal, questPlace, questRewards, refreshQuests,
     type Quest,
   } from '../lib/city.svelte';
   import { TOWNSFOLK, greetingFor, heard, loadHeard, markHeard, openTopics, type Topic } from '../lib/townsfolk.svelte';
   import { STORY } from '../lib/storyline';
+  import { atTarget, giverTarget, goTo, nextStep, noteMet, placeName, secondsTo, trail } from '../lib/nextstep.svelte';
   import StoryTag from './StoryTag.svelte';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { fmtDur, trData } from '../lib/i18n/index.svelte';
 
   type Line = { who: 'you' | 'them' | 'note' | 'narr'; text: string };
 
@@ -24,12 +25,13 @@
   const where = $derived(spot ? trData(spot.name) : zone ? trData(zone.name) : '');
   const mySpot = $derived(city.town?.spot ?? c?.city_spot ?? null);
   const walking = $derived(c?.action === 'walk');
-  const walkingThere = $derived(walking && !!spot && (city.town?.walk_to ?? c?.walk_to) === spot.id);
+  // v0.34.2: "Walk there" leads from anywhere: over the road, into town and to the right door.
+  const heading = $derived(!!trail.to && (spot ? trail.to.spot === spot.id : trail.to.zone === p?.zone));
+  const walkingThere = $derived(heading || (walking && !!spot && (city.town?.walk_to ?? c?.walk_to) === spot.id));
   /** Standing where this person stands: quests can be taken and handed in. */
   const there = $derived(
     !!c && (spot ? c.location === spot.city && mySpot === spot.id && !walking : !!zone && c.location === zone.id && c.action !== 'travel'),
   );
-  const inTown = $derived(!!c && !!spot && c.location === spot.city);
 
   const quests = $derived(p && city.state ? city.state.quests.filter((q) => (p.gives ?? []).includes(q.npc)) : []);
   const ready = $derived(quests.filter((q) => q.status === 'ready'));
@@ -46,6 +48,9 @@
   /** The quest being talked about: its card shows under the conversation. */
   let focus = $state<string | null>(null);
   const fq = $derived(focus ? (quests.find((q) => q.id === focus) ?? null) : null);
+  /** A quest was handed in during this talk: the way to the next step is offered. */
+  let handed = $state(false);
+  const onward = $derived.by(() => { const t = handed ? nextStep()?.target : undefined; return t && !atTarget(t) ? t : null; });
   let box = $state<HTMLDivElement | null>(null);
   let shownFor = '';
 
@@ -53,15 +58,25 @@
     void c?.id;
     loadHeard();
   });
+  /** Counts for "talk to the townsfolk": each person once. */
+  function hearOut(id: string) {
+    noteMet(id);
+    void supabase.rpc('story_talk', { p_npc: id }).then(({ error }) => { if (!error) refreshQuests(); });
+  }
   // A new conversation: greet, and let the story know you talked.
   $effect(() => {
     const id = dialogue.with;
     if (!id || !p || !c || shownFor === id) return;
     shownFor = id;
     focus = null;
+    handed = false;
     lines = [{ who: 'them', text: greetingFor(p, c.class) }];
     if (!city.state) void loadCity();
-    void supabase.rpc('story_talk', { p_npc: p.id }).then(({ error }) => { if (!error) refreshQuests(); });
+    // v0.34.2: opened from the next-step card: straight to that quest.
+    const q = dialogue.quest ? quests.find((x) => x.id === dialogue.quest) : undefined;
+    dialogue.quest = null;
+    if (q) talkQuest(q);
+    hearOut(p.id);
   });
   $effect(() => {
     if (!dialogue.with) shownFor = '';
@@ -100,13 +115,19 @@
   }
   async function accept(q: Quest) {
     const r = await acceptQuest(q.id, true);
-    if (r !== null) say({ who: 'note', text: `Quest taken: ${q.title}` }, { who: 'them', text: 'Good. Come back to me when it is done.' });
+    if (r === null) return;
+    say({ who: 'note', text: `Quest taken: ${q.title}` }, { who: 'them', text: 'Good. Come back to me when it is done.' });
+    if (p && q.kind === 'do' && q.target === 'talk') hearOut(p.id); // whoever sends you round is the first of them
   }
   async function handIn(q: Quest) {
     const r = await claimQuest(q.id);
     if (r !== null) {
       focus = null;
       say({ who: 'note', text: `Quest done: ${q.title}. ${questRewards(q)}` }, { who: 'them', text: 'Well done. That is worth more than the coin, though the coin is yours.' });
+      // v0.34.2: the same person has the next part of the story: they go straight on.
+      const next = STORY[q.id]?.main ? open.find((x) => STORY[x.id]?.main) : undefined;
+      if (next) talkQuest(next);
+      else handed = !!STORY[q.id]?.main || q.id.startsWith('first_');
     }
   }
   async function drop(q: Quest) {
@@ -157,27 +178,50 @@
             {/if}
             <div class="small muted">🎁 {questRewards(fq)}</div>
             {#if !there}
-              <p class="small away">{walkingThere ? 'Walking over…' : spot ? `You stand elsewhere in town. Walk over to ${where} to ${fq.status === 'ready' ? 'hand it in' : 'take it'}.` : `Go to ${where} to ${fq.status === 'ready' ? 'hand it in' : 'take it'}.`}</p>
+              <p class="small away">{walkingThere ? 'Walking over…' : `Go to ${where} to ${fq.status === 'ready' ? 'hand it in' : 'take it'}.`}</p>
             {/if}
-            <div class="row">
-              {#if fq.status === 'ready'}
-                <button class="primary" disabled={game.busy || !there} onclick={() => handIn(fq)}>Hand in</button>
-              {:else if fq.status === 'active'}
-                <button class="small" disabled={game.busy} onclick={() => drop(fq)}>Abandon</button>
-              {:else}
-                <button class="primary" disabled={game.busy || !there || full} onclick={() => accept(fq)} title={full ? 'Your quest log is full' : ''}>Accept</button>
-                <button class="small" onclick={() => { focus = null; say({ who: 'you', text: 'Not now.' }, { who: 'them', text: 'The offer stands.' }); }}>Not now</button>
-              {/if}
-              {#if !there && spot && inTown && !walkingThere}
-                <button class="small" disabled={game.busy || walking || !!c.action} onclick={() => spot && walkTo(spot)}>🚶 Walk over</button>
-              {/if}
-            </div>
-            {#if full && !fq.status}<p class="small bad">Your quest log is full. Hand in or abandon a quest first.</p>{/if}
           </div>
         {/if}
       </div>
 
-      <footer class="choices">
+      {#if fq}
+        <!-- v0.34.2: pinned under the talk, so the answer to a quest is in sight on a phone too. -->
+        <div class="answer">
+          <div class="row">
+            {#if !there && fq.status !== 'active'}
+              <!-- The way there takes the place of a button that could not be pressed. -->
+              {@const t = giverTarget(fq)}
+              {#if t && !walkingThere}<button class="primary" disabled={game.busy || !!c.action || !!c.auto_monster} onclick={() => goTo(t)}>🚶 Walk there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>{/if}
+            {:else if fq.status === 'ready'}
+              <button class="primary" disabled={game.busy} onclick={() => handIn(fq)}>Hand in</button>
+            {:else if fq.status === 'active'}
+              {@const s = nextStep()}
+              <!-- The quest just taken: straight on to it. -->
+              {#if s?.key === `do:${fq.id}` && s.target && !atTarget(s.target)}
+                {@const t = s.target}
+                <button class="primary" disabled={game.busy || !!c.action || !!c.auto_monster} onclick={() => { close(); goTo(t); }}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
+              {:else if s?.key === `do:${fq.id}` && s.act}
+                {@const a = s.act}
+                <button class="primary" disabled={a.disabled} onclick={() => { close(); a.run(); }}>{a.label}</button>
+              {/if}
+              <button class="small" disabled={game.busy} onclick={() => drop(fq)}>Abandon</button>
+            {:else}
+              <button class="primary" disabled={game.busy || full} onclick={() => accept(fq)} title={full ? 'Your quest log is full' : ''}>Accept</button>
+              <button class="small" onclick={() => { focus = null; say({ who: 'you', text: 'Not now.' }, { who: 'them', text: 'The offer stands.' }); }}>Not now</button>
+            {/if}
+          </div>
+          {#if full && !fq.status}<p class="small bad">Your quest log is full. Hand in or abandon a quest first.</p>{/if}
+        </div>
+      {/if}
+      {#if !fq && onward}
+        <!-- v0.34.2: after handing in, when the story goes on with somebody else or somewhere else. -->
+        {@const t = onward}
+        <div class="answer">
+          <p class="small muted">{nextStep()?.title}</p>
+          <button class="primary" disabled={game.busy || !!c.action || !!c.auto_monster} onclick={() => { close(); goTo(t); }}>🚶 Take me there · {placeName(t)}{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
+        </div>
+      {/if}
+      <footer class="choices" class:tight={!!fq}>
         {#each ready as q (q.id)}
           <button class="opt q ready" onclick={() => talkQuest(q)}><span class="mk">?</span><span class="t">{q.title}</span>{#if q.id in STORY}<span class="sprout" title="Beginner quest">🌱</span>{/if}</button>
         {/each}
@@ -225,6 +269,8 @@
   .x { background: none; border: 1px solid var(--line); border-radius: 50%; width: 2.1rem; height: 2.1rem; min-height: 0; padding: 0; }
   .look { margin: 0 0.9rem 0.4rem; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 0.55rem; }
   .lines { flex: 1 1 auto; min-height: 7rem; overflow-y: auto; overflow-x: hidden; padding: 0.3rem 0.9rem 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  /* Nothing in the talk may be squeezed: the quest card used to shrink to a line when the talk grew long. */
+  .lines > :global(*) { flex: none; }
   .lines p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
   .them { align-self: flex-start; max-width: 92%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px 12px 12px 12px; padding: 0.5rem 0.7rem; }
   .them.fresh { animation: fade 0.35s ease; }
@@ -242,6 +288,11 @@
   .track div { height: 100%; background: var(--good); }
   .row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
   .choices { border-top: 1px solid var(--line); padding: 0.55rem 0.7rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; max-height: 42vh; overflow-y: auto; background: color-mix(in srgb, var(--bg) 60%, var(--panel)); }
+  .choices.tight { max-height: 27vh; }
+  .answer { display: grid; gap: 0.3rem; padding: 0.15rem 0.9rem 0.6rem; }
+  .answer:not(:has(button, p)) { display: none; }
+  .answer button.primary { flex: 1 1 auto; }
+  .answer p { margin: 0; }
   .opt { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr) auto; align-items: center; gap: 0.45rem; text-align: left; width: 100%; padding: 0.42rem 0.55rem; font-size: 0.92rem; }
   .opt .t { overflow-wrap: anywhere; }
   .mk { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; }
@@ -264,6 +315,7 @@
     .dlg { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; }
     .portrait { width: 52px; height: 52px; font-size: 1.6rem; }
     .choices { max-height: 46vh; }
+    .choices.tight { max-height: 25vh; }
   }
   .portrait img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 </style>

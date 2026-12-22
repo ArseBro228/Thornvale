@@ -49,6 +49,9 @@
   import QuestLog from './components/QuestLog.svelte';
   import Guild from './components/Guild.svelte';
   import Settings from './components/Settings.svelte';
+  import ClassChooser from './components/ClassChooser.svelte';
+  import NextStep from './components/NextStep.svelte';
+  import { followTrail, trail } from './lib/nextstep.svelte';
   import Pouch from './components/Pouch.svelte';
   import CookCamp from './components/CookCamp.svelte';
   import { prefs, savePrefs } from './lib/prefs.svelte';
@@ -99,7 +102,10 @@
     // v0.25.9: in the installed app, the phone's Back button closes windows instead of the whole game.
     handleBackButton((text) => toast(text));
     escapeClosesTopWindow();
-    if (localStorage.getItem('tv-seen-version') !== __APP_VERSION__) notesOpen = true;
+    // v0.34.2: someone who opens the game for the first time sees the game, not notes about changes to it.
+    const seen = localStorage.getItem('tv-seen-version');
+    if (!seen) localStorage.setItem('tv-seen-version', __APP_VERSION__);
+    else if (seen !== __APP_VERSION__) notesOpen = true;
   });
 
   // v0.21.5: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
@@ -134,8 +140,26 @@
       void loadCity();
     } else refreshQuests();
   });
+  // v0.34.2: a quest that asks for a deed (put on a piece, sell, buy, craft, a letter...) is looked at again after every
+  // thing the hero does. It used to say "not done" until the next fight or walk. refreshQuests() keeps it to one every 3 s.
+  const deedKey = $derived(myQuests().some((q) => q.kind === 'do' && q.status === 'active')
+    ? `${game.busy}|${game.me?.character.action}|${game.me?.character.level}|${game.me?.character.class}|${game.me?.character.gold}` : null);
+  let deedWas: string | null = null;
+  $effect(() => {
+    const k = deedKey;
+    if (k && deedWas && k !== deedWas && !game.busy) refreshQuests();
+    deedWas = k;
+  });
+  // v0.34.2: "Take me there" walks leg after leg: each time the hero stands still, the next one starts.
+  const legKey = $derived.by(() => {
+    const ch = game.me?.character;
+    return ch && trail.to ? `${trail.to.zone}|${trail.to.spot}|${ch.location}|${ch.action}|${ch.city_spot}|${game.me?.battle?.id ?? 0}|${game.lastBattle?.id ?? 0}|${game.busy}` : null;
+  });
+  $effect(() => { if (legKey) void followTrail(); });
   // v0.15.0: challenges and live fights are watched from every screen.
   const heroId = $derived(game.me?.character.id ?? null);
+  // v0.34.2: this device has played: the log-in form comes first next time (Login.svelte).
+  $effect(() => { if (heroId) localStorage.setItem('tv-known', '1'); });
   $effect(() => {
     if (!heroId) return;
     return startPvpWatch();
@@ -312,6 +336,8 @@
       <!-- v0.26.4: the map is built once and kept: other tabs only hide it, so coming back to Adventure is instant
            instead of rebuilding the whole map (it took 1-2 s). -->
       {#if advSeen}<div class="advhost" class:off={tab !== 'adventure' && tab !== 'chat'}><Adventure /></div>{/if}
+      <!-- v0.34.2: the next step of a new hero's story, on the tabs it may send you to. -->
+      {#if tab === 'quests' || tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
@@ -370,6 +396,8 @@
 {:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle()}
   <SidePicker />
 {/if}
+
+{#if game.me && story.classes}<ClassChooser onclose={() => (story.classes = false)} />{/if}
 
 {#if game.me}
   <StoryScene />

@@ -85,7 +85,8 @@
           {/if}
         </div>
       {/if}
-      <button class="primary" disabled={!chosen || game.busy} onclick={confirm}>
+      <!-- v0.34.2: always in view, or a tap on a side seems to do nothing. -->
+      <button class="primary go" disabled={!chosen || game.busy} onclick={confirm}>
         {#if !chosen}Pick a side
         {:else if mode === 'change' && free}Join {trData(chosen.name)} for free
         {:else if mode === 'change'}Join {trData(chosen.name)} for {cost.toLocaleString()} gold
@@ -97,9 +98,11 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-start; justify-content: center; z-index: 90; overflow-y: auto; padding: 4vh 0.75rem; }
-  .sheet { width: min(960px, 100%); display: flex; flex-direction: column; gap: 0.75rem; }
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-start; justify-content: center; z-index: 90; overflow-y: auto; padding: 4vh 0.75rem 0; }
+  .sheet { width: min(960px, 100%); margin-bottom: 4vh; display: flex; flex-direction: column; gap: 0.75rem; }
   h2 { margin: 0; }
+  .go { position: sticky; bottom: 0.75rem; z-index: 1; box-shadow: 0 0 0 0.75rem var(--panel); }
+  .go:disabled { opacity: 1; background: var(--panel-2, var(--panel)); color: var(--muted); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.5rem; }
   .side { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
   .side.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }

@@ -1,0 +1,22 @@
+// The eight classes in a few facts: what each wears, wields and starts with. The guide and the class chooser show it.
+import type { ClassId } from './types';
+import { trObj } from './i18n/index.svelte';
+
+export const CLASS_ORDER: ClassId[] = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard'];
+/** Mirrors class_weapon(), the class HP bonus in char_stats_calc() and max_mana() (0118). */
+export const CLASS_INFO: Record<ClassId, { icon: string; gear: string; hp: string; mana: number }> = trObj({
+  warden: { icon: '🛡', gear: 'Swords, axes, maces, hammers and shields; heavy armor', hp: '+20, +6 a level', mana: 0 },
+  arcanist: { icon: '🔥', gear: 'Wands, staves and grimoires; robes', hp: '-', mana: 20 },
+  ranger: { icon: '🏹', gear: 'Bows and arrows, daggers; light armor', hp: '-', mana: 0 },
+  priest: { icon: '✚', gear: 'Maces, wands and grimoires; robes', hp: '+10, +2 a level', mana: 25 },
+  monk: { icon: '👊', gear: 'Bare fists, knuckles and quarterstaves; light armor', hp: '+10, +3 a level', mana: 10 },
+  necromancer: { icon: '💀', gear: 'Scythes and bone grimoires; robes, the bone circlet', hp: '+5, +1 a level', mana: 20 },
+  druid: { icon: '🐾', gear: 'Totems; medium armor, the antler crown', hp: '+10, +3 a level', mana: 15 },
+  bard: { icon: '🎵', gear: 'Lutes; light armor, the feathered hat', hp: '+10, +3 a level', mana: 15 },
+});
+/** The weapon a trainer hands over (class_weapon()). */
+export const CLASS_START: Record<ClassId, string> = {
+  warden: 'rusty_sword', arcanist: 'ash_wand', ranger: 'hunting_bow', priest: 'chapel_mace', monk: 'training_staff', necromancer: 'grave_sickle', druid: 'oak_totem', bard: 'travel_lute',
+};
+/** The attribute a class strikes with, in words. */
+export const ATTR: Record<string, string> = trObj({ str: 'Strength', dex: 'Dexterity', intellect: 'Intellect', agi: 'Agility' });

@@ -379,7 +379,9 @@
   const ownerBoss = (r: Region) => (r.owner_kind === 'monster' ? game.monsters.find((m) => m.id === r.owner_ref) : undefined);
 
   const edges = $derived(
-    game.roads.map((x) => ({ road: x, a: byId[x.a], b: byId[x.b] })).filter((e) => e.a && e.b),
+    // v0.34.2: without the seven ship lanes of the isle: only the Harbourmaster sails them, once, from the Harbour.
+    game.roads.filter((x) => !(x.kind === 'ship' && (ISLE_REGIONS.has(x.a) || ISLE_REGIONS.has(x.b))))
+      .map((x) => ({ road: x, a: byId[x.a], b: byId[x.b] })).filter((e) => e.a && e.b),
   );
 
   // v0.33.3: the war layer: lands of guilds we fight ringed red, of our allies blue, and the lands our wars claim flagged.
@@ -880,6 +882,15 @@
     focus = null;
     centreOn(id ?? hereRegion, narrow ? 0.8 : 1);
   }
+  // v0.34.2: the ship off the isle lands half a world away; the map goes with the hero.
+  let wasLand = untrack(() => hereRegion);
+  $effect(() => {
+    const now = hereRegion;
+    if (now === wasLand) return;
+    const sailed = !!wasLand && !!now && ISLE_REGIONS.has(wasLand) !== ISLE_REGIONS.has(now);
+    wasLand = now;
+    if (sailed) untrack(() => { focus = null; selected = null; centreOn(now, narrow ? 0.8 : 1); });
+  });
   /** Where a long road leaves the focused land: from the nearest area to the border towards the other land. */
   function exitOf(to: Region): { from: [number, number]; at: [number, number] } | null {
     const t = territories.find((x) => x.r.id === focus);
