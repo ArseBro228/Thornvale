@@ -316,20 +316,17 @@ test('the map and the almanac', async () => {
 });
 
 test('at night monsters come to the noise of a fight more often', async () => {
-  const helpers = async (name, night) => {
+  const p = await hero('Loud', { level: 13 });
+  await clime({ on: true, night: false });
+  await p.call('start_fight', { p_monster: 'stray_hound_heathley' });
+  await sql(`update public.battles set turn = 3 where character_id = $1 and status = 'active'`, [p.heroId]);
+  // 500 rolls of the same turn: played fights are too few to tell 15% from its night share.
+  const helpers = async (night) => {
     await clime({ on: true, night });
     await monsterAid(0.15);
-    let n = 0;
-    for (let i = 0; i < 12; i++) {
-      const p = await hero(name + i, { level: 13 });
-      await sql(`update public.characters set vit = 3000, str = 60 where id = $1`, [p.heroId]);
-      await sql(`update public.characters set hp = (select max_hp from public.char_stats($1)) where id = $1`, [p.heroId]);
-      await p.call('start_fight', { p_monster: 'stray_hound_heathley' });
-      const { battle } = await playFight(p);
-      n += Number(battle.m_state?.aid ?? 0);
-    }
-    return n;
+    return num(`select count(*) from public.battles b, generate_series(1, 500) g
+                 where b.character_id = $1 and b.status = 'active' and coalesce(((public.battle_aid(b)).m_state ->> 'aid')::int, 0) + 0 * g > 0`, [p.heroId]);
   };
-  const day = await helpers('Quiet', false), night = await helpers('Loud', true);
-  assert.ok(night > day, `${day} helpers by day, ${night} at night`);
+  const day = await helpers(false), night = await helpers(true);
+  assert.ok(day > 40 && night > day * 1.15, `${day} helpers by day, ${night} at night`);
 });

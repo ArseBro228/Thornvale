@@ -11,7 +11,7 @@ test('a level 6 hero finds fair fights a short walk from every capital', async (
       from public.sides s
       join public.city_spots cs on cs.id = lower(s.capital) || '_steward'
       join public.zones c on c.id = cs.city
-      join public.zones h on h.region = c.region and h.id like 'hh\\_%'
+      join public.zones h on h.region = c.region and h.id = 'hh_' || c.id
       join public.zone_paths p on (p.a = c.id and p.b = h.id) or (p.b = c.id and p.a = h.id)
       join public.monsters m on m.zone_id = h.id
      group by 1, 2, 3`);

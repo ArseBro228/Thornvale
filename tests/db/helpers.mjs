@@ -53,7 +53,7 @@ export function turnClock(min) {
   return db.query(`update public.combat_tune set val = $1 where key = 'turn_min'`, [min]);
 }
 
-/** Chance each turn that another monster comes to help a solo fight (the game's is 0.15). */
+/** Chance each turn that another monster comes to help a solo fight (the game's is 0.12, on turns 2 to 8). */
 export function monsterAid(chance) {
   return db.query(`update public.combat_tune set val = $1 where key = 'aid_chance'`, [chance]);
 }

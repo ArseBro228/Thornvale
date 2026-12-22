@@ -2,6 +2,19 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.34.4 — The road to level 30 (2026-12-22)
+
+- The story of your banner goes on. The steward in your capital now has quests all the way from level 10 to 30: a different story for each of the seven sides, with lands, dungeon guardians and bosses. Three of them pay with a gift of the crown made for your class: a ring around level 15, a necklace around 21 and an artifact at 30.
+- The Free City of Ashcross gets three new places right under its square: the Toll Cellars (levels 11 to 15), the Glass Gardens (16 to 21) and the Crater Stair (22 to 30), with twelve new monsters and three bosses.
+- Every city and port has a Bounty board by its gate. Until now the only one hung in Hearthmoor, where nobody can go back. Every land has a bounty, every land with a boss a Wanted notice, and a board shows the ones that suit you best with the length of the road.
+- The Next step card stays with you up to level 30. It shows the way to lands and through dungeons, tells you when a subclass, a specialization or skill tree points wait for you, and offers a bounty near you while the story waits for your next level.
+- Fairer fights at levels 11 to 21: ordinary monsters had grown faster than your gear and skills, and one fight in six was lost at level 14. They have less health and attack there now, and reach their full strength at level 22.
+- Other monsters hear the noise of a fight only during its first 8 turns, and a little less often (12% a turn instead of 15%), so a long fight no longer gets longer and longer.
+- Bows deal 10% less damage at point blank instead of 25%.
+- Proctor Varian in the Buried Archive has less health and no longer regrows it: a bard could hardly beat him.
+- The choice of a subclass or a specialization stands at the top of the Skills page when it is open.
+- About a thousand monsters of the outer lands had only a small symbol. Each now has a painted portrait of its kind.
+
 ## v0.34.3 — City sections you can hit (2026-12-22)
 
 - The Shops, Workshops and Class Masters of a guild city are now coloured blocks between its main streets, with a big picture and a name. The whole block is the button, not just its picture.

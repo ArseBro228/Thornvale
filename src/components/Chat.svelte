@@ -90,7 +90,7 @@
   const blocked = $derived(
     ch === 'guildsys' ? (g ? 'Read-only: joins, ranks, sieges, settlements, raids and other news of your guild.' : 'Join a guild to see its news here.')
     : ch === 'system' || ch === 'adminsys' ? 'This channel is read-only: news from the world.'
-    : ch === 'guild' && !g ? 'Join a guild to talk here (Guild hall in Hearthmoor).'
+    : ch === 'guild' && !g ? 'Join a guild to talk here (Guild hall in any capital).'
     : ch === 'party' && !partyId ? 'Form or join a party to talk here.'
     : null,
   );

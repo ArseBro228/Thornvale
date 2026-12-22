@@ -605,6 +605,8 @@ export function doGoal(target: string, need: number): string {
     case 'envoy': return `Do ${need} of the envoys' errands: a duel, a letter, an upgrade or a companion`;
     case 'level': return `Reach level ${need}`;
     case 'class': return 'Take a class at a trainer';
+    case 'role': return __t('Choose your subclass');
+    case 'spec': return __t('Choose your specialization');
     case 'side': return game.me?.character.side ? 'Hear the steward out' : 'Choose a banner at the harbour and board your ship';
     // v0.22.15: the beginner errands.
     case 'talk': return __t('Talk to {0} people of Hearthmoor', [need]);

@@ -163,6 +163,8 @@ export const game = $state({
   mapHere: 0,
   /** v0.18.2: set to open the Hero tab on a view ('gear', 'materials'...); Hero clears it. */
   heroView: null as string | null,
+  /** Which half of the Skills page is open: the loadout or the tree. */
+  perksView: 'skills' as 'skills' | 'perks',
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
