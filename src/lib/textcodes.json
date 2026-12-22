@@ -1133,6 +1133,22 @@
    "kind": "err",
    "text": "The granary here is full"
   },
+  "e_grand_already": {
+   "kind": "err",
+   "text": "{0} already carries {1}"
+  },
+  "e_grand_does_not_fit": {
+   "kind": "err",
+   "text": "{0} does not fit {1}"
+  },
+  "e_grand_needs_level": {
+   "kind": "err",
+   "text": "{0} needs Enchanting {1} (you have {2})"
+  },
+  "e_grand_needs_rare": {
+   "kind": "err",
+   "text": "Only rare gear and better can carry a grand enchantment"
+  },
   "e_grocer_not_here": {
    "kind": "err",
    "text": "The Grocer does not sell that here"
@@ -2029,6 +2045,10 @@
    "kind": "err",
    "text": "Pick a colour"
   },
+  "e_pick_grand": {
+   "kind": "err",
+   "text": "Pick a grand enchantment"
+  },
   "e_pick_rarity_above_pattern": {
    "kind": "err",
    "text": "Pick a rarity above the pattern's own"
@@ -2413,13 +2433,29 @@
    "kind": "err",
    "text": "No battle for a land may start between {0}:00 and {1}:00 Kyiv time"
   },
+  "e_sigil_bind_level": {
+   "kind": "err",
+   "text": "{0} needs Runecrafting {1} (you have {2})"
+  },
+  "e_sigil_bind_rune": {
+   "kind": "err",
+   "text": "You need a loose {0} rune of rank {1} or better"
+  },
   "e_sigil_does_not_fit": {
    "kind": "err",
    "text": "{0} does not fit {1}"
   },
+  "e_sigil_known": {
+   "kind": "err",
+   "text": "You know that Sigil already"
+  },
+  "e_sigil_not_bound": {
+   "kind": "err",
+   "text": "That Sigil cannot be bound from runes"
+  },
   "e_sigil_not_unlocked": {
    "kind": "err",
-   "text": "You have not unlocked that Sigil on the Thornweb"
+   "text": "You do not know that Sigil yet"
   },
   "e_sigil_only_once": {
    "kind": "err",
@@ -3644,6 +3680,14 @@
   "l_lv_rises_before": {
    "kind": "log",
    "text": "{0} (lv {1}) rises before you."
+  },
+  "l_magic_fifth": {
+   "kind": "log",
+   "text": "The fifth blow rings out."
+  },
+  "l_magic_save": {
+   "kind": "log",
+   "text": "You should be dead. Something you wear says no: you stand at {0} HP."
   },
   "l_mends_hp": {
    "kind": "log",

@@ -4,7 +4,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { itemGlyph } from '../lib/icons';
-  import { PROF_LABEL, SLOT_LABEL, STAT_NAMES, profLevel, rarityName, type InventoryEntry } from '../lib/types';
+  import { BONUS_INFO, PROF_LABEL, SLOT_LABEL, STAT_NAMES, profLevel, rarityName, type InventoryEntry } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
 
   let { e, compare = false }: { e: InventoryEntry; compare?: boolean } = $props();
@@ -25,7 +25,7 @@
   });
   const canWear = $derived(reqs.every((r) => r.ok));
 
-  type Row = { key: string; label: string; pct?: boolean };
+  type Row = { key: string; label: string; pct?: boolean; /** less is better (damage taken) */ low?: boolean };
   const ROWS: Row[] = [
     { key: 'atk', label: 'Attack' }, { key: 'def', label: 'Armor' }, { key: 'spell_power', label: 'Spell power', pct: true },
     { key: 'str', label: STAT_NAMES.str }, { key: 'agi', label: STAT_NAMES.agi }, { key: 'intellect', label: STAT_NAMES.intellect },
@@ -35,6 +35,7 @@
     { key: 'res_capacity', label: 'Resource capacity' },
     { key: 'summon_dmg', label: 'Summon damage', pct: true }, { key: 'summon_hp', label: 'Summon health', pct: true },
     { key: 'ally_dmg', label: 'Companion damage', pct: true }, { key: 'ally_hp', label: 'Companion health', pct: true },
+    ...Object.entries(BONUS_INFO).filter(([, b]) => b.group === 'Living').map(([key, b]) => ({ key, label: b.label, pct: true, low: key.endsWith(':taken') })),
   ];
   /** Numbers an item gives: base stats after quality, plus its rolled bonuses. */
   function nums(x: InventoryEntry): Record<string, number> {
@@ -93,7 +94,7 @@
           <span class="lb">{r.label}</span>
           <span>{fmt(r, a[r.key] ?? 0)}</span>
           <span class="muted">{fmt(r, b[r.key] ?? 0)}</span>
-          <span class:good={d > 0} class:bad={d < 0}>{d === 0 ? '=' : `${d > 0 ? '▲' : '▼'} ${fmt(r, Math.abs(d))}`}</span>
+          <span class:good={r.low ? d < 0 : d > 0} class:bad={r.low ? d > 0 : d < 0}>{d === 0 ? '=' : `${d > 0 ? '▲' : '▼'} ${fmt(r, Math.abs(d))}`}</span>
         {/each}
       </div>
       <p class="small muted">Worn: {rarityName(vs.rarity ?? vs.item.rarity)} {SLOT_LABEL[vs.item.slot] ?? vs.item.slot}{vs.max_durability ? `, durability ${vs.durability}/${vs.max_durability}` : ''}.</p>

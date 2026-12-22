@@ -17,7 +17,7 @@
   import { itemGlyph } from '../lib/icons';
   import { game, serverNow } from '../lib/game.svelte';
   import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
-  import { baseStatList, bonusList } from '../lib/itemtext';
+  import { baseStatList, bonusList, grandLine } from '../lib/itemtext';
   import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, tierFull, rarityName, type InventoryEntry, type Slot } from '../lib/types';
   import type { AhFilters, AhScope } from '../lib/city.svelte';
   import { sideOf } from '../lib/sides.svelte';
@@ -179,7 +179,7 @@
   </div>
   <div class="chips">
     {#each baseStatList(e) as s (s)}<span class="st">{s}</span>{/each}
-    {#each bonusList(e) as b (b)}<span class="st bonus">{b}</span>{/each}
+    {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
   </div>
   {#each versus(e) as v (v.text)}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
   <ItemCompare {e} compare={comparing === e.id} />
@@ -418,6 +418,7 @@
   .scopetag { color: var(--accent); font-weight: 600; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+  .st.grand.bonus { color: #f0c45c; border-color: color-mix(in srgb, #f0c45c 55%, var(--line)); }
   .st.bonus { color: var(--uncommon); border-color: color-mix(in srgb, var(--uncommon) 35%, var(--line)); }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); }
   .price { display: flex; flex-direction: column; min-width: 0; }

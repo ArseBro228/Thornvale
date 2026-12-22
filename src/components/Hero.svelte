@@ -15,7 +15,7 @@
   import HScroll from './HScroll.svelte';
   import ReqTag from './ReqTag.svelte';
   import Quiver from './Quiver.svelte';
-  import { curseList } from '../lib/itemtext';
+  import { bonusList, curseList, grandLine } from '../lib/itemtext';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -34,7 +34,7 @@
   import WarBoard from './WarBoard.svelte';
   import SidePicker from './SidePicker.svelte';
   import { trData } from '../lib/i18n/index.svelte';
-  import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, describeBonus, toolPower, toolUpBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { modsText, CLASSES, DMG_INFO, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, toolPower, toolUpBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -208,8 +208,6 @@
     }
     return parts.join(', ');
   }
-  const bonusList = (e: InventoryEntry) =>
-    Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
   const broken = (e: InventoryEntry) => e.durability !== null && e.durability <= 0;
   const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
   const sh = $derived(me.sheet);
@@ -412,8 +410,8 @@
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#if e.item.tool_kind}{@const up = upLevel(e)}<div class="small" title="Power multiplies what the tool's tier gives: quality and Smith upgrades raise it. Rarity adds the work lines below."><span class="muted">Tool power</span> ×{toolPower(e.quality, up).toFixed(2)} <span class="muted">({e.quality ?? 'normal'} quality{#if up > 0}, +{up} upgrades +{Math.round(toolUpBonus(up) * 100)}%{/if})</span></div>{/if}
-      {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
-      {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
+      {#each bonusList(e) as b (b)}<div class="small bonus" class:grand={grandLine(b)}>{b}</div>{/each}
+      {#if e.curse}<div class="small cursed" class:bargain={e.curse.bargain} title={e.curse.blurb}>{e.curse.bargain ? '⚖' : '☠'} {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
       {#if e.max_durability && e.item.slot !== 'arrows'}
         <div class="small" class:bad={broken(e)} class:muted={!broken(e)}>
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
@@ -543,6 +541,7 @@
   .who h2 { margin: 0; }
   .who-b { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; flex: none; }
   .cursed { color: #d0644f; }
+  .cursed.bargain { color: #d99a4e; }
   .bad { color: var(--bad); margin: 0; }
   /* The row of views stays in sight; on phones it covers the gap above it. */
   .views { position: sticky; top: 0; z-index: 2; background: var(--bg); }
@@ -598,6 +597,7 @@
   .slot { display: grid; place-items: center; flex: none; }
   .grow { flex: 1; min-width: 10rem; }
   .bonus { color: var(--uncommon); }
+  .bonus.grand { color: #f0c45c; }
   .cat { color: #cdbf9c; }
   .wrap { flex-wrap: wrap; }
   .salv { margin: 0; }

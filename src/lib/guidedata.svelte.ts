@@ -7,7 +7,7 @@ export interface GuideConsumable {
   atk_pct: number; ward_pct: number; crit_pct: number; buff_turns: number; bomb_mult: number; bomb_type: string | null; brewed_only: boolean;
 }
 export interface GuideMount { id: string; name: string; price: number; min_level: number; speed: number; bag: number }
-export interface GuideRune { id: string; name: string; glyph: string; blurb: string; base: number; stat: string }
+export interface GuideRune { id: string; name: string; glyph: string; blurb: string; base: number; stat: string; letter?: string | null; means?: string | null }
 export interface GuideBuilding {
   id: string; name: string; icon: string; cost: number; max_per_land: number; housing: number; workers: number; gold_hour: number;
   food_hour: number; res_kind: string | null; res_hour: number; blurb: string;

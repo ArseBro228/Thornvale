@@ -36,6 +36,9 @@ export const FILTER_STATS: { id: string; label: string }[] = [
   // v0.14.0: the newer enchantment lines.
   ...(['mana', 'acc', 'pen', 'spen', 'block', 'tenacity', 'regen', 'mregen', 'heal_pow', 'crit_dmg', 'first_strike', 'thorns', 'boss_pct', 'xp_pct', 'gold_pct', 'loot_pct', 'pet'] as const)
     .map((id) => ({ id, label: BONUS_INFO[id].label })),
+  // v0.34.8: living lines.
+  ...(['combo:dmg', 'hi:dmg', 'lo:dmg', 'broke:dmg', 'state:dmg', 'night:dmg', 'day:taken', 'hurt:taken', 'full:taken', 'start:shield', 'ans:pow', 'combo:mana', 'kill:heal', 'broke:heal'] as const)
+    .map((id) => ({ id, label: BONUS_INFO[id].label })),
   // v0.31.8: work lines on tools and jewelry.
   ...(['w_speed', 'w_yield', 'w_finesse', 'w_steady', 'w_thrift', 'w_learn', 'wg_speed', 'wg_yield', 'wc_speed', 'wc_yield', 'wc_thrift', 'wa_speed', 'wa_yield', 'wa_learn'] as const).map((id) => ({ id, label: BONUS_INFO[id].label })),
 ];
@@ -114,10 +117,10 @@ export class ItemView<T> {
     for (const st of a.stat) {
       const tk = TEMPLATE_STAT[st];
       const base = tk ? Number(s.t[tk] ?? 0) : 0;
-      if (!(base > 0 || Number(s.bonus?.[st] ?? 0) > 0)) return false;
+      if (!(base > 0 || Number(s.bonus?.[st] ?? 0) !== 0)) return false;
     }
     if (a.flag.length) {
-      const hasBonus = Object.values(s.bonus ?? {}).some((v) => Number(v) > 0);
+      const hasBonus = Object.values(s.bonus ?? {}).some((v) => Number(v) !== 0);
       const f: Record<string, boolean | undefined> = {
         wearable: lv <= this.heroLevel, worn: s.equipped, bag: s.equipped === undefined ? undefined : !s.equipped,
         bonus: hasBonus, nobonus: !hasBonus, enchanted: s.enchanted, upgraded: (s.upgrade ?? 0) > 0,

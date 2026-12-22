@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.34.8',
+    date: '2026-12-22',
+    title: "Living magic",
+    changes: [
+      "Fourteen living enchantments wait for their moment: more damage with combos, at night, or to a foe whose Poise is broken, less damage taken while you are badly hurt, health for every kill, mana for every combo. Find them at the Enhancement Center and, now and then, on loot.",
+      "Nine grand enchantments with a name and a power no other line has. The Fifth Bell doubles every fifth hit, Last Breath keeps you standing once a fight, and Old Hunger grows with every fight you win. One fits on a weapon, one on armor and one on jewelry, on rare gear and better.",
+      "The last eight runes are here, so the old alphabet is whole: 24 runes, and each one is a letter.",
+      "Rune words: three runes in one item, in the right order, spell an old name and wake its power. Eight words are written at the Enhancement Center. Eight more are secrets with a riddle, and the first hero to spell one is named for everyone.",
+      "Eight new Sigils that are not on the Thornweb. Bind them from two runes: Kindler makes a plain hit open a state, Closing does the opposite, Patience rewards a skill you save, Moon likes the night.",
+      "Six curses are bargains now: they take something and give something for it. Things from the Junk Dealer's cart can carry them. Keep one or have it lifted.",
+      "The guide has new chapters about grand enchantments, rune words, curses and bargains.",
+    ],
+  },
+  {
     version: '0.34.7',
     date: '2026-12-22',
     title: "The wide web",

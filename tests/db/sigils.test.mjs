@@ -28,7 +28,7 @@ test('every skill has tags from the Thornweb list', async () => {
 
 test('sockets follow level and Sigils must be unlocked and fit', async () => {
   const p = await warden('Sigilsmith', 20);
-  await assert.rejects(p.call('set_skill_sigils', { p_skill: 'bash', p_sigils: ['split'] }), /unlocked/);
+  await assert.rejects(p.call('set_skill_sigils', { p_skill: 'bash', p_sigils: ['split'] }), /do not know that Sigil/);
   await own(p, 'split', 'echo', 'ember', 'frost', 'mending', 'overcharge');
   await assert.rejects(p.call('set_skill_sigils', { p_skill: 'bash', p_sigils: ['mending'] }), /does not fit/);
   await assert.rejects(p.call('set_skill_sigils', { p_skill: 'bash', p_sigils: ['overcharge'] }), /does not fit/);

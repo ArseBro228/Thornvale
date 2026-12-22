@@ -179,7 +179,7 @@
     {@const ch = choices(s, sockPick)}
     <div class="sigpick">
       {#if ch.length === 0}
-        <p class="small muted">{owned.length ? 'None of your Sigils fits this skill.' : 'You have no Sigils yet.'} Sigils are unlocked on the diamond ◆ nodes of the Thornweb (Skill tree tab), in the mixed areas between two classes.</p>
+        <p class="small muted">{owned.length ? 'None of your Sigils fits this skill.' : 'You have no Sigils yet.'} Sigils are unlocked on the diamond ◆ nodes of the Thornweb (Skill tree tab), in the lands between two classes. Eight more are bound from two runes at the Enhancement Center.</p>
       {:else}
         {#each ch as g (g.id)}
           <button class="sigopt" onclick={() => putSigil(s, sockPick!, g.id)}><strong>◆ {g.name}</strong><span class="small muted">{g.description}</span></button>

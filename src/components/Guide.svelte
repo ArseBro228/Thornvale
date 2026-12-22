@@ -19,6 +19,7 @@
   import { STATES, TYPES } from '../lib/combos';
   import { STATE_TEXT, TWIST_TEXT } from '../lib/combotext';
   import { answerRest, answerWhen } from '../lib/answers';
+  import { grandText, wordText } from '../lib/magic';
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
@@ -50,6 +51,9 @@
   const saved0 = localStorage.getItem('tv-guide-tab');
   const saved = (saved0 === 'basics' ? 'start' : saved0) as Tab | null;
   const asked = (game.guideAsk?.tab === 'basics' ? 'start' : game.guideAsk?.tab) as Tab | undefined;
+  // v0.34.8: grand enchantments and rune words.
+  const MAGIC_ON = { weapon: 'A weapon', armor: 'Armor or a shield', jewelry: 'Jewelry or a belt' };
+  const runeName = (k: string) => guideData.runes.find((r) => r.id === k)?.name ?? k;
   let tab = $state<Tab>(asked || (saved && TABS.some((t) => t.id === saved) ? saved : 'start'));
   const dbQuery = game.guideAsk?.q ?? '';
   game.guideAsk = null;
@@ -114,7 +118,7 @@
     h.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   $effect(() => {
-    if (tab === 'tables' || searching) void loadGuideData();
+    if (tab === 'tables' || tab === 'craft' || searching) void loadGuideData();
   });
 
   // --- Classes, from the game's own data -------------------------------------------------------
@@ -683,6 +687,7 @@
         <li><strong>Sockets</strong>: every skill has 1 socket from level 10, 2 from level 20, 3 from level 35, 4 from level 50 and 5 from level 65. Tap a skill in your loadout on the Skills tab to fill them. Changes are free whenever you are not fighting.</li>
         <li><strong>Sigils</strong> go into sockets and change how the skill works. You unlock each one by taking its diamond ◆ node on the Thornweb (they sit in the lands between two classes and around the middle). Each fits only some skills, a skill holds a Sigil once, and only one <em>Brand</em> (a Sigil that changes the damage type) per skill.</li>
         <li>The 16 Sigils: <em>Bulwark</em> (also shields you for 8% of max health), <em>Rot</em> (damage skills leave the foe rotting for 3 turns; summons deal poison and are 15% stronger), <em>Hex</em> (weakens the foe 10% for 2 turns, or 2 turns longer), <em>Overcharge</em> (+35% power, +50% mana cost), <em>Chorus</em> (healing, shields and buffs reach your party, buffs last a turn longer), <em>Split</em> (twice the hits at 60% each), <em>Swift</em> (cooldown 1 shorter, 15% less power), <em>Leech</em> (10% of the damage back as health), <em>Echo</em> (one more strike at 40%, cooldown 1 longer), <em>Mending</em> (heals 20% more and shields 5%), and the Brands <em>Stone</em>, <em>Venom</em>, <em>Arcana</em> (physical, poison, arcane), <em>Frost</em> (frost and a chill), <em>Ember</em> (fire and a burn) and <em>Storm</em> (lightning and a stun, cooldown 2 longer).</li>
+        <li><strong>8 more Sigils are bound from two runes</strong> at the Enhancement Center (Runes tab, see Gathering &amp; crafting). You keep them for good: <em>Breaker</em> (a combo with the skill takes 2 more Poise), <em>Patience</em> (5% stronger for every turn since you last used it, up to 40%), <em>Kindler</em> (opens the state of its damage type instead of cashing one in, 10% weaker), <em>Closing</em> (opens nothing any more and cashes in instead), <em>Reaper</em> (50% harder on foes under 30% health, 10% weaker before that), <em>Blood</em> (no mana, but 4% of your max health), <em>Moon</em> (20% stronger at night, 5% weaker by day) and <em>Bell</em> (your answer is ready again a turn sooner).</li>
         <li>Give back a Sigil's node and the Sigil stops working until you take the node again. Numbers are first guesses.</li>
       </ul>
     </section>
@@ -1519,16 +1524,54 @@
               <strong>armor</strong> takes armor, tenacity, health recovery, thorns and max mana;
               <strong>rings, necklaces and artifacts</strong> take accuracy, penetration, critical damage, max mana, mana recovery, healing power, and the fortune lines: experience, gold, loot and companion power;
               <strong>belts</strong> take armor, tenacity, health and mana recovery, max mana and healing power. Higher-level items take bigger numbers. Drops can roll the new lines too.</li>
+            <li><strong>14 living lines</strong> wait for their moment. <strong>Weapons</strong>: more damage with combos, to foes above 70% or under 30% health, to foes whose Poise is broken, or at night. <strong>Shields and armor</strong>: less damage taken by day, while you are badly hurt or while you are unhurt, or a shield at the start of every fight. <strong>Rings, necklaces, artifacts and belts</strong>: a stronger answer, mana for every combo, health for every kill or every broken Poise, more damage to foes that carry a state.</li>
             <li>Your <strong>Enchanting</strong> level raises every roll (+1% per level, up to double), gives a 2nd line at 25 and a 3rd at 60. A new enchant replaces the old one. Enchantments show in purple on the item and count like any other bonus.</li>
+            <li><strong>Grand enchantments</strong> have a name and a power no ordinary line has. One fits on an item of rare quality or better, beside its lines. A weapon, a piece of armor and a piece of jewelry can each carry one (a shield counts as armor, a belt and an artifact as jewelry). If you wear two of the same group, only the one that needs more Enchanting works. They cost 20 essence and 6 cut gems of the item's tier and 1,500 gold per tier.</li>
             <li><strong>Disenchant</strong> gear you don't need (not worn, not locked) into essence of its tier: more for rarer and enchanted pieces.</li>
           </ul></li>
-        <li><strong>Runes</strong> (Enhancement Center, ᚱ Runes tab): sixteen runes, each for one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance, Kenaz Dexterity, Mannaz Spirit, Tiwaz Resolve, Gebo Accuracy, Isa Tenacity, Wunjo Healing power).
+        <li><strong>Runes</strong> (Enhancement Center, ᚱ Runes tab): twenty-four runes, the whole old alphabet. Each is a letter and gives one stat (Uruz Strength, Raido Agility, Ansuz Intellect, Berkano Vitality, Thurisaz Attack, Algiz Armor, Sowilo Crit, Laguz Max HP, Hagalaz Lifesteal, Eihwaz Magic resistance, Kenaz Dexterity, Mannaz Spirit, Tiwaz Resolve, Gebo Accuracy, Isa Tenacity, Wunjo Healing power, Fehu Gold, Nauthiz less damage when you are badly hurt, Jera Health for kills, Perthro Crit damage, Ehwaz Dodge, Ingwaz Mana recovery, Othala Answers, Dagaz Combos).
           <ul>
             <li><strong>Inscribe</strong> a rank I rune of your choice for 4 Faint Motes, 1 Cut Quartz and 40 gold. Bosses sometimes leave one too.</li>
             <li><strong>Combine</strong> 3 identical loose runes (same rune, same rank) into 1 of the next rank, about 2.2× stronger, up to rank X. Rank N needs Runecrafting (N − 1) × 8 and some essence.</li>
             <li><strong>Refine</strong> any rune, set or loose, like a Smith upgrade: +10% of its value per level, no cap, each level about 1.5× dearer. Runecrafting makes refining up to 40% cheaper.</li>
             <li><strong>Sockets:</strong> junk gear has none, common and uncommon 1, rare 2, epic and better 3 (weapons, armour, shields, jewellery, artifacts, belts). Setting a rune is free; taking it out costs 10 gold per rank. If the item is sold or broken, its runes come back to your pouch.</li>
+            <li><strong>Rune words:</strong> three runes in one item, in the right order from the first socket to the third, can spell an old name. The item gains the power of that word on top of what its runes give. The weakest of the three runes decides how strong it is, and some powers only wake at rank III. The same word on two items works once. Eight words are written in the Runes tab. Eight more are secrets with a riddle, and the first hero of Thornvale to spell one is named for everyone.</li>
+            <li><strong>Sigils from two runes:</strong> two loose runes of rank II or better lock into one of eight Sigils that no node of the Thornweb holds.</li>
           </ul></li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>★ Grand enchantments and rune words</h2>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Grand enchantment</th><th>Where it goes</th><th class="n">Enchanting</th><th>What it does</th></tr></thead>
+          <tbody>
+            {#each game.grands as g (g.id)}
+              <tr><th>{g.name}</th><td>{MAGIC_ON[g.kind]}</td><td class="n">{g.need}</td><td class="w">{grandText(g).join(', ')}{#if g.grow}<br /><span class="muted">It starts with nothing and is full after {g.grow.goal} fights won while you wear it.</span>{/if}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Rune word</th><th>Where it goes</th><th>Runes, in this order</th><th>What it does at rank III</th></tr></thead>
+          <tbody>
+            {#each game.runeWords as w (w.id)}
+              <tr><th>{w.name}</th><td>{MAGIC_ON[w.kind]}</td>
+                {#if w.runes}<td>{w.runes.map((k) => runeName(k)).join(' + ')}</td><td class="w">{wordText(w, 3).join(', ')}</td>{:else}<td class="w" colspan="2"><em>{w.riddle}</em></td>{/if}</tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">Once you spell a secret word, the Runes tab at the Enhancement Center shows its runes and its power. Jewelry here means rings, necklaces, artifacts and belts; armor means every piece of armor and shields.</p>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>☠ Curses and bargains</h2>
+      <ul>
+        <li>Odd things from the Junk Dealer's cart can carry a <strong>curse</strong>. You find out after you have fought with the item on. The Enhancement Center lifts it for gold (Upgrades &amp; repairs tab).</li>
+        <li>Six of them are <strong>bargains</strong> (⚖): they take something and give something for it, for example more damage for a little of your health with every skill, or stronger nights for weaker days. Keep a bargain if it suits you. Higher-level items make bigger bargains.</li>
       </ul>
     </section>
 
@@ -1988,10 +2031,10 @@
       <h2>ᚱ Runes</h2>
       <div class="scroll">
         <table class="grid">
-          <thead><tr><th>Rune</th><th>Stat</th><th class="n">Rank I gives</th></tr></thead>
+          <thead><tr><th>Rune</th><th>Letter</th><th>Stat</th><th class="n">Rank I gives</th></tr></thead>
           <tbody>
             {#each guideData.runes as r (r.id)}
-              <tr><th>{r.glyph} {r.name}</th><td>{r.blurb}</td><td class="n">{Number(r.base) < 1 ? `${(Number(r.base) * 100).toFixed(1).replace(/\.0$/, '')}%`: `+${r.base}`}</td></tr>
+              <tr><th>{r.glyph} {r.name}</th><td>{r.letter ?? ''}{#if r.means}<span class="muted"> · {r.means}</span>{/if}</td><td>{r.blurb}</td><td class="n">{Math.abs(Number(r.base)) < 1 ? `${Number(r.base) < 0 ? '−' : '+'}${(Math.abs(Number(r.base)) * 100).toFixed(2).replace(/\.?0+$/, '')}%` : `+${r.base}`}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -2087,6 +2130,7 @@
   tr:first-child td { border-top: 1px solid var(--line); }
   .where th { white-space: normal; width: min(42%, 14rem); }
   .grid th, .grid td { padding: 0.28rem 0.6rem 0.28rem 0.4rem; white-space: nowrap; font-size: 0.87rem; }
+  .grid td.w { white-space: normal; min-width: 15rem; }
   .grid thead th { color: var(--muted, #a89f8c); font-weight: 400; border-bottom: 1px solid var(--line); }
   .grid td.n, .grid th.n { text-align: right; }
   .wrapc td { white-space: normal; }

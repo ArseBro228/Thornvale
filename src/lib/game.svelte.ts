@@ -10,6 +10,7 @@ import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
 import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse, stopPulse } from './pulse';
 import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
+import { setMagic, type Grand, type RuneWord } from './magic';
 import { applySigils } from './types';
 import type {
   Dungeon,
@@ -61,6 +62,8 @@ let raw_perks = $state.raw<Perk[]>([]);
 let raw_masteries = $state.raw<Mastery[]>([]);
 let raw_sigils = $state.raw<Sigil[]>([]);
 let raw_answers = $state.raw<Answer[]>([]);
+let raw_grands = $state.raw<Grand[]>([]);
+let raw_words = $state.raw<RuneWord[]>([]);
 let raw_recipes = $state.raw<Recipe[]>([]);
 let raw_dungeons = $state.raw<Dungeon[]>([]);
 let raw_spots = $state.raw<PlaceSpot[]>([]);
@@ -100,6 +103,11 @@ export const game = $state({
   set sigils(v: Sigil[]) { raw_sigils = v; },
   get answers(): Answer[] { return raw_answers; },
   set answers(v: Answer[]) { raw_answers = v; },
+  /** v0.34.8: grand enchantments and rune words (none on an older server). */
+  get grands(): Grand[] { return raw_grands; },
+  set grands(v: Grand[]) { raw_grands = v; },
+  get runeWords(): RuneWord[] { return raw_words; },
+  set runeWords(v: RuneWord[]) { raw_words = v; },
   skillPoints: null as SkillPoints | null,
   chat: [] as ChatMessage[],
   boss: null as WorldBoss | null,
@@ -542,7 +550,7 @@ async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
   // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
   void contentRevs(true);
-  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an] = await Promise.all([
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an, gr, rw] = await Promise.all([
     content<Zone>('zones'),
     content<Monster>('monsters', ['level', 'id']),
     content<Subclass>('subclasses', ['sort']),
@@ -579,6 +587,9 @@ async function loadContent() {
     content<PlaceSpot>('place_spots', ['key']),
     // v0.34.6: answers (none on an older server).
     content<Answer>('answers', ['class', 'sort']),
+    // v0.34.8: grand enchantments and rune words (none on an older server).
+    content<Grand>('grand_enchants', ['sort', 'id']),
+    content<RuneWord>('rune_words', ['sort', 'id']),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
@@ -605,6 +616,9 @@ async function loadContent() {
   game.masteries = (ms.data ?? []) as Mastery[];
   game.sigils = (sg.data ?? []) as Sigil[];
   game.answers = (an.data ?? []) as Answer[];
+  game.grands = (gr.data ?? []) as Grand[];
+  game.runeWords = (rw.data ?? []) as RuneWord[];
+  setMagic(game.grands, game.runeWords);
   // The device's copies (world data, map pictures) are asked to stay; ones unused for a month go (an older world).
   askToStay();
   setTimeout(() => void prune('pics', 30).then(() => prune('data', 30)), 20_000);

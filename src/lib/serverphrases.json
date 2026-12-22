@@ -628,6 +628,11 @@
    "chat"
   ],
   [
+   "{0} is the first hero of Thornvale to spell the {1}!",
+   "rune_word_note",
+   "chat"
+  ],
+  [
    "{0} is Wanted for robbing caravans in {1}. Bounty: {2} gold.",
    "pvp_rob",
    "chat"
@@ -833,6 +838,10 @@
   [
    "{0} Shifting sheds your bleeding, burning and poison.",
    "cm_pre_skill"
+  ],
+  [
+   "{0} should be down. Something they wear says no.",
+   "pvp_hit_v0345"
   ],
   [
    "{0} slips away",
@@ -1984,6 +1993,10 @@
    "gather_summary"
   ],
   [
+   "Something in your {0} offers you a deal: {1}. {2} Keep it on, or lift it at the Smith.",
+   "battle_reveal_curses"
+  ],
+  [
    "sparks fly",
    "cm_apply"
   ],
@@ -2151,8 +2164,16 @@
    "enchant_random"
   ],
   [
+   "The Enhancement Center lays a grand enchantment on your {0}: {1}.",
+   "enchant_grand"
+  ],
+  [
    "The feast burns. Nobody eats tonight.",
    "cook_feast"
+  ],
+  [
+   "The fifth blow of {0} rings out.",
+   "pvp_hit_v0345"
   ],
   [
    "The fight begins: {0} against {1}.{2}",
@@ -2436,6 +2457,10 @@
   [
    "tv:place:%",
    "rt_can_listen"
+  ],
+  [
+   "Two runes lock into each other: you know the {0} now.",
+   "sigil_bind"
   ],
   [
    "Under the gold in the chest lies a well-kept tool: {0}.",
@@ -3280,6 +3305,10 @@
   [
    "Your route: {0}.",
    "plan_route"
+  ],
+  [
+   "Your runes spell a word: {0}. {1}",
+   "rune_word_note"
   ],
   [
    "Your share as governor of {0}: {1} gold.",
