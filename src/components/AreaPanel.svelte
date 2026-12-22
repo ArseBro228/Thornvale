@@ -41,7 +41,7 @@
   import { loadSettlements, settle } from '../lib/settlement.svelte';
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
 
-  let { area, onclose, phone = false }: { area: Area; onclose?: () => void; phone?: boolean } = $props();
+  let { area, onclose, phone = false, onpick }: { area: Area; onclose?: () => void; phone?: boolean; onpick?: (key: string) => void } = $props();
   // v0.26.1: the map hands this panel a new `area` object whenever it rebuilds its places (a guild building, a land
   // changing hands, the place list reloading), even when it is still the same place. Effects that should run only
   // when you open a different place follow this key, which changes only then; following `area.key` directly
@@ -252,7 +252,7 @@
       <div class="tt">
         <h2>{#if building}{__t(building.name)}{:else}{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}{/if}{#if about}<Info>{about}</Info>{/if}</h2>
         <div class="small muted sub">
-          {#if inDistrict}<span class="good" title="You are here">●</span>{' '}{/if}{#if building}{area.name} · {z.name}{:else}{[area.type === 'city' ? z.name : land?.name, dungeon ? DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon' : '', dungeon ? `${dungeon.floors} floors` : ''].filter(Boolean).join(' · ')}{#if area.type !== 'settlement' && area.type !== 'city'}{' '}· <span class:bad={danger}>Lv {area.level}+</span>{/if}{/if}
+          {#if inDistrict}<span class="good" title="You are here">●</span>{' '}{/if}{#if area.settlement != null && area.district && onpick}{#if building}{area.name}{' · '}{/if}<button class="link small" onclick={() => onpick(z.id)}>{building ? '' : '‹ '}{z.name}</button>{:else if building}{area.name} · {z.name}{:else}{[area.type === 'city' ? z.name : land?.name, dungeon ? DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon' : '', dungeon ? `${dungeon.floors} floors` : ''].filter(Boolean).join(' · ')}{#if area.type !== 'settlement' && area.type !== 'city'}{' '}· <span class:bad={danger}>Lv {area.level}+</span>{/if}{/if}
         </div>
       </div>
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
@@ -297,7 +297,7 @@
     {#if tab === 'main'}
       {#if here && !me.battle}<Party />{/if}
       {#if area.type === 'settlement' && area.settlement != null}
-        <SettlementInside id={area.settlement} {here} />
+        <SettlementInside id={area.settlement} {here} {onpick} />
         {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
         {#if !z.city && z.trade}
           {#if here}<TradePost />

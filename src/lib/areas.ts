@@ -6,7 +6,7 @@ import { artSlug, artUrl } from './art';
 import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
-import { plotPolys, plotRadius } from './plots';
+import { cityWards, plotPolys, plotRadius } from './plots';
 import { clearing, clearingPath, clearingR, landUnit, layoutLand, STEP, TOWN_R, type SpotItem } from './layout';
 
 export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon' | 'village';
@@ -130,22 +130,25 @@ export function plotCells(
   }).filter((x) => x.poly.length >= 3);
 }
 
+/** v0.34.3: which ward of a guild city (plots.ts, cityWards) each district has: halls above, workshops and shops below. */
+export const WARD_OF: Partial<Record<District, number>> = { crafts: 0, market: 1, hall: 2, masters: 3 };
+/** The wards of a guild city that have a building in them. */
+export const builtWards = (zone: string | null | undefined, spots: CitySpot[]): number[] =>
+  [...new Set(spots.filter((sp) => sp.city === zone).map((sp) => WARD_OF[districtOf(sp)]).filter((w): w is number => w != null))].sort();
+
 /**
  * v0.17.0: the quarters of a guild city. Its plot is the Central Square (the gate and whatever stands
- * around it); every other district appears as a quarter inside the walls once a building of it is built.
+ * around it); every other district is the ward between two main streets, once a building of it is built.
  */
 export function cityQuarters(plot: AreaCell, spots: CitySpot[], R: number): AreaCell[] {
-  const z = plot.area.zone;
+  const z = plot.area.zone, id = plot.area.settlement ?? 0;
   const here = spots.filter((sp) => sp.city === z.id);
-  const ds = DISTRICTS.filter((d) => d.id !== 'square' && here.some((sp) => districtOf(sp) === d.id));
-  // Fixed seats so a quarter never jumps when another one is built: shops left, workshops right, halls above.
-  const seat: Record<District, number> = { square: 0, market: 200, crafts: -20, hall: 250, masters: 290 };
-  return ds.map((d) => {
-    const a = (seat[d.id] * Math.PI) / 180, r = R * 0.62;
-    const c: Pt = [plot.c[0] + Math.cos(a) * r, plot.c[1] + Math.sin(a) * r];
+  const wards = cityWards(plot.poly.map((p) => [p[0] - plot.c[0], p[1] - plot.c[1]] as Pt), R, id);
+  return DISTRICTS.filter((d) => WARD_OF[d.id] != null && here.some((sp) => districtOf(sp) === d.id)).map((d) => {
+    const w = wards[WARD_OF[d.id]!];
     return {
       area: { key: `${z.id}:${d.id}`, zone: z, land: plot.area.land, name: d.name, type: 'city' as const, level: z.min_level, monsters: [], district: d.id, settlement: plot.area.settlement },
-      poly: [], d: '', c,
+      poly: w.hit.map((p) => [p[0] + plot.c[0], p[1] + plot.c[1]] as Pt), d: '', c: [plot.c[0] + w.c[0], plot.c[1] + w.c[1]] as Pt,
     };
   });
 }

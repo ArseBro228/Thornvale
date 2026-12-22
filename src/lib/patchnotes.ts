@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.34.3',
+    date: '2026-12-22',
+    title: "City sections you can hit",
+    changes: [
+      "The Shops, Workshops and Class Masters of a guild city are now coloured blocks between its main streets, with a big picture and a name. The whole block is the button, not just its picture.",
+      "Tap a guild city that is small on the map and the map brings it closer, so that its sections are easy to hit. On a phone the panel folds away for it and opens again when you pick a section.",
+      "The picture of the city in the panel works the same way: tap a section there to open it. The city's name under a section's title takes you back to the square.",
+      "Each section has its own fixed place inside the walls, the same in every guild city.",
+      "Fixed: picking another guild city in the land you stand in could show the place you stand in instead.",
+    ],
+  },
+  {
     version: '0.34.2',
     date: '2026-12-22',
     title: "A better first hour",
