@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** Set once the map has seen that this device cannot keep up; it stays so until the page is loaded again. */
+  const device = { slow: false };
+</script>
+
 <script lang="ts">
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
@@ -6,7 +11,7 @@
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
-  import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, stopRoute, stopWalk } from '../lib/game.svelte';
+  import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopRoute, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
@@ -20,10 +25,14 @@
   import { diplo, loadDiplo } from '../lib/diplomacy.svelte';
   import { loadWars, wars } from '../lib/guildwar.svelte';
   import { loadBanners, type Banners } from '../lib/guildhall.svelte';
-  import { cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { bboxOf, cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, seedOf, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
   import { loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
-  import MapPaint from './MapPaint.svelte';
+  import MapSymbols from './MapSymbols.svelte';
+  import { MapCam } from '../lib/mapcam.svelte';
+  import { TileStore } from '../lib/maptiles';
+  import { drawMap, hitAt, landRadius, tilesWanted, whenPicture, type BigName, type Hit, type LandMark, type PlaceMark, type RoadLine, type Scene } from '../lib/mapdraw';
+  import { bakedAssets, groupShapes, mix, tileWorld, type Territory } from '../lib/mapworld';
   import { geoCached } from '../lib/geocache';
   import { hashOf } from '../lib/bake';
   import AreaPanel from './AreaPanel.svelte';
@@ -34,7 +43,7 @@
   import { loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
   import WorldNews from './WorldNews.svelte';
   import { mountMul } from '../lib/types';
-  import { onMount, tick, type Snippet } from 'svelte';
+  import { onMount, untrack, type Snippet } from 'svelte';
 
   // v0.12.6: the unified map. This is the main screen: the world map with every land split into its
   // areas, a region layer that zooms into one land, and a panel for the picked area or land.
@@ -184,12 +193,6 @@
     // v0.29.8: muted like the painted icons (it was a bright 45% / 55%).
     return `hsl(${hue} 30% 48%)`;
   }
-  /** Darker ink of the same colour, for drawing on the parchment. */
-  function ink(r: Region) {
-    if (!r.open) return '#6b5d4d';
-    const t = Math.min(1, (r.min_level - 1) / 30);
-    return `hsl(${110 - t * 105} 34% 27%)`;
-  }
   /** The same colour lit up, for the glyph inside a dark marker. */
   function glow(r: Region) {
     if (!r.open) return '#8a8072';
@@ -199,8 +202,6 @@
 
   // v0.4.8: the map is drawn at full size (1 map pixel = 1 screen pixel) and you scroll or drag around it.
   const STEP = 120;
-  const R = 30;
-  const RL = R, RP = 22; // node size of a main land and of a province (v0.4.9)
   // v0.20.3: once the kingdoms are on the map the world is a disc of radius WORLD_R around the crater.
   const WORLD_R = $derived(Math.ceil(Math.max(20, ...game.regions.map((r) => Math.hypot(r.x, r.y) + 0.9))));
   const round = $derived(game.regions.some((r) => r.side));
@@ -381,224 +382,130 @@
     game.roads.map((x) => ({ road: x, a: byId[x.a], b: byId[x.b] })).filter((e) => e.a && e.b),
   );
 
-  // v0.21.0: the few animated marks live on their own small layers (see the template), so the big map never repaints.
-  /** Lands next to you: their rings pulse. */
-  const pulsing = $derived(game.regions.filter((r) => !r.water && !fogged(r) && landState(r) === 'open'));
-  const sieged = $derived(game.regions.filter((r) => activeSiege(r.id) && !fogged(r)));
   // v0.33.3: the war layer: lands of guilds we fight ringed red, of our allies blue, and the lands our wars claim flagged.
   const relOf = $derived(new Map((diplo.data?.guilds ?? []).map((x) => [x.id, x.relation] as const)));
   const claimed = $derived(new Set((wars.data?.wars ?? []).filter((w) => w.status !== 'ended').flatMap((w) => w.claims.map((c) => c.id))));
-  // v0.33.4: War banners (a Guild Hall upgrade) fly over the lands their guilds hold.
-  let banners = $state<Banners>({});
-  const bannerLands = $derived(game.regions.filter((r) => !fogged(r) && r.owner_kind === 'guild' && !!banners[r.owner_ref ?? '']));
-  const warLands = $derived(game.regions.filter((r) => !fogged(r) && (claimed.has(r.id) ||
-    (r.owner_kind === 'guild' && ['war', 'allied'].includes(relOf.get(r.owner_ref ?? '') ?? '')))));
   // v0.26.7: lands with a world event going on (in the land or at one of its trade posts).
   const evLands = $derived(news.data ? game.regions.filter((r) => !r.water && !fogged(r) && eventsIn(r.id).length) : []);
-  /** The long road you are on, trimmed to the rims of the two lands' rings so it runs under them as before. */
-  const goingLine = $derived.by(() => {
-    if (!headingTo || !hereRegion) return null;
-    const e = edges.find((x) => (x.a.id === hereRegion && x.b.id === headingTo) || (x.b.id === hereRegion && x.a.id === headingTo));
-    if (!e || !knownRoad(e.a.id, e.b.id)) return null;
-    const ax = e.a.x * STEP, ay = e.a.y * STEP, bx = e.b.x * STEP, by = e.b.y * STEP;
-    const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
-    const ra = (e.a.parent ? RP : RL) + 1, rb = (e.b.parent ? RP : RL) + 1;
-    return [ax + ux * ra, ay + uy * ra, bx - ux * rb, by - uy * rb, routeRoads.has([e.a.id, e.b.id].sort().join('|'))] as const;
+  // v0.33.4: War banners (a Guild Hall upgrade) fly over the lands their guilds hold.
+  let banners = $state<Banners>({});
+  // --- The camera (v0.34.1) ------------------------------------------------------------------------
+  // The map is one canvas the size of the screen (lib/mapdraw.ts) and this camera says which part of the world it
+  // shows. Dragging, two fingers, the wheel and the buttons only move the camera, so the page itself never changes
+  // while you zoom. The point under the cursor (or between the fingers) stays where it is.
+  const cam: MapCam = new MapCam(() => box, () => Math.max(0, cam.h - visibleH()));
+  let frame = $state<HTMLDivElement>();
+  let canvas = $state<HTMLCanvasElement>();
+  const at = (e: { clientX: number; clientY: number }) => {
+    const b = frame!.getBoundingClientRect();
+    return [e.clientX - b.left, e.clientY - b.top] as const;
+  };
+  $effect(() => {
+    const el = frame;
+    if (!el) return;
+    const size = () => {
+      if (!el.clientWidth) return; // the map is hidden behind another screen
+      cam.w = el.clientWidth;
+      cam.h = el.clientHeight;
+    };
+    size();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size);
+    ro?.observe(el);
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const [x, y] = at(e);
+      // Lines and pages (some mice) in pixels; a pinch on a touchpad comes as a wheel with Ctrl and small steps.
+      const dy = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1);
+      cam.zoomBy(Math.exp(-Math.max(-300, Math.min(300, dy)) * (e.ctrlKey ? 0.009 : 0.0017)), x, y);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      ro?.disconnect();
+      el.removeEventListener('wheel', wheel);
+    };
   });
-
-  // The map is bigger than the screen: start centred on the land you are in (once), then let the player
-  // scroll, or drag with the mouse or a finger.
-  let scroller = $state<HTMLDivElement>();
+  // Start on the land you are in (once), then leave the map to the player.
   let centred = false;
   $effect(() => {
     const r = hereRegion ? byId[hereRegion] : null;
-    if (!scroller || !r || centred) return;
+    if (!cam.w || !r || centred) return;
     centred = true;
-    scroller.scrollLeft = (r.x * STEP - box.x0) * zoom - scroller.clientWidth / 2;
-    scroller.scrollTop = (r.y * STEP - box.y0) * zoom - visibleH() / 2;
+    untrack(() => cam.goTo({ x: r.x * STEP, y: r.y * STEP - lift() / cam.zoom, z: cam.zoom }, false));
   });
+  /** On a phone the panel covers the lower part of the map: how far above its middle the middle of what you see lies. */
+  const lift = () => (visibleH() - cam.h) / 2;
 
-  // v0.5.0: zoom. Buttons, the mouse wheel, or two fingers on a phone. The point under the cursor
-  // (or between the fingers) stays where it is.
-  const ZMIN = 0.25, ZMAX = 8;
-  let zoom = $state(1);
-  async function zoomTo(z: number, cx?: number, cy?: number) {
-    if (!scroller) return;
-    await commitGesture();
-    const nz = Math.min(ZMAX, Math.max(ZMIN, z));
-    if (nz === zoom) return;
-    cx ??= scroller.clientWidth / 2;
-    cy ??= scroller.clientHeight / 2;
-    const mx = (scroller.scrollLeft + cx) / zoom, my = (scroller.scrollTop + cy) / zoom;
-    zoom = nz;
-    await tick();
-    scroller.scrollLeft = mx * nz - cx;
-    scroller.scrollTop = my * nz - cy;
-  }
-  // v0.21.0: while the wheel turns or two fingers pinch, the stage is only scaled with a CSS transform (cheap, the
-  // compositor does it); the real zoom is set once the gesture rests, so the map is redrawn once, not on every step.
-  let gesture = $state<{ s: number; tx: number; ty: number } | null>(null);
-  let gestureTimer: ReturnType<typeof setTimeout> | undefined;
-  function liveZoom(z: number, cx: number, cy: number) {
-    if (!scroller) return;
-    const g = gesture ?? { s: 1, tx: 0, ty: 0 };
-    const cur = zoom * g.s;
-    const nz = Math.min(ZMAX, Math.max(ZMIN, z));
-    if (nz === cur) return;
-    // The stage point under the cursor stays under it.
-    const px = (scroller.scrollLeft + cx - g.tx) / cur, py = (scroller.scrollTop + cy - g.ty) / cur;
-    gesture = { s: nz / zoom, tx: scroller.scrollLeft + cx - px * nz, ty: scroller.scrollTop + cy - py * nz };
-    clearTimeout(gestureTimer);
-    gestureTimer = setTimeout(commitGesture, 180);
-  }
-  async function commitGesture() {
-    clearTimeout(gestureTimer);
-    const g = gesture;
-    if (!g || !scroller) return;
-    const sl = scroller.scrollLeft, st = scroller.scrollTop;
-    zoom = zoom * g.s;
-    gesture = null;
-    await tick();
-    scroller.scrollLeft = sl - g.tx;
-    scroller.scrollTop = st - g.ty;
-  }
-  // v0.22.4: the part of the map on screen, in map units and with half a screen of margin, so the painted layer only
-  // keeps the terrain pieces near it. Rounded to a coarse grid, so it changes a few times per screen scrolled.
-  let view = $state.raw<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
-  const VIEW_GRID = 320;
-  function measureView() {
-    const el = scroller;
-    if (!el || !el.clientWidth) return;
-    const g = gesture;
-    const z = zoom * (g?.s ?? 1), tx = g?.tx ?? 0, ty = g?.ty ?? 0;
-    const w = el.clientWidth, h = el.clientHeight;
-    const q = (v: number, up: boolean) => (up ? Math.ceil(v / VIEW_GRID) : Math.floor(v / VIEW_GRID)) * VIEW_GRID;
-    const v = {
-      x0: box.x0 + q((el.scrollLeft - tx - w * 0.5) / z, false),
-      y0: box.y0 + q((el.scrollTop - ty - h * 0.5) / z, false),
-      x1: box.x0 + q((el.scrollLeft - tx + w * 1.5) / z, true),
-      y1: box.y0 + q((el.scrollTop - ty + h * 1.5) / z, true),
-    };
-    if (!view || v.x0 !== view.x0 || v.y0 !== view.y0 || v.x1 !== view.x1 || v.y1 !== view.y1) view = v;
-    // The live map's small marks follow once a pinch or wheel zoom rests, so the gesture itself stays smooth.
-    if (!g && liveView !== view) liveView = view;
-  }
-  let liveView = $state.raw<typeof view>(null);
-  /** True for a land whose middle is on screen or within `lands` land widths of it. */
-  const landNear = (id: string, lands = 2) => {
-    const v = liveView, r = byId[id];
-    if (!v || !r) return false;
-    const x = r.x * STEP, y = r.y * STEP, pad = STEP * lands;
-    return x > v.x0 - pad && x < v.x1 + pad && y > v.y0 - pad && y < v.y1 + pad;
-  };
-  // Always measured at the start of a frame, never in the middle of a change: reading the scroll position right
-  // after the zoom changed would make the browser lay the whole map out on the spot.
-  let viewRaf = 0;
-  function viewLater() {
-    if (!viewRaf)
-      viewRaf = requestAnimationFrame(() => {
-        viewRaf = 0;
-        measureView();
-      });
-  }
-  $effect(() => {
-    const el = scroller;
-    if (!el) return;
-    el.addEventListener('scroll', viewLater, { passive: true });
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(viewLater);
-    ro?.observe(el);
-    return () => {
-      el.removeEventListener('scroll', viewLater);
-      ro?.disconnect();
-      cancelAnimationFrame(viewRaf);
-      viewRaf = 0;
-    };
-  });
-  $effect(() => {
-    void zoom;
-    void gesture;
-    void box;
-    viewLater();
-  });
-  /** Zoom out until the whole map fits the box. */
-  function fitAll() {
-    if (!scroller) return;
-    zoomTo(Math.min(scroller.clientWidth / box.w, scroller.clientHeight / box.h));
-  }
-  $effect(() => {
-    const el = scroller;
-    if (!el) return;
-    const at = (x: number, y: number) => {
-      const b = el.getBoundingClientRect();
-      return [x - b.left, y - b.top] as const;
-    };
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const [x, y] = at(e.clientX, e.clientY);
-      liveZoom(zoom * (gesture?.s ?? 1) * Math.exp(-e.deltaY * 0.0015), x, y);
-    };
-    let pinch: { d: number; z: number } | null = null;
-    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    const tstart = (e: TouchEvent) => {
-      if (e.touches.length === 2) pinch = { d: dist(e.touches), z: zoom * (gesture?.s ?? 1) };
-    };
-    const tmove = (e: TouchEvent) => {
-      if (!pinch || e.touches.length !== 2) return;
-      e.preventDefault();
-      const [x, y] = at((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
-      liveZoom(pinch.z * (dist(e.touches) / pinch.d), x, y);
-    };
-    const tend = (e: TouchEvent) => {
-      if (e.touches.length < 2 && pinch) {
-        pinch = null;
-        void commitGesture();
-      }
-    };
-    el.addEventListener('wheel', wheel, { passive: false });
-    el.addEventListener('touchstart', tstart, { passive: true });
-    el.addEventListener('touchmove', tmove, { passive: false });
-    el.addEventListener('touchend', tend);
-    return () => {
-      el.removeEventListener('wheel', wheel);
-      el.removeEventListener('touchstart', tstart);
-      el.removeEventListener('touchmove', tmove);
-      el.removeEventListener('touchend', tend);
-    };
-  });
-  let drag: { x: number; y: number; l: number; t: number; moved: boolean } | null = null;
+  /** Fingers and the mouse button on the map now, by pointer. */
+  const hands = new Map<number, { x: number; y: number }>();
+  let start: { x: number; y: number } | null = null;
   let dragging = $state(false);
+  /** The last moments of a drag, to throw the map on when it ends. */
+  let lately: { t: number; x: number; y: number }[] = [];
   function down(e: PointerEvent) {
-    if (!scroller || e.pointerType === 'touch') return; // touch scrolls natively
-    drag = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: scroller.scrollTop, moved: false };
+    if (!frame || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const [x, y] = at(e);
+    hands.set(e.pointerId, { x, y });
+    cam.hold();
+    if (hands.size === 1) {
+      start = { x, y };
+      dragging = false;
+    }
+    lately = [];
   }
   function move(e: PointerEvent) {
-    if (!drag || !scroller) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-    drag.moved = true;
-    dragging = true;
-    scroller.scrollLeft = drag.l - dx;
-    scroller.scrollTop = drag.t - dy;
+    if (!frame) return;
+    const [x, y] = at(e), was = hands.get(e.pointerId);
+    if (!was) {
+      if (e.pointerType === 'mouse' && !hands.size) hover(x, y);
+      return;
+    }
+    const others = [...hands].filter(([id]) => id !== e.pointerId).map(([, h]) => h);
+    if (!dragging) {
+      if (!others.length && start && Math.hypot(x - start.x, y - start.y) < (e.pointerType === 'touch' ? 9 : 5)) return;
+      // From here on it is a drag, not a tap: the map keeps the pointer even when it leaves the map or its mark is gone.
+      dragging = true;
+      for (const id of hands.keys()) frame.setPointerCapture?.(id);
+    }
+    hands.set(e.pointerId, { x, y });
+    if (others.length === 1) {
+      const o = others[0], d0 = Math.hypot(was.x - o.x, was.y - o.y), d1 = Math.hypot(x - o.x, y - o.y);
+      cam.drag((x - was.x) / 2, (y - was.y) / 2, d0 > 4 ? d1 / d0 : 1, (x + o.x) / 2, (y + o.y) / 2);
+    } else if (!others.length) {
+      cam.drag(x - was.x, y - was.y);
+      lately.push({ t: e.timeStamp, x, y });
+      if (lately.length > 8) lately.shift();
+    }
   }
-  function up() {
-    // A drag is not a click: swallow the click that follows it.
-    if (drag?.moved) setTimeout(() => (dragging = false), 0);
-    drag = null;
+  function up(e: PointerEvent) {
+    if (!hands.delete(e.pointerId)) return;
+    if (hands.size) {
+      lately = [];
+      return;
+    }
+    const recent = lately.filter((q) => e.timeStamp - q.t < 90), a = recent[0], b = recent[recent.length - 1];
+    const dt = a && b ? b.t - a.t : 0;
+    cam.release(dt > 8 ? (b.x - a.x) / dt : 0, dt > 8 ? (b.y - a.y) / dt : 0);
+    // A drag is not a click: `swallow` stops the click that follows it.
+    if (dragging) setTimeout(() => (dragging = false), 0);
   }
   function swallow(e: MouseEvent) {
     if (dragging) {
       e.stopPropagation();
       e.preventDefault();
-    }
+    } else if (settle.picking) pickSpot(e);
   }
-  function centreOn(id: string | null) {
+  function keys(e: KeyboardEvent) {
+    if (e.target !== frame) return;
+    const step = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] }[e.key];
+    if (step) cam.goTo({ ...cam.at, x: cam.at.x - step[0] / cam.at.z, y: cam.at.y - step[1] / cam.at.z });
+    else if (e.key === '+' || e.key === '=') cam.zoomBy(1.4);
+    else if (e.key === '-') cam.zoomBy(1 / 1.4);
+    else return;
+    e.preventDefault();
+  }
+  function centreOn(id: string | null, z = cam.zoom) {
     const r = id ? byId[id] : null;
-    if (!scroller || !r) return;
-    scroller.scrollTo({
-      left: (r.x * STEP - box.x0) * zoom - scroller.clientWidth / 2,
-      top: (r.y * STEP - box.y0) * zoom - visibleH() / 2,
-      behavior: 'smooth',
-    });
+    if (r) cam.goTo({ x: r.x * STEP, y: r.y * STEP - lift() / z, z });
   }
 
   let selected = $state<string | null>(null);
@@ -708,20 +615,6 @@
     return m;
   });
   const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b) });
-  // v0.22.4: only the places of lands on screen are in the page (a well-travelled hero has some 2,600 of them, most
-  // of the map's elements); the others are added as the map moves.
-  // A land that has its places stays a while after it scrolls away, so moving to and fro changes little.
-  let hadAreas = new Set<string>();
-  const shownAreas = $derived.by(() => {
-    const out: [string, AreaCell[]][] = [];
-    for (const id of areaCells.ids) {
-      if (!(landNear(id) || (hadAreas.has(id) && landNear(id, 8))) || !seen(byId[id])) continue;
-      const cs = areaCells.get(id);
-      if (cs) out.push([id, cs]);
-    }
-    hadAreas = new Set(out.map(([id]) => id));
-    return out;
-  });
   /** v0.26.4: the area with this key (`zone`, `zone:district`, `zone:lair` or `dungeon:id`), found in its own land. */
   function findArea(key: string | null): AreaCell | null {
     if (!key) return null;
@@ -797,17 +690,17 @@
   });
   // v0.18.2: the status line's window asks the map to show where you are and what you are doing there.
   $effect(() => {
-    if (!game.mapHere || !scroller) return;
+    if (!game.mapHere || !cam.w) return;
     game.mapHere = 0;
-    void (async () => {
-      if (hereRegion) await openRegion(hereRegion);
+    untrack(() => {
+      if (hereRegion) openRegion(hereRegion);
       areaKey = myAreaKey;
       panel = 'area';
       sheetOpen = true;
-    })();
+    });
   });
   const pickedArea = $derived(findArea(areaKey));
-  const k = $derived(1 / zoom);
+  const k = $derived(1 / cam.zoom);
   const walkMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
   const focusPlots = $derived(focus ? (plots.get(focus) ?? []) : []);
@@ -960,9 +853,9 @@
     sheetOpen = true;
     if (focus !== cell.area.land) openRegion(cell.area.land);
   }
-  async function openRegion(id: string) {
+  function openRegion(id: string) {
     const t = territories.find((x) => x.r.id === id);
-    if (!t || !scroller) return;
+    if (!t || !cam.w) return;
     focus = id;
     selected = id;
     if (id === hereRegion) { areaKey = myAreaKey; panel = 'area'; }
@@ -971,28 +864,21 @@
     const xs = t.poly.map((q) => q[0]), ys = t.poly.map((q) => q[1]);
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
     const vh = visibleH();
-    const nz = Math.min(ZMAX, scroller.clientWidth / (bw * 1.3), vh / (bh * 1.3));
-    clearTimeout(gestureTimer);
-    gesture = null;
-    zoom = nz;
-    await tick();
-    const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
-    scroller.scrollLeft = (cx - box.x0) * zoom - scroller.clientWidth / 2;
-    scroller.scrollTop = (cy - box.y0) * zoom - vh / 2;
+    const z = Math.min(cam.max, cam.w / (bw * 1.3), vh / (bh * 1.3));
+    cam.goTo({ x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 - lift() / z, z });
   }
+  $effect(() => {
+    void sheetOpen;
+    untrack(() => cam.w && cam.refit());
+  });
   /** The height of the map you can see: on phones the panel sheet covers the lower part. */
   function visibleH() {
-    if (!scroller) return 0;
-    return narrow ? scroller.clientHeight * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : scroller.clientHeight;
+    return narrow ? cam.h * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : cam.h;
   }
-  async function toWorld() {
+  function toWorld() {
     const id = focus;
     focus = null;
-    clearTimeout(gestureTimer);
-    gesture = null;
-    zoom = narrow ? 0.8 : 1;
-    await tick();
-    centreOn(id ?? hereRegion);
+    centreOn(id ?? hereRegion, narrow ? 0.8 : 1);
   }
   /** Where a long road leaves the focused land: from the nearest area to the border towards the other land. */
   function exitOf(to: Region): { from: [number, number]; at: [number, number] } | null {
@@ -1050,15 +936,12 @@
 
   // v0.6.1: officers choose where a new building goes. Lands are the cells of the nearest land heart,
   // so the spot must be nearer this land's heart than any other's (the server checks the same).
-  let svgEl = $state<SVGSVGElement>();
   let spotWhy = $state<string | null>(null);
   function pickSpot(e: MouseEvent) {
     const land = settle.picking ? byId[settle.picking] : null;
-    if (!land || !svgEl || dragging) return;
-    const m = svgEl.getScreenCTM();
-    if (!m) return;
-    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    const x = +(pt.x / STEP).toFixed(3), y = +(pt.y / STEP).toFixed(3);
+    if (!land || !frame || dragging) return;
+    const [mx, my] = mapPoint(...at(e));
+    const x = +(mx / STEP).toFixed(3), y = +(my / STEP).toFixed(3);
     let near = land, nd = Infinity;
     for (const r of game.regions) {
       const d = (r.x - x) ** 2 + (r.y - y) ** 2;
@@ -1074,7 +957,260 @@
     if (!spotWhy) settle.spot = { x, y };
     e.stopPropagation();
   }
+
+  // --- What the map draws (v0.34.1) ------------------------------------------------------------------
+  // The canvas gets finished tiles from a worker (lib/maptiles.ts) and a plain list of what stands on them. Only the
+  // region view, guild buildings and the few pulsing rings are still part of the page.
+  const mapPoint = (sx: number, sy: number): [number, number] => [cam.at.x + (sx - cam.w / 2) / cam.at.z, cam.at.y + (sy - cam.h / 2) / cam.at.z];
+  const dry = $derived(territories.filter((t) => !t.r.water));
+  const dpr = typeof devicePixelRatio === 'number' ? Math.min(2, Math.max(1, devicePixelRatio)) : 1;
+  let arrived = $state(0); // a tile or a picture has arrived
+  let queued = 0;
+  function again() {
+    if (!queued)
+      queued = requestAnimationFrame(() => {
+        queued = 0;
+        arrived++;
+      });
+  }
+  const store = new TileStore(dpr, again);
+  whenPicture(again);
+  onMount(() => () => {
+    store.destroy();
+    cam.destroy();
+    cancelAnimationFrame(queued);
+  });
+
+  let shapes = $state.raw<Map<string, string> | null>(null);
+  $effect(() => {
+    if (!shapes || !territories.length || !valleyPath) return;
+    const [m, terr, b, path, shore] = [shapes, territories as Territory[], { ...box }, valleyPath, coast];
+    untrack(() => {
+      store.setWorld(tileWorld(m, terr, outline, path, shore, b, STEP));
+      void store.load(() => bakedAssets(m, terr, path, b));
+    });
+  });
+  /** Fog by land, as text, so nothing downstream runs again unless it really changed. */
+  const fogOf = $derived(dry.map((t) => (fogged(t.r) ? '2' : seen(t.r) ? '0' : '1')).join(''));
+  const groups = $derived([
+    ...kingdoms.map((x) => ({ kind: 'kingdom' as const, band: mix(x.color, 0.62, '#5a4630'), line: mix(mix(x.color, 0.62, '#5a4630'), 0.62, '#000000'), edges: groupShapes(x.d) })),
+    ...realms.map((x) => ({ kind: 'realm' as const, band: mix(x.color, 0.55, '#5a4630'), line: mix(mix(x.color, 0.6, '#5a4630'), 0.55, '#000000'), edges: groupShapes(x.d) })),
+  ]);
+  $effect(() => {
+    if (!dry.length) return;
+    const fog = fogOf;
+    store.setInk(
+      { fog: [...fog].map(Number) as (0 | 1 | 2)[], groups },
+      dry.map((t, i) => `${fog[i]}${t.r.side ?? ''}/${realmKey(t.r) ?? ''}/${t.r.owner_color ?? ''}`),
+    );
+  });
+
+  /** A road is a bent track, not a ruler's line; the bend depends only on its two ends. */
+  const bends = $derived(
+    new Map(
+      edges.map((e) => {
+        const [ax, ay, bx, by] = [e.a.x * STEP, e.a.y * STEP, e.b.x * STEP, e.b.y * STEP];
+        const h = seedOf([e.a.id, e.b.id].sort().join('|')), len = Math.hypot(bx - ax, by - ay) || 1;
+        const side = (h & 1 ? 1 : -1) * (e.a.id < e.b.id ? 1 : -1) * (0.035 + ((h >>> 3) % 100) / 1800) * len;
+        const cx = (ax + bx) / 2 - ((by - ay) / len) * side * 2, cy = (ay + by) / 2 + ((bx - ax) / len) * side * 2;
+        const n = Math.max(6, Math.min(24, Math.round(len / 40)));
+        return [e, Array.from({ length: n + 1 }, (_, i) => {
+          const t = i / n, u = 1 - t;
+          return [u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by] as [number, number];
+        })] as const;
+      }),
+    ),
+  );
+  const roadLines = $derived(
+    edges.filter((e) => knownRoad(e.a.id, e.b.id)).map((e): RoadLine => {
+      const ship = e.road.kind === 'ship', mine = e.a.id === hereRegion || e.b.id === hereRegion;
+      const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|')), picked = e.a.id === selected || e.b.id === selected;
+      const sealed = !e.a.open || !e.b.open;
+      const going = !!headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo);
+      const time = ship && !e.road.fare ? '⛵' : `${ship ? '⛵ ' : ''}${fmt(secs(e.road.seconds))}${e.road.fare ? ` · ${e.road.fare} 🪙` : ''}`;
+      return {
+        a: e.a.id, b: e.b.id, pts: bends.get(e)!, ship, sealed, quiet: ship && !mine && !planned && !picked,
+        hot: sealed ? null : going ? 'going' : planned ? 'planned' : mine ? 'mine' : null,
+        label: !sealed && (mine || planned || picked) ? time : null,
+      };
+    }),
+  );
+  const landMarks = $derived.by((): LandMark[] => {
+    const evs = new Set(evLands.map((r) => r.id));
+    return game.regions.filter((r) => !r.water && !fogged(r)).map((r) => {
+      const st = landState(r), held = seen(r) && (r.owner_kind === 'guild' || r.owner_kind === 'hero');
+      const rel = r.owner_kind === 'guild' ? relOf.get(r.owner_ref ?? '') : undefined, flag = r.owner_kind === 'guild' ? banners[r.owner_ref ?? ''] : undefined;
+      return {
+        id: r.id, x: r.x * STEP, y: r.y * STEP, prov: !!r.parent, name: r.name, sub: st === 'here' ? __t('you are here') : levels(r),
+        kind: landKind(r), seen: seen(r), sealed: st === 'sealed', here: st === 'here', next: st === 'open', risky: risky(r), tone: glow(r),
+        pic: landPic(r), quest: st !== 'sealed' && hasQuest(r), stop: stops.includes(r.id), selected: selected === r.id,
+        owner: held ? ownerColor(r) : null, ownerGlyph: r.owner_kind === 'guild' ? '⚔' : '★',
+        war: rel === 'war' || rel === 'allied' ? rel : null, claimed: claimed.has(r.id), banner: flag ?? null,
+        event: evs.has(r.id) ? eventsIn(r.id)[0].icon : null, siege: activeSiege(r.id)?.attacker_color ?? null,
+        built: (plots.get(r.id) ?? []).some((p) => Math.abs(p.c[0] - r.x * STEP) < 62 && p.c[1] > r.y * STEP && p.c[1] < r.y * STEP + 85),
+      };
+    });
+  });
+  const bigNames = $derived<BigName[]>([
+    ...kingdoms.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
+    ...continents.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'continent' as const, color: '#c3cdbf' })),
+    ...seaLabels.map((x) => ({ text: x.r.name, x: x.x, y: x.y, kind: 'sea' as const, color: '#a9bbb2' })),
+    ...(hasSea ? [{ text: __t('The Open Sea'), x: Math.sin(2.36) * (DISC_R + 1.8) * STEP, y: -Math.cos(2.36) * (DISC_R + 1.8) * STEP, kind: 'sea' as const, color: '#a9bbb2' }] : []),
+    ...realms.filter((x) => x.shown && x.lands.some(seen)).map((x) => ({ text: x.title, x: x.x, y: x.y, kind: 'realm' as const, color: mix(x.color, 0.5, '#000000') })),
+  ]);
+  /** The marks of a land's places. Working them out takes a moment per land, so while the map moves only a few are added per frame. */
+  let budget = 0, owed = false;
+  const placeMarks = $derived.by(() => {
+    const [cells2, disc] = [areaCells, discovered];
+    void settle.data;
+    const memo = new Map<string, PlaceMark[]>();
+    return (land: string, busyNow: boolean): PlaceMark[] | null => {
+      let m = memo.get(land);
+      if (!m) {
+        if (budget <= 0) {
+          owed = true;
+          return null;
+        }
+        budget -= busyNow ? 2 : 1;
+        m = (cells2.get(land) ?? []).map((x) => ({
+          key: x.area.key, x: x.c[0], y: x.c[1], fill: areaFill(x), pic: areaPic(x), icon: areaIcon(x), known: disc.has(x.area.zone.id) || x.area.type === 'dungeon',
+        }));
+        memo.set(land, m);
+      }
+      return m;
+    };
+  });
+  const pathOfLand = (id: string | null) => {
+    const t = id ? territories.find((x) => x.r.id === id) : null;
+    return t ? new Path2D(t.d) : null;
+  };
+  const focusPath = $derived(pathOfLand(focus));
+  const outlines = $derived.by(() => {
+    const out: Scene['outlines'] = [], here = pathOfLand(hereRegion), sel = selected !== hereRegion ? pathOfLand(selected) : null;
+    if (here) out.push({ path: here, color: '#d9b45a', wide: 2.4 });
+    if (sel) out.push({ path: sel, color: '#f0e2bc', wide: 2 });
+    return out;
+  });
+  // Your portrait moves along the road while you travel (once a second is plenty: roads take many minutes).
+  let clock = $state(serverNow());
+  $effect(() => {
+    if (!headingTo) return;
+    clock = serverNow();
+    const t = setInterval(() => (clock = serverNow()), 1000);
+    return () => clearInterval(t);
+  });
+  const walker = $derived.by(() => {
+    if (!headingTo || !c.action_started_at || !c.action_ends_at) return null;
+    const e = edges.find((x) => (x.a.id === hereRegion && x.b.id === headingTo) || (x.b.id === hereRegion && x.a.id === headingTo));
+    if (!e) return null;
+    const pts = bends.get(e)!, [t0, t1] = [new Date(c.action_started_at).getTime(), new Date(c.action_ends_at).getTime()];
+    return { pts: e.a.id === hereRegion ? pts : [...pts].reverse(), t: (clock - t0) / Math.max(1, t1 - t0), pic: myPic };
+  });
+  const scene = $derived<Scene>({ box, lands: landMarks, roads: roadLines, names: bigNames, outlines, places: placeMarks, focus: focusPath, walker });
+
+  /** The usual time between two frames while the map moves, in ms. */
+  let pace = 16, drawnAt = 0, moved = false;
+  $effect(() => {
+    const el = canvas;
+    if (!el || !cam.w || !cam.h) return;
+    const [s, now, moving] = [scene, cam.at, cam.moving];
+    // A device that cannot keep up draws fewer pixels while the map moves, and all of them once it rests.
+    const t = performance.now(), gap = t - drawnAt;
+    if (moving && moved && gap < 400) pace += (gap - pace) * 0.18;
+    [drawnAt, moved] = [t, moving];
+    if (pace > 27) device.slow = true;
+    const q = device.slow && moving ? Math.max(0.75, dpr * 0.6) : dpr;
+    const [w, h] = [Math.round(cam.w * q), Math.round(cam.h * q)];
+    if (el.width !== w) el.width = w;
+    if (el.height !== h) el.height = h;
+    const g = el.getContext('2d', { alpha: false });
+    if (!g) return;
+    void arrived;
+    untrack(() => {
+      budget = moving ? 4 : 10;
+      owed = false;
+      drawMap(g, s, now, cam.w, cam.h, dpr, store, moving, q);
+      if (owed) again();
+      store.want(tilesWanted(s.box, cam.target, cam.w, cam.h, dpr, moving));
+    });
+  });
+
+  // --- Pointing at things ---------------------------------------------------------------------------
+  let tip = $state('');
+  let over = $state(false);
+  const hit = (sx: number, sy: number, reach: number): Hit => (focus ? null : hitAt(scene, cam.at, cam.w, cam.h, sx, sy, reach));
+  function hover(sx: number, sy: number) {
+    if (cam.moving) return;
+    const x = hit(sx, sy, 4);
+    over = !!x;
+    tip = !x ? '' : 'place' in x ? (findArea(x.place.key)?.area.name ?? '')
+      : 'event' in x ? eventsIn(x.event.id).map((e) => `${trData(e.name)} (${trData(e.place)})`).join(', ')
+      : x.land.siege ? __t('{0} besieges {1}', [activeSiege(x.land.id)?.attacker_name ?? '', x.land.name]) : x.land.name;
+  }
+  /** The land whose country lies under a point: the one with the nearest heart (that is how the borders are drawn). */
+  function landAt(sx: number, sy: number): Region | null {
+    const [mx, my] = mapPoint(sx, sy);
+    let best: Region | null = null, bd = Infinity;
+    for (const t of territories) {
+      const d = (t.r.x * STEP - mx) ** 2 + (t.r.y * STEP - my) ** 2;
+      if (d < bd) [best, bd] = [t.r, d];
+    }
+    return best && !best.water && !fogged(best) ? best : null;
+  }
+  function tapMap(e: MouseEvent) {
+    if (focus || !frame) return;
+    const [x, y] = at(e), what = hit(x, y, (e as PointerEvent).pointerType === 'touch' ? 14 : 7);
+    if (what && 'event' in what) news.open = true;
+    else if (what && 'place' in what) {
+      const cell = findArea(what.place.key);
+      if (cell) pickArea(cell);
+    } else {
+      const r = what ? byId[what.land.id] : landAt(x, y);
+      if (!r) return;
+      if (what && selected === r.id && panel === 'land' && seen(r)) openRegion(r.id);
+      else pickLand(r.id);
+    }
+  }
+  function openAt(e: MouseEvent) {
+    if (focus || !frame) return;
+    const [x, y] = at(e), what = hit(x, y, 7), r = what && 'land' in what ? byId[what.land.id] : what ? null : landAt(x, y);
+    if (r && seen(r)) openRegion(r.id);
+  }
+  /** Zoom out until the whole world fits the screen. */
+  function fitAll() {
+    focus = null;
+    const z = Math.min(cam.w / box.w, visibleH() / box.h);
+    cam.goTo({ x: box.x0 + box.w / 2, y: box.y0 + box.h / 2 - lift() / z, z });
+  }
+
+  // The rings that pulse: lands one road away, and lands under siege. The browser animates them without the page's help.
+  const beacons = $derived(focus ? [] : landMarks.filter((l) => l.next || l.siege));
+  /** The drawing laid over the canvas in map units: the opened region, or the guild buildings near the screen. */
+  const stage = $derived.by(() => {
+    if (focusTerr) {
+      const [x0, y0, x1, y1] = bboxOf(focusTerr.poly), m = STEP * 2.5;
+      return { x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m };
+    }
+    return { x: box.x0, y: box.y0, w: box.w, h: box.h };
+  });
+  const buildings = $derived(focus ? [] : [...plots.entries()].filter(([id]) => byId[id] && !fogged(byId[id])).flatMap(([, ps]) => ps));
+  /** Guild buildings are drawn from this zoom on, and only near the part of the map the camera last rested at. */
+  let restAt = $state.raw({ x: 0, y: 0, z: 1 });
+  $effect(() => {
+    if (!cam.moving) restAt = cam.at;
+  });
+  const shownBuildings = $derived(
+    restAt.z < 0.55 && cam.zoom < 0.55 ? []
+      : buildings.filter((x) => Math.abs(x.c[0] - restAt.x) < cam.w / restAt.z + 200 && Math.abs(x.c[1] - restAt.y) < cam.h / restAt.z + 200),
+  );
 </script>
+
+<!-- The spot chosen for a new building. -->
+{#snippet ghost()}
+  {#if settle.picking && settle.spot}
+    <g class="ghost" transform="translate({settle.spot.x * STEP} {settle.spot.y * STEP})"><circle r="11" /><text dy="0.36em">🏗</text></g>
+  {/if}
+{/snippet}
 
 <div class="umap" class:narrow class:folded={!sheetOpen}>
   <div class="map-col">
@@ -1086,126 +1222,31 @@
         </p>
       {/if}
     <div class="map-box">
-      <div class="scroller" class:dragging bind:this={scroller} onpointerdown={down} onpointermove={move} onpointerup={up}
-        onpointerleave={up} onclickcapture={swallow} role="presentation">
-        <!-- v0.21.0: the map is three stacked layers on a stage that is zoomed with a CSS transform, so a zoom only
-             re-rasterises it and never rebuilds it: the painted background (static, its own layer), the live map,
-             and the pulsing marks (their own layer, animated by the compositor). -->
-        <div class="sizer" style="width:{box.w * zoom}px;height:{box.h * zoom}px">
-        <div class="stage" class:pinching={!!gesture} style="width:{box.w}px;height:{box.h}px;transform:{gesture ? `translate(${gesture.tx}px,${gesture.ty}px) scale(${zoom * gesture.s})` : `scale(${zoom})`}">
-        <svg class="paint" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-          <MapPaint {box} lands={territories} {outline} outlinePath={valleyPath} {coast} step={STEP} zoom={zoom * (gesture?.s ?? 1)} {view} />
-        </svg>
-        <svg class="live" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} role="group" aria-label="World map"
-          bind:this={svgEl} onclickcapture={(e) => settle.picking && pickSpot(e)} class:picking={!!settle.picking}>
-          <defs>
-            <clipPath id="tv-you-clip" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath>
-            <pattern id="tv-paving" patternUnits="userSpaceOnUse" width="9" height="6">
-              <rect width="9" height="6" fill="#8a7d66" />
-              <path d="M0 0H9M0 3H9M0 6H9M2.5 0V3M7 0V3M0.5 3V6M5 3V6" stroke="#5e5442" stroke-width="0.45" fill="none" />
-              <rect x="3.1" y="0.5" width="3.2" height="2" fill="#978a72" />
-              <rect x="5.7" y="3.5" width="2.6" height="2" fill="#7d705a" />
-            </pattern>
-            <radialGradient id="tv-map-glow">
-              <stop offset="0%" stop-color="#c9a14a" stop-opacity="0.16" />
-              <stop offset="100%" stop-color="#c9a14a" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <!-- v0.21.0: --k (1 / zoom) is set only on the groups whose lines keep their width on screen, so a zoom
-               restyles those lines and not every element of the map.
-               v0.26.4: lands, roads, fog and place marks exist only near the part of the map on screen (landNear), so
-               zooming and scrolling restyle and repaint a few hundred shapes instead of the whole world's ten thousand. -->
-          <g class="lands" style="--k:{k}">
-          {#each territories.filter((t) => !t.r.water && landNear(t.r.id, 1.5)) as t (t.r.id)}
-            {@const st = landState(t.r)}
-            <g class="land {st}" class:selected={selected === t.r.id} style="--o:{ownerColor(t.r)}" onclick={() => !fogged(t.r) && !focus && pickLand(t.r.id)} role="presentation">
-              <path d={t.d} class="hitarea" />
-              <path d={t.d} class="border" />
-            </g>
-          {/each}
-          </g>
-          {#each kingdoms as k (k.side)}
-            <g class="kingdom" style="--o:{k.color}">
-              <path d={k.d} class="band" />
-              <path d={k.d} class="line" />
-            </g>
-          {/each}
-          <g style="--k:{k}">
-          {#each realms as rm (rm.key)}
-            <g class="realm" style="--o:{rm.color}">
-              <path d={rm.d} class="band" />
-              <path d={rm.d} class="line" />
-            </g>
-          {/each}
-          </g>
-          <!-- Siege markers. Guild buildings are drawn on their own plots further down (v0.16.6). -->
-          <g class="markers">
-            {#each game.regions.filter((r) => activeSiege(r.id)) as r (r.id)}
-              {@const sg = activeSiege(r.id)!}
-              <g class="siege-hit" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})">
-                <title>{sg.attacker_name} besieges {r.name}</title>
-                <circle r="11" />
-              </g>
-            {/each}
-            <!-- v0.26.7: world events on a land or its trade posts. -->
-            {#each evLands as r (r.id)}
-              {@const evs = eventsIn(r.id)}
-              <g class="event-hit" role="button" tabindex="-1" transform="translate({r.x * STEP - R * 1.05} {r.y * STEP - R * 1.05})"
-                onclick={(e) => { e.stopPropagation(); news.open = true; }} onkeydown={() => {}}>
-                <title>{evs.map((e) => `${trData(e.name)} (${trData(e.place)})`).join(', ')}</title>
-                <circle r="13" />
-              </g>
-            {/each}
-          </g>
-          <!-- v0.6.0 fog: unknown lands are clouded over, lands at the edge of what you know are veiled. -->
-          {#each territories.filter((t) => t.r.water || landNear(t.r.id, 1.5)) as t (t.r.id)}
-            {#if fogged(t.r)}<path d={t.d} class="fog" />{:else if !t.r.water && !seen(t.r)}<path d={t.d} class="veil" />{/if}
-          {/each}
-          {#if settle.picking && settle.spot}
-            <g class="ghost" transform="translate({settle.spot.x * STEP} {settle.spot.y * STEP})"><circle r="11" /><text dy="0.36em">🏗</text></g>
+      <!-- v0.34.1: one canvas shows the world; over it lie the pulsing rings and, in map units, the drawing of the opened
+           region or the guild buildings. All of them follow the same camera in the same frame. -->
+      <MapSymbols onshapes={(m) => (shapes = m)} />
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <div class="frame" class:dragging class:over={over && !dragging} class:picking={!!settle.picking} bind:this={frame} role="group" aria-label="World map" tabindex="0"
+        onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onclickcapture={swallow} onkeydown={keys}>
+        <canvas bind:this={canvas} title={tip || undefined} onclick={tapMap} ondblclick={openAt} aria-hidden="true"></canvas>
+        {#each beacons as l (l.id)}
+          {@const r = landRadius(l, cam.at.z) + (l.siege ? 5 : 3)}
+          {@const x = (l.x - cam.at.x) * cam.at.z + cam.w / 2}
+          {@const y = (l.y - cam.at.y) * cam.at.z + cam.h / 2}
+          {#if (l.siege || cam.at.z > 0.22) && x > -60 && y > -60 && x < cam.w + 60 && y < cam.h + 60}
+            <i class="beacon" class:siege={!!l.siege} class:risky={l.risky} style="width:{r * 2}px;height:{r * 2}px;transform:translate({(x - r).toFixed(1)}px,{(y - r).toFixed(1)}px){l.siege ? `;--a:${l.siege}` : ''}"></i>
           {/if}
-          {#if hereRegion && byId[hereRegion]}
-            <circle cx={byId[hereRegion].x * STEP} cy={byId[hereRegion].y * STEP} r={STEP * 1.6} fill="url(#tv-map-glow)" />
-          {/if}
-          <!-- v0.21.0: the world layer stays built while a region is open (hidden), so going back and forth is instant. -->
-          <g class="world-layer" style:display={focus ? 'none' : null}>
-          <g class="roads" style="--k:{k}">
-          {#each edges.filter((e) => (landNear(e.a.id, 3) || landNear(e.b.id, 3)) && knownRoad(e.a.id, e.b.id)) as e (e.road.a + e.road.b)}
-            {@const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|'))}
-            {@const sealed = !e.a.open || !e.b.open}
-            {@const mine = e.a.id === hereRegion || e.b.id === hereRegion}
-            {@const going = headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo)}
-            {@const ship = e.road.kind === 'ship'}
-            <line
-              x1={e.a.x * STEP} y1={e.a.y * STEP} x2={e.b.x * STEP} y2={e.b.y * STEP}
-              class="road" class:ship class:quiet={ship && !mine && !planned && e.a.id !== selected && e.b.id !== selected}
-              class:sealed class:mine class:going class:planned class:moving={!!going}
-            />
-            {#if !sealed && (mine || planned || e.a.id === selected || e.b.id === selected)}
-              <text class="road-time" x={((e.a.x + e.b.x) / 2) * STEP} y={((e.a.y + e.b.y) / 2) * STEP} dy="-0.5em">
-                {#if e.road.kind === 'ship' && !e.road.fare}⛵{:else}{e.road.kind === 'ship' ? '⛵ ' : ''}{fmt(secs(e.road.seconds))}{e.road.fare ? ` · ${e.road.fare} 🪙` : ''}{/if}
-              </text>
-            {/if}
+        {/each}
+        <!-- For the keyboard and screen readers: where you are and the lands one road away. -->
+        {#if !focus}
+          {#each landMarks.filter((l) => l.here || l.next) as l (l.id)}
+            <button class="sr" onclick={() => pickLand(l.id)}>{l.name}, {l.sub}</button>
           {/each}
-          </g>
-          <!-- v0.12.6: every land split into its areas -->
-          <g style="--k:{k}">
-            {#each shownAreas as [id, cs] (id)}{#each cs as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line" />{/if}{/each}{/each}
-          </g>
-          {#each shownAreas as [id, cs] (id)}
-            {#each cs as x (x.area.key)}
-              {#if Math.hypot(x.c[0] - byId[id].x * STEP, x.c[1] - byId[id].y * STEP) > 36}
-                <g class="amark" class:known={discovered.has(x.area.zone.id) || x.area.type === 'dungeon'} transform="translate({x.c[0].toFixed(1)} {x.c[1].toFixed(1)})"
-                  onclick={() => pickArea(x)} role="presentation">
-                  <title>{x.area.name}</title>
-                  <circle r="10" style="fill:{areaFill(x)}" />{#if areaPic(x)}<image class="youpic" href={areaPic(x)} x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em">{areaIcon(x)}</text>{/if}
-                </g>
-              {/if}
-            {/each}
-          {/each}
-          <!-- v0.16.6: guild buildings on their plots -->
-          {#each [...plots.entries()].filter(([id]) => !fogged(byId[id])) as [id, ps] (id)}
-            {#each ps as x (x.area.key)}
+        {/if}
+        {#if (shownBuildings.length || (settle.picking && settle.spot)) && !focus}
+          <svg class="stage" class:moving={cam.moving} viewBox="{stage.x} {stage.y} {stage.w} {stage.h}" width={stage.w} height={stage.h}
+            style="transform:translate({cam.w / 2 + (stage.x - cam.at.x) * cam.at.z}px,{cam.h / 2 + (stage.y - cam.at.y) * cam.at.z}px) scale({cam.at.z})">
+            {#each shownBuildings as x (x.area.key)}
               {@const b = stlOf(x)}
               {#if b}
                 <g class="plot" transform="translate({x.c[0]} {x.c[1]})" onclick={() => pickArea(x)} role="presentation">
@@ -1214,70 +1255,24 @@
                 </g>
               {/if}
             {/each}
-          {/each}
-          {#each realms.filter((rm) => rm.shown && rm.lands.some(seen)) as rm (rm.key)}
-            <text class="realm-name" x={rm.x} y={rm.y} style="--o:{rm.color}">{rm.title}</text>
-          {/each}
-          {#each seaLabels as t (t.r.id)}
-            <text class="sea-name" x={t.x} y={t.y}>{t.r.name}</text>
-          {/each}
-          {#each kingdoms as k (k.side)}
-            <text class="kingdom-name" x={k.x} y={k.y} style="--o:{k.color}">{k.crest} {k.name}</text>
-          {/each}
-          {#each continents as ct (ct.id)}
-            <text class="kingdom-name continent-name" x={ct.x} y={ct.y}>{ct.name}</text>
-          {/each}
-          {#if hasSea}<text class="sea-name" x={Math.sin(2.36) * (DISC_R + 1.8) * STEP} y={-Math.cos(2.36) * (DISC_R + 1.8) * STEP}>The Open Sea</text>{/if}
-          {#each game.regions.filter((r) => !r.water && landNear(r.id, 1.5) && !fogged(r)) as r (r.id)}
-            {@const st = landState(r)}
-            {@const R = r.parent ? RP : RL}
-            <g
-              class="node {st}"
-              class:selected={selected === r.id}
-              class:unknown={!seen(r)}
-              class:risky={risky(r)}
-              style="--c:{ink(r)};--lc:{glow(r)}"
-              transform="translate({r.x * STEP} {r.y * STEP})"
-              role="button"
-              tabindex="0"
-              aria-label="{r.name}, {levels(r)}"
-              onclick={() => (selected === r.id && panel === 'land' && seen(r) ? openRegion(r.id) : pickLand(r.id))}
-              ondblclick={() => seen(r) && openRegion(r.id)}
-              onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickLand(r.id)}
-            >
-              <circle class="hit" r={R + 14} />
-              {#if stops.includes(r.id)}<circle class="stop-ring" r={R + 6} />{/if}
-              {#if st === 'sealed'}
-                <rect class="shape" x={-R * 0.8} y={-R * 0.8} width={R * 1.6} height={R * 1.6} rx="6" transform="rotate(45)" />
-              {:else}
-                <circle class="shape" r={R} />
-              {/if}
-              {#if seen(r) && r.owner_kind && r.owner_kind !== 'none'}
-                <g class="banner" transform="translate({-R * 0.95} {-R * 0.95})" style="--o:{ownerColor(r)}">
-                  <path d="M-9 -10 h18 v9 q0 8 -9 12 q-9 -4 -9 -12 Z" />
-                  <text dy="0.3em" y="-1">{r.owner_kind === 'monster' ? '☠' : r.owner_kind === 'faction' ? '⚑' : r.owner_kind === 'guild' ? '⚔' : '★'}</text>
-                </g>
-              {/if}
-              {#if st !== 'sealed' && seen(r) && landPic(r)}
-                {@const ir = landKind(r) === 'capital' ? R * 1.18 : R - 1.5}
-                {#if landKind(r) === 'capital'}<circle class="crown-ring" r={ir + 2.5} />{/if}
-                <image class="landpic" href={landPic(r)} x={-ir} y={-ir} width={ir * 2} height={ir * 2} clip-path="url(#tv-you-clip)" />
-                {#if risky(r)}<text class="risk" x={R * 0.8} y={R * 0.85}>⚠</text>{/if}
-              {:else}
-                <text class="glyph" dy="0.36em">{st === 'here' ? '⌂' : st === 'sealed' ? '✕' : !seen(r) ? '?' : risky(r) ? '⚠' : '◉'}</text>
-              {/if}
-              {#if hasQuest(r) && st !== 'sealed'}<text class="quest" x={R * 0.75} y={-R * 0.7}>📜</text>{/if}
-              <text class="name" class:prov={!!r.parent} y={R + 18}>{r.name}</text>
-              <text class="lv" y={R + 34}>{st === 'here' ? 'you are here' : levels(r)}</text>
-            </g>
-          {/each}
-          </g>
-          {#if focus}
-            <g style="--k:{k}">
-            <!-- v0.12.6: the region layer, one land up close -->
-            {#each territories.filter((t) => t.r.id !== focus) as t (t.r.id)}<path d={t.d} class="dim" />{/each}
-            <!-- v0.29.9: the land is one piece of country; its places are clearings on it, joined by trails -->
-            <path d={focusTerr?.d} class="wash" />
+            {@render ghost()}
+          </svg>
+        {/if}
+        {#if focus}
+          <svg class="stage" class:moving={cam.moving} viewBox="{stage.x} {stage.y} {stage.w} {stage.h}" width={stage.w} height={stage.h}
+            style="--k:{k};transform:translate({cam.w / 2 + (stage.x - cam.at.x) * cam.at.z}px,{cam.h / 2 + (stage.y - cam.at.y) * cam.at.z}px) scale({cam.at.z})">
+            <defs>
+              <clipPath id="tv-you-clip" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath>
+              <pattern id="tv-paving" patternUnits="userSpaceOnUse" width="9" height="6">
+                <rect width="9" height="6" fill="#8a7d66" />
+                <path d="M0 0H9M0 3H9M0 6H9M2.5 0V3M7 0V3M0.5 3V6M5 3V6" stroke="#5e5442" stroke-width="0.45" fill="none" />
+                <rect x="3.1" y="0.5" width="3.2" height="2" fill="#978a72" />
+                <rect x="5.7" y="3.5" width="2.6" height="2" fill="#7d705a" />
+              </pattern>
+            </defs>
+            {@render ghost()}
+            <!-- v0.12.6: the region layer, one land up close. v0.29.9: the land is one piece of country (its wash and the
+                 dimmed lands around it are on the canvas); its places are clearings on it, joined by trails. -->
             {#if town}
               {#each focusCells.filter((x) => x.area.type === 'city') as x (x.area.key)}<path d={x.d} class="paving" />{/each}
               {#each focusCells.filter((x) => x.area.type === 'city') as x (x.area.key)}<circle cx={x.c[0]} cy={x.c[1]} r="12" class="plaza" />{/each}
@@ -1416,72 +1411,8 @@
                 {/if}
               </g>
             {/each}
-            </g>
-          {/if}
-        </svg>
-        {#if !focus}
-          <svg class="fx pulse" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-            {#each pulsing as r (r.id)}
-              <circle cx={r.x * STEP} cy={r.y * STEP} r={r.parent ? RP : RL} class:unknown={!seen(r)}
-                style="stroke:{selected === r.id ? '#2b1d10' : risky(r) ? '#9b2d14' : ink(r)};stroke-width:{selected === r.id ? 3.5 : 3}px" />
-            {/each}
-          </svg>
-          {#if goingLine}
-            <svg class="fx going" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} style="--k:{k}" aria-hidden="true">
-              <line x1={goingLine[0]} y1={goingLine[1]} x2={goingLine[2]} y2={goingLine[3]} class="road mine going" class:planned={goingLine[4]} />
-            </svg>
-          {/if}
-        {/if}
-        {#if evLands.length}
-          <svg class="fx news" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-            {#each evLands as r (r.id)}
-              <g class="event-mark" transform="translate({r.x * STEP - R * 1.05} {r.y * STEP - R * 1.05})">
-                <circle r="11" />
-                <text dy="0.36em">{eventsIn(r.id)[0].icon}</text>
-              </g>
-            {/each}
           </svg>
         {/if}
-        {#if bannerLands.length}
-          <svg class="fx banners" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-            {#each bannerLands as r (r.id)}
-              {@const b = banners[r.owner_ref ?? '']}
-              <g class="banner" class:charter={b.charter} transform="translate({r.x * STEP + R * 0.8} {r.y * STEP - R * 1.1})">
-                <line x1="0" y1="0" x2="0" y2="22" />
-                <path d="M0 0 L15 4 L0 9 Z" style="fill:{b.color}" />
-              </g>
-            {/each}
-          </svg>
-        {/if}
-        {#if warLands.length}
-          <svg class="fx warmap" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-            {#each warLands as r (r.id)}
-              {@const rel = r.owner_kind === 'guild' ? relOf.get(r.owner_ref ?? '') : undefined}
-              {#if rel === 'war' || rel === 'allied'}
-                <circle class="wring {rel}" cx={r.x * STEP} cy={r.y * STEP} r={R * 1.15} />
-              {/if}
-              {#if claimed.has(r.id)}
-                <g class="claim-mark" transform="translate({r.x * STEP - R * 1.05} {r.y * STEP + R * 1.05})">
-                  <circle r="10" />
-                  <text dy="0.35em">⚑</text>
-                </g>
-              {/if}
-            {/each}
-          </svg>
-        {/if}
-        {#if sieged.length}
-          <svg class="fx siege" viewBox="{box.x0} {box.y0} {box.w} {box.h}" width={box.w} height={box.h} aria-hidden="true">
-            {#each sieged as r (r.id)}
-              {@const sg = activeSiege(r.id)!}
-              <g class="siege-mark" transform="translate({r.x * STEP + R * 1.05} {r.y * STEP - R * 1.05})" style="--a:{sg.attacker_color}">
-                <circle r="11" />
-                <text dy="0.35em">⚔</text>
-              </g>
-            {/each}
-          </svg>
-        {/if}
-        </div>
-        </div>
       </div>
       <div class="ov crumbs">
         <button class="link" onclick={toWorld} disabled={!focus}>🌍 World</button>
@@ -1490,9 +1421,9 @@
         {#if !focus}<span class="muted small hint">{narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
       </div>
       <div class="ov tools">
-        <button class="zoomb" onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in">＋</button>
-        <button class="zoomb" onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out">－</button>
-        <button onclick={() => { focus = null; fitAll(); }} title="Show the whole map">⛶</button>
+        <button class="zoomb" onclick={() => cam.zoomBy(1.5)} aria-label="Zoom in" title="Zoom in">＋</button>
+        <button class="zoomb" onclick={() => cam.zoomBy(1 / 1.5)} aria-label="Zoom out" title="Zoom out">－</button>
+        <button onclick={fitAll} title="Show the whole map">⛶</button>
         <button onclick={() => (focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
         <button onclick={() => (news.open = true)} title="World news" aria-label="World news">📰</button>
       </div>
@@ -1654,140 +1585,33 @@
   .plabel text { pointer-events: none; text-anchor: middle; }
   .pring { fill: none; stroke: #c9a14a; stroke-dasharray: calc(4px * var(--k)) calc(3px * var(--k)); }
   .pyou { fill: #c9a14a; stroke: #3a2a12; }
-  .settle-mark { cursor: pointer; }
-  svg.picking { cursor: crosshair; }
   .ghost circle { fill: #1d1710; stroke: #9b2d14; stroke-width: 2.5; stroke-dasharray: 4 3; }
   .ghost text { font-size: 11px; text-anchor: middle; }
   .pickbar { margin: 0 0.3rem 0.4rem; padding: 0.35rem 0.6rem; border: 1px dashed var(--accent); border-radius: 8px; }
-  .settle-mark circle, .settle-mark rect { fill: #1d1710; stroke: var(--g); stroke-width: 2.5; }
-  .settle-mark text { font-size: 11px; text-anchor: middle; }
-  .settle-mark.rest { opacity: 0.5; }
-  .banner line { stroke: #2a2118; stroke-width: 2; }
-  .banner path { stroke: #2a2118; stroke-width: 1; }
-  .banner.charter path { stroke: #e8c25a; stroke-width: 2; }
-  .wring { fill: none; stroke-width: 3; stroke-dasharray: 7 5; opacity: 0.85; }
-  .wring.war { stroke: #d0463b; }
-  .wring.allied { stroke: #4a7fc9; }
-  .claim-mark circle { fill: #1d1710; stroke: #d0463b; stroke-width: 2; }
-  .claim-mark text { font-size: 12px; text-anchor: middle; fill: #e8a39c; }
-  .siege-mark circle { fill: #1d1710; stroke: var(--a); stroke-width: 2.5; }
-  .siege-mark text { font-size: 13px; text-anchor: middle; fill: #e0c27a; }
-  .fx.siege { animation: siege-pulse 1.6s ease-in-out infinite; }
-  .siege-hit circle { fill: transparent; }
-  .event-hit { cursor: pointer; }
-  .event-hit circle { fill: transparent; }
-  .event-mark circle { fill: #1d1710; stroke: #b0562e; stroke-width: 2; }
-  .event-mark text { font-size: 12px; text-anchor: middle; }
-  @keyframes siege-pulse { 50% { opacity: 0.55; } }
-  @media (max-width: 600px) { .intro { display: none; } }
-  .map-panel { padding: 0.5rem; }
-  .scroller { overflow: auto; max-height: 72vh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; border-radius: 8px; background: #15120e; }
-  .scroller.dragging { cursor: grabbing; }
   svg { display: block; max-width: none; user-select: none; }
-  .sizer { position: relative; }
-  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-  .stage.pinching { will-change: transform; }
-  .stage > svg { position: absolute; left: 0; top: 0; }
-  .stage > svg.paint, .stage > svg.fx { pointer-events: none; }
-  /* The pulse is the opacity of a whole layer, which the compositor animates without repainting anything. */
-  .fx { will-change: opacity; }
-  .fx.pulse { animation: pulse 1.8s ease-in-out infinite; }
-  .fx.pulse circle { fill: none; }
-  .fx.pulse circle.unknown { stroke-dasharray: 4 4; }
-  .road.moving { stroke-opacity: 0; }
-  .zoom { display: inline-flex; gap: 0.3rem; align-items: center; }
-  .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0 0.3rem 0.4rem; flex-wrap: wrap; }
-  .map-panel { position: relative; }
-  .phone-only { display: none; }
-  @media (max-width: 860px) {
-    .phone-only { display: inline-block; }
-    /* Half the screen, and reaching the map's edge scrolls the page on. */
-    .scroller { max-height: 48vh; max-height: 48svh; overscroll-behavior: auto; }
-  }
-  .map-panel.full { position: fixed; inset: 0; z-index: 40; border-radius: 0; margin: 0; display: flex; flex-direction: column;
-    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom)); }
-  .sel-pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0.6rem; z-index: 2; white-space: nowrap;
-    max-width: 90%; overflow: hidden; text-overflow: ellipsis; border-color: var(--accent); color: var(--accent); background: var(--panel-2);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: visible; pointer-events: none; }
+  .stage > :global(*) { pointer-events: auto; }
+  .stage.moving { will-change: transform; }
   .map-box { position: relative; }
-  .land { cursor: pointer; }
-  .land .hitarea { fill: transparent; }
-  /* Darker ink of the owner's colour. color-mix(.., black) is the same as filter: brightness(), which was costly on 300+ paths. */
-  .land .border { fill: none; stroke: color-mix(in srgb, color-mix(in srgb, var(--o) 60%, #5a4630) 60%, #000); stroke-opacity: 0.75; stroke-width: calc(2px * var(--k)); stroke-dasharray: calc(8px * var(--k)) calc(5px * var(--k)); stroke-linejoin: round; }
-  .land.here .border { stroke-opacity: 1; stroke-width: calc(3.5px * var(--k)); stroke-dasharray: none; }
-  .land.selected .border { stroke: #1a120a; stroke-opacity: 0.9; stroke-width: calc(2.5px * var(--k)); }
-  .land.here.selected .border { stroke: color-mix(in srgb, var(--o) 60%, #000); }
-  .place { pointer-events: auto; }
-  .place circle, .place path { fill: #d8c49a; stroke: #2a1d10; stroke-width: 1.5; }
-  .place.known circle, .place.known path { fill: #2a1d10; }
-  .place.city.known path { fill: #c9a14a; }
-  .banner { pointer-events: none; }
-  .realm { pointer-events: none; }
-  .realm .band { fill: none; stroke: color-mix(in srgb, var(--o) 55%, #5a4630); stroke-opacity: 0.38; stroke-width: calc(11px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
-  .realm .line { fill: none; stroke: color-mix(in srgb, color-mix(in srgb, var(--o) 60%, #5a4630) 55%, #000); stroke-width: calc(2.6px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
-  .realm-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; font-style: italic;
-    font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; fill: color-mix(in srgb, var(--o) 55%, #000); paint-order: stroke;
-    stroke: color-mix(in srgb, #d8c49a 70%, #000); stroke-width: 5px; stroke-opacity: 0.85; }
-  .sea-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-style: italic;
-    letter-spacing: 0.25em; fill: #26363a; opacity: 0.85; paint-order: stroke; stroke: #b9ab8a; stroke-width: 3px; stroke-opacity: 0.5; }
-  .realms { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; align-items: center; justify-content: center; margin-top: 0.4rem; }
-  .banner path { fill: var(--o); stroke: #17130d; stroke-width: 1.5; }
-  .banner text { text-anchor: middle; font-size: 11px; fill: #17130d; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
+  /* v0.34.1: the world is one canvas the size of the window. Pulsing rings are real elements on top, so that the
+     compositor animates them and the canvas is left alone; the frame's shade stays put while the map moves under it. */
+  .frame { flex: 1; min-width: 0; position: relative; overflow: hidden; touch-action: none; cursor: grab; outline: none; border-radius: 10px; background: #1d1710; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .frame::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px #6d5734, inset 0 0 70px rgba(24, 15, 6, 0.42); }
+  .frame.over { cursor: pointer; }
+  .frame.dragging { cursor: grabbing; }
+  .frame.picking { cursor: crosshair; }
+  .frame:focus-visible::after { box-shadow: inset 0 0 0 2px var(--accent); }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .beacon { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 3px solid #c9a14a; border-radius: 50%; pointer-events: none; will-change: opacity; animation: beat 1.6s ease-in-out infinite; }
+  .beacon.risky { border-color: #b0402f; }
+  .beacon.siege { border: 4px solid var(--a); animation-duration: 1.1s; }
+  @keyframes beat { 50% { opacity: 0.15; } }
+  @media (prefers-reduced-motion: reduce) { .beacon { animation: none; } }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; min-height: 0; overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
   .owner { border-left: 3px solid var(--o); padding-left: 0.6rem; margin: 0.5rem 0; }
   .owner .oname { color: var(--o); }
-  .road { stroke: #2e2013; stroke-opacity: 0.6; stroke-width: calc(3.5px * var(--k)); stroke-linecap: round; stroke-dasharray: calc(2px * var(--k)) calc(9px * var(--k)); }
-  .road.mine { stroke: #6e2a12; stroke-opacity: 0.85; stroke-dasharray: calc(10px * var(--k)) calc(8px * var(--k)); }
-  .road.going { stroke-opacity: 1; stroke-width: calc(5px * var(--k)); animation: march 1s linear infinite; }
-  .road.going.moving { stroke-opacity: 0; animation: none; }
-  .road.sealed { stroke-opacity: 0.4; }
-  .road.ship { stroke: #2f5560; stroke-dasharray: calc(14px * var(--k)) calc(10px * var(--k)); stroke-opacity: 0.7; }
-  .road.ship.quiet { stroke-opacity: 0.18; }
-  .kingdom { pointer-events: none; }
-  .kingdom .band { fill: none; stroke: color-mix(in srgb, var(--o) 55%, #5a4630); stroke-opacity: 0.22; stroke-width: 26; stroke-linejoin: round; }
-  .kingdom .line { fill: none; stroke: color-mix(in srgb, color-mix(in srgb, var(--o) 60%, #5a4630) 60%, #000); stroke-width: 3.5; stroke-dasharray: 18 8; stroke-linejoin: round; }
-  .kingdom-name { pointer-events: none; text-anchor: middle; font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 700;
-    letter-spacing: 0.2em; text-transform: uppercase; fill: color-mix(in srgb, var(--o) 60%, #000); paint-order: stroke;
-    stroke: color-mix(in srgb, #d8c49a 70%, #000); stroke-width: 7px; stroke-opacity: 0.8; }
-  .kingdom-name.continent-name { --o: #3a4a50; font-size: 44px; letter-spacing: 0.12em; }
-  .road.planned { stroke: #9b2d14; stroke-opacity: 1; stroke-width: calc(5px * var(--k)); stroke-dasharray: calc(12px * var(--k)) calc(6px * var(--k)); }
-  .fog { fill: #16181b; fill-opacity: 0.94; stroke: #16181b; stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
-  .veil { fill: #c8b48a; fill-opacity: 0.45; pointer-events: none; }
-  .node.unknown .shape { stroke-dasharray: 4 4; fill: #2a2218; }
-  .node.risky .shape { stroke: #9b2d14; }
-  .stop-ring { fill: none; stroke: #9b2d14; stroke-width: 3; stroke-dasharray: 6 4; }
   .route ol { margin: 0.3rem 0 0.4rem 1.2rem; padding: 0; }
   .route li { margin: 0.1rem 0; }
-  @keyframes march { to { stroke-dashoffset: calc(-18px * var(--k)); } }
-  .road-time { font-size: 13px; font-weight: 600; fill: #1a120a; text-anchor: middle; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }
-  .node { cursor: pointer; outline: none; }
-  .node .hit { fill: transparent; }
-  .node .shape { fill: #1d1710; stroke: #c9a14a; stroke-width: 2.5; stroke-opacity: 0.9; transition: fill 0.2s; }
-  .node .glyph { text-anchor: middle; font-size: 22px; fill: var(--lc, #e0c27a); pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
-  .node .quest { font-size: 15px; pointer-events: none; }
-  .node .landpic { pointer-events: none; }
-  .node .crown-ring { fill: none; stroke: #c9a14a; stroke-width: 3; pointer-events: none; }
-  .node .risk { text-anchor: middle; font-size: 15px; fill: #e0a050; pointer-events: none; paint-order: stroke; stroke: #1d1710; stroke-width: 4px; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
-  .node.here .crown-ring, .node.here:has(.landpic) .shape { stroke: #f0d890; stroke-width: 5; }
-  .node .name { text-anchor: middle; font-size: 15px; font-weight: 600; fill: #1a120a; font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; pointer-events: none; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }
-  .node .name.prov { font-size: 13px; }
-  .node .lv { text-anchor: middle; font-size: 12px; fill: #3d2e1c; pointer-events: none; paint-order: stroke; stroke: #d8c49a; stroke-width: 4px; }
-  .node.here .shape { fill: #c9a14a; stroke: #6b3f12; stroke-width: 4; stroke-opacity: 1; }
-  .node.here .glyph { fill: #17130d; }
-  /* The pulse itself is drawn by the .fx.pulse layer on top: this ring stays at its faintest. */
-  .node.open .shape, .node.open.selected .shape { stroke-opacity: 0.45; stroke-width: 3; }
-  .node.open.selected .shape { stroke-width: 3.5; }
-  .node.far { opacity: 0.9; }
-  .node.sealed { opacity: 0.65; }
-  .node.sealed .shape { stroke-dasharray: 5 4; }
-  .node.selected .shape { stroke: #f0d890; stroke-width: 3.5; stroke-opacity: 1; }
-  .node:focus-visible .shape { stroke: var(--text); }
-  @keyframes pulse { 50% { opacity: 0; } }
-  .legend { display: flex; gap: 0.9rem; flex-wrap: wrap; justify-content: center; margin-top: 0.3rem; }
-  .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 2px solid var(--accent); vertical-align: -0.05rem; }
-  .dot.here { background: var(--accent); }
-  .dot.far { border-color: var(--line); }
-  .mobile-hint { display: none; }
-  @media (max-width: 600px) { .mobile-hint { display: inline; } }
   .detail { border-left: 4px solid var(--c); }
   .detail p { margin: 0.35rem 0; }
   .detail .name { font-size: 1.1rem; color: var(--c); }
@@ -1796,7 +1620,6 @@
   .umap { display: flex; height: 100%; min-height: 0; gap: 0.6rem; }
   .map-col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
   .umap .map-box { flex: 1; min-height: 0; position: relative; display: flex; }
-  .umap .scroller { flex: 1; max-height: none; min-height: 0; border-radius: 10px; overscroll-behavior: contain; }
   .ov { position: absolute; z-index: 3; }
   .ov.crumbs { left: 0.6rem; top: 0.6rem; display: flex; gap: 0.45rem; align-items: center; padding: 0.35rem 0.7rem;
     background: rgba(29, 26, 22, 0.94); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); max-width: calc(100% - 5rem); }
@@ -1825,7 +1648,6 @@
   .umap.narrow .side:not(.open) { height: 4.6rem; }
   .umap.narrow .side.full { height: calc(100% - 0.5rem); }
   .umap.narrow .ov.tools { top: auto; bottom: calc(62% + 0.5rem); transform: none; }
-  .umap.narrow .scroller { border-radius: 0; }
   .umap.narrow .ov.crumbs { font-size: 0.8rem; padding: 0.25rem 0.5rem; left: 0.4rem; top: 0.4rem; max-width: calc(100% - 0.8rem); gap: 0.3rem; }
   .umap.narrow .ov.crumbs .hint { display: none; }
   .umap.narrow .ov.floats { left: 0.4rem; top: 2.5rem; width: calc(100% - 3.6rem); gap: 0.3rem; }
@@ -1843,12 +1665,6 @@
   /* Lines keep their width on screen at any zoom (the stage is scaled, so widths are divided by the zoom: --k). */
   .area-line { fill: none; stroke: #4a3220; stroke-opacity: 0.4; stroke-width: calc(1.1px * var(--k)); stroke-dasharray: calc(3px * var(--k)) calc(3px * var(--k)); pointer-events: none; }
   .area-line.hot { stroke-opacity: 0.9; stroke: #3b2814; stroke-width: calc(1.8px * var(--k)); }
-  .amark { cursor: pointer; }
-  .amark circle { stroke: #c9a14a; stroke-width: 1.4; opacity: 0.8; }
-  .amark.known circle { opacity: 1; }
-  .amark text { font-size: 8.5px; text-anchor: middle; pointer-events: none; }
-  .dim { fill: #15120e; fill-opacity: 0.62; pointer-events: none; }
-  .wash { fill: #bba57a; fill-opacity: 0.35; pointer-events: none; }
   .area-fill { fill-opacity: 0.16; cursor: pointer; }
   /* v0.29.9: places are clearings on the land, joined by trails */
   .clearing { fill: #f0e2bc; fill-opacity: 0.5; stroke: #3b2814; stroke-opacity: 0.6; stroke-width: calc(1.2px * var(--k));
@@ -1898,7 +1714,6 @@
   .anode .ring { fill: rgba(201, 161, 74, 0.35); stroke: #c9a14a; }
   .anode text { text-anchor: middle; pointer-events: none; }
   .anode > text:not(.aname):not(.asub) { fill: #e0c27a; }
-  .amark text { fill: #e0c27a; }
   .anode:focus-visible .disc { stroke: var(--text); }
   .aname { font-weight: 700; fill: #1a120a; paint-order: stroke; stroke: #d8c49a; font-family: Georgia, serif; }
   .asub { fill: #3d2e1c; paint-order: stroke; stroke: #d8c49a; }
