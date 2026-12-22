@@ -244,9 +244,11 @@ begin
   insert into public.hero_combos (character_id, combo_id) values (cid, p_combo) on conflict do nothing;
   get diagnostics n = row_count;
   fresh := n > 0;
-  -- Test heroes never take a first from a player.
+  -- Test heroes never take a first from a player. One hero claims a combo at a time and nobody waits for it: a long
+  -- Auto-Battle catch-up holds its rows until it ends, and two of them would block each other.
   if fresh and not exists (select 1 from public.combo_firsts where combo_id = p_combo)
-     and not exists (select 1 from public.lab_bots where character_id = cid) then
+     and not exists (select 1 from public.lab_bots where character_id = cid)
+     and pg_try_advisory_xact_lock(hashtext('combo_firsts'), hashtext(p_combo)) then
     insert into public.combo_firsts (combo_id, character_id, name) values (p_combo, cid, coalesce(p_name, '?')) on conflict do nothing;
     get diagnostics n = row_count;
     first := n > 0;

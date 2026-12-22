@@ -1,6 +1,7 @@
 // v0.34.5: skill combos, duets, chains, Poise, grand combos and the Combo book.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import pg from 'pg';
 import { useDb, Player, sql } from './helpers.mjs';
 import { opens, plan, STATES, TYPES } from '../../src/lib/combos.ts';
 
@@ -231,4 +232,17 @@ test('the ring: states, a combo, venom that surges and a Poise that breaks witho
   assert.equal(Number(r.st.f[1].stun ?? 0), 0, 'no lost turn');
   assert.equal(r.st.f[0].pen, f[0].pen, 'nothing sticks');
   assert.ok((await a.call('combo_book')).combos.length === 2);
+});
+
+test('two heroes landing the same first combos at once never wait for each other', async () => {
+  const p = await hero('Firstling');
+  const other = new pg.Client({ connectionString: process.env.TEST_DB_URL });
+  await other.connect();
+  try {
+    await other.query('begin');
+    await other.query(`select pg_advisory_xact_lock(hashtext('combo_firsts'), hashtext('chilled_fire'))`);   // someone is claiming it
+    await sql(`set local lock_timeout = '500ms'`);
+    const [{ a, b }] = await sql(`select public.combo_note($1, 'chilled_fire', null, 'Firstling') a, public.combo_note($1, 'chilled_frost', null, 'Firstling') b`, [p.heroId]);
+    assert.deepEqual([a.new, a.first, b.new, b.first], [true, false, true, true]);
+  } finally { await other.end(); }
 });
