@@ -27,7 +27,7 @@ const prose = (s) => /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z
 // SQL / identifier-like strings that slip through.
 // SQL keywords are lowercase here: 'With {0} gone, ...' is a sentence.
 const NOT_SQL = /^(select|insert|update|delete|create|drop|alter|with|begin|grant|revoke)\b/;
-const NOT_TEXT = /[a-z]+_[a-z_]+\(|^[a-z_]+(\.[a-z_]+)+$|^[A-Z_]{3,}$|https?:|^\{[\w",]*\}$/i; // v0.22.14: '{hearthmoor,gull_wreck}' is a text[] literal
+const NOT_TEXT = /[a-z]+_[a-z_]+\(|^[a-z_]+(\.[a-z_]+)+$|^[A-Z_]{3,}$|https?:|^\{[\w",]*\}$|^[a-z]+:[a-z]+$/i; // v0.22.14: '{hearthmoor,gull_wreck}' is a text[] literal; v0.34.7: 'night:dmg' is an effect key
 
 /** format() template -> {0}, {1}...; null if it has positional placeholders. */
 function fmt(t) {

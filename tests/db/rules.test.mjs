@@ -14,9 +14,11 @@ const own = (p, ...ids) => sql(`insert into public.character_perks (character_id
 const skill = async (p, id) => (await sql(`select s.* from public.pvp_skills($1) s where s.id = $2`, [p.heroId, id]))[0];
 
 test('every far-ring keystone bends a rule', async () => {
-  const ks = await sql(`select id, rule_key, rule from public.perks where class = 'web' and kind = 'keystone' and id not like 'w\\_o\\_%' order by id`);  // v0.21.3 outer keystones are trade-offs only
-  assert.equal(ks.length, 9);
-  for (const k of ks) assert.ok(k.rule_key && k.rule, `${k.id} has a rule`);
+  const ks = await sql(`select id, rule_key, rule, fx from public.perks where class = 'web' and kind = 'keystone' and id not like 'w\\_o\\_%' order by id`);  // v0.21.3 outer keystones are trade-offs only
+  assert.equal(ks.length, 16);
+  assert.equal(ks.filter((k) => k.rule_key && k.rule).length, 9);
+  // v0.34.7: the others change how a fight goes ("condition:effect" keys) or trade one thing for another.
+  for (const k of ks.filter((x) => !x.rule_key)) assert.ok(Object.values(k.fx).some((v) => v > 0) && Object.keys(k.fx).length >= 2, `${k.id} is a trade`);
 });
 
 test('skill rules: Blood Price, Thousand Cuts, Glass Lantern, Unbroken', async () => {

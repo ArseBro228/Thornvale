@@ -10,6 +10,14 @@ export const CRESTS: Record<string, string> = {
   ranger: '<path d="M32 14 Q78 50 32 86"/><path d="M32 14 L32 86" stroke-width="1.6"/><path d="M14 50 H84 M84 50 L73 44 M84 50 L73 56 M14 50 L8 44 M14 50 L8 56 M20 50 L14 44 M20 50 L14 56"/>',
   monk: '<path d="M66 20 A34 34 0 1 1 40 18" stroke-width="7"/><path d="M50 36 C44 44 44 54 50 62 C56 54 56 44 50 36 Z"/><path d="M50 62 C42 58 34 58 30 62 C36 68 44 68 50 62 C56 68 64 68 70 62 C66 58 58 58 50 62"/>',
   wanderer: '<path d="M50 12 L56 44 L88 50 L56 56 L50 88 L44 56 L12 50 L44 44 Z"/><circle cx="50" cy="50" r="7"/><path d="M50 26 L52 48 M74 50 L52 52" stroke-width="1.5"/>',
+  // v0.34.7: classes that are still to come
+  mimic: '<path d="M20 24 C34 32 66 32 80 24 C82 56 72 78 50 90 C28 78 18 56 20 24 Z"/><path d="M31 47 q9 -9 15 3 M54 50 q6 -12 15 -3 M36 66 q14 13 28 0"/>',
+  twinsoul: '<circle cx="50" cy="50" r="27"/><path d="M50 23 C34 36 66 62 50 77"/><path d="M50 23 A27 27 0 0 0 50 77 C66 62 34 36 50 23" fill="currentColor" fill-opacity=".45"/><path d="M16 50 H8 M25 25 L19 19 M25 75 L19 81 M84 40 l4 4 M80 62 l5 1"/>',
+  artificer: '<circle cx="50" cy="50" r="25"/><circle cx="50" cy="50" r="9"/><path d="M50 12 V25 M50 75 V88 M12 50 H25 M75 50 H88 M23 23 L32 32 M68 68 L77 77 M77 23 L68 32 M32 68 L23 77" stroke-width="8"/>',
+  augur: '<path d="M35 18 H65 V82 H35 Z"/><path d="M41 50 q9 -12 18 0 q-9 12 -18 0"/><circle cx="50" cy="50" r="2.5"/><path d="M27 26 L15 78 L29 82 M73 26 L85 78 L71 82"/>',
+  hourkeeper: '<path d="M28 14 H72 M28 86 H72 M34 14 C34 38 49 42 50 50 C51 42 66 38 66 14 M34 86 C34 62 49 58 50 50 C51 58 66 62 66 86"/><path d="M42 78 H58 M50 58 V68"/>',
+  oathsworn: '<circle cx="50" cy="42" r="21"/><path d="M50 10 V90 M36 70 H64 M44 18 L50 10 L56 18"/>',
+  marshal: '<path d="M32 10 V90 M32 16 H78 L67 32 L78 48 H32 M25 90 H39"/><path d="M52 23 l3 6 6 .6 -4.5 4.5 1.4 6 -5.9 -3.2 -5.9 3.2 1.4 -6 -4.5 -4.5 6 -.6z" stroke-width="2.5"/>',
 };
 
 /** <symbol> defs for every crest, ids `crest-<class>`. */
