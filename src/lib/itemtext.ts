@@ -1,4 +1,5 @@
 // Shared wording for an item's stats (City smith/auction, Auction house cards).
+import { isMagic } from './magic';
 import { STAT_NAMES, describeBonus, describeEffect, type BonusKey, type InventoryEntry, type PerkEffect, type StatId } from './types';
 
 const statIds: StatId[] = ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'];
@@ -25,8 +26,11 @@ export function baseStatList(e: InventoryEntry): string[] {
   return parts;
 }
 export const baseStats = (e: InventoryEntry) => baseStatList(e).join(', ');
+/** The magic with a name of its own (v0.34.8) comes last. */
 export const bonusList = (e: InventoryEntry) =>
-  Object.entries(e.bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
+  Object.entries(e.bonus ?? {}).sort((a, b) => Number(isMagic(a[0])) - Number(isMagic(b[0]))).map(([k, v]) => describeBonus(k as BonusKey, Number(v)));
+/** Is this line a grand enchantment or a rune word? They get a look of their own. */
+export const grandLine = (line: string) => line.startsWith('★') || line.startsWith('ᛟ');
 
 /** v0.10.0: what a known curse does, e.g. ['−3 Vitality', '−8% max HP']. */
 export function curseList(e: InventoryEntry): string[] {

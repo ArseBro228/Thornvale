@@ -8,7 +8,7 @@
   import { city } from '../lib/city.svelte';
   import { fullItem, game, openItemDb } from '../lib/game.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
-  import { baseStatList, bonusList, curseList } from '../lib/itemtext';
+  import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
   import {
     ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, tierFull,
@@ -113,7 +113,7 @@
     {#if baseStatList(e).length || bonusList(e).length}
       <div class="chips">
         {#each baseStatList(e) as s (s)}<span class="st" class:neg={s.startsWith('−') || s.startsWith('-')}>{s}</span>{/each}
-        {#each bonusList(e) as b (b)}<span class="st bonus">{b}</span>{/each}
+        {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
       </div>
     {/if}
     {#if aimed}
@@ -138,7 +138,7 @@
       <ItemCompare {e} compare={cmp && canCompare} />
       {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
     {/if}
-    {#if entry?.curse}<div class="small cursed">☠ {entry.curse.name}: {curseList(entry).join(', ')}.</div>{/if}
+    {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.</div>{/if}
     {#if entry?.max_durability && t.slot !== 'arrows'}
       <div class="small" class:bad={(entry.durability ?? 1) <= 0}>Durability {entry.durability}/{entry.max_durability}{(entry.durability ?? 1) <= 0 ? ' · broken, gives nothing until repaired' : ''}</div>
     {/if}
@@ -201,7 +201,9 @@
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
   .st.neg { color: var(--bad); }
   .st.bonus { color: var(--accent); }
+  .st.grand { color: #f0c45c; border-color: color-mix(in srgb, #f0c45c 55%, var(--line)); }
   .cursed { color: #e58a77; }
+  .cursed.bargain { color: #e0a860; }
   .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); }
   .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
   .aimnote { border-left: 2px solid #b58cff; padding-left: 0.5rem; }

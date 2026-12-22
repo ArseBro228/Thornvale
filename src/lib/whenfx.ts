@@ -28,6 +28,7 @@ function dealt(c: string): string {
     case 'shield': return __t('while a shield covers you');
     case 'dot': return __t('to foes that bleed, burn or are poisoned');
     case 'plain': return __t('with everything that is not a combo');
+    case 'fifth': return __t('with every fifth hit');
     default: return '';
   }
 }
@@ -42,6 +43,7 @@ function taken(c: string): string {
     case 'near': return __t('from foes right in front of you');
     case 'weak': return __t('from weakened foes');
     case 'dot': return __t('from foes that bleed, burn or are poisoned');
+    case 'first': return __t('from the first blow that lands on you');
     default: return dealt(c);
   }
 }
@@ -72,7 +74,10 @@ export function describeWhen(key: string, v: number): string {
     case 'broke:turns': return __t('foes with broken Poise stay broken {0} turn longer', [Math.round(v)]);
     case 'broke:heal': return __t('when you break a foe\'s Poise, you heal {0} of your max HP', [n]);
     case 'broke:mana': return __t('when you break a foe\'s Poise, you get back {0} of your mana', [n]);
-    case 'ans:pow': return __t('your answer is {0} stronger', [n]);
+    case 'broke:cds': return __t('when you break a foe\'s Poise, your skills are ready again {0} turns sooner', [Math.round(v)]);
+    case 'save:once': return __t('once a fight, a killing blow leaves you standing with {0} of your max HP', [n]);
+    case 'ans:shield': return __t('your answer also shields you for {0} of your max HP', [n]);
+    case 'ans:pow': return v < 0 ? __t('your answer is {0} weaker', [n]) : __t('your answer is {0} stronger', [n]);
     case 'ans:rest': return __t('your answer is ready again {0} turn sooner', [Math.round(v)]);
     case 'ans:two': return __t('your answer can fire twice before it has to rest');
     case 'skill:hp': return __t('every skill also costs {0} of your max HP', [n]);
@@ -85,5 +90,5 @@ export function describeWhen(key: string, v: number): string {
 /** Is it a drawback? (More damage taken is bad, less is good; a health price is always bad.) */
 export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' || (key.endsWith(':taken') ? v > 0 : v < 0);
 
-const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙' };
+const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

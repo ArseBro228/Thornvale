@@ -67,7 +67,7 @@
   import Embassy from './Embassy.svelte';
   import Charters from './Charters.svelte';
   import SiegeEngines from './SiegeEngines.svelte';
-  import { baseStats, bonusList, curseList } from '../lib/itemtext';
+  import { baseStats, bonusList, curseList, grandLine } from '../lib/itemtext';
   import Workshop from './Workshop.svelte';
   import Trainings from './Trainings.svelte';
   import { MASTER_NAME, PROF_LABEL, profLevel, profXpFor } from '../lib/types';
@@ -245,8 +245,8 @@
     <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
     <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot} · Tier {itemTier(e.item)}{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
-    {#each bonusList(e) as b (b)}<div class="small bonus">{b}</div>{/each}
-    {#if e.curse}<div class="small cursed" title={e.curse.blurb}>☠ {e.curse.name}: {curseList(e).join(', ')}</div>{/if}
+    {#each bonusList(e) as b (b)}<div class="small bonus" class:grand={grandLine(b)}>{b}</div>{/each}
+    {#if e.curse}<div class="small cursed" class:bargain={e.curse.bargain} title={e.curse.blurb}>{e.curse.bargain ? '⚖' : '☠'} {e.curse.name}: {curseList(e).join(', ')}</div>{/if}
     {#if e.max_durability}
       <div class="small muted" class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>
     {/if}
@@ -690,6 +690,7 @@
 
 <style>
   .cursed { color: #d0644f; }
+  .cursed.bargain { color: #d99a4e; }
   .liftc { border-color: #d0644f; color: #e58a77; }
   .subnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
   .subnav button { position: relative; }
@@ -701,6 +702,7 @@
   .slot { width: 2.5rem; }
   .grow { flex: 1; min-width: 10rem; }
   .bonus { color: var(--uncommon); }
+  .bonus.grand { color: #f0c45c; }
   .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
   .gold { color: var(--accent); }
   .quest { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }

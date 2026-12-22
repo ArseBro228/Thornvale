@@ -1,5 +1,7 @@
 import { softLog, softUp } from './softcap';
 import { __t, trObj } from './i18n/index.svelte';
+import { opens, stateOf } from './combos';
+import { describeMagic, isMagic } from './magic';
 import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
 export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 export type Slot =
@@ -241,9 +243,12 @@ export type BonusKey =
   | 'wg_speed' | 'wg_yield' | 'wg_finesse' | 'wg_steady' | 'wg_learn'
   | 'wc_speed' | 'wc_yield' | 'wc_finesse' | 'wc_steady' | 'wc_thrift' | 'wc_learn'
   | 'wa_speed' | 'wa_yield' | 'wa_finesse' | 'wa_steady' | 'wa_learn'
-  | 'res_fire' | 'res_frost' | 'res_lightning' | 'res_poison' | 'res_shadow' | 'res_arcane' | 'res_magic';
+  | 'res_fire' | 'res_frost' | 'res_lightning' | 'res_poison' | 'res_shadow' | 'res_arcane' | 'res_magic'
+  // v0.34.8: living lines, which work at their moment (keys and words of whenfx.ts)
+  | 'combo:dmg' | 'hi:dmg' | 'lo:dmg' | 'broke:dmg' | 'night:dmg' | 'state:dmg' | 'day:taken' | 'hurt:taken' | 'full:taken'
+  | 'start:shield' | 'ans:pow' | 'combo:mana' | 'kill:heal' | 'broke:heal';
 
-export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Resistances' | 'Fortune' | 'Summons' | 'Work';
+export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Living' | 'Resistances' | 'Fortune' | 'Summons' | 'Work';
 /** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
  *  `int` = whole numbers, `flat` = a plain decimal (attack speed); everything else is a share shown as a percent. */
 export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; text: string; int?: boolean; flat?: boolean }> = {
@@ -276,6 +281,21 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   mana: { label: 'Max mana', group: 'Magic', text: '+{0} max mana', int: true },
   mregen: { label: 'Mana recovery', group: 'Magic', text: 'recover {0} more of your mana every turn in a fight' },
   heal_pow: { label: 'Healing power', group: 'Magic', text: '+{0} to your healing and shield skills' },
+  // Their full sentences come from describeWhen().
+  'combo:dmg': { label: 'Combo damage', group: 'Living', text: '' },
+  'hi:dmg': { label: 'Damage to healthy foes', group: 'Living', text: '' },
+  'lo:dmg': { label: 'Damage to dying foes', group: 'Living', text: '' },
+  'broke:dmg': { label: 'Damage to broken foes', group: 'Living', text: '' },
+  'state:dmg': { label: 'Damage to foes with a state', group: 'Living', text: '' },
+  'night:dmg': { label: 'Damage at night', group: 'Living', text: '' },
+  'day:taken': { label: 'Damage taken by day', group: 'Living', text: '' },
+  'hurt:taken': { label: 'Damage taken when hurt', group: 'Living', text: '' },
+  'full:taken': { label: 'Damage taken at full health', group: 'Living', text: '' },
+  'start:shield': { label: 'Shield at the start', group: 'Living', text: '' },
+  'ans:pow': { label: 'Answer power', group: 'Living', text: '' },
+  'combo:mana': { label: 'Mana for every combo', group: 'Living', text: '' },
+  'kill:heal': { label: 'Health for every kill', group: 'Living', text: '' },
+  'broke:heal': { label: 'Health for a broken Poise', group: 'Living', text: '' },
   res_fire: { label: 'Fire res', group: 'Resistances', text: '+{0} fire resistance' },
   res_frost: { label: 'Frost res', group: 'Resistances', text: '+{0} frost resistance' },
   res_lightning: { label: 'Lightning res', group: 'Resistances', text: '+{0} lightning resistance' },
@@ -317,7 +337,12 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   wa_steady: { label: 'Steady hand (all trades)', group: 'Work', text: '+{0} steady hand in every profession' },
   wa_learn: { label: 'Learning (all trades)', group: 'Work', text: '+{0} profession experience in every profession' },
 };
-export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Resistances', 'Fortune', 'Summons', 'Work'];
+/** The name of a group as the player reads it (the group itself is an id). */
+export const groupLabel = (g: BonusGroup): string => ({
+  Attributes: __t('Attributes'), Offence: __t('Offence'), Defence: __t('Defence'), Magic: __t('Magic'), Living: __t('Living'),
+  Resistances: __t('Resistances'), Fortune: __t('Fortune'), Summons: __t('Summons'), Work: __t('Work'),
+})[g];
+export const BONUS_GROUPS: BonusGroup[] = ['Attributes', 'Offence', 'Defence', 'Magic', 'Living', 'Resistances', 'Fortune', 'Summons', 'Work'];
 /** v0.31.8: a tool's power, mirrors tool_work() in 0227: quality x (1 + 2% per upgrade level to 10, 1% after). */
 export const QUALITY_POWER: Record<string, number> = { crude: 0.85, normal: 1, fine: 1.1, superior: 1.2, masterwork: 1.3 };
 export function toolUpBonus(up = 0): number { return 0.02 * Math.min(Math.max(up, 0), 10) + 0.01 * Math.max(up - 10, 0); }
@@ -355,7 +380,7 @@ export interface InventoryEntry {
   value: number;
   repair_cost: number;
   /** v0.10.0: a curse the hero has found out about (hidden ones are never sent), and the Smith's price to lift it. */
-  curse?: { id: string; name: string; blurb: string; stats: Record<string, number>; fx: Record<string, number> } | null;
+  curse?: { id: string; name: string; blurb: string; stats: Record<string, number>; fx: Record<string, number>; /** v0.34.8: it gives something too. */ bargain?: boolean } | null;
   curse_lift?: number;
   /** v0.25.3: the hero who crafted it. */
   maker?: string | null;
@@ -366,6 +391,8 @@ export interface InventoryEntry {
 }
 
 export function describeBonus(k: BonusKey, v: number): string {
+  if (isMagic(k)) return describeMagic(k, v);
+  if (isWhen(k)) return describeWhen(k, v);
   const p = (x: number) => `${Math.round(x * 1000) / 10}%`;
   switch (k) {
     case 'str': return __t('+{0} Strength', [v]);
@@ -1090,6 +1117,8 @@ export interface Sigil {
   /** Changes the damage type: one per skill. */
   brand: boolean;
   sort: number;
+  /** v0.34.8: bound from two runes at the Enhancement Center instead of found on the Thornweb. */
+  bind?: { runes: string[]; level: number } | null;
 }
 export const SIGIL_BRANDS = ['stone', 'venom', 'frost', 'arcana', 'storm', 'ember'];
 export function socketLevel(n: number): number {
@@ -1113,6 +1142,13 @@ export function sigilFits(g: string, s: Skill): boolean {
     case 'leech': return dmg && has('Melee', 'Shadow');
     case 'mending': return (s.heal_pct ?? 0) > 0 || (s.shield_pct ?? 0) > 0;
     case 'stone': case 'venom': case 'frost': case 'arcana': case 'storm': case 'ember': case 'echo': return dmg;
+    // v0.34.8: bound from runes
+    case 'breaker': case 'reaper': return dmg;
+    case 'patience': case 'moon': return mult > 0 || (s.heal_pct ?? 0) > 0 || (s.shield_pct ?? 0) > 0;
+    case 'kindler': return dmg && opens(s) === null;
+    case 'closing': return dmg && opens(s) !== null;
+    case 'blood': return s.mana > 0;
+    case 'bell': return true;
     default: return false;
   }
 }
@@ -1150,8 +1186,21 @@ export function applySigils(s: Skill, sig: string[], owned: string[], level: num
       case 'ember': r.dmg_type = 'fire'; if (!(r.dot_turns ?? 0)) { r.dot_pct = 0.15; r.dot_turns = 2; } break;
       case 'echo': { const h = Math.max(r.hits ?? 1, 1); r.mult = r4((m * (h + 0.4)) / (h + 1)); r.hits = h + 1; r.cooldown += 1; break; }
       case 'mending': r.heal_pct = r4(hp * 1.2); r.shield_pct = sh + 0.05; break;
+      case 'breaker': r.fx = { ...r.fx, crack: 2 }; break;
+      case 'patience': r.fx = { ...r.fx, wait: 0.05 }; break;
+      case 'moon': r.fx = { ...r.fx, moon: 0.2 }; break;
+      case 'bell': r.fx = { ...r.fx, bell: 1 }; break;
     }
   }
+  // These four look at what the others have made of the skill.
+  const on = (g: string) => sig.slice(0, n).includes(g) && owned.includes(g) && sigilFits(g, s);
+  if (on('reaper')) {
+    r.exec_mult = r4(((r.exec_below ?? 0) > 0 ? r.exec_mult ?? 0 : r.mult ?? 0) * 1.5);
+    r.exec_below = Math.max(r.exec_below ?? 0, 0.3); r.mult = r4((r.mult ?? 0) * 0.9);
+  }
+  if (on('kindler')) { r.fx = { ...r.fx, opens: stateOf(r.dmg_type) }; r.mult = r4((r.mult ?? 0) * 0.9); }
+  if (on('closing')) r.fx = { ...r.fx, opens: '' };
+  if (on('blood')) { r.mana = 0; r.fx = { ...r.fx, hp_cost: r4(Number(r.fx?.hp_cost ?? 0) + 0.04) }; }
   return r;
 }
 /** v0.18.7: what your owned Thornweb nodes add to a skill with these tags (damage only). */

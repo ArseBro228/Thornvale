@@ -61,6 +61,13 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
     const what = s.buff_k === 'atk' ? __t('attack') : s.buff_k === 'crit' ? __t('crit chance') : 'every resistance';
     out.push({ k: 'Buff', v: `+${pct(Number(s.buff_add ?? 0))} ${what} for ${s.buff_turns} turns`, tone: 'buff' });
   }
+  // v0.34.8: what the Sigils bound from runes add, and a price in health (some skills have one of their own).
+  const fx = s.fx ?? {}, n = (k: string) => Number(fx[k] ?? 0);
+  if (n('hp_cost') > 0) out.push({ k: 'Price', v: `${pct(n('hp_cost'))} of your max HP`, tone: 'debuff' });
+  if (n('wait') > 0) out.push({ k: 'Patience', v: `${pct(n('wait'))} stronger for every turn since you last used it, up to ${pct(n('wait') * 8)}`, tone: 'buff' });
+  if (n('moon') > 0) out.push({ k: 'Moon', v: `${pct(n('moon'))} stronger at night, 5% weaker by day`, tone: 'buff' });
+  if (n('crack') > 0) out.push({ k: 'Poise', v: `a combo with it takes ${n('crack')} more Poise`, tone: 'dmg' });
+  if (n('bell') > 0) out.push({ k: 'Answer', v: 'ready again one turn sooner after this skill', tone: 'buff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });
   out.push({ k: 'Mana', v: s.mana ? `${s.mana}` : __t('free'), tone: 'mana' });

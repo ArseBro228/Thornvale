@@ -9,7 +9,7 @@
   import {
     asSimple, explain, fromSimple, KEEP_WHY, LADDER, RARS, ruleSentence, salv, saveSalvage, SIMPLE_BELOW, undoSalvage, type SimpleCfg,
   } from '../lib/autosalv.svelte';
-  import { BONUS_INFO, RARITY_LABEL, type AutoSalvage, type BonusKey, type SalvageRule } from '../lib/types';
+  import { BONUS_INFO, groupLabel, RARITY_LABEL, type AutoSalvage, type BonusKey, type SalvageRule } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
   import SalvageRuleEditor from './SalvageRuleEditor.svelte';
 
@@ -221,7 +221,7 @@
               <select aria-label="Add a bonus to keep" value="" onchange={(e) => { const k = e.currentTarget.value; e.currentTarget.value = ''; if (k) void edit((n) => (n.keep.bonus_keys = [...kept, k])); }}>
                 <option value="">+ Add a bonus…</option>
                 {#each GROUPS as g (g)}
-                  <optgroup label={g}>
+                  <optgroup label={groupLabel(g)}>
                     {#each Object.entries(BONUS_INFO).filter(([k, b]) => b.group === g && !kept.includes(k)) as [k, b] (k)}<option value={k}>{b.label}</option>{/each}
                   </optgroup>
                 {/each}

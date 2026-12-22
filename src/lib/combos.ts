@@ -22,6 +22,9 @@ export const stateLook = (id: string) => STATES.find((s) => s.id === id) ?? STAT
 
 const OF_TYPE: Record<string, ComboState> = { fire: 'burning', frost: 'chilled', poison: 'poisoned', shadow: 'cursed', arcane: 'marked', lightning: 'offbalance' };
 
+/** The state that belongs to a damage type. */
+export const stateOf = (dt: string | null | undefined): ComboState => OF_TYPE[dt ?? ''] ?? 'bleeding';
+
 /** The state this skill opens on a foe, or null. */
 export function opens(s: ComboSkill): ComboState | null {
   const fx = s.fx ?? {};

@@ -56,7 +56,7 @@
   const all = $derived(items.map((x) => view.get(x)));
   const rarities = $derived([...new Set(all.map((s) => s.rarity ?? s.t.rarity))].sort((a, b) => (RARITY_ORDER[a] ?? 0) - (RARITY_ORDER[b] ?? 0)));
   const slots = $derived([...new Set(all.map((s) => s.t.slot))].sort((a, b) => (SLOT_LABEL[a as keyof typeof SLOT_LABEL] ?? a).localeCompare(SLOT_LABEL[b as keyof typeof SLOT_LABEL] ?? b)));
-  const statsHere = $derived(FILTER_STATS.filter((st) => all.some((s) => Number((s.t as unknown as Record<string, number>)[st.id] ?? 0) > 0 || Number(s.bonus?.[st.id] ?? 0) > 0)));
+  const statsHere = $derived(FILTER_STATS.filter((st) => all.some((s) => Number((s.t as unknown as Record<string, number>)[st.id] ?? 0) > 0 || Number(s.bonus?.[st.id] ?? 0) !== 0)));
   const qualities = $derived([...new Set(all.map((s) => s.quality ?? 'normal'))].sort((a, b) => (QUALITY_ORDER[a] ?? 9) - (QUALITY_ORDER[b] ?? 9)));
   const QUALITY_ORDER: Record<string, number> = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 };
   const hasValue = $derived(all.some((s) => s.value != null));
