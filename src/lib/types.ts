@@ -461,6 +461,8 @@ export interface MyState {
   web_start?: string | null;
   /** v0.34.7: what the hero has done, for the growing nodes (wins, night, boss, party, blows, combos). */
   deeds?: Record<string, number>;
+  /** v0.34.9: what the tree changes on the hero's skills (see lib/skilltune.ts). */
+  tune?: Record<string, number> | null;
   /** v0.34.6: the readied answer (null below level 12, missing on an older server). */
   answer?: string | null;
   node_refund_cost?: number;
@@ -1344,7 +1346,7 @@ const ROLE_FX_LABEL: Record<string, string> = trObj({
 const ROLE_FX_FLAT = new Set(['speed']);
 /** '+18% damage', '−10% armor'... in the order the server lists them. */
 export function roleEffects(r: ClassRole): { text: string; good: boolean }[] {
-  return Object.entries(r.effects ?? {}).map(([k, v]) => {
+  return Object.entries(r.effects ?? {}).filter(([, v]) => v !== 0).map(([k, v]) => {
     const label = ROLE_FX_LABEL[k] ?? k;
     const kind = ROLE_FX_FLAT.has(k) ? 'flat' : 'pct';
     const n = kind === 'pct' ? `${Math.round(Math.abs(v) * 100)}%` : `${Math.abs(v)}`;
@@ -1370,7 +1372,6 @@ export type PerkEffect =
   | WhenEffect;
 
 /** v0.8.8: one colour per specialization, in the class's order (tree branches, choosers, masteries). */
-export const SPEC_COLORS = ['#d0644f', '#e0a04a', '#c9c65a', '#7fb069', '#4fc1b0', '#5b9bd5', '#7d84e0', '#b07fd8', '#d87fb5', '#b98a6a'];
 /** Glyphs for perk effects (tree nodes, totals, masteries). */
 export const EFFECT_GLYPH: Record<PerkEffect, string> = {
   atk_pct: '⚔', def_pct: '⛨', hp_pct: '♥', crit: '✦', dodge: '≈', crit_dmg: '✸', lifesteal: '❦',
@@ -1419,7 +1420,8 @@ export interface Perk {
   sort: number;
   /** v0.18.6: start (a class crest in the web, a subclass root in a branch), travel (+attribute), sigil. */
   /** v0.34.7: gate (a pair on opposite sides), fork (one of two), grow (stronger with deeds), curse, combo. */
-  kind: 'root' | 'minor' | 'notable' | 'keystone' | 'start' | 'travel' | 'sigil' | 'gate' | 'fork' | 'grow' | 'curse' | 'combo';
+  /** v0.34.9: graft (holds one named node of another crown). */
+  kind: 'root' | 'minor' | 'notable' | 'keystone' | 'start' | 'travel' | 'sigil' | 'gate' | 'fork' | 'grow' | 'curse' | 'combo' | 'graft';
   name: string;
   flavor: string | null;
   effect: PerkEffect;

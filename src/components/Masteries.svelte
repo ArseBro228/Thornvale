@@ -3,7 +3,8 @@
   // A hero wears up to 3 at once: slots open at levels 10, 25 and 40. Swap freely outside fights.
   import Info from './Info.svelte';
   import { game, setMastery, treeClass } from '../lib/game.svelte';
-  import { EFFECT_GLYPH, SPEC_COLORS, className, describeEffect, type Mastery, type PerkEffect } from '../lib/types';
+  import { EFFECT_GLYPH, className, describeEffect, type Mastery, type PerkEffect } from '../lib/types';
+  import { crownColor } from '../lib/crowns';
 
   // v0.14.3: `embedded` is the short form shown inside the Skill tree's side panel.
   let { embedded = false }: { embedded?: boolean } = $props();
@@ -21,7 +22,7 @@
   const SLOT_LEVELS = [10, 25, 40];
   const fighting = $derived(c.action === 'fight');
   const hasSpec = (id: string | null) => !id || c.subclass === id || c.subclass2 === id;
-  const colorOf = (m: Mastery) => (m.subclass ? SPEC_COLORS[Math.max(0, specs.findIndex((s) => s.id === m.subclass)) % SPEC_COLORS.length] : '#c9a14a');
+  const colorOf = (m: Mastery) => (m.subclass ? crownColor(m.subclass) : '#c9a14a');
   const groups = $derived([
     wanderer
       ? { id: null as string | null, title: "Wanderer's masteries", note: 'Found on the road, worn by nobody with a master.' }

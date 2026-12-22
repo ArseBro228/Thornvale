@@ -29,26 +29,24 @@ test('the outer ring is part of the one web and needs level 41+', async () => {
   assert.equal(reach, total);
 });
 
-test('a level 70 subclass fills its trunk and twig with 21 branch points; the Pinnacle needs 65', async () => {
-  const branch = await sql(`
+test('at level 70 the points reach the top of a crown and leave a choice; the last keystone needs 65', async () => {
+  // The shortest road from the root to the top of the Bulwark's crown.
+  const road = (await sql(`
     with recursive e as (
       select p.id a, l b from public.perks p, unnest(p.links) l where p.class = 'branch'
       union all select l, p.id from public.perks p, unnest(p.links) l where p.class = 'branch'
-    ), r(id, d) as (select 'b_guardian_root'::text, 0 union select e.b, r.d + 1 from r join e on e.a = r.id
-                    join public.perks x on x.id = e.b where x.req_role = 'guardian' and coalesce(x.req_subclass, 'bulwark') = 'bulwark' and r.d < 40)
-    select id, min(d) d from r where id <> 'b_guardian_root' group by id order by min(d), id`);
-  assert.ok(branch.length <= 21, `${branch.length} nodes`);
-  assert.ok(branch.some((b) => b.id === 'bulwark_x6'));
-  const low = await warden('Pinnacle64', 64);
-  let refused = null;
-  for (const b of branch) {
-    try { await low.call('learn_perk', { p_perk: b.id }); } catch (e) { refused ??= [b.id, e.message]; }
-  }
-  assert.equal(refused?.[0], 'bulwark_x6', JSON.stringify(refused));
-  const p = await warden('Pinnacle70', 70);
-  for (const b of branch) await p.call('learn_perk', { p_perk: b.id });
-  const me = await p.call('get_my_state');
-  assert.equal(me.branch_points, 21 - branch.length);
+    ), r(id, way) as (select 'b_guardian_root'::text, array[]::text[] union all select e.b, r.way || e.b from r join e on e.a = r.id
+                    join public.perks x on x.id = e.b where x.req_role = 'guardian' and coalesce(x.req_subclass, 'bulwark') = 'bulwark'
+                     and x.kind <> 'start' and not e.b = any(r.way) and cardinality(r.way) < 14)
+    select way from r where id = 'bulwark_x6' order by cardinality(way), way limit 1`))[0].way;
+  const all = (await sql(`select count(*)::int n from public.perks where class = 'branch' and req_role = 'guardian' and kind <> 'start' and coalesce(req_subclass, 'bulwark') = 'bulwark'`))[0].n;
+  assert.ok(road.length <= 14 && all > 25, `${road.length} steps, ${all} nodes`);
+  const low = await warden('Crown64', 64);
+  for (const id of road.slice(0, -1)) await low.call('learn_perk', { p_perk: id });
+  await assert.rejects(low.call('learn_perk', { p_perk: 'bulwark_x6' }), /65/);
+  const p = await warden('Crown70', 70);
+  for (const id of road) await p.call('learn_perk', { p_perk: id });
+  assert.equal((await p.call('get_my_state')).branch_points, 25 - road.length);
 });
 
 test('a new level 65 class skill is learned and used in a fight', async () => {

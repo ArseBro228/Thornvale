@@ -25,7 +25,7 @@ test('points, slots and sockets run on to 70', async () => {
   const [r] = await sql(`select public.perk_points_total(70) web, public.branch_points_total(70) branch,
     public.skill_points_total(70) sp, public.skill_slots(40) s40, public.skill_slots(50) s50, public.skill_slots(70) s70,
     public.skill_sockets(35) k35, public.skill_sockets(50) k50, public.skill_sockets(65) k65`);
-  assert.deepEqual(r, { web: 84, branch: 21, sp: 42, s40: 10, s50: 11, s70: 12, k35: 3, k50: 4, k65: 5 });
+  assert.deepEqual(r, { web: 84, branch: 25, sp: 42, s40: 10, s50: 11, s70: 12, k35: 3, k50: 4, k65: 5 });
 });
 
 test('tiers 8-10: level tiers, materials, refining and tools', async () => {

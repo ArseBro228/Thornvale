@@ -719,6 +719,14 @@
    "party_tidy"
   ],
   [
+   "{0} of {1} costs nothing this time.",
+   "pvp_use_skill"
+  ],
+  [
+   "{0} of {1} is ready again right away.",
+   "pvp_use_skill"
+  ],
+  [
    "{0} of tier {1}+",
    "charter_mats_label"
   ],
@@ -1086,7 +1094,7 @@
   ],
   [
    "A new page in {0}'s Combo book: {1}.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0348"
   ],
   [
    "A parting arrow strikes",
@@ -1105,6 +1113,10 @@
    "battle_use_skill_core"
   ],
   [
+   "A third element joins in: +{0}%.",
+   "cm_pre_skill"
+  ],
+  [
    "A war on a side with far fewer heroes than ours: Standing -{0}.",
    "war_declare"
   ],
@@ -1114,11 +1126,11 @@
   ],
   [
    "All the poison in {0} strikes at once for {1}.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0348"
   ],
   [
    "All the poison in it strikes at once",
-   "battle_use_skill"
+   "battle_use_skill_v0348"
   ],
   [
    "Alpha Wolf",
@@ -1348,7 +1360,7 @@
   ],
   [
    "Combo: {0}! {1} cashes in {2}{3} for +{4}% damage.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0348"
   ],
   [
    "comes closer",
@@ -1447,6 +1459,10 @@
    "auto_salvage_check"
   ],
   [
+   "Encore! {0} goes on.",
+   "cm_after"
+  ],
+  [
    "Everything for the {0} in {1} is delivered. The builders get to work.",
    "city_build_give"
   ],
@@ -1513,7 +1529,7 @@
   ],
   [
    "GRAND COMBO: {0} lands {1}! {2}",
-   "pvp_use_skill"
+   "pvp_use_skill_v0348"
   ],
   [
    "Grave Knight",
@@ -1589,7 +1605,7 @@
   ],
   [
    "in a duet with {0}",
-   "pvp_use_skill"
+   "pvp_use_skill_v0348"
   ],
   [
    "In harmony: your support lands 40% stronger and you recover 5% mana.",
@@ -2095,6 +2111,10 @@
    "siege_field_end"
   ],
   [
+   "The blow staggers you, but you keep your feet: Momentum {0}.",
+   "cm_hurt"
+  ],
+  [
    "The blow staggers you: your Momentum is lost.",
    "cm_hurt"
   ],
@@ -2185,7 +2205,7 @@
   ],
   [
    "The fire leaps to {0} more for {1} each.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0348"
   ],
   [
    "the free lands",

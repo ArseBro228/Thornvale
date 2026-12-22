@@ -12,6 +12,7 @@ import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
 import { applySigils } from './types';
+import { tuneSkill } from './skilltune';
 import type {
   Dungeon,
   ItemTemplate,
@@ -1129,11 +1130,11 @@ export const equipSkill = (id: string, on: boolean) => act('equip_skill', { p_sk
 /** v0.18.7: the whole list of Sigils in a skill's sockets. */
 export const setAnswer = (id: string) => act('set_answer', { p_answer: id });
 export const setSkillSigils = (id: string, sigils: string[]) => act('set_skill_sigils', { p_skill: id, p_sigils: sigils });
-/** v0.18.7: the skill as your fights see it, with the Sigils in its sockets. */
+/** v0.18.7: the skill as your fights see it, with the Sigils in its sockets (v0.34.9: and what the skill trees change on it). */
 export function effSkill(s: Skill): Skill {
   const me = game.me;
   if (!me) return s;
-  return applySigils(s, me.skill_sigils?.[s.id] ?? [], me.sigils_owned ?? [], me.character.level);
+  return tuneSkill(applySigils(s, me.skill_sigils?.[s.id] ?? [], me.sigils_owned ?? [], me.character.level), me.tune);
 }
 export const lockItem = (id: number, locked: boolean) => act('lock_item', { p_inventory_id: id, p_locked: locked });
 export async function sellMany(ids: number[]) {

@@ -42,7 +42,7 @@ test('learning walks from your own start, and points are counted per tree', asyn
   await assert.rejects(p.call('learn_perk', { p_perk: first }), /max rank/);
   const me = await p.call('get_my_state');
   assert.equal(me.perk_points, 20 + 4 - 1);
-  assert.equal(me.branch_points, 1 + 3);
+  assert.equal(me.branch_points, 1 + 4);
   assert.equal(me.web_start, st);
   // Another class's start is not a way through.
   await assert.rejects(p.call('learn_perk', { p_perk: 'w_start_druid' }), /starting point/);
@@ -80,15 +80,15 @@ test('refunds keep the tree connected and the subclass branch follows the specia
   assert.equal(cut[0].ok, false, 'taking the first node away would strand the second');
   const leaf = await sql(`select public.perk_tree_connected($1, 'web', $2) ok`, [p.heroId, b]);
   assert.equal(leaf[0].ok, true);
-  // Branch: trunk, fork, then only the Bulwark twig.
-  for (const id of ['b_guardian_t1', 'b_guardian_t2', 'b_guardian_fork', 'wa_unbreakable']) await p.call('learn_perk', { p_perk: id });
-  await assert.rejects(p.call('learn_perk', { p_perk: 'wa_wall_of_points' }), /specialization/);
+  // Branch: trunk, one side of its fork, then only the Bulwark's bough.
+  for (const id of ['b_guardian_t1', 'b_guardian_t2', 'b_guardian_fork_a', 'b_guardian_fork', 'bulwark_fork_a', 'bulwark_n0']) await p.call('learn_perk', { p_perk: id });
+  await assert.rejects(p.call('learn_perk', { p_perk: 'sentinel_fork_a' }), /specialization/);
   await assert.rejects(p.call('learn_perk', { p_perk: 'b_warlord_t1' }), /path/);
-  // Switching specialization drops the twig but keeps trunk and web.
+  // Switching specialization drops the bough but keeps trunk and web.
   await sql(`update public.characters set subclass = 'sentinel' where id = $1`, [p.heroId]);
   await sql(`select public.spec_cleanup($1)`, [p.heroId]);
   const owned = (await sql(`select perk_id from public.character_perks where character_id = $1 order by 1`, [p.heroId])).map((r) => r.perk_id);
-  assert.ok(owned.includes('b_guardian_fork') && owned.includes(a) && !owned.includes('wa_unbreakable'));
+  assert.ok(owned.includes('b_guardian_fork') && owned.includes(a) && !owned.some((id) => id.startsWith('bulwark')));
 });
 
 test('a fight carries the web damage bonuses and still plays', async () => {
