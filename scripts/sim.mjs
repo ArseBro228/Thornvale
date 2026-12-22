@@ -64,7 +64,7 @@ async function as(uid, fn, args = []) {
 
 async function build(cls, L) {
   const [{ id: uid }] = await q(`insert into auth.users (id) values (gen_random_uuid()) returning id`);
-  const cid = await as(uid, `public.create_character(p_name => $1, p_class => null)`, [`Sim${++n}`]);
+  const cid = await as(uid, `public.create_character(p_name => $1, p_class => null)`, [`Sim${process.pid % 9000}n${++n}`]);
   const xp = (await q(`select coalesce(sum(public.xp_to_next(l)), 0)::bigint s from generate_series(1, $1 - 1) l`, [L]))[0].s;
   await q(`update public.characters set class = $2 where id = $1`, [cid, cls]);
   if (+xp > 0) await q(`select public.give_xp($1, $2::int)`, [cid, Math.min(+xp, 2e9)]);
