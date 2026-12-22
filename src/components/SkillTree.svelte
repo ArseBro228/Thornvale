@@ -1,34 +1,36 @@
 <script lang="ts">
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
+  import TreeCanvas from './TreeCanvas.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
-  // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a
-  // small subclass branch. Drag to pan, wheel or pinch to zoom; click a node to read it; a far node shows
-  // the cheapest route from your path and can be learned in one go.
-  import { tick } from 'svelte';
+  // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a small subclass
+  // branch. v0.34.7: the wide web, with gates, forks, full circles, growing, cursed and combo nodes, drawn as a painting
+  // (treeart.ts, TreeCanvas.svelte). This file knows the rules: what you can learn, the cheapest road, what it all adds up to.
   import { game, learnPerk, learnRoute, refundPerk } from '../lib/game.svelte';
   import SpecChooser from './SpecChooser.svelte';
-  import { CREST_DEFS } from '../lib/crests';
   import { artUrl } from '../lib/art';
+  import { mapTree, nodeColor, openFog, paintTree } from '../lib/treeart';
   import {
-    CLASS_COLORS, EFFECT_GLYPH, EFFECT_GROUPS, SPEC_COLORS, WEB_TAGS, tagName, className, describeEffect, perkFx, roleEffects,
+    COMING_CLASSES, EFFECT_GROUPS, GATE_COST, WEB_TAGS, effectBad, effectGlyph, tagName, className, describeEffect, perkFx, roleEffects,
     type Perk, type PerkEffect,
   } from '../lib/types';
+  import { isWhen } from '../lib/whenfx';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
+  const cls = $derived(c.class ?? 'wanderer');
   const mine = $derived(game.subclasses.find((s) => s.id === c.subclass));
   const myRole = $derived(game.roles.find((r) => r.id === c.role));
   const atTrainer = $derived(!!c.class);
 
   let view = $state<'web' | 'branch'>('web');
   // v0.30.7: painted backdrops. The Thornweb has one shared picture (tree-web); the subclass branch shows its
-  // subclass's own picture (tree-<subclass id>), else the shared one. Held still behind the tree and dimmed.
+  // subclass's own picture (tree-<subclass id>), else the shared one.
   const backdrop = $derived(view === 'branch' ? (artUrl(`tree-${c.role}`) ?? artUrl('tree-web')) : artUrl('tree-web'));
   const web = $derived(game.perks.filter((p) => p.class === 'web'));
   const branch = $derived(game.perks.filter((p) => p.class === 'branch' && p.req_role === c.role));
   const nodes = $derived(view === 'web' ? web : branch);
-  const byId = $derived(Object.fromEntries(game.perks.filter((p) => p.class === 'web' || p.class === 'branch').map((p) => [p.id, p])));
+  const byId = $derived(Object.fromEntries(nodes.map((p) => [p.id, p])));
   const neighbours = $derived.by(() => {
     const n: Record<string, string[]> = {};
     for (const p of nodes) n[p.id] ??= [];
@@ -36,11 +38,10 @@
       for (const l of p.links) {
         if (!byId[l]) continue;
         n[p.id].push(l);
-        (n[l] ??= []).push(p.id);
+        n[l].push(p.id);
       }
     return n;
   });
-  const edges = $derived(nodes.flatMap((p) => p.links.filter((l) => byId[l] && (byId[l].class === p.class)).map((l) => [byId[l], p] as const)));
 
   const webStart = $derived(me.web_start ?? null);
   const branchStart = $derived(branch.find((p) => p.kind === 'start')?.id ?? null);
@@ -48,271 +49,203 @@
   const points = $derived(view === 'web' ? me.perk_points : (me.branch_points ?? 0));
   const owns = (p: Perk) => p.id === myStart || (me.perks[p.id] ?? 0) > 0;
   const hasSpec = (id: string | null) => !!id && c.subclass === id;
+  const myGate = $derived(nodes.find((p) => p.kind === 'gate' && (me.perks[p.id] ?? 0) > 0) ?? null);
+  const otherHalf = (p: Perk) => (p.fork ? nodes.find((q) => q.fork === p.fork && q.id !== p.id) ?? null : null);
+  const cost = (p: Perk) => (p.kind === 'gate' ? GATE_COST : 1);
 
   /** Why the hero can never take this node right now, apart from connection and points. */
   function hardBlock(p: Perk): string | null {
-    if (p.kind === 'start') return p.id === myStart ? 'Your starting point' : 'Another starting point';
-    if (p.req_start && p.req_start !== (c.class ?? 'wanderer')) return 'Only for heroes on the Wanderer\'s Path';
-    if (c.level < p.req_level) return `Needs level ${p.req_level}`;
+    if (p.kind === 'start') return p.id === myStart ? __t('Your starting point') : __t('Another starting point');
+    if (p.req_start && p.req_start !== cls) return __t("Only for heroes on the Wanderer's Path");
+    if (c.level < p.req_level) return __t('Needs level {0}', [p.req_level]);
     if (p.req_subclass && !hasSpec(p.req_subclass))
-      return `Needs the ${game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? ''} specialization`;
+      return __t('Needs the {0} specialization', [game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? '']);
+    const o = otherHalf(p);
+    if (o && owns(o)) return __t('You chose the other half: {0}', [o.name]);
+    if (p.kind === 'gate' && myGate && !owns(p)) return __t('You already keep a pair of gates open');
     return null;
   }
   const touches = (p: Perk) => (neighbours[p.id] ?? []).some((id) => byId[id] && owns(byId[id]));
   function blocker(p: Perk): string | null {
-    if (owns(p)) return p.kind === 'start' ? 'Your starting point' : 'Owned';
+    if (owns(p)) return p.kind === 'start' ? __t('Your starting point') : __t('Owned');
     const h = hardBlock(p);
     if (h) return h;
-    if (!myStart) return view === 'web' ? 'Join a class first' : 'Take a subclass first';
-    if (!touches(p)) return 'Connect it to your path first';
-    if (points <= 0) return view === 'web' ? 'No passive points left' : 'No subclass points left';
+    if (!myStart) return view === 'web' ? __t('Join a class first') : __t('Take a subclass first');
+    if (!touches(p)) return __t('Connect it to your path first');
+    if (points <= 0) return view === 'web' ? __t('No passive points left') : __t('No subclass points left');
+    if (points < cost(p)) return __t('Needs {0} passive points', [cost(p)]);
     return null;
   }
-  type NodeState = 'owned' | 'open' | 'reach' | 'locked';
-  function nodeState(p: Perk): NodeState {
-    if (owns(p)) return 'owned';
-    if (!blocker(p)) return 'open';
-    if (touches(p) && !hardBlock(p)) return 'reach';
-    return 'locked';
-  }
 
-  /** Cheapest route from what you own to p (nodes still to learn, in order), or null. */
-  function route(p: Perk): Perk[] | null {
-    if (owns(p) || !myStart || hardBlock(p)) return null;
-    const prev = new Map<string, string | null>();
-    const q: string[] = [];
-    for (const n of nodes) if (owns(n)) { prev.set(n.id, null); q.push(n.id); }
-    while (q.length) {
-      const id = q.shift()!;
-      if (id === p.id) break;
-      for (const nb of neighbours[id] ?? []) {
-        if (prev.has(nb)) continue;
-        const o = byId[nb];
-        if (!o || hardBlock(o)) continue;
-        prev.set(nb, id);
-        q.push(nb);
+  // ------------------------------------------------------------------ roads
+  /** The cheapest way from what you own to every node: price and the node before it. Gates cost 3 to open, then you step
+   *  through. Of two ways that cost the same, the one without a curse or a fork wins (hundredths of a point). */
+  const ways = $derived.by(() => {
+    const at = new Map<string, { d: number; from: string | null }>();
+    const line: string[][] = [[]];
+    for (const p of nodes) if (owns(p)) { at.set(p.id, { d: 0, from: null }); line[0].push(p.id); }
+    if (!myStart) return at;
+    for (let d = 0; d < line.length; d++)
+      for (let i = 0; i < (line[d]?.length ?? 0); i++) {
+        const id = line[d][i];
+        if (at.get(id)!.d < d) continue;
+        for (const nb of neighbours[id]) {
+          const o = byId[nb];
+          if (owns(o) || hardBlock(o)) continue;
+          const nd = d + (o.gate === id ? 0 : cost(o) * 100 + (o.kind === 'curse' ? 5 : o.kind === 'fork' || o.kind === 'gate' ? 1 : 0)), old = at.get(nb);
+          if (old && old.d <= nd) continue;
+          at.set(nb, { d: nd, from: id });
+          (line[nd] ??= []).push(nb);
+        }
       }
-    }
-    if (!prev.has(p.id)) return null;
-    const path: Perk[] = [];
-    let cur: string | null | undefined = p.id;
-    while (cur && !owns(byId[cur])) { path.unshift(byId[cur]); cur = prev.get(cur); }
-    return path;
+    return at;
+  });
+  const priceOf = (id: string) => { const w = ways.get(id); return w ? Math.floor(w.d / 100) : null; };
+  interface Road { all: string[]; learn: Perk[]; price: number }
+  function road(p: Perk): Road | null {
+    const w = ways.get(p.id);
+    if (!w || owns(p)) return null;
+    const all: string[] = [];
+    for (let id: string | null = p.id; id && !owns(byId[id]); id = ways.get(id)!.from) all.unshift(id);
+    // Opening one gate opens its pair: only the first of the two is learned.
+    return { all, learn: all.filter((id, i) => !(i > 0 && byId[id].gate === all[i - 1])).map((id) => byId[id]), price: priceOf(p.id)! };
   }
 
   let selected = $state<string | null>(null);
-  const sel = $derived(selected && byId[selected] && byId[selected].class === (view === 'web' ? 'web' : 'branch') ? byId[selected] : null);
-  const selRoute = $derived(sel ? route(sel) : null);
-  const routeIds = $derived(new Set((selRoute ?? []).map((p) => p.id)));
+  const sel = $derived(selected ? byId[selected] ?? null : null);
+  const selRoad = $derived(sel ? road(sel) : null);
+  /** Nodes with a name of their own on the way, so that nobody buys a curse by surprise. */
+  const passes = $derived((selRoad?.learn ?? []).filter((p) => p.id !== sel?.id && !['travel', 'minor'].includes(p.kind)));
 
-  // ------------------------------------------------------------------ look
-  const R: Record<string, number> = { start: 40, travel: 6, minor: 10, notable: 17, keystone: 24, sigil: 13, root: 20 };
-  const rad = (p: Perk) => (view === 'branch' && p.kind === 'start' ? 34 : R[p.kind] ?? 10);
-  const specs = $derived(game.subclasses.filter((s) => s.role === c.role));
-  function color(p: Perk): string {
-    if (p.kind === 'start') return CLASS_COLORS[p.start_class ?? c.class ?? 'wanderer'] ?? '#c9a14a';
-    if (p.kind === 'keystone' && view === 'web') return '#e7c56a';
-    if (p.kind === 'travel') return '#8b8170';
-    if (p.kind === 'sigil') return '#7fd1c7';
-    if (view === 'branch') {
-      const i = specs.findIndex((s) => s.id === p.subclass_id);
-      return i >= 0 ? SPEC_COLORS[i % SPEC_COLORS.length] : CLASS_COLORS[c.class ?? 'wanderer'];
-    }
-    return WEB_TAGS[p.tags?.[0] ?? '']?.color ?? '#c9a14a';
-  }
-  function glyph(p: Perk) {
-    const fx = perkFx(p);
-    return fx.length ? EFFECT_GLYPH[fx[0][0]] ?? '' : '';
-  }
-  function octagon(r: number) {
-    return Array.from({ length: 8 }, (_, i) => {
-      const t = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      return `${(Math.cos(t) * r).toFixed(1)},${(Math.sin(t) * r).toFixed(1)}`;
-    }).join(' ');
-  }
-  function thorns(r: number) {
-    let d = '';
-    for (let i = 0; i < 12; i++) {
-      const t = (i / 12) * Math.PI * 2;
-      d += `M${(Math.cos(t) * r).toFixed(1)} ${(Math.sin(t) * r).toFixed(1)} L${(Math.cos(t + 0.12) * (r + 7)).toFixed(1)} ${(Math.sin(t + 0.12) * (r + 7)).toFixed(1)}`;
-    }
-    return d;
-  }
-  const startName = (p: Perk) => (view === 'branch' ? p.name : p.start_class === 'wanderer' ? 'Wanderer' : className(p.start_class as never));
+  // ------------------------------------------------------------------ the picture
+  const specs = $derived(game.subclasses.filter((s) => s.role === c.role).map((s) => s.id));
+  const startName = (p: Perk) => (view === 'branch' ? p.name : p.start_class === 'wanderer' ? __t('Wanderer') : COMING_CLASSES[p.start_class ?? ''] ?? className(p.start_class as never));
+  const nameOf = (p: Perk) => (p.kind === 'start' ? startName(p) : p.name);
+  const color = (p: Perk) => nodeColor(p, cls, specs);
+  const closed = (p: Perk) => p.kind === 'start' && !!COMING_CLASSES[p.start_class ?? ''];
+  const map = $derived(mapTree(view, nodes, cls, specs));
+  const picture = $derived(paintTree(map, { cls, specs, name: nameOf, closed }));
 
-  // Search and tag filters light matching nodes.
+  const own = $derived(new Set(nodes.filter((p) => (me.perks[p.id] ?? 0) > 0).map((p) => p.id)));
+  const open = $derived(new Set(nodes.filter((p) => !owns(p) && !blocker(p)).map((p) => p.id)));
+  const off = $derived(new Set(nodes.filter((p) => !owns(p) && ((p.fork && owns(otherHalf(p) ?? p)) || (p.kind === 'gate' && myGate))).map((p) => p.id)));
+  const deed = (p: Perk) => me.deeds?.[p.grow?.deed ?? ''] ?? 0;
+  /** How far a growing node is grown, in whole steps (as the server counts). */
+  const grownPart = (p: Perk) => (p.grow ? Math.floor(Math.min(1, deed(p) / p.grow.goal) * p.grow.steps + 1e-9) / p.grow.steps : 1);
+  const grown = $derived(Object.fromEntries(nodes.filter((p) => p.grow).map((p) => [p.id, Math.min(1, deed(p) / p.grow!.goal)])));
+
+  // ------------------------------------------------------------------ search and filters
+  const KINDS: { kind: Perk['kind']; name: string }[] = [
+    { kind: 'keystone', name: __t('Keystones') }, { kind: 'gate', name: __t('Gates') }, { kind: 'fork', name: __t('Forks') }, { kind: 'grow', name: __t('Growing') },
+    { kind: 'curse', name: __t('Cursed') }, { kind: 'combo', name: __t('Combo and answer') }, { kind: 'sigil', name: __t('Sigils') },
+  ];
   let query = $state('');
   let tagOn = $state<Set<string>>(new Set());
+  let kindOn = $state<Set<string>>(new Set());
   let hl = $state<PerkEffect | null>(null);
-  const filtering = $derived(!!query.trim() || tagOn.size > 0 || !!hl);
-  function lit(p: Perk) {
+  const filtering = $derived(!!query.trim() || tagOn.size > 0 || kindOn.size > 0 || !!hl);
+  const fxOf = (p: Perk) => [...perkFx(p), ...(p.ring_fx ? (Object.entries(p.ring_fx) as [PerkEffect, number][]) : [])];
+  function hit(p: Perk) {
     const qq = query.trim().toLowerCase();
-    if (qq && !(p.name + ' ' + perkFx(p).map(([k, v]) => describeEffect(k, v, c.class)).join(' ') + ' ' + (p.branch ?? '')).toLowerCase().includes(qq)) return false;
+    if (qq && !(nameOf(p) + ' ' + fxOf(p).map(([k, v]) => describeEffect(k, v, c.class)).join(' ') + ' ' + (p.branch ?? '') + ' ' + (p.rule ?? '')).toLowerCase().includes(qq)) return false;
     if (tagOn.size && !(p.tags ?? []).some((t) => tagOn.has(t))) return false;
-    if (hl && !perkFx(p).some(([k]) => k === hl)) return false;
+    if (kindOn.size && !kindOn.has(p.kind)) return false;
+    if (hl && !fxOf(p).some(([k]) => k === hl)) return false;
     return true;
   }
-  function toggleTag(t: string) {
-    const n = new Set(tagOn);
-    if (n.has(t)) n.delete(t); else n.add(t);
-    tagOn = n;
-  }
+  const lit = $derived(filtering ? new Set(nodes.filter(hit).map((p) => p.id)) : null);
+  const fogOpen = $derived(openFog(map, myStart ? [myStart, ...own] : own));
+  const seen = (p: Perk) => (map.sec[p.id] ?? -1) < 0 || fogOpen.has(map.sec[p.id]);
+  const hits = $derived(!lit ? [] : nodes.filter((p) => lit.has(p.id) && !['travel', 'minor', 'start'].includes(p.kind) && seen(p))
+    .map((p) => ({ p, price: owns(p) ? 0 : priceOf(p.id) })).sort((a, b) => (a.price ?? 999) - (b.price ?? 999)));
+  const inFog = $derived(!lit ? 0 : nodes.filter((p) => lit.has(p.id) && !seen(p)).length);
+  const flip = (set: Set<string>, t: string) => { const n = new Set(set); if (n.has(t)) n.delete(t); else n.add(t); return n; };
 
-  // ------------------------------------------------------------------ pan and zoom (as the old tree)
-  const box = $derived.by(() => {
-    if (!nodes.length) return { x0: -100, y0: -100, w: 200, h: 200 };
-    const xs = nodes.map((p) => p.x), ys = nodes.map((p) => p.y);
-    const pad = view === 'web' ? 110 : 90;
-    const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad - (view === 'branch' ? 30 : 0);
-    return { x0, y0, w: Math.max(...xs) + pad - x0, h: Math.max(...ys) + pad + 40 - y0 };
-  });
-  let scroller = $state<HTMLDivElement>();
-  let zoom = $state(0.6);
-  let big = $state(false);
-  const ZMIN = 0.15, ZMAX = 2;
-  const fitZoom = () => (scroller ? Math.max(ZMIN, Math.min(1.2, Math.min(scroller.clientWidth / box.w, scroller.clientHeight / box.h) * 0.98)) : 1);
-  function placeAt(x: number, y: number, vx?: number, vy?: number) {
-    if (!scroller) return;
-    scroller.scrollLeft = (x - box.x0) * zoom - (vx ?? scroller.clientWidth / 2);
-    scroller.scrollTop = (y - box.y0) * zoom - (vy ?? scroller.clientHeight / 2);
+  // ------------------------------------------------------------------ circles and totals
+  /** The circle a node stands in (or is the middle of): its middle, and how much of it you own. */
+  function circleOf(p: Perk) {
+    const m = p.ring_n ? p : p.ring ? byId[p.ring] : null;
+    if (!m?.ring_n || !m.ring_fx) return null;
+    return { m, n: nodes.filter((q) => q.ring === m.id && owns(q)).length, need: m.ring_n };
   }
-  function pointAt(vx: number, vy: number) {
-    return { x: box.x0 + (scroller!.scrollLeft + vx) / zoom, y: box.y0 + (scroller!.scrollTop + vy) / zoom };
-  }
-  async function zoomTo(z: number, vx?: number, vy?: number) {
-    if (!scroller) return;
-    const cx = vx ?? scroller.clientWidth / 2, cy = vy ?? scroller.clientHeight / 2;
-    const p = pointAt(cx, cy);
-    zoom = Math.max(ZMIN, Math.min(ZMAX, Math.round(z * 100) / 100));
-    await tick();
-    placeAt(p.x, p.y, cx, cy);
-  }
-  async function fit() {
-    zoom = fitZoom();
-    await tick();
-    placeAt(box.x0 + box.w / 2, box.y0 + box.h / 2);
-  }
-  async function centreOn(id: string | null | undefined, z?: number) {
-    const p = id ? byId[id] : null;
-    if (!p) return fit();
-    if (z) zoom = z;
-    else if (zoom < 0.6) zoom = 0.6;
-    await tick();
-    placeAt(p.x, p.y);
-  }
-  // First look at each view: the web centred on your start, the branch fitted.
-  let shownFor = '';
-  $effect(() => {
-    const key = view + ':' + nodes.length + ':' + (myStart ?? '');
-    if (!scroller || !nodes.length || shownFor === key) return;
-    shownFor = key;
-    if (view === 'web' && myStart) void centreOn(myStart, 0.55);
-    else void tick().then(fit);
-  });
-  // Full screen changes the room: fit again (only when it changes).
-  let lastBig = false;
-  $effect(() => {
-    if (big === lastBig) return;
-    lastBig = big;
-    if (scroller && shownFor) void tick().then(fit);
-  });
-
-  const pointers = new Map<number, { x: number; y: number }>();
-  let drag = $state<{ x: number; y: number; sl: number; st: number; moved: boolean } | null>(null);
-  let pinch: { d: number; z: number } | null = null;
-  let justDragged = false;
-  function onDown(e: PointerEvent) {
-    if (!scroller || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, sl: scroller.scrollLeft, st: scroller.scrollTop, moved: false };
-    if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom };
-      drag = null;
-    }
-  }
-  function onMove(e: PointerEvent) {
-    if (!scroller || !pointers.has(e.pointerId)) return;
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && pointers.size >= 2) {
-      const [a, b] = [...pointers.values()];
-      const r = scroller.getBoundingClientRect();
-      void zoomTo(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.d)), (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
-      return;
-    }
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-    if (!drag.moved) {
-      drag.moved = true;
-      scroller.setPointerCapture?.(e.pointerId);
-    }
-    scroller.scrollLeft = drag.sl - dx;
-    scroller.scrollTop = drag.st - dy;
-  }
-  function onUp(e: PointerEvent) {
-    pointers.delete(e.pointerId);
-    if (pointers.size < 2) pinch = null;
-    if (drag?.moved) {
-      justDragged = true;
-      setTimeout(() => (justDragged = false), 0);
-    }
-    if (pointers.size === 0) drag = null;
-  }
-  function onWheel(e: WheelEvent) {
-    if (e.shiftKey || !scroller) return;
-    e.preventDefault();
-    const r = scroller.getBoundingClientRect();
-    void zoomTo(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top);
-  }
-  function onKey(e: KeyboardEvent) {
-    if (!scroller) return;
-    const step = 80;
-    if (e.key === '+' || e.key === '=') void zoomTo(zoom * 1.2);
-    else if (e.key === '-' || e.key === '_') void zoomTo(zoom / 1.2);
-    else if (e.key === '0') void fit();
-    else if (e.key === 'ArrowLeft') scroller.scrollLeft -= step;
-    else if (e.key === 'ArrowRight') scroller.scrollLeft += step;
-    else if (e.key === 'ArrowUp') scroller.scrollTop -= step;
-    else if (e.key === 'ArrowDown') scroller.scrollTop += step;
-    else if (e.key === 'Escape' && big) big = false;
-    else return;
-    e.preventDefault();
-  }
-  function pick(id: string) {
-    if (justDragged) return;
-    selected = id;
-  }
-
-  // ------------------------------------------------------------------ totals
   const ownedAll = $derived(game.perks.filter((p) => (p.class === 'web' || p.class === 'branch') && (me.perks[p.id] ?? 0) > 0));
   const totals = $derived.by(() => {
     const t = new Map<PerkEffect, { v: number; n: number }>();
-    for (const p of ownedAll)
-      for (const [k, v] of perkFx(p)) {
-        const cur = t.get(k) ?? { v: 0, n: 0 };
-        t.set(k, { v: cur.v + v, n: cur.n + 1 });
-      }
+    const add = (k: PerkEffect, v: number) => { const cur = t.get(k) ?? { v: 0, n: 0 }; t.set(k, { v: cur.v + v, n: cur.n + 1 }); };
+    const rings = new Map<string, number>();
+    for (const p of ownedAll) {
+      const part = grownPart(p);
+      if (part > 0) for (const [k, v] of perkFx(p)) add(k, v * part);
+      if (p.ring) rings.set(p.ring, (rings.get(p.ring) ?? 0) + 1);
+    }
+    for (const p of web) if (p.ring_n && p.ring_fx && (rings.get(p.id) ?? 0) >= p.ring_n)
+      for (const [k, v] of Object.entries(p.ring_fx) as [PerkEffect, number][]) add(k, v);
     return t;
   });
   const grouped = $derived(EFFECT_GROUPS.map((g) => ({
     title: g.title,
     rows: g.keys.filter((k) => Math.abs(totals.get(k)?.v ?? 0) > 1e-9).map((k) => [k, totals.get(k)!] as const),
-  })).concat([{ title: 'Other', rows: [...totals.entries()].filter(([k, t]) => Math.abs(t.v) > 1e-9 && !EFFECT_GROUPS.some((g) => g.keys.includes(k))) }])
-    .filter((g) => g.rows.length));
-  const webSpent = $derived(ownedAll.filter((p) => p.class === 'web').length);
+  })).concat([
+    { title: 'At the right moment', rows: [...totals.entries()].filter(([k, t]) => Math.abs(t.v) > 1e-9 && isWhen(k)) },
+    { title: 'Other', rows: [...totals.entries()].filter(([k, t]) => Math.abs(t.v) > 1e-9 && !isWhen(k) && !EFFECT_GROUPS.some((g) => g.keys.includes(k))) },
+  ]).filter((g) => g.rows.length));
+  /** The rules you live by (keystones with a rule of their own). */
+  const rules = $derived(ownedAll.filter((p) => p.rule && p.kind !== 'sigil'));
+  const webSpent = $derived(ownedAll.filter((p) => p.class === 'web').length + (web.some((p) => p.kind === 'gate' && (me.perks[p.id] ?? 0) > 0) ? GATE_COST - 2 : 0));
   const branchSpent = $derived(ownedAll.filter((p) => p.class === 'branch').length);
+
+  // ------------------------------------------------------------------ words
+  function deedText(p: Perk): string {
+    const n = p.grow!.goal;
+    switch (p.grow!.deed) {
+      case 'night': return __t('Win {0} fights at night', [n]);
+      case 'boss': return __t('Defeat {0} bosses', [n]);
+      case 'party': return __t('Win {0} fights beside a party', [n]);
+      case 'blows': return __t('Take {0} blows', [n]);
+      case 'combos': return __t('Land {0} combos', [n]);
+      default: return __t('Win {0} fights', [n]);
+    }
+  }
+  /** Which lands a gate stands between. */
+  function landsAt(id: string): string {
+    const g = byId[id];
+    if (!g) return '';
+    return nodes.filter((p) => p.kind === 'start' && p.start_class !== 'wanderer').map((p) => ({ p, d: Math.hypot(p.x - g.x, p.y - g.y) })).filter((x) => x.d < 460)
+      .sort((a, b) => a.d - b.d).slice(0, 2).map((x) => startName(x.p)).join(', ');
+  }
+  function kindName(p: Perk): string {
+    switch (p.kind) {
+      case 'start': return view === 'web' ? (closed(p) ? __t('Class still to come') : __t('Starting point')) : __t('Subclass root');
+      case 'travel': return __t('Path node');
+      case 'minor': return __t('Small node');
+      case 'notable': return p.mastery ? __t('Mastery (works while you own it; Class Masters can strengthen it)') : __t('Named node');
+      case 'keystone': return view === 'web' ? __t('Keystone, a big gain with a cost') : __t('Apex');
+      case 'sigil': return __t('Sigil node');
+      case 'gate': return __t('Gate to the other side of the tree');
+      case 'fork': return __t('Fork, you can own one of the two');
+      case 'grow': return __t('Growing node');
+      case 'curse': return __t('Cursed node, big power with a price');
+      case 'combo': return __t('Combo and answer node');
+      default: return __t('Root');
+    }
+  }
 
   let openFx = $state(true);
   let openFind = $state(false);
+  let big = $state(false);
+  let canvas = $state<ReturnType<typeof TreeCanvas>>();
+  function go(id: string) { selected = id; canvas?.centreOn(id, 0.7); }
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
   const specChoice = $derived(!!c.class && !mine);
-  const kindName = (p: Perk) => ({
-    start: view === 'web' ? 'Starting point' : 'Subclass root', travel: 'Travel node', minor: 'Minor node', notable: p.mastery ? 'Mastery (works while you own it; Class Masters can strengthen it)' : 'Notable',
-    keystone: view === 'web' ? 'Keystone: a big gain with a cost' : 'Apex', sigil: 'Sigil node', root: 'Root',
-  })[p.kind];
   const freeWeek = $derived(!!me.free_respec_until && new Date(me.free_respec_until).getTime() > Date.now());
+  const learnText = (p: Perk) => (p.kind === 'gate' ? __t('Open the gates ({0} points)', [GATE_COST]) : __t('Learn (1 point)'));
 </script>
+
+{#snippet effects(list: [PerkEffect, number][], part = 1)}
+  <ul class="fxl small">
+    {#each list as [k, v] (k)}<li class:bad={effectBad(k, v)}><span class="g">{effectGlyph(k)}</span> <span>{describeEffect(k, v * part, c.class)}</span></li>{/each}
+  </ul>
+{/snippet}
 
 <div class="tree-root">
   {#if specChoice}<SpecChooser />{/if}
@@ -331,83 +264,18 @@
       {:else if view === 'branch' && !branchStart}
         <p class="muted pad">Your subclass branch opens at level {me.role_level ?? 10}, when you choose a subclass at your class trainer.</p>
       {:else}
-        <div class="nav small">
-          <div class="grp">
-            <button class="tiny" onclick={() => zoomTo(zoom / 1.25)} aria-label="Zoom out" title="Zoom out (−)">−</button>
-            <input type="range" min={ZMIN} max={ZMAX} step="0.05" value={zoom} aria-label="Zoom" oninput={(e) => zoomTo(Number((e.target as HTMLInputElement).value))} />
-            <button class="tiny" onclick={() => zoomTo(zoom * 1.25)} aria-label="Zoom in" title="Zoom in (+)">+</button>
-          </div>
-          <div class="grp">
-            <button class="tiny" onclick={fit} title="See the whole tree (0)">⤢ Whole tree</button>
-            <button class="tiny" onclick={() => centreOn(myStart, view === 'web' ? 0.6 : undefined)} title="Back to your start">◎ My start</button>
-            {#if sel}<button class="tiny" onclick={() => centreOn(sel.id)}>◉ Selected</button>{/if}
-            <button class="tiny" onclick={() => (big = !big)} title={big ? 'Back to the page (Esc)' : 'Full screen'}>{big ? '✕ Close' : '⛶ Full screen'}</button>
-          </div>
-        </div>
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-        <div class="scroller" class:grabbing={!!drag?.moved} class:art={!!backdrop} style={backdrop ? `--bg:url("${backdrop}")` : undefined} bind:this={scroller} tabindex="0" role="region" aria-label="Passive tree: drag to move, wheel or pinch to zoom, + and − keys"
-          onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onwheel={onWheel} onkeydown={onKey}>
-          <svg style="width:{box.w * zoom}px" viewBox="{box.x0} {box.y0} {box.w} {box.h}" role="group" aria-label="Passive tree" class:filtering>
-            <defs>
-              {@html CREST_DEFS}
-              <radialGradient id="tw-crest-bg" cx="50%" cy="40%"><stop offset="0" stop-color="#3b3022" /><stop offset="1" stop-color="#1a1611" /></radialGradient>
-              <radialGradient id="tw-glow"><stop offset="0%" stop-color="#c9a14a" stop-opacity="0.14" /><stop offset="100%" stop-color="#c9a14a" stop-opacity="0" /></radialGradient>
-            </defs>
-            <circle cx={box.x0 + box.w / 2} cy={box.y0 + box.h / 2} r={Math.max(box.w, box.h) * 0.5} fill="url(#tw-glow)" />
-            {#each edges as [a, b] (a.id + '>' + b.id)}
-              {@const on = owns(a) && owns(b)}
-              {@const path = (routeIds.has(a.id) || owns(a)) && (routeIds.has(b.id) || owns(b)) && (routeIds.has(a.id) || routeIds.has(b.id))}
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} class="edge" class:on class:path style="--c:{color(b)}" />
-            {/each}
-            {#each nodes as p (p.id)}
-              {@const st = nodeState(p)}
-              {@const r = rad(p)}
-              {@const col = color(p)}
-              {@const hit = filtering && lit(p)}
-              <g class="node {st} {p.kind}" class:selected={selected === p.id} class:route={routeIds.has(p.id)} class:dim={filtering && !hit} class:lit={hit}
-                style="--c:{col}" transform="translate({p.x} {p.y})" role="button" tabindex="0"
-                aria-label="{p.kind === 'start' ? startName(p) : p.name}{st === 'owned' ? __t(', learned') : ''}"
-                onclick={() => pick(p.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selected = p.id)}>
-                <circle class="hit" r={r + 8} />
-                {#if hit && p.kind !== 'start'}<circle class="flare" r={r + 10} />{/if}
-                {#if p.kind === 'start'}
-                  <circle r={r + 12} class="halo" />
-                  <circle r={r} class="crest-bg" />
-                  <path d={thorns(r)} class="thorns" />
-                  <use href="#crest-{view === 'web' ? p.start_class : (c.class ?? 'wanderer')}" x={-r * 0.72} y={-r * 0.72} width={r * 1.44} height={r * 1.44} class="crest" />
-                {:else if p.kind === 'keystone'}
-                  <polygon class="shape" points={octagon(r)} />
-                {:else if p.kind === 'sigil'}
-                  <polygon class="shape" points="0,{-r} {r},0 0,{r} {-r},0" />
-                {:else}
-                  <circle class="shape" r={r} />
-                {/if}
-                {#if (p.kind === 'notable' || p.kind === 'keystone') && glyph(p)}
-                  <text class="glyph" dy="0.35em" font-size={r * 0.9}>{glyph(p)}</text>
-                {/if}
-              </g>
-            {/each}
-            <!-- Labels on top, so lines never cross them. -->
-            {#each nodes as p (p.id + ':l')}
-              {#if p.kind === 'start'}
-                <text class="lbl start" x={p.x} y={p.y + rad(p) + 30} fill={color(p)} class:dim={filtering && !lit(p)}>{startName(p)}</text>
-              {:else if p.kind === 'keystone' || (p.kind === 'notable' && zoom >= 0.42) || (p.kind === 'sigil' && zoom >= 0.6)}
-                <text class="lbl {p.kind}" x={p.x} y={p.y - rad(p) - 8} class:dim={filtering && !lit(p)}>{p.name}</text>
-              {/if}
-            {/each}
-          </svg>
-        </div>
+        <TreeCanvas bind:this={canvas} {map} {picture} {own} {open} {off} {lit} {grown} {backdrop} {selected} route={new Set(selRoad?.all ?? [])} startId={myStart} bind:big onpick={(id) => (selected = id)} />
         {#if sel}
           {@const why = blocker(sel)}
           <div class="quick" style="--c:{color(sel)}">
             <div class="grow">
-              <strong class="name">{sel.kind === 'start' ? startName(sel) : sel.name}</strong>
-              <div class="small">{perkFx(sel).map(([k, v]) => describeEffect(k, v, c.class)).join(', ')}{why && (!owns(sel) || sel.kind === 'start') ? ` · ${why}` : ''}</div>
+              <strong class="name">{nameOf(sel)}</strong>
+              <div class="small">{(sel.rule ? [sel.rule] : perkFx(sel).map(([k, v]) => describeEffect(k, v, c.class))).concat(sel.grow ? [__t('grown {0}%', [Math.round(grownPart(sel) * 100)])] : []).concat(why && (!owns(sel) || sel.kind === 'start') ? [why] : []).join(' · ')}</div>
             </div>
             {#if !why}
-              <button class="primary" disabled={game.busy} onclick={() => learnPerk(sel.id)}>Learn</button>
-            {:else if selRoute && selRoute.length > 1 && selRoute.length <= points}
-              <button class="primary" disabled={game.busy} onclick={() => learnRoute(selRoute.map((p) => p.id))}>Route ({selRoute.length})</button>
+              <button class="primary" disabled={game.busy} onclick={() => learnPerk(sel.id)}>{sel.kind === 'gate' ? 'Open' : 'Learn'}</button>
+            {:else if selRoad && selRoad.learn.length > 1 && selRoad.price <= points}
+              <button class="primary" disabled={game.busy} onclick={() => learnRoute(selRoad.learn.map((p) => p.id))}>Route ({selRoad.price})</button>
             {/if}
           </div>
         {/if}
@@ -416,7 +284,15 @@
 
     <aside class="side">
       <div class="head">
-          <h2>Skill tree<Info label="How it works"><p><strong>The Thornweb</strong> is one great tree shared by every class. You start at your class crest and grow outward: any node that touches one you own can be learned, so you can wander toward a neighbouring class's land for a hybrid build. You get 1 passive point a level and 1 more every 5 levels (48 by level 40). Travel nodes give attributes, notables are the named powers, keystones on the far ring give a lot and cost something, and diamond Sigil nodes unlock skill Sigils.</p><p><strong>Your subclass branch</strong> opens with your subclass: its own points (1 at level 10, then 1 every 3 levels), a trunk with your class masteries, and at level 20 a twig for your specialization with its capstone, masteries and apex.</p><p>Click a far node to see the cheapest route and learn it in one go. Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free now'}), or reset everything there.</p></Info></h2>
+        <h2>Skill tree<Info label="How it works">
+          <p><strong>The Thornweb</strong> is one great tree for every class. You start at your class crest and grow outward: any node that touches one you own can be learned. You get 1 passive point a level and 1 more every 5 levels. Tap a far node to see the cheapest route and learn it in one go.</p>
+          <p><strong>Circles.</strong> Own a whole circle and it wakes one more power.</p>
+          <p><strong>Gates</strong> stand in pairs on opposite sides of the tree. Opening a pair costs 3 points and puts you on the other side. You can keep one pair open.</p>
+          <p><strong>Forks</strong> give you one of two powers, never both. <strong>Growing</strong> nodes get stronger with what you do. <strong>Cursed</strong> nodes give a lot and take something. <strong>Combo and answer</strong> nodes change how those work.</p>
+          <p><strong>Keystones</strong> on the outer ring change how you fight. Diamond nodes unlock Sigils. The far edge lies in fog until you own a node near it.</p>
+          <p><strong>Your subclass branch</strong> has its own points: 1 at level 10, then 1 every 3 levels.</p>
+          <p>Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free now'}), or reset everything there.</p>
+        </Info></h2>
         <div class="small muted">
           {webSpent} on the web · {branchSpent} on the branch{#if mine} · ★ {mine.name}{/if}
         </div>
@@ -425,32 +301,50 @@
 
       {#if sel}
         {@const why = blocker(sel)}
+        {@const half = otherHalf(sel)}
+        {@const circle = circleOf(sel)}
         <div class="detail" style="--c:{color(sel)}">
-          <strong class="name">{sel.kind === 'start' ? startName(sel) : sel.name}</strong>
-          <div class="small muted">{kindName(sel)}{sel.branch && sel.kind !== 'start' && sel.kind !== 'travel' ? ` · ${sel.branch}` : ''}{sel.req_level > 1 ? ` · level ${sel.req_level}` : ''}</div>
+          <strong class="name">{nameOf(sel)}</strong>
+          <div class="small muted">{kindName(sel)}{(sel.kind === 'minor' || sel.kind === 'notable' || sel.kind === 'sigil') && sel.branch && sel.branch !== sel.name ? ` · ${sel.branch}` : ''}{sel.req_level > 1 ? ' · ' + __t('level {0}', [sel.req_level]) : ''}</div>
           {#if sel.tags?.length}
             <div class="tags">{#each sel.tags as t (t)}<span class="tag" style="--t:{WEB_TAGS[t]?.color ?? 'var(--muted)'}">{tagName(t)}</span>{/each}</div>
           {/if}
-          {#if perkFx(sel).length}
-            <ul class="fxl small">
-              {#each perkFx(sel) as [k, v] (k)}<li class:bad={v < 0}><span class="g">{EFFECT_GLYPH[k] ?? '•'}</span> {describeEffect(k, v, c.class)}</li>{/each}
-            </ul>
-          {/if}
-          {#if sel.sigil}<p class="small rule">Unlocks the {sel.name} for your skill sockets (they arrive with the skill rework).</p>{/if}
+          {#if perkFx(sel).length}{@render effects(perkFx(sel))}{/if}
           {#if sel.rule}<p class="small rule">{sel.rule}</p>{/if}
-          {#if sel.kind === 'start' && view === 'web'}<p class="small">{sel.id === myStart ? 'Every node you learn grows from here.' : 'The start of another class. You cannot walk through it.'}</p>{/if}
+          {#if sel.grow}
+            {@const part = grownPart(sel)}
+            <div class="small growth">
+              <div>{deedText(sel)}: <strong>{Math.min(deed(sel), sel.grow.goal)} of {sel.grow.goal}</strong></div>
+              <div class="bar"><i style="width:{Math.min(100, (deed(sel) / sel.grow.goal) * 100)}%"></i></div>
+              <div class="muted">{part >= 1 ? 'Full grown.' : part > 0 ? `Gives ${Math.round(part * 100)}% of this now and grows in ${sel.grow.steps} steps.` : `Gives nothing yet and grows in ${sel.grow.steps} steps.`} What you did before you learn it counts too.</div>
+            </div>
+          {/if}
+          {#if half}
+            <button class="half" style="--c:{color(half)}" onclick={() => (selected = half.id)}><span class="small muted">The other half</span><b>{half.name}</b>{@render effects(perkFx(half))}</button>
+          {/if}
+          {#if sel.kind === 'gate' && sel.gate}
+            <p class="small">Opens a way to the far side of the tree: <strong>{landsAt(sel.gate)}</strong>. Both gates count as one node, and each side is a place to grow from.</p>
+          {/if}
+          {#if circle && (sel.ring_n || sel.ring)}
+            <div class="ringbox small" class:full={circle.n >= circle.need}>
+              <b>{circle.n >= circle.need ? __t('The circle is full') : __t('Full circle: {0} of {1}', [circle.n, circle.need])}</b>
+              {@render effects(Object.entries(circle.m.ring_fx!) as [PerkEffect, number][])}
+            </div>
+          {/if}
+          {#if sel.kind === 'start' && view === 'web'}<p class="small">{sel.id === myStart ? 'Every node you learn grows from here.' : closed(sel) ? 'This crest stays closed until the update that brings the class. Its land is open to everyone already.' : 'The start of another class. You can reach its land, but not walk through its crest.'}</p>{/if}
           {#if sel.flavor}<p class="small muted"><em>{sel.flavor}</em></p>{/if}
           {#if why && !owns(sel) && sel.kind !== 'start'}<p class="small warn">{why}.</p>{/if}
           {#if !why}
-            <button class="primary wide" disabled={game.busy} onclick={() => learnPerk(sel.id)}>Learn (1 point)</button>
-          {:else if selRoute && selRoute.length > 0 && !owns(sel)}
-            <p class="small">Cheapest route from your path: <strong>{selRoute.length} point{selRoute.length === 1 ? '' : 's'}</strong>{selRoute.length > points ? ` (you have ${points})` : ''}.</p>
-            <button class="primary wide" disabled={game.busy || selRoute.length > points || selRoute.some((p) => c.level < p.req_level)} onclick={() => learnRoute(selRoute.map((p) => p.id))}>
-              Learn the route ({selRoute.length} points)
+            <button class="primary wide" disabled={game.busy} onclick={() => learnPerk(sel.id)}>{learnText(sel)}</button>
+          {:else if selRoad && !owns(sel) && selRoad.learn.length > 1}
+            <p class="small">Cheapest route from your path: <strong>{plural(selRoad.price, 'point', 'points')}</strong>{selRoad.price > points ? ` (you have ${points})` : ''}.</p>
+            {#if passes.length}<p class="small">On the way: {#each passes as p, i (p.id)}{i ? ', ' : ''}<span class:bad={p.kind === 'curse'}>{p.name}</span>{/each}.</p>{/if}
+            <button class="primary wide" disabled={game.busy || selRoad.price > points} onclick={() => learnRoute(selRoad.learn.map((p) => p.id))}>
+              Learn the route ({selRoad.price} points)
             </button>
           {:else if owns(sel) && sel.kind !== 'start'}
             <button class="wide" disabled={game.busy || !atTrainer} onclick={() => refundPerk(sel.id)}
-              title="At your class trainer in the class hall">Refund ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free'}, at your trainer)</button>
+              title="At your class trainer in the class hall">{sel.kind === 'gate' ? 'Close the gates' : 'Refund'} ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free'}, at your trainer)</button>
           {/if}
         </div>
       {:else}
@@ -459,19 +353,34 @@
 
       <div class="sec">
         <button class="sec-h" onclick={() => (openFind = !openFind)} aria-expanded={openFind}>
-          <span>Find and filter</span><span class="small muted">{#if filtering}<span class="fon">{tagOn.size + (query.trim() ? 1 : 0) + (hl ? 1 : 0)} on</span>{/if} {openFind ? '▾' : '▸'}</span>
+          <span>Find and filter</span><span class="small muted">{#if filtering}<span class="fon">{tagOn.size + kindOn.size + (query.trim() ? 1 : 0) + (hl ? 1 : 0)} on</span>{/if} {openFind ? '▾' : '▸'}</span>
         </button>
         {#if openFind}
           <input class="find" type="search" placeholder="Search names and effects" bind:value={query} aria-label="Search nodes" />
+          {#if view === 'web'}
+            <div class="fx-g small muted">Kind of node</div>
+            <div class="chips">
+              {#each KINDS as k (k.kind)}<button class="chip small" style="--t:#c9a14a" aria-pressed={kindOn.has(k.kind)} onclick={() => (kindOn = flip(kindOn, k.kind))}>{k.name}</button>{/each}
+            </div>
+          {/if}
           {#each ['Style', 'Element', 'Defence', 'Utility'] as fam (fam)}
             <div class="fx-g small muted">{fam}</div>
             <div class="chips">
               {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
-                <button class="chip small" style="--t:{info.color}" aria-pressed={tagOn.has(t)} onclick={() => toggleTag(t)}><i></i>{tagName(t)}</button>
+                <button class="chip small" style="--t:{info.color}" aria-pressed={tagOn.has(t)} onclick={() => (tagOn = flip(tagOn, t))}><i></i>{tagName(t)}</button>
               {/each}
             </div>
           {/each}
-          {#if filtering}<button class="link small" onclick={() => { query = ''; tagOn = new Set(); hl = null; }}>Clear filters</button>{/if}
+          {#if filtering}
+            <button class="link small" onclick={() => { query = ''; tagOn = new Set(); kindOn = new Set(); hl = null; }}>Clear filters</button>
+            <ul class="hits small">
+              {#each hits.slice(0, 14) as h (h.p.id)}
+                <li><button class="fx" onclick={() => go(h.p.id)}><span class="dot" style="background:{color(h.p)}"></span><span class="grow">{h.p.name}</span><span class="src muted">{owns(h.p) ? 'owned' : h.price === null ? 'closed for you' : plural(h.price, 'point', 'points')}</span></button></li>
+              {/each}
+            </ul>
+            {#if hits.length > 14}<p class="small muted">And {hits.length - 14} more, lit on the tree.</p>{/if}
+            {#if inFog}<p class="small muted">{plural(inFog, 'match lies', 'matches lie')} in the fog.</p>{/if}
+          {/if}
         {/if}
       </div>
 
@@ -486,8 +395,8 @@
             <ul class="totals small">
               {#each g.rows as [eff, t] (eff)}
                 <li>
-                  <button class="fx" class:on={hl === eff} class:bad={t.v < 0} onclick={() => (hl = hl === eff ? null : eff)} title="Light these nodes in the tree">
-                    <span class="g">{EFFECT_GLYPH[eff] ?? '•'}</span>
+                  <button class="fx" class:on={hl === eff} class:bad={effectBad(eff, t.v)} onclick={() => (hl = hl === eff ? null : eff)} title="Light these nodes in the tree">
+                    <span class="g">{effectGlyph(eff)}</span>
                     <span class="grow">{describeEffect(eff, t.v, c.class)}</span>
                     <span class="src muted">{t.n} node{t.n === 1 ? '' : 's'}</span>
                   </button>
@@ -495,6 +404,10 @@
               {/each}
             </ul>
           {/each}
+          {#if rules.length}
+            <div class="fx-g small muted">Rules you live by</div>
+            <ul class="totals small plain">{#each rules as r (r.id)}<li><span class="g">✦</span> <span><b>{r.name}.</b> {r.rule}</span></li>{/each}</ul>
+          {/if}
           {#if myRole}
             <div class="fx-g small muted">From your subclass ({myRole.name})</div>
             <ul class="totals small plain">
@@ -508,8 +421,6 @@
 </div>
 
 <style>
-  .pts { font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-  .pts.have { background: var(--good); border-color: var(--good); color: #10200c; }
   .tree-root { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; }
   .ws { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 0; padding: 0; flex: 1 1 0; min-height: 30rem; overflow: hidden; }
   .canvas { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0.5rem; background: radial-gradient(circle at 50% 50%, #231e16 0, #16130f 60%, #100e0b 100%); }
@@ -538,69 +449,14 @@
   .chip[aria-pressed='true'] { border-color: #fff6d8; background: var(--t); color: #15110b; font-weight: 700; box-shadow: 0 0 0 2px color-mix(in srgb, var(--t) 45%, transparent), 0 0 12px color-mix(in srgb, var(--t) 55%, transparent); }
   .chip[aria-pressed='true'] i { background: #15110b; }
   .fon { color: #15110b; background: var(--accent); border-radius: 999px; padding: 0 0.45rem; font-weight: 700; }
-  /* v0.22.20: points left, on the tabs and beside them. */
-  .ptb { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.35rem; margin-left: 0.25rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
-    font-family: var(--font-body); font-size: max(0.8rem, var(--fs-min)); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; vertical-align: middle; }
-  .ptb.have { background: var(--good); border-color: var(--good); color: #10200c; }
   .left { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.7rem 0.15rem 0.2rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); white-space: nowrap; }
   .left b { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 0.35rem; border-radius: 999px; border: 2px solid var(--line); font-family: var(--font-body); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
   .left.have { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); font-weight: 600; }
   .left.have b { background: var(--good); border-color: var(--good); color: #10200c; }
   .quick { display: none; }
-  .scroller { overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; cursor: grab; touch-action: none; outline: none; border-radius: 6px; }
-  .scroller:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
-  .scroller.grabbing { cursor: grabbing; }
-  /* v0.30.7: the painted backdrop stays put while the tree pans; a dark veil, heavier in the middle, keeps nodes and lines readable. */
-  .scroller.art { background: radial-gradient(ellipse at 50% 50%, rgba(16, 14, 11, 0.78) 0, rgba(16, 14, 11, 0.62) 55%, rgba(16, 14, 11, 0.45) 100%), var(--bg) center / cover no-repeat; }
-  svg { display: block; margin: 0 auto; max-width: none; height: auto; touch-action: none; user-select: none; }
-  .nav { display: flex; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 0.35rem; }
-  .nav .grp { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
-  .nav .tiny { min-width: 30px; min-height: 28px; padding: 0 0.45rem; }
-  .nav input[type='range'] { width: 7rem; }
   .ws.big { position: fixed; inset: 0.5rem; z-index: 60; height: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
 
-  .edge { stroke: #3d362b; stroke-width: 2.6; stroke-linecap: round; }
-  .edge.on { stroke: #e2be62; stroke-width: 5; }
-  .edge.path { stroke: var(--good); stroke-width: 4; stroke-dasharray: 8 6; }
-  svg.filtering .edge { opacity: 0.22; }
 
-  .node { cursor: pointer; outline: none; }
-  .node .hit { fill: transparent; }
-  .node .shape { fill: #191510; stroke: var(--c); stroke-opacity: 0.45; stroke-width: 2.2; transition: fill 0.2s, stroke 0.2s; }
-  .node.notable .shape, .node.keystone .shape { stroke-width: 3.2; }
-  .node.travel .shape { stroke-width: 1.6; }
-  .node .glyph { text-anchor: middle; fill: var(--muted); pointer-events: none; font-family: 'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif; }
-  .node.locked { opacity: 0.6; }
-  .node.reach .shape { stroke-opacity: 0.75; }
-  .node.open .shape { stroke-opacity: 1; stroke-width: 3; animation: pulse 1.8s ease-in-out infinite; }
-  .node.open .glyph { fill: var(--text); }
-  .node.owned .shape { fill: var(--c); stroke: #f4e3b0; stroke-opacity: 1; }
-  .node.owned .glyph { fill: #17130d; }
-  .node.route .shape { stroke: var(--good); stroke-opacity: 1; stroke-width: 3; }
-  .node.selected .shape { stroke: #f4e3b0; stroke-opacity: 1; stroke-width: 3.5; }
-  .node:focus-visible .shape { stroke: var(--text); }
-  .node.dim, .lbl.dim { opacity: 0.14; }
-  /* v0.22.20: what a filter finds is lit: a soft disc of the node's colour behind it and a bright, thick rim. */
-  .node .flare { fill: var(--c); fill-opacity: 0.3; stroke: var(--c); stroke-opacity: 0.9; stroke-width: 1.5; pointer-events: none; }
-  .node.lit .shape { stroke: color-mix(in srgb, var(--c) 45%, #fff6d8); stroke-opacity: 1; stroke-width: 4.5; }
-  .node.lit:not(.owned) .shape { fill: color-mix(in srgb, var(--c) 38%, #191510); }
-  .node.lit .glyph { fill: #fff6d8; }
-  .node.lit.owned .glyph { fill: #17130d; }
-  .node.lit.locked { opacity: 1; }
-  svg.filtering .lbl:not(.dim) { fill: #fff6d8; font-weight: 600; }
-  .node .halo { fill: none; stroke: var(--c); stroke-opacity: 0.35; stroke-width: 1.5; stroke-dasharray: 2 6; }
-  .node .crest-bg { fill: url(#tw-crest-bg); stroke: var(--c); stroke-width: 3; }
-  .node.owned .crest-bg { stroke-width: 5; }
-  .node .thorns { stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; fill: none; }
-  .node .crest { color: var(--c); }
-  .node.owned .crest { color: #f4e3b0; }
-  .node.start.selected .crest-bg { stroke: #f4e3b0; }
-  .lbl { text-anchor: middle; font-size: 15px; fill: #d9cdb0; paint-order: stroke; stroke: #14120f; stroke-width: 4px; pointer-events: none; }
-  .lbl.start { font-size: 26px; font-weight: 600; }
-  .lbl.keystone { fill: #e7c56a; font-size: 17px; }
-  .lbl.sigil { fill: #7fd1c7; font-size: 13px; }
-  @keyframes pulse { 50% { stroke-opacity: 0.4; } }
-  @media (prefers-reduced-motion: reduce) { .node.open .shape { animation: none; } }
 
   .detail { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.6rem 0.7rem; background: var(--panel); }
   .detail p { margin: 0.35rem 0; }
@@ -612,6 +468,22 @@
   .fxl { list-style: none; padding: 0; margin: 0.35rem 0; }
   .fxl .g, .totals .g { color: var(--accent); display: inline-block; width: 1.3rem; flex: none; }
   .warn { color: var(--muted); }
+  .fxl li, .totals.plain li { display: flex; gap: 0.15rem; align-items: baseline; }
+  .bad { color: var(--bad, #e07a6a); }
+  /* v0.34.7: the other half of a fork, a circle, a growing node */
+  .half { display: block; width: 100%; height: auto; text-align: left; margin: 0.5rem 0 0.2rem; padding: 0.45rem 0.6rem; border: 1px dashed color-mix(in srgb, var(--c) 60%, var(--line)); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; line-height: 1.35; white-space: normal; }
+  .half b { display: block; color: var(--c); }
+  .half :global(.fxl) { margin: 0.1rem 0 0; }
+  .ringbox { margin: 0.5rem 0; padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); background: var(--panel-2); }
+  .ringbox.full { border-color: #ffe39a; background: color-mix(in srgb, #ffe39a 12%, var(--panel-2)); }
+  .ringbox.full b { color: #ffe39a; }
+  .ringbox .fxl { margin: 0.15rem 0 0; }
+  .growth { margin: 0.45rem 0; }
+  .growth .bar { height: 7px; border-radius: 99px; background: #2c3524; margin: 0.3rem 0; overflow: hidden; }
+  .growth .bar i { display: block; height: 100%; background: #9fe07f; }
+  .hits { list-style: none; padding: 0; margin: 0.35rem 0 0; }
+  .hits .fx { min-height: 2rem; align-items: center; }
+  .hits .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
   .totals { list-style: none; padding: 0; margin: 0.15rem 0 0; }
   .totals li { margin: 0.05rem 0; }
   .totals.plain li { padding: 0.1rem 0.3rem; }
@@ -623,7 +495,6 @@
     .side { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
     .quick { display: flex; gap: 0.5rem; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.4rem 0.55rem; margin-top: 0.35rem; background: var(--panel-2); }
     .quick .name { color: var(--c); }
-    .nav .grp:first-child { display: none; }
     /* The tabs carry the same number in their green badge. */
     .tb .left { display: none; }
   }

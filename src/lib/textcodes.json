@@ -1053,6 +1053,10 @@
    "kind": "err",
    "text": "Nobody here takes food: find a land with settlements, or take a supply contract"
   },
+  "e_fork_taken": {
+   "kind": "err",
+   "text": "You stand at a fork and chose the other side. Give that one back first"
+  },
   "e_founding_guild_costs_gold": {
    "kind": "err",
    "text": "Founding a guild costs {0} gold"
@@ -1068,6 +1072,14 @@
   "e_friends_full": {
    "kind": "err",
    "text": "Your friends list is full ({0} heroes)"
+  },
+  "e_gate_costs": {
+   "kind": "err",
+   "text": "Opening a pair of gates costs 3 passive points"
+  },
+  "e_gate_one_pair": {
+   "kind": "err",
+   "text": "You already hold one pair of gates open. Give it back first"
   },
   "e_gave_ground_moment_ago": {
    "kind": "err",
@@ -3856,6 +3868,30 @@
   "l_wears_off": {
    "kind": "log",
    "text": "Your {0} wears off."
+  },
+  "l_web_gift_both": {
+   "kind": "log",
+   "text": "Strength comes back to you: +{0} HP, +{1} mana."
+  },
+  "l_web_gift_hp": {
+   "kind": "log",
+   "text": "Strength comes back to you: +{0} HP."
+  },
+  "l_web_gift_mana": {
+   "kind": "log",
+   "text": "Strength comes back to you: +{0} mana."
+  },
+  "l_web_kept": {
+   "kind": "log",
+   "text": "Second Spark: {0} does not go out."
+  },
+  "l_web_start_mark": {
+   "kind": "log",
+   "text": "You chose your moment: {0} starts Off balance."
+  },
+  "l_web_start_shield": {
+   "kind": "log",
+   "text": "You walk in behind a shield of {0}."
   },
   "l_whole_party_has_fallen": {
    "kind": "log",

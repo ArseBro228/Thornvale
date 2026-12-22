@@ -17,7 +17,7 @@ test('the outer ring is part of the one web and needs level 41+', async () => {
   assert.ok(n > 250, `${n} outer nodes`);
   assert.equal(low, 41);
   const [{ k }] = await sql(`select count(*)::int k from public.perks where id like 'w\\_o\\_key\\_%' and req_level = 60`);
-  assert.equal(k, 8);
+  assert.equal(k, 15);   // v0.34.7: one for every place on the ring that has a crest
   // Every outer node connects back to the old web.
   const [{ total, reach }] = await sql(`
     with recursive e as (

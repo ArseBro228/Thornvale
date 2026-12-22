@@ -1,0 +1,337 @@
+<script lang="ts">
+  // v0.34.7: the skill tree itself: a painted sheet inside a scroller. Drag to move, wheel or pinch to zoom, tap a node.
+  // The picture is one string (treeart.ts); what changes while you play is a class on a node or the layer of gold vines.
+  // While you zoom, the sheet is only stretched (cheap, also on phones); it is drawn anew when you stop.
+  import { flushSync, tick, untrack } from 'svelte';
+  import { CREST_DEFS } from '../lib/crests';
+  import { GROW_RING, gateLink, goldVine, lightOf, nodeColor, openFog, type TreeMap, type TreePicture } from '../lib/treeart';
+
+  let {
+    map, picture, own, open, route, off, lit, grown, selected, startId, backdrop, big = $bindable(false), onpick,
+  }: {
+    map: TreeMap; picture: TreePicture;
+    /** Ids: what the hero has, can learn now, the road to the chosen node, and what is closed for good (the other half of a fork, a second gate). */
+    own: Set<string>; open: Set<string>; route: Set<string>; off: Set<string>;
+    /** What a filter found; null when no filter is on. */
+    lit: Set<string> | null;
+    /** Growing nodes: how far each is (0 to 1). */
+    grown: Record<string, number>;
+    selected: string | null; startId: string | null; backdrop: string | null; big?: boolean;
+    onpick: (id: string) => void;
+  } = $props();
+
+  let scroller = $state<HTMLDivElement>();
+  let sheet = $state<HTMLDivElement>();
+  let zoom = $state(0.5);
+  let wide = $state(1000);
+  const web = $derived(map.view === 'web');
+  const ZMIN = 0.06, ZMAX = 2;
+  const box = $derived(map.box);
+
+  // Names and crests keep a readable size when the tree gets small; small things disappear.
+  const crest = $derived(Math.min(2.2, Math.max(1, (web ? 21 : 24) / (88 * zoom))));
+  const names = $derived(Math.max(17, 12.5 / zoom));
+  const crestNames = $derived(Math.max(30, (wide < 600 ? 12 : 15) / zoom));
+  const lod = $derived(`${zoom < (web ? 0.27 : 0.2) ? 'far' : zoom < (web ? 0.5 : 0.42) ? 'mid' : 'near'}${wide < 700 && zoom < 0.17 ? ' tiny' : ''}`);
+
+  // ------------------------------------------------------------------ what changes while you play
+  const fogOpen = $derived(web ? openFog(map, startId ? [startId, ...own] : own) : new Set<number>());
+  const has = (id: string) => own.has(id) || id === startId;
+  const gold = $derived.by(() => {
+    const mine = map.edges.filter((e) => has(e.a) && has(e.b));
+    let s = '';
+    for (const c of map.circles) {
+      if (c.ids.filter((id) => own.has(id)).length < c.need) continue;
+      s += `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${c.color}" fill-opacity=".26"/><circle cx="${c.x}" cy="${c.y}" r="${c.r * 1.9}" fill="${lightOf(c.color)}" opacity=".75"/><circle cx="${c.x}" cy="${c.y}" r="${c.r + 31}" fill="none" stroke="#ffe39a" stroke-width="3"/><circle class="spin" style="transform-origin:${c.x}px ${c.y}px" cx="${c.x}" cy="${c.y}" r="${c.r + 41}" fill="none" stroke="${c.color}" stroke-width="8" stroke-dasharray="3 15"/>`;
+    }
+    for (const p of map.nodes) {
+      if (p.kind !== 'gate' || !p.gate || !own.has(p.id) || p.id > p.gate) continue;
+      const d = gateLink(map.at[p.id], map.at[p.gate]), c = nodeColor(p, '', []);
+      s += `<g fill="none" stroke="${c}" stroke-linecap="round"><path d="${d}" stroke-width="46" stroke-opacity=".12"/><path d="${d}" stroke-width="16" stroke-opacity=".3"/><path d="${d}" stroke="#fff" stroke-width="5" stroke-opacity=".8" stroke-dasharray="2 26"/></g>`;
+    }
+    if (mine.length) s += goldVine(mine.map((e) => e.d).join(''), mine.map((e) => e.thorn).join(''));
+    if (route.size) {
+      const way = map.edges.filter((e) => (route.has(e.a) || has(e.a)) && (route.has(e.b) || has(e.b)) && (route.has(e.a) || route.has(e.b)));
+      const d = way.map((e) => e.d).join('');
+      s += `<path d="${d}" fill="none" stroke="#1b2a12" stroke-width="15" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#a6dd8c" stroke-width="7" stroke-linecap="round" stroke-dasharray="16 13"/>`;
+    }
+    return s;
+  });
+
+  let els: { id: string; node: SVGGElement; base: string; name: SVGGElement | null; now: string }[] = [];
+  let hidden: { el: SVGGElement; sec: number; fog: boolean }[] = [];
+  $effect(() => {
+    void picture;
+    if (!sheet) return;
+    const nm = new Map([...sheet.querySelectorAll<SVGGElement>('.lg')].map((g) => [g.dataset.n!, g]));
+    els = [...sheet.querySelectorAll<SVGGElement>('.n')].map((node) => ({ id: node.dataset.i!, node, base: node.getAttribute('class')!.replace(/ (own|open|sel|route|off|dim|lit)\b/g, ''), name: nm.get(node.dataset.i!) ?? null, now: '' }));
+    hidden = [...sheet.querySelectorAll<SVGGElement>('[data-sec], [data-fog]')].map((el) => ({ el, sec: Number(el.dataset.sec ?? el.dataset.fog), fog: 'fog' in el.dataset }));
+    untrack(() => { dress(); lift(); });
+  });
+  function dress() {
+    for (const e of els) {
+      const hit = lit ? lit.has(e.id) : false;
+      const c = `${e.base}${has(e.id) ? ' own' : open.has(e.id) ? ' open' : ''}${e.id === selected ? ' sel' : ''}${route.has(e.id) ? ' route' : ''}${off.has(e.id) ? ' off' : ''}${lit ? (hit ? ' lit' : ' dim') : ''}`;
+      if (c === e.now) continue;
+      e.now = c;
+      e.node.setAttribute('class', c);
+      e.name?.setAttribute('class', `lg${has(e.id) ? ' own' : ''}${lit ? (hit ? ' lit' : ' dim') : ''}`);
+      const ring = e.node.querySelector('.grown');
+      if (ring) ring.setAttribute('stroke-dasharray', `${GROW_RING * (grown[e.id] ?? 0)} ${GROW_RING}`);
+    }
+  }
+  function lift() {
+    for (const h of hidden) h.el.style.display = fogOpen.has(h.sec) === h.fog ? 'none' : '';
+  }
+  $effect(() => { void [own, open, route, off, lit, selected, startId, grown]; dress(); });
+  $effect(() => { void fogOpen; lift(); });
+
+  // ------------------------------------------------------------------ move and zoom
+  let live: { x: number; y: number; s: number } | null = null;
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  /** Zoom by k around a point of the window; the sheet is stretched now and drawn anew a moment later. */
+  function zoomBy(k: number, vx?: number, vy?: number, wait = 140) {
+    if (!scroller || !sheet) return;
+    live ??= { x: 0, y: 0, s: 1 };
+    const to = Math.max(ZMIN, Math.min(ZMAX, zoom * live.s * k));
+    k = to / (zoom * live.s);
+    const u = scroller.scrollLeft + (vx ?? scroller.clientWidth / 2) - sheet.offsetLeft, v = scroller.scrollTop + (vy ?? scroller.clientHeight / 2) - sheet.offsetTop;
+    live = { x: u - (u - live.x) * k, y: v - (v - live.y) * k, s: live.s * k };
+    sheet.style.willChange = 'transform';
+    sheet.style.transform = `translate(${live.x}px, ${live.y}px) scale(${live.s})`;
+    clearTimeout(settle);
+    if (wait) settle = setTimeout(draw, wait); else draw();
+  }
+  function draw() {
+    clearTimeout(settle);
+    if (!live || !scroller || !sheet) return;
+    const x = (scroller.scrollLeft - sheet.offsetLeft - live.x) / live.s / zoom, y = (scroller.scrollTop - sheet.offsetTop - live.y) / live.s / zoom;
+    const z = zoom * live.s;
+    live = null;
+    sheet.style.transform = sheet.style.willChange = '';
+    flushSync(() => (zoom = z));
+    scroller.scrollLeft = x * z + sheet.offsetLeft;
+    scroller.scrollTop = y * z + sheet.offsetTop;
+  }
+  const fitZoom = () => (scroller ? Math.max(ZMIN, Math.min(1.1, Math.min(scroller.clientWidth / box.w, scroller.clientHeight / box.h) * 0.99)) : 0.3);
+  function look(x: number, y: number, z: number, smooth = false) {
+    draw();
+    const same = Math.abs(z - zoom) < 0.001;
+    flushSync(() => (zoom = z));
+    if (!scroller || !sheet) return;
+    scroller.scrollTo({ left: (x - box.x) * z + sheet.offsetLeft - scroller.clientWidth / 2, top: (y - box.y) * z + sheet.offsetTop - scroller.clientHeight / 2,
+      behavior: smooth && same && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+  }
+  export function whole() { look(box.x + box.w / 2, box.y + box.h / 2, fitZoom()); }
+  export function centreOn(id: string | null | undefined, z?: number) {
+    const p = id ? map.at[id] : null;
+    if (!p) return whole();
+    look(p.x, p.y, z ?? Math.max(zoom, 0.5), true);
+  }
+  // First look at a tree: the shared one from your crest, a branch as a whole.
+  let shown = '';
+  $effect(() => {
+    const key = `${map.view}:${map.nodes.length}:${startId ?? ''}`;
+    if (!scroller || !sheet || !map.nodes.length || shown === key) return;
+    shown = key;
+    void tick().then(() => { const p = web && startId ? map.at[startId] : null; if (p) look(p.x, p.y, wide < 600 ? 0.4 : 0.5); else whole(); });
+  });
+  let wasBig = false;
+  $effect(() => {
+    if (big === wasBig) return;
+    wasBig = big;
+    void tick().then(() => { const p = selected ? map.at[selected] : startId ? map.at[startId] : null; if (p) look(p.x, p.y, zoom); else whole(); });
+  });
+
+  const pointers = new Map<number, { x: number; y: number }>();
+  let drag: { x: number; y: number; sl: number; st: number; moved: boolean } | null = null;
+  let grabbing = $state(false);
+  let gap = 0;
+  let dragged = false;
+  function onDown(e: PointerEvent) {
+    if (!scroller || (e.pointerType === 'mouse' && e.button !== 0) || (e.target as Element).closest('.keys')) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) { draw(); drag = { x: e.clientX, y: e.clientY, sl: scroller.scrollLeft, st: scroller.scrollTop, moved: false }; }
+    else { const [a, b] = [...pointers.values()]; gap = Math.hypot(a.x - b.x, a.y - b.y); drag = null; dragged = true; }
+  }
+  function onMove(e: PointerEvent) {
+    if (!scroller || !pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size >= 2) {
+      const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = scroller.getBoundingClientRect();
+      if (gap > 0) zoomBy(d / gap, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, 400);
+      gap = d;
+      return;
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < 6) return;
+      drag.moved = grabbing = true;
+      scroller.setPointerCapture?.(e.pointerId);
+    }
+    scroller.scrollLeft = drag.sl - dx;
+    scroller.scrollTop = drag.st - dy;
+  }
+  function onUp(e: PointerEvent) {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size < 2 && gap) { gap = 0; draw(); }
+    if (drag?.moved) dragged = true;
+    if (pointers.size === 0) { drag = null; grabbing = false; setTimeout(() => (dragged = false), 0); }
+  }
+  function onWheel(e: WheelEvent) {
+    if (e.shiftKey || !scroller) return;
+    e.preventDefault();
+    const r = scroller.getBoundingClientRect();
+    zoomBy(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), e.clientX - r.left, e.clientY - r.top);
+  }
+  function onClick(e: MouseEvent) {
+    const g = (e.target as Element).closest<SVGGElement>('.n[data-i]');
+    if (g && !dragged) onpick(g.dataset.i!);
+  }
+  function onKey(e: KeyboardEvent) {
+    if (!scroller) return;
+    const g = (e.target as Element).closest<SVGGElement>('.n[data-i]');
+    if (g && (e.key === 'Enter' || e.key === ' ')) onpick(g.dataset.i!);
+    else if (e.key === '+' || e.key === '=') zoomBy(1.25);
+    else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.25);
+    else if (e.key === '0') whole();
+    else if (e.key === 'ArrowLeft') scroller.scrollLeft -= 80;
+    else if (e.key === 'ArrowRight') scroller.scrollLeft += 80;
+    else if (e.key === 'ArrowUp') scroller.scrollTop -= 80;
+    else if (e.key === 'ArrowDown') scroller.scrollTop += 80;
+    else if (e.key === 'Escape' && big) big = false;
+    else return;
+    e.preventDefault();
+  }
+  // The wheel must not scroll the page: the listener has to be an active one.
+  $effect(() => {
+    const el = scroller;
+    if (!el) return;
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => { el.removeEventListener('wheel', onWheel); clearTimeout(settle); };
+  });
+</script>
+
+<div class="stage" class:art={!!backdrop} class:branch={!web} style={backdrop ? `--bg:url("${backdrop}")` : undefined}>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
+  <div class="scroller" class:grabbing bind:this={scroller} bind:clientWidth={wide} tabindex="0" role="region" aria-label="Skill tree: drag to move, wheel or pinch to zoom, + and − keys"
+    onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onkeydown={onKey} onclick={onClick}>
+    <div class="sheet {lod}" bind:this={sheet} style="width:{box.w * zoom}px; height:{box.h * zoom}px; --cs:{crest.toFixed(3)}; --ls:{names.toFixed(1)}px; --cl:{crestNames.toFixed(1)}px">
+      <svg viewBox="{box.x} {box.y} {box.w} {box.h}" role="group" aria-label="Skill tree">
+        <defs>{@html CREST_DEFS}{@html picture.defs}</defs>
+        <g class="ground" class:hush={!!lit}>{@html picture.ground}</g>
+        <g class="ground" class:hush={!!lit}>{@html gold}</g>
+        <g>{@html picture.nodes}</g>
+        <g class="mist">{@html picture.fog}</g>
+        <g>{@html picture.names}</g>
+      </svg>
+    </div>
+  </div>
+  <div class="keys">
+    <button class="z" onclick={() => zoomBy(1 / 1.4, undefined, undefined, 0)} aria-label="Zoom out" title="Zoom out (−)">−</button>
+    <button class="z" onclick={() => zoomBy(1.4, undefined, undefined, 0)} aria-label="Zoom in" title="Zoom in (+)">+</button>
+    <button onclick={whole} title="See the whole tree (0)">Whole tree</button>
+    <button onclick={() => centreOn(startId, 0.55)} title="Back to your start">My start</button>
+    {#if selected && map.at[selected]}<button class="z wide" onclick={() => centreOn(selected)}>Selected</button>{/if}
+    <button onclick={() => (big = !big)} title={big ? 'Back to the page (Esc)' : 'Full screen'}>{big ? 'Close' : 'Full screen'}</button>
+  </div>
+</div>
+
+<style>
+  .stage { position: relative; flex: 1; min-height: 0; display: flex; border-radius: 8px; overflow: hidden; background: #0b0a0c; }
+  .stage.art { background: radial-gradient(circle, rgba(10, 8, 12, 0.79), rgba(10, 8, 12, 0.56) 60%, rgba(10, 8, 12, 0.44)), var(--bg) center / cover no-repeat; }
+  .stage.art.branch { background: linear-gradient(rgba(10, 8, 16, 0.62), rgba(10, 8, 16, 0.5) 60%, rgba(10, 8, 16, 0.7)), var(--bg) center / cover no-repeat; }
+  .scroller { position: relative; overflow: auto; flex: 1; min-width: 0; min-height: 0; display: grid; overscroll-behavior: contain; cursor: grab; touch-action: none; outline: none; scrollbar-width: none; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .scroller:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+  .scroller.grabbing { cursor: grabbing; }
+  .sheet { margin: auto; transform-origin: 0 0; }
+  svg { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; }
+  .keys { position: absolute; left: 0.6rem; bottom: 0.6rem; right: 0.6rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; pointer-events: none; }
+  .keys button { pointer-events: auto; min-height: 2.4rem; min-width: 2.4rem; padding: 0 0.75rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(29, 26, 22, 0.92); color: var(--text); }
+  .keys button:hover { border-color: var(--accent); }
+
+  /* The painted nodes. Colours of a node come from --c. */
+  .sheet :global(.n) { cursor: pointer; outline: none; }
+  .sheet :global(.n .hit) { fill: transparent; }
+  .sheet :global(.gl) { fill: none; stroke: #d9c9a4; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .sheet :global(.rim) { fill: none; stroke: url(#tr-bronze); }
+  .sheet :global(.rim.dark) { fill: #0f0c09; }
+  .sheet :global(.face) { fill: var(--c); fill-opacity: 0.17; }
+  .sheet :global(.gem) { fill: var(--c); fill-opacity: 0.42; stroke: var(--c); stroke-opacity: 0.85; stroke-width: 1.5; }
+  .sheet :global(.shine) { fill: #fff; fill-opacity: 0.28; }
+  .sheet :global(.bead) { fill: #6d5a3e; stroke: #120d08; stroke-width: 2.5; }
+  .sheet :global(.spike) { fill: #8b7148; stroke: #120d08; stroke-width: 1.5; }
+  .sheet :global(.setting) { fill: url(#tr-bronze); stroke: #120d08; stroke-width: 3; }
+  .sheet :global(.aura) { display: none; }
+  .sheet :global(.ember) { opacity: 0.55; }
+  .sheet :global(.blood) { fill: #ff3b2a; fill-opacity: 0.14; stroke: #e2442f; stroke-width: 2.5; }
+  .sheet :global(.arm) { fill: none; stroke-opacity: 0.35; stroke-width: 5; stroke-linecap: round; }
+  .sheet :global(.core) { r: 9px; fill-opacity: 0.5; }
+  .sheet :global(.light) { opacity: 0.45; }
+  .sheet :global(.crest) { color: color-mix(in srgb, var(--c) 65%, #fff); }
+  .sheet :global(.cs) { transform: scale(var(--cs)); }
+  .sheet :global(.closed .inner) { stroke-dasharray: 4 9; stroke-opacity: 0.7; }
+  .sheet :global(.closed .crest) { opacity: 0.55; }
+  .sheet :global(.closed .spike) { fill: #5d4f38; }
+
+  .sheet :global(.own .aura) { display: inline; }
+  .sheet :global(.own .rim) { stroke: url(#tr-gold); }
+  .sheet :global(.own .gem) { fill-opacity: 1; stroke: #fff3c9; }
+  .sheet :global(.own .gl) { stroke: #fffaf0; }
+  .sheet :global(.own .face) { fill-opacity: 0.55; }
+  .sheet :global(.own .shine) { fill-opacity: 0.75; }
+  .sheet :global(.own .bead) { fill: #ffdf8a; }
+  .sheet :global(.own .spike) { fill: #f0c868; }
+  .sheet :global(.own .setting) { fill: url(#tr-gold); }
+  .sheet :global(.own .ember) { opacity: 0.95; }
+  .sheet :global(.own .blood) { fill-opacity: 0.5; }
+  .sheet :global(.own .arm) { stroke-opacity: 0.95; stroke-width: 9; }
+  .sheet :global(.own .core) { r: 20px; fill: #fff; fill-opacity: 0.95; }
+  .sheet :global(.own .light) { opacity: 1; }
+  .sheet :global(.own .crest) { color: #fff8e6; }
+
+  /* What you can learn now has a bright rim that breathes; the road to a chosen node is green. */
+  .sheet :global(.open .hit) { stroke: #fff0b8; stroke-width: 3; animation: tree-breathe 2s steps(8) infinite; }
+  .sheet :global(.open .gl) { stroke: #fff3d6; }
+  .sheet :global(.open .bead) { fill: #b99a63; }
+  .sheet :global(.route .hit) { stroke: #a6dd8c; stroke-width: 4; animation: none; }
+  .sheet :global(.off) { opacity: 0.42; }
+  .sheet :global(.n.sel .hit) { stroke: #fff3c9; stroke-width: 4; stroke-dasharray: 9 7; animation: none; }
+  .sheet :global(.n:focus-visible .hit) { stroke: #fff3c9; stroke-width: 4; }
+  .sheet :global(.n.dim), .sheet :global(.lg.dim) { opacity: 0.16; }
+  .sheet :global(.n.lit .hit) { fill: var(--c); fill-opacity: 0.32; stroke: color-mix(in srgb, var(--c) 40%, #fff6d8); stroke-width: 5; animation: none; }
+  .hush { opacity: 0.3; }
+
+  .sheet :global(.lg) { pointer-events: none; }
+  .sheet :global(.l) { text-anchor: middle; font-size: var(--ls); fill: #f0e6cf; paint-order: stroke; stroke: #0d0b09; stroke-width: calc(var(--ls) * 0.3); stroke-linejoin: round; }
+  .sheet :global(.l.keystone) { fill: #f3cf77; font-weight: 600; }
+  .sheet :global(.l.curse) { fill: #ff9d8c; }
+  .sheet :global(.l.gate) { fill: #d9c6ff; font-weight: 600; }
+  .sheet :global(.l.sigil) { fill: #9fe3da; }
+  .sheet :global(.l.crest) { font: 600 var(--cl) / 1 var(--font-title, Georgia, serif); stroke-width: calc(var(--cl) * 0.28); }
+  .sheet :global(.lg.lit .l) { fill: #fff6d8; font-weight: 600; }
+  .mist { pointer-events: none; }
+
+  /* Smaller = simpler. */
+  .sheet.far :global(.l:not(.crest)), .sheet.mid :global(.l.notable), .sheet.mid :global(.l.small), .sheet.mid :global(.l.sigil) { display: none; }
+  .sheet.far :global(.lg.lit .l), .sheet.mid :global(.lg.lit .l) { display: inline; }
+  .sheet.far :global(.gl:not(.big)), .sheet.far :global(.bead), .sheet.far :global(.shine), .sheet.far :global(.fine) { display: none; }
+  .sheet.tiny :global(.lg:not(.own) .l.crest) { display: none; }
+  .sheet.far :global(.open .hit) { animation: none; }
+
+  .sheet :global(.own .spin), .sheet :global(.spin:not(g)) { animation: tree-turn 40s steps(400) infinite; }
+  .sheet.far :global(.spin) { animation: none; }
+  /* On phones nothing moves by itself: every moving bit would make the phone draw the tree again and again. */
+  @media (hover: none) { .sheet :global(.own .spin), .sheet :global(.spin:not(g)), .sheet :global(.open .hit) { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .sheet :global(.spin), .sheet :global(.open .hit) { animation: none !important; } }
+  @keyframes -global-tree-turn { to { transform: rotate(360deg); } }
+  @keyframes -global-tree-breathe { 50% { stroke-opacity: 0.25; } }
+
+  @media (max-width: 860px) {
+    .keys { left: 0.4rem; right: 0.4rem; bottom: 0.4rem; flex-wrap: nowrap; }
+    .keys .z { display: none; }
+    .keys button { min-height: 2.5rem; padding: 0 0.3rem; font-size: 0.8rem; white-space: nowrap; }
+  }
+</style>

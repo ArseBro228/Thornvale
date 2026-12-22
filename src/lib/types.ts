@@ -1,5 +1,6 @@
 import { softLog, softUp } from './softcap';
 import { __t, trObj } from './i18n/index.svelte';
+import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
 export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
@@ -431,6 +432,8 @@ export interface MyState {
   branch_points?: number;
   branch_total?: number;
   web_start?: string | null;
+  /** v0.34.7: what the hero has done, for the growing nodes (wins, night, boss, party, blows, combos). */
+  deeds?: Record<string, number>;
   /** v0.34.6: the readied answer (null below level 12, missing on an older server). */
   answer?: string | null;
   node_refund_cost?: number;
@@ -1313,7 +1316,9 @@ export type PerkEffect =
   // v0.18.6 (the Thornweb): attributes, damage by type, melee or ranged, max mana
   | 'a_str' | 'a_agi' | 'a_int' | 'a_vit' | 'a_dex' | 'a_spi' | 'a_res'
   | 'dmg_physical' | 'dmg_fire' | 'dmg_frost' | 'dmg_lightning' | 'dmg_poison' | 'dmg_shadow' | 'dmg_arcane'
-  | 'melee_pct' | 'ranged_pct' | 'mana_pct';
+  | 'melee_pct' | 'ranged_pct' | 'mana_pct'
+  // v0.34.7: effects that need a moment, "condition:effect" (whenfx.ts)
+  | WhenEffect;
 
 /** v0.8.8: one colour per specialization, in the class's order (tree branches, choosers, masteries). */
 export const SPEC_COLORS = ['#d0644f', '#e0a04a', '#c9c65a', '#7fb069', '#4fc1b0', '#5b9bd5', '#7d84e0', '#b07fd8', '#d87fb5', '#b98a6a'];
@@ -1329,6 +1334,9 @@ export const EFFECT_GLYPH: Record<PerkEffect, string> = {
   dmg_physical: '⚔', dmg_fire: '🔥', dmg_frost: '❄', dmg_lightning: '⚡', dmg_poison: '☣', dmg_shadow: '☾', dmg_arcane: '✦',
   melee_pct: '⚔', ranged_pct: '➶', mana_pct: '☄',
 };
+export const effectGlyph = (k: PerkEffect): string => (isWhen(k) ? whenGlyph(k) : EFFECT_GLYPH[k] ?? '•');
+/** v0.34.7: is this effect a drawback? */
+export const effectBad = (k: PerkEffect, v: number): boolean => (isWhen(k) ? whenBad(k, v) : v < 0);
 /** v0.14.3: how the Skill tree's effects panel groups what you have. */
 export const EFFECT_GROUPS: { title: string; keys: PerkEffect[] }[] = [
   { title: 'Attributes', keys: ['a_str', 'a_dex', 'a_agi', 'a_int', 'a_spi', 'a_vit', 'a_res'] },
@@ -1361,7 +1369,8 @@ export interface Perk {
   tier: number;
   sort: number;
   /** v0.18.6: start (a class crest in the web, a subclass root in a branch), travel (+attribute), sigil. */
-  kind: 'root' | 'minor' | 'notable' | 'keystone' | 'start' | 'travel' | 'sigil';
+  /** v0.34.7: gate (a pair on opposite sides), fork (one of two), grow (stronger with deeds), curse, combo. */
+  kind: 'root' | 'minor' | 'notable' | 'keystone' | 'start' | 'travel' | 'sigil' | 'gate' | 'fork' | 'grow' | 'curse' | 'combo';
   name: string;
   flavor: string | null;
   effect: PerkEffect;
@@ -1389,7 +1398,20 @@ export interface Perk {
   req_start?: string | null;
   /** A branch node made from this mastery. */
   mastery?: string | null;
+  /** v0.34.7: the circle this node belongs to (id of the node in its middle). */
+  ring?: string | null;
+  /** On the node in the middle: what the full circle gives, and how many nodes the circle has. */
+  ring_fx?: Partial<Record<PerkEffect, number>> | null;
+  ring_n?: number | null;
+  /** The two halves of a fork share this; a hero owns one of them. */
+  fork?: string | null;
+  /** The gate on the other side of the tree. */
+  gate?: string | null;
+  /** A growing node: fx is what it gives when full grown. */
+  grow?: { deed: string; goal: number; steps: number } | null;
 }
+/** v0.34.7: what it costs to open a pair of gates, in passive points. */
+export const GATE_COST = 3;
 
 /** v0.18.6: a node's effects as a list (old nodes have one effect, web nodes a few). */
 export function perkFx(p: Perk): [PerkEffect, number][] {
@@ -1416,7 +1438,13 @@ export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Elemen
 export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
   ranger: '#7fb069', monk: '#e8973a', wanderer: '#cfc6ad',
+  // v0.34.7: classes that have a place on the tree and are still to come
+  mimic: '#d66aa8', twinsoul: '#93a4f5', artificer: '#d1935c', augur: '#4fc3c9', hourkeeper: '#dcb77f', oathsworn: '#d5dbe6', marshal: '#d24a56',
 };
+/** v0.34.7: the names of the classes that are still to come. Their crests on the tree are closed. */
+export const COMING_CLASSES: Record<string, string> = trObj({
+  mimic: 'Mimic', twinsoul: 'Twinsoul', artificer: 'Artificer', augur: 'Augur', hourkeeper: 'Hourkeeper', oathsworn: 'Oathsworn', marshal: 'Marshal',
+});
 
 export interface SkillPoints {
   total: number;
@@ -1439,6 +1467,7 @@ export const OFFLINE_HOURS = 12;
 export const BANDAGES_PER_FIGHT = 2;
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 export function describeEffect(effect: PerkEffect, v: number, cls?: string | null): string {
+  if (isWhen(effect)) return describeWhen(effect, v);
   // A drawback (some masteries have one): the same words with a minus.
   if (v < 0) return describeEffect(effect, -v, cls).replace(/^\+/, '−').replace(/^(?=[^−])/, '−');
   switch (effect) {

@@ -2,6 +2,21 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.34.7 — The wide web (2026-12-22)
+
+- The Thornweb, the skill tree shared by all classes, is new: 1,191 nodes instead of 838, with a new painted look. Vines of bronze, gems that light up when you own them, painted crests and a road of gold that shows your hero's way.
+- Seven new lands stand between the old ones: Mimic, Artificer, Oathsworn, Twinsoul, Marshal, Hourkeeper and Augur. These classes come one by one in the next updates and their crests stay closed until then, but everyone can use the powers of their lands today.
+- Gates: four pairs stand on opposite sides of the tree. Opening a pair costs 3 points and puts you on the other side, and you can grow from both gates. A hero can keep one pair open. The road from the Warden to the Priest used to cost about 28 points.
+- Circles: own a whole circle of nodes and it wakes one more power, from a shield at the start of every fight to mana for every combo.
+- Forks give you one of two powers, never both: stronger against fresh foes or against dying ones, stronger at night or safer by day, a quicker answer or a stronger one.
+- Growing nodes get stronger with what your hero does: blows taken, fights won at night, combos landed, bosses defeated. What you do counts even before you learn the node.
+- Cursed nodes give a lot and take something for it. Combo and answer nodes change how combos and answers work: a second answer before it has to rest, a combo that leaves its state on the foe, health and mana for a foe whose Poise you break.
+- Fourteen new keystones with new ways to fight, seven on the outer ring and seven at the far edge.
+- The far edge of the tree lies in fog. It opens where your hero owns a node near it.
+- Every hero moved to the new tree: it was grown again from your crest towards everything you owned, and points that did not fit are free to spend. Resets and refunds of single nodes are free for 7 days, so try things out.
+- Find and filter lists what it finds with the price of the road, and can light up one kind of node. The road to a node tells you which forks and curses stand on it.
+- The tree moves smoothly on phones, and small nodes and names step back when you look from far away.
+
 ## v0.34.6 — Answers (2026-12-22)
 
 - Every class has answers now: skills that fire by themselves on the enemy's turn. A Warden catches a crushing blow on the shield and throws it back, an Arcanist blinks away and leaves a fire behind, a Priest does not let a friend fall.

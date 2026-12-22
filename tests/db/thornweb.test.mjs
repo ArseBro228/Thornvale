@@ -16,7 +16,7 @@ const nb = async (id) => (await sql(`select links from public.perks where id = $
 test('the web is one connected tree with a start per class', async () => {
   const starts = await sql(`select start_class from public.perks where class = 'web' and kind = 'start' order by 1`);
   assert.deepEqual(starts.map((r) => r.start_class).sort(),
-    ['arcanist', 'bard', 'druid', 'monk', 'necromancer', 'priest', 'ranger', 'wanderer', 'warden']);
+    ['arcanist', 'artificer', 'augur', 'bard', 'druid', 'hourkeeper', 'marshal', 'mimic', 'monk', 'necromancer', 'oathsworn', 'priest', 'ranger', 'twinsoul', 'wanderer', 'warden']);
   const [{ n }] = await sql(`select count(*)::int n from public.perks p, unnest(p.links) l where not exists (select 1 from public.perks x where x.id = l)`);
   assert.equal(n, 0, 'no link points at a missing node');
   // Everything is reachable from the Warden start without walking through another start.
