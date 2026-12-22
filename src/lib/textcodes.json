@@ -1129,6 +1129,10 @@
    "kind": "err",
    "text": "The governor must be in your guild"
   },
+  "e_graft_taken": {
+   "kind": "err",
+   "text": "Your graft already holds a node of another crown. Give that one back first"
+  },
   "e_granary_full": {
    "kind": "err",
    "text": "The granary here is full"
@@ -3633,6 +3637,10 @@
    "kind": "log",
    "text": "A group of {0} draws a bigger pack: {1} more are coming."
   },
+  "l_harmony_wheel": {
+   "kind": "log",
+   "text": "The wheel turns: +{0}%."
+  },
   "l_held_up_by": {
    "kind": "log",
    "text": "{0} is held up by {1}."
@@ -3772,6 +3780,14 @@
   "l_shrugs_off_stun": {
    "kind": "log",
    "text": "{0} shrugs off the stun."
+  },
+  "l_skill_again": {
+   "kind": "log",
+   "text": "{0} is ready again right away."
+  },
+  "l_skill_free": {
+   "kind": "log",
+   "text": "{0} costs you nothing this time."
   },
   "l_skills_are_sealed_for": {
    "kind": "log",
@@ -3913,6 +3929,10 @@
    "kind": "log",
    "text": "Your {0} wears off."
   },
+  "l_web_cds": {
+   "kind": "log",
+   "text": "You catch your breath: your skills are ready sooner."
+  },
   "l_web_gift_both": {
    "kind": "log",
    "text": "Strength comes back to you: +{0} HP, +{1} mana."
@@ -3928,6 +3948,10 @@
   "l_web_kept": {
    "kind": "log",
    "text": "Second Spark: {0} does not go out."
+  },
+  "l_web_shield": {
+   "kind": "log",
+   "text": "A shield of {0} closes around you."
   },
   "l_web_start_mark": {
    "kind": "log",

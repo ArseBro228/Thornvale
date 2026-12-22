@@ -2,6 +2,18 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.34.9 — Sixteen trees (2026-12-22)
+
+- Every subclass branch is now a tree of its own: sixteen trees with about ninety nodes each, painted with a trunk, roots and five crowns with their own leaves and colours. There are 560 new nodes in all.
+- The fork in the trunk changes your signature mechanic. A Warlord's Momentum can survive a heavy blow or hit harder for every step, a Skald's song can climb higher or play on after its finale.
+- Each specialization has a crown: a fork, a circle of eight nodes around its keystone, a node that grows with your deeds, and two late powers with names of their own. The nodes that were all called Ascension and Pinnacle are gone.
+- The Graft, from level 45, lets you take one named node from the crown of another specialization.
+- Many powers now rewrite your skills: poison that lands all at once, creatures that stay longer, healing that leaves a shield, executions that work earlier, skills that cost nothing or are ready again at once. Skill cards show the numbers with everything counted in.
+- New moments to build around: a critical hit that heals, a dodge that shields you, a fight that makes you stronger with every turn, a song, a boon or a creature at your side.
+- The roots hold the late levels, with a node for combos or answers and a cursed node that gives a lot and takes something.
+- More branch points: 1 at level 10, then 2 every 5 levels, 25 at level 70 (it was 21).
+- Your hero is moved to the new tree and keeps the named nodes that fit. Resets and refunds are free for 7 days.
+
 ## v0.34.8 — Living magic (2026-12-22)
 
 - Fourteen living enchantments wait for their moment: more damage with combos, at night, or to a foe whose Poise is broken, less damage taken while you are badly hurt, health for every kill, mana for every combo. Find them at the Enhancement Center and, now and then, on loot.

@@ -25,6 +25,10 @@ export interface ClassMech {
   bl?: { n: number; t: number };
   /** Healing over time */
   hot?: { p: number; t: number };
+  /** v0.34.9: what the fork in the trunk of the subclass tree changes (grit:cap, song:cap ...) */
+  x?: Record<string, number>;
+  /** Sage: how often attack and support have changed hands in a row (up to 3) */
+  hr?: number;
 }
 
 export interface MechInfo {
@@ -94,16 +98,18 @@ export const ROLE_MECH: Record<string, MechInfo> = {
 const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form', wolf: 'Wolf form', tree: 'Tree form' };
 
 /** The chips the fight screen shows for your mechanic right now. */
+const harmony = (cm: ClassMech) => Math.round(100 * (0.4 + (cm.x?.['harmony:rise'] ?? 0) * Math.min(3, cm.hr ?? 0) + (cm.h === 'atk' ? cm.x?.['harmony:sup'] ?? 0 : 0)));
 export function mechChips(cm: ClassMech | null | undefined, role: string | null | undefined, turn = 0): { icon: string; text: string; title: string }[] {
   if (!cm) return [];
   const out: { icon: string; text: string; title: string }[] = [];
   const info = role ? ROLE_MECH[role] : undefined;   // the new classes' subclasses show through their class chips
   if (info && info.max) {
-    out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${info.max}`, title: info.long });
+    const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.['zeal:need'] ?? 0);
+    out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
   } else if (info && cm.k === 'attune') {
     out.push({ icon: info.icon, text: cm.el ? `Reactions · last: ${cm.el}` : 'Reactions', title: info.long });
   } else if (info && cm.k === 'harmony') {
-    out.push({ icon: info.icon, text: cm.h === 'sup' ? 'Harmony: attack next (+40%)' : cm.h === 'atk' ? 'Harmony: support next (+40%)' : 'Harmony', title: info.long });
+    out.push({ icon: info.icon, text: cm.h === 'sup' ? `Harmony: attack next (+${harmony(cm)}%)` : cm.h === 'atk' ? `Harmony: support next (+${harmony(cm)}%)` : 'Harmony', title: info.long });
   } else if (info) {
     out.push({ icon: info.icon, text: info.name, title: info.long });
   }
@@ -112,7 +118,7 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
     const lock = Math.max(0, (cm.lock ?? 0) - turn);
     out.push({ icon: '🐾', text: `${FORM_NAME[cm.form ?? 'human']}${lock > 0 ? ` · shift in ${lock}` : ''}`, title: CLASS_MECH.druid.long });
   }
-  if (cm.song) out.push({ icon: '🎵', text: `${cm.song.name} · crescendo ${cm.song.cres}/5`, title: CLASS_MECH.bard.long });
+  if (cm.song) out.push({ icon: '🎵', text: `${cm.song.name} · crescendo ${cm.song.cres}/${5 + (cm.x?.['song:cap'] ?? 0)}`, title: CLASS_MECH.bard.long });
   if (cm.bl) out.push({ icon: '☣', text: `Blight ×${cm.bl.n} · ${cm.bl.t}`, title: 'Blight eats at the foe every turn, harder with each stack.' });
   if (cm.hot) out.push({ icon: '🌿', text: `Regrowth ${Math.round(cm.hot.p * 100)}% · ${cm.hot.t}`, title: 'Heals you at the end of each of your turns.' });
   return out;

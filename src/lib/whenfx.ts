@@ -29,6 +29,13 @@ function dealt(c: string): string {
     case 'dot': return __t('to foes that bleed, burn or are poisoned');
     case 'plain': return __t('with everything that is not a combo');
     case 'fifth': return __t('with every fifth hit');
+    case 'stun': return __t('to stunned foes');
+    case 'pet': return __t('while a creature fights for you');
+    case 'bless': return __t('while a boon of a skill is on you');
+    case 'song': return __t('while your song plays');
+    case 'ramp': return __t('for every turn the fight has lasted, up to 8');
+    case 'swing': return __t('with plain attacks');
+    case 'evade': return __t('with the next hit after you dodge or block');
     default: return '';
   }
 }
@@ -44,6 +51,7 @@ function taken(c: string): string {
     case 'weak': return __t('from weakened foes');
     case 'dot': return __t('from foes that bleed, burn or are poisoned');
     case 'first': return __t('from the first blow that lands on you');
+    case 'stun': return __t('from stunned foes');
     default: return dealt(c);
   }
 }
@@ -61,7 +69,73 @@ export function describeWhen(key: string, v: number): string {
     if (c === 'any') return v < 0 ? __t('you take {0} less damage', [n]) : __t('you take {0} more damage', [n]);
     return v < 0 ? __t('you take {0} less damage {1}', [n, taken(c)]) : __t('you take {0} more damage {1}', [n, taken(c)]);
   }
+  const w = Math.round(v), x = Math.round(v * 100) / 100;
   switch (key) {
+    // v0.34.9: moments
+    case 'crit:heal': return __t('your first critical hit of a turn heals you for {0} of your max HP', [n]);
+    case 'crit:mana': return __t('your first critical hit of a turn gives back {0} of your mana', [n]);
+    case 'crit:shield': return __t('your first critical hit of a turn shields you for {0} of your max HP', [n]);
+    case 'evade:heal': return __t('once a turn, a dodge or a block heals you for {0} of your max HP', [n]);
+    case 'evade:mana': return __t('once a turn, a dodge or a block gives back {0} of your mana', [n]);
+    case 'evade:shield': return __t('once a turn, a dodge or a block shields you for {0} of your max HP', [n]);
+    case 'kill:shield': return __t('every foe you kill shields you for {0} of your max HP', [n]);
+    case 'kill:cds': return __t('every foe you kill makes your skills ready {0} turns sooner', [w]);
+    case 'low:shield': return __t('once a fight, when you fall under 35% health, a shield of {0} of your max HP closes around you', [n]);
+    case 'turn:shield': return __t('every turn begins with a shield of {0} of your max HP', [n]);
+    // v0.34.9: what your skills do
+    case 'dot:power': return __t('bleeding, burning and poison from your skills are {0} stronger', [n]);
+    case 'dot:turns': return __t('bleeding, burning and poison from your skills last {0} turns longer', [w]);
+    case 'dot:burst': return __t('bleeding, burning and poison from your skills land at once with the blow, at {0} of their full damage', [n]);
+    case 'summon:turns': return __t('creatures you call stay {0} turns longer', [w]);
+    case 'weak:turns': return __t('foes stay weakened {0} turns longer', [w]);
+    case 'stun:weak': return __t('skills that stun also weaken the foe by {0} for 2 turns', [n]);
+    case 'buff:turns': return __t('boons of your skills last {0} turns longer', [w]);
+    case 'heal:shield': return __t('skills that heal also give a shield of {0} of that healing', [n]);
+    case 'shield:heal': return __t('skills that shield also heal you for {0} of that shield', [n]);
+    case 'drain:more': return __t('skills that drain health give back {0} more', [n]);
+    case 'cost:less': return __t('skills cost {0} less mana', [n]);
+    case 'exec:from': return __t('executions work on foes with {0} more health left', [n]);
+    case 'exec:dmg': return __t('+{0} damage with executions', [n]);
+    case 'multi:dmg': return __t('+{0} damage with skills that hit more than once', [n]);
+    case 'single:dmg': return __t('+{0} damage with skills that hit once', [n]);
+    case 'long:dmg': return __t('+{0} damage with skills that rest 7 turns or more', [n]);
+    case 'short:dmg': return __t('+{0} damage with skills that rest 5 turns or less', [n]);
+    case 'skill:free': return __t('each skill has a {0} chance to cost no mana', [n]);
+    case 'skill:again': return __t('each skill has a {0} chance to be ready again at once', [n]);
+    // v0.34.9: the fork in the trunk of each subclass tree
+    case 'grit:cap': return __t('you can hold {0} more Grit', [w]);
+    case 'grit:keep': return __t('when you unleash your Grit, {0} of it stays', [w]);
+    case 'momentum:hold': return __t('a heavy blow takes only half of your Momentum');
+    case 'momentum:per': return __t('each Momentum adds {0} more damage', [n]);
+    case 'react:triad': return __t('a third element in a row makes the reaction {0} stronger', [n]);
+    case 'react:same': return __t('+{0} damage when you cast the same element again', [n]);
+    case 'hex:cap': return __t('a foe can carry {0} more Hex', [w]);
+    case 'hex:keep': return __t('when an execution burns your Hex, {0} of it stays', [w]);
+    case 'aim:hold': return __t('blows no longer take your Aim');
+    case 'aim:cap': return __t('you can hold {0} more Aim', [w]);
+    case 'opening:start': return __t('you start every fight with {0} Openings', [w]);
+    case 'opening:per': return __t('hits through an Opening are {0} harder', [n]);
+    case 'grace:spare': return __t('Grace turns {0} more of your spare healing into a shield', [n]);
+    case 'grace:strike': return __t('Atonement strikes for {0}x more of your spell attack', [x]);
+    case 'zeal:need': return __t('Zeal bursts {0} sooner', [w]);
+    case 'zeal:burst': return __t('the Purge strikes for {0}x more of your spell power', [x]);
+    case 'chi:cap': return __t('you can hold {0} more Chi', [w]);
+    case 'chi:keep': return __t('when you pour out your Chi, {0} of it stays', [w]);
+    case 'harmony:rise': return __t('each change between attack and support in a row makes harmony {0} stronger, up to 3 times', [n]);
+    case 'harmony:sup': return __t('support in harmony is {0} stronger', [n]);
+    case 'bone:cap': return __t('you can keep {0} more raised dead', [w]);
+    case 'bone:soul': return __t('each soul makes the dead you raise {0} stronger', [n]);
+    case 'blight:cap': return __t('blight can stack {0} times more', [w]);
+    case 'blight:turns': return __t('blight lasts {0} turns longer', [w]);
+    case 'shape:lock': return __t('you can shift again {0} turn sooner', [w]);
+    case 'shape:heal': return __t('every shift heals you for {0} of your max HP', [n]);
+    case 'shape:power': return __t('+{0} damage as a bear or a wolf', [n]);
+    case 'tree:walk': return __t('as a tree your physical blows keep their full strength, and you can leave the shape at once');
+    case 'tree:deep': return __t('as a tree you heal {0} more of your max HP each turn', [n]);
+    case 'song:cap': return __t('your crescendo can rise {0} steps higher', [w]);
+    case 'song:encore': return __t('a finale no longer ends your song, it only starts the crescendo again');
+    case 'trick:charm': return __t('your songs charm the foe with a {0} higher chance', [n]);
+    case 'trick:pulse': return __t('your songs are {0} stronger', [n]);
     case 'start:shield': return __t('you start every fight behind a shield of {0} of your max HP', [n]);
     case 'start:mana': return __t('you start every fight with {0} more of your mana', [n]);
     case 'start:mark': return __t('your foe starts every fight Off balance, ready for a combo');
@@ -90,5 +164,7 @@ export function describeWhen(key: string, v: number): string {
 /** Is it a drawback? (More damage taken is bad, less is good; a health price is always bad.) */
 export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' || (key.endsWith(':taken') ? v > 0 : v < 0);
 
-const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚' };
+const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
+  stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

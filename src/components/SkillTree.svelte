@@ -9,7 +9,7 @@
   import { game, learnPerk, learnRoute, refundPerk } from '../lib/game.svelte';
   import SpecChooser from './SpecChooser.svelte';
   import { artUrl } from '../lib/art';
-  import { mapTree, nodeColor, openFog, paintTree } from '../lib/treeart';
+  import { mapTree, nodeColor, openFog, paintTree, woodOf } from '../lib/treeart';
   import {
     COMING_CLASSES, EFFECT_GROUPS, GATE_COST, WEB_TAGS, effectBad, effectGlyph, tagName, className, describeEffect, perkFx, roleEffects,
     type Perk, type PerkEffect,
@@ -31,6 +31,10 @@
   const branch = $derived(game.perks.filter((p) => p.class === 'branch' && p.req_role === c.role));
   const nodes = $derived(view === 'web' ? web : branch);
   const byId = $derived(Object.fromEntries(nodes.map((p) => [p.id, p])));
+  const graft = $derived(nodes.find((p) => p.kind === 'graft') ?? null);
+  /** v0.34.9: a named node on the circle of a crown that is not the hero's own. */
+  const graftable = (p: Perk) => p.class === 'branch' && p.kind === 'notable' && !!p.ring && !!p.req_subclass && !hasSpec(p.req_subclass);
+  const grafted = $derived(nodes.find((p) => graftable(p) && (me.perks[p.id] ?? 0) > 0) ?? null);
   const neighbours = $derived.by(() => {
     const n: Record<string, string[]> = {};
     for (const p of nodes) n[p.id] ??= [];
@@ -40,6 +44,8 @@
         n[p.id].push(l);
         n[l].push(p.id);
       }
+    // The graft holds on to one named node of any crown.
+    if (graft && (me.perks[graft.id] ?? 0) > 0) for (const p of nodes) if (graftable(p)) { n[graft.id].push(p.id); n[p.id].push(graft.id); }
     return n;
   });
 
@@ -58,8 +64,12 @@
     if (p.kind === 'start') return p.id === myStart ? __t('Your starting point') : __t('Another starting point');
     if (p.req_start && p.req_start !== cls) return __t("Only for heroes on the Wanderer's Path");
     if (c.level < p.req_level) return __t('Needs level {0}', [p.req_level]);
-    if (p.req_subclass && !hasSpec(p.req_subclass))
-      return __t('Needs the {0} specialization', [game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? '']);
+    if (p.req_subclass && !hasSpec(p.req_subclass)) {
+      const name = game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? '';
+      if (!graftable(p) || !graft) return __t('Needs the {0} specialization', [name]);
+      if (!owns(graft)) return __t('Needs the {0} specialization, or the Graft', [name]);
+      if (grafted && grafted.id !== p.id) return __t('Your graft already holds {0}', [grafted.name]);
+    }
     const o = otherHalf(p);
     if (o && owns(o)) return __t('You chose the other half: {0}', [o.name]);
     if (p.kind === 'gate' && myGate && !owns(p)) return __t('You already keep a pair of gates open');
@@ -118,13 +128,16 @@
   const passes = $derived((selRoad?.learn ?? []).filter((p) => p.id !== sel?.id && !['travel', 'minor'].includes(p.kind)));
 
   // ------------------------------------------------------------------ the picture
-  const specs = $derived(game.subclasses.filter((s) => s.role === c.role).map((s) => s.id));
+  /** The five crowns from left to right. */
+  const specs = $derived(branch.filter((p) => p.ring_n).sort((a, b) => a.x - b.x).map((p) => ({ id: p.subclass_id ?? '', name: game.subclasses.find((s) => s.id === p.subclass_id)?.name ?? '' })));
+  const specIds = $derived(specs.map((s) => s.id));
   const startName = (p: Perk) => (view === 'branch' ? p.name : p.start_class === 'wanderer' ? __t('Wanderer') : COMING_CLASSES[p.start_class ?? ''] ?? className(p.start_class as never));
   const nameOf = (p: Perk) => (p.kind === 'start' ? startName(p) : p.name);
-  const color = (p: Perk) => nodeColor(p, cls, specs);
+  const color = (p: Perk) => nodeColor(p, cls);
   const closed = (p: Perk) => p.kind === 'start' && !!COMING_CLASSES[p.start_class ?? ''];
-  const map = $derived(mapTree(view, nodes, cls, specs));
+  const map = $derived(mapTree(view, nodes, specIds, cls));
   const picture = $derived(paintTree(map, { cls, specs, name: nameOf, closed }));
+  const wood = $derived(view === 'branch' && nodes.length ? woodOf(map, specIds, c.subclass ?? null) : null);
 
   const own = $derived(new Set(nodes.filter((p) => (me.perks[p.id] ?? 0) > 0).map((p) => p.id)));
   const open = $derived(new Set(nodes.filter((p) => !owns(p) && !blocker(p)).map((p) => p.id)));
@@ -137,7 +150,7 @@
   // ------------------------------------------------------------------ search and filters
   const KINDS: { kind: Perk['kind']; name: string }[] = [
     { kind: 'keystone', name: __t('Keystones') }, { kind: 'gate', name: __t('Gates') }, { kind: 'fork', name: __t('Forks') }, { kind: 'grow', name: __t('Growing') },
-    { kind: 'curse', name: __t('Cursed') }, { kind: 'combo', name: __t('Combo and answer') }, { kind: 'sigil', name: __t('Sigils') },
+    { kind: 'curse', name: __t('Cursed') }, { kind: 'combo', name: __t('Combo and answer') }, { kind: 'sigil', name: __t('Sigils') }, { kind: 'graft', name: __t('Graft') },
   ];
   let query = $state('');
   let tagOn = $state<Set<string>>(new Set());
@@ -178,7 +191,7 @@
       if (part > 0) for (const [k, v] of perkFx(p)) add(k, v * part);
       if (p.ring) rings.set(p.ring, (rings.get(p.ring) ?? 0) + 1);
     }
-    for (const p of web) if (p.ring_n && p.ring_fx && (rings.get(p.id) ?? 0) >= p.ring_n)
+    for (const p of [...web, ...branch]) if (p.ring_n && p.ring_fx && (rings.get(p.id) ?? 0) >= p.ring_n)
       for (const [k, v] of Object.entries(p.ring_fx) as [PerkEffect, number][]) add(k, v);
     return t;
   });
@@ -203,6 +216,11 @@
       case 'party': return __t('Win {0} fights beside a party', [n]);
       case 'blows': return __t('Take {0} blows', [n]);
       case 'combos': return __t('Land {0} combos', [n]);
+      case 'crits': return __t('Land {0} critical hits', [n]);
+      case 'breaks': return __t('Break the Poise of {0} foes', [n]);
+      case 'long': return __t('Win {0} fights that last 10 turns or more', [n]);
+      case 'close': return __t('Win {0} fights with less than a quarter of your health left', [n]);
+      case 'clean': return __t('Win {0} fights without losing any health', [n]);
       default: return __t('Win {0} fights', [n]);
     }
   }
@@ -219,13 +237,14 @@
       case 'travel': return __t('Path node');
       case 'minor': return __t('Small node');
       case 'notable': return p.mastery ? __t('Mastery (works while you own it; Class Masters can strengthen it)') : __t('Named node');
-      case 'keystone': return view === 'web' ? __t('Keystone, a big gain with a cost') : __t('Apex');
+      case 'keystone': return view === 'web' ? __t('Keystone, a big gain with a cost') : p.ring_n ? __t('Heart of the crown') : __t('Top of the crown');
       case 'sigil': return __t('Sigil node');
       case 'gate': return __t('Gate to the other side of the tree');
       case 'fork': return __t('Fork, you can own one of the two');
       case 'grow': return __t('Growing node');
       case 'curse': return __t('Cursed node, big power with a price');
       case 'combo': return __t('Combo and answer node');
+      case 'graft': return __t('Graft, a place for a node of another crown');
       default: return __t('Root');
     }
   }
@@ -264,7 +283,7 @@
       {:else if view === 'branch' && !branchStart}
         <p class="muted pad">Your subclass branch opens at level {me.role_level ?? 10}, when you choose a subclass at your class trainer.</p>
       {:else}
-        <TreeCanvas bind:this={canvas} {map} {picture} {own} {open} {off} {lit} {grown} {backdrop} {selected} route={new Set(selRoad?.all ?? [])} startId={myStart} bind:big onpick={(id) => (selected = id)} />
+        <TreeCanvas bind:this={canvas} {map} {picture} {wood} graft={grafted ? [graft!.id, grafted.id] : null} {own} {open} {off} {lit} {grown} {backdrop} {selected} route={new Set(selRoad?.all ?? [])} startId={myStart} bind:big onpick={(id) => (selected = id)} />
         {#if sel}
           {@const why = blocker(sel)}
           <div class="quick" style="--c:{color(sel)}">
@@ -290,11 +309,11 @@
           <p><strong>Gates</strong> stand in pairs on opposite sides of the tree. Opening a pair costs 3 points and puts you on the other side. You can keep one pair open.</p>
           <p><strong>Forks</strong> give you one of two powers, never both. <strong>Growing</strong> nodes get stronger with what you do. <strong>Cursed</strong> nodes give a lot and take something. <strong>Combo and answer</strong> nodes change how those work.</p>
           <p><strong>Keystones</strong> on the outer ring change how you fight. Diamond nodes unlock Sigils. The far edge lies in fog until you own a node near it.</p>
-          <p><strong>Your subclass branch</strong> has its own points: 1 at level 10, then 1 every 3 levels.</p>
+          <p><strong>Your subclass branch</strong> is a tree of its own with points of its own: 1 at level 10, then 2 every 5 levels. The trunk is for everyone of your subclass, each crown belongs to one specialization, and the roots hold the late levels. With the <strong>Graft</strong> you take one named node from another crown.</p>
           <p>Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free now'}), or reset everything there.</p>
         </Info></h2>
         <div class="small muted">
-          {webSpent} on the web · {branchSpent} on the branch{#if mine} · ★ {mine.name}{/if}
+          {webSpent} on the web · {branchSpent} on the branch{#if mine}{' · ★ '}{mine.name}{/if}
         </div>
         {#if freeWeek}<p class="small good">Resets and single-node refunds are free until {new Date(me.free_respec_until!).toLocaleDateString()}.</p>{/if}
       </div>
@@ -357,12 +376,10 @@
         </button>
         {#if openFind}
           <input class="find" type="search" placeholder="Search names and effects" bind:value={query} aria-label="Search nodes" />
-          {#if view === 'web'}
             <div class="fx-g small muted">Kind of node</div>
             <div class="chips">
-              {#each KINDS as k (k.kind)}<button class="chip small" style="--t:#c9a14a" aria-pressed={kindOn.has(k.kind)} onclick={() => (kindOn = flip(kindOn, k.kind))}>{k.name}</button>{/each}
+              {#each KINDS.filter((k) => nodes.some((p) => p.kind === k.kind)) as k (k.kind)}<button class="chip small" style="--t:#c9a14a" aria-pressed={kindOn.has(k.kind)} onclick={() => (kindOn = flip(kindOn, k.kind))}>{k.name}</button>{/each}
             </div>
-          {/if}
           {#each ['Style', 'Element', 'Defence', 'Utility'] as fam (fam)}
             <div class="fx-g small muted">{fam}</div>
             <div class="chips">

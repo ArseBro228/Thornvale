@@ -353,15 +353,16 @@
           <tr><th>Level 5</th><td>Class (trainer's initiation quest). Auction house. 3rd skill slot. First horse (Hill Pony).</td></tr>
           <tr><th>Level 8</th><td>Monsters from this level on have traits and special attacks.</td></tr>
           <tr><th>Level 10</th><td>Subclass and its 4 skills (10, 13, 16, 19). Your subclass branch opens. Found a guild. Targeted enchanting needs Enchanting 10.</td></tr>
-          <tr><th>Level 20</th><td>Specialization: 8 skills (20, 22, 24, 27, 30, 33, 36, 40) and its capstone in the tree.</td></tr>
-          <tr><th>Level 25</th><td>A second hired companion at your side. The last nodes of the general tree branches.</td></tr>
-          <tr><th>Level 35</th><td>Apex nodes of the skill tree.</td></tr>
-          <tr><th>Level 40</th><td>10 skill slots, 48 passive points, 11 branch points, 24 skill points.</td></tr>
+          <tr><th>Level 20</th><td>Specialization: 8 skills (20, 22, 24, 27, 30, 33, 36, 40) and its own crown on your subclass branch.</td></tr>
+          <tr><th>Level 25</th><td>A second hired companion at your side. The last masteries of your branch.</td></tr>
+          <tr><th>Level 35</th><td>The keystone in the heart of your crown.</td></tr>
+          <tr><th>Level 40</th><td>10 skill slots, 48 passive points, 13 branch points, 24 skill points.</td></tr>
           <tr><th>Level 42</th><td>Tier 8 gear and materials (tier 9 from 52, tier 10 from 62).</td></tr>
+          <tr><th>Level 45</th><td>The Graft on your branch: one named node from another crown.</td></tr>
           <tr><th>Level 50</th><td>A 4th Sigil socket in every skill. 11th skill slot.</td></tr>
           <tr><th>Level 60</th><td>12th skill slot.</td></tr>
           <tr><th>Level 65</th><td>A 5th Sigil socket in every skill.</td></tr>
-          <tr><th>Level 70</th><td>The level cap. 12 skill slots, 84 passive points, 21 branch points, 42 skill points.</td></tr>
+          <tr><th>Level 70</th><td>The level cap. 12 skill slots, 84 passive points, 25 branch points, 42 skill points.</td></tr>
         </tbody>
       </table>
     </section>
@@ -493,7 +494,7 @@
       <h2>🌿 Subclasses and specializations</h2>
       <ul>
         <li>A <strong>subclass</strong> is your role, chosen at level 10. Each class has two. A subclass changes your stat sheet for good and for ill, opens <strong>4 skills</strong> of its own (levels 10, 13, 16 and 19) and brings a <strong>signature mechanic</strong>: a resource or rule of its own that shows as a chip above your actions in a fight (and under each fighter in the ring). It works the same by hand, on Auto-Battle, in parties and in the ring.</li>
-        <li>A <strong>specialization</strong> is the family of skills you master inside your subclass: every subclass has <strong>five</strong> to choose from, each with its own way to fight (the table below lists all fifty, and the picker on the Skill tree shows their skills). Each has <strong>8 specialist skills</strong> (levels 20, 22, 24, 27, 30, 33, 36 and 40), its capstone and apex in the tree, and 2 masteries. A hero follows <strong>one</strong> specialization; the old second specialization is gone.</li>
+        <li>A <strong>specialization</strong> is the family of skills you master inside your subclass: every subclass has <strong>five</strong> to choose from, each with its own way to fight (the table below lists all eighty, and the picker on the Skill tree shows their skills). Each has <strong>8 specialist skills</strong> (levels 20, 22, 24, 27, 30, 33, 36 and 40) and a crown of its own on the subclass branch, with 2 masteries and 2 keystones. A hero follows <strong>one</strong> specialization; the old second specialization is gone.</li>
         <li>In the <strong>PvP ring</strong> each subclass fights with a share of its health, so tanks do not win every duel by outlasting and frail subclasses are not wiped out in a round: the share is listed with each subclass below.</li>
       </ul>
     </section>
@@ -695,9 +696,14 @@
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>🌿 Your subclass branch</h2>
       <ul>
-        <li>At level 10, when you take your subclass, a smaller tree of its own opens: the <strong>branch</strong> tab beside the Thornweb. It has its <strong>own points</strong>: 1 at level 10 and 1 more every 3 levels (11 by level 40, 21 by level 70).</li>
-        <li>The trunk holds your subclass's core bonuses and its general masteries. At level 20 it <strong>forks into five twigs</strong>, one for each specialization; you can only grow the twig of the specialization you chose. Each twig has that specialization's two masteries, its capstone (level 20) and its apex (level 35). Past the apex each twig grows six more nodes from level 42, with an <em>Ascension</em> notable at 50 and a <em>Pinnacle</em> at 65; the trunk grows four nodes below its root from level 40. At level 70 the points fill trunk and twig with one to spare.</li>
-        <li>Masteries are no longer worn in slots: they are nodes on your branch (each at half its old strength, since a full branch holds six where you used to wear three), and they stay yours as long as you keep the subclass and specialization. Change specialization and the nodes of the old twig are given back.</li>
+        <li>At level 10, when you take your subclass, a tree of its own opens: the <strong>branch</strong> tab beside the Thornweb. Every subclass has a different one, with about ninety nodes. It has its <strong>own points</strong>: 1 at level 10 and 2 more every 5 levels (13 by level 40, 25 by level 70). They are not enough for everything, so choose.</li>
+        <li><strong>The trunk</strong> is for everyone of your subclass. It holds the core bonuses and the general masteries (levels 10 to 25), and at level 12 a <strong>fork that changes your signature mechanic</strong>: hold more of it, or get more out of it. You can own one side.</li>
+        <li><strong>Five crowns</strong> grow from the trunk at level 20, one for each specialization. You can grow the crown of the one you chose. On the bough stands a fork. Then comes a <strong>circle of eight nodes</strong> with two masteries, the first named node and a <strong>node that grows</strong> with what you do. In its middle waits the <strong>keystone</strong> of the specialization (level 35). Own all eight nodes around it and the circle wakes one more power. Above the circle stand a named node (level 50) and a last keystone (level 65).</li>
+        <li><strong>The roots</strong> hold the late levels: more of your core bonuses, a node for combos or answers (level 40), a cursed node that gives a lot and takes something (level 50) and the last named nodes of the trunk.</li>
+        <li><strong>The Graft</strong> (level 45) lets you take <strong>one named node from the circle of another crown</strong>. Learn the Graft, then tap the node you want: a green light joins the two. To choose another one, give the first back at your trainer.</li>
+        <li><strong>Powers that change your skills.</strong> Many nodes rewrite the skills themselves: bleeding and poison that last longer or land at once, creatures that stay longer, healing that leaves a shield, executions that work earlier, skills that sometimes cost nothing or are ready again at once. Your skill cards show the numbers with everything counted in.</li>
+        <li><strong>Growing nodes on the crowns</strong> count deeds of their own: critical hits, fights won in close combat, fights won without falling under half health, long fights won, foes whose Poise you broke. Deeds count for every hero, also before you learn the node.</li>
+        <li><strong>Masteries</strong> are nodes on your branch, each at half its old strength, and they stay yours as long as you keep the subclass and the specialization. Change the specialization and the nodes of the old crown are given back.</li>
       </ul>
     </section>
 
@@ -974,7 +980,7 @@
         <li><strong>Summons have their own HP</strong>, a share of your max HP set by the creature (a Bone Archer about 8%, a Skeleton Warrior about 16%, a Bone Giant or Flesh Golem about 30%), and armor at half of yours. A summon brought to 0 HP is smashed and gone. Crushing blows hit summons twice as hard, Flurry 1.5 times.</li>
         <li><strong>Reach</strong>: each summon has its own reach (Bone Archers 4, wraiths 3, Fly Swarms 2, most others 1, shown as ↔ under it). A summon that cannot reach the monster spends its first turn closing in; once it is at the monster it can <strong>hold it up</strong> (20%, 30% for a taunting summon), so the monster does not step closer that turn.</li>
         <li><strong>Taunt</strong> (🛡 under the summon): big bodies (Risen Corpse, Grave Knights, Abominations, Bone Giants, Flesh Golems, the Colossus) draw blows 2.5 times as often as other summons and make the monster turn on summons more often.</li>
-        <li><strong>Necromancers have no starting companion.</strong> Their power is their summons. The Bonelord path gives summons +20% damage (the pet stat), and the Bonelord's <strong>Dread Command</strong> notable (Legion branch, level 25, 2 ranks) gives summons 20% of your spell damage bonus per rank as extra damage, HP and armor.</li>
+        <li><strong>Necromancers have no starting companion.</strong> Their power is their summons. The Bonelord path gives summons +20% damage (the pet stat), and the Bonelord's <strong>Dread Command</strong> node on the trunk of the branch (level 25) gives summons 20% of your spell damage bonus as extra damage, HP and armor.</li>
         <li><strong>Summon and companion modifiers</strong> (shown with ☠ on items): <em>summon damage</em>, <em>summon HP</em>, <em>summon armor</em>, <em>summon lifesteal</em> (heals you from summon hits, slower past 25%) and <em>summon taunt</em> (more blows go to your summons, slower past +30%) work on summons only; <em>companion damage</em> and <em>companion HP</em> work on every companion and every summon. Scythes carry summon damage and summon HP as their main stat (a little spell power on top). <strong>Bonebound</strong> grimoires carry summon modifiers, <strong>Spiritcaller</strong> totems companion modifiers. They also roll as bonus lines on these weapons, and enchanting can add them to scythes, totems, summoning grimoires and jewellery.</li>
         <li>Summons fight as before in the PvP ring and in party fights.</li>
         <li>In party fights each hero's card shows their companions, and the log names whose wolf bit.</li>

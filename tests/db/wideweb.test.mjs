@@ -42,7 +42,7 @@ test('gates stand in pairs on opposite sides, forks share a crossing, circles kn
   const gates = await sql(`select a.id, a.gate, a.x ax, a.y ay, b.x bx, b.y by, b.gate back from public.perks a join public.perks b on b.id = a.gate where a.kind = 'gate'`);
   assert.equal(gates.length, 8);
   for (const g of gates) { assert.equal(g.back, g.id); assert.ok(Math.hypot(+g.ax + +g.bx, +g.ay + +g.by) < 5, g.id); }
-  const forks = await sql(`select fork, array_agg(id order by id) ids from public.perks where fork is not null group by 1`);
+  const forks = await sql(`select fork, array_agg(id order by id) ids from public.perks where class = 'web' and fork is not null group by 1`);
   assert.equal(forks.length, 8);
   for (const f of forks) {
     assert.equal(f.ids.length, 2);

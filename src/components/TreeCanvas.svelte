@@ -5,11 +5,16 @@
   import { flushSync, tick, untrack } from 'svelte';
   import { CREST_DEFS } from '../lib/crests';
   import { GROW_RING, gateLink, goldVine, lightOf, nodeColor, openFog, type TreeMap, type TreePicture } from '../lib/treeart';
+  import { paintWood, type Wood } from '../lib/crowns';
 
   let {
-    map, picture, own, open, route, off, lit, grown, selected, startId, backdrop, big = $bindable(false), onpick,
+    map, picture, wood = null, graft = null, own, open, route, off, lit, grown, selected, startId, backdrop, big = $bindable(false), onpick,
   }: {
     map: TreeMap; picture: TreePicture;
+    /** A subclass tree has a trunk and leaves under its nodes. */
+    wood?: Wood | null;
+    /** The graft and the node it holds. */
+    graft?: [string, string] | null;
     /** Ids: what the hero has, can learn now, the road to the chosen node, and what is closed for good (the other half of a fork, a second gate). */
     own: Set<string>; open: Set<string>; route: Set<string>; off: Set<string>;
     /** What a filter found; null when no filter is on. */
@@ -29,7 +34,7 @@
   const box = $derived(map.box);
 
   // Names and crests keep a readable size when the tree gets small; small things disappear.
-  const crest = $derived(Math.min(2.2, Math.max(1, (web ? 21 : 24) / (88 * zoom))));
+  const crest = $derived(Math.min(web ? 2.2 : 1.35, Math.max(1, (web ? 21 : 24) / (88 * zoom))));
   const names = $derived(Math.max(17, 12.5 / zoom));
   const crestNames = $derived(Math.max(30, (wide < 600 ? 12 : 15) / zoom));
   const lod = $derived(`${zoom < (web ? 0.27 : 0.2) ? 'far' : zoom < (web ? 0.5 : 0.42) ? 'mid' : 'near'}${wide < 700 && zoom < 0.17 ? ' tiny' : ''}`);
@@ -46,8 +51,12 @@
     }
     for (const p of map.nodes) {
       if (p.kind !== 'gate' || !p.gate || !own.has(p.id) || p.id > p.gate) continue;
-      const d = gateLink(map.at[p.id], map.at[p.gate]), c = nodeColor(p, '', []);
+      const d = gateLink(map.at[p.id], map.at[p.gate]), c = nodeColor(p, '');
       s += `<g fill="none" stroke="${c}" stroke-linecap="round"><path d="${d}" stroke-width="46" stroke-opacity=".12"/><path d="${d}" stroke-width="16" stroke-opacity=".3"/><path d="${d}" stroke="#fff" stroke-width="5" stroke-opacity=".8" stroke-dasharray="2 26"/></g>`;
+    }
+    if (graft && map.at[graft[0]] && map.at[graft[1]]) {
+      const d = gateLink(map.at[graft[0]], map.at[graft[1]]);
+      s += `<g fill="none" stroke="#9fe07f" stroke-linecap="round"><path d="${d}" stroke-width="26" stroke-opacity=".16"/><path d="${d}" stroke-width="8" stroke-opacity=".55"/><path d="${d}" stroke="#f4ffe9" stroke-width="3" stroke-dasharray="3 15"/></g>`;
     }
     if (mine.length) s += goldVine(mine.map((e) => e.d).join(''), mine.map((e) => e.thorn).join(''));
     if (route.size) {
@@ -85,6 +94,22 @@
   }
   $effect(() => { void [own, open, route, off, lit, selected, startId, grown]; dress(); });
   $effect(() => { void fogOpen; lift(); });
+
+  // The wood is painted once and only stretched after that.
+  let canvas = $state<HTMLCanvasElement>();
+  let painted = '';
+  $effect(() => {
+    if (!canvas || !wood) return;
+    const key = JSON.stringify(wood);
+    if (painted === key) return;
+    painted = key;
+    const k = matchMedia('(hover: none)').matches ? 0.5 : 0.85, cv = canvas, w = wood;
+    cv.width = Math.round(box.w * k); cv.height = Math.round(box.h * k);
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(k, 0, 0, k, -box.x * k, -box.y * k);
+    paintWood(ctx, w);
+  });
 
   // ------------------------------------------------------------------ move and zoom
   let live: { x: number; y: number; s: number } | null = null;
@@ -218,6 +243,7 @@
   <div class="scroller" class:grabbing bind:this={scroller} bind:clientWidth={wide} tabindex="0" role="region" aria-label="Skill tree: drag to move, wheel or pinch to zoom, + and − keys"
     onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onkeydown={onKey} onclick={onClick}>
     <div class="sheet {lod}" bind:this={sheet} style="width:{box.w * zoom}px; height:{box.h * zoom}px; --cs:{crest.toFixed(3)}; --ls:{names.toFixed(1)}px; --cl:{crestNames.toFixed(1)}px">
+      {#if wood}<canvas class="wood" class:hush={!!lit} bind:this={canvas} aria-hidden="true"></canvas>{/if}
       <svg viewBox="{box.x} {box.y} {box.w} {box.h}" role="group" aria-label="Skill tree">
         <defs>{@html CREST_DEFS}{@html picture.defs}</defs>
         <g class="ground" class:hush={!!lit}>{@html picture.ground}</g>
@@ -246,8 +272,10 @@
   .scroller::-webkit-scrollbar { display: none; }
   .scroller:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
   .scroller.grabbing { cursor: grabbing; }
-  .sheet { margin: auto; transform-origin: 0 0; }
-  svg { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; }
+  .sheet { position: relative; margin: auto; transform-origin: 0 0; }
+  .wood { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wood.hush { opacity: 0.45; }
+  svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; user-select: none; }
   .keys { position: absolute; left: 0.6rem; bottom: 0.6rem; right: 0.6rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; pointer-events: none; }
   .keys button { pointer-events: auto; min-height: 2.4rem; min-width: 2.4rem; padding: 0 0.75rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(29, 26, 22, 0.92); color: var(--text); }
   .keys button:hover { border-color: var(--accent); }
@@ -311,11 +339,13 @@
   .sheet :global(.l.gate) { fill: #d9c6ff; font-weight: 600; }
   .sheet :global(.l.sigil) { fill: #9fe3da; }
   .sheet :global(.l.crest) { font: 600 var(--cl) / 1 var(--font-title, Georgia, serif); stroke-width: calc(var(--cl) * 0.28); }
+  .sheet :global(.l.spec) { font: 600 calc(var(--cl) * 1.05) / 1 var(--font-title, Georgia, serif); stroke-width: calc(var(--cl) * 0.3); }
+  .sheet :global(.lg.own .l.small) { fill: #ffe39a; font-weight: 600; }
   .sheet :global(.lg.lit .l) { fill: #fff6d8; font-weight: 600; }
   .mist { pointer-events: none; }
 
   /* Smaller = simpler. */
-  .sheet.far :global(.l:not(.crest)), .sheet.mid :global(.l.notable), .sheet.mid :global(.l.small), .sheet.mid :global(.l.sigil) { display: none; }
+  .sheet.far :global(.l:not(.crest):not(.spec)), .sheet.mid :global(.l.notable), .sheet.mid :global(.l.small), .sheet.mid :global(.l.sigil), .sheet.mid :global(.l.in) { display: none; }
   .sheet.far :global(.lg.lit .l), .sheet.mid :global(.lg.lit .l) { display: inline; }
   .sheet.far :global(.gl:not(.big)), .sheet.far :global(.bead), .sheet.far :global(.shine), .sheet.far :global(.fine) { display: none; }
   .sheet.tiny :global(.lg:not(.own) .l.crest) { display: none; }

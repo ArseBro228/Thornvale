@@ -1,8 +1,10 @@
 // v0.34.7: how the skill tree is drawn. Everything that does not change while you play (vines, circles, node art, names, fog) is
 // one string of SVG, made once for a tree; TreeCanvas then only switches classes on the nodes (own, open, sel ...) and redraws
 // the thin layer of gold vines. The look comes from the drawing Arsen picked: bronze vines, set gems, painted crests.
-import { CLASS_COLORS, SPEC_COLORS, WEB_TAGS, perkFx, type Perk, type PerkEffect } from './types';
+// v0.34.9: a subclass branch is a real tree; its wood and leaves are painted by crowns.ts on a canvas under this picture.
+import { CLASS_COLORS, WEB_TAGS, perkFx, type Perk, type PerkEffect } from './types';
 import { isWhen } from './whenfx';
+import { CROWNS, CROWN_AT, WOOD_BOX, bough, crownColor, part, type Curve, type Wood } from './crowns';
 
 const f = (v: number) => String(Math.round(v * 10) / 10);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -33,6 +35,11 @@ const ICON = {
   moon: 'M19 14.5A8 8 0 1 1 10 4a6.5 6.5 0 0 0 9 10.5z',
   links: 'M10 8a4.5 4.5 0 1 0 0 8 4.5 4.5 0 0 0 0-8zM15 8a4.5 4.5 0 1 0 0 8 4.5 4.5 0 0 0 0-8z',
   sprout: 'M12 21v-9M12 13c0-5-3-7-7-7 0 5 3 7 7 7zM12 11c0-4 2-6 7-6 0 5-3 7-7 6',
+  paw: 'M12 12c3 0 5.5 2.5 5.5 5 0 2-1.5 3-3 3-1 0-1.5-.5-2.5-.5s-1.5.5-2.5.5c-1.5 0-3-1-3-3 0-2.5 2.5-5 5.5-5zM5 9.5a1.7 2.2 0 1 0 .01 0zM19 9.5a1.7 2.2 0 1 0 .01 0zM9.3 4.5a1.7 2.4 0 1 0 .01 0zM14.7 4.5a1.7 2.4 0 1 0 .01 0z',
+  bone: 'M7.5 13.5l6-6a2.6 2.6 0 1 1 4-2.5 2.6 2.6 0 1 1-1.5 4.5l-6 6a2.6 2.6 0 1 1-4 2.5 2.6 2.6 0 1 1 1.5-4.5z',
+  thorn: 'M3 19c5-1 13-4 18-14M8 17l-1.5-6 5 4M13.5 12.5L12.5 6l4.5 3.5',
+  wave: 'M2 15c3 0 4-6 8-6 5 0 4 7 0 6M10 9c3-4 9-3 11 1M2 19c4 0 5-1.5 7.5-1.5S13 19 16 19s4-1.5 6-1.5',
+  graft: 'M12 21v-9M12 12L6.5 4M12 12l5.5-8M8.5 14h7M8.5 17h7',
   palm: 'M8 12V6M11 11V4M14 11V5M17 12V8M8 12l-2-2-1.5 1.5L8 18c1 2 3 3 5 3 3 0 4-2 4-5v-4',
 };
 type Icon = keyof typeof ICON;
@@ -53,14 +60,23 @@ const FX_TAG: Record<string, string> = {
 };
 /** The same for "condition:effect" keys, by their first half. */
 const WHEN: Record<string, [Icon, string]> = {
-  combo: ['links', '#f0b45c'], state: ['links', '#f0b45c'], plain: ['links', '#f0b45c'], ans: ['shield', '#9fc0e8'], night: ['moon', '#8f9cf0'], day: ['star', '#f0d461'],
+  combo: ['links', '#f0b45c'], plain: ['links', '#f0b45c'], ans: ['shield', '#9fc0e8'], night: ['moon', '#8f9cf0'], day: ['star', '#f0d461'],
   start: ['shield', '#a9bdd6'], kill: ['skull', '#e06b7a'], broke: ['skull', '#d8a27f'], hi: ['sword', '#f2a65a'], lo: ['skull', '#e06b7a'], solo: ['eye', '#c3b8e8'],
+  stun: ['bolt', '#f0d461'], pet: ['paw', '#a9d08a'], summon: ['paw', '#a9d08a'], bless: ['star', '#f3e2a0'], buff: ['flag', '#f3e2a0'], song: ['lute', '#f0a8d8'], ramp: ['glass', '#dcb77f'],
+  swing: ['sword', '#d8a27f'], evade: ['wind', '#a8dce8'], crit: ['eye', '#ff9a7a'], low: ['heart', '#e06b7a'], turn: ['shield', '#a9bdd6'], dot: ['drop', '#9fd06a'], weak: ['skull', '#b79bff'],
+  skill: ['rune', '#8fc8f0'], cost: ['drop', '#6fb0ec'], long: ['glass', '#dcb77f'], short: ['bolt', '#f0d461'], multi: ['sword', '#ffb27a'], single: ['arrow', '#ffb27a'], exec: ['skull', '#ff6a55'],
+  heal: ['leaf', '#7fc98f'], shield: ['shield', '#a9bdd6'], drain: ['drop', '#e06b7a'], state: ['links', '#f0b45c'], far: ['arrow', '#a9d08a'], near: ['sword', '#ff9a7a'], first: ['shield', '#9fc0e8'], save: ['heart', '#fff0b8'], fifth: ['star', '#f0b45c'],
   ally: ['flag', '#f0b4d0'], early: ['bolt', '#f0d461'], late: ['glass', '#dcb77f'], any: ['sword', '#ff6a55'], hurt: ['heart', '#e06b7a'], full: ['shield', '#7fc98f'],
 };
+const MECH = new Set(['grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick']);
 function lookOf(p: Perk): [Icon, string] {
+  const crown = p.class === 'branch' ? CROWNS[p.subclass_id ?? ''] : null;
+  if (p.kind === 'graft') return ['graft', '#9fe07f'];
+  if (crown && p.kind === 'keystone') return [crown[2] as Icon, crown[0]];
   const k = perkFx(p)[0]?.[0] as PerkEffect | undefined;
   const t = p.tags?.[0] ?? (k ? FX_TAG[k] : undefined);
   if (t && TAG_ICON[t]) return [TAG_ICON[t], WEB_TAGS[t]?.color ?? '#c9a14a'];
+  if (k && MECH.has(k.split(':')[0])) return ['gear', '#c9a14a'];
   if (k && isWhen(k)) return WHEN[k.split(':')[0]] ?? ['star', '#c9a14a'];
   return ['star', '#c9a14a'];
 }
@@ -68,25 +84,23 @@ function lookOf(p: Perk): [Icon, string] {
 export const GATE_COLORS = ['#ff9e6b', '#7fe0a6', '#b79bff', '#74c8ff'];
 const gateNo = (p: Perk) => (Number(p.id.replace(/\D/g, '')) || 0) % 4;
 
-/** The colour of a node. `specs` = the subclass's specializations in order (branches are coloured by them). */
-export function nodeColor(p: Perk, cls: string, specs: string[]): string {
+/** The colour of a node. A node of a crown has the colour of its crown. */
+export function nodeColor(p: Perk, cls: string): string {
   switch (p.kind) {
     case 'start': return CLASS_COLORS[p.start_class ?? cls] ?? '#c9a14a';
     case 'travel': return '#cdbb93';
     case 'sigil': return '#7fd1c7';
     case 'gate': return GATE_COLORS[gateNo(p)];
     case 'curse': return '#ff6a55';
+    case 'graft': return '#9fe07f';
   }
-  if (p.class === 'branch') {
-    const i = specs.indexOf(p.subclass_id ?? '');
-    return i >= 0 ? SPEC_COLORS[i % SPEC_COLORS.length] : CLASS_COLORS[cls] ?? '#c9a14a';
-  }
+  if (p.class === 'branch') return crownColor(p.subclass_id, CLASS_COLORS[cls] ?? '#c9a14a');
   return p.kind === 'keystone' ? '#f0c45c' : lookOf(p)[1];
 }
 
 /** How far a node reaches from its middle. */
 export const RADIUS: Record<Perk['kind'], number> = {
-  travel: 9, minor: 19, root: 36, notable: 36, keystone: 54, fork: 29, grow: 46, curse: 50, combo: 42, gate: 92, start: 88, sigil: 26,
+  travel: 9, minor: 19, root: 36, notable: 36, keystone: 54, fork: 29, grow: 46, curse: 50, combo: 42, gate: 92, start: 88, sigil: 26, graft: 36,
 };
 
 // ------------------------------------------------------------------ where things stand
@@ -109,22 +123,44 @@ export interface TreeMap {
 
 const FAR = 1850;      // beyond this the shared tree lies in the fog
 const PLACES = 16;
-/** Branch nodes stand 52 apart in the data; the art needs twice that. */
-const BRANCH_SCALE = 2;
 const placeOf = (x: number, y: number) => ((Math.round(((Math.atan2(y, x) * 180) / Math.PI + 90) / 22.5) % PLACES) + PLACES) % PLACES;
 
 function thornAt(x: number, y: number, ux: number, uy: number, s: number) {
   return `M${f(x - ux * 5)} ${f(y - uy * 5)}L${f(x - uy * s + ux * 6)} ${f(y + ux * s + uy * 6)}L${f(x + ux * 5)} ${f(y + uy * 5)}Z`;
 }
 
-export function mapTree(view: 'web' | 'branch', nodes: Perk[], cls: string, specs: string[]): TreeMap {
-  const k = view === 'branch' ? BRANCH_SCALE : 1;
+/** How a vine runs on a subclass tree: up a bough, or in a slack bow to what hangs beside the trunk. */
+function branchRoad(a: Perk, b: Perk, specs: string[]): Curve | null {
+  const step = (p: Perk) => (p.fork && p.subclass_id ? 0.48 : p.id === `${p.subclass_id}_n0` ? 0.77 : p.subclass_id && p.ring && Math.abs(p.y - (CROWN_AT[specs.indexOf(p.subclass_id)]?.[1] ?? 1e9) - 150) < 2 ? 1 : p.id === `b_${p.req_role}_fork` ? 0 : -1);
+  let [s, e] = [step(a), step(b)];
+  if (s >= 0 && e >= 0 && (a.subclass_id || b.subclass_id)) {
+    const i = specs.indexOf((a.subclass_id ?? b.subclass_id)!);
+    if (i < 0) return null;
+    const turned = s > e;
+    if (turned) [s, e] = [e, s];
+    const c = part(bough(i), s || 0.08, e);
+    if (!s) c[0] = [0, 335];
+    return turned ? [c[3], c[2], c[1], c[0]] : c;
+  }
+  if (a.subclass_id || b.subclass_id || Math.abs(a.x - b.x) < 60) return null;
+  const [p, q] = Math.abs(a.x) < Math.abs(b.x) ? [a, b] : [b, a], y = p.y + (q.y - p.y) * 0.18, x = p.x + (q.x - p.x) * 0.5;
+  const c: Curve = [[p.x, p.y], [p.x + (x - p.x) * 0.7, y], [x + (q.x - x) * 0.3, y], [q.x, q.y]];
+  return p === a ? c : [c[3], c[2], c[1], c[0]];
+}
+/** What crowns.ts paints under the nodes of a subclass tree. `mine` = the hero's own specialization: the other crowns are darker. */
+export function woodOf(m: TreeMap, specs: string[], mine: string | null): Wood {
+  const by = new Map(m.nodes.map((p) => [p.id, p]));
+  const twigs = m.nodes.filter((p) => !p.subclass_id && p.y < 800 && Math.abs(p.x) > 200).flatMap((p) => { const q = by.get(p.links[0]), c = q && branchRoad(q, p, specs); return c ? [part(c, 0.12, 1)] : []; });
+  return { crowns: specs.map((id) => ({ c: crownColor(id), leaf: CROWNS[id]?.[1] ?? 'leaf', dim: !!mine && id !== mine })), twigs };
+}
+
+export function mapTree(view: 'web' | 'branch', nodes: Perk[], specs: string[], cls: string): TreeMap {
   const by: Record<string, Perk> = Object.fromEntries(nodes.map((p) => [p.id, p]));
   const at: TreeMap['at'] = {};
   const sec: TreeMap['sec'] = {};
   const near: Record<string, string[]> = {};
   for (const p of nodes) {
-    at[p.id] = { x: p.x * k, y: p.y * k };
+    at[p.id] = { x: p.x, y: p.y };
     sec[p.id] = view === 'web' && Math.hypot(p.x, p.y) > FAR ? placeOf(p.x, p.y) : -1;
     for (const l of p.links) if (by[l]) { (near[p.id] ??= []).push(l); (near[l] ??= []).push(p.id); }
   }
@@ -132,7 +168,7 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], cls: string, spec
   const mid: TreeMap['at'] = { ...at };
   for (const p of nodes) {
     const o = p.fork ? nodes.find((q) => q.fork === p.fork && q.id !== p.id) : null;
-    if (o) mid[p.id] = { x: (p.x + o.x) * k / 2, y: (p.y + o.y) * k / 2 };
+    if (o) mid[p.id] = { x: (p.x + o.x) / 2, y: (p.y + o.y) / 2 };
   }
   /** Along a road the vine bends through its beads. */
   const bend = (id: string) => {
@@ -141,6 +177,8 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], cls: string, spec
     const [a, b] = [mid[n[0]], mid[n[1]]];
     return { x: (b.x - a.x) / 6, y: (b.y - a.y) / 6, from: n[0] };
   };
+  /** The short cut past a fork runs under the fork itself. */
+  const skips = (a: Perk, b: Perk) => !a.fork && !b.fork && nodes.some((x) => x.fork && (near[x.id] ?? []).includes(a.id) && (near[x.id] ?? []).includes(b.id));
   const edges: TreeEdge[] = [];
   let flip = 1;
   for (const p of nodes)
@@ -148,6 +186,7 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], cls: string, spec
       const q = by[l];
       if (!q || p.gate === l || (p.fork && p.fork === q.fork)) continue;
       const a = mid[l], b = mid[p.id], len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const road = view === 'branch' ? branchRoad(q, p, specs) : null;
       let ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d: string;
       const c = p.ring && p.ring === q.ring ? at[p.ring] : null;
       if (c) {   // a piece of the circle
@@ -155,6 +194,12 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], cls: string, spec
         const h = Math.hypot(mx - c.x, my - c.y) || 1;
         d = `M${f(a.x)} ${f(a.y)}A${f(r)} ${f(r)} 0 0 ${turn} ${f(b.x)} ${f(b.y)}`;
         mx = c.x + ((mx - c.x) / h) * r; my = c.y + ((my - c.y) / h) * r;
+      } else if (road) {
+        const [r0, r1, r2, r3] = road;
+        d = `M${f(r0[0])} ${f(r0[1])}C${f(r1[0])} ${f(r1[1])} ${f(r2[0])} ${f(r2[1])} ${f(r3[0])} ${f(r3[1])}`;
+        mx = (r0[0] + 3 * r1[0] + 3 * r2[0] + r3[0]) / 8; my = (r0[1] + 3 * r1[1] + 3 * r2[1] + r3[1]) / 8;
+        const tx = r2[0] + r3[0] - r0[0] - r1[0], ty = r2[1] + r3[1] - r0[1] - r1[1], tl = Math.hypot(tx, ty) || 1;
+        ux = tx / tl; uy = ty / tl;
       } else {
         const s = bend(l), e = bend(p.id);
         const c1 = s ? (s.from === p.id ? { x: a.x - s.x, y: a.y - s.y } : { x: a.x + s.x, y: a.y + s.y }) : { x: a.x + (b.x - a.x) / 3, y: a.y + (b.y - a.y) / 3 };
@@ -164,7 +209,7 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], cls: string, spec
       }
       flip = -flip;
       const free = len - RADIUS[p.kind] - RADIUS[q.kind];
-      edges.push({ a: l, b: p.id, d, thorn: free > 12 ? thornAt(mx, my, ux, uy, flip * 13) : '', sec: Math.max(sec[l], sec[p.id]) });
+      edges.push({ a: l, b: p.id, d, thorn: free > 12 && !(view === 'branch' && skips(q, p)) ? thornAt(mx, my, ux, uy, flip * 13) : '', sec: Math.max(sec[l], sec[p.id]) });
     }
   const circles: TreeCircle[] = [];
   for (const p of nodes) {
@@ -172,13 +217,11 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], cls: string, spec
     const ids = nodes.filter((q) => q.ring === p.id).map((q) => q.id);
     if (!ids.length) continue;
     const c = at[p.id];
-    circles.push({ id: p.id, x: c.x, y: c.y, r: Math.hypot(at[ids[0]].x - c.x, at[ids[0]].y - c.y), color: nodeColor(p, cls, specs), ids, need: p.ring_n, sec: sec[p.id] });
+    circles.push({ id: p.id, x: c.x, y: c.y, r: Math.hypot(at[ids[0]].x - c.x, at[ids[0]].y - c.y), color: nodeColor(p, cls), ids, need: p.ring_n, sec: sec[p.id] });
   }
   const fog = view === 'web' ? Array.from({ length: PLACES }, (_, i) => { const [x, y] = polar(i * 22.5 - 90, 2010); return { sec: i, x, y }; }) : [];
   if (view === 'web') return { view, nodes, at, edges, circles, sec, fog, box: { x: -2480, y: -2440, w: 4960, h: 4880 } };
-  const xs = nodes.map((p) => at[p.id].x), ys = nodes.map((p) => at[p.id].y), pad = 210;
-  const x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
-  return { view, nodes, at, edges, circles, sec, fog, box: { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y } };
+  return { view, nodes, at, edges, circles, sec, fog, box: WOOD_BOX };
 }
 
 /** The places whose fog is open: this hero owns a node near the land behind them. */
@@ -232,6 +275,7 @@ function art(L: Lights, p: Perk, c: string): string {
     case 'sigil': return `<circle class="aura" fill="${L.soft(c)}" r="50"/><path class="rim dark" d="M0-28L28 0 0 28-28 0Z" stroke-width="5"/><path class="gem" d="M0-19L19 0 0 19-19 0Z"/>${icon('rune', 0.95)}`;
     case 'keystone': return `<circle class="aura" fill="${L.soft(c)}" r="104"/><polygon class="setting" points="${star(8, 62, 47, 22.5)}"/><circle r="40" fill="#120f0c"/><circle class="face" r="40"/><circle r="40" fill="none" stroke="#120d08" stroke-width="3"/><circle r="34" fill="none" stroke="${c}" stroke-opacity=".8" stroke-width="1.8" stroke-dasharray="3 5"/>${icon(ic, 1.95, 'big')}`;
     case 'fork': return `<circle class="aura" fill="${L.soft(c)}" r="52"/><circle r="27" fill="#120f0c"/><circle class="face" r="27"/><circle class="rim" r="27" stroke-width="5"/>${icon(ic, 1.2)}`;
+    case 'graft': return `${disc(L, c, 34, 6)}<circle r="26" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 6"/>${icon('graft', 1.6)}`;
     case 'grow': return `${disc(L, c, 33, 5)}<circle r="43" fill="none" stroke="#120d08" stroke-width="9"/><circle r="43" fill="none" stroke="#3a4a30" stroke-width="5"/><circle class="grown" r="43" fill="none" stroke="#9fe07f" stroke-width="5.5" stroke-dasharray="0 ${f(GROW_RING)}" transform="rotate(-90)"/>${icon('sprout', 1.55)}`;
     case 'curse': return `<circle class="ember" r="78" fill="${L.soft('#ff3b2a')}"/><polygon points="${star(11, 56, 33, 8)}" fill="#160807" stroke="#e2442f" stroke-width="3"/><circle r="29" fill="#0b0404"/><circle class="blood" r="29"/>${icon(ic, 1.4)}`;
     case 'combo': return `<circle class="aura" fill="${L.soft(c)}" r="74"/><circle cx="-15" r="27" fill="#120f0c"/><circle cx="-15" class="face" r="27"/><circle cx="15" r="27" fill="#120f0c" fill-opacity=".2"/><circle cx="15" class="face" r="27"/><circle cx="-15" r="28" class="rim" stroke-width="5.5"/><circle cx="15" r="28" class="rim" stroke-width="5.5"/>${icon(ic === 'links' ? 'bolt' : ic, 1.1)}`;
@@ -248,28 +292,36 @@ function art(L: Lights, p: Perk, c: string): string {
 }
 
 /** Where the name of a node goes, under it. */
-const NAME_Y: Partial<Record<Perk['kind'], number>> = { notable: 52, root: 52, keystone: 70, fork: 44, grow: 56, curse: 64, combo: 46, gate: 104, sigil: 34 };
+const NAME_Y: Partial<Record<Perk['kind'], number>> = { notable: 52, root: 52, keystone: 70, fork: 44, grow: 56, curse: 64, combo: 46, gate: 104, sigil: 34, graft: 50 };
 function nameOf(m: TreeMap, p: Perk, c: string, name: string, closed: boolean): string {
   const { x, y } = m.at[p.id];
   const s = m.sec[p.id] >= 0 ? ` data-sec="${m.sec[p.id]}"` : '';
   if (p.kind === 'travel' || p.kind === 'minor') return '';
   if (p.kind === 'start')
     return `<g class="lg" data-n="${esc(p.id)}" transform="translate(${f(x)} ${f(y)})"><g style="transform:translateY(calc(var(--cs) * ${p.start_class === 'wanderer' ? 88 : 122}px))"><text class="l crest" dy=".8em" fill="${closed ? '#a79c88' : c}">${esc(name)}</text></g></g>`;
-  const circle = p.ring_n ? m.circles.find((q) => q.id === p.id) : null;
+  if (m.view === 'branch' && p.kind === 'keystone' && !p.ring_n)   // the top of a crown: the name stands over it
+    return `<g class="lg" data-n="${esc(p.id)}"><text class="l keystone" x="${f(x)}" y="${f(y - 72)}">${esc(name)}</text></g>`;
+  const inner = m.view === 'branch' && (p.ring || p.ring_n) ? ' in' : '';
+  // The heart of a crown has its name right under it; the named node above the circle has it on its side.
+  const circle = p.ring_n && m.view === 'web' ? m.circles.find((q) => q.id === p.id) : null;
+  if (m.view === 'branch' && p.kind === 'notable' && p.subclass_id && !p.ring)
+    return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l notable in" x="${f(x + RADIUS.notable + 12)}" y="${f(y)}" dy=".35em" style="text-anchor:start">${esc(name)}</text></g>`;
   if (p.fork) {
     // One name on each side of the setting, a little lower on the right so that long ones do not meet.
     const o = m.nodes.find((q) => q.fork === p.fork && q.id !== p.id);
     const right = !!o && (m.at[o.id].x < x || (m.at[o.id].x === x && m.at[o.id].y < y));
     return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l small" x="${f(o ? (x + m.at[o.id].x) / 2 : x)}" y="${f((o ? (y + m.at[o.id].y) / 2 : y) + NAME_Y.fork!)}" dy="${right ? '2.05em' : '.75em'}">${esc(name)}</text></g>`;
   }
-  const mid = p.ring ? m.at[p.ring] : null;
+  // Two that stand side by side: their names go outward too.
+  const pair = m.view === 'branch' && !p.ring ? m.nodes.find((q) => q.id !== p.id && !q.fork && m.at[q.id].y === y && Math.abs(m.at[q.id].x - x) < 150) : null;
+  const mid = p.ring ? m.at[p.ring] : pair ? { x: (x + m.at[pair.id].x) / 2, y } : null;
   if (mid) {
     // A named node on a circle: its name goes outward, so that it never lies on the middle.
     const dx = x - mid.x, dy = y - mid.y, r = RADIUS[p.kind] + 10;
-    const side = Math.abs(dx) > Math.abs(dy) * 1.3;
-    return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l ${p.kind}" x="${f(side ? x + Math.sign(dx) * r : x)}" y="${f(side ? y : y + Math.sign(dy) * r)}" dy="${side ? '.35em' : dy > 0 ? '.75em' : '0'}"${side ? ` style="text-anchor:${dx > 0 ? 'start' : 'end'}"` : ''}>${esc(name)}</text></g>`;
+    const side = Math.abs(dx) > Math.abs(dy) * (m.view === 'branch' ? 0.9 : 1.3);
+    return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l ${p.kind}${inner}" x="${f(side ? x + Math.sign(dx) * r : x)}" y="${f(side ? y : y + Math.sign(dy) * r)}" dy="${side ? '.35em' : dy > 0 ? '.75em' : '0'}"${side ? ` style="text-anchor:${dx > 0 ? 'start' : 'end'}"` : ''}>${esc(name)}</text></g>`;
   }
-  return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l ${p.kind}" x="${f(x)}" y="${f(y + (NAME_Y[p.kind] ?? 52) + (circle ? circle.r - 24 : 0))}" dy=".75em">${esc(name)}</text></g>`;
+  return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l ${p.kind}${inner}" x="${f(x)}" y="${f(y + (NAME_Y[p.kind] ?? 52) + (circle ? circle.r - 24 : 0))}" dy=".75em">${esc(name)}</text></g>`;
 }
 
 let seed = 23;
@@ -290,9 +342,9 @@ export const goldVine = (d: string, thorns: string) =>
 
 export interface TreePicture { defs: string; ground: string; nodes: string; names: string; fog: string }
 /** Everything that stays the same: call it once for a tree (and again when the language or the class changes). */
-export function paintTree(m: TreeMap, o: { cls: string; specs: string[]; name: (p: Perk) => string; closed: (p: Perk) => boolean }): TreePicture {
+export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; name: string }[]; name: (p: Perk) => string; closed: (p: Perk) => boolean }): TreePicture {
   const L = new Lights();
-  const color = (p: Perk) => nodeColor(p, o.cls, o.specs);
+  const color = (p: Perk) => nodeColor(p, o.cls);
   let g = '';
   if (m.view === 'web') {
     for (const p of m.nodes) if (p.kind === 'start' && p.start_class !== 'wanderer') {
@@ -300,9 +352,6 @@ export function paintTree(m: TreeMap, o: { cls: string; specs: string[]; name: (
       g += `<circle cx="${f(x * k)}" cy="${f(y * k)}" r="620" fill="${L.soft(color(p), true)}" opacity=".85"/>`;
     }
     g += `<circle r="1300" fill="none" stroke="#c9a14a" stroke-opacity=".16" stroke-width="5"/><circle r="1314" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="2" stroke-dasharray="4 16"/><circle r="690" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="3"/><circle r="1050" fill="${L.soft('#b98a45', true)}" opacity=".6"/>`;
-  } else {
-    const c = CLASS_COLORS[o.cls] ?? '#c9a14a', b = m.box;
-    g += `<ellipse cx="${f(b.x + b.w / 2)}" cy="${f(b.y + b.h * 0.42)}" rx="${f(b.w * 0.55)}" ry="${f(b.h * 0.5)}" fill="${L.soft(c, true)}" opacity=".7"/>`;
   }
   const secs = [-1, ...m.fog.map((q) => q.sec)];
   for (const s of secs) {
@@ -323,7 +372,8 @@ export function paintTree(m: TreeMap, o: { cls: string; specs: string[]; name: (
     const c = color(p), { x, y } = m.at[p.id], s = m.sec[p.id];
     return `<g class="n k-${p.kind}${o.closed(p) ? ' closed' : ''}" data-i="${esc(p.id)}"${s >= 0 ? ` data-sec="${s}"` : ''} style="--c:${c}" transform="translate(${f(x)} ${f(y)})"${p.kind === 'travel' ? '' : ' tabindex="0"'} role="button" aria-label="${esc(o.name(p))}"><circle class="hit" r="${RADIUS[p.kind] + 12}"/>${art(L, p, c).replace('#crest-CLASS', `#crest-${o.cls}`)}</g>`;
   }).join('');
-  const names = m.nodes.map((p) => nameOf(m, p, color(p), o.name(p), o.closed(p))).join('');
+  const names = m.nodes.map((p) => nameOf(m, p, color(p), o.name(p), o.closed(p))).join('')
+    + (m.view === 'branch' ? o.specs.map((s, i) => `<g class="lg"><text class="l spec" x="${CROWN_AT[i][0]}" y="${CROWN_AT[i][1] + 268}" dy=".6em" fill="${crownColor(s.id)}">${esc(s.name)}</text></g>`).join('') : '');
   const fog = m.fog.length ? fogArt(m) : '';
   // The full circles light up in the colour of their middle: have those lights ready.
   for (const c of m.circles) L.soft(c.color);

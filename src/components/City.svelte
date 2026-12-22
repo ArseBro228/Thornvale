@@ -15,7 +15,7 @@
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
   import { catchUp, game, liftCurse, repair, serverNow, switchRole, switchSpec } from '../lib/game.svelte';
-  import { SPEC_COLORS } from '../lib/types';
+  import { crownColor } from '../lib/crowns';
   import {
     SHOPKEEPERS,
     type ShopNpc,
@@ -482,7 +482,7 @@
                   <div class="small muted">Now: <strong>{__t(curName)}</strong>. Your tree and the rest stay; nodes and masteries that need {__t(curName)} come off (their points come back) and its skills wait until you return. {spendCost}g.</div>
                   <div class="switch-row">
                     {#each specs.filter((x) => x.id !== c.subclass && x.id !== c.subclass2) as x (x.id)}
-                      <button class="small" style="border-color:{SPEC_COLORS[specs.findIndex((y) => y.id === x.id) % SPEC_COLORS.length]}" disabled={game.busy || gold < spendCost}
+                      <button class="small" style="border-color:{crownColor(x.id)}" disabled={game.busy || gold < spendCost}
                         onclick={async () => { if (await confirm(`Switch from ${curName} to ${x.name} for ${spendCost} gold?`)) void switchSpec(which, x.id); }}>{__t(x.name)}</button>
                     {/each}
                   </div>

@@ -12,7 +12,7 @@
 //   - class, its first subclass at 10 and a specialization of it at 20;
 //   - every attribute point spent (about 60% on the class's main attribute, 25% Vitality, 15% the second one);
 //   - shop gear of the level's tier: weapon, six armour pieces, two rings and a necklace, no upgrades or runes;
-//   - passive and subclass points spent nearest-first from the class's start (a rough but honest tree);
+//   - passive points spent nearest-first from the class's start, subclass points towards the crown's keystones first (a rough but honest tree);
 //   - the newest class and subclass skills the loadout can hold.
 // Then it fights normal monsters of its own level and warlords four levels above it with the game's own
 // Auto-Battle (battle_autoplay, default style), each fight on a fresh copy of the hero, and prints wins, turns and
@@ -118,7 +118,9 @@ async function build(cls, L) {
            on conflict (character_id, consumable_id) do update set qty = 50`, [cid, med, mana]);
   await q(`insert into public.character_belt (character_id, consumable_id, mana_id) values ($1, $2, $3)
            on conflict (character_id) do update set consumable_id = excluded.consumable_id, mana_id = excluded.mana_id`, [cid, med, mana]);
-  // Passive and subclass points, nearest first.
+  // What this hero has done so far, for the nodes that grow with it.
+  await tryq(`insert into public.hero_deeds (character_id, d) values ($1, $2)`, [cid, { wins: L * 8, night: L * 2, boss: L >> 1, party: L, blows: L * 20, combos: L * 6, crits: L * 15, breaks: L * 2, long: L, close: L >> 2, clean: L >> 1 }]);
+  // Passive and subclass points.
   for (const tree of ['web', 'branch']) {
     const [c] = await q(`select class, role, subclass from public.characters where id = $1`, [cid]);
     if (tree === 'branch' && !c.role) continue;
@@ -126,20 +128,32 @@ async function build(cls, L) {
       ? (await q(`select id from public.perks where class = 'web' and kind = 'start' and start_class = $1`, [cls]))[0]?.id
       : (await q(`select id from public.perks where class = 'branch' and kind = 'start' and req_role = $1`, [c.role]))[0]?.id;
     if (!start) continue;
-    const nodes = await q(`select id, links, req_level, req_start, req_role, subclass_id, kind from public.perks where class = $1`, [tree]);
+    const nodes = await q(`select id, links, req_level, req_start, req_role, subclass_id, kind, fork from public.perks where class = $1`, [tree]);
     const adj = new Map(nodes.map((x) => [x.id, []]));
     for (const x of nodes) for (const l of x.links ?? []) if (adj.has(l)) { adj.get(x.id).push(l); adj.get(l).push(x.id); }
     const by = new Map(nodes.map((x) => [x.id, x]));
     const ok = (x) => x.kind !== 'start' && x.req_level <= L && (!x.req_start || x.req_start === cls)
       && (tree === 'web' || (x.req_role === c.role && (!x.subclass_id || x.subclass_id === c.subclass)));
-    const seen = new Set([start]), queue = [start];
+    const have = new Set([start]);
+    const learn = async (id) => { const r = await as(uid, `public.learn_perk($1)`, [id]); if (!r?.error) have.add(id); return r?.error ?? null; };
+    // On the subclass tree a player goes for the keystones of their own crown first, then for the rest of the crown and the forks, then for what is near.
+    if (tree === 'branch')
+      for (let done = false; !done;) {
+        done = true;
+        const from = new Map([...have].map((x) => [x, null])), line = [...have];
+        for (let i = 0; i < line.length; i++) for (const nb of adj.get(line[i])) if (!from.has(nb) && ok(by.get(nb)) && by.get(nb).kind !== 'curse') { from.set(nb, line[i]); line.push(nb); }
+        const goal = line.find((x) => by.get(x).kind === 'keystone' && !have.has(x)) ?? line.find((x) => by.get(x).subclass_id && !have.has(x) && !by.get(x).fork) ?? line.find((x) => by.get(x).fork && !have.has(x) && !line.some((y) => have.has(y) && by.get(y).fork === by.get(x).fork));
+        const way = []; for (let x = goal; x && !have.has(x); x = from.get(x)) way.unshift(x);
+        for (const x of way) { if (await learn(x)) { done = true; break; } done = false; }
+      }
+    const seen = new Set(have), queue = [...have];
     for (let fails = 0; queue.length && fails < 40;) {
       const cur = queue.shift();
       for (const nb of adj.get(cur) ?? []) {
         if (seen.has(nb) || !ok(by.get(nb))) continue;
         seen.add(nb);
-        const r = await as(uid, `public.learn_perk($1)`, [nb]);
-        if (r?.error) { if (/points left/.test(r.error)) { queue.length = 0; break; } fails++; continue; }
+        const e = await learn(nb);
+        if (e) { if (/points left/.test(e)) { queue.length = 0; break; } fails++; continue; }
         queue.push(nb);
       }
     }
