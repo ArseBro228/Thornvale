@@ -268,9 +268,10 @@ The map is one canvas the size of its window, drawn once per frame while somethi
 - **Camera** (`mapcam.svelte.ts`): the only thing that moves the map. Layout that is costly follows `cam.zoom` (set when it
   comes to rest), not `cam.at` (every frame).
 - **The region view and guild buildings** are SVG over the canvas, moved as a whole by the same camera.
-- **Sections of guild cities** (`CityWards.svelte`): the four wards between a city's main streets (`cityWards` in `plots.ts`).
-  Which district has which ward is `WARD_OF` in `areas.ts`. They are buttons from 75 pixels of city radius on
-  (`WARDS_FROM`); below that a tap brings the city closer.
+- **Sections of guild cities** (`CityWards.svelte`): one ward for each section, at least three, between as many main streets
+  (`wardSeats` and `cityWards` in `plots.ts`). A new section needs an entry in `DISTRICTS` and a rule in `districtOf`; its
+  place in `WARD_RING` (`areas.ts`) and its colour (`TINT`) are optional. They are buttons once a circle of 22 pixels fits
+  into the narrowest one (`WARD_PX`); below that a tap brings the city closer.
 - Pulsing rings are small elements animated by CSS. Do not animate anything on the canvas while the map is at rest.
 - The shapes of the terrain symbols are in `MapSymbols.svelte`, where they stand is in `mapterrain.ts`.
 

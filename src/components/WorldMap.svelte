@@ -20,7 +20,7 @@
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
   import SettlementArt from './SettlementArt.svelte';
   import { artUrl, heroArt } from '../lib/art';
-  import { plotRadius } from '../lib/plots';
+  import { cityWards, plotRadius } from '../lib/plots';
   import { activeSiege, siege } from '../lib/siege.svelte';
   import { diplo, loadDiplo } from '../lib/diplomacy.svelte';
   import { loadWars, wars } from '../lib/guildwar.svelte';
@@ -38,7 +38,7 @@
   import AreaPanel from './AreaPanel.svelte';
   import CityWards from './CityWards.svelte';
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
-  import { areaLinks, areasOf, builtWards, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, wardInfo, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
@@ -617,7 +617,7 @@
     }
     return m;
   });
-  const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b), wards: b.type === 'city' ? builtWards(b.zone, city.spots) : undefined });
+  const plotInfo = (b: Settlement) => ({ id: b.id, type: b.type, level: b.level ?? 1, color: b.color, soldiers: b.soldiers, upgrades: b.upgrades, resting: stlResting(b), wards: b.type === 'city' ? wardInfo(b.zone, city.spots) : undefined });
   /** v0.26.4: the area with this key (`zone`, `zone:district`, `zone:lair` or `dungeon:id`), found in its own land. */
   function findArea(key: string | null): AreaCell | null {
     if (!key) return null;
@@ -854,29 +854,45 @@
     areaKey = cell.area.key;
     panel = 'area';
     sheetOpen = true;
-    if (cell.area.settlement != null) nearCity(cell.area.settlement, inPanel);
+    if (cell.area.settlement != null) nearCity(cell, inPanel);
   }
   /** A pick made in the panel (or of a city's section): the panel stays open. */
   const pickKey = (key: string) => {
     const x = findArea(key);
     if (x) pickArea(x, true);
   };
-  /** v0.34.3: from this many pixels between a city's middle and its wall on, its sections are buttons of their own. */
-  const WARDS_FROM = 75;
+  /** v0.34.3: a section of a city is a button of its own once a circle of this radius (pixels) fits into its block. */
+  const WARD_PX = 22;
+  /** That radius in map units, for the narrowest section of each guild city. The more sections, the narrower. */
+  const wardRoom = $derived.by(() => {
+    const m = new Map<number, number>();
+    for (const x of [...plots.values()].flat()) {
+      const b = stlOf(x);
+      if (b?.type !== 'city') continue;
+      const ws = cityWards(x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]]), plotRadius(b.type, b.level), b.id, wardInfo(b.zone, city.spots).n);
+      m.set(b.id, Math.min(...ws.map((w) => w.r)));
+    }
+    return m;
+  });
+  const wardsLive = (id: number) => (wardRoom.get(id) ?? 0) * cam.zoom >= WARD_PX;
   /**
-   * Picking a guild city that is smaller than that brings it closer, so that its sections are easy to hit. On a phone
+   * Picking a guild city whose sections are smaller than that brings it closer, so that they are easy to hit. On a phone
    * the panel folds away for it; picking a section opens the panel again and fits the city into what is left above it.
    */
-  function nearCity(id: number, inPanel: boolean) {
+  function nearCity(cell: AreaCell, inPanel: boolean) {
+    const id = cell.area.settlement!, room = wardRoom.get(id);
     const b = settle.data?.settlements.find((q) => q.id === id);
     const x = [...plots.values()].flat().find((q) => q.area.settlement === id);
-    if (b?.type !== 'city' || !x || !cam.w) return;
-    const R = plotRadius(b.type, b.level), small = R * cam.target.z < WARDS_FROM;
+    if (!b || !room || !x || !cam.w) return;
+    const small = room * cam.target.z < WARD_PX;
     if (narrow) sheetOpen = inPanel || !small;
     else if (!small) return;
-    const z = Math.min(cam.max, Math.max(WARDS_FROM * 1.05, 0.4 * Math.min(cam.w, visibleH())) / R);
+    const R = plotRadius(b.type, b.level), view = Math.min(cam.w, visibleH());
+    const z = Math.min(cam.max, Math.max((WARD_PX * 1.05) / room, (0.4 * view) / R));
+    // A city with so many sections that it does not fit is shown around the one you picked.
+    const at = R * z > 0.55 * view ? cell.c : x.c;
     // The path at the top of the map covers a strip of it: on a phone the city stands a little lower.
-    cam.goTo({ x: x.c[0], y: x.c[1] - (lift() + (narrow ? 14 : 0)) / z, z });
+    cam.goTo({ x: at[0], y: at[1] - (lift() + (narrow ? 14 : 0)) / z, z });
   }
   function openRegion(id: string) {
     const t = territories.find((x) => x.r.id === id);
@@ -1437,7 +1453,7 @@
                 {@const pr = plotRadius(b.type, b.level)}
                 <g transform="translate({x.c[0]} {x.c[1]})">
                   <CityWards id={b.id} zone={x.area.zone.id} poly={x.poly.map((q) => [q[0] - x.c[0], q[1] - x.c[1]])} R={pr} {k} spots={city.spots}
-                    names={pr * cam.zoom >= WARDS_FROM} live={pr * cam.zoom >= WARDS_FROM} picked={areaKey} mine={myAreaKey} {myPic} onpick={pickKey} />
+                    names={wardsLive(b.id)} live={wardsLive(b.id)} picked={areaKey} mine={myAreaKey} {myPic} onpick={pickKey} />
                 </g>
               {/if}
             {/each}

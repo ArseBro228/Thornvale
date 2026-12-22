@@ -6,7 +6,7 @@ import { artSlug, artUrl } from './art';
 import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
-import { cityWards, plotPolys, plotRadius } from './plots';
+import { cityWards, plotPolys, plotRadius, wardSeats } from './plots';
 import { clearing, clearingPath, clearingR, landUnit, layoutLand, STEP, TOWN_R, type SpotItem } from './layout';
 
 export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon' | 'village';
@@ -130,27 +130,38 @@ export function plotCells(
   }).filter((x) => x.poly.length >= 3);
 }
 
-/** v0.34.3: which ward of a guild city (plots.ts, cityWards) each district has: halls above, workshops and shops below. */
-export const WARD_OF: Partial<Record<District, number>> = { crafts: 0, market: 1, hall: 2, masters: 3 };
-/** The wards of a guild city that have a building in them. */
-export const builtWards = (zone: string | null | undefined, spots: CitySpot[]): number[] =>
-  [...new Set(spots.filter((sp) => sp.city === zone).map((sp) => WARD_OF[districtOf(sp)]).filter((w): w is number => w != null))].sort();
+/** v0.34.3: the sections of a guild city in their order around the square (plots.ts, wardSeats). */
+const WARD_RING: District[] = ['market', 'hall', 'masters', 'crafts'];
+export interface CityWard { d: (typeof DISTRICTS)[number]; seat: number; spots: CitySpot[] }
+/** The sections a guild city has (any number of them), each with its ward and its buildings. */
+export function wardsOf(zone: string | null | undefined, spots: CitySpot[]): { n: number; list: CityWard[] } {
+  const own = new Map<District, CitySpot[]>();
+  for (const sp of spots) {
+    if (sp.city !== zone) continue;
+    const d = districtOf(sp);
+    if (d !== 'square') own.set(d, [...(own.get(d) ?? []), sp]);
+  }
+  const ds = DISTRICTS.filter((d) => own.has(d.id));
+  const { n, seat } = wardSeats(ds.map((d) => d.id), WARD_RING);
+  return { n, list: ds.map((d) => ({ d, seat: seat.get(d.id)!, spots: own.get(d.id)! })) };
+}
+/** What the drawing of a city needs to know about its wards. */
+export const wardInfo = (zone: string | null | undefined, spots: CitySpot[]) => {
+  const w = wardsOf(zone, spots);
+  return { n: w.n, used: w.list.map((x) => x.seat) };
+};
 
 /**
  * v0.17.0: the quarters of a guild city. Its plot is the Central Square (the gate and whatever stands
- * around it); every other district is the ward between two main streets, once a building of it is built.
+ * around it); every other district is a ward between two main streets, once a building of it is built.
  */
 export function cityQuarters(plot: AreaCell, spots: CitySpot[], R: number): AreaCell[] {
-  const z = plot.area.zone, id = plot.area.settlement ?? 0;
-  const here = spots.filter((sp) => sp.city === z.id);
-  const wards = cityWards(plot.poly.map((p) => [p[0] - plot.c[0], p[1] - plot.c[1]] as Pt), R, id);
-  return DISTRICTS.filter((d) => WARD_OF[d.id] != null && here.some((sp) => districtOf(sp) === d.id)).map((d) => {
-    const w = wards[WARD_OF[d.id]!];
-    return {
-      area: { key: `${z.id}:${d.id}`, zone: z, land: plot.area.land, name: d.name, type: 'city' as const, level: z.min_level, monsters: [], district: d.id, settlement: plot.area.settlement },
-      poly: w.hit.map((p) => [p[0] + plot.c[0], p[1] + plot.c[1]] as Pt), d: '', c: [plot.c[0] + w.c[0], plot.c[1] + w.c[1]] as Pt,
-    };
-  });
+  const z = plot.area.zone, { n, list } = wardsOf(z.id, spots);
+  const wards = cityWards(plot.poly.map((p) => [p[0] - plot.c[0], p[1] - plot.c[1]] as Pt), R, plot.area.settlement ?? 0, n);
+  return list.map(({ d, seat }) => ({
+    area: { key: `${z.id}:${d.id}`, zone: z, land: plot.area.land, name: d.name, type: 'city' as const, level: z.min_level, monsters: [], district: d.id, settlement: plot.area.settlement },
+    poly: wards[seat].hit.map((p) => [p[0] + plot.c[0], p[1] + plot.c[1]] as Pt), d: '', c: [plot.c[0] + wards[seat].c[0], plot.c[1] + wards[seat].c[1]] as Pt,
+  }));
 }
 
 /** Is this place part of the area? A dungeon's area stands for all of its floors. */

@@ -1,9 +1,9 @@
 <svelte:options namespace="svg" />
 <script lang="ts">
   // v0.34.3: the sections of a guild city as blocks inside its walls. The whole block is the button, not just its sign.
-  // Drawn around (0,0) over SettlementArt, on the map and in the view from inside.
-  import { DISTRICTS, districtOf, sellsAt, type CitySpot, type District } from '../lib/city.svelte';
-  import { WARD_OF } from '../lib/areas';
+  // A city has as many blocks as it has sections (wardsOf in areas.ts). Drawn around (0,0) over SettlementArt, on the map and in the view from inside.
+  import { sellsAt, type CitySpot, type District } from '../lib/city.svelte';
+  import { wardsOf } from '../lib/areas';
   import { artUrl } from '../lib/art';
   import type { Pt } from '../lib/mapgeo';
   import { cityWards, ptsAttr } from '../lib/plots';
@@ -21,17 +21,14 @@
     onpick: (key: string) => void;
   } = $props();
 
-  const wards = $derived(cityWards(poly, R, id));
   const list = $derived.by(() => {
-    const here = spots.filter((sp) => sp.city === zone);
-    return DISTRICTS.flatMap((d) => {
-      const w = WARD_OF[d.id];
-      const own = here.filter((sp) => districtOf(sp) === d.id);
-      if (w == null || !own.length) return [];
-      return [{ d, key: `${zone}:${d.id}`, w: wards[w], pic: artUrl(`icon-district-${d.id}`), sells: own.some((sp) => sellsAt(sp)) }];
-    });
+    const { n, list } = wardsOf(zone, spots);
+    const wards = cityWards(poly, R, id, n);
+    return list.map(({ d, seat, spots: own }) => ({ d, key: `${zone}:${d.id}`, w: wards[seat], pic: artUrl(`icon-district-${d.id}`), sells: own.some((sp) => sellsAt(sp)) }));
   });
-  const fs = $derived(Math.min(15, Math.max(11, R / k / 10)) * k);
+  /** Names grow with the city, and shrink a little where a ward is narrow for its name. */
+  const sizeOf = (ls: string[], r: number) =>
+    Math.max(9 * k, Math.min(Math.min(15, Math.max(11, R / k / 10)) * k, (r * 2.7) / (0.58 * Math.max(1, ...ls.map((l) => l.length)))));
   /** A name of two words stands on two lines. */
   const lines = (name: string) => {
     const i = name.length > 10 ? name.indexOf(' ') : -1;
@@ -42,10 +39,11 @@
 
 {#each list as x (x.key)}
   {@const ls = names ? lines(x.d.name) : []}
+  {@const fs = sizeOf(ls, x.w.r)}
   {@const lh = ls.length * fs * 1.08}
   {@const r = names ? Math.max(x.w.r * 0.42, Math.min(x.w.r * 0.66, x.w.r - lh / 2)) : x.w.r * 0.72}
   {@const cy = x.w.c[1] - (names ? lh / 2 : 0)}
-  <g class="ward" class:live class:on={x.key === picked} style="--t:{TINT[x.d.id]};--k:{k}" onclick={live ? () => onpick(x.key) : undefined}
+  <g class="ward" class:live class:on={x.key === picked} style="--t:{TINT[x.d.id] ?? '#6f5a7a'};--k:{k}" onclick={live ? () => onpick(x.key) : undefined}
     role="button" tabindex={live ? 0 : -1} aria-label={x.d.name} aria-hidden={!live}
     onkeydown={(ev) => { if (live && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onpick(x.key); } }}>
     <title>{x.d.name}</title>

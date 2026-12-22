@@ -5,7 +5,7 @@
   import { plotOutline, type PlotInfo } from '../lib/plots';
   import { maxSoldiers, resting, settle, typeOf } from '../lib/settlement.svelte';
   import { trData } from '../lib/i18n/index.svelte';
-  import { builtWards } from '../lib/areas';
+  import { wardInfo } from '../lib/areas';
   import { city } from '../lib/city.svelte';
   import CityWards from './CityWards.svelte';
   import SettlementArt from './SettlementArt.svelte';
@@ -19,7 +19,7 @@
   const R = 74;
   const poly = $derived(s ? plotOutline(s.type, R, s.id * 7919 + 17) : []);
   const info = $derived<PlotInfo | null>(
-    s ? { id: s.id, type: s.type, level: s.level ?? 1, color: s.color, soldiers: s.soldiers, upgrades: s.upgrades, resting: resting(s), wards: s.type === 'city' ? builtWards(s.zone, city.spots) : undefined } : null,
+    s ? { id: s.id, type: s.type, level: s.level ?? 1, color: s.color, soldiers: s.soldiers, upgrades: s.upgrades, resting: resting(s), wards: s.type === 'city' ? wardInfo(s.zone, city.spots) : undefined } : null,
   );
   const eco = $derived(s ? (settle.data?.lands?.[s.region] ?? null) : null);
   const goods = $derived(Object.entries(s?.res_stash ?? {}).filter(([, n]) => n >= 1));
