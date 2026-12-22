@@ -103,6 +103,8 @@ export interface LiveFight {
     move: number;
     noatk: boolean;
     afk: number;
+    /** v0.34.6: your own answer. What a rival has ready is never sent. */
+    an?: import('./types').AnswerState | null;
   } | null;
   log: LiveLogLine[];
   log_from: number;

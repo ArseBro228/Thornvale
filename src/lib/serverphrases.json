@@ -305,6 +305,14 @@
    "pvp_hit_v0170"
   ],
   [
+   "{0} answers for {1}: {2}! {3}",
+   "pvp_answer"
+  ],
+  [
+   "{0} answers: {1}! {2}",
+   "pvp_answer"
+  ],
+  [
    "{0} ascends to {1}! Their tree grows and they can reach level {2}.",
    "companion_ascend"
   ],
@@ -1144,6 +1152,14 @@
    "battle_act_core_v0170"
   ],
   [
+   "answers for {0}:",
+   "party_text"
+  ],
+  [
+   "answers for you:",
+   "party_text"
+  ],
+  [
    "are smashed",
    "battle_monster_strike_v0170"
   ],
@@ -1261,7 +1277,7 @@
   ],
   [
    "Braced, you strike as it steps in",
-   "battle_monster_advance"
+   "battle_monster_advance_v0345"
   ],
   [
    "building cost set to {0} gold, {1}, {2} s",
@@ -1327,7 +1343,7 @@
   ],
   [
    "comes closer",
-   "battle_monster_advance"
+   "battle_monster_advance_v0345"
   ],
   [
    "consumables: {0}",
@@ -1905,7 +1921,7 @@
   ],
   [
    "runs at you",
-   "battle_monster_advance"
+   "battle_monster_advance_v0345"
   ],
   [
    "sears",
@@ -2564,6 +2580,10 @@
   [
    "You and {0} part ways.",
    "battle_conclude"
+  ],
+  [
+   "You answer",
+   "party_text"
   ],
   [
    "You are dragged back up the stairs and wake at the mouth of {0}.",

@@ -26,6 +26,7 @@
   import { closes, isBroken, openStates, plan, poise, stateLook } from '../lib/combos';
   import { STATE_TEXT, planWords } from '../lib/combotext';
   import { comboBook, loadComboBook } from '../lib/combobook.svelte';
+  import { answerChip, answerWhen } from '../lib/answers';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -154,6 +155,9 @@
   const band = $derived(!ranged || !newRange ? null
     : (rg.far ?? 0) > 0 && dist >= 4 ? { good: true, text: `Long shot +${Math.round((rg.far ?? 0) * 100)}%` }
     : (rg.near ?? 0) > 0 && dist <= 1 ? { good: false, text: `Point blank −${Math.round((rg.near ?? 0) * 100)}%` } : null);
+  // v0.34.6: the answer you have ready for the enemy's turn.
+  const ans = $derived(hs.an ? game.answers.find((a) => a.id === hs.an!.id) ?? null : null);
+  const ansChip = $derived(ans ? answerChip(ans, hs.an!, battle.turn) : null);
   const fbLeft = $derived(Math.max(0, (hs.fb ?? 0) - battle.turn));
   const advanceBy = $derived(Math.min(Math.max(0, dist - myReach), (battle.h_move ?? 1) + (newRange && !hs.charged ? 1 : 0)));
   const traits = $derived((ms.traits ?? []).map((id) => game.monsterTraits[id]).filter(Boolean));
@@ -392,9 +396,10 @@
     </div>
   {/if}
 
-  {#if active && mech.length}
+  {#if active && (mech.length || ansChip)}
     <div class="chips small mech" aria-label="Your mechanic">
       {#each mech as c (c.text)}<span class="chip good" title={c.title}>{c.icon} {c.text}</span>{/each}
+      {#if ans && ansChip}<span class="chip" class:good={ansChip.ready} title="Your answer, on the enemy's turn. {answerWhen(ans)}: {ans.what}">{ansChip.text}</span>{/if}
     </div>
   {/if}
   </div>

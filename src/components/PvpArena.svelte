@@ -15,6 +15,7 @@
   import { forOne } from '../lib/targeting';
   import ComboTag from './ComboTag.svelte';
   import { closes, isBroken, openStates, stateLook } from '../lib/combos';
+  import { answerChip, answerWhen } from '../lib/answers';
   import { STATE_TEXT } from '../lib/combotext';
 
   const f = $derived(pvp.fight);
@@ -157,6 +158,8 @@
     if (x.out === 'ko') return [{ t: 'fallen', c: 'danger', tip: '' }];
     if (x.out === 'yield') return [{ t: 'yielded', c: 'danger', tip: '' }];
     for (const m of mechChips(x.cm, x.role, f?.round ?? 0)) out.push({ t: `${m.icon} ${m.text}`, c: 'state', tip: m.title });
+    const an = x.i === meI ? f?.me?.an : null, ad = an ? game.answers.find((a) => a.id === an.id) : null;
+    if (an && ad) { const ac = answerChip(ad, an, f?.round ?? 0); out.push({ t: ac.text, c: ac.ready ? 'good' : '', tip: `${answerWhen(ad)}: ${ad.what}` }); }
     if (x.guard) out.push({ t: '🛡 defending', c: 'good', tip: 'Takes half damage until their next turn' });
     if (x.stun > 0) out.push({ t: '💫 stunned', c: 'danger', tip: 'Loses the next turn' });
     else if (x.steady > 0) out.push({ t: '✊ steady', c: 'state', tip: `Has just shaken off a stun and cannot be stunned for ${x.steady} more turn${x.steady === 1 ? '' : 's'}` });
