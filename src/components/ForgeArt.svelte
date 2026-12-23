@@ -1,8 +1,9 @@
 <script lang="ts">
   // v0.36.4: the piece on the anvil in the colors of its two materials (lib/forgeart.ts holds the drawings).
+  import { inked, mixed } from '../lib/artkit';
   import type { Picture } from '../lib/forgeart';
-  interface Props { picture: Picture; body: string; temper?: string | null; /** v0.37.6: the color of its heart */ heart?: string | null; wood?: string; size?: number | null; anvil?: boolean; label?: string }
-  let { picture, body, temper = null, heart = null, wood = '#7a5232', size = null, anvil = true, label }: Props = $props();
+  interface Props { picture: Picture; body: string; temper?: string | null; /** v0.37.6: the color of its heart */ heart?: string | null; wood?: string; size?: number | null; anvil?: boolean; label?: string; /** v0.39.0: engraving and gilded edges, as on the hero (gearlook: richOf) */ rich?: number }
+  let { picture, body, temper = null, heart = null, wood = '#7a5232', size = null, anvil = true, label, rich = 0 }: Props = $props();
   const uid = $props.id();
   const SPARKS = [[62, 96, 15], [334, 72, 18], [352, 214, 12], [44, 236, 13], [286, 318, 10], [118, 34, 11]];
   /** Without a temper the trim is the body's own metal, a little darker. */
@@ -21,11 +22,12 @@
     {#if anvil}<g fill={heart}>{#each SPARKS as [x, y, s], i (i)}<path d="M{x} {y - s}L{x + s * 0.4} {y}L{x} {y + s}L{x - s * 0.4} {y}Z" class="spark" style:animation-delay="{i * 0.45}s" />{/each}</g>{/if}
   {/if}
   <g transform={anvil ? 'translate(24 -8) scale(.88)' : undefined}>
-    <g transform="{picture.fit ? `translate(${picture.fit[0]} ${picture.fit[1]}) scale(${picture.fit[2]}) ` : ''}rotate({picture.tilt} 200 200)">
+    {#if rich > 0}{@html inked(picture, { b: body, t: temper ?? mixed(body, '#1a1410', 0.72), w: wood }, { rich, uid: uid.replace(/\W/g, '') })}
+    {:else}<g transform="{picture.fit ? `translate(${picture.fit[0]} ${picture.fit[1]}) scale(${picture.fit[2]}) ` : ''}rotate({picture.tilt} 200 200)">
       {#each picture.shapes as s, i (i)}
         <path d={s.d} transform={s.turn} class={s.fill ? `f-${s.fill.replace('--', 'dd').replace('+', 'l').replace('-', 'd')}` : `l-${s.line!.replace('--', 'dd').replace('+', 'l').replace('-', 'd')}`} stroke-width={s.width} />
       {/each}
-    </g>
+    </g>{/if}
   </g>
 </svg>
 

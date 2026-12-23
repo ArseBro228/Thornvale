@@ -76,7 +76,7 @@
 
 {#snippet art(x: InventoryEntry)}
   {@const look = dressed(x)}
-  {#if temperFamily(x.item)}<ForgeArt picture={pictureFor(x.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} label={x.name} />
+  {#if temperFamily(x.item)}<ForgeArt picture={pictureFor(x.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} label={x.name} rich={look.rich} />
   {:else}<ItemIcon e={x} size={84} />{/if}
 {/snippet}
 

@@ -5,6 +5,7 @@
   import { __t, dateLocale, trData, trServer } from '../lib/i18n/index.svelte';
   import { tick } from 'svelte';
   import { game, sendChat } from '../lib/game.svelte';
+  import { lookAt } from '../lib/herolook.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
   import ReportLine from './ReportLine.svelte';
   import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, placeSay, watchAdmin, watchParty, watchPlace, type Channel } from '../lib/chat.svelte';
@@ -224,6 +225,7 @@
       <div class="spread">
         <strong class="small">{picked.author}</strong>
         <span class="row">
+          {#if picked.author}<button class="link small" onclick={() => lookAt(picked!.author!)}>👤 See the hero</button>{/if}
           {#if !mine(picked)}<button class="link small" onclick={() => void block()}>🚫 Block</button>{/if}
           <button class="link small" onclick={() => (picked = null)}>Close</button>
         </span>

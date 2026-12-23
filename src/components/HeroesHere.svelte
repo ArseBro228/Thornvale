@@ -3,6 +3,7 @@
   import { addFriend, blockHero, isFriend } from '../lib/friends.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
+  import { lookAt } from '../lib/herolook.svelte';
   import { trade, tradeWith } from '../lib/trade.svelte';
   import { PARTY_MAX, className, type ClassId } from '../lib/types';
   import {
@@ -134,6 +135,7 @@
             </button>
             {#if picked === h.id}
               <div class="acts">
+                <button onclick={() => lookAt(h.name)}>👤 See the hero</button>
                 {#if !h.same_party}
                   <button disabled={game.busy || !canParty || h.party} title={h.party ? 'Already in a party' : !canParty ? 'Only your party leader can invite' : ''}
                     onclick={() => inviteParty(h)}>👥 Invite to party</button>

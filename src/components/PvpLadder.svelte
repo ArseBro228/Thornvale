@@ -3,6 +3,7 @@
   import ArtSlot from './ArtSlot.svelte';
   // v0.15.0: the duel ladder: the best twenty by duel rating.
   import { game } from '../lib/game.svelte';
+  import { lookAt } from '../lib/herolook.svelte';
   import { className } from '../lib/types';
   import { pvp } from '../lib/pvp.svelte';
   const l = $derived(pvp.ladder);
@@ -27,7 +28,7 @@
           {#each l.top as h, i (h.name)}
             <li class:me={h.name === game.me?.character.name}>
               <span class="rank">{i + 1}</span>
-              <span class="nm"><strong>{h.name}</strong> <span class="muted small">{className(h.class)} {h.level}</span></span>
+              <span class="nm"><button class="hname" title="See the hero" onclick={() => lookAt(h.name)}><strong>{h.name}</strong></button> <span class="muted small">{className(h.class)} {h.level}</span></span>
               <span class="muted small">{h.wins}W {h.losses}L</span>
               <strong class="rt">{h.rating}</strong>
             </li>

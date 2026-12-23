@@ -165,7 +165,7 @@
     onpick={(el) => openPlace(s, el)} onquick={() => quick(worn[s])} ondrag={held ? undefined : (on) => (dragId = on && e ? e.id : null)} ondropin={() => { if (drag) void equip(drag.id, s); dragId = null; close(); }} />
 {/snippet}
 
-<div class="gear">
+<div class="room"><div class="gear">
   <section class="panel hero">
     <div class="stage" bind:this={stage}>
       <div class="col">{#each LEFT as s (s)}{@render cell(s)}{/each}</div>
@@ -278,13 +278,14 @@
       {/if}
     {/each}
   </section>
-</div>
+</div></div>
 
 {#if openItem || place}
   <GearCard e={openItem} {place} {worn} {fits} look={tried ? look : null} {who} {at} {brief} onclose={close} onpick={(e) => (openId = e ? e.id : place ? worn[place]?.id ?? null : null)} />
 {/if}
 
 <style>
+  .room { container-type: inline-size; }
   .gear { display: grid; grid-template-columns: minmax(330px, 400px) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
   .hero { position: sticky; top: 3.4rem; padding: 0.7rem; max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .stage { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; border-radius: 14px; padding: 0.5rem; overflow: hidden;
@@ -294,8 +295,8 @@
   .fig { margin: 0 -52px; align-self: center; }
   .try { position: absolute; left: 50%; bottom: 0.55rem; transform: translateX(-50%); z-index: 2; max-width: calc(100% - 136px); padding: 0.2rem 0.7rem; border-radius: 10px; text-align: center; line-height: 1.2; background: #14100ce0; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); display: flex; flex-direction: column; pointer-events: none; }
   .try strong { font-size: 0.85rem; }
-  .nums { display: flex; justify-content: center; gap: 1.2rem; padding: 0.55rem 0 0.2rem; font-variant-numeric: tabular-nums; }
-  .nums span { color: var(--muted); } .nums b { color: var(--text); }
+  .nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.1rem; padding: 0.55rem 0 0.2rem; font-variant-numeric: tabular-nums; }
+  .nums span { color: var(--muted); white-space: nowrap; } .nums b { color: var(--text); }
   .under { display: flex; gap: 0.6rem; align-items: center; margin: 0.3rem 0; }
   .mt { width: 46px; flex: none; }
   .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.35rem; }
@@ -314,7 +315,7 @@
   /* The kinds are signs with a number; only the open one says its name. */
   .bag :global(.tools .chip:not(.active):not(:first-child) > span:not(.n)) { display: none; }
   .bag :global(.adv .chip > span) { display: inline !important; }
-  .bag :global(.tools > .chips) { gap: 0.25rem; } .bag :global(.tools > .chips .chip) { padding: 0.2rem 0.5rem; }
+  .bag :global(.tools > .chips) { gap: 0.25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .bag :global(.tools > .chips .chip) { padding: 0.2rem 0.42rem; flex: none; }
   .usable { white-space: nowrap; display: flex; gap: 0.3rem; align-items: center; }
   .seg { margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .seg button { border: 0; border-radius: 0; min-height: 32px; padding: 0 0.6rem; display: grid; place-items: center; background: none; color: var(--muted); } .seg button.on { background: var(--panel-2); color: var(--accent); }
@@ -329,9 +330,11 @@
   .line .n { overflow-wrap: anywhere; }
   .line > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .icon { min-width: 36px; padding: 0.3rem; display: grid; place-items: center; color: var(--muted); }
-  @media (max-width: 860px) {
+  /* Side by side only where both have the room: the chat may take a part of a small screen. */
+  @container (max-width: 700px) {
     .gear { grid-template-columns: minmax(0, 1fr); }
     .hero { position: static; max-height: none; }
-    .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    .stage { max-width: 420px; margin: 0 auto; }
   }
+  @media (max-width: 860px) { .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); } }
 </style>

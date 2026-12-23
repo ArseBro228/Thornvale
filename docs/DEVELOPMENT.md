@@ -557,6 +557,16 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Food: `cook_core()` and `cook_preview()` take the herb, `herb_dish()` says what it adds (`dishes.herb`, `herb_v`, `herb_x`). A dish with a herb is a row of `dishes` with a `base_id` and a stack of its own in the larder, but the discovery and the cookbook belong to the pot without it.
 - Shops, town orders and the shelf of the Junk Dealer know only plain brews.
 
+## How a piece looks, the mannequin and the bag (v0.39.0)
+
+- One answer for every item: `dressed(entry)` in `src/lib/gearlook.ts`. `lookKey(t)` picks the drawing: the shape in the id (`~`), else the plain drawing of its kind, and for found pieces a word of the English name (`SAYS`), else a stable choice by id. New shapes need no work here; a new kind of item needs a plain drawing in `forgeart.ts` and, if finds of it exist, its words in `SAYS`.
+- `name_en` stays on item templates when the game is translated (`walk()` in the i18n module), so a piece looks the same in every language.
+- Colors: body = tier, trim = temper (without one the rarity), glow = heart. `richOf()` adds engraving (tier 6), a gilded edge (11) and the shine (15); legendary and mythical finds have it earlier.
+- `ItemIcon` takes `e={entry}` or `of={template}` and draws the piece. Give `kind` only for things that are not items. `gearUrl()` caches the picture of a look as a data URI.
+- The mannequin is `figureArt()` in `src/lib/dollart.ts`: where each kind of drawing sits on the body, in which order. A new drawing that sits badly gets a line there.
+- What goes where, what is better and what a tried-on piece takes off: `src/lib/gearslots.ts`. The view is `GearView.svelte` with `GearTile` and `GearCard`.
+- `hero_look(name)` is all that others may see of a hero: name, race, class, level, side, guild and the worn gear without tools.
+
 ## Reforging (v0.37.8)
 
 - `reforge_item(inv, station, keep)` takes a piece of the bag one tier up; `reforge_look(inv, keep)` says what comes out and what it costs. Both go through `reforge_plan()`, so the page and the work cannot disagree.
