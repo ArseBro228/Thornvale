@@ -111,6 +111,27 @@ test('what a shape gives reaches the stat sheet, and grows with the quality of t
   assert.ok(sabre.speed > sword.speed || sabre.haste > sword.haste, JSON.stringify([sabre, sword]));
 });
 
+test('every line a shape can give does something', async () => {
+  const p = await smith('Lineman');
+  const sheet = async (id, slot, key) => {
+    await sql(`delete from public.inventory where character_id = $1`, [p.heroId]);
+    await sql(`insert into public.inventory (character_id, item_id, rarity, quality_mult, equip_slot, equipped, durability, max_durability) values ($1, $2, 'common', 1.2, $3, true, 60, 60)`, [p.heroId, id, slot]);
+    if (key.includes(':')) return Number((await one(`select public.when_map($1)`, [p.heroId]))?.[key] ?? 0);
+    if (['ally_dmg'].includes(key)) return Number(await one(`select public.gear_fx($1, $2)`, [p.heroId, key]));   // minion_stats() asks for it
+    if (['crit_dmg', 'first_strike', 'mana_pct', 'thorns', 'gold_pct'].includes(key)) return Number(await one(`select public.perk_bonus($1, $2)`, [p.heroId, key]));
+    const s = (await sql(`select * from public.char_stats_calc($1)`, [p.heroId]))[0], col = key === 'hp_pct' ? 'max_hp' : key;
+    assert.ok(col in s, `nobody reads ${key}`);
+    return Number(s[col]);
+  };
+  // the block of a shield, the rest one shape for each line
+  for (const s of await sql(`select distinct on (e.key) e.key, e.value::float v, s.id, s.family, (select r.out_id from public.recipes r join public.item_templates t on t.id = r.out_id where r.out_kind = 'item' and public.shape_family(t) = s.family and r.tier = 9 limit 1) base from public.shapes s, jsonb_each_text(s.mods) e order by e.key, s.id`)) {
+    const slot = await one(`select case slot when 'weapon' then 'hand1' when 'shield' then 'hand2' else slot end from public.item_templates where id = $1`, [s.base]);
+    const plain = await sheet(s.base, slot, s.key), shaped = await sheet(await one(`select public.shape_template($1, $2)`, [s.base, s.id]), slot, s.key);
+    assert.ok(s.v > 0 ? shaped > plain : shaped < plain, `${s.id} ${s.key}: ${shaped}, plain ${plain}`);
+    if (s.key.includes(':')) near(shaped - plain, Math.round(s.v * 1.2 * 1e6) / 1e6, s.id);
+  }
+});
+
 test('more skill opens more shapes, and nonsense is refused', async () => {
   const p = await smith('Learner', { skill: 14 });
   await start(p, 'r_shop_slash1_1', 'sabre');
