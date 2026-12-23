@@ -21,7 +21,7 @@
     { name: 'Intellect', does: 'Spell attack: magic skills, staves, wands, grimoires, scythes and totems.', who: 'Arcanist, Priest, Necromancer, Druid' },
     { name: 'Spirit', does: 'Max mana, mana back each turn in a fight, and stronger heals and shields.', who: 'Priest, Bard, casters' },
     { name: 'Vitality', does: '+10 max HP a point, some armor, a little healing each turn and poison resistance.', who: 'everyone' },
-    { name: 'Resolve', does: 'Resistance to fire, frost, lightning, shadow and arcane, and shaking off bleeds, burns, seals and dazes.', who: 'everyone, more against bosses' },
+    { name: 'Resolve', does: 'Resistance to fire, frost, lightning, shadow and arcane, and shaking off bleeds, burns, seals and dazes. Attack with a vowblade.', who: 'Oathsworn; everyone else a little, more against bosses' },
   ];
   let statsOpen = $state(false);
 </script>

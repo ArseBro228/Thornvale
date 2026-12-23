@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -32,6 +32,19 @@ export interface ClassMech {
   /** v0.35.1 Flaskmaster: vials of each reagent, and the mixtures thrown in this fight */
   v?: Partial<Record<'e' | 'h' | 'b' | 'q', number>>;
   mx?: string[];
+  /** v0.35.2 Oathsworn: the oaths brought along (id, what breaks it, seals, stars), the ones that are on, and what they add up to */
+  kn?: { i: string; b: Partial<Record<import('./oath').Ban, number>>; s: number; r: number }[];
+  o?: string[];
+  ob?: Partial<Record<import('./oath').Ban, number>>;
+  os?: number;
+  ow?: number;
+  ot?: number;
+  /** broken in this fight; turns of Shame left; turns of By My Word left; what was done last turn and this turn */
+  br?: string[];
+  sh?: number;
+  sw?: number;
+  a0?: string;
+  a1?: string;
 }
 
 export interface MechInfo {
@@ -116,6 +129,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'Throw two of four reagents together: ten mixtures to find, no mana needed; Pressure makes them stronger.',
     long: 'You carry four reagents, up to 3 vials of each. Any two of them, or the same one twice, make a mixture: ten of them, and nobody tells you what they do until you have thrown one and won. A mixture costs no mana and has no cooldown, only the two vials. One vial fills up every turn, always the emptiest. Every point of Pressure makes mixtures 5% stronger.',
   },
+  vowkeeper: {
+    name: 'Weight', icon: '⚖', max: 10,
+    short: 'The longer you keep your oath, the heavier you hit and the less you feel.',
+    long: 'Every turn you keep your oath adds 1 Weight (max 10). A Weight is worth 3% damage with one seal, 4% with two, 5% with three and 6% with four, and 1% less damage taken. From 5 Weight you can say By My Word (level 10): for two turns every Weight counts double and nothing breaks your oath. Broken by accident, it costs you 2.5% of your max HP for each Weight and leaves you with 3 turns of Shame: 20% less damage, and no new oath.',
+  },
+  forsworn: {
+    name: 'Weight', icon: '⚖', max: 10,
+    short: 'Swear, let it grow heavy, break it over somebody, swear the next one.',
+    long: 'Your oaths grow like those of every Oathsworn: 1 Weight for each turn (max 10), and 3 to 6% damage for each. Yours are made to be broken. Break It (level 10, from 3 Weight) and a few more skills end the oath on purpose and throw all its Weight at the foe, harder with every seal: no pain, no Shame, and the next oath can be sworn at once. An oath that breaks by accident hurts you half as much, gives half the blow to the foe and shames you for 1 turn. A kept Weight does not soften the blows against you.',
+  },
 };
 
 const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form', wolf: 'Wolf form', tree: 'Tree form' };
@@ -129,6 +152,11 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
   if ((cm.k === 'steam' || cm.k === 'flask') && cm.c === 'artificer') {
     // v0.35.1: the boiler is there before any subclass is.
     out.push({ icon: '⚙', text: `Pressure ${cm.n ?? 0}/${10 + (cm.x?.['press:cap'] ?? 0)}`, title: CLASS_MECH.artificer.long });
+  } else if (cm.kn) {
+    // v0.35.2: oaths too.
+    out.push({ icon: '⚖', text: `Weight ${cm.n ?? 0}/10`, title: (role && ROLE_MECH[role] ? ROLE_MECH[role] : CLASS_MECH.oathsworn).long });
+    if ((cm.sh ?? 0) > 0) out.push({ icon: '🙈', text: `Shame · ${cm.sh}`, title: 'Broke an oath: deals 20% less damage and cannot swear another one yet' });
+    if ((cm.sw ?? 0) > 0) out.push({ icon: '📜', text: `By my word · ${cm.sw}`, title: 'Every Weight counts double, and nothing can break the oath' });
   } else if (info && info.max) {
     const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
@@ -192,5 +220,10 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Pressure', icon: '⚙', max: 10,
     short: 'The boiler heats up with every turn and every skill. Let the steam out in time, or it lets itself out.',
     long: 'You gain 1 Pressure every turn and 1 more for every skill (max 10). Every point makes your machines 8% stronger and your mixtures 5%. When it reaches the top, the boiler bursts at the start of your turn: 50% of your attack for every point to the foe, 18% of your own max HP to you (never the last of it), and dents in every machine. Defending lets 2 out. Vent the Boiler lets out all of it in one blow, from 3 Pressure up. Machines are creatures you build with skills; use the same skill again and the machine gets another part.',
+  },
+  oathsworn: {
+    name: 'Oaths', icon: '📜', max: 10,
+    short: 'You swear an oath as the fight begins. Every turn you keep it makes you heavier; breaking it hurts.',
+    long: 'You bring three oaths into a fight and stand under one at a time. The first is sworn before the first blow; swearing another takes no turn. Each says what you will not do: fall back, Defend, reach for your belt, let your health fall below half. Every turn you keep it adds 1 Weight (max 10), and each Weight is worth 3% damage with one seal, up to 6% with four; the harder an oath is to keep, the more seals it has. Break it by accident and the Weight falls on you: 2.5% of your max HP for each, and Shame for 3 turns (20% less damage, no new oath). The oath book on the Skills page counts the fights won with each oath: at 10, 50 and 200 it gets a star, worth 5% of its Weight.',
   },
 };

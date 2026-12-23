@@ -2,6 +2,22 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.35.2 — The Oathsworn (2026-12-23)
+
+- An eleventh class: the Oathsworn. It fights with Resolve and a two-handed vowblade, in heavy armor. Its trainer, Aldous Plainword, waits in the Class Masters district, and in every city that has class trainers.
+- Oaths: you swear one before the first blow. I will not take one step back. Not a drop until it is over. It will be over before this candle is. Nineteen of them, and you bring three into a fight.
+- Weight: every turn you keep your oath makes you hit harder. Harder promises carry more seals, and with four seals each turn is worth twice as much. Break your word by accident and all of it falls on you, followed by three turns of Shame.
+- The Vowkeeper keeps the oath. The heavier it is, the less they feel. By My Word doubles the Weight for two turns, and nothing in the world can break the oath while it lasts.
+- The Forsworn breaks it on purpose. Break It throws all the Weight at the foe, with no pain and no Shame, and the next oath can be sworn in the same turn.
+- Forbidden moves: a Judge can tell the foe not to use its special moves. It may do it all the same. It will regret it.
+- The oath book on the Skills page keeps your three oaths in order and counts the fights won with each. Ten great oaths wait behind the keystones of the subclass trees, one for each specialization.
+- In a fight your oath lies in front of you on a sheet of paper, with its seals. A cracked seal on a button means that pressing it breaks the oath.
+- Ten specializations: Judge, Pilgrim, Silentiary, Martyr and Gatewarden; Perjurer, Turncoat, Avenger, Renegade and Blackguard. Each has skills, a crown and leaves of its own on two new subclass trees with 192 nodes.
+- Oaths work in the ring, in party fights and in battles for a land too, and your rival can read yours. Auto-Battle keeps its word.
+- New gear: vowblades and blindfolds in all ten tiers, at the Weaponsmith, the Armorer and the Melee Workshop. Twelve vowblades with a name of their own wait in the wild.
+- Also new: three answers, a companion for hire at the tavern with a tree of its own, lessons at the trainer, and a chapter about oaths in the guide.
+- The Oathsworn's crest on the Thornweb is open. Its portraits are still being painted.
+
 ## v0.35.1 — The Artificer (2026-12-23)
 
 - A tenth class: the Artificer. It shoots with Dexterity and a crossbow, and it carries a boiler on its back. Its trainer, Odile Brasswick, waits in the Class Masters district, and in every city that has class trainers.

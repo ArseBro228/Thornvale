@@ -95,6 +95,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   understudy: ['#f0c987', 'feather', 'heart'],
   nullblade: ['#aeb7c4', 'blade', 'sword'],
   echoer: ['#7fd0d8', 'wave', 'wave'],
+  // v0.35.2: the Oathsworn
+  judge: ['#d9c07a', 'rune', 'rune'],
+  pilgrim: ['#8fc58a', 'leaf', 'heart'],
+  silentiary: ['#a8b9d6', 'feather', 'moon'],
+  martyr: ['#d86a5a', 'drop', 'drop'],
+  gatewarden: ['#8ea2b8', 'scale', 'shield'],
+  perjurer: ['#b48ad6', 'eye', 'mask'],
+  turncoat: ['#d9a15f', 'feather', 'wind'],
+  avenger: ['#e0533f', 'flame', 'flame'],
+  renegade: ['#e2c14c', 'bolt', 'sword'],
+  blackguard: ['#7d74a8', 'blade', 'skull'],
   // v0.35.1: the Artificer
   turretmaster: ['#c9a26b', 'bolt', 'arrow'],
   ironclad: ['#93a3b5', 'scale', 'shield'],

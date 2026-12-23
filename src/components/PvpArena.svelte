@@ -10,6 +10,9 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { hasBoiler, isVent, mixOf, mixReady } from '../lib/boiler';
   import Boiler from './Boiler.svelte';
+  import { hasOaths, isSnap, isWord, needsWeight, oathNote, oathWould } from '../lib/oath';
+  import OathCard from './OathCard.svelte';
+  import OathCrack from './OathCrack.svelte';
   import {
     pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
@@ -97,10 +100,15 @@
   function benchWhy(k: Skill): string {
     const s = bench.find((x) => x.id === k.id), no = s ? skillWhy(s) : __t('not now');
     if (no) return no;
+    const heavy = needsWeight(mine?.cm, k);
+    if (heavy) return __t('needs {0} Weight', [heavy]);
     if (isVent(k)) return (mine?.cm?.n ?? 0) < 3 ? __t('needs 3 Pressure') : '';
     return mixOf(k) && !mixReady(mine?.cm, mixOf(k)!) ? __t('not enough in the vials') : '';
   }
   const kit = $derived(f?.me?.kit ?? []);
+  // v0.35.2: the oath of an Oathsworn, and what would break it.
+  const oath = $derived(hasOaths(mine?.cm));
+  const breaks = (a: string, sk: Skill | null = null, heals = false) => oath && !!oathWould(mine?.cm, a === 'attack' && !inReach ? 'advance' : a, sk, heals);
   const hasForOne = $derived(skills.some((s) => forOne(s.sk)));
   /** A skill: support for one goes to the ally you picked, everything else to your target. */
   const useSkill = (s: (typeof skills)[number]) => {
@@ -141,7 +149,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'a') act('attack');
-    else if (k === 'v' && bench.length) { const s = bench.find((x) => isVent(x.sk)); if (s && !benchWhy(s.sk)) useSkill(s); }
+    else if (k === 'v' && bench.length) { const s = bench.find((x) => isVent(x.sk) || isWord(x.sk) || isSnap(x.sk)); if (s && !benchWhy(s.sk)) useSkill(s); }
     else if (k === 'd') act('guard');
     else if (k >= '1' && k <= '9') {
       const s = skills[Number(k) - 1];
@@ -180,6 +188,8 @@
     if (isBroken(x.po, f?.round ?? 0)) out.push({ t: '💥 broken', c: 'danger', tip: 'Poise broken: takes 20% more damage until the end of the round' });
     else if (x.po?.m && (x.po.n ?? x.po.m) < x.po.m) out.push({ t: `◆ Poise ${x.po.n}/${x.po.m}`, c: 'state', tip: 'Every combo cracks it. At zero the hero is Broken' });
     // v0.35.0: open to more damage, and (for a Mimic) the last skill of a rival, which an Echo may meet.
+    for (const o of x.cm?.o ?? []) { const t = game.oaths.find((q) => q.id === o); if (t) out.push({ t: `📜 ${t.name}`, c: 'state', tip: t.rule }); }
+    if (x.fb && x.fb.u >= (f?.round ?? 0)) out.push({ t: `✋ ${__t('forbidden')} · ${x.fb.u - (f?.round ?? 0) + 1}`, c: 'danger', tip: 'Every skill they use all the same hurts them' });
     if (x.mk && x.mk.u >= (f?.round ?? 0)) out.push({ t: `🎯 open +${Math.round(x.mk.p * 100)}% · ${x.mk.u - (f?.round ?? 0) + 1}`, c: 'danger', tip: 'Takes more damage' });
     if (mine?.class === 'mimic' && x.side !== mine.side && x.last?.mv && x.last.r >= (f?.round ?? 0) - 1) out.push({ t: `👥 ${__t('last: {0}', [game.monsterMoves[x.last.mv]?.name ?? x.last.mv])}`, c: 'combo', tip: 'The kind of move their last skill was. Your Echo of the same move clashes with it: 35% stronger, their skill rests 2 turns longer and their Poise cracks.' });
     for (const o of openStates(x.cs, f?.round ?? 0)) out.push({ t: `${stateLook(o.id).icon} ${STATE_TEXT[o.id].name} · ${o.left}`, c: 'combo', tip: STATE_TEXT[o.id].text });
@@ -301,36 +311,40 @@
           <div class="actions">
             <button class="primary big" disabled={pvp.acting || settling} onclick={() => act('attack')}
               title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>
-              {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}
+              {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}{#if breaks('attack')}<OathCrack />{/if}
             </button>
-            <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend</button>
+            <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}</button>
             {#if f.duel}
-              <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
+              <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
             {/if}
             <button class="drop" class:open={itemsOpen} disabled={pvp.acting || settling || !kit.length} aria-expanded={itemsOpen} onclick={() => (itemsOpen = !itemsOpen)} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
-            <button disabled={pvp.acting || settling} onclick={() => act('skip')} title="End your turn without acting">Wait</button>
+            <button disabled={pvp.acting || settling} onclick={() => act('skip')} title="End your turn without acting">Wait{#if breaks('skip')}<OathCrack />{/if}</button>
           </div>
           {#if itemsOpen}
             <div class="kit">
               {#each kit as k (k.id)}
                 <button disabled={pvp.acting || settling || k.left < 1} onclick={() => act(`use:${k.id}`)} title={k.left < 1 ? 'Your belt has no more uses of this kind in this fight' : ''}>
-                  <strong>{k.name}</strong> <span class="muted">×{k.qty}</span><br /><span class="small muted">{itemText(k)}{k.left < 1 ? ' · belt used up' : ''}</span>
+                  <strong>{k.name}</strong> <span class="muted">×{k.qty}</span>{#if breaks(`use:${k.id}`, null, k.heal_pct > 0)}<OathCrack />{/if}<br /><span class="small muted">{itemText(k)}{k.left < 1 ? ' · belt used up' : ''}</span>
                 </button>
               {/each}
             </div>
           {/if}
           {#if bench.length && hasBoiler(mine.cm)}<Boiler cm={mine.cm!} kit={bench.map((s) => effSkill(s.sk))} known={game.me?.character.mixes ?? []} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} />{/if}
+          {#if oath}<OathCard cm={mine.cm!} oaths={game.oaths} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswear={(id) => act(`swear:${id}`)} />{/if}
           {#if skills.length}
             <div class="skills">
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
                 {@const cb = forOne(s.sk) || !target ? null : closes(target.cs, effSkill(s.sk), f.round)}
+                {@const nt = oath ? oathNote(mine?.cm, s.sk.fx) : null}
                 {@const meets = !!target?.last?.mv && target.last.r >= f.round - 1 && !!echoOf(s.sk) && (echoOf(s.sk) === target.last.mv || fullLikeness(mine?.cm))}
                 <button class="skill" class:lit={(!!cb || meets) && !why} style={meets ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
                     <span class="t">{isEcho(s.sk) && !isGreat(s.sk) ? `👥 ${plainEcho(s.sk.name)}` : s.sk.name}{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
                     <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb && !meets}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
+                    {#if breaks(`skill:${s.id}`, effSkill(s.sk))}<span class="small cbl" style="--c:#d0544a">✗ Breaks your oath</span>{/if}
+                    {#if nt && nt.k !== 'swears'}<span class="small cbl" style="--c:#d9c07a">⚖ {__t('+{0}% of attack', [nt.n])}</span>{/if}
                     {#if meets}<span class="small cbl" title="Meets their last skill: 35% stronger, that skill rests 2 turns longer, and their Poise cracks twice.">💥 clash</span>{/if}
                     {#if cb}<span class="small cbl" title={STATE_TEXT[cb].text}>🔗 {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{/if}
                   </span>

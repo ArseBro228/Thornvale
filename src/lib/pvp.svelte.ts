@@ -42,6 +42,8 @@ export interface LiveFighter {
   /** v0.35.0: the last skill used: what kind of move it was, in which round, and the last attack skill (Borrowed Face repeats it); how open they are to damage. */
   last?: { id: string; mv?: string; r: number; a?: string } | null;
   mk?: { p: number; u: number } | null;
+  /** v0.35.2: skills are forbidden: what one costs (times the attack of whoever forbade it), and until which round. */
+  fb?: { by: number; x: number; u: number } | null;
   /** v0.16.8 battle for the land: played by the server (a garrison company, or a hero on instinct). */
   ai?: boolean;
   /** A hero who was away when the battle began or missed three turns. */

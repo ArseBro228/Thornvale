@@ -30,7 +30,7 @@ export interface Consumable {
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
   // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
   | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
-export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn';
 
 export interface CitySpot {
   id: string;
@@ -165,6 +165,7 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   druid: { name: 'Old Briar', blurb: 'Nobody remembers Briar arriving. One spring there was an oak in the yard, and then there was a Druid under it.' },
   bard: { name: 'Lark Fennimore', blurb: 'Has a song about every hero in the valley and is always looking for the next one. Plays the tavern most nights, badly on purpose.' },
   mimic: { name: 'Tamsin Twice', blurb: 'Brother Tamsin across the yard says there is only one Tamsin here. So does this one. The lessons are good either way.' },
+  oathsworn: { name: 'Aldous Plainword', blurb: 'He sits on nothing, because there is one chair and it is for people who are tired. He says good morning as if he had thought it over.' },
   artificer: { name: 'Odile Brasswick', blurb: 'She waves before you are close enough to be waved at. Something behind her is hissing. She says it is meant to do that.' },
 };
 

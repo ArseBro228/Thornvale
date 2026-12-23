@@ -89,6 +89,14 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('brew') > 0) out.push({ k: 'Vials', v: `fills ${n('brew')} of them, the emptiest first`, tone: 'buff' });
   if (n('wind') > 0) out.push({ k: 'Clockwork', v: `your other skills are ready ${n('wind')} turn${n('wind') === 1 ? '' : 's'} sooner`, tone: 'buff' });
   if (n('vent') > 0) out.push({ k: 'Steam', v: 'uses all your Pressure, 3 at least', tone: 'dmg' });
+  // v0.35.2: oaths. `heavy` and `breaks` are shares of attack for each Weight.
+  if (n('weigh') > 0) out.push({ k: 'Weight', v: `+${n('weigh')} on the oath you are under`, tone: 'buff' });
+  if (n('swears') > 0) out.push({ k: 'Oath', v: `swears your next oath with ${n('swears')} Weight on it, or adds ${n('swears')} to the one you are under`, tone: 'buff' });
+  if (n('heavy') > 0) out.push({ k: 'Weight', v: `+${pct(n('heavy'))} of attack for each`, tone: 'dmg' });
+  if (n('breaks') > 0) out.push({ k: 'Breaks', v: mult === n('breaks') ? `your oath, on purpose: ${pct(n('breaks'))} of attack for each Weight, and a tenth more for every seal after the first` : `your oath, on purpose: +${pct(n('breaks'))} of attack for each Weight, and a tenth more for every seal after the first`, tone: 'dmg' });
+  if (n('absolve') > 0) out.push({ k: 'Oath', v: 'sheds your Shame, and every broken oath can be sworn again', tone: 'buff' });
+  if (Array.isArray(s.fx?.forbid)) out.push({ k: 'Forbids', v: `special moves for ${s.fx.forbid[1]} turns: each one the foe makes all the same costs it ${pct(Number(s.fx.forbid[0]))} of your attack`, tone: 'debuff' });
+  if (n('sworn') > 0) out.push({ k: 'Oath', v: `cannot be broken for ${n('sworn')} turns, and its Weight counts double`, tone: 'buff' });
   if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });

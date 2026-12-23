@@ -28,6 +28,8 @@
     <path d="M9 4c10 3 14 9 14 12s-4 9-14 12" /><path d="M9 4v24" /><path d="M5 16h20l-3-2M25 16l-3 2" />
   {:else if kind === 'crossbow'}
     <path d="M6 26L22 10M9 29l-6-6" /><path d="M9 6c8-2 15 5 17 17" /><path d="M9 6l11 6M26 23l-6-11" /><path d="M22 10l5-5M27 5h-4M27 5v4" />
+  {:else if kind === 'vowblade'}
+    <path d="M16 2l3 4v15h-6V6z" /><path d="M16 8v10M7 19l2 2h14l2-2M16 21v6" /><circle cx="16" cy="28.500" r="1.800" />
   {:else if kind === 'arrows'}
     <path d="M7 27L24 6M11 28L27 10M5 22L20 4" /><path d="M24 6l-4 0M24 6l0 4M27 10l-4 0M27 10l0 4M20 4l-4 0M20 4l0 4" />
   {:else if kind === 'wand'}

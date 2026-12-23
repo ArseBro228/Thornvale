@@ -3,7 +3,7 @@ import { __t, trObj } from './i18n/index.svelte';
 import { opens, stateOf } from './combos';
 import { describeMagic, isMagic } from './magic';
 import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
-export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -139,6 +139,9 @@ export interface Character {
   walk_to?: string | null;
   /** v0.35.1: the mixtures a Flaskmaster has found: 'ee', 'eh' ... */
   mixes?: string[] | null;
+  /** v0.35.2: the oaths an Oathsworn has readied, in order, and what the oath book says about each. */
+  oaths?: string[] | null;
+  oath_book?: import('./oath').OathBook | null;
 }
 
 export interface Stats {
@@ -166,7 +169,7 @@ export interface Stats {
   matk?: number;
   max_mana?: number;
   /** The attribute your weapon uses for attack. */
-  scale?: 'str' | 'dex' | 'int' | 'agi';
+  scale?: 'str' | 'dex' | 'int' | 'agi' | 'resolve';
   /** Above this an attribute counts at half value. */
   cap?: number;
   acc?: number;
@@ -735,7 +738,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
-  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -887,6 +890,8 @@ export interface MState {
   /** v0.35.0: what a Mimic does to it: open to more damage (p, until turn u), its special moves sealed until this turn, the turn its
    *  move was met by an Echo, and the last special move it made. */
   mk?: { p: number; u: number };
+  /** v0.35.2: special moves are forbidden: what one costs it, and until which turn. */
+  fb?: { d: number; u: number };
   seal?: number;
   cl?: number;
   lm?: string;
@@ -1021,7 +1026,7 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | 'tick' | `skill:${string}` | `use:${string}` | `target:${number}`;
+export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | 'tick' | `skill:${string}` | `use:${string}` | `target:${number}` | `swear:${string}`;
 
 /** v0.7.0: a consumable you carry into a fight (battles.hero.kit). Mirrors battle_kit() in 0047. */
 export type ConsumableCategory = 'medical' | 'potion' | 'mana' | 'other';
@@ -1312,6 +1317,11 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Learns by being hit. Agility and a chain blade; every special move you live through becomes an Echo you can use yourself, and an Echo thrown against the same move cancels it.',
     primary: 'agi',
   },
+  oathsworn: {
+    name: 'Oathsworn',
+    blurb: 'Swears an oath before the first blow and grows heavier with every turn it is kept. Resolve and a vowblade; keep your word until nothing moves you, or break it over somebody.',
+    primary: 'resolve',
+  },
   artificer: {
     name: 'Artificer',
     blurb: 'Builds things that hit for you. Dexterity and a crossbow; machines that grow part by part, or bottles of whatever was left over, and a boiler that is always one skill away from too much.',
@@ -1334,13 +1344,13 @@ export const STAT_NAMES: Record<StatId, string> = trObj({
 /** v0.13.6: what each attribute does, for the hero sheet. */
 export const STAT_BLURB: Record<StatId, string> = {
   // v0.22.20: what a point gives today, with its numbers (kept in step with char_stats_calc on the server).
-  str: 'Each point: +1.5 attack with swords, axes, maces, hammers and polearms, +0.1% armor penetration, and +0.1% block with a shield in hand. Every 4 points: +1 armor. Every 5 points: +1 bag slot.',
+  str: 'Each point: +1.5 attack with swords, axes, maces, hammers and polearms (half of that with a vowblade), +0.1% armor penetration, and +0.1% block with a shield in hand. Every 4 points: +1 armor. Every 5 points: +1 bag slot.',
   dex: "Each point: +1.5 attack with bows, crossbows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
   agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. With a chain blade in hand it is your attack too: +1.5 a point.',
   intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes and totems. It gives nothing else.',
   spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger.',
   vit: 'Each point: +10 health and a little more health back each turn of a fight. Every 2 points: +1 armor. It also raises poison resistance.',
-  resolve: 'Raises your resistance to fire, frost, lightning, shadow and arcane damage, and your tenacity: bleeding, burning, poison and roars on you are weaker, and you shake off seals and dazes more often.',
+  resolve: 'Raises your resistance to fire, frost, lightning, shadow and arcane damage, and your tenacity: bleeding, burning, poison and roars on you are weaker, and you shake off seals and dazes more often. With a vowblade in hand it is your attack too: +1.5 a point.',
 };
 
 export interface Subclass {
@@ -1512,13 +1522,13 @@ export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Elemen
 /** v0.18.6: each class's colour on the web (crest ring, start label). */
 export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
-  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', wanderer: '#cfc6ad',
+  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', wanderer: '#cfc6ad',
   // v0.34.7: classes that have a place on the tree and are still to come
-  twinsoul: '#93a4f5', augur: '#4fc3c9', hourkeeper: '#dcb77f', oathsworn: '#d5dbe6', marshal: '#d24a56',
+  twinsoul: '#93a4f5', augur: '#4fc3c9', hourkeeper: '#dcb77f', marshal: '#d24a56',
 };
 /** v0.34.7: the names of the classes that are still to come. Their crests on the tree are closed. */
 export const COMING_CLASSES: Record<string, string> = trObj({
-  twinsoul: 'Twinsoul', augur: 'Augur', hourkeeper: 'Hourkeeper', oathsworn: 'Oathsworn', marshal: 'Marshal',
+  twinsoul: 'Twinsoul', augur: 'Augur', hourkeeper: 'Hourkeeper', marshal: 'Marshal',
 });
 
 export interface SkillPoints {

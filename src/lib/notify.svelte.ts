@@ -3,6 +3,7 @@
 // states, so it works whatever tab is open and after coming back to the game.
 import { PROF_LABEL, profLevel, type MyState } from './types';
 import { cookResultText, dishName } from './cooking.svelte';
+import { oathStars } from './oath';
 import { __t } from './i18n/index.svelte';
 
 export interface Notice { id: number; icon: string; text: string; kind: 'ok' | 'warn' | 'bad' }
@@ -24,7 +25,7 @@ const resUsed = (s: MyState) => Object.values(s.resources ?? {}).reduce((a, b) =
 export function noticeChanges(
   prev: MyState | null,
   next: MyState | null,
-  names: { zone: (id: string | null) => string; resource: (id: string) => string; skill?: (id: string) => string; hide?: (id: string) => string },
+  names: { zone: (id: string | null) => string; resource: (id: string) => string; skill?: (id: string) => string; hide?: (id: string) => string; oath?: (id: string) => string },
   /** The refresh follows something the player just pressed (Stop and the like need no notice). */
   byUser = false,
 ) {
@@ -86,6 +87,12 @@ export function noticeChanges(
   // v0.35.1: mixtures a Flaskmaster threw in a fight they won.
   const pages = b.mixes?.filter((m) => !a.mixes?.includes(m)) ?? [];
   if (a.mixes && pages.length) notify('⚗', __t('New in your recipe book: {0}.', [pages.map((m) => names.skill?.(`mix_${m}`) ?? m).join(', ')]), 'ok', 12000);
+
+  // v0.35.2: a star in the oath book.
+  for (const id of a.oath_book ? Object.keys(b.oath_book ?? {}) : []) {
+    const was = oathStars(a.oath_book, id), now = oathStars(b.oath_book, id);
+    if (now > was) notify('📜', __t('{0}: star {1} of 3 in your oath book.', [names.oath?.(id) ?? id, now]), 'ok', 12000);
+  }
 
   const cap = next.res_cap ?? 0;
   if (cap > 0 && resUsed(next) >= cap && resUsed(prev) < (prev.res_cap ?? cap) && !(run?.why === 'full' && a.action === 'gather')) {

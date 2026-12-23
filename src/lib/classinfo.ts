@@ -2,7 +2,7 @@
 import type { ClassId } from './types';
 import { trObj } from './i18n/index.svelte';
 
-export const CLASS_ORDER: ClassId[] = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard', 'mimic', 'artificer'];
+export const CLASS_ORDER: ClassId[] = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard', 'mimic', 'artificer', 'oathsworn'];
 /** Mirrors class_weapon(), the class HP bonus in char_stats_calc() and max_mana() (0118). */
 export const CLASS_INFO: Record<ClassId, { icon: string; gear: string; hp: string; mana: number }> = trObj({
   warden: { icon: '🛡', gear: 'Swords, axes, maces, hammers and shields; heavy armor', hp: '+20, +6 a level', mana: 0 },
@@ -14,11 +14,12 @@ export const CLASS_INFO: Record<ClassId, { icon: string; gear: string; hp: strin
   druid: { icon: '🐾', gear: 'Totems; medium armor, the antler crown', hp: '+10, +3 a level', mana: 15 },
   bard: { icon: '🎵', gear: 'Lutes; light armor, the feathered hat', hp: '+10, +3 a level', mana: 15 },
   mimic: { icon: '👥', gear: 'Chain blades; light armor, the beast mask', hp: '+10, +3 a level', mana: 15 },
+  oathsworn: { icon: '📜', gear: 'Vowblades; heavy armor, the blindfold', hp: '+15, +4 a level', mana: 10 },
   artificer: { icon: '⚙', gear: 'Crossbows; light armor, the goggles', hp: '+10, +3 a level', mana: 15 },
 });
 /** The weapon a trainer hands over (class_weapon()). */
 export const CLASS_START: Record<ClassId, string> = {
-  warden: 'rusty_sword', arcanist: 'ash_wand', ranger: 'hunting_bow', priest: 'chapel_mace', monk: 'training_staff', necromancer: 'grave_sickle', druid: 'oak_totem', bard: 'travel_lute', mimic: 'dock_chain', artificer: 'cracked_crossbow',
+  warden: 'rusty_sword', arcanist: 'ash_wand', ranger: 'hunting_bow', priest: 'chapel_mace', monk: 'training_staff', necromancer: 'grave_sickle', druid: 'oak_totem', bard: 'travel_lute', mimic: 'dock_chain', artificer: 'cracked_crossbow', oathsworn: 'notched_vowblade',
 };
 /** The attribute a class strikes with, in words. */
-export const ATTR: Record<string, string> = trObj({ str: 'Strength', dex: 'Dexterity', intellect: 'Intellect', agi: 'Agility' });
+export const ATTR: Record<string, string> = trObj({ str: 'Strength', dex: 'Dexterity', intellect: 'Intellect', agi: 'Agility', resolve: 'Resolve' });

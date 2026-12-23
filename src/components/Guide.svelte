@@ -568,10 +568,35 @@
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>📜 Oaths, Weight and seals</h2>
+      <ul>
+        <li><strong>Swearing.</strong> An Oathsworn brings three oaths into every fight and stands under one at a time. The first is sworn before the first blow. Whenever you are under none, you can swear another, and it takes no turn. Each oath says what you will not do.</li>
+        <li><strong>Weight.</strong> Every turn you keep your oath adds 1 Weight, 10 at most, and some skills add more. A Weight is worth 3% damage with one seal on the oath, 4% with two, 5% with three and 6% with four. Harder promises carry more seals.</li>
+        <li><strong>Kept.</strong> For every Oathsworn but the Forsworn each Weight also takes 1% off the blows against you. A <strong>Vowkeeper</strong> can say <strong>By My Word</strong> (key V, level 10) from 5 Weight up: this turn and the next every Weight counts double and nothing can break the oath. It takes no turn and no mana.</li>
+        <li><strong>Broken by accident.</strong> All the Weight falls on you: 2.5% of your max HP for each, though never the last of it. Then comes <strong>Shame</strong>: 3 turns with 20% less damage and no new oath. A cracked seal on a button warns you that pressing it breaks your oath.</li>
+        <li><strong>Broken on purpose.</strong> A <strong>Forsworn</strong> has <strong>Break It</strong> (key V, level 10): from 3 Weight up it ends the oath and throws 35% of your attack at the foe for every Weight, a tenth more for every seal after the first. No pain, no Shame, and the next oath can be sworn at once. Technically and one skill of every specialization break oaths too. When an oath of theirs breaks by accident, it hurts half as much, the foe gets half of the blow and the Shame is over in a turn.</li>
+        <li><strong>One after the other.</strong> An oath broken in this fight can be sworn again only when all the others you brought are broken as well.</li>
+        <li><strong>Forbidden moves.</strong> Some skills forbid the foe its special moves. It may make them all the same, but each one costs it arcane damage. In the ring this counts for every skill of your rival.</li>
+        <li><strong>The oath book</strong> on the Skills page holds your oaths and the order in which you swear them. Fights won with an oath earn it stars, and so does breaking it on purpose: at 10, 50 and 200 it gets one, worth 5% of its Weight.</li>
+        <li><strong>The ten great oaths</strong> have four seals each. Every specialization has one, behind the keystone of its crown on the subclass tree.</li>
+        <li><strong>Auto-Battle</strong> swears your oaths in order and does not break them for nothing: only when your health is low.</li>
+      </ul>
+      {#if tab === 'classes' && game.oaths.length}
+        <div class="scroll"><table class="grid wrapc">
+          <thead><tr><th>Oath</th><th>What breaks it</th><th class="n">Seals</th><th class="n">Level</th></tr></thead>
+          <tbody>
+            {#each game.oaths as o (o.id)}<tr><th>{o.name}</th><td class="w">{o.rule}{#if o.subclass}{' '}<span class="muted">{game.subclasses.find((s) => s.id === o.subclass)?.name ?? ''}</span>{/if}</td><td class="n">{o.seals}</td><td class="n">{o.min_level}</td></tr>{/each}
+          </tbody>
+        </table></div>
+      {/if}
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🗡 Class weapons and headgear</h2>
       <p><strong>Weapons.</strong> Scythe: two-handed, cuts with your spell attack (Intellect), +4% crit, reach 2, braces against a foe that steps in. Totem: one-handed, strikes with your spell attack and adds spell damage, +2% dodge, reach 2, the other hand stays free. Lute: two-handed, hits with Dexterity from 4 steps (so a Bard stands in the back row of a party), +2% crit, +3% double strike, a parting chord when you fall back. Chain blade: two-handed, the only weapon that hits with Agility, reach 3, +3% crit, +2% dodge, braces at 40%. Each has its own weapon proficiency. Every tier can also be crafted: scythes (Smithing) and totems (Woodworking) at the Arcane Workshop, lutes (Woodworking) at the Ranged Workshop, chain blades (Smithing) at the Melee Workshop.</p>
       <p><strong>Class headgear.</strong> The Armorer also sells a head piece for each new class, levels 1 to 30, that any hero may wear: the Necromancer's <em>bone circlet</em> (robe; Intellect and Resolve), the Druid's <em>antler crown</em> (medium armor; Intellect and Vitality), the Bard's <em>feathered hat</em> (light armor; Dexterity and Spirit) and the Mimic's <em>beast mask</em> (light armor; Agility and Vitality, in all ten tiers). They are crafted too: circlets by Tailoring at the Arcane Workshop, crowns by Leatherworking at the Melee Workshop, hats and masks by Leatherworking at the Ranged Workshop.</p>
       <p><strong>Crossbow and goggles.</strong> The crossbow is the Artificer's: two-handed, hits with Dexterity from 4 steps (so it stands in the back row of a party), ignores 20% of physical resistance, 5% slower than most, needs no quiver. You open a fight 1 step further away, and falling back looses a parting bolt at 50%. The Fletcher sells it, and it is crafted by Woodworking at the Ranged Workshop. The goggles are light headgear with Dexterity and Intellect, in all ten tiers.</p>
+      <p><strong>Vowblade and blindfold.</strong> The vowblade is the Oathsworn's: two-handed, the only weapon that hits with Resolve, and with half of your Strength on top. Reach 2, 5% of its blows stun, 5% slower than most, and it braces against a foe that steps in at 40%. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The blindfold is heavy headgear with Resolve and Vitality, in all ten tiers.</p>
       <p class="note">On instinct (land battles, missed turns in the ring) a hero starts songs, raises the dead and takes a beast shape by themselves.</p>
     </section>
 
@@ -588,6 +613,7 @@
         <li><strong>Bard:</strong> Dexterity for lute blows and crits, Spirit for songs (they cost mana), then Vitality: a Bard stands in the back row of a party.</li>
         <li><strong>Mimic:</strong> Agility for everything (your chain blade hits with it, and it brings speed and dodge), then Vitality: you want to live long enough to see what the foe can do. Wear Echoes of the moves you meet most often: Wind-up, Piercing blow and Searing strike are the commonest.</li>
         <li><strong>Artificer:</strong> Dexterity for everything, then Vitality, because the boiler takes its share of your health when it bursts. Watch the needle: build and mix while it climbs, and let the steam out two or three points before the top. A Siegewright wants two machines on the field as early as possible and then a part for each; a Flaskmaster learns the whole recipe book first, it takes ten throws.</li>
+        <li><strong>Oathsworn:</strong> Resolve for everything: your vowblade hits with it, and spells and poison slide off you. Then Vitality, and Strength where your armor brings it. Start with oaths you would keep anyway. A Vowkeeper picks one that lasts the whole fight; a Forsworn picks the one with the most seals that survives five turns, breaks it, and swears the next.</li>
         <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
       </ul>
     </section>
@@ -861,7 +887,7 @@
         <li><strong>Distance</strong>: solo fights start <strong>4 steps apart</strong> (bosses 5, ambushes face to face). A bow opens the fight 2 steps further away, a wand or staff 1. You can only hit within your weapon's <strong>reach</strong>:
           <table><tbody>
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
-            <tr><th>Reach 2</th><td>Two-handed swords, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
+            <tr><th>Reach 2</th><td>Two-handed swords, vowblades, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
             <tr><th>Reach 3</th><td>Halberds, glaives and chain blades</td></tr>
             <tr><th>Reach 4</th><td>Lutes and crossbows</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
@@ -1211,7 +1237,7 @@
         <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
         <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
         <li><strong>Brass knuckles and spiked gauntlets</strong> (Monk weapons that any hero can wear) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
-        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3) and crossbows (two-handed, Dexterity, reach 4, with bolts of their own). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
+        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own) and vowblades (two-handed, Resolve, reach 2). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
         <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
         <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
         <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
@@ -1257,7 +1283,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>💰 Where gear comes from and what it costs</h2>
       <ul>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes and chain blades too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades and vowblades too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
       </ul>
@@ -1539,7 +1565,7 @@
         <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
           <ul>
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
-            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets and chain blades, heavy and medium armor, every shield (spiked ones too).</li>
+            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades and vowblades, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
             <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>

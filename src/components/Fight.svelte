@@ -8,6 +8,9 @@
   import { foeMove, wouldClash } from '../lib/echoes';
   import { hasBoiler, isMachine, isVent, machParts, mixOf, mixReady, partTop, roomTop } from '../lib/boiler';
   import Boiler from './Boiler.svelte';
+  import { hasOaths, isSnap, isSworn, isWord, needsWeight, oathNote, oathWould } from '../lib/oath';
+  import OathCard from './OathCard.svelte';
+  import OathCrack from './OathCrack.svelte';
   import SkillFacts from './SkillFacts.svelte';
   import VariantTag from './VariantTag.svelte';
   import { times } from '../lib/variants.svelte';
@@ -154,7 +157,8 @@
   const hs = $derived((battle.h_state ?? {}) as HState);
   // v0.17.1: your subclass mechanic (Grit, Chi, Aim...), forms, songs and souls.
   const boiler = $derived(active && hasBoiler(hs.cm));   // v0.35.1: an Artificer has a dial instead of a chip
-  const mech = $derived(boiler ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
+  const oath = $derived(active && hasOaths(hs.cm));     // v0.35.2: an Oathsworn has the sheet with the oath
+  const mech = $derived(boiler || oath ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
   // v0.13.9 range rework: what the weapon in hand does at range (absent on an older server).
   const rg = $derived((battle.hero.gear ?? {}) as { far?: number; near?: number; brace?: number; parting?: number });
   const newRange = $derived(rg.parting !== undefined);
@@ -239,14 +243,29 @@
   const helpName = (sk: { heal_pct?: number }) => (helpAim && (helpAim.k === 'a' || (sk.heal_pct ?? 0) > 0) ? helpAim.name : null);
   const pct = (n: number | undefined) => Math.round(Number(n ?? 0) * 100);
 
+  // --- v0.35.2: the Oathsworn ------------------------------------------------------------
+  /** Would this deed break the oath you are under? An attack out of reach is a step forward, which breaks nothing. */
+  const breaks = (a: string, sk: Skill | null = null, heals = false) => oath && !!oathWould(hs.cm, a === 'attack' && !inReach ? 'advance' : a, sk, heals);
+  /** What a skill does with the Weight. */
+  function weighs(s: Skill): string {
+    const x = oath ? oathNote(hs.cm, s.fx) : null;
+    if (!x) return '';
+    if (x.k === 'breaks') return __t('⚖ breaks your oath on purpose: +{0}% of attack', [x.n]);
+    if (x.k === 'heavy') return __t('⚖ your Weight adds {0}% of attack', [x.n]);
+    return isSworn(hs.cm) ? __t('⚖ +{0} Weight', [x.n]) : __t('⚖ swears your next oath with {0} Weight on it', [x.n]);
+  }
+
   // --- v0.35.1: the Artificer ------------------------------------------------------------
-  const kitList = $derived(boiler ? kitSkills(level) : []);
+  const kitList = $derived(boiler || oath ? kitSkills(level) : []);
   function kitWhy(s: Skill): string {
+    const heavy = needsWeight(hs.cm, s);
+    if (isWord(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : heavy ? __t('needs {0} Weight', [heavy]) : '';   // it takes no turn, a daze does not stop it
     if (dazed) return __t('you are dazed');
     if (silenced) return __t('skills are sealed');
     if (!skillReach(s.kind)) return __t('out of reach');
     const w = cd(s.id);
     if (w > 0) return __t('ready in {0}', [w]);
+    if (heavy) return __t('needs {0} Weight', [heavy]);
     if (isVent(s)) return (hs.cm?.n ?? 0) < 3 ? __t('needs 3 Pressure') : '';
     return mixOf(s) && !mixReady(hs.cm, mixOf(s)!) ? __t('not enough in the vials') : '';
   }
@@ -267,7 +286,7 @@
       if (sk && usable(sk) && !silenced && !dazed) { e.preventDefault(); act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`); }
       return;
     }
-    if (k === 'v' && boiler) { const s = kitList.find(isVent); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
+    if (k === 'v' && (boiler || oath)) { const s = kitList.find((x) => isVent(x) || isWord(x) || isSnap(x)); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
     if (k === 'i' && kit) { e.preventDefault(); itemsOpen = !itemsOpen; skillsOpen = false; return; }
     if (k === 'escape') { skillsOpen = false; itemsOpen = false; return; }
@@ -363,6 +382,7 @@
       {#if (pf && active ? pf.dot_turns : battle.dot_turns)}<span class="chip state">lingering {pf && active ? pf.dot_dmg : battle.dot_dmg}/turn · {pf && active ? pf.dot_turns : battle.dot_turns}</span>{/if}
       {#if pf && pf.strikes > 1}<span class="chip state" title="With 3 or more heroes it strikes twice a turn">2 strikes a turn</span>{/if}
       {#if active && ms.mk && ms.mk.u >= turnNow}<span class="chip state" title="It takes more damage from everything">🎯 open +{pct(ms.mk.p)}% · {ms.mk.u - turnNow + 1}</span>{/if}
+      {#if active && ms.fb && ms.fb.u >= turnNow}<span class="chip state" title="If it makes a special move all the same, it takes this much arcane damage">✋ {__t('forbidden: {0} damage', [Math.round(ms.fb.d).toLocaleString()])} · {ms.fb.u - turnNow + 1}</span>{/if}
       {#if sealed}<span class="chip state" title="It cannot use its special moves">🤐 sealed · {sealed}</span>{/if}
       {#if active && (ms.barrier ?? 0) > 0}<span class="chip state" title="Soaks your hits until it breaks">🛡 barrier {Math.round(ms.barrier ?? 0).toLocaleString()}</span>{/if}
       {#if active && ms.counter}<span class="chip danger" title="Every blow landed within its reach is answered at 150% this turn">↩ counter stance</span>{/if}
@@ -474,6 +494,7 @@
       </div>
     {/if}
     {#if boiler && hs.cm}<Boiler cm={hs.cm} kit={kitList} known={me.character.mixes ?? []} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}${helpSuffix(s, helpAim)}`)} />{/if}
+    {#if oath && hs.cm}<OathCard cm={hs.cm} oaths={game.oaths} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} onswear={(id) => act(`swear:${id}`)} />{/if}
     {#if turnStart !== null}<TurnClock start={turnStart} {now} waiting={myTurnDone} label={myTurnDone ? 'Turn ends' : ''} />{/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
@@ -481,32 +502,32 @@
       {:else if !inReach}
         <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
       {:else}
-        <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
+        <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}{#if breaks('attack')}<OathCrack />{/if}</button>
       {/if}
       <button class="drop" class:open={skillsOpen} class:lit={(comboReady || clashReady) && !skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
         <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : clashReady ? '\u00a0💥' : comboReady ? '\u00a0🔗' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>
-      <button disabled={hold} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
+      <button disabled={hold} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend{#if breaks('guard')}<OathCrack />{/if}</button>
       {#if kit}
       <button class="drop" class:open={itemsOpen} aria-expanded={itemsOpen} disabled={hold} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="Show or hide the medicine, potions, mana and other consumables you carry (key I). Opening the list does not use your turn.">
-        <span>Items ({kitCount})</span><span class="caret" aria-hidden="true">{itemsOpen ? '▴' : '▾'}</span>
+        <span>Items ({kitCount}){#if breaks('use:')}<OathCrack />{/if}</span><span class="caret" aria-hidden="true">{itemsOpen ? '▴' : '▾'}</span>
       </button>
       {:else}
       <button disabled={hold || battle.bandages < 1} onclick={() => act('bandage')} title="Use what is on your belt (set it in the City), ends your turn. {Math.round(Number(battle.hero.belt_heal ?? 0.3) * 100)}% HP">
-        {battle.hero.belt_name ?? 'Bandage'} ({battle.bandages})
+        {battle.hero.belt_name ?? 'Bandage'} ({battle.bandages}){#if breaks('bandage')}<OathCrack />{/if}
       </button>
       <button disabled={hold || (battle.potions ?? 0) < 1} onclick={() => act('potion')} title="Drink the mana potion on your belt (set it at the Apothecary), ends your turn. {Math.round(Number(battle.hero.potion_mana ?? 0) * 100)}% mana">
-        {battle.hero.potion_name ?? 'Mana potion'} ({battle.potions ?? 0})
+        {battle.hero.potion_name ?? 'Mana potion'} ({battle.potions ?? 0}){#if breaks('potion')}<OathCrack />{/if}
       </button>
       {/if}
       {#if ranged}
         {#if newRange}
-        <button disabled={hold || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {battle.h_move ?? 1} step(s){(rg.parting ?? 0) > 0 ? ` and loose a parting shot at ${Math.round((rg.parting ?? 0) * 100)}%` : ''}; ends your turn. A monster that has to step in again does not strike that turn. Once every 4 turns.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}</button>
+        <button disabled={hold || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {battle.h_move ?? 1} step(s){(rg.parting ?? 0) > 0 ? ` and loose a parting shot at ${Math.round((rg.parting ?? 0) * 100)}%` : ''}; ends your turn. A monster that has to step in again does not strike that turn. Once every 4 turns.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
         {:else}
-        <button disabled={hold || dist >= 8} onclick={() => act('retreat')} title="Step back one step; ends your turn">Fall back</button>
+        <button disabled={hold || dist >= 8} onclick={() => act('retreat')} title="Step back one step; ends your turn">Fall back{#if breaks('retreat')}<OathCrack />{/if}</button>
         {/if}
       {/if}
-      <button disabled={hold} onclick={() => act('skip')} title="End your turn without acting">Skip turn</button>
+      <button disabled={hold} onclick={() => act('skip')} title="End your turn without acting">Skip turn{#if breaks('skip')}<OathCrack />{/if}</button>
       <button disabled={hold} onclick={() => act('flee')} title={party ? 'Try to leave the fight. Your party fights on.' : 'Try to escape. No reward, no penalty.'}>Flee</button>
     </div>
     {#if buffs.length}
@@ -527,7 +548,7 @@
               <button class="skill" disabled={hold || poolLeft(cat.pool) < 1 || noMana} onclick={() => act(`use:${k.id}`)}>
                 <ItemIcon kind={ic.kind} tint={ic.tint} size={34} />
                 <span class="skt">
-                  <span class="spread"><strong>{trData(k.name, 'Consumable')} <span class="muted">×{k.qty}</span>{#if quick}{' '}<span class="tag">{quick}</span>{/if}</strong>
+                  <span class="spread"><strong>{trData(k.name, 'Consumable')} <span class="muted">×{k.qty}</span>{#if quick}{' '}<span class="tag">{quick}</span>{/if}{#if breaks(`use:${k.id}`, null, Number(k.heal_pct ?? 0) > 0)}<OathCrack />{/if}</strong>
                     <span class="small muted">{poolLeft(cat.pool) < 1 ? 'used up this fight' : noMana ? 'you have no mana' : ''}</span></span>
                   <span class="small muted">{consumableText(k)}</span>
                 </span>
@@ -562,6 +583,8 @@
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
             <span class="spread"><strong>{i < 10 ? `${(i + 1) % 10}. ` : ''}{__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            {#if breaks(`skill:${sk.id}`, sk)}<span class="small cbl" style="--c:#d0544a">✗ Breaks your oath</span>{/if}
+            {#if oath && weighs(sk)}<span class="small cbl" style="--c:#d9c07a">{weighs(sk)}</span>{/if}
             {#if boiler && machNote(sk)}<span class="small cbl" style="--c:#d1935c">{machNote(sk)}</span>{/if}
             {#if copy}<span class="small cbl">🎭 {__t('copies {0}', [copy])}</span>{/if}
             {#if hit}<span class="small cbl">💥 Clash: 50% stronger, and it loses this move and its strike</span>{/if}
@@ -719,7 +742,7 @@
     .fight { display: flex; flex-direction: column; }
     .fight > :global(*) { flex: none; }
     .fight > :global(.blog) { order: 1; flex: 1 1 6.5rem; min-height: 6.5rem; max-height: none; font-size: 0.95rem; }
-    .fight > .heroes, .fight > .you, .fight > .ails, .fight > .mech, .fight > .range, .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
+    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
     .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
     .fight > .hint { order: 3; }
     .fight h2 { font-size: 1.2rem; margin: 0; }

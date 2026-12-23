@@ -113,6 +113,17 @@ const takenM = await all('select id from public.masteries where class <> $1 and 
 if (takenM.length) problems.push(`mastery taken: ${takenM.map((r) => r.id)}`);
 head('Masteries', mastRows.length); out.push(upsert('masteries', 'id, class, subclass, name, effects, sort', mastRows, 'id'));
 
+// ---- oaths: the great ones lie behind the keystone of a crown
+if (C.OATHS) {
+  head('Oaths', C.OATHS.length);
+  out.push(upsert('oaths', 'id, class, sort, name, words, rule, breaks, seals, min_level, subclass, perk', C.OATHS.map(([id, en, ua, we, wu, re, ru, breaks, seals, lvl, spec], i) => {
+    const s = C.SPECS.find((x) => x.id === spec);
+    if (spec && (!s || s.crown.cap[0] !== en)) problems.push(`${id}: the keystone of ${spec} is not called ${en}`);
+    if (s) s.capLine = T([`It gives you a great oath. "${we}"`, `Він дає вам велику клятву. «${wu}»`]);
+    return `(${[q(id), q(ID), i + 1, q(T([en, ua])), q(T([we, wu])), q(T([re, ru])), js(breaks), seals, lvl, q(spec ?? null), q(spec ? `${spec}_cap` : null)].join(', ')})`;
+  }), 'id'));
+}
+
 // ---- the two trees
 const gr = (await all("select name, rule, flavor from public.perks where kind = 'graft' limit 1"))[0];
 const nodes = [];
@@ -171,21 +182,22 @@ out.push(upsert('quests', 'id, npc, title, intro, min_level, kind, target, need,
 const W = C.WEAPON, A = C.HEADGEAR;
 head('The weapon of the class: what it is, the ten that are sold and forged, and the ones that have a name');
 out.push(upsert('weapon_types', 'id, name, family, hands, offensive, magic, crit, dbl, dodge, pierce, stun, speed_mult, reach, blurb, sort, scale, far, near, brace, opening, parting',
-  [`(${[q(W.wtype), q(T(W.name)), q(W.wtype), W.hands, true, W.magic ?? false, W.crit ?? 0, W.dbl ?? 0, W.dodge ?? 0, W.pierce ?? 0, 0, W.speed ?? 1, W.reach, q(T(W.blurb)), W.sort, q(W.scale), W.far ?? 0, W.near ?? 0, W.brace ?? 0, W.opening ?? 0, W.parting ?? 0].join(', ')})`], 'id'));
+  [`(${[q(W.wtype), q(T(W.name)), q(W.wtype), W.hands, true, W.magic ?? false, W.crit ?? 0, W.dbl ?? 0, W.dodge ?? 0, W.pierce ?? 0, W.stun ?? 0, W.speed ?? 1, W.reach, q(T(W.blurb)), W.sort, q(W.scale), W.far ?? 0, W.near ?? 0, W.brace ?? 0, W.opening ?? 0, W.parting ?? 0].join(', ')})`], 'id'));
 out.push(upsert('proficiencies', 'id, name, kind, blurb, sort', [`(${[q(W.prof), q(T(W.profName)), q('weapon'), q(T(W.profBlurb)), W.profSort].join(', ')})`], 'id'));
 /** Ten tiers copied from a line that exists: the same numbers, the class's own attributes (main, second). */
 const copy = (from, to, tiers, name, attrs, over) => {
+  const [req, part] = over.req ?? [attrs[0], 1];   // the attribute it asks for: its own, unless there is no such requirement (Resolve)
   const cols = 'id, name, slot, rarity, min_level, atk, def, value, flavor, wtype, armor_type, prof, prof_level, str, agi, intellect, dex, vit, spirit, resolve, req_str, req_agi, req_int, req_dex, spell_power';
   const [main, second] = attrs, pick = (c, m, s) => (c === main ? m : c === second ? s : '0');
   return `insert into public.item_templates (${cols})
 select '${to}_' || v.n, v.name, t.slot, t.rarity, t.min_level, t.atk, t.def, t.value, ${over.flavor ? q(over.flavor) : 't.flavor'}, ${over.wtype ? q(over.wtype) : 't.wtype'}, t.armor_type, ${over.prof ? q(over.prof) : 't.prof'}, t.prof_level,
-       ${['str', 'agi', 'intellect', 'dex', 'vit', 'spirit', 'resolve'].map((c) => pick(c, 't.dex', 't.spirit')).join(', ')}, ${['str', 'agi', 'intellect', 'dex'].map((c) => (c === main ? 't.req_dex' : '0')).join(', ')}, t.spell_power
+       ${['str', 'agi', 'intellect', 'dex', 'vit', 'spirit', 'resolve'].map((c) => pick(c, 't.dex', 't.spirit')).join(', ')}, ${['str', 'agi', 'intellect', 'dex'].map((c) => (c !== req ? '0' : part === 1 ? 't.req_dex' : `round(t.req_dex * ${part})::int`)).join(', ')}, t.spell_power
   from (values ${tiers.map((x, i) => `(${i + 1}, ${q(T(name(x)))})`).join(', ')}) v(n, name)
   join public.item_templates t on t.id = '${from}_' || v.n
 on conflict (id) do update set name = excluded.name, atk = excluded.atk, def = excluded.def, ${['str', 'agi', 'intellect', 'dex', 'vit', 'spirit', 'resolve'].map((c) => `${c} = excluded.${c}`).join(', ')};`;
 };
-out.push(copy('shop_lute', `shop_${W.wtype}`, W.tiers, W.tierName, W.attrs, { wtype: W.wtype, prof: W.prof }));
-out.push(copy('shop_featherhat', `shop_${A.id}`, A.tiers, A.tierName, A.attrs, { flavor: T(A.flavor) }));
+out.push(copy('shop_lute', `shop_${W.wtype}`, W.tiers, W.tierName, W.attrs, { wtype: W.wtype, prof: W.prof, req: W.req }));
+out.push(copy('shop_featherhat', `shop_${A.id}`, A.tiers, A.tierName, A.attrs, { flavor: T(A.flavor), req: A.req }));
 out.push(`insert into public.item_templates (id, name, slot, rarity, min_level, atk, ${W.attrs[0]}, value, flavor, wtype, prof) values
 (${q(W.starter)}, ${q(T(W.starterName))}, 'weapon', 'trash', 1, 4, 1, 2, ${q(T(W.starterFlavor))}, ${q(W.wtype)}, ${q(W.prof)}) on conflict (id) do nothing;`);
 const lute = (await all("select min_level l, atk a from public.item_templates where id like 'shop_lute\\_%' order by min_level")).map((r) => [r.l, r.a]);
@@ -198,9 +210,9 @@ const mons = new Map((await all('select id, level, zone_id from public.monsters 
 const own = C.NAMED.map(([L, rar, en, ua, fe, fu, mon]) => {
   if (Math.abs((mons.get(mon)?.level ?? 99) - L) > 2) problems.push(`${en}: monster ${mon} is level ${mons.get(mon)?.level}`);
   const [k, a0, per, val] = RAR[rar];
-  return `(${[q(slug(en)), q(T([en, ua])), q('weapon'), q(rar), L, Math.round(atk(L) * k), Math.round(a0 + L / per), Math.round(L / 25), Math.round((0.75 + 2 / L) * L * L * val), q(T([fe, fu])), q(W.wtype), q(W.prof), profOf(L), Math.round(L * 1.08)].join(', ')})`;
+  return `(${[q(slug(en)), q(T([en, ua])), q('weapon'), q(rar), L, Math.round(atk(L) * k), Math.round(a0 + L / per), Math.round(L / 25), Math.round((0.75 + 2 / L) * L * L * val), q(T([fe, fu])), q(W.wtype), q(W.prof), profOf(L), Math.round(L * (W.req ? 0.55 : 1.08))].join(', ')})`;
 });
-out.push(upsert('item_templates', `id, name, slot, rarity, min_level, atk, ${W.attrs[0]}, ${W.attrs[1]}, value, flavor, wtype, prof, prof_level, req_${W.attrs[0]}`, own, 'id'));
+out.push(upsert('item_templates', `id, name, slot, rarity, min_level, atk, ${W.attrs[0]}, ${W.attrs[1]}, value, flavor, wtype, prof, prof_level, req_${W.req?.[0] ?? W.attrs[0]}`, own, 'id'));
 // An ordinary monster has one piece of its own already, so a named weapon belongs to the place where that monster lives.
 out.push(upsert('zone_loot', 'zone_id, item_id, chance', C.NAMED.map((n) => `(${q(mons.get(n[6])?.zone_id)}, ${q(slug(n[2]))}, 0.02)`), 'zone_id, item_id'));
 
