@@ -10,7 +10,7 @@
   import { heartOf } from '../lib/hearts';
   import { itemGlyph } from '../lib/icons';
   import { itemNums, numRows, numText } from '../lib/itemnums';
-  import { matColor, temperFamily, temperOf } from '../lib/temper';
+  import { artColors, matColor, temperFamily, temperOf } from '../lib/temper';
   import { itemTier, PROF_LABEL, profLevel, wearLevel, type InventoryEntry, type ItemTemplate, type Station } from '../lib/types';
   import ForgeArt from './ForgeArt.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -56,7 +56,6 @@
   const total = $derived(fee + (l?.smith ?? 0));
   const mats = $derived(Object.entries(l?.inputs ?? {}));
   const able = $derived(!!l && !above && l.have >= l.need && mats.every(([k, n]) => have(k) >= n) && me.character.gold >= total);
-  const color = (t: ItemTemplate) => matColor(temperFamily(t)!, itemTier(t));
   const trim = (x: InventoryEntry) => { const t = temperOf(x.temper); return t ? matColor(t.family, t.tier) : null; };
   /** What the hero lacks to wear the new piece. */
   const lacks = $derived.by(() => {
@@ -78,7 +77,7 @@
 </script>
 
 {#snippet art(x: InventoryEntry)}
-  {#if temperFamily(x.item)}<ForgeArt picture={pictureOf(x.item)} body={color(x.item)} temper={trim(x)} heart={heartOf(x.heart)?.color} wood={matColor('plank', itemTier(x.item))} label={x.name} />
+  {#if temperFamily(x.item)}<ForgeArt picture={pictureOf(x.item)} body={artColors(x.item, itemTier(x.item)).body} temper={trim(x)} heart={heartOf(x.heart)?.color} wood={artColors(x.item, itemTier(x.item)).wood} label={x.name} />
   {:else}<ItemIcon kind={itemGlyph(x.item, game.weaponTypes)} rarity={x.rarity ?? x.item.rarity} size={84} />{/if}
 {/snippet}
 

@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// v0.38.0: writes the shapes of data.mjs into their migrations (weapons and shields 0289, armor 0290), between ">>> shapes" and "<<< shapes", and into src/lib/shapesdata.ts.
+// v0.38.0: writes the shapes of data.mjs into their migrations (weapons and shields 0289, armor 0290, jewelry 0291), between ">>> shapes" and "<<< shapes", and into src/lib/shapesdata.ts.
 //   node scripts/shapes/gen.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ARMOR, rows, WORDS } from './data.mjs';
+import { ARMOR, JEWELRY, rows, WEAPONS, WORDS } from './data.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const FILES = [['0289_shapes.sql', false, ['metal', 'wood', 'hide']], ['0290_armor_shapes.sql', true, ['plate', 'scale', 'cloth']]];
+const FILES = [['0289_shapes.sql', WEAPONS, ['metal', 'wood', 'hide']], ['0290_armor_shapes.sql', ARMOR, ['plate', 'scale', 'cloth']], ['0291_jewels.sql', JEWELRY, ['gem', 'carved']]];
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const list = rows();
 
-for (const [file, armor, mats] of FILES) {
-  const out = ROOT + 'supabase/migrations/' + file, part = list.filter((x) => Boolean(ARMOR[x.family]) === armor);
+for (const [file, families, mats] of FILES) {
+  const out = ROOT + 'supabase/migrations/' + file, part = list.filter((x) => families[x.family]);
   const sql = `insert into public.shape_words (mat, tier, word) values
 ${mats.map((m) => '  ' + WORDS[m].map(([en], i) => `(${q(m)}, ${i + 1}, ${q(en)})`).join(', ')).join(',\n')}
 on conflict (mat, tier) do update set word = excluded.word;

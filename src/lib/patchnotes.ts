@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.38.3',
+    date: '2026-12-23',
+    title: 'Signets, Lockets and a Wooden Hedgehog',
+    changes: [
+      "Rings, necklaces and artifacts have shapes now, like weapons and armor: 34 new ones. A Band of Might can be a signet or a bear ring, a Ward Amulet a locket or a gorget, a Carved Idol a turtle, a war horn or a hedgehog, a Ground Lens a compass or a music box. Each has its own name and its own drawing.",
+      "A shape of jewelry gives up a fifth of the attributes (and of the armor, where there is any) for something of its own: critical hits, dodge, health, mana, stronger healing, damage of your allies, gold and more.",
+      "Jewelry takes a second stone: any cut gem, each of the 18 with a nature of its own. A lucky stone brings gold, a crimson one heals you with every kill, a stormy one makes critical hits hit harder. It works like a temper, so old gems stay useful.",
+      "Jewelry takes a heart too. In a ring it makes your own blows of its element stronger, in a necklace it protects you from the element, in an artifact it does a little of both.",
+      "The Jewelry Workshop has the same window as the other workshops: pick the piece, its shape, its stone, a second stone and a heart, and see it before you make it. For jewelry you already have there is the new tab Stone and heart.",
+      "Jewelry from bosses and dungeon chests has a heart one time in four, like other gear.",
+      "The guide shows all shapes of jewelry and all second stones. The numbers in the tables of tempers and hearts are now those of the real last tier.",
+    ],
+  },
+  {
     version: '0.38.2',
     date: '2026-12-23',
     title: 'Whalefall',

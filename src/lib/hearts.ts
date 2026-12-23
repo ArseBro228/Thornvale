@@ -1,5 +1,5 @@
 // The six hearts: rare finds of the lands, without a tier. One goes into one piece of gear and gives it an element. Mirrors the table hearts and
-// the function heart_line() of 0285_hearts.sql; tests/db/hearts.test.mjs compares them.
+// the function heart_line() of 0285_hearts.sql and 0291_jewels.sql; tests/db/hearts.test.mjs compares them.
 import { __t, trObj } from './i18n/index.svelte';
 import { temperFamily } from './temper';
 import { describeBonus, itemTier, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
@@ -16,23 +16,27 @@ export const HEARTS: Heart[] = [
   { id: 'heart_shadow', element: 'shadow', name: 'Night Pearl', word: 'Night', color: '#a06bff', lands: ['coast', 'fog', 'wither', 'cavern'], weather: ['fog'] },
   { id: 'heart_arcane', element: 'arcane', name: 'Prism Splinter', word: 'Prisms', color: '#ff8ae0', lands: ['desert', 'crystal'], weather: ['bright', 'sandstorm'] },
 ];
-/** From a piece of the first tier to one of the last: the part of a blow a weapon strikes again with, the resistance of armor, and what armor adds to blows of the element. */
+/** From a piece of the first tier to one of Heartstone (tier 13; the last tier gets a third more than that): the part of a blow a weapon strikes again with, the resistance of armor, and what armor adds to blows of the element. */
 const STRIKE = [0.2, 0.4];
 const RESIST = [0.05, 0.14];
 const FEED = [0.006, 0.015];
+/** v0.38.3: how much of the two jewelry gets: resistance, damage. */
+const JEWEL: Record<string, [number, number]> = { ring: [0, 1.4], necklace: [0.8, 0], artifact: [0.4, 0.7] };
 
 const BY_ID = Object.fromEntries(HEARTS.map((h) => [h.id, h]));
 export const heartOf = (id: string | null | undefined): Heart | null => (id ? BY_ID[id] ?? null : null);
 
 const big = (slot: string) => ['chest', 'legs', 'shield'].includes(slot);
 type Piece = Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type' | 'min_level'>;
-/** The same pieces that take a temper: weapons, shields and armor. */
+/** The same pieces that take a temper: weapons, shields, armor and jewelry. */
 export const takesHeart = (t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type'>): boolean => temperFamily(t) !== null;
 /** The lines a heart gives this piece, and how much. */
 export function heartLines(h: Heart | null, t: Piece, types: Record<string, WeaponType>): [BonusKey, number][] {
   if (!h || !takesHeart(t)) return [];
   const at = ([lo, hi]: number[], x: number) => Math.round((lo + ((hi - lo) * (tierPow(itemTier(t as ItemTemplate)) - 1)) / 9) * x * 10000) / 10000;
   if (t.slot === 'weapon') return [[`strike:${h.element}`, at(STRIKE, types[t.wtype ?? '']?.hands === 2 ? 1 : 0.6)]];
+  const j = JEWEL[t.slot];
+  if (j) return [...(j[0] ? [[`res_${h.element}`, at(RESIST, j[0])] as [BonusKey, number]] : []), ...(j[1] ? [[`dmg_${h.element}`, at(FEED, j[1])] as [BonusKey, number]] : [])];
   const x = big(t.slot) ? 1 : 0.5;
   return [[`res_${h.element}`, at(RESIST, x)], [`dmg_${h.element}`, at(FEED, x)]];
 }

@@ -72,9 +72,12 @@ const HEADS: Record<string, string> = {
   heavy_head: 'helm', plumehelm: 'plume', blindfold: 'band', goggles: 'band', veil: 'band', antlercrown: 'crown', bonecirclet: 'crown', mask: 'mask', featherhat: 'hat', light_head: 'hat', souwester: 'hat', paperhat: 'hat',
 };
 /** The drawing of an item template. Heads go by their pattern, the rest by weapon type or by place and category. */
+/** Jewelry that was not made in a workshop looks like one of its patterns. */
+const FOUND: Record<string, string> = { ring: 'swift', necklace: 'focus', artifact: 'idol' };
 export function pictureOf(t: { id: string; slot: string; wtype?: string | null; armor_type?: string | null; spikes?: number }): Picture {
   const form = shapePicture(t.id.split('~')[1]);   // v0.38.0: a piece in a shape of its own
   if (form) return form;
+  if (FOUND[t.slot]) return shapePicture(/^craft_([a-z]+)_\d/.exec(t.id)?.[1] ?? FOUND[t.slot])!;   // v0.38.3: jewelry (lib/jewelart.ts)
   let key = 'piece';
   if (t.slot === 'weapon') key = t.wtype ?? key;
   else if (t.slot === 'shield') key = Number(t.spikes ?? 0) > 0 ? 'spiked' : 'shield';

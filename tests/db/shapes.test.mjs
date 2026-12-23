@@ -1,4 +1,4 @@
-// The shapes of weapons and shields (0289) and of armor (0290): one pattern, several shapes with a name, a plus and a minus of their own.
+// The shapes of weapons and shields (0289), of armor (0290) and of jewelry (0291): one pattern, several shapes with a name, a plus and a minus of their own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,8 +16,8 @@ async function smith(name, { station = 'melee', level = 60, skill = 100 } = {}) 
   const p = await Player.create(name);
   const spot = await one(`select id from public.city_spots where station = $1 and city = 'hearthmoor' limit 1`, [station]);
   await sql(`update public.characters set level = $2, class = 'warden', role = (select role from public.subclasses where class = 'warden' order by role limit 1), gold = 100000000, str = 400, dex = 400, agi = 400, vit = 60, city_spot = $3 where id = $1`, [p.heroId, level, spot]);
-  for (const { id } of await sql(`select distinct prof id from public.recipes where kind in ('weapon', 'armor')`)) await prof(p, id, skill);
-  await sql(`insert into public.character_resources (character_id, resource_id, qty) select distinct $1::uuid, k, 1000 from public.recipes r, jsonb_object_keys(r.inputs) k where r.kind in ('weapon', 'armor') on conflict (character_id, resource_id) do update set qty = 1000`, [p.heroId]);
+  for (const { id } of await sql(`select distinct prof id from public.recipes where kind in ('weapon', 'armor', 'jewelry')`)) await prof(p, id, skill);
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) select distinct $1::uuid, k, 1000 from public.recipes r, jsonb_object_keys(r.inputs) k where r.kind in ('weapon', 'armor', 'jewelry') on conflict (character_id, resource_id) do update set qty = 1000`, [p.heroId]);
   return p;
 }
 const finish = async (p) => {
@@ -33,17 +33,17 @@ test('the client has the same shapes, words and numbers as the server', async ()
   const words = Function(`return ${/WORDS: Record<string, string\[\]> = (\{[\s\S]*?\n\});/.exec(src)[1]}`)();
   const server = await sql(`select id, family, no, name, mat, need, k::float k, speed::float speed, mods from public.shapes order by id`);
   assert.deepEqual(list.map((s) => ({ ...s, speed: s.speed ?? 0 })).sort((a, b) => (a.id < b.id ? -1 : 1)), server);
-  assert.ok(server.length >= 180, `${server.length} shapes`);
-  assert.deepEqual(Object.fromEntries(Object.entries(words).map(([k, v]) => [k, v.length])), { metal: 18, wood: 18, hide: 18, plate: 18, scale: 18, cloth: 18 });
+  assert.ok(server.length >= 214, `${server.length} shapes`);
+  assert.deepEqual(Object.fromEntries(Object.entries(words).map(([k, v]) => [k, v.length])), { metal: 18, wood: 18, hide: 18, plate: 18, scale: 18, cloth: 18, gem: 18, carved: 18 });
   for (const { mat, tier, word } of await sql(`select * from public.shape_words`)) assert.equal(words[mat][tier - 1], word);
 });
 
-test('every weapon, shield and piece of armor of the workshops has at least three shapes, and no two pieces share a name', async () => {
-  const fams = await sql(`select f, (select count(*)::int from public.shapes s where s.family = f) n from (select distinct public.shape_family(t) f from public.recipes r join public.item_templates t on t.id = r.out_id where r.out_kind = 'item' and r.kind in ('weapon', 'armor') and public.shape_family(t) is not null) x`);
-  assert.equal(fams.length, 54);
+test('every weapon, shield, piece of armor and piece of jewelry of the workshops has at least three shapes, and no two pieces share a name', async () => {
+  const fams = await sql(`select f, (select count(*)::int from public.shapes s where s.family = f) n from (select distinct public.shape_family(t) f from public.recipes r join public.item_templates t on t.id = r.out_id where r.out_kind = 'item' and r.kind in ('weapon', 'armor', 'jewelry') and public.shape_family(t) is not null) x`);
+  assert.equal(fams.length, 62);
   for (const { f, n } of fams) assert.ok(n >= (f === 'spiked' ? 2 : 3), `${f}: ${n}`);
   assert.deepEqual(await sql(`select family from public.shapes except select public.shape_family(t) from public.item_templates t`), []);
-  const names = (await sql(`select w.word || ' ' || s.name name from public.shapes s join public.shape_words w on w.mat = s.mat union all select name from public.item_templates where base_id is null and slot in ('weapon', 'shield', 'chest', 'head', 'legs', 'hands', 'feet', 'shoulders') and id like 'shop\\_%'`)).map((x) => x.name);
+  const names = (await sql(`select w.word || ' ' || s.name name from public.shapes s join public.shape_words w on w.mat = s.mat union all select name from public.item_templates where base_id is null and slot in ('weapon', 'shield', 'chest', 'head', 'legs', 'hands', 'feet', 'shoulders', 'ring', 'necklace', 'artifact') and (id like 'shop\\_%' or id like 'craft\\_%')`)).map((x) => x.name);
   const twice = names.filter((x, i) => names.indexOf(x) !== i);
   assert.deepEqual(twice, []);
 });
@@ -86,7 +86,7 @@ test('every shape can be made, and a temper and a heart go into it', async () =>
     assert.ok(r, s.family);
     const id = await one(`select public.shape_template($1, $2)`, [r.out_id, s.id]);
     const t = await tpl(id);
-    assert.ok(t.name && !t.name.startsWith(' ') && (t.atk > 0 || t.def > 0 || Number(t.spell_power) > 0), id);
+    assert.ok(t.name && !t.name.startsWith(' ') && (t.atk > 0 || t.def > 0 || Number(t.spell_power) > 0 || t.str + t.dex + t.agi + t.intellect + t.vit > 0), id);
     assert.equal(await one(`select public.inv_name(null::public.inventory, t) is not null from public.item_templates t where id = $1`, [id]), true);
   }
   await start(p, 'r_shop_slash1_7', 'falchion', { temper: 'ingot_5', heart: 'heart_fire' });
@@ -125,7 +125,7 @@ test('every line a shape can give does something', async () => {
   };
   // the block of a shield, the rest one shape for each line
   for (const s of await sql(`select distinct on (e.key) e.key, e.value::float v, s.id, s.family, (select r.out_id from public.recipes r join public.item_templates t on t.id = r.out_id where r.out_kind = 'item' and public.shape_family(t) = s.family and r.tier = 9 limit 1) base from public.shapes s, jsonb_each_text(s.mods) e order by e.key, s.id`)) {
-    const slot = await one(`select case slot when 'weapon' then 'hand1' when 'shield' then 'hand2' else slot end from public.item_templates where id = $1`, [s.base]);
+    const slot = await one(`select case slot when 'weapon' then 'hand1' when 'shield' then 'hand2' when 'ring' then 'ring1' else slot end from public.item_templates where id = $1`, [s.base]);
     const plain = await sheet(s.base, slot, s.key), shaped = await sheet(await one(`select public.shape_template($1, $2)`, [s.base, s.id]), slot, s.key);
     assert.ok(s.v > 0 ? shaped > plain : shaped < plain, `${s.id} ${s.key}: ${shaped}, plain ${plain}`);
     if (s.key.includes(':')) near(shaped - plain, Math.round(s.v * 1.2 * 1e6) / 1e6, s.id);
@@ -139,7 +139,7 @@ test('armor has shapes too: they give up armor for something else, and the speci
   assert.equal((await made(p, 'shop_robe_chest_7~kaftan')).length, 1);
   await no(p, 'craft_start', { p_recipe: 'r_shop_nightcap_7', p_times: 1, p_shape: 'wizardhat' }, /no such shape/);
   await no(p, 'craft_start', { p_recipe: 'r_shop_robe_chest_7', p_times: 1, p_shape: 'wizardhat' }, /no such shape/);
-  const lone = await sql(`select distinct t.slot from public.recipes r join public.item_templates t on t.id = r.out_id where r.out_kind = 'item' and r.kind in ('weapon', 'armor') and t.slot in ('weapon', 'shield', 'chest', 'head', 'legs', 'hands', 'feet', 'shoulders') and public.shape_family(t) is null`);
+  const lone = await sql(`select distinct t.slot from public.recipes r join public.item_templates t on t.id = r.out_id where r.out_kind = 'item' and r.kind in ('weapon', 'armor', 'jewelry') and t.slot in ('weapon', 'shield', 'chest', 'head', 'legs', 'hands', 'feet', 'shoulders') and public.shape_family(t) is null`);
   assert.deepEqual(lone, [{ slot: 'head' }]);
   const wear = async (base, shape) => {
     const id = await one(`select public.shape_template($1, $2)`, [base, shape]);
@@ -161,6 +161,22 @@ test('armor has shapes too: they give up armor for something else, and the speci
     assert.ok(Number(b[k]) > Number(a[k]), `${shape} ${k}: ${b[k]}, plain ${a[k]}`);
     assert.ok(b.def < a.def, shape);
   }
+});
+
+test('jewelry has shapes too: a fifth of the attributes and the armor for a line of its own', async () => {
+  const p = await smith('Jeweler', { station: 'jewelry' });
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'heart_frost', 3) on conflict (character_id, resource_id) do update set qty = 3`, [p.heroId]);
+  await start(p, 'r_craft_ward_7', 'locket', { temper: 'cutgem_1', heart: 'heart_frost' });
+  await finish(p);
+  const [i] = await made(p, 'craft_ward_7~locket'), b = await tpl('craft_ward_7'), t = await tpl('craft_ward_7~locket');
+  assert.ok(i); assert.equal(i.temper, 'cutgem_1'); assert.equal(i.heart, 'heart_frost');
+  assert.match(t.name, / Locket$/); assert.equal(t.base_id, 'craft_ward_7');
+  for (const k of ['def', 'vit', 'resolve', 'str', 'intellect', 'spirit']) assert.equal(t[k], Math.round(b[k] * 0.8), k);
+  assert.ok(b.def > t.def && b.vit > t.vit);
+  assert.equal((await one(`select public.inv_name(i, t) from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [i.id])).replace(/^(Crude|Fine|Superior|Masterwork) /, ''), `Clear ${t.name} of Rime`);
+  // An idol is carved: its shapes begin with the wood. A shape of another pattern does not fit.
+  assert.equal((await tpl(await one(`select public.shape_template('craft_idol_1', 'turtleidol')`))).name, 'Birch Turtle Idol');
+  await no(p, 'craft_start', { p_recipe: 'r_craft_ward_7', p_times: 1, p_shape: 'signet' }, /no such shape/);
 });
 
 test('more skill opens more shapes, and nonsense is refused', async () => {

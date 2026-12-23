@@ -1,11 +1,12 @@
 // v0.36.4: the temper of a piece. Its body says how strong it is (the tier), the temper what it is like: a metal, a wood, a leather or (v0.37.4) a cloth of any tier,
-// each with a nature of its own. Mirrors the table tempers and the functions temper_*() of 0273_temper.sql, 0277 and 0282; tests/db/temper.test.mjs compares them.
+// each with a nature of its own. For jewelry (v0.38.3) it is a second stone, a cut gem. Mirrors the table tempers and the functions temper_*() of 0273_temper.sql, 0277, 0282
+// and 0291; tests/db/temper.test.mjs compares them.
 import { __t, trObj } from './i18n/index.svelte';
 import { describeBonus, itemTier, METAL_COLOR, tierName, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
 
-export type TemperFamily = 'ingot' | 'plank' | 'leather' | 'cloth';
+export type TemperFamily = 'ingot' | 'plank' | 'leather' | 'cloth' | 'cutgem';
 type Line = [BonusKey, number, number];
-/** w: what it gives a weapon (cloth goes into none), a: armor, s: a shield (when it is not what armor gets). From a piece of the first tier to one of the last. */
+/** w: what it gives a weapon (cloth goes into none), a: armor or jewelry, s: a shield (when it is not what armor gets). From a piece of the first tier to one of Heartstone (tier 13); the last tier gets a third more than that. */
 export interface Temper { id: string; family: TemperFamily; tier: number; word: string; w?: Line; a?: Line; s?: Line }
 
 export const TEMPERS: Temper[] = [
@@ -81,6 +82,24 @@ export const TEMPERS: Temper[] = [
   { id: 'cloth_16', family: 'cloth', tier: 16, word: 'Flowing', a: ['ramp:dmg', 0.003, 0.0075] },
   { id: 'cloth_17', family: 'cloth', tier: 17, word: 'Shaded', a: ['lo:taken', -0.03, -0.075] },
   { id: 'cloth_18', family: 'cloth', tier: 18, word: 'Endless', a: ['late:dmg', 0.024, 0.06] },
+  { id: 'cutgem_1', family: 'cutgem', tier: 1, word: 'Clear', a: ['mregen', 0.0024, 0.006] },
+  { id: 'cutgem_2', family: 'cutgem', tier: 2, word: 'Golden', a: ['regen', 0.001, 0.0025] },
+  { id: 'cutgem_3', family: 'cutgem', tier: 3, word: 'Lucky', a: ['gold_pct', 0.02, 0.05] },
+  { id: 'cutgem_4', family: 'cutgem', tier: 4, word: 'Crimson', a: ['kill:heal', 0.009, 0.022] },
+  { id: 'cutgem_5', family: 'cutgem', tier: 5, word: 'Calm', a: ['mana_pct', 0.02, 0.048] },
+  { id: 'cutgem_6', family: 'cutgem', tier: 6, word: 'Dreamy', a: ['night:dmg', 0.024, 0.06] },
+  { id: 'cutgem_7', family: 'cutgem', tier: 7, word: 'Keen', a: ['crit', 0.008, 0.02] },
+  { id: 'cutgem_11', family: 'cutgem', tier: 8, word: 'Icy', a: ['state:dmg', 0.02, 0.05] },
+  { id: 'cutgem_8', family: 'cutgem', tier: 9, word: 'Bottomless', a: ['spen', 0.012, 0.03] },
+  { id: 'cutgem_12', family: 'cutgem', tier: 10, word: 'Twilit', a: ['double', 0.01, 0.026] },
+  { id: 'cutgem_9', family: 'cutgem', tier: 11, word: 'Stormy', a: ['crit_dmg', 0.024, 0.06] },
+  { id: 'cutgem_13', family: 'cutgem', tier: 12, word: 'Blazing', a: ['hi:dmg', 0.02, 0.05] },
+  { id: 'cutgem_10', family: 'cutgem', tier: 13, word: 'Beating', a: ['hp_pct', 0.016, 0.04] },
+  { id: 'cutgem_14', family: 'cutgem', tier: 14, word: 'Regal', a: ['ally_dmg', 0.018, 0.045] },
+  { id: 'cutgem_15', family: 'cutgem', tier: 15, word: 'Flawless', a: ['tenacity', 0.03, 0.075] },
+  { id: 'cutgem_16', family: 'cutgem', tier: 16, word: 'Soothing', a: ['heal_pow', 0.016, 0.045] },
+  { id: 'cutgem_17', family: 'cutgem', tier: 17, word: 'Eclipsed', a: ['lo:dmg', 0.03, 0.075] },
+  { id: 'cutgem_18', family: 'cutgem', tier: 18, word: 'Everlasting', a: ['late:dmg', 0.024, 0.06] },
 ];
 const BY_ID = Object.fromEntries(TEMPERS.map((t) => [t.id, t]));
 export const temperOf = (id: string | null | undefined): Temper | null => (id ? BY_ID[id] ?? null : null);
@@ -94,6 +113,7 @@ const NATURE: Record<string, string> = trObj({
   Crisp: 'Crisp temper', Dreaming: 'Dreaming temper', Bright: 'Bright temper', Noble: 'Noble temper', Thorny: 'Thorny temper', Hollow: 'Hollow temper', Glowing: 'Glowing temper', Final: 'Final temper',
   Shaggy: 'Shaggy temper', Stealthy: 'Stealthy temper', Soaring: 'Soaring temper', Massive: 'Massive temper', Fiery: 'Fiery temper', Tidal: 'Tidal temper', Ghostly: 'Ghostly temper', Unbroken: 'Unbroken temper',
   Homely: 'Homely temper', Airy: 'Airy temper', Snug: 'Snug temper', Smooth: 'Smooth temper', Restful: 'Restful temper', Starry: 'Starry temper', Stately: 'Stately temper', Chilly: 'Chilly temper', Dusky: 'Dusky temper', Silent: 'Silent temper', Lofty: 'Lofty temper', Sunny: 'Sunny temper', Devoted: 'Devoted temper', Kingly: 'Kingly temper', Ancient: 'Ancient temper', Flowing: 'Flowing temper', Shaded: 'Shaded temper', Endless: 'Endless temper',
+  Clear: 'Clear stone', Golden: 'Golden stone', Lucky: 'Lucky stone', Crimson: 'Crimson stone', Calm: 'Calm stone', Dreamy: 'Dreamy stone', Keen: 'Keen stone', Icy: 'Icy stone', Bottomless: 'Bottomless stone', Twilit: 'Twilit stone', Stormy: 'Stormy stone', Blazing: 'Blazing stone', Beating: 'Beating stone', Regal: 'Regal stone', Flawless: 'Flawless stone', Soothing: 'Soothing stone', Eclipsed: 'Eclipsed stone', Everlasting: 'Everlasting stone',
 });
 export const natureName = (word: string): string => NATURE[word] ?? word;
 
@@ -110,27 +130,39 @@ const CLOTH: Record<number, string> = trObj({
   1: 'Homespun Cloth', 2: 'Linen Cloth', 3: 'Woolen Cloth', 4: 'Silk Cloth', 5: 'Moonweave Cloth', 6: 'Starlit Cloth', 7: 'Thronewoven Cloth', 8: 'Rimewoven Cloth', 9: 'Duskwoven Cloth', 10: 'Nightwoven Cloth',
   11: 'Skywoven Cloth', 12: 'Sunwoven Cloth', 13: 'Heartwoven Cloth', 14: 'Kingswoven Cloth', 15: 'Vaelwoven Cloth', 16: 'Tidewoven Cloth', 17: 'Gloomwoven Cloth', 18: 'Worldwoven Cloth',
 });
+const GEM: Record<number, string> = trObj({
+  1: 'Quartz', 2: 'Amber', 3: 'Jade', 4: 'Garnet', 5: 'Sapphire', 6: 'Moonstone', 7: 'Briar Diamond', 8: 'Ice Topaz', 9: 'Abyssal Opal', 10: 'Tanzanite', 11: 'Stormheart Ruby', 12: 'Sunstone', 13: 'Heartstone',
+  14: 'Royal Amethyst', 15: 'Black Diamond', 16: 'Leviathan Pearl', 17: 'Eclipse Stone', 18: 'Worldshard',
+});
 export const WOOD_COLOR = ['#dccca8', '#a8743c', '#c4aa79', '#b7632f', '#7a736b', '#c6552d', '#71803f', '#a5bcae', '#cdd2cf', '#8f98c0', '#5e94aa', '#d8993a', '#ab3c4b', '#8c3f2c', '#4c7d5e', '#e4d6b4', '#59658c', '#834a99'];
 export const LEATHER_COLOR = ['#b39872', '#cf9f63', '#8d6440', '#5f4634', '#5b8a78', '#b8472f', '#69793b', '#bcd3da', '#59509a', '#444a70', '#8fa3ab', '#d3a94f', '#b1405c', '#7b5b46', '#3c806b', '#4b909c', '#4c5779', '#8c5a9e'];
 export const CLOTH_COLOR = ['#b8a88c', '#ddd6c0', '#8f7f72', '#e6c9d2', '#9fb2e2', '#5c62b4', '#8b3d5e', '#b4d9e6', '#5d4a7c', '#343c68', '#7dbde4', '#eec15a', '#cf5570', '#7a3fa8', '#3f9b86', '#4c8fb0', '#4a4a5e', '#a86fd0'];
-export const matColor = (family: TemperFamily, tier: number): string => (family === 'plank' ? WOOD_COLOR : family === 'leather' ? LEATHER_COLOR : family === 'cloth' ? CLOTH_COLOR : METAL_COLOR)[Math.min(18, Math.max(1, tier)) - 1];
-export const matName = (family: TemperFamily, tier: number): string => (family === 'plank' ? WOOD[tier] : family === 'leather' ? HIDE[tier] : family === 'cloth' ? CLOTH[tier] : tierName(tier));
-export const familyName = (f: TemperFamily) => (f === 'ingot' ? __t('metal') : f === 'plank' ? __t('wood') : f === 'cloth' ? __t('cloth') : __t('leather'));
+export const GEM_COLOR = ['#e6e2f0', '#eba32f', '#3fae74', '#b32c42', '#2f64d8', '#c9d4f2', '#8fd6a0', '#7fdcf5', '#3f3f9c', '#6a5ae0', '#ef2f4f', '#ff9d42', '#f05a80', '#9a4be0', '#4b4f5c', '#f3e6da', '#7a5a86', '#d65cf0'];
+export const matColor = (family: TemperFamily, tier: number): string => (family === 'cutgem' ? GEM_COLOR : family === 'plank' ? WOOD_COLOR : family === 'leather' ? LEATHER_COLOR : family === 'cloth' ? CLOTH_COLOR : METAL_COLOR)[Math.min(18, Math.max(1, tier)) - 1];
+export const matName = (family: TemperFamily, tier: number): string => (family === 'cutgem' ? GEM[tier] : family === 'plank' ? WOOD[tier] : family === 'leather' ? HIDE[tier] : family === 'cloth' ? CLOTH[tier] : tierName(tier));
+export const familyName = (f: TemperFamily) => (f === 'ingot' ? __t('metal') : f === 'plank' ? __t('wood') : f === 'cloth' ? __t('cloth') : f === 'cutgem' ? __t('stone') : __t('leather'));
 /** Whose skill works it. Mirrors temper_trade(). */
-export const TEMPER_TRADE: Record<TemperFamily, string> = { ingot: 'smithing', plank: 'woodworking', leather: 'leatherworking', cloth: 'tailoring' };
+export const TEMPER_TRADE: Record<TemperFamily, string> = { ingot: 'smithing', plank: 'woodworking', leather: 'leatherworking', cloth: 'tailoring', cutgem: 'gemcutting' };
 
 const WOODEN = ['bow', 'crossbow', 'deck', 'lute', 'qstaff', 'quill', 'staff', 'totem', 'wand'];
 const BODY = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
+export const JEWELS = ['ring', 'necklace', 'artifact'];
+export const isJewel = (t: Pick<ItemTemplate, 'slot'>): boolean => JEWELS.includes(t.slot);
 type Piece = Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type' | 'min_level'>;
-/** What a piece takes its temper from; null when it takes none (jewelry, tools). */
+/** What a piece takes its temper from; null when it takes none (tools, belts, backpacks). */
 export function temperFamily(t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type'>): TemperFamily | null {
   if (t.slot === 'weapon') return !t.wtype ? null : WOODEN.includes(t.wtype) ? 'plank' : t.wtype === 'grimoire' ? 'leather' : 'ingot';
   if (t.slot === 'shield') return 'ingot';
   if (BODY.includes(t.slot)) return t.armor_type === 'heavy' ? 'ingot' : t.armor_type === 'light' || t.armor_type === 'medium' ? 'leather' : t.armor_type === 'robe' ? 'cloth' : null;
-  return null;
+  return isJewel(t) ? 'cutgem' : null;
+}
+/** The colors of a drawing (ForgeArt): the body, and what the rest is made of: the shaft of an axe, the metal of a ring. An idol is carved from wood. */
+export function artColors(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor_type'>, tier: number): { body: string; wood: string } {
+  if (isJewel(t)) return { body: matColor(t.id.startsWith('craft_idol') ? 'plank' : 'cutgem', tier), wood: matColor('ingot', tier) };
+  return { body: matColor(temperFamily(t) ?? 'cloth', tier), wood: matColor('plank', tier) };
 }
 const big = (slot: string) => ['weapon', 'shield', 'chest', 'legs'].includes(slot);
-export const temperUnits = (t: Piece): number => Math.ceil(tierPow(itemTier(t as ItemTemplate)) * (big(t.slot) ? 2 : 1));
+export const temperUnits = (t: Piece): number => Math.ceil(tierPow(itemTier(t as ItemTemplate)) * (big(t.slot) ? 2 : isJewel(t) ? 0.5 : 1));
 const FEE = [4, 21, 52, 84, 117, 150, 186, 210, 243, 279, 310, 348, 382, 427, 464, 628, 797, 1115];
 export const temperFee = (t: Piece): number => Math.ceil(FEE[itemTier(t as ItemTemplate) - 1] * (big(t.slot) ? 1 : 0.5));
 /** The line a temper gives this piece, and how much. */
@@ -138,7 +170,7 @@ export function temperLine(m: Temper | null, t: Piece, types: Record<string, Wea
   if (!m || m.family !== temperFamily(t)) return null;
   const line = t.slot === 'weapon' ? m.w : t.slot === 'shield' ? m.s ?? m.a : m.a;
   if (!line) return null;
-  const x = t.slot === 'weapon' ? (types[t.wtype ?? '']?.hands === 2 ? 1 : 0.6) : big(t.slot) ? 1 : 0.5;
+  const x = t.slot === 'weapon' ? (types[t.wtype ?? '']?.hands === 2 ? 1 : 0.6) : big(t.slot) ? 1 : t.slot === 'ring' ? 0.4 : isJewel(t) ? 0.6 : 0.5;
   return [line[0], Math.round((line[1] + ((line[2] - line[1]) * (tierPow(itemTier(t as ItemTemplate)) - 1)) / 9) * x * 10000) / 10000];
 }
 export const temperText = (m: Temper | null, t: Piece, types: Record<string, WeaponType>): string => {
