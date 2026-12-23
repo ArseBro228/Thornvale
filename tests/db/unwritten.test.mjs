@@ -25,7 +25,7 @@ async function write(p, slot, a, b, ink = null, title = 'Something') {
   await sql(`insert into public.hero_pages (character_id, skill_id, name, a, b, ink) values ($1, $2, $3, $4, $5, $6) on conflict (character_id, skill_id) do update set name = excluded.name, a = excluded.a, b = excluded.b, ink = excluded.ink`, [p.heroId, slot, title, a, b, ink]);
   await sql(`insert into public.character_skills (character_id, skill_id, equipped) values ($1, $2, true) on conflict do nothing`, [p.heroId, slot]);
 }
-const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc limit 1`, [p.heroId]))[0];
+const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc, id desc limit 1`, [p.heroId]))[0];
 const put = (p, q, v = []) => sql(`update public.battles set ${q} where character_id = $1 and status = 'active'`, [p.heroId, ...v]);
 const PLAIN = { monster_hp: BIG, monster_max_hp: BIG, monster_atk: 0, distance: 0, m_reach: 1, swings_left: 1, swings_total: 1, monster_heavy: null, mana: 500, max_mana: 900, hero_hp: 4000, hero_max_hp: 4000, shield: 0, m_state: '{}', m_weak_turns: 0, m_res: '{}', pets: '[]',
   stunned: true, skill_cds: '{}', guarding: false, dot_turns: 0, dot_dmg: 0, dmg_dealt: 0, log: '[]' };

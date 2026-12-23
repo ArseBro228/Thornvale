@@ -2053,6 +2053,10 @@
    "party_auto_release"
   ],
   [
+   "Group Auto-Battle is over: the dark presses in faster than your camp fires can mend you. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
+   "party_auto_release"
+  ],
+  [
    "Group Auto-Battle is over: the group was beaten. Fights {0}, won {1}. +{2} XP, +{3} gold for you.",
    "party_auto_release"
   ],
@@ -2887,6 +2891,10 @@
   [
    "The dark presses in faster than your camp fire can mend you. Auto-Battle stops: hunt nearer a hearth until the night or the weather turns.",
    "auto_schedule"
+  ],
+  [
+   "The dark takes the last of your strength while you work.",
+   "gather_summary"
   ],
   [
    "The Day comes out swinging",

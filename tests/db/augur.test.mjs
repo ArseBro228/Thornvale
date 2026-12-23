@@ -17,7 +17,7 @@ async function augur(name, { level = 30, role = null, spec = null, skills = [], 
   return p;
 }
 const FIVE = ['two_of_blades', 'cut_the_deck', 'reading_the_tea_leaves', 'you_will_meet_a_stranger', 'i_told_you_so'];
-const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc limit 1`, [p.heroId]))[0];
+const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc, id desc limit 1`, [p.heroId]))[0];
 const put = (p, q, v = []) => sql(`update public.battles set ${q} where character_id = $1 and status = 'active'`, [p.heroId, ...v]);
 /** A foe right in front of you that does not die and does nothing on its own. */
 async function solo(p, over = {}) {

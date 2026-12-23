@@ -11,11 +11,12 @@
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import { artSlug, artUrl } from '../lib/art';
-  import { game, gather, gatherStop, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
+  import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     type Battle, type Monster,
   } from '../lib/types';
+  import { sky, wardLeft } from '../lib/clime.svelte';
   import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
@@ -140,6 +141,18 @@
     return Math.ceil((span - ((now - endsAt) % span)) / 1000);
   });
   const run = $derived(c.gather_run ?? null);
+  // v0.36.1: beyond the hearth-light the night wears a worker down, at home or away. Say so before it happens.
+  const nightNote = $derived.by(() => {
+    const k = sky();
+    if (!k || k.underground || !(k.gloom ?? 0)) return null;
+    if (!k.night) return k.pitched ? null : { now: false, text: __t('After nightfall the dark wears you down here, also while you are away. When it takes the last of your strength, the work ends: you keep what you gathered and wake up by the nearest hearth.') };
+    // At work a camp fire halves what the dark takes, but only a pitched camp also heals (guide: "Camp fire and torch").
+    const hp = heroHp(now), burns = k.camp || k.pitched || c.action === 'gather';
+    const bite = (k.tick ?? 0) * (burns ? 1 : 0.5) * hp.max, net = bite / 5 - ((k.regen ?? 0) * hp.max) / 120;
+    if (bite <= 0 || net <= 0) return null;
+    const lasts = wardLeft(now) + hp.hp / net;
+    return { now: true, text: __t('The dark takes {0} HP every 5 seconds here while you work. In about {1} it takes the last of your strength and the work ends: you keep what you gathered and wake up by the nearest hearth. A town\'s own works are safe at any hour.', [Math.max(1, Math.round(bite)).toLocaleString(), fmtDur(Math.max(60, Math.round(lasts / 60) * 60))]) };
+  });
   function runHaul(r: GatherRun): string {
     return Object.entries(r.res ?? {}).map(([id, n]) => `${n.toLocaleString()} × ${game.resources[id]?.name ?? id}`).join(', ');
   }
@@ -376,6 +389,7 @@
             <ProfProgress prof={GATHER_PROF[z.gather]} gained={run?.xp ?? 0} />
             <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
             {#if c.gather_auto}<p class="small muted">Keeps going while you are away (the last 12 hours count) until the Resource Bag is full.</p>{/if}
+            {#if nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
           {:else}
             <div class="row">
               <button class="primary" disabled={busy || !here} onclick={() => gather(1)}>{gi.icon} Gather</button>
@@ -385,8 +399,9 @@
                 <button disabled={busy || !here} onclick={() => gather(0)} title="Gathers until you stop or the Resource Bag is full, offline too">∞ Auto-Gather</button>
               {/if}
             </div>
+            {#if here && nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
             {#if here && run?.ended && run.zone === z.id && run.tries > 0}
-              <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : run.why === 'ambush' ? ' · stopped: ambushed' : run.why === 'beaten' ? ' · stopped: beaten by an ambusher' : ''}{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>
+              <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : run.why === 'ambush' ? ' · stopped: ambushed' : run.why === 'beaten' ? ' · stopped: beaten by an ambusher' : run.why === 'dark' ? ' · stopped: the dark took your strength' : ''}{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>
             {/if}
           {/if}
         </div>

@@ -27,7 +27,7 @@ async function solo(p, over = {}) {
   await put(p, `h_state = h_state - 'an'`);   // an answer would strike on its own
   return fight(p);
 }
-const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc limit 1`, [p.heroId]))[0];
+const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc, id desc limit 1`, [p.heroId]))[0];
 const put = (p, q, v = []) => sql(`update public.battles set ${q} where character_id = $1 and status = 'active'`, [p.heroId, ...v]);
 /** The same turn again: a fresh swing, no cooldowns; cm: keys of the mechanic to set. */
 const again = (p, cm = {}, more = '') => put(p, `swings_left = 1, swings_total = 1, distance = 0, skill_cds = '{}', mana = 300, hero_hp = 4000, shield = 0, monster_hp = ${BIG}, m_state = '{}', m_weak_turns = 0, stunned = true${more},

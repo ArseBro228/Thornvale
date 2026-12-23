@@ -16,7 +16,7 @@ async function wet(name, { level = 30, role = null, spec = null, skills = [], pe
   return p;
 }
 const FIVE = ['three_points', 'cold_feet', 'sea_air', 'everything_that_floats', 'the_seventh_wave'];
-const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc limit 1`, [p.heroId]))[0];
+const fight = async (p) => (await sql(`select * from public.battles where character_id = $1 order by started_at desc, id desc limit 1`, [p.heroId]))[0];
 const put = (p, q, v = []) => sql(`update public.battles set ${q} where character_id = $1 and status = 'active'`, [p.heroId, ...v]);
 const PLAIN = { monster_hp: BIG, monster_max_hp: BIG, monster_atk: 0, distance: 0, m_reach: 1, swings_left: 1, swings_total: 1, monster_heavy: null, mana: 300, max_mana: 500, hero_hp: 4000, hero_max_hp: 4000, shield: 0, m_state: '{}', m_weak_turns: 0, m_res: '{}', pets: '[]',
   stunned: true, skill_cds: '{}', guarding: false, dot_turns: 0, dmg_dealt: 0 };
