@@ -375,6 +375,8 @@ select pg_temp.patch(f, $a$'temper', i.temper, 'temper_bonus', i.temper_bonus,$a
 -- The Junk Dealer pays for the piece, not for its heart.
 select pg_temp.patch('public.inv_value(public.inventory, public.item_templates)', $a$where i.temper_bonus is null or i.temper_bonus -> k is distinct from i.bonus -> k))$a$,
   $b$where (i.temper_bonus is null or i.temper_bonus -> k is distinct from i.bonus -> k) and (i.heart_bonus is null or i.heart_bonus -> k is distinct from i.bonus -> k)))$b$);
+select pg_temp.patch('public.junk_pay(public.inventory, public.item_templates)', $a$where i.temper_bonus is null or i.temper_bonus -> k is distinct from i.bonus -> k))$a$,
+  $b$where (i.temper_bonus is null or i.temper_bonus -> k is distinct from i.bonus -> k) and (i.heart_bonus is null or i.heart_bonus -> k is distinct from i.bonus -> k)))$b$);
 -- Taking a piece apart saves its heart one time in two, and Auto-Dismantle leaves such a piece alone.
 select pg_temp.patch('public.dismantle_core(uuid, bigint, boolean)', $a$  if public.res_used(cid) + (select sum(value::int) from jsonb_each_text(y))$a$,
   $b$  if i.heart is not null and public.rnd() < 0.5 then y := y || jsonb_build_object(i.heart, 1); end if;   /* hearts */

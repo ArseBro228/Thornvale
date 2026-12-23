@@ -307,6 +307,9 @@ test('taking a piece apart saves its heart half the time; auto-dismantle leaves 
   const before = Number(await one(`select public.inv_value(i, t) from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [await piece(p, 'shop_slash2_6', { bonus: { crit: 0.02 } })]));
   const x = await piece(p, 'shop_slash2_6', { bonus: { crit: 0.02 }, heart: 'heart_fire' });
   assert.equal(Number(await one(`select public.inv_value(i, t) from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [x])), before);
+  // the Junk Dealer pays the same for a hero's own work, too
+  const pays = async (id) => Number(await one(`select public.junk_pay(i, t) from (select (jsonb_populate_record(i, '{"maker": "Breaker"}')).* from public.inventory i where i.id = $1) i join public.item_templates t on t.id = i.item_id`, [id]));
+  assert.equal(await pays(await piece(p, 'shop_robe_chest_9', { heart: 'heart_fire' })), await pays(await piece(p, 'shop_robe_chest_9')));
   assert.deepEqual(await one(`select public.auto_salvage_check($1, i, '{"on": true, "max_rarity": "mythical"}') from public.inventory i where id = $2`, [p.heroId, x]), { keep: 'hearted' });
   await stock(p, 'heart_fire', 0);
   for (let i = 0; i < 60; i++) await sql(`select public.dismantle_core($1, $2, true)`, [p.heroId, await piece(p, 'shop_slash2_6', { heart: 'heart_fire' })]);
