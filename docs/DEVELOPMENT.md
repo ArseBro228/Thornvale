@@ -376,7 +376,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **Two more tricks of giants:** `snuff` (one of five heroes must Defend, else everybody strikes 35% weaker for two turns: `gi_flame()`, `gi_keeps()` for Group Auto-Battle) and `stare` (it strikes whoever did the most damage in the turn, by their share of it). Both are done in `giant_light()`; the mirror is `flamesNeed()` and `starePart()` in `src/lib/giants.ts`.
 - **What is found:** tier 17 (`foe_tier()`), named pieces `sl_*`. All monsters of one name share a piece.
 - **Boards:** on the far lands `board_posts()` shows twelve hunts and twelve lords a day, picked by the date.
-- **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 64 won, pairs 10 of 48, three heroes about half, four with a healer nearly always. She Who Ate the Sun is meant for more than four. No player has tried it yet.
+- **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 64 won, pairs 10 of 48, three heroes about half, four with a healer nearly always. She Who Ate the Sun: four heroes won 3 of 4, eight 2 of 4, twelve 2 of 3 (with `party_turns`: 5 turns more for every hero past the fourth). No player has tried it yet.
 - **The migration** is written by `scripts/sunless/gen.mjs` (its head has the steps) from `engine.sql`, `body.sql`, `fauna.mjs` and `items.mjs` through `scripts/lib/farland.mjs`, which the next far land can use too; `node scripts/l10n0294/gen.mjs` appends the Ukrainian. Edit these, not the file.
 - `tests/db/sunless.test.mjs` covers all of it, and the numbers the client has.
 
