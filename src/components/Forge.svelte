@@ -58,8 +58,8 @@
   const K = $derived(kinds.find((k) => k.key === p.key) ?? kinds[0]);
   const line = $derived(K && K.lines.includes(p.line?.[K.key] ?? '') ? p.line![K.key] : K?.lines[0]);
   const ofLine = $derived(mine.filter((r) => lineOf(r) === line).sort((a, b) => a.tier - b.tier));
-  /** The best tier the hero can wear, until one is picked. */
-  const start = $derived(Math.max(1, ...ofLine.filter((r) => (game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level).map((r) => r.tier)));
+  /** The best tier the hero can wear (and their own workshop can make), until one is picked. */
+  const start = $derived(Math.max(1, ...ofLine.filter((r) => (game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level && !above(r)).map((r) => r.tier)));
   const r = $derived(ofLine.find((x) => x.tier === (p.tier ?? start)) ?? ofLine[0]);
   const brief = $derived(r ? game.itemBrief[r.out_id] : undefined);
 
@@ -88,7 +88,7 @@
 
   const bodies = $derived<Swatch[]>(ofLine.map((x) => {
     const n = canMake(x), lv = game.itemBrief[x.out_id]?.min_level ?? 1;
-    return { id: String(x.tier), color: matColor(bodyMat, x.tier), name: matName(bodyMat, x.tier), sub: __t('level {0}', [lv]), note: n > 0 ? __t('enough for {0}', [n.toLocaleString()]) : undefined, ok: true, dim: n < 1,
+    return { id: String(x.tier), color: matColor(bodyMat, x.tier), name: matName(bodyMat, x.tier), sub: __t('level {0}', [lv]), note: above(x) ? __t('needs a better workshop') : n > 0 ? __t('enough for {0}', [n.toLocaleString()]) : undefined, ok: !above(x), dim: n < 1,
       title: lacks(x) ? __t('{0} {1} for a sure hand, you have {2}. Below it most pieces fail.', [PROF_LABEL[x.prof!], x.prof_level ?? 0, skillOf(x)]) : undefined };
   }));
   const tempers = $derived<Swatch[]>(!temperFam || !brief ? [] : [

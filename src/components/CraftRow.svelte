@@ -124,7 +124,7 @@
   .pips i.f { background: var(--accent); }
   .facts, .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; }
   .pay { align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-  .note { margin: 0; }
+  .note { margin: 0.3rem 0 0; }
   .next { --gap: 0.35rem; padding-top: 0.55rem; border-top: 1px dashed var(--line); }
   .line { display: flex; gap: 0.6rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }
