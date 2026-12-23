@@ -71,6 +71,8 @@
     garden: ['M4 22h24l-2 6H6z', 'M16 22V11', 'M16 15c-5 0-7-3-7-7 5 0 7 3 7 7z', 'M16 13c4 0 7-3 7-8-4 0-7 3-7 8z'],
     study: ['M4 25c4-2 7-2 10 0 3-2 6-2 10 0V14c-4-2-7-2-10 0-3-2-6-2-10 0z', 'M14 14v11', 'M26 12v8M24.500 12h3', 'M26 9c-1.500-1.500 0-3 0-4 0 1 1.500 2.500 0 4z'],
     trophies: ['M9 11h14v7c0 5-4 8-7 10-3-2-7-5-7-10z', 'M10 11C6 11 4 8 4 4c2 3 4 3 7 4M22 11c4 0 6-3 6-7-2 3-4 3-7 4', 'M13 16h1.500M17.500 16H19M14 22h4'],
+    // v0.37.3: the Guest room (a bed under a small window), a guest book
+    guests: ['M4 27V13M4 23h24M28 27v-6a4 4 0 00-4-4H12v6', 'M6.500 19.500a2 2 0 104 0 2 2 0 10-4 0z', 'M17 5h7v7h-7zM20.500 5v7M17 8.500h7'],
     court: ['M5 26h22', 'M6 26L4 10l7 6 5-10 5 10 7-6-2 16', 'M16 18a2 2 0 110 4 2 2 0 010-4z']
   };
   const BY_SPOT: Record<string, string> = {
@@ -91,7 +93,7 @@
   const TINT: Record<string, string> = {
     workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
     weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', market: '#7fc8b8', embassy: '#e0c06a', kitchen: '#e0a35a',
-    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', mimic: '#a99cf0', artificer: '#a99cf0', oathsworn: '#a99cf0', twinsoul: '#a99cf0', marshal: '#a99cf0', hourkeeper: '#a99cf0', augur: '#a99cf0', deathless: '#a99cf0', tidecaller: '#a99cf0', unwritten: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', home: '#d8a7a0', rents: '#d8a7a0', court: '#f0c96a'
+    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', mimic: '#a99cf0', artificer: '#a99cf0', oathsworn: '#a99cf0', twinsoul: '#a99cf0', marshal: '#a99cf0', hourkeeper: '#a99cf0', augur: '#a99cf0', deathless: '#a99cf0', tidecaller: '#a99cf0', unwritten: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', home: '#d8a7a0', plots: '#d8a7a0', guests: '#d8a7a0', court: '#f0c96a'
   };
   /** The icon key of a city place (by id, then the person working there, then its kind). */
   export function placeKey(s: { id: string; kind?: string | null; npc?: string | null }): string {

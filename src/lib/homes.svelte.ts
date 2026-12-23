@@ -5,9 +5,13 @@ import { __t, fmtDur, plural, trObj } from './i18n/index.svelte';
 import type { InventoryEntry, Station } from './types';
 
 export interface HomeSize { size: number; name: string; blurb: string; gold: number; mats: Record<string, number>; secs: number; items: number; goods: number; rested: number; /** how many rooms fit in */ rooms: number }
+/** v0.37.3: who may come in: into a house, into a workshop. */
+export type Door = 'nobody' | 'friends' | 'guild' | 'all';
+export interface BookLine { id: number; author: string; body: string; at: string; mine: boolean }
 export interface Home {
   id: number; size: number; /** while the builders are at work */ ready_at: string | null; paid: number; bought_at: string;
   items: InventoryEntry[]; goods: Record<string, number>;
+  door: Door; /** what makes it fine: size, rooms, trophies, guests */ renown: number; book: BookLine[];
   more: {
     rooms: { kind: RoomKind; /** 0 = being built */ level: number; ready_at: string | null; paid: number }[];
     /** what the chest holds, with the Cellar */ space: { items: number; goods: number };
@@ -16,20 +20,31 @@ export interface Home {
   };
 }
 /** v0.36.9: the rooms of a house. */
-export type RoomKind = 'cellar' | 'kitchen' | 'garden' | 'study' | 'trophies';
+export type RoomKind = 'cellar' | 'kitchen' | 'garden' | 'study' | 'trophies' | 'guests';
 export interface RoomLevel { level: number; /** the size of the house it needs */ size: number; gold: number; mats: Record<string, number>; secs: number; fx: Record<string, number> }
 export interface RoomInfo { kind: RoomKind; name: string; blurb: string; levels: RoomLevel[] }
 export interface Boss { id: string; name: string; level: number; kills: number }
 export interface ShopGrade {
   grade: number; name: string; /** the best tier it can work with */ tier: number; /** how long the builders take */ secs: number; quality: number; speed: number;
 }
-export interface OwnShop { station: Station; /** 0 = a building site */ grade: number; /** while the builders are at work on the next grade */ ready_at: string | null; /** materials that wait on the site for the next grade */ brought: Record<string, number> }
+export interface OwnShop { station: Station; /** 0 = a building site */ grade: number; /** while the builders are at work on the next grade */ ready_at: string | null; /** materials that wait on the site for the next grade */ brought: Record<string, number>;
+  /** v0.37.3: who else may work in it, for which part of the city's fee, what waits in the till, what it has brought in so far */ open_to: Door; pct: number; till: number; earned: number }
+/** Another hero's workshop that is open to this one. */
+export interface OpenShop { owner: string; name: string; station: Station; grade: number; pct: number }
+export interface StreetHouse { id: number; owner: string; level: number; size: number; renown: number; close: boolean; mine: boolean }
+export interface Street { city: string; /** every house in this city, open or not */ all: number; finest: StreetHouse[]; close: StreetHouse[] }
+/** A house as its guests see it. */
+export interface Visit {
+  id: number; city: string; mine: boolean; size: number; renown: number; since: string; owner: { id: string; name: string; level: number; class: string | null; guild: string | null };
+  rooms: { kind: RoomKind; level: number }[]; trophies: Boss[]; /** the Guest room */ guests: { rest: number; beds: number; taken: number; mine: boolean } | null; book: BookLine[];
+}
 export interface HomesState {
   city: string; sold_here: boolean; at: 'homes' | 'plots' | null; price: number; refund: number; rested_hours: number;
   sizes: HomeSize[]; home: Home | null; homes: { city: string; size: number; items: number; goods: number }[];
   /** the kinds of room, and the XP from fights that one trophy adds while Rested */ rooms: RoomInfo[]; trophy_xp: number;
   grades: ShopGrade[]; /** what each grade of each workshop takes */ shop_mats: Record<Station, Record<string, number>[]>;
-  shops: OwnShop[]; elsewhere: { city: string; station: Station; grade: number; ready_at: string | null }[];
+  shops: OwnShop[]; elsewhere: { city: string; station: Station; grade: number; ready_at: string | null; till: number }[];
+  /** whose workshops the hero works in now, when they are not their own */ host: { id: string; name: string; shops: { station: Station; grade: number; pct: number }[] } | null;
 }
 
 let raw = $state.raw<HomesState | null>(null);
@@ -39,8 +54,12 @@ export const homes = {
 
 export async function loadHomes() {
   const { data, error } = await supabase.rpc('homes_state');
-  raw = error ? null : ((data ?? null) as HomesState | null);
+  const st = error ? null : ((data ?? null) as HomesState | null);
+  // A server without migration 0281 sends nothing about guests yet.
+  raw = st && { ...st, home: st.home && { ...NO_GUESTS, ...st.home }, shops: st.shops.map((x) => ({ ...CLOSED, ...x })) };
 }
+const NO_GUESTS: Pick<Home, 'door' | 'renown' | 'book'> = { door: 'friends', renown: 0, book: [] };
+const CLOSED: Pick<OwnShop, 'open_to' | 'pct' | 'till' | 'earned'> = { open_to: 'nobody', pct: 0.5, till: 0, earned: 0 };
 
 /** An action at home or in a workshop, then a fresh look at both. */
 async function run<T>(fn: string, args?: Record<string, unknown>): Promise<T | null> {
@@ -67,6 +86,32 @@ export async function loadBosses(): Promise<Boss[]> {
 }
 /** Brings what the hero has of the materials for the next grade; when everything is there the builders start. */
 export const buildShop = (station: Station) => run<{ brought: number; missing: number; started: boolean }>('shop_build', { p_station: station });
+// v0.37.3: guests, and workshops that are open to others.
+export const setDoor = (door: Door) => run('home_door', { p_door: door });
+export const unsignBook = (id: number) => run('home_unsign', { p_id: id });
+export const openShop = (station: Station, to: Door, part: number) => run('shop_open', { p_station: station, p_to: to, p_pct: part });
+export const emptyTill = () => run<number>('shop_till');
+export const enterShop = (owner: string | null) => run('shop_enter', { p_owner: owner });
+export const signBook = (home: number, body: string) => act('home_sign', { p_home: home, p_body: body });
+export const guestSleep = (home: number) => act('home_guest_sleep', { p_home: home });
+export async function loadStreet(): Promise<Street | null> {
+  const { data } = await supabase.rpc('home_street');
+  return (data ?? null) as Street | null;
+}
+/** Null when the door is closed (or was closed a moment ago). */
+export async function lookAt(home: number): Promise<Visit | null> {
+  const { data } = await supabase.rpc('home_look', { p_home: home });
+  return (data ?? null) as Visit | null;
+}
+export async function loadOpenShops(): Promise<OpenShop[]> {
+  const { data } = await supabase.rpc('shops_open');
+  return (data ?? []) as OpenShop[];
+}
+export const DOORS: Record<Door, string> = trObj({ nobody: 'Nobody', friends: 'Friends', guild: 'Friends and guild', all: 'Everybody' });
+export const DOOR_ORDER: Door[] = ['nobody', 'friends', 'guild', 'all'];
+/** "free", or "50% of the city's fee". */
+export const priceText = (part: number): string => (part > 0 ? __t('{0} of the city\'s fee', [pct(part)]) : __t('free'));
+
 export const unbuildShop = (station: Station) => run<number>('shop_unbuild', { p_station: station });
 
 /** The six kinds of workshop, with the icon of the city's own (PlaceIcon). */
@@ -80,11 +125,13 @@ export const SHOP_KINDS: Record<Station, { name: string; short: string; makes: s
 });
 export const SHOP_ORDER: Station[] = ['melee', 'ranged', 'arcane', 'jewelry', 'general', 'alchemy'];
 
-/** Mirrors own_shop_grade(): the hero's own workshop of this kind, when they stand in Craftsmen's Row and it is built. */
-export function ownAt(station: Station): ShopGrade | null {
+/** Mirrors shop_here(): the workshop of this kind the hero works in on Craftsmen's Row: their own (`pct` 0), or a host's (`pct` = the part of the city's fee that the host takes). */
+export function ownAt(station: Station): (ShopGrade & { pct: number; host: string | null }) | null {
   const c = game.me?.character;
   if (!raw || !c || raw.city !== c.location || !c.city_spot?.endsWith('_plots')) return null;
-  return raw.grades[(raw.shops.find((x) => x.station === station)?.grade ?? 0) - 1] ?? null;
+  const from = raw.host ? raw.host.shops : raw.shops, x = from.find((y) => y.station === station);
+  const g = raw.grades[(x?.grade ?? 0) - 1];
+  return g ? { ...g, pct: raw.host ? (x as { pct: number }).pct : 0, host: raw.host?.name ?? null } : null;
 }
 
 /** Seconds left until a moment on the server's clock. */

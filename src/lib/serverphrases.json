@@ -808,6 +808,10 @@
    "party_leave"
   ],
   [
+   "{0} left a line in the guest book of your house in {1}.",
+   "home_sign"
+  ],
+  [
    "{0} left the guild to join {1}.",
    "change_side"
   ],
@@ -1047,6 +1051,10 @@
   [
    "{0} should be down. Something they wear says no.",
    "pvp_hit_v0345"
+  ],
+  [
+   "{0} slept in the Guest room of your house in {1}.",
+   "home_guest_sleep"
   ],
   [
    "{0} slides down the slipway in {1}. She floats, and she is yours.",
@@ -3399,6 +3407,14 @@
    "cm_after"
   ],
   [
+   "There is no Craftsmen's Row in {0} any more. Your {1} now stands in {2}.",
+   "homes_spot_gone"
+  ],
+  [
+   "There is no Home Street in {0} any more. Your house now stands in {1}, with everything in it.",
+   "homes_spot_gone"
+  ],
+  [
    "There is not enough left in your vials for {0}",
    "cm_refuse"
   ],
@@ -4244,6 +4260,14 @@
    "camp_sit"
   ],
   [
+   "You sleep in the Guest room of {0}. For {1} hours you learn {2}% more from fights and work.",
+   "home_guest_sleep"
+  ],
+  [
+   "You sleep in the Guest room of {0}. You are still better rested from your own bed.",
+   "home_guest_sleep"
+  ],
+  [
    "You sleep in your own bed. For {0} hours you learn {1}% more from fights and {2}% more from work.",
    "home_sleep"
   ],
@@ -4302,6 +4326,10 @@
   [
    "You take {0} from the {1}.",
    "monster_food"
+  ],
+  [
+   "You take {0} gold out of the till of your workshops in {1}.",
+   "shop_till"
   ],
   [
    "You take items apart ({0}): {1}.",
