@@ -28,7 +28,7 @@
     'general:tool': 'Pickaxes for mines, woodaxes for timber, sickles for herbs, rods for fishing. Better tools, better hauls.',
     'alchemy:material': 'Transmute three herbs of a tier into one of the next.',
     'alchemy:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
-    'melee:weapon': 'Swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears and clock hands. Crafted pieces roll quality and rarity, so they can beat the shop.',
+    'melee:weapon': 'Swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears, clock hands and grave spades. Crafted pieces roll quality and rarity, so they can beat the shop.',
     'melee:armor': 'Heavy and medium armor and every shield, spiked ones too, with a rolled quality and rarity.',
     'ranged:weapon': 'Bows, crossbows and lutes of every tier, with a rolled quality and rarity.',
     'ranged:armor': 'Light armor for archers, skirmishers and bards, feathered hats included.',

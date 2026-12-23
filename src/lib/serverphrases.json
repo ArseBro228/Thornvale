@@ -429,6 +429,14 @@
    "battle_site_result"
   ],
   [
+   "{0} collects the Coins ({1}) and hits",
+   "ghost_home_p"
+  ],
+  [
+   "{0} comes out of the body with both hands first and hits",
+   "ghost_kit_p"
+  ],
+  [
    "{0} costs {1}% of your life, and you do not have it to give",
    "cm_refuse"
   ],
@@ -568,7 +576,7 @@
   ],
   [
    "{0} has the same card in the hand again. Nobody saw how.",
-   "pvp_do"
+   "pvp_do_v0356"
   ],
   [
    "{0} hesitates too long and fights on instinct.",
@@ -665,6 +673,11 @@
   [
    "{0} is stunned and will lose a turn",
    "pvp_use_skill_v0170"
+  ],
+  [
+   "{0} is the first hero of Thornvale to find a class that is on no list: the {1}.",
+   "secret_find",
+   "chat"
   ],
   [
    "{0} is the first hero of Thornvale to land the grand combo {1}!",
@@ -961,8 +974,16 @@
    "party_auto_start_v0215"
   ],
   [
+   "{0} steps back into the body.",
+   "ghost_home_p"
+  ],
+  [
    "{0} steps back, and the banner goes down.",
    "pvp_do_v0354"
+  ],
+  [
+   "{0} steps out of the body and leaves it standing there.",
+   "ghost_out_p"
   ],
   [
    "{0} stops the clock. {1} has lost the thread.",
@@ -975,6 +996,10 @@
   [
    "{0} swore the guild to {1}.",
    "guild_join_kingdom"
+  ],
+  [
+   "{0} takes {1} over to the other side for a moment. It is hard to hit anything from there.",
+   "ghost_kit_p"
   ],
   [
    "{0} takes {1} units of trade goods from {2}'s load.",
@@ -1856,6 +1881,10 @@
    "oath_break_p"
   ],
   [
+   "has forgotten it",
+   "admin_secret"
+  ],
+  [
    "healed to {0} HP",
    "admin_heal"
   ],
@@ -1906,6 +1935,10 @@
   [
    "it is stunned",
    "cm_apply"
+  ],
+  [
+   "It lies still. Behind you, somebody puts a spade down. \"You know the way by now,\" says a voice. \"Next time, do not wait for me.\"",
+   "secret_deed"
   ],
   [
    "It made {0} extra.",
@@ -1974,6 +2007,10 @@
   [
    "Just as foretold, it hits",
    "omen_true"
+  ],
+  [
+   "knows it now",
+   "admin_secret"
   ],
   [
    "Lair brood of {0}",
@@ -2099,6 +2136,10 @@
   [
    "Now it lands, as promised, and hits",
    "cm_apply"
+  ],
+  [
+   "One of your candles goes out, and its light goes into the blow.",
+   "cm_pre_skill"
   ],
   [
    "Only the Day can do it: {0}",
@@ -2337,6 +2378,18 @@
    "battle_reveal_curses"
   ],
   [
+   "Something new stands in your skill tree, where the path used to end. Go and look.",
+   "secret_find"
+  ],
+  [
+   "Somewhere a spade stops. \"Not in this light,\" says somebody, and goes on digging.",
+   "secret_deed"
+  ],
+  [
+   "Somewhere a spade stops. \"Not with your pockets full,\" says somebody, and goes on digging.",
+   "secret_deed"
+  ],
+  [
    "sparks fly",
    "cm_apply"
   ],
@@ -2439,6 +2492,10 @@
    "siege_field_end"
   ],
   [
+   "The blow goes right through {0}, who has no body to hit.",
+   "pvp_hit"
+  ],
+  [
    "The blow staggers you, but you keep your feet: Momentum {0}.",
    "cm_hurt"
   ],
@@ -2453,6 +2510,14 @@
   [
    "The blow takes the banner of {0} down with it.",
    "pvp_hit"
+  ],
+  [
+   "The body of {0} falls. {1} does not.",
+   "ghost_fall_p"
+  ],
+  [
+   "The body of {0} gets up again ({1} HP).",
+   "ghost_rise_p"
   ],
   [
    "The boiler",
@@ -2657,6 +2722,14 @@
    "battle_site_result"
   ],
   [
+   "The last candle of {0} goes out, and the ghost is back in the body.",
+   "ghost_home_p"
+  ],
+  [
+   "The last candle of {0} goes out.",
+   "ghost_begin_p"
+  ],
+  [
    "The last line of {0}'s plan strikes",
    "plan_done_p"
   ],
@@ -2757,6 +2830,10 @@
   [
    "the Thornwild",
    "war_side_name"
+  ],
+  [
+   "The toll is paid",
+   "ghost_home"
   ],
   [
    "The treasury could not pay the garrison of {0}. {1} soldier{2} left.",
@@ -3014,6 +3091,10 @@
    "city_make_town"
   ],
   [
+   "While you lay there, somebody was digging close by. They stopped, counted to three and leaned on the spade. They seem to be waiting for something.",
+   "secret_deed"
+  ],
+  [
    "While you lie in the dust, your load is plundered: {0} units of trade goods are gone.",
    "road_plunder"
   ],
@@ -3052,10 +3133,6 @@
   ],
   [
    "You are gathering. Stop gathering first",
-   "busy_why"
-  ],
-  [
-   "You are in a fight. Finish it first",
    "busy_why"
   ],
   [
@@ -3633,6 +3710,10 @@
   [
    "You take your time: {0} Aim (+{1}% damage).",
    "cm_pre_skill"
+  ],
+  [
+   "You tear yourself loose",
+   "ghost_kit"
   ],
   [
    "You took the path of the {0}.",

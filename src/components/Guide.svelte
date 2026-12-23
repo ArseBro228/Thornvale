@@ -10,6 +10,7 @@
   import { game } from '../lib/game.svelte';
   import { className } from '../lib/types';
   import { TRAINERS } from '../lib/city.svelte';
+  import { board, isSecret, knownClasses, knows, loadSecretBoard } from '../lib/secrets.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
   import { supabase } from '../lib/supabase';
@@ -108,7 +109,7 @@
     toc = out;
   }
   $effect(() => {
-    void tab; void gq; void guideData.ready; void game.roles.length; void game.subclasses.length;
+    void tab; void gq; void guideData.ready; void game.roles.length; void game.subclasses.length; void board.data;
     const t = setTimeout(scan, 0);
     return () => clearTimeout(t);
   });
@@ -119,6 +120,7 @@
     if (sec) setOpen(sec, true);
     h.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
+  $effect(() => { if (tab === 'classes' || searching) void loadSecretBoard(); });
   $effect(() => {
     if (tab === 'tables' || tab === 'craft' || searching) void loadGuideData();
   });
@@ -464,7 +466,7 @@
       <h2>🎭 The classes</h2>
       <p>Every hero starts <strong>classless</strong>. From level 1 a trainer in Hearthmoor's <strong>Class Masters</strong> district gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
       <div class="classes">
-        {#each CLASS_ORDER as cls (cls)}
+        {#each knownClasses() as cls (cls)}
           {@const k = CLASSES[cls]}
           {@const ci = CLASS_INFO[cls]}
           <button class="ccard" onclick={() => jumpClass(cls)}>
@@ -480,6 +482,22 @@
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>🕯️ Classes that are on no list</h2>
+      <ul>
+        <li>Some classes have no trainer, no initiation quest and no page in this guide. The game never says what they are. It only drops hints: a remark, a line in your journal, a path in the skill tree that ends at nothing.</li>
+        <li>You find one by <strong>doing something</strong>, with a hero of any class. Then a crest stands in your skill tree where nothing stood before. Walk to it: learn a node beside it, and you can take the class there.</li>
+        <li><strong>What it costs.</strong> No gold. Your old class stays behind: its skills are forgotten and their skill points come back, and all your attribute points and passive points come back too. Level, gear, gold and everything you have made stay yours. A trainer takes you back later for the usual price.</li>
+        <li><strong>The first one.</strong> The first hero of Thornvale to find such a class is named to everybody. How it was done is not.</li>
+      </ul>
+      {#if board.data}
+        <p>There {board.data.n === 1 ? 'is one of them' : `are ${board.data.n} of them`} in Thornvale today.{#if !board.data.found.length} Nobody has found any yet.{/if}</p>
+        {#if board.data.found.length}<div class="scroll"><table class="grid"><thead><tr><th>Class</th><th>First found by</th><th>When</th></tr></thead><tbody>
+          {#each board.data.found as f (f.id)}<tr><th>{knows(f.id) ? className(f.id as ClassId) : f.class}</th><td>{f.name}</td><td>{new Date(f.at).toLocaleDateString()}</td></tr>{/each}
+        </tbody></table></div>{/if}
+      {/if}
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🏛 Joining a class</h2>
       <ul>
         <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. The classless skills on the Skills tab carry you until you join a class.</li>
@@ -492,7 +510,7 @@
       <div class="scroll"><table class="grid wrapc">
         <thead><tr><th>Class</th><th>Strikes with</th><th>Weapons and armor</th><th>Starts with</th><th class="n">Extra HP</th><th class="n">Extra mana</th></tr></thead>
         <tbody>
-          {#each CLASS_ORDER as cls (cls)}
+          {#each knownClasses() as cls (cls)}
             <tr><th>{CLASS_INFO[cls].icon} {CLASSES[cls].name}</th><td>{ATTR[CLASSES[cls].primary] ?? ''}</td><td>{CLASS_INFO[cls].gear}</td><td>{startName(CLASS_START[cls])}</td><td class="n">{CLASS_INFO[cls].hp}</td><td class="n">{CLASS_INFO[cls].mana ? `+${CLASS_INFO[cls].mana}`: '-'}</td></tr>
           {/each}
         </tbody>
@@ -509,12 +527,12 @@
       </ul>
     </section>
 
-    {#each CLASS_ORDER as cls (cls)}
+    {#each knownClasses() as cls (cls)}
       <section data-tab="classes" class:off={tab !== 'classes'}>
         <h2 id="guide-class-{cls}">{CLASS_INFO[cls].icon} {CLASSES[cls].name}</h2>
         <p>{CLASSES[cls].blurb}</p>
         {#if CLASS_MECH[cls]}<p class="mech"><strong>{CLASS_MECH[cls].icon} {CLASS_MECH[cls].name}.</strong> {CLASS_MECH[cls].long}</p>{/if}
-        <p class="small muted">Trainer: {TRAINERS[cls].name}. Strikes with {ATTR[CLASSES[cls].primary] ?? ''}. {CLASS_INFO[cls].gear}.</p>
+        <p class="small muted">{#if isSecret(cls)}No trainer teaches it. {TRAINERS[cls].name} looks after those who came back.{:else}Trainer: {TRAINERS[cls].name}.{/if} Strikes with {ATTR[CLASSES[cls].primary] ?? ''}. {CLASS_INFO[cls].gear}.</p>
         {#each rolesOf(cls) as r (r.id)}
           {@const m = mechOf(r.id)}
           <div class="sub">
@@ -606,6 +624,24 @@
         <li><strong>Auto-Battle</strong> changes places for a skill it wants, to use up Rest or Grudge, when a heavy blow is coming, and when the one who is out is badly hurt.</li>
       </ul>
     </section>
+
+    {#if knows('deathless')}
+    <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>👻 Candles, the body and the ghost</h2>
+      <ul>
+        <li><strong>The candles.</strong> A Deathless starts a fight with 3 of them. While you are in your body, one lights again every 4 turns.</li>
+        <li><strong>Stepping out</strong> (key C) takes no turn, and you can go through that door once a turn, in one direction. Your body stays where it is and keeps its health.</li>
+        <li><strong>Outside</strong> you deal 20% more damage, and every blow goes right through you: strikes, special moves, companions of the foe. You have no hands, so there is no Defend and nothing from the belt, and your answer waits. Skills that heal you reach your body. Bleeding, burning and poison wait there too.</li>
+        <li><strong>Every turn that you end outside costs a candle.</strong> When the last one goes out, you are back in your body, and there is no light left for a fall.</li>
+        <li><strong>The fall.</strong> A blow that would kill you only fells your body while a candle burns. You go on as a ghost, and nobody can hurt you. If a foe dies in that time, your body gets up with 35% of your max HP. If the last candle goes out first, you fall like everybody else. The turn in which your body falls costs no candle.</li>
+        <li><strong>Revenant: Breath.</strong> An attack that lands from outside gives 15 Breath, a skill 25, and each point adds 0.2% damage. If your body is down and you have 100, it gets up by itself at the start of your turn with 40% of your max HP, three times in a fight. Each time leaves a <strong>scar</strong>: 12% more damage until the fight is over. <strong>Tear Loose</strong> (key V, level 10): you leave your body with a blow of 40% of your attack, and of up to 160% more, the more health your body has lost. No turn, ready again 5 turns later.</li>
+        <li><strong>Ferryman: Coins.</strong> Every turn that you end outside leaves a Coin on the foe, 4 at most, and each adds 5% damage. Step back in yourself and you collect: 40% of your attack and 4% of your max HP for each Coin, and from 2 Coins on a candle lights again. If the last candle puts you back, the Coins stay there. If your body is down, a Coin pays for a turn when the last candle flickers. <strong>The Crossing</strong> (key V, level 10): a candle goes out, you step out and take the foe with you. It drops the move it has announced and does not strike this turn, and 2 Coins lie on it. No turn, two candles needed, ready again 8 turns later.</li>
+        <li><strong>In a party</strong> the others see how your body is. When your last candle goes out and your body is down, somebody pulls you up with 1 HP.</li>
+        <li><strong>In the ring</strong> you have 2 candles and none of them lights again by itself. Half of every blow still finds you outside, but nothing finds you when your body is down. You bring a part of your attack and health there, less at low levels than at high ones.</li>
+        <li><strong>Auto-Battle</strong> steps out before a hard blow, when it goes badly and while all candles burn. A Ferryman comes back for the Coins.</li>
+      </ul>
+    </section>
+    {/if}
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🃏 The hand, omens and Certainty</h2>
@@ -702,6 +738,7 @@
       <p><strong>Vowblade and blindfold.</strong> The vowblade is the Oathsworn's: two-handed, the only weapon that hits with Resolve, and with half of your Strength on top. Reach 2, 5% of its blows stun, 5% slower than most, and it braces against a foe that steps in at 40%. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The blindfold is heavy headgear with Resolve and Vitality, in all ten tiers.</p>
       <p><strong>Twinblade and two-sided hood.</strong> The twinblade is the Twinsoul's: two-handed, one handle with a blade at each end. It hits with Spirit, and with half of your Agility on top. Reach 2, strikes twice 5% more often, +2% dodge. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The hood is light headgear with Spirit and Agility, in all ten tiers.</p>
       <p><strong>Clock hand and nightcap.</strong> The clock hand is the Hourkeeper's: two-handed, the long hand of a tower clock, sharpened at the end. It hits with Intellect. Reach 2, and 4% of its blows strike twice. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The nightcap belongs to the robes and carries Intellect and Vitality, in all ten tiers, at the Armorer.</p>
+      <p><strong>Grave spade and shroud.</strong> The grave spade is two-handed and hits with Vitality, and with half of your Strength on top. Reach 2, +2% critical chance, one blow in twenty stuns, 5% slower than most. The Weaponsmith sells it and does not know who asked for it, and it is crafted by Smithing at the Melee Workshop. The shroud belongs to the medium armor and carries Vitality and Strength, in all ten tiers, at the Armorer. It fits everybody.</p>
       <p><strong>Deck of cards and veil.</strong> The deck is the Augur's: two-handed, playing cards with sharp edges, thrown one at a time. It hits with Spirit, and with half of your Intellect on top. Reach 4 (so it stands in the back row of a party), +3% critical chance. The Curio shop sells it, and it is crafted by Woodworking at the Arcane Workshop. The veil belongs to the robes and carries Spirit and Intellect, in all ten tiers, at the Armorer.</p>
       <p><strong>Banner spear and plumed helm.</strong> The banner spear is the Marshal's: two-handed, a long spear with a flag under the point. It hits with Strength. Reach 2, +2% dodge, 5% slower than most, and it strikes a foe that steps in for half a blow. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The helm is heavy headgear with Strength and Spirit, in all ten tiers.</p>
       <p class="note">On instinct (land battles, missed turns in the ring) a hero starts songs, raises the dead and takes a beast shape by themselves.</p>
@@ -724,6 +761,7 @@
         <li><strong>Twinsoul:</strong> Spirit for everything: your twinblade hits with it, and it brings mana and stronger heals. Then Vitality, which counts for both of you, and Agility where your armor asks for it. Carry skills of the Day and of the Night in equal parts, so there is always a reason to change. A Kindred changes every three turns or so; a Riven lets the Grudge grow to five, and never forgets that at six nobody will ask.</li>
         <li><strong>Hourkeeper:</strong> Intellect for everything: it is your attack, and every point also makes you 0.3% faster. Then Vitality, because what you take back is a share of what you had. Wear robes. A Remembrancer keeps 4 Sand for the turn in which a heavy blow is announced. A Spendthrift borrows in the first turns, while everybody is still healthy, and keeps 3 Sand to pay.</li>
         <li><strong>Augur:</strong> Spirit for everything: your cards hit with it, and it brings mana and stronger heals. Then Vitality, and Intellect where your robes bring it. Equip at least one Cup, so that there is something to heal you. A Doomreader lays an omen every turn, two turns ahead, and reads them out when two are waiting. A Fatebinder builds the deck out of one suit or evenly out of three, and tosses the coin only with 3 Certainty or more.</li>
+        {#if knows('deathless')}<li><strong>Deathless:</strong> Vitality for everything: your spade hits with it, and it is your health. Then Strength where your spade and your armor ask for it. Step out when a heavy blow is announced, and step back in before the last candle is gone, so that one is left for the fall. A Revenant lets the body take a beating first and tears loose when there is little of it left. A Ferryman goes out for two turns, comes back for the Coins and lights a candle with them.</li>{/if}
         <li><strong>Marshal:</strong> Strength for everything, then Vitality, and Spirit where your armor brings it. Hire a companion as soon as you can: it hears Strike! for less than you do. A Linebreaker plants the banner in the first turn, defends when a heavy blow is announced, and charges to finish. A Tactician counts the turns to the next special attack and writes the Defend there.</li>
         <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
       </ul>
@@ -847,9 +885,9 @@
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>🌳 The Thornweb (passive tree)</h2>
       <ul>
-        <li>Every class shares <strong>one great passive tree, the Thornweb</strong>: 1,191 nodes, on the Skills page under Skill tree. Each class has its <strong>own crest</strong> on the ring. You begin there and can only take nodes that touch one you already own, so you grow outward wherever you like, even deep into another class's land.</li>
+        <li>Every class shares <strong>one great passive tree, the Thornweb</strong>: 1,193 nodes, on the Skills page under Skill tree. Each class has its <strong>own crest</strong> on the ring. You begin there and can only take nodes that touch one you already own, so you grow outward wherever you like, even deep into another class's land.</li>
         <li>You get <strong>1 point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40, 84 by level 70). Every node costs 1 point, a pair of gates costs 3.</li>
-        <li><strong>The ring has sixteen places</strong>, clockwise from the top: Warden, Mimic, Druid, Twinsoul, Necromancer, Artificer, Arcanist, Augur, Priest, Hourkeeper, Bard, the Wild Hollow, Ranger, Oathsworn, Monk, Marshal. The crests of the classes that are still to come are closed, their lands are open to everybody. The Wild Hollow has no crest. Between two places lies a land that mixes both, and around the middle of the tree lie general circles (gold and XP, health, resistances...).</li>
+        <li><strong>The ring has sixteen places</strong>, clockwise from the top: Warden, Mimic, Druid, Twinsoul, Necromancer, Artificer, Arcanist, Augur, Priest, Hourkeeper, Bard, the Wild Hollow, Ranger, Oathsworn, Monk, Marshal. Out past the Grave Legion two small nodes lead to nothing. Somebody must have put them there. The Wild Hollow has no crest. Between two places lies a land that mixes both, and around the middle of the tree lie general circles (gold and XP, health, resistances...).</li>
         <li><strong>Small nodes and named nodes</strong>: path nodes give +4 to an attribute, small gems a small bonus, and the named nodes in the middle of the circles a big one. <strong>Diamond Sigil nodes</strong> unlock Sigils for your skills.</li>
         <li><strong>Circles</strong>: own every node around a named node and the circle wakes one more power. The panel shows how many you have and what the full circle gives.</li>
         <li><strong>Gates</strong> stand in four pairs on opposite sides of the tree (from level 15). Opening a pair costs 3 points and gives you both gates: you can go on growing from the other side. A hero keeps one pair open. To choose another pair, close yours at your trainer.</li>
@@ -998,7 +1036,7 @@
         <li><strong>Distance</strong>: solo fights start <strong>4 steps apart</strong> (bosses 5, ambushes face to face). A bow opens the fight 2 steps further away, a wand or staff 1. You can only hit within your weapon's <strong>reach</strong>:
           <table><tbody>
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
-            <tr><th>Reach 2</th><td>Two-handed swords, vowblades, twinblades, banner spears, clock hands, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
+            <tr><th>Reach 2</th><td>Two-handed swords, vowblades, twinblades, banner spears, clock hands, grave spades, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
             <tr><th>Reach 3</th><td>Halberds, glaives and chain blades</td></tr>
             <tr><th>Reach 4</th><td>Lutes, crossbows and decks of cards</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
@@ -1348,7 +1386,7 @@
         <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
         <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
         <li><strong>Brass knuckles and spiked gauntlets</strong> (Monk weapons that any hero can wear) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
-        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2), banner spears (two-handed, Strength, reach 2), clock hands (two-handed, Intellect, reach 2) and decks of cards (two-handed, Spirit, reach 4). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
+        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2), banner spears (two-handed, Strength, reach 2), clock hands (two-handed, Intellect, reach 2), grave spades (two-handed, Vitality, reach 2) and decks of cards (two-handed, Spirit, reach 4). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
         <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
         <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
         <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
@@ -1394,7 +1432,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>💰 Where gear comes from and what it costs</h2>
       <ul>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears and clock hands too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears, clock hands and grave spades too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
       </ul>
@@ -1676,7 +1714,7 @@
         <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
           <ul>
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
-            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears and clock hands, heavy and medium armor, every shield (spiked ones too).</li>
+            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears, clock hands and grave spades, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
             <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, decks of cards, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>

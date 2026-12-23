@@ -224,6 +224,24 @@ export function describeWhen(key: string, v: number): string {
     case 'dice:low': return __t('the lowest your dice can show is {0} higher', [n]);
     case 'toss:odds': return __t('you win the toss {0} more often', [n]);
     case 'toss:dmg': return __t('a won toss adds {0} more to your blows', [n]);
+    // v0.35.7: the Deathless
+    case 'ghost:max': return __t('you have {0} candle more', [w]);
+    case 'ghost:dmg': return __t('out of your body you hit {0} harder still', [n]);
+    case 'ghost:light': return __t('in your body a candle lights again {0} turn sooner', [w]);
+    case 'ghost:rise': return __t('your body gets up with {0} more of its max HP', [n]);
+    case 'ghost:heal': return __t('every turn that you end out of your body heals it for {0} of its max HP', [n]);
+    case 'ghost:shield': return __t('every turn that you end out of your body raises a shield of {0} of your max HP', [n]);
+    case 'ghost:mana': return __t('every turn that you end out of your body returns {0} of your max mana', [n]);
+    case 'breath:start': return __t('you start a fight with {0} Breath', [w]);
+    case 'breath:gain': return __t('you gain {0} more Breath', [n]);
+    case 'scar:dmg': return __t('each scar adds {0} more damage', [n]);
+    case 'scar:max': return __t('{0} scar more counts', [w]);
+    case 'tear:dmg': return __t('Tear Loose hits {0} harder', [n]);
+    case 'coin:start': return __t('your foe starts a fight with {0} of your Coins on it', [w]);
+    case 'coin:cap': return __t('a foe can carry {0} Coin more', [w]);
+    case 'coin:dmg': return __t('each Coin on the foe adds {0} more damage', [n]);
+    case 'coin:toll': return __t('the Coins you collect hit {0} harder', [n]);
+    case 'coin:heal': return __t('each Coin you collect heals {0} more of your max HP', [n]);
     // v0.35.1: the Artificer
     case 'press:cap': return __t('the boiler holds {0} more Pressure before it bursts', [w]);
     case 'press:keep': return __t('after you let the steam out, {0} Pressure stays', [w]);
@@ -266,5 +284,5 @@ export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' |
 
 const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
   stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
-  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔', sand: '⧗', back: '↶', debt: '⌛', later: '⧗', sure: '◉', omen: '☽', hand: '❏', deck: '❏', row: '❖', dice: '⚄', toss: '◎' };
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔', sand: '⧗', back: '↶', debt: '⌛', later: '⧗', sure: '◉', omen: '☽', hand: '❏', deck: '❏', row: '❖', dice: '⚄', toss: '◎', ghost: '♨', breath: '≋', scar: '✖', tear: '✦', coin: '◍' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

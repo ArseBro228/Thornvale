@@ -14,7 +14,7 @@ async function warden(name, level = 20) {
 const nb = async (id) => (await sql(`select links from public.perks where id = $1`, [id]))[0].links;
 
 test('the web is one connected tree with a start per class', async () => {
-  const starts = await sql(`select start_class from public.perks where class = 'web' and kind = 'start' order by 1`);
+  const starts = await sql(`select start_class from public.perks where class = 'web' and kind = 'start' and not start_class = any(public.hidden_classes()) order by 1`);
   assert.deepEqual(starts.map((r) => r.start_class).sort(),
     ['arcanist', 'artificer', 'augur', 'bard', 'druid', 'hourkeeper', 'marshal', 'mimic', 'monk', 'necromancer', 'oathsworn', 'priest', 'ranger', 'twinsoul', 'wanderer', 'warden']);
   const [{ n }] = await sql(`select count(*)::int n from public.perks p, unnest(p.links) l where not exists (select 1 from public.perks x where x.id = l)`);

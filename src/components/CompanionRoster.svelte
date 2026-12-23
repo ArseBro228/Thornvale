@@ -6,6 +6,8 @@
   import { game } from '../lib/game.svelte';
   import { ascend, dismiss, loadTavern, nextRarity, ROLE_NAMES, setActive, share, tavern, trainCompanion, type Companion } from '../lib/tavern.svelte';
   import { CLASSES, rarityName, type ClassId } from '../lib/types';
+  import { __t } from '../lib/i18n/index.svelte';
+  import { knows } from '../lib/secrets.svelte';
   import CompanionTree from './CompanionTree.svelte';
 
   let { atTavern = false }: { atTavern?: boolean } = $props();
@@ -18,7 +20,8 @@
   const inFight = $derived(Boolean(game.me?.battle));
 
   let openTree = $state<number | null>(null);
-  const clsName = (c: string) => CLASSES[c as ClassId]?.name ?? c;
+  // v0.35.7: a stray of a class that is on no list.
+  const clsName = (c: string) => (knows(c) ? CLASSES[c as ClassId]?.name ?? c : __t('Stray'));
   const matName = (id: string) => tavern.data?.mats[id] ?? id;
   function ascCost(m: Companion) {
     const nx = nextRarity(m.rarity);

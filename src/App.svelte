@@ -8,6 +8,7 @@
   import AutoDismantleSheet from './components/AutoDismantleSheet.svelte';
   import { salv } from './lib/autosalv.svelte';
   import PvpArena from './components/PvpArena.svelte';
+  import SecretFound from './components/SecretFound.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
   import { app, escapeClosesTopWindow, handleBackButton, installApp, installable } from './lib/pwa.svelte';
@@ -407,6 +408,7 @@
   <DialogueWindow />
   <TradeWindow />
   <PvpArena />
+  <SecretFound />
   <NewVersion />
   {#if !notesOpen}<InstallHint onsteps={() => (settingsOpen = true)} />{/if}
 {/if}

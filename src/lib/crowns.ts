@@ -139,6 +139,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   highroller: ['#b88ad0', 'petal', 'glass'],
   trickhand: ['#d66f8c', 'feather', 'mask'],
   weirdkeeper: ['#8fc9c4', 'wave', 'heart'],
+  // v0.35.7: the Deathless
+  digger: ['#b08a5c', 'blade', 'skull'],
+  bogbody: ['#7a9a4a', 'drop', 'drop'],
+  patchwork: ['#c96f6f', 'petal', 'heart'],
+  headless: ['#f0913c', 'flame', 'flame'],
+  scarecrow: ['#d8c06a', 'feather', 'feather'],
+  tollkeeper: ['#e0b93f', 'scale', 'coin'],
+  riverman: ['#7cc3dd', 'wave', 'drop'],
+  mourner: ['#8f86b8', 'petal', 'eye'],
+  candlemaker: ['#ffc46b', 'flame', 'star'],
+  coffinmaker: ['#9a7b5b', 'leaf', 'shield'],
   // v0.35.3: the Twinsoul
   lamplighter: ['#f0b44a', 'flame', 'flame'],
   gardener: ['#8fc46a', 'petal', 'leaf'],

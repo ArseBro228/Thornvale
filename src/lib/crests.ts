@@ -16,6 +16,7 @@ export const CRESTS: Record<string, string> = {
   artificer: '<circle cx="50" cy="50" r="25"/><circle cx="50" cy="50" r="9"/><path d="M50 12 V25 M50 75 V88 M12 50 H25 M75 50 H88 M23 23 L32 32 M68 68 L77 77 M77 23 L68 32 M32 68 L23 77" stroke-width="8"/>',
   augur: '<path d="M35 18 H65 V82 H35 Z"/><path d="M41 50 q9 -12 18 0 q-9 12 -18 0"/><circle cx="50" cy="50" r="2.5"/><path d="M27 26 L15 78 L29 82 M73 26 L85 78 L71 82"/>',
   hourkeeper: '<path d="M28 14 H72 M28 86 H72 M34 14 C34 38 49 42 50 50 C51 42 66 38 66 14 M34 86 C34 62 49 58 50 50 C51 58 66 62 66 86"/><path d="M42 78 H58 M50 58 V68"/>',
+  deathless: '<path d="M28 84 V42 C28 12 72 12 72 42 V84"/><path d="M16 86 H84"/><path d="M44 72 V56 H56 V72 Z"/><path d="M50 50 C42 43 47 36 50 27 C53 36 58 43 50 50 Z" fill="currentColor" fill-opacity=".45"/><path d="M36 36 l-5 -3 M64 36 l5 -3" stroke-width="2.5"/>',
   oathsworn: '<circle cx="50" cy="42" r="21"/><path d="M50 10 V90 M36 70 H64 M44 18 L50 10 L56 18"/>',
   marshal: '<path d="M32 10 V90 M32 16 H78 L67 32 L78 48 H32 M25 90 H39"/><path d="M52 23 l3 6 6 .6 -4.5 4.5 1.4 6 -5.9 -3.2 -5.9 3.2 1.4 -6 -4.5 -4.5 6 -.6z" stroke-width="2.5"/>',
 };

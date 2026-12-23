@@ -4,15 +4,15 @@
 //
 // A kept copy is used only when all of these are the same as when it was saved: the table's change count, the
 // language and the revision of its dictionary (answers arrive already translated, see supabase.ts), and, for the
-// tables that hide the Wanderer's Path, whether that path is open for this hero. Anything else: fetch again.
+// tables that hide the Wanderer's Path or a class nobody talks about, what this hero knows. Anything else: fetch again.
 import { supabase, url as serverUrl } from './supabase';
 import { keep, kept } from './localstore';
 import { hashOf } from './bake';
 import { i18n } from './i18n/index.svelte';
 
 type Revs = Record<string, number | boolean>;
-/** Tables whose rows depend on the hero (the hidden Wanderer's Path). */
-const PERSONAL = new Set(['perks', 'skills', 'masteries']);
+/** Tables whose rows depend on the hero (the hidden Wanderer's Path; v0.35.7: the classes that are on no list). */
+const PERSONAL = new Set(['perks', 'skills', 'masteries', 'answers']);
 /** Copies are kept apart per server, so a test server and the live one never mix. */
 const SITE = hashOf(serverUrl || 'local');
 
@@ -48,7 +48,7 @@ async function rowsOf<T>(name: string, table: string, load: () => Promise<T[] | 
   const [revs, old] = await Promise.all([contentRevs(), kept<Kept>('data', `${SITE}:${name}`)]);
   const rev = revs?.[table];
   if (typeof rev !== 'number') return load();
-  const stamp = `${rev}|${lang}|${dict}|${PERSONAL.has(table) ? revs?._w : ''}`;
+  const stamp = `${rev}|${lang}|${dict}|${PERSONAL.has(table) ? `${revs?._w}|${revs?._h ?? 0}` : ''}`;
   if (old && old.stamp === stamp) {
     try {
       const rows = JSON.parse(old.json) as T[];

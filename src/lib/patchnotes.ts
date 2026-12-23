@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.35.7',
+    date: '2026-12-23',
+    title: "Somebody Is Digging",
+    changes: [
+      "There is a class in Thornvale that is on no list. No trainer teaches it, the guide does not describe it, and we are not going to tell you what it is. It is for you to find, with a hero of any class.",
+      "What we can say: far out on the Thornweb, past the Grave Legion, there are two new nodes. They lead nowhere.",
+      "A small hut has been built behind the last wall of the Class Masters district. The gravedigger, Old Tolliver, answers questions there. They are not always the questions you have asked.",
+      "Watch your journal. Somebody may have a word for you when a fight has gone badly, or when it has gone well.",
+      "The first hero of Thornvale to find the class is named to everybody. How it was done stays between them and whoever was watching.",
+      "Whoever finds it may keep their old class. Taking the new one costs no gold: the points you have spent come back, and level and gear stay.",
+      "The Weaponsmith sells grave spades in all ten tiers. They hit with Vitality, and he does not know who asked for them. The Armorer has shrouds, which fit everybody. Twelve spades with a name of their own lie about in the wild, mostly where you would expect them.",
+      "A dog has been sitting by the door of the tavern for days. It is for hire. Marda has written \"stray\" on the card, because she had to write something.",
+      "The guide has a page about classes that are on no list, and says how many of them there are and who found them.",
+    ],
+  },
+  {
     version: '0.35.6',
     date: '2026-12-23',
     title: "The Augur",

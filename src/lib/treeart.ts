@@ -2,9 +2,10 @@
 // one string of SVG, made once for a tree; TreeCanvas then only switches classes on the nodes (own, open, sel ...) and redraws
 // the thin layer of gold vines. The look comes from the drawing Arsen picked: bronze vines, set gems, painted crests.
 // v0.34.9: a subclass branch is a real tree; its wood and leaves are painted by crowns.ts on a canvas under this picture.
-import { CLASS_COLORS, WEB_TAGS, perkFx, type Perk, type PerkEffect } from './types';
+import { CLASS_COLORS, WEB_TAGS, perkFx, type ClassId, type Perk, type PerkEffect } from './types';
 import { isWhen } from './whenfx';
 import { CROWNS, CROWN_AT, WOOD_BOX, bough, crownColor, part, type Curve, type Wood } from './crowns';
+import { HIDDEN_CLASSES } from './classinfo';
 
 const f = (v: number) => String(Math.round(v * 10) / 10);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -68,6 +69,7 @@ const WHEN: Record<string, [Icon, string]> = {
   heal: ['leaf', '#7fc98f'], shield: ['shield', '#a9bdd6'], drain: ['drop', '#e06b7a'], state: ['links', '#f0b45c'], far: ['arrow', '#a9d08a'], near: ['sword', '#ff9a7a'], first: ['shield', '#9fc0e8'], save: ['heart', '#fff0b8'], fifth: ['star', '#f0b45c'],
   soul: ['moon', '#93a4f5'],
   sure: ['eye', '#4fc3c9'], omen: ['moon', '#7fd6d0'], hand: ['palm', '#9fd8c8'], deck: ['rune', '#9fd8c8'], row: ['links', '#e2bd4a'], dice: ['star', '#e8d9a8'], toss: ['coin', '#e2bd4a'],
+  ghost: ['flame', '#ffd48a'], breath: ['wind', '#cfe3c4'], scar: ['heart', '#c96f6f'], tear: ['bolt', '#b7c9a2'], coin: ['coin', '#e0b93f'],
   sand: ['glass', '#dcb77f'], back: ['moon', '#b9a58a'], debt: ['thorn', '#e0884f'], later: ['wind', '#dcb77f'],
   order: ['flag', '#e08a92'], banner: ['flag', '#d24a56'], plan: ['rune', '#d9cda4'], crew: ['sword', '#e08a92'],
   oath: ['rune', '#d5dbe6'], forbid: ['eye', '#d9c07a'],
@@ -75,7 +77,7 @@ const WHEN: Record<string, [Icon, string]> = {
   echo: ['mask', '#d66aa8'], clash: ['bolt', '#d66aa8'],
   ally: ['flag', '#f0b4d0'], early: ['bolt', '#f0d461'], late: ['glass', '#dcb77f'], any: ['sword', '#ff6a55'], hurt: ['heart', '#e06b7a'], full: ['shield', '#7fc98f'],
 };
-const MECH = new Set(['grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick', 'hunger', 'likeness', 'press', 'mach', 'oath', 'forbid', 'soul', 'order', 'banner', 'plan', 'crew', 'sand', 'back', 'debt', 'later', 'sure', 'omen', 'hand', 'deck', 'row', 'dice', 'toss']);
+const MECH = new Set(['grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick', 'hunger', 'likeness', 'press', 'mach', 'oath', 'forbid', 'soul', 'order', 'banner', 'plan', 'crew', 'sand', 'back', 'debt', 'later', 'sure', 'omen', 'hand', 'deck', 'row', 'dice', 'toss', 'ghost', 'breath', 'scar', 'tear', 'coin']);
 function lookOf(p: Perk): [Icon, string] {
   const crown = p.class === 'branch' ? CROWNS[p.subclass_id ?? ''] : null;
   if (p.kind === 'graft') return ['graft', '#9fe07f'];
@@ -290,13 +292,16 @@ function art(L: Lights, p: Perk, c: string): string {
       return `<circle class="light" r="170" fill="${L.soft(c)}"/><circle r="70" fill="#0a0812"/><g class="spin">${[0, 72, 144, 216, 288].map((a) => `<path class="arm" d="M0 0C10-30 42-34 46-8C49 14 60 26 66 6" transform="rotate(${a})" stroke="${c}"/>`).join('')}</g><circle class="core" fill="${c}"/>${
         Array.from({ length: 14 }, (_, i) => `<rect x="-15" y="-91" width="30" height="24" rx="4" transform="rotate(${f((i * 360) / 14)})" fill="${i % 2 ? '#6f6a63' : '#817b72'}" stroke="#14110e" stroke-width="3"/>`).join('')}`;
     case 'start': {
-      const s = p.start_class === 'wanderer' ? 0.7 : 1;
+      const s = crestSize(p);
       return `<g class="cs"><g transform="scale(${s})"><circle class="light" r="165" fill="${L.soft(c)}"/>${Array.from({ length: 20 }, (_, i) => `<path class="spike" d="M-7-86L2-${i % 2 ? 108 : 116} 8-85Z" transform="rotate(${i * 18})"/>`).join('')}<circle r="86" fill="#15110c"/><circle class="face" r="86"/><circle class="rim" r="84" stroke-width="12"/><circle class="inner" r="70" fill="none" stroke="${c}" stroke-width="3"/><use href="#crest-${p.start_class ?? 'CLASS'}" x="-52" y="-52" width="104" height="104" class="crest"/></g></g>`;
     }
     default:   // notable, root
       return `${[0, 90, 180, 270].map((a) => `<path class="spike" d="M0-49L7-36H-7Z" transform="rotate(${a})"/>`).join('')}${disc(L, c, 34, 6)}${icon(ic, 1.55)}`;
   }
 }
+
+/** The crests on no list are smaller: they stand between circles that were there first. */
+const crestSize = (p: Perk): number => (p.start_class === 'wanderer' ? 0.7 : HIDDEN_CLASSES.includes(p.start_class as ClassId) ? 0.62 : 1);
 
 /** Where the name of a node goes, under it. */
 const NAME_Y: Partial<Record<Perk['kind'], number>> = { notable: 52, root: 52, keystone: 70, fork: 44, grow: 56, curse: 64, combo: 46, gate: 104, sigil: 34, graft: 50 };
@@ -305,7 +310,7 @@ function nameOf(m: TreeMap, p: Perk, c: string, name: string, closed: boolean): 
   const s = m.sec[p.id] >= 0 ? ` data-sec="${m.sec[p.id]}"` : '';
   if (p.kind === 'travel' || p.kind === 'minor') return '';
   if (p.kind === 'start')
-    return `<g class="lg" data-n="${esc(p.id)}" transform="translate(${f(x)} ${f(y)})"><g style="transform:translateY(calc(var(--cs) * ${p.start_class === 'wanderer' ? 88 : 122}px))"><text class="l crest" dy=".8em" fill="${closed ? '#a79c88' : c}">${esc(name)}</text></g></g>`;
+    return `<g class="lg" data-n="${esc(p.id)}" transform="translate(${f(x)} ${f(y)})"><g style="transform:translateY(calc(var(--cs) * ${p.start_class === 'wanderer' ? 88 : 122 * crestSize(p)}px))"><text class="l crest" dy=".8em" fill="${closed ? '#a79c88' : c}">${esc(name)}</text></g></g>`;
   if (m.view === 'branch' && p.kind === 'keystone' && !p.ring_n)   // the top of a crown: the name stands over it
     return `<g class="lg" data-n="${esc(p.id)}"><text class="l keystone" x="${f(x)}" y="${f(y - 72)}">${esc(name)}</text></g>`;
   const inner = m.view === 'branch' && (p.ring || p.ring_n) ? ' in' : '';
@@ -377,7 +382,7 @@ export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; nam
   const list = m.nodes.slice().sort((a, b) => (order[a.kind] ?? 2) - (order[b.kind] ?? 2));
   const nodes = list.map((p) => {
     const c = color(p), { x, y } = m.at[p.id], s = m.sec[p.id];
-    return `<g class="n k-${p.kind}${o.closed(p) ? ' closed' : ''}" data-i="${esc(p.id)}"${s >= 0 ? ` data-sec="${s}"` : ''} style="--c:${c}" transform="translate(${f(x)} ${f(y)})"${p.kind === 'travel' ? '' : ' tabindex="0"'} role="button" aria-label="${esc(o.name(p))}"><circle class="hit" r="${RADIUS[p.kind] + 12}"/>${art(L, p, c).replace('#crest-CLASS', `#crest-${o.cls}`)}</g>`;
+    return `<g class="n k-${p.kind}${o.closed(p) ? ' closed' : ''}" data-i="${esc(p.id)}"${s >= 0 ? ` data-sec="${s}"` : ''} style="--c:${c}" transform="translate(${f(x)} ${f(y)})"${p.kind === 'travel' ? '' : ' tabindex="0"'} role="button" aria-label="${esc(o.name(p))}"><circle class="hit" r="${f((p.kind === 'start' ? RADIUS.start * crestSize(p) : RADIUS[p.kind]) + 12)}"/>${art(L, p, c).replace('#crest-CLASS', `#crest-${o.cls}`)}</g>`;
   }).join('');
   const names = m.nodes.map((p) => nameOf(m, p, color(p), o.name(p), o.closed(p))).join('')
     + (m.view === 'branch' ? o.specs.map((s, i) => `<g class="lg"><text class="l spec" x="${CROWN_AT[i][0]}" y="${CROWN_AT[i][1] + 268}" dy=".6em" fill="${crownColor(s.id)}">${esc(s.name)}</text></g>`).join('') : '');

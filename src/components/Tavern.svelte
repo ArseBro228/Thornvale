@@ -9,6 +9,8 @@
   import CompanionRoster from './CompanionRoster.svelte';
   import { ROLE_NAMES, share } from '../lib/tavern.svelte';
   import { CLASSES, rarityName, type ClassId } from '../lib/types';
+  import { __t } from '../lib/i18n/index.svelte';
+  import { knows } from '../lib/secrets.svelte';
 
   let { title = 'The Thorn & Tankard' }: { title?: string } = $props();
   onMount(() => void loadTavern());
@@ -19,7 +21,8 @@
   const st = $derived(tavern.state);
   const full = $derived(!!st && st.mine.length >= st.roster_max);
 
-  const clsName = (k: string) => CLASSES[k as ClassId]?.name ?? k;
+  // v0.35.7: a stray of a class that is on no list.
+  const clsName = (k: string) => (knows(k) ? CLASSES[k as ClassId]?.name ?? k : __t('Stray'));
   const nextAt = $derived(st ? new Date(st.board_next).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
   const mats = $derived(Object.entries(st?.mats ?? {}).filter(([, q]) => q > 0));
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createHero, game, signOut } from '../lib/game.svelte';
   import { CLASSES } from '../lib/types';
+  import { CLASS_ORDER } from '../lib/classinfo';
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Fold from './Fold.svelte';
@@ -35,7 +36,7 @@
     </p>
     <Fold id="create-classes" title="The classes" plain>
       <div class="classes">
-        {#each Object.values(CLASSES) as c (c.name)}
+        {#each CLASS_ORDER.map((id) => CLASSES[id]) as c (c.name)}
           <div class="cls">
             <strong>{c.name}</strong>
             <span class="muted small">{c.blurb}</span>

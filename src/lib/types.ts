@@ -3,7 +3,7 @@ import { __t, trObj } from './i18n/index.svelte';
 import { opens, stateOf } from './combos';
 import { describeMagic, isMagic } from './magic';
 import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
-export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -142,6 +142,8 @@ export interface Character {
   /** v0.35.2: the oaths an Oathsworn has readied, in order, and what the oath book says about each. */
   oaths?: string[] | null;
   oath_book?: import('./oath').OathBook | null;
+  /** v0.35.7: the classes on no list that this hero has found. */
+  secrets?: string[];
 }
 
 export interface Stats {
@@ -738,7 +740,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
-  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands', decks: 'Decks of cards',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands', decks: 'Decks of cards', gravespades: 'Grave spades',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -1343,6 +1345,11 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Knows what is coming and has bet on it. Spirit and a deck of cards; play from a hand of three, lay a card face down and say what the foe will do next. If you are right, it hurts.',
     primary: 'spirit',
   },
+  deathless: {
+    name: 'Deathless',
+    blurb: 'Has been dead and did not think much of it. Vitality and a grave spade; step out of your body and fight as a ghost for as long as your candles burn, and let the blows go right through you.',
+    primary: 'vit',
+  },
   hourkeeper: {
     name: 'Hourkeeper',
     blurb: 'Has time, and spends it. Intellect and the hand of a tower clock; take back the turns that went badly, stop everything for a moment, or borrow a turn from later and hope that later never comes.',
@@ -1375,7 +1382,7 @@ export const STAT_BLURB: Record<StatId, string> = {
   agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. With a chain blade in hand it is your attack too: +1.5 a point, with a twinblade half of that.',
   intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes, totems and clock hands. An Hourkeeper also gets +0.3% attack speed for each point.',
   spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger. With a twinblade or a deck of cards in hand it is your attack too: +1.5 a point.',
-  vit: 'Each point: +10 health and a little more health back each turn of a fight. Every 2 points: +1 armor. It also raises poison resistance.',
+  vit: 'Each point: +10 health and a little more health back each turn of a fight. Every 2 points: +1 armor. It also raises poison resistance. With a grave spade in hand it is your attack too: +1.5 a point.',
   resolve: 'Raises your resistance to fire, frost, lightning, shadow and arcane damage, and your tenacity: bleeding, burning, poison and roars on you are weaker, and you shake off seals and dazes more often. With a vowblade in hand it is your attack too: +1.5 a point.',
 };
 
@@ -1548,7 +1555,7 @@ export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Elemen
 /** v0.18.6: each class's colour on the web (crest ring, start label). */
 export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
-  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', twinsoul: '#93a4f5', marshal: '#d24a56', hourkeeper: '#dcb77f', augur: '#4fc3c9', wanderer: '#cfc6ad',
+  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', twinsoul: '#93a4f5', marshal: '#d24a56', hourkeeper: '#dcb77f', augur: '#4fc3c9', deathless: '#b7c9a2', wanderer: '#cfc6ad',
 };
 /** v0.34.7: the names of the classes that are still to come (none at the moment). Their crests on the tree are closed. */
 export const COMING_CLASSES: Record<string, string> = trObj({});
@@ -1728,6 +1735,8 @@ export interface PartyHero {
   shield: number;
   status: Battle['status'];
   guarding: boolean;
+  /** v0.35.7: a Deathless out of the body; hp is the health of the body. */
+  gh?: boolean;
   swings_left: number;
   swings_total: number;
   done: boolean;

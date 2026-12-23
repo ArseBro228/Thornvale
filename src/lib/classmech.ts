@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck, ghost, breath, coins (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -77,6 +77,19 @@ export interface ClassMech {
   rw?: string;
   rf?: number;
   fl?: number;
+  /** v0.35.7 Deathless: candles that burn, how many there are, turns towards the next one; 1 = outside; the health of the body that waits and of a whole one; 1 = the body is down; 1 = it fell in this very turn; the turn of the last step; scars, and how often the body has got up by its Breath; 1 = in the ring */
+  wk?: number;
+  wm?: number;
+  wt?: number;
+  gh?: number;
+  bh?: number;
+  bm?: number;
+  bo?: number;
+  bn?: number;
+  gs?: number;
+  sc?: number;
+  ru?: number;
+  rg?: number;
 }
 
 export interface MechInfo {
@@ -201,6 +214,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'Play three cards in a row and the third one is paid for. A coin does the rest.',
     long: 'Every card you play joins a row. The third one closes it: with a pair it hits 25% harder, with three different suits 40% harder and you draw a card more, with three of one suit 75% harder. Cups are cards that do no damage, Blades are physical, Suns are fire and lightning, Moons are the rest. Double or Nothing (level 10): you toss a coin, and your blows of this turn are doubled or worth nothing. You win half of the time, and 6% more often for each Certainty; a lost toss takes all of it. Another Three: throw your hand away and draw a new one. Neither takes a turn. An omen that was wrong goes back into your hand, and you lose nothing.',
   },
+  revenant: {
+    name: 'Breath', icon: '🌬', max: 100,
+    short: 'Blows from outside fill your lungs. With full ones a fallen body gets up by itself, and every scar makes you stronger.',
+    long: 'Every attack that lands while you are out of your body gives 15 Breath, a skill 25. Each point adds 0.2% damage. If your body is down and you have 100 Breath, it gets up by itself at the start of your turn with 40% of your max HP, three times in a fight at most. Each time leaves a scar: 12% more damage until the fight is over. Tear Loose (level 10) takes no turn: you tear yourself out of your body and strike for 40% of your attack, and for up to 160% more, the more health your body has lost. It is ready again 5 turns later.',
+  },
+  ferryman: {
+    name: 'Coins', icon: '🪙', max: 4,
+    short: 'Every turn outside leaves a Coin on the foe. Step back into your body and collect.',
+    long: 'Every turn that you end out of your body leaves a Coin on the foe, 4 at most, and each of them adds 5% damage. Step back into your body yourself and you collect them: 40% of your attack and 4% of your max HP for each, and from 2 Coins on a candle lights again (not in the ring). If the last candle puts you back, the Coins stay where they are. If your body is down, a Coin pays for a turn when the last candle flickers. The Crossing (level 10) takes no turn: you blow out a candle, step out and take the foe with you. It does not strike this turn, and 2 Coins lie on it. You need two candles, and it is ready again 8 turns later.',
+  },
   linebreaker: {
     name: 'The banner', icon: '🚩', max: 5,
     short: 'Plant a banner. Everybody by it fights better, and better every turn. Then pull it out and charge.',
@@ -247,6 +270,16 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
     // v0.35.5: an Hourkeeper: the Sand in the glass, and what is owed.
     out.push({ icon: '⏳', text: `Sand ${cm.n ?? 0}/${6 + (cm.x?.['sand:cap'] ?? 0)}`, title: CLASS_MECH.hourkeeper.long });
     if (cm.db?.length) out.push({ icon: '⌛', text: `owes a turn: ${cm.db.length}`, title: 'Took turns that were not there yet. Whoever fights them may take those turns back' });
+  } else if (cm.c === 'deathless') {
+    // v0.35.7: a Deathless: the candles, where they are, and what the subclass collects.
+    out.push({ icon: '🕯️', text: `Candles ${cm.wk ?? 0}/${cm.wm ?? 3}`, title: CLASS_MECH.deathless.long });
+    if (cm.bo) out.push({ icon: '⚰️', text: 'the body is down', title: 'Nobody can hurt them now. They fall when the last candle goes out' });
+    else if (cm.gh) out.push({ icon: '👻', text: 'out of the body', title: 'Hits harder, and only half of every blow finds them' });
+    if (cm.k === 'breath') {
+      out.push({ icon: '🌬', text: `Breath ${cm.n ?? 0}/100`, title: ROLE_MECH.revenant.long });
+      if (cm.sc) out.push({ icon: '✚', text: `scars: ${cm.sc}`, title: 'Each scar adds 12% damage until the fight is over' });
+    }
+    if (cm.k === 'coins') out.push({ icon: '🪙', text: `Coins ${cm.n ?? 0}/${4 + (cm.x?.['coin:cap'] ?? 0)}`, title: ROLE_MECH.ferryman.long });
   } else if (cm.c === 'augur') {
     // v0.35.6: an Augur: the Certainty, and how many omens lie there. Whoever fights them knows no more than when they are due.
     out.push({ icon: '👁', text: `Certainty ${cm.n ?? 0}/${5 + (cm.x?.['sure:cap'] ?? 0)}`, title: CLASS_MECH.augur.long });
@@ -334,6 +367,11 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Sand', icon: '⏳', max: 6,
     short: 'Sand runs into your glass every turn. Turn the glass over, and a turn that went badly is taken back.',
     long: 'You start a fight with 1 Sand and gain 1 every turn, 6 at most. For 2 Sand you take back the last turn; from level 4 two turns for 3, from level 8 three turns for 4. It takes no turn. 60% of the health you have lost since then comes back, bleeding, burning and poison are gone, a shield the foe has put up since then is gone too, and a blow of yours that missed lands after all. The turns you take back are forgotten, so the same ones cannot be taken back twice.',
+  },
+  deathless: {
+    name: 'Candles', icon: '🕯️', max: 3,
+    short: 'Step out of your body and fight as a ghost for as long as your candles burn. A blow that kills you only fells your body.',
+    long: 'You start a fight with 3 candles. Once a turn, and for no turn, you step out of your body or back into it. Outside you deal 20% more damage and blows go right through you, but you have no hands: no Defend and no belt. Your health stays in your body, and skills that heal you reach it there. Every turn that you end outside costs a candle, and when the last one goes out, you are back in your body. In your body a candle lights again every 4 turns. A blow that would kill you only fells your body while a candle burns: you fight on until the candles are gone, and a kill gets your body up again with 35% of your max HP. In the ring you have 2 candles, none of them lights again, and half of every blow still finds you outside.',
   },
   marshal: {
     name: 'Command', icon: '🚩', max: 5,

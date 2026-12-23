@@ -141,6 +141,17 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('await') > 0) out.push({ k: 'Omens', v: `+${pct(n('await'))} of attack for each one that waits`, tone: 'dmg' });
   if (n('omen') > 0) out.push({ k: 'As an omen', v: `hits ${pct(n('omen'))} harder when it comes true`, tone: 'dmg' });
   if (n('draw') > 0) out.push({ k: 'Hand', v: `cards more, now and in your next hand: ${n('draw')}`, tone: 'buff' });
+  // v0.35.7: the Deathless
+  if (n('out') > 0) out.push({ k: 'Outside', v: `+${pct(n('out'))} of attack while you are out of your body`, tone: 'dmg' });
+  if (n('gone') > 0) out.push({ k: 'Your body', v: `up to +${pct(n('gone'))} of attack, the more health it has lost`, tone: 'dmg' });
+  if (n('snuff') > 0) out.push({ k: 'Candles', v: `+${pct(n('snuff'))} of attack, and one of them goes out; never the last one`, tone: 'dmg' });
+  if (n('wick') > 0) out.push({ k: 'Candles', v: `lit again: ${n('wick')}`, tone: 'buff' });
+  if (n('breath') > 0) out.push({ k: 'Breath', v: `+${n('breath')}`, tone: 'buff' });
+  if (n('coin') > 0) out.push({ k: 'Coins', v: `+${n('coin')} on the foe`, tone: 'buff' });
+  if (n('toll') > 0) out.push({ k: 'Coins', v: `+${pct(n('toll'))} of attack for each one on the foe, and none is spent`, tone: 'dmg' });
+  if (n('slip') > 0) out.push({ k: 'After it', v: 'you step out of your body, if a candle burns', tone: 'buff' });
+  if (n('tear') > 0) out.push({ k: 'Damage', v: `${pct(0.4)} of attack, and up to ${pct(1.6)} more, the more health your body has lost`, tone: 'dmg' });
+  if (n('cross') > 0) { out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' }); out.push({ k: 'Coins', v: '+2 on the foe', tone: 'buff' }); out.push({ k: 'Candles', v: 'one goes out, and you need two', tone: 'debuff' }); }
   if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   if (cards && s.scope !== 'kit') out.push({ k: 'Card', v: 'when you have played it, it stays away for 2 turns at least', tone: 'cd' });

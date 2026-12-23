@@ -13,8 +13,10 @@
   import { hasOaths, isSnap, isWord, needsWeight, oathNote, oathWould } from '../lib/oath';
   import OathCard from './OathCard.svelte';
   import OathCrack from './OathCrack.svelte';
+  import { bodyDown, candles, ghostNote, hasGhost, isCross, isTear, outside, stepRefuse } from '../lib/ghosts';
   import { hasSouls, isAlone, isProvoke, isSide, soulLocked, soulNote, soulOf, soulOther, soulRefuse } from '../lib/soul';
   import SoulCard from './SoulCard.svelte';
+  import GhostCard from './GhostCard.svelte';
   import SoulMark from './SoulMark.svelte';
   import { bannerDmg, bannerGuard, bannerTurns, commandNote, focusNow, hasCommand, planFits } from '../lib/command';
   import { hasHours, hourNote, owed } from '../lib/hours';
@@ -116,6 +118,8 @@
     const s = bench.find((x) => x.id === k.id), no = s ? skillWhy(s) : __t('not now');
     if (no) return no;
     if ((isSide(k) || isProvoke(k)) && isAlone(mine?.cm)) return __t('it takes both of you');
+    if (isCross(k) && candles(mine?.cm) < 2) return __t('needs two burning candles');
+    if (isTear(k) && !out && candles(mine?.cm) < 1) return __t('no candle burns');
     const heavy = needsWeight(mine?.cm, k);
     if (heavy) return __t('needs {0} Weight', [heavy]);
     if (isVent(k)) return (mine?.cm?.n ?? 0) < 3 ? __t('needs 3 Pressure') : '';
@@ -126,6 +130,7 @@
   const oath = $derived(hasOaths(mine?.cm));
   const breaks = (a: string, sk: Skill | null = null, heals = false) => oath && !!oathWould(mine?.cm, a === 'attack' && !inReach ? 'advance' : a, sk, heals);
   const souls = $derived(hasSouls(mine?.cm));   // v0.35.3: a Twinsoul
+  const ghost = $derived(hasGhost(mine?.cm)), out = $derived(ghost && outside(mine?.cm));   // v0.35.7: a Deathless
   // v0.35.4: a Marshal, and the banner each side stands by.
   const cmd = $derived(hasCommand(mine?.cm));
   const ba = $derived(mine ? (f?.ba?.[mine.side] ?? null) : null);
@@ -180,8 +185,9 @@
     const k = e.key.toLowerCase();
     if (k === 'a') act('attack');
     else if (k === 'c' && souls) { if (!soulRefuse(mine?.cm, f.round)) act('swap'); }
-    else if (k === 'v' && bench.length) { const s = bench.find((x) => isVent(x.sk) || isWord(x.sk) || isSnap(x.sk) || isSide(x.sk) || isProvoke(x.sk)); if (s && !benchWhy(s.sk)) useSkill(s); }
-    else if (k === 'd') act('guard');
+    else if (k === 'c' && ghost) { if (!stepRefuse(mine?.cm, f.round)) act('swap'); }
+    else if (k === 'v' && bench.length) { const s = bench.find((x) => isTear(x.sk) || isCross(x.sk) || isVent(x.sk) || isWord(x.sk) || isSnap(x.sk) || isSide(x.sk) || isProvoke(x.sk)); if (s && !benchWhy(s.sk)) useSkill(s); }
+    else if (k === 'd') { if (!out) act('guard'); }
     else if (k >= '1' && k <= '9') {
       const s = skills[Number(k) - 1];
       if (s && !skillWhy(s)) useSkill(s);
@@ -315,7 +321,7 @@
                     <span class="muted">{x.dealt.toLocaleString()} dealt</span>
                   {/if}
                 </div>
-                {#key x.cm?.a}<DualMeter hp={x.hp} maxHp={x.max} mana={x.mana} maxMana={x.mmax} shield={x.shield} ally={gi === 0 && x.i !== meI} labels={false} />{/key}
+                {#key x.cm?.a}<DualMeter hp={bodyDown(x.cm) ? 0 : x.hp} maxHp={x.max} mana={x.mana} maxMana={x.mmax} shield={x.shield} ally={gi === 0 && x.i !== meI} labels={false} />{/key}
                 {#if canHelp}<span class="aimhint small muted">{helpTarget?.i === x.i ? '💚 your heals and shields go here' : 'tap to help with heals and shields'}</span>
                 {:else if canAim}<span class="aimhint small muted">{target?.i === x.i ? '◎ your target' : 'tap to aim'}</span>{/if}
                 <div class="chips">
@@ -358,14 +364,14 @@
             </button>
             {#if debtor}{@const wait = Math.max(0, f.round - debtor.cm!.db![0])}<button class="owed" disabled={pvp.acting || settling} onclick={() => act('call')} title="They have borrowed a turn, and it is yours to take: you act once more this turn. Every round you wait makes that turn 12% stronger. After 3 rounds it comes to you by itself.">⌛ Take their turn{wait > 0 ? ` (+${12 * wait}%)` : ''}</button>{/if}
             {#if seers.length}<p class="small seen">☽ {__t('{0} has foretold what you do first in this turn: an attack, a skill or neither. Only {0} knows which.', [seers[0].name])}</p>{/if}
-            <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
+            <button disabled={pvp.acting || settling || out} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
             {#if f.duel}
               <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
             {/if}
-            <button class="drop" class:open={itemsOpen} disabled={pvp.acting || settling || !kit.length} aria-expanded={itemsOpen} onclick={() => (itemsOpen = !itemsOpen)} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
+            <button class="drop" class:open={itemsOpen} disabled={pvp.acting || settling || out || !kit.length} aria-expanded={itemsOpen} onclick={() => (itemsOpen = !itemsOpen)} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
             <button disabled={pvp.acting || settling} onclick={() => act('skip')} title="End your turn without acting">Wait{#if breaks('skip')}<OathCrack />{/if}</button>
           </div>
-          {#if itemsOpen}
+          {#if itemsOpen && !out}
             <div class="kit">
               {#each kit as k (k.id)}
                 <button disabled={pvp.acting || settling || k.left < 1} onclick={() => act(`use:${k.id}`)} title={k.left < 1 ? 'Your belt has no more uses of this kind in this fight' : ''}>
@@ -377,6 +383,7 @@
           {#if bench.length && hasBoiler(mine.cm)}<Boiler cm={mine.cm!} kit={bench.map((s) => effSkill(s.sk))} known={game.me?.character.mixes ?? []} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} />{/if}
           {#if oath}<OathCard cm={mine.cm!} oaths={game.oaths} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswear={(id) => act(`swear:${id}`)} />{/if}
           {#if souls}<SoulCard cm={mine.cm!} hp={mine.hp} max={mine.max} turn={f.round} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswap={() => act('swap')} />{/if}
+          {#if ghost}<GhostCard cm={mine.cm!} hp={mine.hp} max={mine.max} turn={f.round} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswap={() => act('swap')} />{/if}
           {#if cmd}<CommandCard cm={mine.cm!} turn={f.round} level={mine.level} banner={ba} mine={baMine} pets={follow} allies={f.fighters.filter((x) => x.side === mine.side && x.i !== mine.i && !x.out && !x.company && x.id).map((x) => ({ id: x.id!, name: x.name }))} focus={target?.fo ?? null} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
           {#if hours}<HourCard cm={mine.cm!} turn={f.round} level={mine.level} hp={mine.hp} max={mine.max} healPow={game.me?.stats.heal_pow ?? 0} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
           {#if cards}<OmenCard cm={mine.cm!} turn={f.round} level={mine.level} mana={mine.mana} foe={target?.name ?? ''} ring hand={skills.map((s) => effSkill(s.sk))} all={deck.map((s) => effSkill(s.sk))} kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} why={(k) => { const s = skills.find((x) => x.id === k.id); return s ? skillWhy(s) : ''; }} notes={cardNotes} busy={pvp.acting || settling} onplay={(k) => { const s = skills.find((x) => x.id === k.id); if (s) useSkill(s); }} onact={act} />{/if}
@@ -388,6 +395,7 @@
                 {@const nt = oath ? oathNote(mine?.cm, s.sk.fx) : null}
                 {@const cn = cmd ? commandNote(mine?.cm, s.sk.fx, bannerTurns(ba, f.round)) : null}
                 {@const hn = hours ? hourNote(mine?.cm, s.sk.fx) : null}
+                {@const gn = ghost ? ghostNote(mine?.cm, s.sk.fx, mine?.hp ?? 0, mine?.max ?? 1) : null}
                 {@const sn = souls ? soulNote(mine?.cm, s.sk.fx) : null}
                 {@const meets = !!target?.last?.mv && target.last.r >= f.round - 1 && !!echoOf(s.sk) && (echoOf(s.sk) === target.last.mv || fullLikeness(mine?.cm))}
                 <button class="skill" class:lit={(!!cb || meets) && !why} style={meets ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
@@ -397,6 +405,7 @@
                     <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb && !meets}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
                     {#if breaks(`skill:${s.id}`, effSkill(s.sk))}<span class="small cbl" style="--c:#d0544a">✗ Breaks your oath</span>{/if}
                     {#if nt && nt.k !== 'swears'}<span class="small cbl" style="--c:#d9c07a">⚖ {__t('+{0}% of attack', [nt.n])}</span>{/if}
+                    {#if gn}<span class="small cbl" style="--c:#b7c9a2">👻 {__t('+{0}% of attack', [gn.n])}{gn.k === 'snuff' ? ', ' + __t('and a candle goes out') : ''}</span>{/if}
                     {#if souls && !why && soulOther(mine?.cm, s.sk)}<span class="small cbl" style="--c:#c9b27c">{soulOf(s.sk) === 'n' ? '⇄ the Night comes out for it' : '⇄ the Day comes out for it'}</span>{/if}
                     {#if sn && sn.k !== 'change'}<span class="small cbl" style="--c:#c9b27c">{__t('+{0}% of attack', [sn.n])}</span>{/if}
                     {#if hn}<span class="small cbl" style="--c:#dcb77f">⧗ {hn.k === 'again' ? __t('and {0} damage again', [hn.n.toLocaleString()]) : __t('+{0}% of attack', [hn.n])}</span>{/if}
