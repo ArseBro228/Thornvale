@@ -83,6 +83,10 @@ export function noticeChanges(
     if (hides.length) notify('🐾', __t('New hides: {0}.', [hides.map((id) => names.hide?.(id) ?? id).join(', ')]), 'ok', 12000);
   }
 
+  // v0.35.1: mixtures a Flaskmaster threw in a fight they won.
+  const pages = b.mixes?.filter((m) => !a.mixes?.includes(m)) ?? [];
+  if (a.mixes && pages.length) notify('⚗', __t('New in your recipe book: {0}.', [pages.map((m) => names.skill?.(`mix_${m}`) ?? m).join(', ')]), 'ok', 12000);
+
   const cap = next.res_cap ?? 0;
   if (cap > 0 && resUsed(next) >= cap && resUsed(prev) < (prev.res_cap ?? cap) && !(run?.why === 'full' && a.action === 'gather')) {
     notify('📦', 'Your Resource Bag is full.', 'warn');

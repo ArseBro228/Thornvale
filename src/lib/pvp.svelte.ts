@@ -26,7 +26,7 @@ export interface LiveFighter {
   weak: { p: number; t: number } | null;
   dots: { name: string; d: number; t: number }[];
   buffs: { k: 'atk' | 'crit' | 'ward'; name: string; t: number }[];
-  pets: { name: string; turns?: number }[];
+  pets: { name: string; turns?: number; part?: number | null }[];
   out: 'ko' | 'yield' | null;
   swings: number;
   swings_total?: number;

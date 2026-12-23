@@ -305,6 +305,14 @@
    "pvp_hit_v0170"
   ],
   [
+   "{0} adds a part to {1}: {2} of {3}.",
+   "pvp_use_skill"
+  ],
+  [
+   "{0} adds a part to every machine.",
+   "pvp_use_skill"
+  ],
+  [
    "{0} answers for {1}: {2}! {3}",
    "pvp_answer"
   ],
@@ -339,6 +347,10 @@
   [
    "{0} binds their wounds",
    "party_text"
+  ],
+  [
+   "{0} blows up {1}: +{2}% damage.",
+   "pvp_use_skill"
   ],
   [
    "{0} bought {1} × {2} from your listing. You get {3} gold ({4} auction cut).",
@@ -583,6 +595,14 @@
    "cm_apply_p"
   ],
   [
+   "{0} is built ({1} HP)",
+   "battle_use_skill_core"
+  ],
+  [
+   "{0} is built for {1}",
+   "pvp_use_skill_v0170"
+  ],
+  [
    "{0} is far below {1}. There is no gold in this fight, and a bounty is now on {2}.",
    "pvp_attack"
   ],
@@ -791,7 +811,7 @@
   ],
   [
    "{0} repeats {1}, almost as well.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0350"
   ],
   [
    "{0} reported {1} ({2}): \"{3}\" Reason: {4}",
@@ -977,6 +997,10 @@
    "pvp_turn_over_v0170"
   ],
   [
+   "{0}'s {1} stops working.",
+   "pvp_turn_over_v0170"
+  ],
+  [
    "{0}'s {1} wears off.",
    "pvp_begin"
   ],
@@ -1093,6 +1117,10 @@
    "battle_reveal_curses"
   ],
   [
+   "A drop was enough: your vials stay full.",
+   "cm_pre_skill"
+  ],
+  [
    "A finisher: your Momentum ({0}) is spent (+{1}%).",
    "cm_pre_skill"
   ],
@@ -1109,6 +1137,10 @@
    "pvp_use_skill_v0348"
   ],
   [
+   "A new page in your recipe book: {0}.",
+   "mix_learn"
+  ],
+  [
    "A parting arrow strikes",
    "battle_act_core_v0170"
   ],
@@ -1118,7 +1150,7 @@
   ],
   [
    "A perfect copy by {0}: +{1}%.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0350"
   ],
   [
    "A player kingdom",
@@ -1277,6 +1309,10 @@
    "cm_after"
   ],
   [
+   "Bolt Turret",
+   "summon_shape"
+  ],
+  [
    "Bone Archer",
    "summon_shape"
   ],
@@ -1364,7 +1400,7 @@
   ],
   [
    "Clash! {0} of {1} meets the last skill of {2} head on. It rests 2 turns longer.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0350"
   ],
   [
    "closed to outsiders",
@@ -1515,6 +1551,10 @@
    "summon_shape"
   ],
   [
+   "Folding Wall",
+   "summon_shape"
+  ],
+  [
    "for {0} gold",
    "pvp_finish_v0204",
    "chat"
@@ -1550,6 +1590,10 @@
   [
    "GRAND COMBO: {0} lands {1}! {2}",
    "pvp_use_skill_v0348"
+  ],
+  [
+   "Grand Contraption",
+   "summon_shape"
   ],
   [
    "Grave Knight",
@@ -1752,6 +1796,10 @@
    "siege_round"
   ],
   [
+   "Lightning Coil",
+   "summon_shape"
+  ],
+  [
    "Long live the Kingdom of {0}! {1} [{2}] is crowned, with {3} as its capital.",
    "kingdom_crown",
    "chat"
@@ -1905,6 +1953,10 @@
    "summon_shape"
   ],
   [
+   "Powder Keg",
+   "summon_shape"
+  ],
+  [
    "PvP: {0} vs {1}. {2}",
    "pvp_finish_v0204"
   ],
@@ -2007,6 +2059,10 @@
   [
    "shrieks at",
    "battle_monster_strike_v0170"
+  ],
+  [
+   "Siege Ballista",
+   "summon_shape"
   ],
   [
    "siege cancelled",
@@ -2163,6 +2219,18 @@
    "pvp_do_v0170"
   ],
   [
+   "The boiler",
+   "boiler_burst"
+  ],
+  [
+   "The boiler of {0} bursts! It costs them {1} HP.",
+   "boiler_burst_p"
+  ],
+  [
+   "The boiler of {0} hits",
+   "boiler_burst_p"
+  ],
+  [
    "The builders finished the {0} in {1}. It is open.",
    "city_build_finish"
   ],
@@ -2213,7 +2281,7 @@
   ],
   [
    "The Echo of {0} eats {1} Hunger: +{2}%.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0350"
   ],
   [
    "the Enhancement Center",
@@ -2400,7 +2468,7 @@
   ],
   [
    "The voice of {0} is gone for a moment: resting skills rest a turn longer.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0350"
   ],
   [
    "The walls are down: the attackers pour through the breach.",
@@ -2454,12 +2522,20 @@
    "gather_summary"
   ],
   [
+   "There is not enough left in your vials for {0}",
+   "cm_refuse"
+  ],
+  [
    "They will be back on their feet for the next fight.",
    "battle_monster_strike_v0170"
   ],
   [
    "Thorny Vines",
    "battle_use_skill_core"
+  ],
+  [
+   "Tin Soldiers",
+   "summon_shape"
   ],
   [
    "Toadstool Giant",
@@ -3009,6 +3085,10 @@
   [
    "You left your guild.",
    "guild_leave"
+  ],
+  [
+   "You let the steam out: {0} Pressure in one blow.",
+   "cm_pre_skill"
   ],
   [
    "You loose an arrow",

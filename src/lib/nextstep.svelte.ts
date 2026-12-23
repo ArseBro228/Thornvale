@@ -379,10 +379,10 @@ function doing(q: Quest): Step {
       if (active) return { ...doing({ ...active, repeatable: false } as unknown as Quest), key: `init:${active.id}`, icon: '🏛', progress: { n: active.progress, of: active.need } };
       // Standing before a trainer: take that one's initiation, or look at the others again.
       const here = game.me!.character.location === 'hearthmoor' ? init.find((i) => i.npc === spotOf(mySpot() ?? undefined)?.npc) : undefined;
-      const compare: StepAct = { label: __t('🎭 Compare the nine classes'), run: () => { story.classes = true; } };
+      const compare: StepAct = { label: __t('🎭 Compare the classes'), run: () => { story.classes = true; } };
       if (here) return { ...base, text: __t('Take this initiation (a few easy fights in Mossy Hollow) and you join the class. Or look at the others first.'),
         act: { label: __t('🏛 Take: {0}', [here.title]), disabled: game.busy, run: () => { void acceptQuest(here.id); } }, alts: [compare] };
-      return { ...base, text: __t('This decides how you fight. Look at all nine, pick one, and its trainer gives you a few easy fights to prove yourself.'), act: compare };
+      return { ...base, text: __t('This decides how you fight. Look at all of them, pick one, and its trainer gives you a few easy fights to prove yourself.'), act: compare };
     }
     case 'envoy': {
       // The Smith can be asked twice, so a hero who knows nobody yet can do both errands here.

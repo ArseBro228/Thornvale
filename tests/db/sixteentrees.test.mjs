@@ -5,9 +5,12 @@ import { db, useDb, Player, sql } from './helpers.mjs';
 import { tuneSkill } from '../../src/lib/skilltune.ts';
 import { CROWNS as LOOKS, CROWN_AT, bough, on } from '../../src/lib/crowns.ts';
 import { CROWNS as OLD } from '../../scripts/branchtrees/crowns.mjs';
-import { SPECS as MIMIC } from '../../scripts/newclass/mimic.mjs';
+import { readdirSync } from 'node:fs';
 
-const BUILD = { ...Object.fromEntries(Object.entries(OLD).map(([k, v]) => [k, v.look])), ...Object.fromEntries(MIMIC.map((s) => [s.id, s.look])) };
+// The classes added since then, one design file each.
+const NEWER = await Promise.all(readdirSync(new URL('../../scripts/newclass/', import.meta.url)).filter((f) => f.endsWith('.mjs') && !['lib.mjs', 'build.mjs'].includes(f)).map((f) => import(`../../scripts/newclass/${f}`)));
+
+const BUILD = { ...Object.fromEntries(Object.entries(OLD).map(([k, v]) => [k, v.look])), ...Object.fromEntries(NEWER.flatMap((c) => c.SPECS).map((s) => [s.id, s.look])) };
 
 useDb();
 
@@ -22,7 +25,7 @@ async function hero(name, role, level = 60) {
 }
 const own = (p, ...ids) => sql(`insert into public.character_perks (character_id, perk_id, rank) select $1, x, 1 from unnest($2::text[]) x on conflict do nothing`, [p.heroId, ids]);
 const owned = async (p) => (await sql(`select perk_id from public.character_perks where character_id = $1 order by 1`, [p.heroId])).map((r) => r.perk_id);
-const ROLES = ['guardian', 'warlord', 'elementalist', 'occultist', 'marksman', 'stalker', 'shepherd', 'purifier', 'striker', 'sage', 'bonelord', 'plaguebringer', 'wildshaper', 'grovewarden', 'skald', 'trickster', 'ravener', 'doppelganger'];
+const ROLES = ['guardian', 'warlord', 'elementalist', 'occultist', 'marksman', 'stalker', 'shepherd', 'purifier', 'striker', 'sage', 'bonelord', 'plaguebringer', 'wildshaper', 'grovewarden', 'skald', 'trickster', ...NEWER.flatMap((c) => c.ROLES.map((r) => r.id))];
 
 test('a tree for every subclass, each with a trunk, five crowns, roots and a graft, all of it joined up', async () => {
   const rows = await sql(`select req_role role, kind, count(*)::int n from public.perks where class = 'branch' group by 1, 2`);

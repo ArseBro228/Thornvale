@@ -29,6 +29,9 @@ export const SKILL_GLYPHS: Record<string, string> = {
   wind: 'M3 11h17a4 4 0 10-4-4h-3a7 7 0 117 7H3zM3 17h22a4 4 0 11-4 4h3a1 1 0 101-1H3zM3 23h10v3H3z',
   moon: 'M20 3A13 13 0 1029 21 11 11 0 0120 3z',
   stone: 'M6 22l4-12 8-4 8 6 2 10-8 6H12z',
+  gear: 'M13.5 2h5l.8 3.800 2.600 1.100 3.300-2.100 3.500 3.500-2.100 3.300 1.100 2.600 3.800.8v5l-3.800.8-1.100 2.600 2.100 3.300-3.500 3.500-3.300-2.100-2.600 1.100-.8 3.800h-5l-.8-3.800-2.600-1.100-3.300 2.100-3.500-3.500 2.100-3.300-1.100-2.600L.5 20v-5l3.800-.8 1.100-2.600-2.100-3.300 3.500-3.500 3.300 2.100 2.600-1.100zM16 11.500a6 6 0 100 12 6 6 0 000-12z',
+  flask: 'M11 2h10v3h-2v8l9 13a2.800 2.800 0 01-2.400 4H6.400A2.800 2.800 0 014 26l9-13V5h-2zM12.500 19l-4 6h15l-4-6z',
+  valve: 'M14.500 2h3v6.200a8 8 0 015.900 5.300H30v3h-6.500a8 8 0 01-6 5.800V30h-3v-7.700a8 8 0 01-6-5.800H2v-3h6.600a8 8 0 015.900-5.300zM16 11.500a4 4 0 100 8 4 4 0 000-8z',
   dagger: 'M27 2l3 3-13 15-3-3zM12 18l2 2-2 2 3 3-2 2-3-3-4 4-2-2 4-4-3-3 2-2 3 3z',
 };
 
@@ -81,6 +84,11 @@ const ECHO_GLYPH: Record<string, string> = {
 export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill, 'dmg_type' | 'id'>> & Record<string, unknown>): string {
   const echo = s.id?.startsWith('ec_') ? ECHO_GLYPH[s.id.slice(3)] : undefined;
   if (echo) return echo;
+  // v0.35.1: what an Artificer builds, mixes and lets out.
+  const fx = (s.fx ?? {}) as Record<string, unknown>;
+  if (fx.machine || fx.fit || fx.work) return 'gear';
+  if (fx.mix || fx.brew) return 'flask';
+  if (fx.vent || fx.cool || fx.burst) return 'valve';
   const text = `${s.name} ${s.id ?? ''}`;
   for (const [re, g] of RULES) if (re.test(text)) return g;
   if (Number(s.heal_pct ?? 0) > 0) return 'cross';
@@ -102,6 +110,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
   if (t.slot === 'weapon') {
     switch (wtypes[t.wtype ?? '']?.family ?? t.wtype) {
       case 'bow': return 'bow';
+      case 'crossbow': return 'crossbow';
       case 'wand': return 'wand';
       case 'grimoire': return 'grimoire';
       case 'staff': return 'staff';

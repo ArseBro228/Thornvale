@@ -6,6 +6,8 @@
   import { artUrl } from '../lib/art';
   import { mechChips } from '../lib/classmech';
   import { foeMove, wouldClash } from '../lib/echoes';
+  import { hasBoiler, isMachine, isVent, machParts, mixOf, mixReady, partTop, roomTop } from '../lib/boiler';
+  import Boiler from './Boiler.svelte';
   import SkillFacts from './SkillFacts.svelte';
   import VariantTag from './VariantTag.svelte';
   import { times } from '../lib/variants.svelte';
@@ -13,8 +15,8 @@
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
-  import { equippedSkills, fightAction, game, heroHp, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState } from '../lib/types';
+  import { equippedSkills, fightAction, game, heroHp, kitSkills, partyFight, serverNow, startFight } from '../lib/game.svelte';
+  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState, type Skill } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -151,7 +153,8 @@
   const foeVariant = $derived(!party && !ms.main ? (battle.variant ?? null) : null);
   const hs = $derived((battle.h_state ?? {}) as HState);
   // v0.17.1: your subclass mechanic (Grit, Chi, Aim...), forms, songs and souls.
-  const mech = $derived(mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
+  const boiler = $derived(active && hasBoiler(hs.cm));   // v0.35.1: an Artificer has a dial instead of a chip
+  const mech = $derived(boiler ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
   // v0.13.9 range rework: what the weapon in hand does at range (absent on an older server).
   const rg = $derived((battle.hero.gear ?? {}) as { far?: number; near?: number; brace?: number; parting?: number });
   const newRange = $derived(rg.parting !== undefined);
@@ -236,6 +239,26 @@
   const helpName = (sk: { heal_pct?: number }) => (helpAim && (helpAim.k === 'a' || (sk.heal_pct ?? 0) > 0) ? helpAim.name : null);
   const pct = (n: number | undefined) => Math.round(Number(n ?? 0) * 100);
 
+  // --- v0.35.1: the Artificer ------------------------------------------------------------
+  const kitList = $derived(boiler ? kitSkills(level) : []);
+  function kitWhy(s: Skill): string {
+    if (dazed) return __t('you are dazed');
+    if (silenced) return __t('skills are sealed');
+    if (!skillReach(s.kind)) return __t('out of reach');
+    const w = cd(s.id);
+    if (w > 0) return __t('ready in {0}', [w]);
+    if (isVent(s)) return (hs.cm?.n ?? 0) < 3 ? __t('needs 3 Pressure') : '';
+    return mixOf(s) && !mixReady(hs.cm, mixOf(s)!) ? __t('not enough in the vials') : '';
+  }
+  /** What a machine skill does to the machine that stands already. */
+  function machNote(s: Skill): string {
+    const p = battle.pets ?? [], n = machParts(p, s.id), top = partTop(hs.cm);
+    if (isMachine(s)) return n >= top ? __t('⚙ all {0} parts are on: this repairs it', [top]) : n ? __t('⚙ adds part {0} of {1} and repairs it', [n + 1, top])
+      : p.filter((x) => x.part).length >= roomTop(hs.cm) ? __t('⚙ no room: your oldest machine is taken apart') : '';
+    if (s.fx?.scrap) { const m = p.filter((x) => x.part && (x.hp ?? 1) > 0); return m.length ? '' : __t('⚙ no machine stands: only the blow itself'); }
+    return '';
+  }
+
   function onKey(e: KeyboardEvent) {
     if (!active || game.busy || myTurnDone || settling || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
@@ -244,6 +267,7 @@
       if (sk && usable(sk) && !silenced && !dazed) { e.preventDefault(); act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`); }
       return;
     }
+    if (k === 'v' && boiler) { const s = kitList.find(isVent); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
     if (k === 'i' && kit) { e.preventDefault(); itemsOpen = !itemsOpen; skillsOpen = false; return; }
     if (k === 'escape') { skillsOpen = false; itemsOpen = false; return; }
@@ -449,6 +473,7 @@
         {#if arrowsLeft !== null}<span class="muted">🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))} arrows</span>{/if}
       </div>
     {/if}
+    {#if boiler && hs.cm}<Boiler cm={hs.cm} kit={kitList} known={me.character.mixes ?? []} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}${helpSuffix(s, helpAim)}`)} />{/if}
     {#if turnStart !== null}<TurnClock start={turnStart} {now} waiting={myTurnDone} label={myTurnDone ? 'Turn ends' : ''} />{/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
@@ -537,6 +562,7 @@
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
             <span class="spread"><strong>{i < 10 ? `${(i + 1) % 10}. ` : ''}{__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            {#if boiler && machNote(sk)}<span class="small cbl" style="--c:#d1935c">{machNote(sk)}</span>{/if}
             {#if copy}<span class="small cbl">🎭 {__t('copies {0}', [copy])}</span>{/if}
             {#if hit}<span class="small cbl">💥 Clash: 50% stronger, and it loses this move and its strike</span>{/if}
             {#if cb}<span class="small cbl">🔗 {STATE_TEXT[cb.st].name}: {planWords(cb.p)}{#if cb.with}{' '}<span class="muted">· a duet with {cb.with}</span>{/if}</span>

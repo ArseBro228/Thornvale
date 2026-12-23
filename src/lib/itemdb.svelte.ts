@@ -61,7 +61,7 @@ const STATION_ICON: Record<string, string> = { jewelry: '💍', alchemy: '⚗' }
 const STATION: Record<string, string> = { general: 'General Workshop', melee: 'Melee Workshop', ranged: 'Ranged Workshop', arcane: 'Arcane Workshop', jewelry: 'Jewelry Workshop', alchemy: 'Herb Garden (alchemy bench)' };
 const QUEST_NPC: Record<string, string> = {
   board: 'the bounty board', captain: 'Captain Brannoc (Watch house)', mag: 'Old Mag (Herb Garden)', wren: 'Sister Wren (Chapel steps)',
-  warden: 'the Warden trainer', arcanist: 'the Arcanist trainer', ranger: 'the Ranger trainer', priest: 'the Priest trainer', monk: 'the Monk trainer', necromancer: 'the Necromancer trainer', druid: 'the Druid trainer', bard: 'the Bard trainer', mimic: 'the Mimic trainer',
+  warden: 'the Warden trainer', arcanist: 'the Arcanist trainer', ranger: 'the Ranger trainer', priest: 'the Priest trainer', monk: 'the Monk trainer', necromancer: 'the Necromancer trainer', druid: 'the Druid trainer', bard: 'the Bard trainer', mimic: 'the Mimic trainer', artificer: 'the Artificer trainer',
 };
 const TOOL_USE: Record<string, string> = {
   pick: 'Worn in its own tool slot, it is your pickaxe in mines: it sets your chance (a tool of the mine\'s tier or better is a fair chance), and every tier adds 10% gathering speed, a 12% chance of one more ore on a find and 1% gem chance.',
@@ -111,7 +111,7 @@ function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
   const rr = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'].indexOf(t.rarity);
   const count = 1 + (big ? 1 : 0) + Math.floor(Math.max(0, rr) / 2);
   let mats: string[];
-  if (t.slot === 'weapon') mats = ['bow', 'qstaff', 'staff', 'wand'].includes(t.wtype ?? '') ? ['plank'] : t.wtype === 'grimoire' ? ['leather', 'herb'] : ['ingot'];
+  if (t.slot === 'weapon') mats = ['bow', 'crossbow', 'qstaff', 'staff', 'wand', 'totem', 'lute'].includes(t.wtype ?? '') ? ['plank'] : t.wtype === 'grimoire' ? ['leather', 'herb'] : ['ingot'];
   else if (t.slot === 'shield' || t.slot === 'tool') mats = ['ingot'];
   else if (t.slot === 'belt' || t.slot === 'backpack') mats = ['leather'];
   else if (t.slot === 'ring' || t.slot === 'necklace') mats = ['gem'];

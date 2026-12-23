@@ -30,6 +30,11 @@ export function describe(sk, res) {
     if (f.exec) say(`${pc(f.emult)} on a foe under ${pc(f.exec)} HP.`, `${pc(f.emult)} по ворогові, у якого менш ніж ${pc(f.exec)} ОЗ.`);
   }
   if (fx.pierce) say('Ignores resistances.', 'Ігнорує опори.');
+  if (fx.scrap) {
+    const one = `+${pc(fx.scrap)}`;
+    if (fx.all) say(`Blows up every machine of yours: ${one} for each part of each of them.`, `Підриває всі ваші машини: ${one} за кожну деталь кожної з них.`);
+    else say(`Blows up your best machine: ${one} for each of its parts.`, `Підриває вашу найкращу машину: ${one} за кожну її деталь.`);
+  }
   if (fx.detonate) say(`+${pc(fx.detonate)} if a creature you called is with you; it is used up.`, `+${pc(fx.detonate)}, якщо поруч є викликана вами істота; вона зникає.`);
   if (f.crit) say('Always a critical hit.', 'Завжди критичний удар.');
   if (f.stun) say('The foe misses its next attack.', 'Ворог пропускає наступну атаку.');
@@ -38,6 +43,11 @@ export function describe(sk, res) {
   if (fx.seal) say(`The foe cannot use special moves for ${turnsEn(fx.seal)}.`, `Ворог не може вдаватися до особливих прийомів ${forUk(fx.seal)}.`);
   if (f.summon) {
     const many = f.many;
+    if (fx.machine) {
+      say(`${f.summon[0]} ${many ? 'work' : 'works'} for you and ${many ? 'strike' : 'strikes'} every turn${dt === 'physical' ? '' : ` with ${dt}`}. Use it again to add a part.`,
+        `${f.summon[1]} ${many ? 'працюють' : 'працює'} на вас і щоходу ${many ? "б'ють" : "б'є"}${DT_UK[dt]}. Застосуйте знову, щоб додати деталь.`);
+      if (fx.fuse) say('It counts as 2 parts more when it is blown up.', 'Коли її підривають, вона рахується так, ніби має на 2 деталі більше.');
+    } else
     say(`${f.summon[0]} ${many ? 'fight' : 'fights'} for you: ${pc(f.dot[0])} of your attack${dt === 'physical' ? '' : ` as ${dt}`} every turn for ${turnsEn(f.dot[1])}.`,
       `${f.summon[1]} ${many ? "б'ються" : "б'ється"} за вас: ${pc(f.dot[0])} вашої атаки${DT_UK[dt]} щоходу ${forUk(f.dot[1])}.`);
   } else if (f.dot) say(`Then ${pc(f.dot[0])} more every turn for ${turnsEn(f.dot[1])}.`, `Потім ще ${pc(f.dot[0])} щоходу ${forUk(f.dot[1])}.`);
@@ -55,6 +65,13 @@ export function describe(sk, res) {
   if (fx.counter) say(`Until your next turn you answer every blow that lands on you for ${pc(fx.counter)} of your attack.`, `До вашого наступного ходу ви відповідаєте на кожен удар, що влучає у вас, на ${pc(fx.counter)} вашої атаки.`);
   if (fx.cleanse) say('It sheds your bleeding, burning and poison.', 'Знімає з вас кровотечу, горіння й отруту.');
   if (fx.rewind) say(`Your Echoes are ready ${turnsEn(fx.rewind)} sooner.`, `Ваші Відлуння готові на ${fx.rewind} ${few(fx.rewind, 'хід', 'ходи', 'ходів')} раніше.`);
+  if (fx.work) say('Every machine of yours strikes at once.', 'Кожна ваша машина негайно б\'є ще раз.');
+  if (fx.fit) say('Every machine of yours gets a part and is repaired.', 'Кожна ваша машина отримує деталь і повний ремонт.');
+  if (fx.wind) say(`Your other skills are ready ${turnsEn(fx.wind)} sooner.`, `Ваші інші вміння готові на ${fx.wind} ${few(fx.wind, 'хід', 'ходи', 'ходів')} раніше.`);
+  if (fx.brew) say(`${fx.brew} ${fx.brew === 1 ? 'vial fills' : 'vials fill'} up, the emptiest first.`, `${few(fx.brew, 'Наповнюється', 'Наповнюються', 'Наповнюється')} ${fx.brew} ${few(fx.brew, 'склянка', 'склянки', 'склянок')}, спершу найпорожніші.`);
+  if (fx.steam) say(`+${fx.steam} ${res[0]}.`, `+${fx.steam} ${res[1]}.`);
+  if (fx.cool) say(`-${fx.cool} ${res[0]}.`, `-${fx.cool} ${res[1]}.`);
+  if (fx.burst) say('The boiler bursts at once, whatever the dial says.', 'Котел вибухає негайно, що б не показував циферблат.');
   if (fx.feed) say(`+${fx.feed} ${res[0]}.`, `+${fx.feed} ${res[1]}.`);
   if (fx.hold) say('It ends your turn.', 'Це завершує ваш хід.');
   return [`${fe} ${e.join(' ')}`.trim(), `${fu} ${u.join(' ')}`.trim()];

@@ -3,7 +3,7 @@ import { __t, trObj } from './i18n/index.svelte';
 import { opens, stateOf } from './combos';
 import { describeMagic, isMagic } from './magic';
 import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
-export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -137,6 +137,8 @@ export interface Character {
   city_spot?: string | null;
   /** Where the hero is walking to inside the city. */
   walk_to?: string | null;
+  /** v0.35.1: the mixtures a Flaskmaster has found: 'ee', 'eh' ... */
+  mixes?: string[] | null;
 }
 
 export interface Stats {
@@ -733,7 +735,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
-  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -1050,8 +1052,9 @@ export function consumableText(k: Partial<KitItem>): string {
 
 export interface Skill {
   id: string;
-  /** v0.35.0: 'echo' = a move a Mimic learned by living through it (fx.echo; a great one also says whose it was: fx.of). */
-  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role' | 'echo';
+  /** v0.35.0: 'echo' = a move a Mimic learned by living through it (fx.echo; a great one also says whose it was: fx.of).
+   *  v0.35.1: 'kit' = in no slot, always there for the class (an Artificer's valve, a Flaskmaster's mixtures). */
+  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role' | 'echo' | 'kit';
   /** v0.13.8: for scope 'role', the subclass it belongs to. */
   role?: string | null;
   class: ClassId | null;
@@ -1309,6 +1312,11 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Learns by being hit. Agility and a chain blade; every special move you live through becomes an Echo you can use yourself, and an Echo thrown against the same move cancels it.',
     primary: 'agi',
   },
+  artificer: {
+    name: 'Artificer',
+    blurb: 'Builds things that hit for you. Dexterity and a crossbow; machines that grow part by part, or bottles of whatever was left over, and a boiler that is always one skill away from too much.',
+    primary: 'dex',
+  },
 });
 
 /** "Warden", or "Classless" before initiation. */
@@ -1327,7 +1335,7 @@ export const STAT_NAMES: Record<StatId, string> = trObj({
 export const STAT_BLURB: Record<StatId, string> = {
   // v0.22.20: what a point gives today, with its numbers (kept in step with char_stats_calc on the server).
   str: 'Each point: +1.5 attack with swords, axes, maces, hammers and polearms, +0.1% armor penetration, and +0.1% block with a shield in hand. Every 4 points: +1 armor. Every 5 points: +1 bag slot.',
-  dex: "Each point: +1.5 attack with bows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
+  dex: "Each point: +1.5 attack with bows, crossbows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
   agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. With a chain blade in hand it is your attack too: +1.5 a point.',
   intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes and totems. It gives nothing else.',
   spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger.',
@@ -1504,13 +1512,13 @@ export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Elemen
 /** v0.18.6: each class's colour on the web (crest ring, start label). */
 export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
-  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', wanderer: '#cfc6ad',
+  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', wanderer: '#cfc6ad',
   // v0.34.7: classes that have a place on the tree and are still to come
-  twinsoul: '#93a4f5', artificer: '#d1935c', augur: '#4fc3c9', hourkeeper: '#dcb77f', oathsworn: '#d5dbe6', marshal: '#d24a56',
+  twinsoul: '#93a4f5', augur: '#4fc3c9', hourkeeper: '#dcb77f', oathsworn: '#d5dbe6', marshal: '#d24a56',
 };
 /** v0.34.7: the names of the classes that are still to come. Their crests on the tree are closed. */
 export const COMING_CLASSES: Record<string, string> = trObj({
-  twinsoul: 'Twinsoul', artificer: 'Artificer', augur: 'Augur', hourkeeper: 'Hourkeeper', oathsworn: 'Oathsworn', marshal: 'Marshal',
+  twinsoul: 'Twinsoul', augur: 'Augur', hourkeeper: 'Hourkeeper', oathsworn: 'Oathsworn', marshal: 'Marshal',
 });
 
 export interface SkillPoints {
@@ -1670,6 +1678,9 @@ export interface Pet {
   reach?: number;
   taunt?: boolean;
   eng?: boolean;
+  /** v0.35.1 machines: how many parts it has; a keg counts for more when it goes up. */
+  part?: number;
+  fuse?: number;
 }
 
 export interface PartyHero {

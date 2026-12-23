@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -29,6 +29,9 @@ export interface ClassMech {
   x?: Record<string, number>;
   /** Sage: how often attack and support have changed hands in a row (up to 3) */
   hr?: number;
+  /** v0.35.1 Flaskmaster: vials of each reagent, and the mixtures thrown in this fight */
+  v?: Partial<Record<'e' | 'h' | 'b' | 'q', number>>;
+  mx?: string[];
 }
 
 export interface MechInfo {
@@ -103,6 +106,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'The more you look like the foe, the softer it hits; at full Likeness your next Echo is a perfect copy.',
     long: 'You gain 1 Likeness every turn, and 1 more for every special move the foe makes (max 5). Each Likeness means 3% less damage taken. When it is full, your next Echo is a perfect copy: 40% stronger, and it clashes with any special move, not only its own.',
   },
+  siegewright: {
+    name: 'Pressure', icon: '⚙', max: 10,
+    short: 'Machines that stay until they are broken and grow part by part; Pressure drives them.',
+    long: 'Your machines hit twice as hard as those of other Artificers and never run down: they stand until the foe breaks them. Use the skill of a machine again and it gets another part (up to 3): 50% stronger, 15% tougher, and repaired. Two machines stand at once. Every point of Pressure makes all of them 8% stronger.',
+  },
+  flaskmaster: {
+    name: 'Pressure', icon: '⚗', max: 10,
+    short: 'Throw two of four reagents together: ten mixtures to find, no mana needed; Pressure makes them stronger.',
+    long: 'You carry four reagents, up to 3 vials of each. Any two of them, or the same one twice, make a mixture: ten of them, and nobody tells you what they do until you have thrown one and won. A mixture costs no mana and has no cooldown, only the two vials. One vial fills up every turn, always the emptiest. Every point of Pressure makes mixtures 5% stronger.',
+  },
 };
 
 const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form', wolf: 'Wolf form', tree: 'Tree form' };
@@ -113,7 +126,10 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
   if (!cm) return [];
   const out: { icon: string; text: string; title: string }[] = [];
   const info = role ? ROLE_MECH[role] : undefined;   // the new classes' subclasses show through their class chips
-  if (info && info.max) {
+  if ((cm.k === 'steam' || cm.k === 'flask') && cm.c === 'artificer') {
+    // v0.35.1: the boiler is there before any subclass is.
+    out.push({ icon: '⚙', text: `Pressure ${cm.n ?? 0}/${10 + (cm.x?.['press:cap'] ?? 0)}`, title: CLASS_MECH.artificer.long });
+  } else if (info && info.max) {
     const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
   } else if (info && cm.k === 'attune') {
@@ -171,5 +187,10 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Echoes', icon: '👥',
     short: 'Live through a special move and win, and it is yours; throw it back at the right moment and it cancels theirs.',
     long: 'Every special move a foe makes while you fight it is yours after the win: it lands in your Echo book on the Skills page, and Echoes have slots of their own (1, then 2 at level 6, 3 at 14, 4 at 26). The last guardian of every dungeon teaches a great Echo, stronger than the common ones, with one more slot from level 10. Clash: use an Echo in the same turn the foe is about to make that very move, and yours is 50% stronger, its move and its strike are lost, and its Poise cracks twice. In the ring an Echo clashes with the last skill your rival used.',
+  },
+  artificer: {
+    name: 'Pressure', icon: '⚙', max: 10,
+    short: 'The boiler heats up with every turn and every skill. Let the steam out in time, or it lets itself out.',
+    long: 'You gain 1 Pressure every turn and 1 more for every skill (max 10). Every point makes your machines 8% stronger and your mixtures 5%. When it reaches the top, the boiler bursts at the start of your turn: 50% of your attack for every point to the foe, 18% of your own max HP to you (never the last of it), and dents in every machine. Defending lets 2 out. Vent the Boiler lets out all of it in one blow, from 3 Pressure up. Machines are creatures you build with skills; use the same skill again and the machine gets another part.',
   },
 };

@@ -10,6 +10,7 @@
   import ComboTag from './ComboTag.svelte';
   import AnswerPick from './AnswerPick.svelte';
   import EchoBook from './EchoBook.svelte';
+  import MixBook from './MixBook.svelte';
   import { echoGreatSlots, echoSlots, isEcho, isGreat, plainEcho } from '../lib/echoes';
 
   let { echoes = false }: { /** v0.35.0: the Echo book of a Mimic instead of the skills */ echoes?: boolean } = $props();
@@ -276,6 +277,7 @@
         <button class="small" class:primary={freeEcho} onclick={toBook}>{freeEcho ? 'Fill a free Echo slot' : 'Open the Echo book'}</button>
       </div>
     {/if}
+    {#if c.class === 'artificer'}<MixBook />{/if}
     <AnswerPick />
 
     <div class="panel filt">

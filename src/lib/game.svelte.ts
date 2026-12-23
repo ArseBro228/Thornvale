@@ -1092,6 +1092,7 @@ export function skillOpen(sk: Skill): boolean {
   const c = game.me?.character;
   if (!c) return false;
   return sk.scope === 'universal' || ((sk.scope === 'class' || sk.scope === 'echo') && sk.class === c.class) ||
+    (sk.scope === 'kit' && sk.class === c.class && (!sk.role || sk.role === c.role)) ||
     (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2)) ||
     (sk.scope === 'role' && !!c.class && !!sk.role && sk.role === c.role) ||
     (sk.scope === 'classless' && !c.class) ||
@@ -1124,6 +1125,10 @@ export function equippedSkills(level = game.me?.character.level ?? 1): Skill[] {
   // v0.18.7: as fights see them, with their Sigils (mana, cooldown and damage type can change).
   return list.sort((a, b) => rank(a) - rank(b) || a.min_level - b.min_level || a.sort - b.sort).map(effSkill);
 }
+
+/** v0.35.1: skills in no slot that every hero of the class (or subclass) has: an Artificer's valve, the mixtures of a Flaskmaster. */
+export const kitSkills = (level = game.me?.character.level ?? 1): Skill[] =>
+  game.skills.filter((s) => s.scope === 'kit' && skillOpen(s) && s.min_level <= level).sort((a, b) => a.sort - b.sort).map(effSkill);
 
 /** v0.27.7: outside a fight an equipped support skill that heals, restores mana or raises a shield can be used. */
 export const fieldSkill = (s: Skill) => !(Number(s.mult) > 0) && !s.summon && (Number(s.heal_pct) > 0 || Number(s.mana_pct) > 0 || Number(s.shield_pct) > 0);
