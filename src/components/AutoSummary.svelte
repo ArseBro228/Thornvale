@@ -55,9 +55,11 @@
       .map(([id, n]) => ({ id, n, name: game.resources[id]?.name ?? id, tier: game.resources[id]?.tier ?? 0 }))
       .sort((a, b) => b.tier - a.tier || b.n - a.n),
   );
-  const reason = $derived(
-    s.end_reason === 'defeat' ? 'Stopped after a defeat' : s.end_reason === 'switched' ? 'Switched to another monster' : s.end_reason === 'stopped' ? 'Stopped' : 'Still running',
-  );
+  const REASON: Record<string, string> = {
+    defeat: 'Stopped after a defeat', switched: 'Switched to another monster', stopped: 'Stopped', dark: 'Stopped by the dark: your camp fire could not keep up',
+    left: 'You left the group', alone: 'Too few members left', offline: 'Nobody came back for 12 hours',
+  };
+  const reason = $derived(s.end_reason ? (REASON[s.end_reason] ?? 'Stopped') : 'Still running');
   const winPct = $derived(s.fights ? Math.round((100 * s.won) / s.fights) : 0);
 </script>
 

@@ -2,6 +2,19 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.36.1 — A Night's Work (2026-12-23)
+
+- Auto-Battle, Group Auto-Battle and Auto-Gathering were taken apart and checked with all eighteen classes. The time you are away is now worked out hour by hour, each hour as it really was.
+- Auto-Battle: combos, blows taken and broken Poise count for your growing nodes. Until today most of them were lost. A Mimic learns new Echoes in Auto-Battle too.
+- Auto-Battle: a long night of a Necromancer or a Deathless is worked out in seconds, like everybody else's. Until today it was replayed blow by blow when you came back.
+- Meals and drinks work for the hours they last, also while you are away. Until today an evening meal did nothing for the night, and with Auto-eat one breakfast fed all of it.
+- Auto-Gathering: weather, drinks and ambushes count hour by hour, not as they are when you come back.
+- Auto-Gathering in the wild: the dark now does what the guide always said, also while you are away. When it takes the last of your strength, the work ends. You keep what you gathered, and the lamp-wardens carry you to the nearest hearth for nothing. A town's own works and a guild's works are safe all night.
+- The gathering panel warns you about the night, and in the dark it tells you how long your strength will last.
+- Group Auto-Battle: beyond the hearth-light a group rests as slowly as a hero alone. When no camp fire can keep up with the dark, the run ends and says so.
+- The Auto-Battle summary shows when a run really ended, and why. A group's finished run no longer says "Still running".
+- Fights are worked out faster, most of all for groups and for heroes with many skills.
+
 ## v0.36.0 — A Calm Look Round (2026-12-23)
 
 - Before the big update reaches everybody, all eighteen classes were sent through tens of thousands of moves of fights, parties, duels and Auto-Battle. This is what came to light and is put right now.

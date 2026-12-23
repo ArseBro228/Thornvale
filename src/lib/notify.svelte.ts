@@ -51,7 +51,8 @@ export function noticeChanges(
   const run = b.gather_run;
   if (a.action === 'gather' && b.action !== 'gather' && run?.ended && run.why !== 'stop') {
     const haul = Object.entries(run.res ?? {}).map(([id, n]) => `${n.toLocaleString()} × ${names.resource(id)}`).join(', ');
-    notify('⛏', `Gathering ${run.why === 'full' ? 'stopped: your Resource Bag is full' : 'finished'}. ${haul ? `Haul: ${haul}.` : 'Nothing found.'}`, run.why === 'full' ? 'warn' : 'ok');
+const end = run.why === 'full' ? __t('Your Resource Bag is full: gathering stopped.') : run.why === 'dark' ? __t('The dark took the last of your strength: gathering stopped.') : __t('Gathering finished.');
+    notify('⛏', end + ' ' + (haul ? __t('Haul: {0}.', [haul]) : __t('Nothing found.')), run.why === 'full' || run.why === 'dark' ? 'warn' : 'ok');
   }
 
   // Arrived (a walk across town is too small to announce).

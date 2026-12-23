@@ -631,7 +631,7 @@ export const dungeonMult = (floor: number | null | undefined) => (floor ? 1 + 0.
 export type GatherKind = 'mine' | 'forest' | 'herbs' | 'water';
 export interface GatherRun {
   zone: string; place: string; started: string; auto: boolean; tries: number; hits: number; xp: number;
-  res: Record<string, number>; ended?: string; why?: 'done' | 'full' | 'stop' | 'ambush' | 'beaten';
+  res: Record<string, number>; ended?: string; why?: 'done' | 'full' | 'stop' | 'ambush' | 'beaten' | 'dark';
   /** v0.22.11: ambushes fought during the run (wild sites), how many were won, and what a guild's works kept. */
   fights?: number; won?: number; tithe?: number;
 }
@@ -1830,6 +1830,7 @@ export interface GroupRun {
 }
 export const GROUP_END: Record<string, string> = {
   defeat: 'the group was beaten', stopped: 'stopped by the leader', left: 'left', alone: 'too few members left', offline: 'nobody came back for 12 hours',
+  dark: 'the dark was faster than the camp fires',
 };
 
 /** A horse from the Hearthmoor stables (v0.5.3). */
