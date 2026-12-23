@@ -204,7 +204,7 @@
 
 <style>
   .sea-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(8, 7, 5, 0.72); display: grid; place-items: center; padding: 0.8rem; }
-  .seawin { width: min(880px, 100%); max-height: calc(100dvh - 1.6rem); overflow-y: auto; display: grid; grid-auto-rows: max-content; gap: 0.55rem; outline: none; }
+  .seawin { width: min(880px, 100%); max-height: calc(100dvh - 1.6rem); overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 0.55rem; outline: none; }
   .head { display: flex; align-items: center; gap: 0.5rem; }
   .ttl { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
   h2, h3, .seawin p { margin: 0; }
