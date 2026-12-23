@@ -67,6 +67,7 @@
   import Kitchen from './Kitchen.svelte';
   import RoyalCourt from './RoyalCourt.svelte';
   import Embassy from './Embassy.svelte';
+  import Bank from './Bank.svelte';
   import HomeStreet from './HomeStreet.svelte';
   import CraftRow from './CraftRow.svelte';
   import Shipyard from './Shipyard.svelte';
@@ -153,7 +154,7 @@
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
   $effect(() => localStorage.setItem('tv-ec-tab', cityView.ec));
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour' | 'bank';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
@@ -168,6 +169,7 @@
     : s.kind === 'plots' ? __t('Jory Tenpenny, the master builder')
     : s.kind === 'shipyard' ? __t('Bera Holt, the shipwright')
     : s.kind === 'harbour' ? __t('Ivo Marr, the harbour master')
+    : s.kind === 'bank' ? __t('Wilmot Grice, who counts everything twice')
     : s.kind === 'court' ? ((s.npc as string | null) === 'ashcross' ? __t('The Speaker of the Council') : __t('The Herald of the Crown'))
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
@@ -570,6 +572,8 @@
     <Embassy />
   {:else if shown === 'kitchen'}
     <Kitchen />
+  {:else if shown === 'bank'}
+    <Bank />
   {:else if shown === 'homes'}
     <HomeStreet />
   {:else if shown === 'plots'}

@@ -552,6 +552,8 @@ export interface MyState {
   /** v0.6.2: the Resource Bag (resource id -> count), its size, and gathering where you stand. */
   resources?: Record<string, number>;
   res_cap?: number;
+  /** v0.37.5: gold in the account and what a loan takes to pay back; null without either. */
+  bank?: { gold: number; owed: number; due: string | null; late: boolean } | null;
   /** v0.14.6: where the Resource Bag's size comes from. */
   res_cap_parts?: { base: number; str: number; vit: number; pack: number; mount: number; charter?: number; total: number };
   /** v0.11.3: auto-dismantle rules. */

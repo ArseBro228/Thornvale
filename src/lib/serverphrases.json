@@ -2875,6 +2875,22 @@
    "city_require"
   ],
   [
+   "The bank gives you the key to your vault: {0}.",
+   "bank_vault_buy"
+  ],
+  [
+   "The bank lends you {0} gold for {1} days.",
+   "bank_borrow"
+  ],
+  [
+   "The bank pays {0} gold from your deposit into your account.",
+   "bank_unlock"
+  ],
+  [
+   "The bank takes {0} gold from your account for your loan.",
+   "bank_settle"
+  ],
+  [
    "The banner of {0} stands firmer.",
    "banner_root_p"
   ],
@@ -4490,6 +4506,18 @@
   [
    "your lingering",
    "party_text"
+  ],
+  [
+   "Your loan at the bank is paid back, and you can borrow more next time. The bank calls you: {0}.",
+   "bank_book"
+  ],
+  [
+   "Your loan at the bank is paid back.",
+   "bank_book"
+  ],
+  [
+   "Your loan was due and is not paid. You owe the bank {0} gold, and it keeps a part of all gold you get until that is paid.",
+   "bank_settle"
   ],
   [
    "Your oath {0} has {1} of 3 stars in the oath book now.",

@@ -339,7 +339,7 @@
         <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 70, and every level takes longer than the one before.</li>
         <li>Monsters far below your level give much less XP and gold (10 levels below: a tenth, and less the further you go). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
-        <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
+        <li>If a monster beats you, you drop <strong>10% of the gold you carry</strong> and must rest until you have HP again. Gold in the bank is safe.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
         <li>Every hero starts <strong>classless</strong>, washed ashore at the Wreck of the Gull below Hearthmoor. From level 1, finish an initiation quest from a trainer in the Class Masters district to join a class (see the Classes category).</li>
       </ul>
@@ -2069,6 +2069,31 @@
         <li><strong>Enhancement Center</strong> (Crafts): everything that makes gear you already own better, in three tabs: <strong>Upgrades &amp; repairs</strong> (no limit but rising prices; repairs are only done here; lifting known curses), <strong>Enchanting</strong> and <strong>Runes</strong>.</li>
         <li><strong>Stables</strong> (Shops district): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33) and room to your Resource Bag (+900, +1,500, +2,200, +3,300). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
         <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Companions and summons).</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🏦 The bank</h2>
+      <p>Every city of the world has a bank among its shops (Hearthmoor and the cities of guilds have none). It is <strong>one bank with many doors</strong>: your account, your vault, your deposits and your loan are the same in all of them. Wilmot Grice counts everything twice.</p>
+      <ul>
+        <li><strong>The account</strong> keeps gold safe. Every loss of gold, to a monster, to the dark or to another hero, counts only the gold you carry. Putting gold in and taking it out is free. What you buy at the bank is paid from the account first, then from the gold on you.</li>
+        <li><strong>The vault</strong> keeps items and materials, like the chest of a house, but it opens in every city. A chest is bigger and cheaper and stays where it is. You pay for each size once: worn gear, gear with runes in it and trade goods stay outside.
+          <div class="scroll"><table class="grid">
+            <thead><tr><th>Vault</th><th class="n">Gold</th><th class="n">Items</th><th class="n">Materials</th></tr></thead>
+            <tbody>
+              <tr><td>Small box</td><td class="n">2,000</td><td class="n">15</td><td class="n">1,000</td></tr>
+              <tr><td>Large box</td><td class="n">8,000</td><td class="n">30</td><td class="n">2,500</td></tr>
+              <tr><td>Strongroom</td><td class="n">30,000</td><td class="n">50</td><td class="n">5,000</td></tr>
+              <tr><td>Double strongroom</td><td class="n">100,000</td><td class="n">75</td><td class="n">10,000</td></tr>
+              <tr><td>Private vault</td><td class="n">300,000</td><td class="n">100</td><td class="n">20,000</td></tr>
+            </tbody>
+          </table></div>
+        </li>
+        <li><strong>Deposits:</strong> lock at least 100 gold away and get more back: 1% after 3 days, 3% after 7 days, 15% after 30 days. If you need it earlier, you get it without the interest. You can have 10 deposits, and all of them together can hold 5,000 gold for each of your levels. The gold comes into your account when you collect it.</li>
+        <li><strong>Loans</strong> start at level 20, one at a time: 8% for 7 days, 15% for 14 days, 28% for 30 days. If you pay back early, you pay only for the days you used (a day begun is a day). You can also pay in parts.</li>
+        <li><strong>How much you can borrow</strong> depends on your level and on what the bank thinks of you. For each of your levels it is 300 gold for a new customer, then 600, 1,200, 2,000 and at last 3,500 for a friend of the bank. You rise by one step when you pay back in time a loan of at least half of your limit that you kept for 3 days or longer.</li>
+        <li><strong>A house helps:</strong> what you would get for your houses is added to the limit. If you borrow more than your level alone allows, your houses stand behind the loan, and you cannot sell them until it is paid.</li>
+        <li><strong>On the last day</strong> the bank takes what you owe from your account by itself. If there is not enough, it adds 10% to the rest, once. From then on it keeps half of all gold you get until the debt is paid, and you fall by one step. The debt does not grow any more, and the bank never takes items or houses.</li>
       </ul>
     </section>
 

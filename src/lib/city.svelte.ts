@@ -36,7 +36,7 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour';
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour' | 'bank';
   npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | 'bera' | 'ivo' | null;
   /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
   station?: Station | null;
@@ -181,7 +181,7 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
 export type District = 'square' | 'market' | 'crafts' | 'hall' | 'masters' | 'homes' | 'port';
 export const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
   { id: 'square', name: 'Central Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
-  { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
+  { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house, the Bank and the Junk Dealer (the only one who buys your loot).' },
   { id: 'crafts', name: 'Workshops', icon: '⚒', blurb: 'Five workshops (Melee, Ranged, Arcane, Jewelry and General), the Herb Garden for alchemy, and the Enhancement Center for upgrades, enchanting and runes.' },
   { id: 'hall', name: 'Class Masters', icon: '🏛', blurb: 'The class wing of the Hall of Masters: a Master for every class. Initiation, subclass and specialization, resets, and lasting class training.' },
   { id: 'masters', name: 'Profession Masters', icon: '🎓', blurb: 'The craft wing of the Hall of Masters: a Master for each of the 12 gathering and crafting professions, selling lasting perks.' },
@@ -209,7 +209,7 @@ export const CHARTER_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tail
 const SPOT_ART: Record<string, string> = {
   guild: 'scene-guild', stable: 'scene-stable', tavern: 'scene-tavern', junk: 'scene-junk-dealer', grocer: 'scene-grocer',
   market: 'scene-trade-post', embassy: 'scene-embassy', kitchen: 'scene-kitchen', court: 'scene-royal-court',
-  trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction', homes: 'scene-home', plots: 'scene-plots', shipyard: 'scene-harbour-departure', harbour: 'scene-harbour-departure',
+  trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction', homes: 'scene-home', plots: 'scene-plots', shipyard: 'scene-harbour-departure', harbour: 'scene-harbour-departure', bank: 'scene-bank',
 };
 /** The painting of a building, or null when it has none of its own (then its district's is shown). */
 export function spotArt(s: CitySpot): string | null {
