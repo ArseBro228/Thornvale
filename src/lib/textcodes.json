@@ -1269,6 +1269,14 @@
    "kind": "err",
    "text": "You need two burning candles for that"
   },
+  "e_giant_auto": {
+   "kind": "err",
+   "text": "A giant takes a party. Use Group Auto-Battle"
+  },
+  "e_giant_party": {
+   "kind": "err",
+   "text": "{0} is a giant. It takes a party, or somebody who goes at it like one"
+  },
   "e_give_1_20_at": {
    "kind": "err",
    "text": "Give 1 to 20 at a time"
@@ -4532,6 +4540,58 @@
   "l_ghost_through": {
    "kind": "log",
    "text": "{0} strikes, and the blow goes right through you."
+  },
+  "l_gi_alone": {
+   "kind": "log",
+   "text": "The great blow of {0} falls, and {1} stands under it alone."
+  },
+  "l_gi_crush": {
+   "kind": "log",
+   "text": "{0} tightens its grip on {1}: {2} damage."
+  },
+  "l_gi_drop": {
+   "kind": "log",
+   "text": "{0} throws {1} aside."
+  },
+  "l_gi_faces": {
+   "kind": "log",
+   "text": "A giant: {0} (lv {1}). It fights as if at least three heroes had come, and you are {2}{3}."
+  },
+  "l_gi_free": {
+   "kind": "log",
+   "text": "It lets go! {0} is free."
+  },
+  "l_gi_grip": {
+   "kind": "log",
+   "text": "{0} seizes {1}! Deal {2} damage in one turn to tear them loose."
+  },
+  "l_gi_hit": {
+   "kind": "log",
+   "text": "{0} takes {1}."
+  },
+  "l_gi_low": {
+   "kind": "log",
+   "text": "{0} crouches low: at the end of this turn it sweeps the whole field. Defend!"
+  },
+  "l_gi_share": {
+   "kind": "log",
+   "text": "The great blow of {0} falls, and {1} of you stand under it together."
+  },
+  "l_gi_sweep": {
+   "kind": "log",
+   "text": "{0} sweeps the whole field."
+  },
+  "l_gi_up": {
+   "kind": "log",
+   "text": "{0} goes down under one hero and gets up again. Two of you must strike it in the same turn!"
+  },
+  "l_gi_warn": {
+   "kind": "log",
+   "text": "{0} rears up over {1}. Next turn the great blow falls: everybody who defends then takes a share of it."
+  },
+  "l_gi_warn2": {
+   "kind": "log",
+   "text": "The great blow falls on {0} at the end of this turn. Defend with them!"
   },
   "l_grace_healing_did_not": {
    "kind": "log",

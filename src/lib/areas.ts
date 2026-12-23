@@ -3,6 +3,8 @@
 // An area is a place on the server (a zone); a lair is the boss corner of its hunting place, so walking
 // between a hunting place and its lair is free.
 import { artSlug, artUrl } from './art';
+import { englishOf } from './i18n/index.svelte';
+import { WHALE_ART } from './whaleart';
 import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
@@ -352,7 +354,7 @@ const ICONS: [RegExp, string][] = [
   [/ember|flame|fire|ash|cinder|magma/i, '🔥'], [/ice|frost|snow|rime/i, '❄️'], [/crystal|glass|shard/i, '💎'], [/storm|thunder/i, '⚡'],
   [/scorpion/i, '🦂'], [/fish|shark/i, '🦈'],
 ];
-export const monsterIcon = (m: Monster) => ICONS.find(([re]) => re.test(m.name))?.[1] ?? (m.kind === 'boss' ? '👑' : '⚔');
+export const monsterIcon = (m: Monster) => ICONS.find(([re]) => re.test(englishOf(m.name)))?.[1] ?? (m.kind === 'boss' ? '👑' : '⚔');
 
 /** v0.13.0: how a walled town is drawn on the region map: wall segments, towers and houses. */
 export interface TownLook {
@@ -491,9 +493,10 @@ const NAMED: Record<string, string> = {
 const HOME = /^(Brass-Bound|Burrow|Vault|Lode-Mad|Heart-Brood|Brood|Larder|Tunnel) /;
 export const monsterFamily = (name: string): string | null => {
   const bare = name.replace(HOME, '');
-  return NAMED[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? OUTER.find(([, re]) => re.test(bare))?.[0] ?? null;
+  return NAMED[name] ?? WHALE_ART[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? OUTER.find(([, re]) => re.test(bare))?.[0] ?? null;
 };
-export const mobArt = (name: string): string | null => {
+export const mobArt = (shown: string): string | null => {
+  const name = englishOf(shown);
   const f = monsterFamily(name);
   return [`mob-${artSlug(name)}`, f ? `mob-${f}` : ''].find((k) => k && artUrl(k)) ?? null;
 };

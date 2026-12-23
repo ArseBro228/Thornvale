@@ -34,6 +34,7 @@
   import SkillIcon from './SkillIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
+  import GiantCard from './GiantCard.svelte';
   import { equippedSkills, fightAction, game, heroHp, kitSkills, partyFight, serverNow, startFight } from '../lib/game.svelte';
   import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState, type Skill } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
@@ -250,7 +251,7 @@
   const copies = (sk: (typeof skills)[number]) => (sk.fx && 'borrow' in sk.fx ? (game.monsterMoves[foeNext ?? ms.lm ?? '']?.name ?? null) : null);
   const comboReady = $derived(open.length > 0 && skills.some((s) => usable(s) && skillReach(s.kind) && !!combo(s)));
   // What the monster does this turn: a move, or a plain attack (v0.22.6 intents).
-  const intent = $derived(!active || ms.rising ? '' : met ? 'Nothing: your Echo met its move' : reeling ? 'Broken' : battle.stunned ? 'Stunned' : nextMove ? nextMove.name : heavyNext ? 'Crushing blow' : 'Attack');
+  const intent = $derived(!active || ms.rising ? '' : ms.gi && ms.gi.bt === turnNow ? __t('The great blow') : ms.gi && ms.gi.sw === turnNow ? __t('The sweep') : met ? 'Nothing: your Echo met its move' : reeling ? 'Broken' : battle.stunned ? 'Stunned' : nextMove ? nextMove.name : heavyNext ? 'Crushing blow' : 'Attack');
   const warning = $derived(nextMove?.warned ? (WARN[nextMove.id] ?? `${nextMove.name} is coming this turn.`) : heavyNext ? WARN.heavy : '');
   const dazed = $derived(active && (hs.daze ?? 0) > 0);
   const silenced = $derived(active && (hs.silence ?? 0) > 0);
@@ -315,7 +316,7 @@
   // --- v0.35.6: the Augur ----------------------------------------------------------------
   /** Why a card cannot be played now. */
   function cardWhy(s: Skill): string {
-    if (dazed) return __t('you are dazed');
+    if (dazed) return hs.grip ? __t('the giant holds you') : __t('you are dazed');
     if (silenced) return __t('skills are sealed');
     return hasMana && (s.mana ?? 0) > mana ? __t('not enough mana') : !skillReach(s.kind) ? __t('out of reach') : '';
   }
@@ -363,7 +364,7 @@
     }
     if (isShoal(s) || isSpring(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isSpring(s) && (hs.cm?.st || moon(hs.cm) < moonTop(hs.cm)) ? __t('the Moon is not full') : '';
     if (isTear(s) || isCross(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isCross(s) && candles(hs.cm) < 2 ? __t('needs two burning candles') : !out && candles(hs.cm) < 1 ? __t('no candle burns') : '';
-    if (dazed) return __t('you are dazed');
+    if (dazed) return hs.grip ? __t('the giant holds you') : __t('you are dazed');
     if (silenced) return __t('skills are sealed');
     if (!skillReach(s.kind)) return __t('out of reach');
     const w = cd(s.id);
@@ -450,6 +451,10 @@
     <p class="small banner rise"><strong>Second bar.</strong> {ms.text || 'It rises again, stronger.'} It spends this turn gathering strength: heal up or strike.</p>
   {:else if warning && active}
     <p class="small banner warn">⚠ {warning}</p>
+  {/if}
+
+  {#if pf && active && ms.gi}
+    <GiantCard gi={ms.gi} turn={turnNow} hp={monHp} max={monMax} last={phase >= phases} heroes={pf.heroes} me={me.character.id} />
   {/if}
 
   <div class="foe">
@@ -565,7 +570,8 @@
       {#if hs.hex}<span class="chip danger" title="You take 20% more damage from everything">☠ hexed · {hs.hex - 1}</span>{/if}
       {#if hs.enfeeble}<span class="chip danger" title="You deal less damage">❄ you deal {pct(hs.enfeeble_p ?? 0.25)}% less · {hs.enfeeble}</span>{/if}
       {#if silenced}<span class="chip danger" title="No skills this turn">🤐 skills sealed · {hs.silence}</span>{/if}
-      {#if dazed}<span class="chip danger" title="No attack or skill this turn: Defend, wait or use your belt">💫 dazed · {hs.daze}</span>{/if}
+      {#if dazed && hs.grip}<span class="chip danger" title={__t('The giant holds you: Defend, wait or use your belt')}>✊ {__t('held')}</span>
+      {:else if dazed}<span class="chip danger" title="No attack or skill this turn: Defend, wait or use your belt">💫 dazed · {hs.daze}</span>{/if}
     </div>
   {/if}
 
@@ -630,10 +636,10 @@
       {:else if !inReach}
         <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
       {:else}
-        <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} /></button>
+        <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? (hs.grip ? __t('Held') : 'Dazed') : 'Attack'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} /></button>
       {/if}
       {#if !cards}<button class="drop" class:open={skillsOpen} class:lit={(comboReady || clashReady) && !skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
-        <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : clashReady ? '\u00a0💥' : comboReady ? '\u00a0🔗' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
+        <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? (hs.grip ? __t(' (held)') : ' (dazed)') : clashReady ? '\u00a0💥' : comboReady ? '\u00a0🔗' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>{/if}
       <button disabled={hold || out} onclick={() => act('guard')} title={out ? 'You have no hands out here' : party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
       {#if kit}
@@ -753,12 +759,12 @@
     {#if battle.mode === 'manual'}
       {#if !me.character.location.startsWith('sea_')}<NextStep after />{/if}
       <div class="row again">
-        {#if party && isLeader && canAgain}
+        {#if party && (isLeader || (ms.gi && !game.party?.party)) && canAgain}
           <button class:primary={!onward} disabled={game.busy || !!me.character.action} onclick={() => partyFight(battle.monster_id)}>
-            Fight another together
+            {ms.gi && !isLeader ? __t('Fight another') : 'Fight another together'}
           </button>
         {/if}
-        {#if canAgain}
+        {#if canAgain && !(party && ms.gi)}
         <button class:primary={!onward && !(party && isLeader)} disabled={game.busy || !!me.character.action} onclick={() => startFight(battle.monster_id)}>
           Fight another {battle.monster_name}{party ? ' alone' : ''}
         </button>

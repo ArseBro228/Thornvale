@@ -86,12 +86,12 @@ test('the shops sell up to item level 70; the three tiers above are only made', 
   assert.equal(await one(`select count(*)::int from public.junk_stock j join public.resources x on x.id = j.ref where x.tier > 15`), 0);
 });
 
-test('under the guardians of the deepest dungeons lie the materials of the three highest tiers', async () => {
+test('under the guardians of the deepest dungeons lie the materials of high tiers (v0.38.1: that of level 75 only on Whalefall)', async () => {
   const p = await Player.create('Deepdelver');
-  const have = async () => sql(`select x.tier, x.kind, cr.qty from public.character_resources cr join public.resources x on x.id = cr.resource_id where cr.character_id = $1 and x.tier >= 16`, [p.heroId]);
+  const have = async () => sql(`select x.tier, x.kind, cr.qty from public.character_resources cr join public.resources x on x.id = cr.resource_id where cr.character_id = $1 and x.tier >= 15`, [p.heroId]);
   await sql(`select public.deep_hoard($1, 64, 7)`, [p.heroId]);
   assert.deepEqual(await have(), [], 'a guardian below level 65 leaves nothing');
-  for (const [floor, tier] of [[1, 16], [3, 16], [4, 17], [6, 17], [7, 18]]) {
+  for (const [floor, tier] of [[1, 15], [3, 15], [4, 17], [6, 17], [7, 18]]) {
     await sql(`delete from public.character_resources where character_id = $1`, [p.heroId]);
     await sql(`select public.deep_hoard($1, 70, $2)`, [p.heroId, floor]);
     const got = await have();

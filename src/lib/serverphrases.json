@@ -3481,6 +3481,10 @@
    "tide_go_p"
   ],
   [
+   "The way to {0} is closed. You sit down and wait for the next beat of the heart.",
+   "journey_leg_untolled"
+  ],
+  [
    "the wild",
    "guild_lands_on_delete"
   ],

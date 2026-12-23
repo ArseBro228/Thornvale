@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.38.1',
+    date: '2026-12-23',
+    title: 'Whalefall',
+    changes: [
+      "Whalefall is open: the body of a dead god in the sea in the south-west, 121 lands for levels 71 to 80. You get there with your own ship, or with a friend's, across the outer ocean. Ribharbour at the tip of the first rib is its harbour city.",
+      "Giants live there: 48 kinds of them, and a lord in every land. They are made for parties. A giant always fights as if at least three heroes had come, however few you are.",
+      "It takes a hero in its grip, and the others have to tear them loose. Its great blow is announced a turn ahead, and everybody who Defends takes a share of it. Its sweep hits the whole party. And if only one hero strikes it in the turn it falls, it gets up once more. The fight window shows all of this.",
+      "The heart of the god still beats, every three hours. Then a third of the side roads on Whalefall closes and others open, and in eleven lands the ground gives twice as much. The map shows it and finds the way around.",
+      "The materials for gear of item level 75 lie there and nowhere else. They no longer lie under the dungeons, where the upper floors now hide those of level 70 instead.",
+      "78 new pieces of item level 75: one for every kind of beast, one for every part of the body, and six that the Undying Heart keeps, a lord of level 80 in the middle of it all.",
+      "The board of Ribharbour pays for giants and for every lord. Group Auto-Battle knows how to fight giants: everybody Defends together when the great blow falls.",
+      "New pages in the guide: Giants, under Combat, and Whalefall, under World & travel.",
+      "Fixed: in Ukrainian the monsters had no pictures. Now they do, everywhere.",
+    ],
+  },
+  {
     version: '0.38.0',
     date: '2026-12-23',
     title: 'Sabres, Flails and Harps',

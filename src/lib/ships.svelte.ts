@@ -1,6 +1,7 @@
 // v0.37.2: ships of the heroes: the licence, the ships a hero owns or is on, the sea around them, and the chart they plan a voyage on.
 // Everything about them comes in one answer, ship_state(); the parts a ship can be made of (ship_catalog) and the waters are asked for once.
 import { supabase } from './supabase';
+import { overSea } from './beat';
 import { act, game, refresh, serverNow, toast } from './game.svelte';
 import { keptQuery } from './contentcache';
 import { onPulse } from './pulse';
@@ -96,7 +97,7 @@ export function watchShips() {
   const key = whereKey();
   if (key === askedAt) return;
   const z = game.zones.find((x) => x.id === c.location), r = game.regions.find((x) => x.id === z?.region);
-  if (raw && !atSea() && !raw.aboard && !z?.city && !r?.continent?.startsWith('isle_') && !(raw.ships.length && r?.entry === z?.id)) return;
+  if (raw && !atSea() && !raw.aboard && !z?.city && !overSea(r?.continent) && !(raw.ships.length && r?.entry === z?.id)) return;
   void loadShips();
 }
 /** News about the ship somebody else commands (it set sail, it came into port), or materials a friend brought. */

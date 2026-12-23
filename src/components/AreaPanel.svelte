@@ -12,6 +12,8 @@
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import { artSlug, artUrl } from '../lib/art';
+  import { isGiant } from '../lib/giants';
+  import { beatOpen } from '../lib/beat';
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
@@ -191,7 +193,7 @@
   let setup = $state<Monster | null>(null);
   let gsetup = $state<Monster | null>(null);
   let info = $state<Monster | null>(null);
-  const fight = (m: Monster) => { info = null; void startFight(m.id); };
+  const fight = (m: Monster) => { info = null; void (isGiant(m) ? partyFight(m.id) : startFight(m.id)); };
 
   let history = $state<Battle[]>([]);
   let openId = $state<number | null>(null);
@@ -252,7 +254,7 @@
       <span class="grow">
         <span class="mn"><strong class:epic={m.kind === 'boss'} class:bad={m.kind === 'aggressive'}>{m.name}</strong></span>
         <span class="small muted">lv {m.level}{xpTag(m.level)}
-          {#if m.kind === 'aggressive'}· <span title="It finds you, you can't hunt it">ambusher</span>
+          {#if isGiant(m)}· <span class="gi">🦴 {__t('giant')}</span>{' '}{/if}{#if m.kind === 'aggressive'}· <span title="It finds you, you can't hunt it">ambusher</span>
           {:else if m.kind === 'boss'}· {dungeon ? 'Floor guardian' : 'Boss'}{m.phase2 ? ' · two health bars' : ''}{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
           {:else if r?.fights || r?.kills}· Kills {r.kills} · Lost {r.deaths}{/if}</span>
         <Leaves monster={m} />
@@ -261,10 +263,16 @@
     </button>
     <div class="acts">
       {#if m.kind !== 'aggressive'}
+        {#if isGiant(m)}
+        <!-- v0.38.1: a giant is always fought the party way, also by a hero who came alone. -->
+        <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1 || (!!pty && !leadsParty)} onclick={() => fight(m)}
+          title={!here ? 'Walk here first' : pty && !leadsParty ? __t('Only the leader of your party starts the fight') : alliesHere ? `You and ${alliesHere} more` : __t('It fights as if three heroes had come. You are alone.')}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}{alliesHere && leadsParty ? ` 👥${alliesHere + 1}` : ''}</button>
+        {:else}
         <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
         {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
+        {/if}
         {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
-        {#if m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)} title={kills >= autoKills(m, game.zones) ? 'Auto-Battle: fight it on repeat' : `Auto-Battle opens after ${autoKills(m, game.zones)} kills`}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
+        {#if m.kind === 'normal' && !isGiant(m)}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)} title={kills >= autoKills(m, game.zones) ? 'Auto-Battle: fight it on repeat' : `Auto-Battle opens after ${autoKills(m, game.zones)} kills`}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
       {/if}
     </div>
   </div>
@@ -294,6 +302,7 @@
               </Fold>
             {/if}
           {/if}
+          {#if beatOpen(land?.beat, now)}<p class="small good">🫀 {__t('The ground has opened here: twice as much is found until the next beat of the heart.')}</p>{/if}
           {#if heart}<p class="small ht" style:--c={heart.color}><i aria-hidden="true"></i><span><strong>{heartName(heart)}</strong> <span class="muted">{heartHot ? __t('now and then, and twice as often in this weather') : __t('now and then, twice as often {0}', [HEART_WEATHER[heart.element]])}</span></span></p>{/if}
           {#if here && c.action === 'gather'}
             {@const secs = Math.max(1, (endsAt - startedAt) / 1000)}
@@ -505,7 +514,7 @@
   {@const m = info}
   <MonsterInfo monster={m} onclose={() => (info = null)}
     onfight={here && m.kind !== 'aggressive' && !busy ? () => fight(m) : undefined}
-    onauto={here && m.kind === 'normal' && !busy ? () => { info = null; setup = m; } : undefined} />
+    onauto={here && m.kind === 'normal' && !isGiant(m) && !busy ? () => { info = null; setup = m; } : undefined} />
 {/if}
 
 <style>
@@ -522,6 +531,7 @@
   .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
   .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
   .gfacts li > .muted:first-child { display: inline-block; min-width: 3.4rem; }
+  .gi { color: #c9ab8b; }
   .ht { display: flex; align-items: baseline; gap: 0.45rem; margin: 0; }
   .ht strong { color: color-mix(in srgb, var(--c) 45%, #fff); }
   .ht i { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 0 0.5em 0.1em color-mix(in srgb, var(--c) 65%, transparent); }

@@ -294,7 +294,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   must leave them out with `public.isle_land(region)` (contracts, trade news and road bandits already do). Robbery there is a crime, as in the kingdoms.
 - **Port cities** stand inside a coast land. The land's `entry` is still its hunting place, so the land stays open to everybody, and the port is one more
   walk away. Their buildings are copied from Varrow Landing: a new kind of city building must be added to the six ports too.
-- **Far lands** (71 to 100) are drawings only: `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database.
+- **Far lands** (71 to 100): `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database. A far land without rows in `regions` is a drawing only; Whalefall has them since v0.38.1 (see below).
 - The migration is made in three steps, on a database that has every migration before it:
   `node scripts/islegen.mjs > supabase/migrations/0276_islands.sql`; run it; `npx tsx scripts/placegen.ts --shore --rows > scripts/lib/islespots.txt`, then the
   first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
@@ -336,6 +336,23 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **Balance** was tuned with simulated battles between crews of mates: numbers of one volley are in `sea_blow()`, everything else in `sea_clash()`. No player has tried them yet.
 - Client: `sails.svelte.ts` (other ships, asked for every 15 seconds while the chart is open), `SeaMarks.svelte` (on the chart), `SeaPanel.svelte` (the list and the attack), `PvpArena.svelte` (the fight on the deck).
 
+## Giants (v0.38.1)
+
+- **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes.
+- **State** is `m_state.gi` (the letters are explained above `gi_set()` in 0288). `giant_plan()` at the start of a turn says what comes (`turn % 6`: 2 grip, 4 the blow is announced, 5 it falls, 1 the sweep, not in turn 1), `giant_act()` at the end of the turn does it, `giant_free()` after every blow looks whether the held hero is torn loose, `gi_rises()` whether it gets up again. A held hero has `h_state.grip` and `daze`.
+- A new way to hurt a monster must pass the damage to `gi_hit()`, or it does not count for tearing loose and for "two must finish it".
+- **Numbers** are in `combat_tune` (`giant_*`) with a mirror in `src/lib/giants.ts`; `tests/db/whalefall.test.mjs` compares them. Tuned with simulated Group Auto-Battle of level-70 heroes in plain shop gear: alone 4 of 64 won, pairs about 60%, three heroes 65 to 100%, four nearly always; the Undying Heart needs four with a healer. No player has tried them yet.
+- Rules that pick a monster for a hero who is alone (ambushes, night, lairs) must leave giants out: `cardinality(tricks) = 0`.
+- Client: `GiantCard.svelte` in the fight window, `giantwords.ts` (the words), `isGiant()`.
+
+## Whalefall (v0.38.1)
+
+- **121 lands** with `continent = 'whalefall'`, no side, not contestable, ruled by the lord who lives there. `isle_land()` holds for them, so contracts, trade news and road bandits leave them out; for robbery between heroes they are open land, not home waters. Heroes stay level 70: a check against `min_level` must go through `wear_level()`.
+- **The beat** (`beat_no`, `beat_wait`, `beat_open`; mirror `src/lib/beat.ts`, compared by the test): blocks of three hours. `region_roads.beat` null = always open, else closed when `(block + beat) % 3 = 0`; a closed road is no error, `journey_leg_untolled()` adds the waiting. `regions.beat` is the number of the land; its ground is open when `(beat * 7 + block * 5) % 11 = 0`. Nothing is stored and no job runs.
+- **What is found:** `foe_tier(monster, level)` instead of `level_tier(level)`: the far lands leave tiers 16, 17 and 18, all others 15 at most. Named pieces are `wf_*`.
+- **The migration** is written by `scripts/whalefall/gen.mjs` (see its head for the steps) from `engine.sql`, `body.sql`, `fauna.mjs` (names) and `items.mjs`; `node scripts/l10n0288/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- **Landings** are the lands in `sea_waters.shore`; the list is `LANDINGS` in `gen.mjs`.
+
 ## Tiers of gear and materials (v0.36.8)
 
 There are 18 tiers. `tier` is always the rank by level: a new one every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100.
@@ -343,7 +360,7 @@ There are 18 tiers. `tier` is always the rank by level: a new one every five lev
 - **The number at the end of an id is not the tier.** Tiers 8, 9 and 10 of the old ten are ranks 9, 11 and 13 now, but their ids stayed (`ingot_8` is Duskiron, tier 9). The new ones end in 11 to 18. Never cut a tier out of an id: read `resources.tier` or `level_tier(min_level)`. To build an id use `mat_no(tier)` (client: `matNo()`, `matId()`).
 - **Formulas use `tier_pow(tier)`** (client: `tierPow()`), the old scale of ten with halves in between. Times, yields and bonuses were tuned with it.
 - Other helpers, each with a mirror in `src/lib/types.ts` or `src/lib/profbonus.ts`: `tier_level()`, `tier_name()`, `prof_need()` (skill), `wear_level()` (never above 70), `food_tier()`, `material_worth()`, `tier_bulk()`. `tests/db/eighteen_tiers.test.mjs` compares both sides.
-- Item levels above 70 are sold nowhere. `deep_hoard()` leaves their raw materials under dungeon guardians of level 65 and more until the far lands open. Then move them there.
+- Item levels above 70 are sold nowhere. Those of level 75 lie on Whalefall. `deep_hoard()` leaves the raw materials of 80 and 90 under dungeon guardians of level 65 and more until their lands open. Then move them there.
 - The names of the eight new tiers and their gear stand in `scripts/tiers18/words.mjs`; `node scripts/tiers18/gen.mjs` prints the second half of the migration.
 
 ## The first hours (v0.34.2)

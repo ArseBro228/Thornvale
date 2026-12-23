@@ -9,7 +9,7 @@ import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
 import { HEART_LANDS, HEART_WEATHER, heartOf } from './hearts';
-import { KIN_MANY, leaves } from './spoils';
+import { foeTier, KIN_MANY, leaves } from './spoils';
 import {
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, plainValue, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
@@ -352,10 +352,9 @@ function build(
         });
       }
     }
-    // v0.36.8: until the lands past level 70 are found, the three highest tiers lie under the dungeons (deep_hoard() in 0277).
-    if (r.tier > 15 && ['ore', 'wood', 'hide', 'herb', 'gem', 'rag'].includes(r.kind)) {
-      sources.push({ icon: '⛓', head: 'Under the dungeons', text: r.tier === 16 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 1 to 3.'
-        : r.tier === 17 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 4 to 6.'
+    // v0.36.8: until the lands past level 80 are found, the two highest tiers lie under the dungeons (deep_hoard() in 0277).
+    if (r.tier > 16 && ['ore', 'wood', 'hide', 'herb', 'gem', 'rag'].includes(r.kind)) {
+      sources.push({ icon: '⛓', head: 'Under the dungeons', text: r.tier === 17 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 4 to 6.'
         : 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floor 7.' });
     }
     // v0.21.7: ingredients for the pot.
@@ -393,7 +392,7 @@ function build(
     }
     // v0.37.4: what a monster leaves depends on what it is (kin_spoils of 0282).
     for (const k of game.kinSpoils.filter((x) => x.res_kind === r.kind)) {
-      const ms = huntable.filter((m) => levelTier(m.level) === r.tier && leaves(m).includes(k)).sort((a, b) => a.level - b.level);
+      const ms = huntable.filter((m) => foeTier(m) === r.tier && leaves(m).includes(k)).sort((a, b) => a.level - b.level);
       if (!ms.length) continue;
       const often = Number(k.base) >= 1 ? 'Every one of them leaves some' : `One in ${Math.round(1 / Number(k.base))} leaves some (${Math.round(Number(k.base) * 100)}%)`;
       sources.push({

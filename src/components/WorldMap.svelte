@@ -11,6 +11,7 @@
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
+  import { beatOpen, beatUntil, beatWait, overSea } from '../lib/beat';
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopRoute, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
@@ -88,8 +89,17 @@
   const secs = (s: number) => Math.max(60, Math.round(s * travelMul));
   const fmt = (s: number) => fmtDur(s);
 
-  /** v0.36.6: a land in one of the island groups. No road and no ferry goes there. */
-  const isle = (r: Region) => !!r.continent?.startsWith('isle_');
+  /** v0.36.6: a land in one of the island groups, v0.38.1: or on a far land. No road and no ferry goes there. */
+  const isle = (r: Region) => overSea(r.continent);
+  // v0.38.1: the roads of Whalefall that close and open every three hours (lib/beat.ts).
+  let beatAt = $state(serverNow());
+  const beating = $derived(game.roads.some((x) => x.beat != null));
+  $effect(() => {
+    if (!beating) return;
+    const t = setInterval(() => (beatAt = serverNow()), 30_000);
+    return () => clearInterval(t);
+  });
+  const nextBeat = $derived(Math.max(0, Math.round((beatUntil(beatAt) - beatAt) / 1000)));
   /** Why the hero can't set out for this land now, or null. Mirrors journey() on the server. */
   function blocker(r: Region): string | null {
     if (r.id === hereRegion) return 'You are here';
@@ -146,8 +156,8 @@
   const knownRoad = (a: string, b: string) => !!byId[a] && !!byId[b] && !fogged(byId[a]) && !fogged(byId[b]) && (seenSet.has(a) || seenSet.has(b));
 
   // --- Routes (v0.6.0) ----------------------------------------------------------------------
-  // Shortest known way between two lands (by road time), over roads you know about.
-  function pathBetween(from: string | null, to: string): string[] | null {
+  // Shortest known way between two lands (by road time), over roads you know about. `lead`: seconds on the road before it begins.
+  function pathBetween(from: string | null, to: string, lead = 0): string[] | null {
     if (!from || from === to) return from === to ? [] : null;
     const dist = new Map<string, number>([[from, 0]]), prev = new Map<string, string>(), done = new Set<string>();
     while (true) {
@@ -163,7 +173,8 @@
         if (!v || done.has(v) || !byId[v]?.open || !byId[v].entry || !knownRoad(u, v)) continue;
         // You can pass through lands you know or can see; an unexplored land can only be the end of a leg.
         if (u !== from && !seenSet.has(u)) continue;
-        const nd = best + x.seconds;
+        // v0.38.1: a closed road is waited for, so the way round it may be the shorter one.
+        const nd = best + secs(x.seconds) + beatWait(x.beat, beatAt + (lead + best) * 1000);
         if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); }
       }
     }
@@ -177,7 +188,7 @@
     if (!stops.length) return null;
     let at = hereRegion, all: string[] = [];
     for (const s of stops) {
-      const leg = pathBetween(at, s);
+      const leg = pathBetween(at, s, legSecs(all));
       if (!leg) return { lands: all, broken: s };
       all = all.concat(leg);
       at = s;
@@ -188,7 +199,9 @@
   const fareOf = (lands: string[], from = hereRegion) =>
     lands.reduce((a, id, i) => a + (road(i ? lands[i - 1] : from, id)?.fare ?? 0), 0);
   const legSecs = (lands: string[], from = hereRegion) =>
-    lands.reduce((a, id, i) => a + secs(road(i ? lands[i - 1] : from, id)?.seconds ?? 0), 0);
+    lands.reduce((a, id, i) => { const x = road(i ? lands[i - 1] : from, id); return a + secs(x?.seconds ?? 0) + beatWait(x?.beat, beatAt + a * 1000); }, 0);
+  /** Seconds that a way spends waiting before closed roads. */
+  const waitSecs = (lands: string[]) => legSecs(lands) - lands.reduce((a, id, i) => a + secs(road(i ? lands[i - 1] : hereRegion, id)?.seconds ?? 0), 0);
   const ambushPct = $derived(Math.round(30 * (1 - Number(me.mount?.barding ?? 0))));
   /** The roads to highlight: the plan being made, or the route you are on. */
   const routeRoads = $derived.by(() => {
@@ -1187,9 +1200,10 @@
       const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|')), picked = e.a.id === selected || e.b.id === selected;
       const sealed = !e.a.open || !e.b.open;
       const going = !!headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo);
-      const time = ship && !e.road.fare ? '⛵' : `${ship ? '⛵ ' : ''}${fmt(secs(e.road.seconds))}${e.road.fare ? ` · ${e.road.fare} 🪙` : ''}`;
+      const shut = beatWait(e.road.beat, beatAt);
+      const time = shut ? `🫀 ${fmt(shut)}` : ship && !e.road.fare ? '⛵' : `${ship ? '⛵ ' : ''}${fmt(secs(e.road.seconds))}${e.road.fare ? ` · ${e.road.fare} 🪙` : ''}`;
       return {
-        a: e.a.id, b: e.b.id, pts: bends.get(e)!, ship, sealed, quiet: ship && !mine && !planned && !picked,
+        a: e.a.id, b: e.b.id, pts: bends.get(e)!, ship, sealed, shut: !!shut, quiet: ship && !mine && !planned && !picked,
         hot: sealed ? null : going ? 'going' : planned ? 'planned' : mine ? 'mine' : null,
         label: !sealed && (mine || planned || picked) ? time : null,
       };
@@ -1206,7 +1220,7 @@
         pic: landPic(r), quest: st !== 'sealed' && hasQuest(r), stop: stops.includes(r.id), selected: selected === r.id,
         owner: held ? ownerColor(r) : null, ownerGlyph: r.owner_kind === 'guild' ? '⚔' : '★',
         war: rel === 'war' || rel === 'allied' ? rel : null, claimed: claimed.has(r.id), banner: flag ?? null,
-        event: evs.has(r.id) ? eventsIn(r.id)[0].icon : null, siege: activeSiege(r.id)?.attacker_color ?? null,
+        event: evs.has(r.id) ? eventsIn(r.id)[0].icon : beatOpen(r.beat, beatAt) ? '🫀' : null, siege: activeSiege(r.id)?.attacker_color ?? null,
         built: (plots.get(r.id) ?? []).some((p) => Math.abs(p.c[0] - r.x * STEP) < 62 && p.c[1] > r.y * STEP && p.c[1] < r.y * STEP + 85),
       };
     });
@@ -1698,18 +1712,25 @@
         {#if boss}<div class="muted">Their seat: {game.zones.find((z) => z.id === boss.zone_id)?.name}, where you can challenge them (boss, lv {boss.level}).</div>{/if}
         {#if sel.open && !siege.data}<div class="muted">{sel.contestable ? 'This land can be besieged by guilds.' : 'This land cannot be besieged.'}</div>{/if}
       </div>
+      {#if sel.continent === 'whalefall'}
+        <p class="small">🦴 {__t('Giants live here. Each of them counts as a fight against three heroes, however few you are: come as a party.')}</p>
+        {#if beatOpen(sel.beat, beatAt)}<p class="small rich">🫀 {__t('The ground has opened: twice as much is found here for {0}.', [fmt(nextBeat)])}</p>
+        {:else}<p class="small muted">🫀 {__t('Next beat of the heart in {0}: then other roads close and the ground opens elsewhere.', [fmt(nextBeat)])}</p>{/if}
+      {/if}
       {#if sel.id !== hereRegion && sel.open}
         {@const path = pathBetween(hereRegion, sel.id)}
         {#if why}<p class="small warn">{why}.</p>{/if}
         {#if risky(sel)}<p class="small bad">⚠ Monsters here are level {sel.min_level} and up, and you are level {c.level}. You may go, at your own risk.</p>{/if}
         {#if path?.length}
+          {@const hold = waitSecs(path)}
+          {#if hold > 0}<p class="small warn">🫀 {__t('A road on this way is closed. {0} of the time is waiting for the heart to open it.', [fmt(hold)])}</p>{/if}
           {@const ws = writsOn(path)}
           {#if ws.length}<p class="small warn">⚖ {writLine(ws)}{ws.length * fee > c.gold ? ' ' + __t('You do not have enough gold.') : ''}</p>{/if}
           {#if fareOf(path)}<p class="small">⛵ Ship passage on this way: {fareOf(path)} gold, paid when each ship sails.</p>{/if}
         {/if}
         <div class="row">
           <button class="primary" disabled={!!why || busy} onclick={() => go(sel)}>
-            {path && path.length > 1 ? `Set out (${path.length} roads, ${fmt(legSecs(path))})` : rd ? `Set out (${fmt(secs(rd.seconds))})` : 'Set out'}
+            {path && path.length > 1 ? `Set out (${path.length} roads, ${fmt(legSecs(path))})` : rd ? `Set out (${fmt(legSecs([sel.id]))})` : 'Set out'}
           </button>
           {#if !fogged(sel)}
             <button disabled={stops[stops.length - 1] === sel.id} onclick={() => (stops = [...stops, sel.id])}>
@@ -1786,6 +1807,7 @@
   .detail p { margin: 0.35rem 0; }
   .detail .name { font-size: 1.1rem; color: var(--c); }
   .warn { color: var(--muted); }
+  .rich { color: var(--good); }
   /* v0.12.6: the unified map fills the screen; the panel sits beside it (a sheet under it on phones). */
   .umap { display: flex; height: 100%; min-height: 0; gap: 0.6rem; }
   .map-col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }

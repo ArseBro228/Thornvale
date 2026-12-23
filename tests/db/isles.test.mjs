@@ -41,7 +41,7 @@ test('an island has a hunting place with three monsters, its lord, a garrison, a
   }
   // the monsters are as strong as others of their level, and every one drops something of its own
   const odd = await sql(`
-    with typical as (select level, kind, percentile_cont(0.5) within group (order by hp) hp from public.monsters where zone_id not like 'ip\\_%' group by 1, 2 having count(*) >= 4)
+    with typical as (select level, kind, percentile_cont(0.5) within group (order by hp) hp from public.monsters where zone_id not like 'ip\\_%' and zone_id not like 'wp\\_%' group by 1, 2 having count(*) >= 4)
     select m.id, m.hp, t.hp usual from public.monsters m join public.zones z on z.id = m.zone_id join public.regions r on r.id = z.region join typical t on t.level = m.level and t.kind = m.kind
      where ${ISLE} and (m.hp > t.hp * 1.6 or m.hp < t.hp * 0.55)`);
   assert.deepEqual(odd, []);

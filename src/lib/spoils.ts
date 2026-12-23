@@ -1,6 +1,7 @@
 // What a monster leaves (v0.37.4): it depends on what the monster is, monsters.kin. The table kin_spoils comes from the server, so the numbers
 // here are the ones it rolls with; the amounts mirror spoil_amount() and the chance spoil_chance() of 0282_cloth.sql.
 import { game } from './game.svelte';
+import { isGiant } from './giants';
 import { trObj } from './i18n/index.svelte';
 import { levelTier, matId, profLevel, spoilUnits, tierPow, type Kin, type KinSpoil, type Monster } from './types';
 
@@ -33,11 +34,21 @@ export function spoilChance(s: KinSpoil): number {
   const lessons = s.prof === 'skinning' ? game.trainings.filter((x) => x.kind === 'prof' && x.master === 'skinning' && x.effect === 'gather_extra').reduce((a, x) => a + x.per_rank * (me.trainings?.[x.id] ?? 0), 0) : 0;
   return Math.min(1, Number(s.base) + 0.003 * profLevel(me.profs?.[s.prof]) + 0.02 * tierPow(tool) + lessons);
 }
+/** The tier of what a monster leaves (foe_tier() of 0288): item levels 75, 80 and 90 come from the far lands and from nowhere else. */
+const FAR_TIER: Record<string, number> = { whalefall: 16, sunless: 17, worldsend: 18 };
+let farZones: { of: unknown; tier: Map<string, number> } | null = null;
+export function foeTier(m: Pick<Monster, 'zone_id' | 'level'>): number {
+  if (farZones?.of !== game.zones) {
+    const far = new Map(game.regions.filter((r) => FAR_TIER[r.continent ?? '']).map((r) => [r.id, FAR_TIER[r.continent!]]));
+    farZones = { of: game.zones, tier: new Map(game.zones.filter((z) => far.has(z.region ?? '')).map((z) => [z.id, far.get(z.region!)!])) };
+  }
+  return farZones.tier.get(m.zone_id) ?? levelTier(Math.min(74, m.level));
+}
 /** What one of these leaves: the material, how much ("2–3") and how often. */
 export function spoilsOf(m: Monster): { id: string; n: string; p: number }[] {
-  const t = levelTier(m.level);
+  const t = foeTier(m), giant = isGiant(m);   // a giant is looked through three times
   return leaves(m).map((s) => {
     const u = Number(s.mult) * spoilAmount(s.res_kind, t, m.kind), lo = Math.floor(u), hi = Math.ceil(u);
-    return { id: matId(s.res_kind, t), n: lo === hi ? `${lo}` : `${lo}–${hi}`, p: spoilChance(s) };
+    return { id: matId(s.res_kind, t), n: giant ? `${Math.max(1, lo)}–${hi * 3}` : lo === hi ? `${lo}` : `${lo}–${hi}`, p: giant ? 1 - (1 - spoilChance(s)) ** 3 : spoilChance(s) };
   }).filter((x) => game.resources[x.id]);
 }

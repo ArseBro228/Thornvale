@@ -32,7 +32,8 @@ test('a tier opens every five levels up to 70, then at item levels 75, 80 and 90
   const crafted = await sql(`select r.id from public.recipes r join public.item_templates t on t.id = r.out_id
     where r.out_kind = 'item' and r.kind in ('weapon', 'armor', 'jewelry', 'gear') and public.level_tier(greatest(1, t.min_level)) <> r.tier`);
   assert.deepEqual(crafted, [], 'a recipe makes gear of its own tier');
-  const [{ n }] = await sql(`select count(*)::int n from public.zones where gather is not null and region is not null and gather_tier <> public.level_tier(min_level)`);
+  const [{ n }] = await sql(`select count(*)::int n from public.zones z where gather is not null and region is not null and gather_tier <> public.level_tier(min_level)
+    and not exists (select 1 from public.regions r where r.id = z.region and r.continent = 'whalefall')`);   // the far lands have one tier each
   assert.equal(n, 0);
   const src = readFileSync(new URL('../../src/lib/types.ts', import.meta.url), 'utf8');
   const starts = JSON.parse(/TIER_LEVEL = (\[[\d, ]+\])/.exec(src)[1]);
