@@ -1,24 +1,35 @@
 <script lang="ts">
-  // v0.38.0: every shape of the workshops to look at, for the guide.
+  // v0.38.0: every shape of the workshops to look at, for the guide. v0.38.1: armor too.
   import { pictureOf } from '../lib/forgeart';
   import { __t } from '../lib/i18n/index.svelte';
   import { PLAIN, shapeLines, shapeName } from '../lib/shapes';
   import { SHAPES } from '../lib/shapesdata';
-  import { matColor } from '../lib/temper';
+  import { matColor, type TemperFamily } from '../lib/temper';
+  import type { Slot } from '../lib/types';
   import ForgeArt from './ForgeArt.svelte';
-  const FAMILIES = Object.keys(PLAIN);
+  const ARMOR = /^(heavy|medium|light|robe)_(\w+)$/;
+  const all = Object.keys(PLAIN);
+  const GROUPS = $derived([
+    { label: __t('Weapons and shields'), list: all.filter((f) => !ARMOR.test(f)) }, { label: __t('Heavy armor'), list: all.filter((f) => f.startsWith('heavy_')) }, { label: __t('Medium armor'), list: all.filter((f) => f.startsWith('medium_')) },
+    { label: __t('Light armor'), list: all.filter((f) => f.startsWith('light_')) }, { label: __t('Robes'), list: all.filter((f) => f.startsWith('robe_')) },
+  ]);
   let family = $state('slash1');
-  const piece = $derived({ id: '', slot: family === 'shield' || family === 'spiked' ? 'shield' : 'weapon', wtype: family, spikes: family === 'spiked' ? 1 : 0 } as const);
-  const MAT: Record<string, 'ingot' | 'plank' | 'leather'> = { metal: 'ingot', wood: 'plank', hide: 'leather' };
+  const piece = $derived.by(() => {
+    const [, type, slot] = ARMOR.exec(family) ?? [];
+    if (type) return { id: `shop_${family}_1`, slot: slot as Slot, armor_type: type };
+    return { id: '', slot: (family === 'shield' || family === 'spiked' ? 'shield' : 'weapon') as Slot, wtype: family, spikes: family === 'spiked' ? 1 : 0 };
+  });
+  const MAT: Record<string, TemperFamily> = { metal: 'ingot', wood: 'plank', hide: 'leather', plate: 'ingot', scale: 'leather', cloth: 'cloth' };
   const list = $derived(SHAPES.filter((s) => s.family === family));
+  const body = $derived(matColor(MAT[list[0].mat], 3));
 </script>
 
 <div class="book">
-  <label class="small">What <select bind:value={family}>{#each FAMILIES as f (f)}<option value={f}>{PLAIN[f]}</option>{/each}</select></label>
+  <label class="small">What <select bind:value={family}>{#each GROUPS as g (g.label)}<optgroup label={g.label}>{#each g.list as f (f)}<option value={f}>{PLAIN[f]}</option>{/each}</optgroup>{/each}</select></label>
   <div class="all">
-    <figure><ForgeArt picture={pictureOf(piece)} body={matColor(MAT[list[0].mat], 3)} temper={matColor('ingot', 1)} wood={matColor('plank', 1)} size={96} anvil={false} /><figcaption><strong>{PLAIN[family]}</strong><span class="small muted">The plain shape</span></figcaption></figure>
+    <figure><ForgeArt picture={pictureOf(piece)} {body} temper={matColor('ingot', 1)} wood={matColor('plank', 1)} size={96} anvil={false} /><figcaption><strong>{PLAIN[family]}</strong><span class="small muted">The plain shape</span></figcaption></figure>
     {#each list as s (s.id)}{@const x = shapeLines(s, piece)}
-      <figure><ForgeArt picture={pictureOf({ ...piece, id: `~${s.id}` })} body={matColor(MAT[s.mat], 3)} temper={matColor('ingot', 1)} wood={matColor('plank', 1)} size={96} anvil={false} />
+      <figure><ForgeArt picture={pictureOf({ ...piece, id: `~${s.id}` })} {body} temper={matColor('ingot', 1)} wood={matColor('plank', 1)} size={96} anvil={false} />
         <figcaption><strong>{shapeName(s)}</strong>{#each x.plus as p (p)}<span class="small good">{p}</span>{/each}{#each x.minus as m (m)}<span class="small bad">{m}</span>{/each}<span class="small muted">{__t('skill {0}', [s.need])}</span></figcaption></figure>
     {/each}
   </div>

@@ -1,25 +1,28 @@
 #!/usr/bin/env node
-// v0.38.0: writes the shapes of data.mjs into the migration given (default 0289_shapes.sql), between ">>> shapes" and "<<< shapes", and into src/lib/shapesdata.ts.
+// v0.38.0: writes the shapes of data.mjs into their migrations (weapons and shields 0289, armor 0290), between ">>> shapes" and "<<< shapes", and into src/lib/shapesdata.ts.
 //   node scripts/shapes/gen.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { rows, WORDS } from './data.mjs';
+import { ARMOR, rows, WORDS } from './data.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const OUT = ROOT + 'supabase/migrations/0289_shapes.sql';
+const FILES = [['0289_shapes.sql', false, ['metal', 'wood', 'hide']], ['0290_armor_shapes.sql', true, ['plate', 'scale', 'cloth']]];
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const list = rows();
 
-const sql = `insert into public.shape_words (mat, tier, word) values
-${Object.entries(WORDS).map(([m, ws]) => '  ' + ws.map(([en], i) => `(${q(m)}, ${i + 1}, ${q(en)})`).join(', ')).join(',\n')}
+for (const [file, armor, mats] of FILES) {
+  const out = ROOT + 'supabase/migrations/' + file, part = list.filter((x) => Boolean(ARMOR[x.family]) === armor);
+  const sql = `insert into public.shape_words (mat, tier, word) values
+${mats.map((m) => '  ' + WORDS[m].map(([en], i) => `(${q(m)}, ${i + 1}, ${q(en)})`).join(', ')).join(',\n')}
 on conflict (mat, tier) do update set word = excluded.word;
 insert into public.shapes (id, family, no, name, mat, need, k, speed, mods) values
-${list.map((s) => `  (${[q(s.id), q(s.family), s.no, q(s.name), q(s.mat), s.need, s.k, s.speed, q(JSON.stringify(s.mods))].join(', ')})`).join(',\n')}
+${part.map((s) => `  (${[q(s.id), q(s.family), s.no, q(s.name), q(s.mat), s.need, s.k, s.speed, q(JSON.stringify(s.mods))].join(', ')})`).join(',\n')}
 on conflict (id) do update set family = excluded.family, no = excluded.no, name = excluded.name, mat = excluded.mat, need = excluded.need, k = excluded.k, speed = excluded.speed, mods = excluded.mods;`;
-const src = readFileSync(OUT, 'utf8'), A = '-- >>> shapes (written by scripts/shapes/gen.mjs)\n', B = '\n-- <<< shapes';
-const a = src.indexOf(A), b = src.indexOf('-- <<< shapes');
-if (a < 0 || b < 0) throw new Error('no place for the shapes in ' + OUT);
-writeFileSync(OUT, src.slice(0, a + A.length) + sql + B + src.slice(b + B.length - 1));
+  const src = readFileSync(out, 'utf8'), A = '-- >>> shapes (written by scripts/shapes/gen.mjs)\n', B = '\n-- <<< shapes';
+  const a = src.indexOf(A), b = src.indexOf('-- <<< shapes');
+  if (a < 0 || b < 0) throw new Error('no place for the shapes in ' + out);
+  writeFileSync(out, src.slice(0, a + A.length) + sql + B + src.slice(b + B.length - 1));
+}
 
 const line = (s) => `  { id: ${q(s.id)}, family: ${q(s.family)}, no: ${s.no}, name: ${JSON.stringify(s.name)}, mat: ${q(s.mat)}, need: ${s.need}, k: ${s.k}${s.speed ? `, speed: ${s.speed}` : ''}, mods: { ${Object.entries(s.mods).map(([k, v]) => `${/^\w+$/.test(k) ? k : q(k)}: ${v}`).join(', ')} } },`;
 writeFileSync(ROOT + 'src/lib/shapesdata.ts', `// Written by scripts/shapes/gen.mjs from scripts/shapes/data.mjs. Do not change it by hand. lib/shapes.ts explains it.\n// i18n:skip (the names are game content: lib/i18n puts them together)
