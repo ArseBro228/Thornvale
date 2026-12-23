@@ -24,7 +24,7 @@ function walk(dir, out) {
   for (const f of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, f.name);
     if (f.isDirectory()) walk(p, out);
-    else if (/\.(svelte|ts)$/.test(f.name) && !/^(whale|sun)art\.ts$/.test(f.name)) out.push(p);   // lists of names for pictures: nobody reads them
+    else if (/\.(svelte|ts)$/.test(f.name) && !/^(whale|sun|end)art\.ts$/.test(f.name)) out.push(p);   // lists of names for pictures: nobody reads them
   }
   return out;
 }

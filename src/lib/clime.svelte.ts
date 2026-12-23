@@ -164,7 +164,7 @@ export interface Almanac {
   today: number;
   days: { d: number; season: SeasonId; hours: number }[];
 }
-export interface SkyMap { at: string; night: boolean; season: SeasonId; weather: Record<string, string>; /** v0.38.6: the lamps that burn on the Sunless Coast, land -> until */ lamps?: Record<string, string> }
+export interface SkyMap { at: string; night: boolean; season: SeasonId; weather: Record<string, string>; /** v0.38.6: the lamps that burn on the Sunless Coast, land -> until */ lamps?: Record<string, string>; /** v0.38.8: where the wind blows to now and in the next four turns (0 to 7), and when this one ends */ winds?: number[]; wind_until?: string }
 
 export const climeData = $state<{ open: boolean; almanac: Almanac | null; map: SkyMap | null; mapAt: number }>({
   open: false, almanac: null, map: null, mapAt: 0,

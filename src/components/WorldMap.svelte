@@ -12,10 +12,11 @@
   // in the same style as the skill tree. Inside a land you still travel place to place on the
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { beatOpen, beatUntil, beatWait, overSea } from '../lib/beat';
+  import { chainFrom, chainPace, chainWait, rimOpen, windArrow, windAt, windsOf, windUntil } from '../lib/chains';
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopRoute, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
-  import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type Terrain, tierName } from '../lib/types';
+  import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -42,13 +43,13 @@
   import SeaMarks from './SeaMarks.svelte';
   import SeaPanel from './SeaPanel.svelte';
   import { drawSea, seaCells, type SeaChart } from '../lib/seadraw';
-  import { atSea, chart, chartShip, firstWaters, loadCatalog, loadWaters, shipAt, ships, watchShips, waterOf, waterUnder, wayTo } from '../lib/ships.svelte';
+  import { atSea, chart, chartShip, firstWaters, loadCatalog, loadWaters, shipAt, ships, watchShips, waterOf, waterUnder, wayTo, windTo } from '../lib/ships.svelte';
   import CityWards from './CityWards.svelte';
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
   import { areaLinks, areasOf, wardInfo, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type Area, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
-  import { lampOf, loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
+  import { climeData, lampOf, loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
   import WorldNews from './WorldNews.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, untrack, type Snippet } from 'svelte';
@@ -93,13 +94,24 @@
   const isle = (r: Region) => overSea(r.continent);
   // v0.38.2: the roads of Whalefall that close and open every three hours (lib/beat.ts).
   let beatAt = $state(serverNow());
-  const beating = $derived(game.roads.some((x) => x.beat != null));
+  const beating = $derived(game.roads.some((x) => x.beat != null || x.chain != null));
   $effect(() => {
     if (!beating) return;
     const t = setInterval(() => (beatAt = serverNow()), 30_000);
     return () => clearInterval(t);
   });
   const nextBeat = $derived(Math.max(0, Math.round((beatUntil(beatAt) - beatAt) / 1000)));
+  // v0.38.8: the chains of Worldsend and the wind over them (lib/chains.ts). The server tells five winds at a time.
+  const winds = $derived(windsOf(climeData.map)), windNow = $derived(windAt(winds, beatAt));
+  const windLeft = $derived(winds && windNow != null ? Math.max(0, Math.round((windUntil(winds, beatAt) - beatAt) / 1000)) : 0);
+  $effect(() => { if (beating && winds && windNow == null) void loadSkyMap(true); });
+  /** Seconds that somebody who comes to this road from that land at that time waits before it opens. */
+  const holdOf = (x: RegionRoad | undefined, from: string, at: number) => (x ? beatWait(x.beat, at) + chainWait(chainFrom(x, from), winds, at) : 0);
+  /** Seconds on this road from that land, waiting included. */
+  const roadSecs = (x: RegionRoad | undefined, from: string, at: number) => {
+    const hold = holdOf(x, from, at);
+    return x ? Math.round(secs(x.seconds) * chainPace(chainFrom(x, from), winds, at + hold * 1000)) + hold : 60;
+  };
   /** Why the hero can't set out for this land now, or null. Mirrors journey() on the server. */
   function blocker(r: Region): string | null {
     if (r.id === hereRegion) return 'You are here';
@@ -174,7 +186,7 @@
         // You can pass through lands you know or can see; an unexplored land can only be the end of a leg.
         if (u !== from && !seenSet.has(u)) continue;
         // v0.38.2: a closed road is waited for, so the way round it may be the shorter one.
-        const nd = best + secs(x.seconds) + beatWait(x.beat, beatAt + (lead + best) * 1000);
+        const nd = best + roadSecs(x, u, beatAt + (lead + best) * 1000);
         if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); }
       }
     }
@@ -199,9 +211,13 @@
   const fareOf = (lands: string[], from = hereRegion) =>
     lands.reduce((a, id, i) => a + (road(i ? lands[i - 1] : from, id)?.fare ?? 0), 0);
   const legSecs = (lands: string[], from = hereRegion) =>
-    lands.reduce((a, id, i) => { const x = road(i ? lands[i - 1] : from, id); return a + secs(x?.seconds ?? 0) + beatWait(x?.beat, beatAt + a * 1000); }, 0);
+    lands.reduce((a, id, i) => { const at = i ? lands[i - 1] : from; return a + roadSecs(road(at, id), at ?? '', beatAt + a * 1000); }, 0);
   /** Seconds that a way spends waiting before closed roads. */
-  const waitSecs = (lands: string[]) => legSecs(lands) - lands.reduce((a, id, i) => a + secs(road(i ? lands[i - 1] : hereRegion, id)?.seconds ?? 0), 0);
+  const waitSecs = (lands: string[]) => {
+    let t = 0, wait = 0;
+    lands.forEach((id, i) => { const at = i ? lands[i - 1] : hereRegion, x = road(at, id); wait += holdOf(x, at ?? '', beatAt + t * 1000); t += roadSecs(x, at ?? '', beatAt + t * 1000); });
+    return wait;
+  };
   const ambushPct = $derived(Math.round(30 * (1 - Number(me.mount?.barding ?? 0))));
   /** The roads to highlight: the plan being made, or the route you are on. */
   const routeRoads = $derived.by(() => {
@@ -1200,10 +1216,12 @@
       const planned = routeRoads.has([e.a.id, e.b.id].sort().join('|')), picked = e.a.id === selected || e.b.id === selected;
       const sealed = !e.a.open || !e.b.open;
       const going = !!headingTo && mine && (e.a.id === headingTo || e.b.id === headingTo);
-      const shut = beatWait(e.road.beat, beatAt);
-      const time = shut ? `🫀 ${fmt(shut)}` : ship && !e.road.fare ? '⛵' : `${ship ? '⛵ ' : ''}${fmt(secs(e.road.seconds))}${e.road.fare ? ` · ${e.road.fare} 🪙` : ''}`;
+      const chain = e.road.chain != null, way = plan ? plan.lands : [];
+      const from = e.b.id === hereRegion || (e.a.id !== hereRegion && way.indexOf(e.b.id) >= 0 && way.indexOf(e.b.id) < way.indexOf(e.a.id)) ? e.b.id : e.a.id;
+      const shut = holdOf(e.road, from, beatAt);
+      const time = shut ? `${chain ? '⛓' : '🫀'} ${fmt(shut)}` : ship && !e.road.fare ? '⛵' : `${ship ? '⛵ ' : chain ? '⛓ ' : ''}${fmt(roadSecs(e.road, from, beatAt))}${e.road.fare ? ` · ${e.road.fare} 🪙` : ''}`;
       return {
-        a: e.a.id, b: e.b.id, pts: bends.get(e)!, ship, sealed, shut: !!shut, quiet: ship && !mine && !planned && !picked,
+        a: e.a.id, b: e.b.id, pts: bends.get(e)!, ship, sealed, chain, shut: !!shut, quiet: ship && !mine && !planned && !picked,
         hot: sealed ? null : going ? 'going' : planned ? 'planned' : mine ? 'mine' : null,
         label: !sealed && (mine || planned || picked) ? time : null,
       };
@@ -1220,7 +1238,7 @@
         pic: landPic(r), quest: st !== 'sealed' && hasQuest(r), stop: stops.includes(r.id), selected: selected === r.id,
         owner: held ? ownerColor(r) : null, ownerGlyph: r.owner_kind === 'guild' ? '⚔' : '★',
         war: rel === 'war' || rel === 'allied' ? rel : null, claimed: claimed.has(r.id), banner: flag ?? null,
-        event: evs.has(r.id) ? eventsIn(r.id)[0].icon : beatOpen(r.beat, beatAt) ? '🫀' : lampOf(r.id, beatAt) ? '🏮' : null, siege: activeSiege(r.id)?.attacker_color ?? null,
+        event: evs.has(r.id) ? eventsIn(r.id)[0].icon : beatOpen(r.beat, beatAt) ? '🫀' : rimOpen(r.rim, windNow) ? '🌬️' : lampOf(r.id, beatAt) ? '🏮' : null, siege: activeSiege(r.id)?.attacker_color ?? null,
         built: (plots.get(r.id) ?? []).some((p) => Math.abs(p.c[0] - r.x * STEP) < 62 && p.c[1] > r.y * STEP && p.c[1] < r.y * STEP + 85),
       };
     });
@@ -1488,7 +1506,7 @@
                 <g class="exit" transform="translate({sign.at[0]} {sign.at[1]})" onclick={() => pickLand(to.id)} role="presentation">
                   <circle r={6 * k} />
                   <text class="exit-t" y={(below ? 20 : -22) * k} style="font-size:{13 * k}px;stroke-width:{4 * k}px">➜ {to.name}</text>
-                  <text class="exit-s" y={(below ? 34 : -8) * k} style="font-size:{11 * k}px;stroke-width:{3 * k}px">{to.open ? `long road · ${fmt(secs(e.road.seconds))}` : 'sealed'}</text>
+                  <text class="exit-s" y={(below ? 34 : -8) * k} style="font-size:{11 * k}px;stroke-width:{3 * k}px">{to.open ? `${e.road.chain == null ? 'long road' : 'chain'} · ${fmt(roadSecs(e.road, focus ?? '', beatAt))}` : 'sealed'}</text>
                 </g>
               {/if}
             {/each}
@@ -1723,13 +1741,21 @@
         {#if lit}<p class="small rich">🏮 {__t('Its lamp burns for {0} more: until then it is day here, and the dark takes nothing.', [fmt(Math.round((Date.parse(lit) - beatAt) / 1000))])}</p>
         {:else}<p class="small muted">🏮 {__t('Its lamp is out. Wood from the Resource Bag lights it, for everybody in the land.')}</p>{/if}
       {/if}
+      {#if sel.continent === 'worldsend'}
+        <p class="small">⛓ {__t('Giants live here, on the pieces of a broken world. Each of them counts as a fight against three heroes, however few you are: come as a party.')}</p>
+        {#if windNow != null}<p class="small muted">🌬️ {windArrow(windNow)} {__t('The wind blows to the {0} for {1} more. Behind you it makes the way over a chain a quarter shorter, in your face a quarter longer. Across a chain nobody can walk.', [windTo(windNow), fmt(windLeft)])}</p>{/if}
+        {#if sel.rim != null}
+          {#if rimOpen(sel.rim, windNow)}<p class="small rich">🌬️ {__t('It blows in over the edge and throws up what fell off long ago: twice as much is found here for {0}.', [fmt(windLeft)])}</p>
+          {:else}<p class="small muted">🌬️ {__t('This land lies at the edge of the world. When the wind blows in from outside, twice as much is found here.')}</p>{/if}
+        {/if}
+      {/if}
       {#if sel.id !== hereRegion && sel.open}
         {@const path = pathBetween(hereRegion, sel.id)}
         {#if why}<p class="small warn">{why}.</p>{/if}
         {#if risky(sel)}<p class="small bad">⚠ Monsters here are level {sel.min_level} and up, and you are level {c.level}. You may go, at your own risk.</p>{/if}
         {#if path?.length}
           {@const hold = waitSecs(path)}
-          {#if hold > 0}<p class="small warn">🫀 {__t('A road on this way is closed. {0} of the time is waiting for the heart to open it.', [fmt(hold)])}</p>{/if}
+          {#if hold > 0}<p class="small warn">{#if sel.continent === 'worldsend'}⛓ {__t('The wind blows across a chain on this way. {0} of the time is waiting for it to turn.', [fmt(hold)])}{:else}🫀 {__t('A road on this way is closed. {0} of the time is waiting for the heart to open it.', [fmt(hold)])}{/if}</p>{/if}
           {@const ws = writsOn(path)}
           {#if ws.length}<p class="small warn">⚖ {writLine(ws)}{ws.length * fee > c.gold ? ' ' + __t('You do not have enough gold.') : ''}</p>{/if}
           {#if fareOf(path)}<p class="small">⛵ Ship passage on this way: {fareOf(path)} gold, paid when each ship sails.</p>{/if}

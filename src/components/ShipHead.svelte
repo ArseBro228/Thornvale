@@ -25,7 +25,7 @@
 <div class="ship">
   <ShipArt hull={ship.hull} build={ship.build} parts={ship.parts} {width} {whole} {slip} crew={slip ? 0 : Math.min(ship.sailors, 10)} guns={ship.guns?.n} />
   <div class="txt">
-    <div><strong class="big">{ship.name}</strong> <span class="muted small">{buildName} {hullName.toLowerCase()}{#if !ship.mine}{' · '}captain {ship.owner}{/if}</span></div>
+    <div><strong class="big">{ship.name}</strong> <span class="muted small">{buildName} {hullName.toLowerCase()}{#if ship.guild}{' · '}[{ship.guild.tag}]{/if}{#if !ship.mine}{' · '}captain {ship.owner}{/if}</span></div>
     <div class="small">{where}</div>
     {#if !slip}
       <div class="hull" title="{Math.floor(ship.hp)} / {ship.spec.hp}">

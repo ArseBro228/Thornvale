@@ -5,6 +5,7 @@
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import ShipArt from './ShipArt.svelte';
+  import GalleonActs from './GalleonActs.svelte';
   import ShipHead from './ShipHead.svelte';
   import ShipGuns from './ShipGuns.svelte';
   import ShipParts from './ShipParts.svelte';
@@ -12,11 +13,12 @@
   import { confirm, prompt } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur, plural, trObj } from '../lib/i18n/index.svelte';
+  import { guild, loadGuild } from '../lib/guild.svelte';
   import { homes, loadHomes } from '../lib/homes.svelte';
   import { PARTS, type Part, type Parts } from '../lib/ships';
   import { beginShip, breakShip, buyLicence, giveShip, loadCatalog, loadShips, openShip, refitShip, renameShip, repairShip, ships, specOf, type Ship } from '../lib/ships.svelte';
 
-  onMount(() => { void loadShips(); void loadCatalog(); void loadHomes(); });
+  onMount(() => { void loadShips(); void loadCatalog(); void loadHomes(); void loadGuild(); });
   const me = $derived(game.me!);
   const st = $derived(ships.state), cat = $derived(ships.catalog);
   const city = $derived(me.character.location), cityName = $derived(game.zones.find((z) => z.id === city)?.name ?? '');
@@ -36,7 +38,7 @@
 
   const mine = $derived((st?.ships ?? []).filter((s) => s.city === city && s.state !== 'coming'));
   const friends = $derived((st?.here ?? []).filter((s) => s.state === 'building' && s.need));
-  const elsewhere = $derived((st?.ships ?? []).filter((s) => !mine.includes(s)));
+  const elsewhere = $derived([...(st?.ships ?? []).filter((s) => !mine.includes(s)), ...(st?.galleon && !friends.some((s) => s.id === st.galleon!.id) ? [st.galleon] : [])]);
   const price = $derived(cat?.tune.ship_licence ?? 25000), max = $derived(cat?.tune.ship_max ?? 3);
 
   // ---- a new ship ----
@@ -49,18 +51,27 @@
   const hull = $derived(cat?.hulls.find((h) => h.id === hullId) ?? cat?.hulls[0]);
   const spec = $derived(specOf(hullId, buildId, parts));
   const skilled = $derived((st?.sail.level ?? 0) >= (hull?.skill ?? 0));
-  const owned = $derived(st?.ships.length ?? 0);
+  const owned = $derived((st?.ships ?? []).filter((s) => !s.guild).length);
+  /** v0.38.8: a galleon is built with the money of the guild, by an officer or the leader. */
+  const forGuild = $derived(hull?.id === 'galleon'), chest = $derived(guild.mine?.guild?.treasury ?? 0);
+  const afloat = $derived(!!st?.galleon || (st?.ships ?? []).some((s) => s.guild) || !!st?.on?.guild);
+  const purse = $derived(forGuild ? chest : gold);
   const why = $derived(
     !st?.licence ? __t('You need the licence first.')
     : !hull?.open ? __t('The shipwrights do not build these yet.')
     : !skilled ? __t('It takes Sailing {0}, and yours is {1}.', [hull.skill, st.sail.level])
-    : owned >= max ? __t('You own {0} ships, and that is as many as one captain can. Break one up first.', [owned])
-    : gold < hull.gold ? __t('You have {0} gold.', [gold.toLocaleString()])
+    : forGuild && !guild.mine?.guild ? __t('Only a guild can build one, and you are in none.')
+    : forGuild && guild.mine?.rank === 'member' ? __t('An officer or the leader of your guild lays its keel.')
+    : forGuild && afloat ? __t('Your guild has a galleon already.')
+    : forGuild && chest < hull.gold ? __t('There are {0} gold in the treasury of your guild.', [chest.toLocaleString()])
+    : !forGuild && owned >= max ? __t('You own {0} ships, and that is as many as one captain can. Break one up first.', [owned])
+    : !forGuild && gold < hull.gold ? __t('You have {0} gold.', [gold.toLocaleString()])
     : name.trim().length < 3 ? __t('Give it a name first.') : null,
   );
   async function begin() {
-    if (!hull || !(await confirm(__t('Pay {0} gold and let the shipwrights lay the keel of {1}? The materials can follow bit by bit.', [hull.gold.toLocaleString(), name.trim()])))) return;
+    if (!hull || !(await confirm(forGuild ? __t('Pay {0} gold from the treasury of the guild and let the shipwrights lay the keel of {1}? Everybody in the guild can bring the materials.', [hull.gold.toLocaleString(), name.trim()]) : __t('Pay {0} gold and let the shipwrights lay the keel of {1}? The materials can follow bit by bit.', [hull.gold.toLocaleString(), name.trim()])))) return;
     await beginShip(name.trim(), hullId, buildId, { ...parts });
+    if (forGuild) void loadGuild();
   }
   async function licence() {
     if (await confirm(__t('Pay {0} gold for the licence? You need it only once, and it is good in every port.', [price.toLocaleString()]))) void buyLicence();
@@ -84,7 +95,7 @@
   }
   async function scrap(s: Ship) {
     const early = s.state === 'building';
-    if (await confirm(early ? __t('Give up {0}? You get back every material you brought and half of the gold.', [s.name]) : __t('Break up {0} for good? Half of its materials come back, the gold does not.', [s.name]))) void breakShip(s.id);
+    if (await confirm(s.guild ? (early ? __t('Give up {0}? The materials and half of the gold go back to the guild.', [s.name]) : __t('Break up {0} for good? Half of her materials go into the store of the guild, the gold does not come back.', [s.name])) : early ? __t('Give up {0}? You get back every material you brought and half of the gold.', [s.name]) : __t('Break up {0} for good? Half of its materials come back, the gold does not.', [s.name]))) void breakShip(s.id);
   }
   const OPEN: { id: Ship['open_to']; label: string }[] = $derived([{ id: 'none', label: __t('nobody') }, { id: 'friends', label: __t('friends, party and guild') }, { id: 'all', label: __t('everybody') }]);
 </script>
@@ -124,6 +135,7 @@
     {@const r = refitting(s)}
     <div class="panel stack">
       <ShipHead ship={s} {now} />
+      <GalleonActs ship={s} />
       {#if s.need}
         {@render materials(s)}
         <div class="row small"><span class="muted">Your house in this city counts too, and friends can bring some.</span><button class="link small" disabled={game.busy} onclick={() => void scrap(s)}>Give it up</button></div>
@@ -155,7 +167,7 @@
           <div class="stack">
             <ShipStats spec={s.spec} guns={gunsText(s)} hidden={hiddenOf(s.build)} />
             <ul class="does small">{#each PARTS as p (p)}{@const t = cat.natures.find((q) => q.id === s.parts[p])}<li><strong>{t?.name}</strong> <span class="muted">{t?.word}{t?.does ? '.' : ''}</span> {t?.does}</li>{/each}</ul>
-            <label class="small">Who may come aboard and bring things: <select value={s.open_to} onchange={(e) => void openShip(s.id, e.currentTarget.value as Ship['open_to'])}>{#each OPEN as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></label>
+            {#if s.guild}<p class="small muted">{__t('Everybody in the guild may come aboard and bring things, and nobody else.')}</p>{:else}<label class="small">Who may come aboard and bring things: <select value={s.open_to} onchange={(e) => void openShip(s.id, e.currentTarget.value as Ship['open_to'])}>{#each OPEN as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></label>{/if}
             <div class="row"><button disabled={game.busy} onclick={() => void rename(s)}>Rename</button><button disabled={game.busy} onclick={() => void scrap(s)}>Break it up</button></div>
           </div>
         </Fold>
@@ -164,7 +176,7 @@
   {/each}
 
   {#each friends as s (s.id)}
-    <div class="panel stack"><ShipHead ship={s} {now} />{@render materials(s)}</div>
+    <div class="panel stack"><ShipHead ship={s} {now} /><GalleonActs ship={s} />{@render materials(s)}</div>
   {/each}
 
   <Fold id="ship-new" title="Build a new ship" note={__t('{0} of {1}', [owned, max])} start={!owned}>
@@ -177,6 +189,7 @@
       </div>
       {#if cat.hulls.some((h) => !h.open)}<p class="small muted">Still on the drawing board: {cat.hulls.filter((h) => !h.open).map((h) => h.name).join(', ')}.</p>{/if}
       <p class="small story">{hull.blurb}</p>
+      {#if forGuild}<p class="small">{__t('A guild has one galleon. An officer or the leader pays from the treasury, everybody brings materials, and she belongs to the guild. Whoever has the helm chooses the way, up to eight heroes sail along, and what is in the hold can go into the store of the guild in any port.')}</p>{/if}
       <div class="picks builds" role="group" aria-label="Build">
         {#each cat.builds as b (b.id)}<button class:on={buildId === b.id} aria-pressed={buildId === b.id} onclick={() => (buildId = b.id)}><strong>{b.name}</strong></button>{/each}
       </div>
@@ -186,7 +199,7 @@
       <ShipStats {spec} guns={hull.guns ? __t('room for {0}', [hull.guns]) : null} hidden={hiddenOf(buildId)} />
       <h4>What it costs</h4>
       <div class="cost small">
-        <span class:bad={gold < hull.gold} class:good={gold >= hull.gold}>{hull.gold.toLocaleString()} gold</span>
+        <span class:bad={purse < hull.gold} class:good={purse >= hull.gold}>{hull.gold.toLocaleString()} gold{#if forGuild}{' '}<span class="muted">{__t('from the treasury of the guild')}</span>{/if}</span>
         {#each PARTS as p (p)}<span class:good={have(parts[p]) >= hull[p]}>{hull[p]} × {nameOf(parts[p])} <span class="muted">({have(parts[p]).toLocaleString()})</span></span>{/each}
         <span class="muted">{fmtDur(hull.secs)} of work</span>
         <Info>The gold is paid now. The materials can follow in as many trips as you like, also from your house in this city, and friends can bring some too. The work begins when the last piece is here.</Info>
@@ -200,7 +213,7 @@
   </Fold>
 
   {#if elsewhere.length}
-    <div class="panel stack"><h3>Your other ships</h3>{#each elsewhere as s (s.id)}<ShipHead ship={s} {now} width={76} />{/each}</div>
+    <div class="panel stack"><h3>Your other ships</h3>{#each elsewhere as s (s.id)}<ShipHead ship={s} {now} width={76} /><GalleonActs ship={s} />{/each}</div>
   {/if}
   <p class="small muted">Sailing {st.sail.level}{#if st.sail.miles}{' · '}{plural(Math.round(st.sail.miles), 'mile', 'miles')} at sea{/if}{#if st.sail.fights}{' · '}{plural(st.sail.wins, 'battle', 'battles')} won of {st.sail.fights}{/if}. It grows with every mile under sail, faster in rough water and storms, and with every battle.</p>
 {/if}

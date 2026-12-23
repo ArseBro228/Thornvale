@@ -417,6 +417,10 @@
    "tide_go_p"
   ],
   [
+   "{0} carries the cargo of {1} into the store of the guild: {2} units.",
+   "ship_store"
+  ],
+  [
    "{0} challenges you to a fight for {1} gold each! Answer under \"Heroes here\" within 3 minutes.",
    "pvp_challenge"
   ],
@@ -651,6 +655,10 @@
    "ship_arm"
   ],
   [
+   "{0} has had {1} broken up. The materials are in the store.",
+   "ship_break"
+  ],
+  [
    "{0} has had enough of you ({1} turns). +{2} XP, +{3} gold each.",
    "sea_finish"
   ],
@@ -835,6 +843,10 @@
   [
    "{0} lays a card face down and looks at {1}.",
    "omen_act_p"
+  ],
+  [
+   "{0} lays the keel of our galleon in {1}. Her name is {2}. Everybody can bring materials to the shipyard there.",
+   "ship_begin"
   ],
   [
    "{0} leads your party against {1}.",
@@ -1197,6 +1209,10 @@
   [
    "{0} takes on water faster than you can bail. Fishermen tow it to {1}, and part of the cargo stays with the sea.",
    "ship_towed"
+  ],
+  [
+   "{0} takes the helm of {1}.",
+   "ship_helm"
   ],
   [
    "{0} tears up a piece of paper.",
@@ -1809,6 +1825,10 @@
   [
    "Below the last stones of this floor lies something older: {0} × {1}.",
    "deep_hoard"
+  ],
+  [
+   "Between its teeth you find something: {0} ({1}).",
+   "leviathan_paid"
   ],
   [
    "bites",
@@ -3300,6 +3320,19 @@
    "plan_done"
   ],
   [
+   "The Leviathan has come up in the Maw, before the coast of Worldsend. It stays for two hours, and no ship has ever killed it alone.",
+   "leviathan_tick"
+  ],
+  [
+   "The Leviathan is dead, and {0} had a part in it. The other ships have put {1} units of it into her hold for you.",
+   "leviathan_owed"
+  ],
+  [
+   "The Leviathan of the Maw is dead! The ships that did it: {0}.",
+   "leviathan_step",
+   "chat"
+  ],
+  [
    "The Monarch granted {0} gold from the crown treasury to {1} [{2}].",
    "kingdom_grant"
   ],
@@ -3487,6 +3520,10 @@
   [
    "the wild",
    "guild_lands_on_delete"
+  ],
+  [
+   "The wind blows across the chain to {0}. You hold on to something and wait until it turns.",
+   "journey_leg_untolled"
   ],
   [
    "The work on {0} came to nothing: {1}.",

@@ -3,6 +3,7 @@
   // In a harbour it plans the voyage of a ship that lies there.
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
+  import GalleonActs from './GalleonActs.svelte';
   import ShipHead from './ShipHead.svelte';
   import ShipHold from './ShipHold.svelte';
   import ShipStats from './ShipStats.svelte';
@@ -11,7 +12,7 @@
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { voyage } from '../lib/ships';
   import {
-    atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, setMood, ships, waterName, waterOf, wayTo, willAttack, windTo, type Seen, type Ship,
+    atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, setMood, ships, waterName, waterOf, wayTo, willAttack, windTo, type Leviathan, type Seen, type Ship,
   } from '../lib/ships.svelte';
   import { attackSea, chance, robShip, seaWin } from '../lib/seabattle.svelte';
   import { loadSails, ROB_NO, robWarning, sails, watchSails, type Sail } from '../lib/sails.svelte';
@@ -70,7 +71,8 @@
     await sailShip(ship.id, way.route, dock);
   }
   async function attack(v: Seen) {
-    if ((v.worth ?? 1) < 0.65 && !(await confirm(__t('{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack all the same?', [v.name ?? ''])))) return;
+    if (v.k === 'maw' && !(await confirm(__t('No ship has ever killed the Leviathan alone: it takes several, and a good part of an hour. Its wounds stay, also when your ship has to leave. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack it?')))) return;
+    if (v.k !== 'maw' && (v.worth ?? 1) < 0.65 && !(await confirm(__t('{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack all the same?', [v.name ?? ''])))) return;
     await attackSea();
   }
   // ---- the ships of other players ----
@@ -87,18 +89,30 @@
   async function rescue() {
     if (st?.stranded && (await confirm(__t('A fishing boat takes you to {0}. It takes 45 minutes and costs {1} gold.', [place(st.stranded.city), st.stranded.gold.toLocaleString()])))) void callRescue();
   }
+  // ---- the Leviathan (v0.38.8) ----
+  const lev = $derived(st?.leviathan ?? null), levHere = $derived(!!lev && water?.id === lev.water);
+  /** Told in rough water, where a ship can reach it, and everywhere while it is up. */
+  const levShown = $derived(atSea() && !!lev && !levHere && (lev.up || (water?.kind ?? 1) >= 3) && (ship?.spec.water ?? 1) >= 4);
   const near = $derived(Object.entries(st?.sights ?? {}).filter(([id]) => Number(id) !== water?.id).map(([id, v]) => ({ id: Number(id), ...v })));
   const gunsText = (s: Ship) => (s.guns ? `${s.guns.n} × ${ships.catalog?.guns.find((g) => g.id === s.guns!.kind)?.name ?? ''} (${game.resources[s.guns.metal]?.name ?? ''})` : __t('none'));
 </script>
 
 {#snippet foe(v: Seen, water: number)}
   {@const k = foeKind(v)}
-  {@const ch = chance(v.worth)}
+  {@const ch = v.k === 'maw' ? null : chance(v.worth)}
   <div class="small">
     <div><span class="ic" aria-hidden="true">{SIGHT[v.k].icon}</span> <strong>{v.name}</strong> <span class="muted">{k && k.name !== v.name ? `${k.name}, ` : ''}lv {v.lv}</span>{#if ch}{' · '}<span class={ch.tone}>{ch.text}</span>{/if}</div>
     <div class="muted">{k?.blurb}</div>
     <div>{#if willAttack(water, v)}<span class="bad">Attacks every ship that comes into this water.</span>{:else}Leaves you alone as long as you leave it alone.{/if}{' '}<span class="muted">For another {mins(secsTo(v.until))}.</span></div>
   </div>
+{/snippet}
+
+{#snippet body(l: Leviathan)}
+  <div class="small lev">
+    <div class="bar thin"><div style="width:{Math.max(1, (100 * l.hp) / l.hp_max)}%;background:var(--bad)"></div></div>
+    <span class="nums">{Math.ceil(l.hp).toLocaleString()} / {l.hp_max.toLocaleString()}</span>
+  </div>
+  {#if l.ships.length}<div class="small">{__t('Ships that fight it: {0}.', [l.ships.map((s) => `${s.name} (${Math.round(s.hurt).toLocaleString()})`).join(', ')])}</div>{/if}
 {/snippet}
 
 <div class="sea stack">
@@ -111,6 +125,7 @@
   <ShipHead {ship} {now} width={116}>
     <div class="small nums"><span class:bad={ship.sailors < ship.spec.sailors / 2}>{ship.sailors}/{ship.spec.sailors} sailors</span> · <span class:bad={ship.sailors > 0 && ship.rations < ship.sailors}>{ship.rations.toLocaleString()} rations</span>{#if ship.hungry}{' '}<span class="bad">· the crew is hungry</span>{/if}</div>
   </ShipHead>
+  <GalleonActs {ship} />
 
   <div class="wind small">
     <svg viewBox="-12 -12 24 24" width="30" height="30" aria-hidden="true" style="transform:rotate({st.wind * 45}deg)"><circle r="11" /><path d="M-8 -2.500H2V-6.500L9 0L2 6.500V2.500H-8Z" /></svg>
@@ -134,6 +149,7 @@
     {#if sight?.foe}
       <div class="box stack">
         {@render foe(sight, water.id)}
+        {#if sight.k === 'maw' && lev}{@render body(lev)}{/if}
         {#if ship.mine}<div class="row"><button class="primary" disabled={game.busy || !!c.action} onclick={() => void attack(sight)}>⚔ Attack</button>{#if !ship.guns}<span class="small warn">This ship has no guns.</span>{/if}</div>{:else}<p class="small muted">{ship.owner} is the captain and decides whether to attack.</p>{/if}
       </div>
     {:else if sight}
@@ -162,6 +178,16 @@
         {/each}
       </div>
     {/if}
+  {/if}
+
+  {#if levShown && lev}
+    <div class="box stack">
+      {#if lev.up}
+        <div class="small"><span class="ic" aria-hidden="true">🌀</span> <strong>{__t('The Maw is open.')}</strong> {__t('The Leviathan stays for another {0}.', [mins(secsTo(lev.until))])}</div>
+        {@render body(lev)}
+        {#if steer}<div class="row"><button class="small" onclick={() => { chart.pick = lev.water; chart.dock = null; }}>{__t('Show me the way')}</button></div>{/if}
+      {:else}<p class="small muted">🌀 {__t('The Leviathan comes up in the Maw in {0}, before the south-west coast of Worldsend, and stays for two hours.', [mins(secsTo(lev.next))])}</p>{/if}
+    </div>
   {/if}
 
   {#if steer}
@@ -228,6 +254,7 @@
   .lands button { display: flex; justify-content: space-between; align-items: center; gap: 0.2rem 0.6rem; flex-wrap: wrap; text-align: left; }
   .danger { border-color: #a33; color: #ef5a5a; }
   .mood select { max-width: 100%; }
+  .lev { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; align-items: center; }
   .see { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
   .nums { font-variant-numeric: tabular-nums; }
   .bar.thin { height: 6px; }

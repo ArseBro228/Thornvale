@@ -1225,6 +1225,22 @@
    "kind": "err",
    "text": "Your friends list is full ({0} heroes)"
   },
+  "e_galleon_empty": {
+   "kind": "err",
+   "text": "The hold is empty"
+  },
+  "e_galleon_gold": {
+   "kind": "err",
+   "text": "A Galleon costs {0} gold from the treasury of the guild. There are {1}"
+  },
+  "e_galleon_helm": {
+   "kind": "err",
+   "text": "You cannot take the helm of this ship now"
+  },
+  "e_galleon_one": {
+   "kind": "err",
+   "text": "Your guild has a galleon already"
+  },
   "e_garden_full": {
    "kind": "err",
    "text": "Something grows on every bed"
@@ -4581,6 +4597,26 @@
    "kind": "log",
    "text": "{0} draws a long breath, and every flame leans towards it. Heroes who must Defend this turn to shelter the light: {1}."
   },
+  "l_gi_chain": {
+   "kind": "log",
+   "text": "{0} throws a chain round {1} and {2}, and pulls. One of the two must Defend, and the other must not."
+  },
+  "l_gi_chain_bad": {
+   "kind": "log",
+   "text": "{0} pull the same way. The chain drags both of them over the stones."
+  },
+  "l_gi_chain_off": {
+   "kind": "log",
+   "text": "The chain falls to the ground. There is nobody at the other end."
+  },
+  "l_gi_chain_ok": {
+   "kind": "log",
+   "text": "{0}: one holds, the other strikes. The chain breaks."
+  },
+  "l_gi_crack": {
+   "kind": "log",
+   "text": "{0} stamps, and the ground cracks from one end to the other. Heroes who must Defend this turn to hold it together: {1}."
+  },
   "l_gi_crush": {
    "kind": "log",
    "text": "{0} tightens its grip on {1}: {2} damage."
@@ -4616,6 +4652,18 @@
   "l_gi_hit": {
    "kind": "log",
    "text": "{0} takes {1}."
+  },
+  "l_gi_ledge_bad": {
+   "kind": "log",
+   "text": "Too many of you are on their feet. The ground breaks, and everybody who stands falls with it."
+  },
+  "l_gi_ledge_ok": {
+   "kind": "log",
+   "text": "The ground holds. On their knees: {0}."
+  },
+  "l_gi_ledge_one": {
+   "kind": "log",
+   "text": "The ground carries one. It would not carry two."
   },
   "l_gi_low": {
    "kind": "log",
@@ -4716,6 +4764,14 @@
   "l_lets_out_chilling_roar": {
    "kind": "log",
    "text": "{0} lets out a chilling roar: you deal {1}% less damage for 2 turns."
+  },
+  "l_lev_dead": {
+   "kind": "log",
+   "text": "The Leviathan is dead. It takes a while until the sea believes it."
+  },
+  "l_lev_dive": {
+   "kind": "log",
+   "text": "The Leviathan closes its mouth and sinks. In six hours it will be hungry again."
   },
   "l_licks_its_wounds_recovers": {
    "kind": "log",
@@ -5141,6 +5197,10 @@
    "kind": "log",
    "text": "Ink everywhere. Your next volley will go wide."
   },
+  "l_sea_f_maw": {
+   "kind": "log",
+   "text": "It opens its mouth, and the sea runs in, and you with it. You come out again, somehow, between two teeth."
+  },
   "l_sea_f_missed": {
    "kind": "log",
    "text": "Their hooks fall into the water."
@@ -5148,6 +5208,10 @@
   "l_sea_f_patch": {
    "kind": "log",
    "text": "They patch their hull: +{0}."
+  },
+  "l_sea_f_pull": {
+   "kind": "log",
+   "text": "It opens its mouth. The water pulls at the ship, but she is far enough away."
   },
   "l_sea_f_ram": {
    "kind": "log",

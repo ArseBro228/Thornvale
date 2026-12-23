@@ -26,7 +26,7 @@ export type LandMark = {
   built: boolean;
 };
 export type PlaceMark = { key: string; x: number; y: number; fill: string; pic: string | null; icon: string; known: boolean };
-export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; /** Closed until the next beat of the heart (v0.38.2). */ shut?: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
+export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; /** Closed until the next beat of the heart (v0.38.2), or until the wind turns. */ shut?: boolean; /** v0.38.8: no road but a chain. */ chain?: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
 export type BigName = { text: string; x: number; y: number; kind: 'kingdom' | 'continent' | 'isles' | 'sea' | 'realm'; color: string };
 export type Scene = {
   box: { x0: number; y0: number; w: number; h: number };
@@ -456,7 +456,7 @@ export function drawMap(g: CanvasRenderingContext2D, s: Scene, cam: Cam, w: numb
   };
   const m = markScale(z);
   const plain = roads.filter((r) => !r.ship && !r.hot);
-  const open = plain.filter((r) => !r.sealed && !r.shut);
+  const open = plain.filter((r) => !r.sealed && !r.shut && !r.chain);
   if (z >= 0.13) {
     lay(open, `rgba(38,25,13,${z < 0.3 ? 0.42 : 0.5})`, z < 0.3 ? 1.1 : 4.4 * m);
     if (z >= 0.3) lay(open, 'rgba(203,178,126,0.72)', 2 * m);
@@ -464,6 +464,10 @@ export function drawMap(g: CanvasRenderingContext2D, s: Scene, cam: Cam, w: numb
   if (z >= 0.3) {
     lay(plain.filter((r) => r.sealed), 'rgba(38,25,13,0.4)', 1.8 * m, [2, 7]);
     lay(plain.filter((r) => r.shut && !r.sealed), 'rgba(120,30,22,0.75)', 2.4 * m, [2, 6]);
+    // The chains of Worldsend: a dark cable with links on it.
+    const chains = plain.filter((r) => r.chain && !r.shut && !r.sealed);
+    lay(chains, 'rgba(24,26,30,0.75)', 2.2 * m);
+    lay(chains, 'rgba(190,196,204,0.9)', 4.6 * m, [6 * m, 5 * m]);
   }
   const ships = roads.filter((r) => r.ship && !r.hot);
   if (z < 0.4) lay(ships.filter((r) => r.quiet), 'rgba(170,190,182,0.13)', 1.2, [5, 6]);
