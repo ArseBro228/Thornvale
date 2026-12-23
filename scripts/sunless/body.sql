@@ -68,8 +68,8 @@ select t.a, t.b, t.seconds, 'road', 0 from tv_sl_road t
  where not exists (select 1 from public.region_roads r where (r.a = t.a and r.b = t.b) or (r.a = t.b and r.b = t.a));
 
 -- Where a boat can be pulled up.
-update public.sea_waters w set shore = (select array_agg(distinct x order by x) from unnest(w.shore || t.shore) x), kind = greatest(w.kind, 3)
-  from tv_sl_water t where t.id = w.id and (not t.shore <@ w.shore or w.kind < 3);
+update public.sea_waters w set shore = (select array_agg(distinct x order by x) from unnest(w.shore || t.shore) x), kind = greatest(w.kind, 3), level = greatest(w.level, 70)
+  from tv_sl_water t where t.id = w.id and (not t.shore <@ w.shore or w.kind < 3 or w.level < 70);
 
 select pg_temp.patch('public.road_bandit(uuid)', $a$and m.zone_id not like 'wp\_%'$a$, $b$and m.zone_id not like 'wp\_%' and m.zone_id not like 'sp\_%'$b$);
 

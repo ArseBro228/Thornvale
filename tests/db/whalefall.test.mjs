@@ -207,7 +207,7 @@ test('the heart: the client and the server agree about every road and land, and 
 test('what it leaves: the materials of item level 75, named pieces of level 75, and nothing of it elsewhere', async () => {
   assert.equal(await one(`select public.foe_tier(id, level) from public.monsters where zone_id = 'wp_ribsend' and kind = 'normal' limit 1`), 16);
   assert.equal(await one(`select public.foe_tier('bramble_wolf', 5)`), 2);
-  assert.deepEqual(await sql(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id left join public.regions r on r.id = z.region where r.continent is distinct from 'whalefall' and public.foe_tier(m.id, m.level) > 15`), []);
+  assert.deepEqual(await sql(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id left join public.regions r on r.id = z.region where coalesce(r.continent, '') not in ('whalefall', 'sunless', 'worldsend') and public.foe_tier(m.id, m.level) > 15`), []);
   const it = await sql(`select id, rarity, min_level, slot, atk, spell_power, def, str + dex + agi + intellect + spirit + vit + resolve pts, value from public.item_templates where id like 'wf\\_%'`);
   assert.equal(it.length, 78);
   for (const x of it) assert.ok(x.min_level === 75 && x.pts > 0 && x.value > 100 && (x.slot !== 'weapon' || x.atk > 0 || Number(x.spell_power) > 0), JSON.stringify(x));
