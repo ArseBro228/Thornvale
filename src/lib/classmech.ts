@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -61,6 +61,13 @@ export interface ClassMech {
   la?: number;
   pl?: string;
   ps?: number;
+  /** v0.35.5 Hourkeeper: the turns that are remembered (the oldest first), the turns that are owed (when each was borrowed), 1 = one is wanted now, the turn of the last loan, the blows still to land, the bonus of a stopped clock */
+  mem?: import('./hours').Memory[];
+  db?: number[];
+  du?: number;
+  bt?: number;
+  lt?: { t: number; m: number; dt: string }[];
+  sp?: number;
 }
 
 export interface MechInfo {
@@ -165,6 +172,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'The one inside counts every insult and comes out swinging.',
     long: 'The soul inside gains 1 Grudge every turn, and 1 more in a turn when you are hit (max 6). When you change places, it strikes at once: 18% of your attack for each Grudge, fire from the Day, shadow from the Night. At 6 it does not wait to be asked: at the end of the turn it breaks out by itself, half again as hard, and the one it pushes in loses 5% of your max HP. Say That Again (level 10) adds 3 Grudge at once for 6% of your max HP, and takes no turn. The one inside heals 3% of your max HP a turn.',
   },
+  remembrancer: {
+    name: 'What has been', icon: '↶', max: 6,
+    short: 'Take back the turns that went badly. The good part of them happens again.',
+    long: 'What you did in the turns you take back is not lost: 40% of the damage you dealt in them lands once more. Stop the Clock (level 10) costs 4 Sand and no turn: the foe forgets the move it has announced and does not strike this turn, and you hit 25% harder until the turn is over. It is ready again 6 turns later.',
+  },
+  spendthrift: {
+    name: 'Owed turns', icon: '⌛', max: 2,
+    short: 'Take tomorrow\'s turn today. Win before it is tomorrow.',
+    long: 'Borrow a Turn (level 10): once a turn you act once more, and it costs nothing yet. For each turn you owe you hit 8% harder, and you can owe 2. The foe comes for the oldest one 4 turns after you took it, or after 2 if you have less than half of your health, and strikes once more in that turn. Paid in Sand: 3 Sand and no turn, and one owed turn is forgotten. If the foe falls first, you owe nobody anything.',
+  },
   linebreaker: {
     name: 'The banner', icon: '🚩', max: 5,
     short: 'Plant a banner. Everybody by it fights better, and better every turn. Then pull it out and charge.',
@@ -207,6 +224,10 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
     // v0.35.4: a Marshal: Command, and whether a plan is under way.
     out.push({ icon: '🚩', text: `Command ${cm.n ?? 0}/5`, title: (role && ROLE_MECH[role] ? ROLE_MECH[role] : CLASS_MECH.marshal).long });
     if (cm.pl) out.push({ icon: '🗺', text: `a plan · ${cm.ps ?? 0}/3`, title: 'Three steps on paper. When all three have come true, something happens' });
+  } else if (cm.c === 'hourkeeper') {
+    // v0.35.5: an Hourkeeper: the Sand in the glass, and what is owed.
+    out.push({ icon: '⏳', text: `Sand ${cm.n ?? 0}/${6 + (cm.x?.['sand:cap'] ?? 0)}`, title: CLASS_MECH.hourkeeper.long });
+    if (cm.db?.length) out.push({ icon: '⌛', text: `owes a turn: ${cm.db.length}`, title: 'Took turns that were not there yet. Whoever fights them may take those turns back' });
   } else if (info && info.max) {
     const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
@@ -280,6 +301,11 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Two souls', icon: '🌗', max: 5,
     short: 'The Day and the Night share your body, each with a health bar of its own. Once a turn they change places.',
     long: 'Two people live in you. The Day hits 10% harder, the Night takes 10% less damage, and in its own hour of the world each of them is twice as good at it. Each has a health bar as long as yours. Once a turn they can change places, and it takes no turn; the one inside heals 3% of your max HP a turn, gains 1 Rest (max 5), and its bleeding, burning and poison wait with it. The first blow after a change is 10% stronger for each Rest. Some skills belong to the Day, some to the Night: press one and they change places for it. When one of them falls, the other stands up at once and fights alone, 15% harder, with no more changes. You fall when both have fallen.',
+  },
+  hourkeeper: {
+    name: 'Sand', icon: '⏳', max: 6,
+    short: 'Sand runs into your glass every turn. Turn the glass over, and a turn that went badly is taken back.',
+    long: 'You start a fight with 1 Sand and gain 1 every turn, 6 at most. For 2 Sand you take back the last turn; from level 4 two turns for 3, from level 8 three turns for 4. It takes no turn. 60% of the health you have lost since then comes back, bleeding, burning and poison are gone, a shield the foe has put up since then is gone too, and a blow of yours that missed lands after all. The turns you take back are forgotten, so the same ones cannot be taken back twice.',
   },
   marshal: {
     name: 'Command', icon: '🚩', max: 5,

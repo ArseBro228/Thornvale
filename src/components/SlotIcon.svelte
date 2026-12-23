@@ -32,6 +32,8 @@
     <path d="M16 2l3 4v15h-6V6z" /><path d="M16 8v10M7 19l2 2h14l2-2M16 21v6" /><circle cx="16" cy="28.500" r="1.800" />
   {:else if kind === 'twinblade'}
     <path d="M16 1.500l2.800 4.500v6h-5.600V6z" /><path d="M16 30.500l2.800-4.500v-6h-5.600v6z" fill="currentColor" fill-opacity="0.35" /><path d="M11 12h10M11 20h10M14 12v8M18 12v8M14 16h4" />
+  {:else if kind === 'clockhand'}
+    <path d="M6.500 29.500L21 9" /><path d="M27.500 2l-2.500 10-6.500-4.500z" fill="currentColor" fill-opacity="0.35" /><circle cx="9.500" cy="25.500" r="3.200" /><path d="M13.500 13.500l5 3.500" />
   {:else if kind === 'bannerspear'}
     <path d="M6 30L24 6" /><path d="M28 1.500l-1.500 7-5-3.700z" /><path d="M20.500 10.500c3 2 5 1 8 3-1 3-2 5-5 8-2-3-5-2-7.500-5z" fill="currentColor" fill-opacity="0.35" />
   {:else if kind === 'arrows'}

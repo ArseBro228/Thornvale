@@ -33,6 +33,7 @@ export function tuneSkill(s: Skill, w: Record<string, number> | null | undefined
   if (g('shield:heal') > 0 && shield > 0) r.heal_pct = r4(N(r.heal_pct) + shield * softLog(g('shield:heal'), 1));
   if (g('drain:more') > 0 && N(r.drain_pct) > 0) r.drain_pct = r4(N(r.drain_pct) * (1 + softLog(g('drain:more'), 1)));
   if (g('cost:less') > 0 && r.mana > 0) r.mana = Math.ceil(r4(r.mana * (1 - softUp(g('cost:less'), 0.6))));
+  if (g('later:dmg') > 0 && Array.isArray(r.fx?.later)) r.fx = { ...r.fx, later: [r4(N(r.fx.later[0]) * (1 + g('later:dmg'))), r.fx.later[1]] };   // v0.35.5
   if (N(r.mult) > 0) {
     if (N(r.exec_below) > 0) {
       if (g('exec:from') > 0) r.exec_below = r4(softUp(N(r.exec_below) + g('exec:from'), 0.6));

@@ -30,7 +30,7 @@ export interface Consumable {
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
   // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
   | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
-export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper';
 
 export interface CitySpot {
   id: string;
@@ -168,6 +168,7 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   oathsworn: { name: 'Aldous Plainword', blurb: 'He sits on nothing, because there is one chair and it is for people who are tired. He says good morning as if he had thought it over.' },
   twinsoul: { name: 'Ilse and Otto', blurb: 'Otto until dark, Ilse after it. They share a house, a chair and a pair of boots, and leave each other notes about the crumbs.' },
   marshal: { name: 'Agatha Bellows', blurb: 'You hear her before you see her, and you see the geese before that. She has never raised her voice. She says it lives up there.' },
+  hourkeeper: { name: 'Ottilie Late', blurb: 'She has forty clocks and no idea what time it is. She says that the clocks do not know either, they only have opinions.' },
   artificer: { name: 'Odile Brasswick', blurb: 'She waves before you are close enough to be waved at. Something behind her is hissing. She says it is meant to do that.' },
 };
 

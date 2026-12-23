@@ -16,6 +16,13 @@ export interface SkillFact {
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
+/** Skills of a specialization carry its id and no class: whose they are, once the list of subclasses is here. */
+const specClass: Record<string, string> = {};
+export function knowSpecs(list: { id: string; class: string }[]): void {
+  for (const x of list) specClass[x.id] = x.class;
+}
+const classOf = (s: Skill): string | null => s.class ?? specClass[s.subclass ?? ''] ?? null;
+
 /** Roughly what one 100% hit of this skill does for the hero now (before armor and resistances). */
 export function skillPower(s: Skill, me: MyState | null | undefined): number | null {
   if (!me?.stats) return null;
@@ -107,7 +114,8 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('provoke') > 0) out.push({ k: 'Grudge', v: `+${n('provoke')} at once`, tone: 'buff' });
   // v0.35.4: the Marshal
   if (n('cmd') > 0) out.push({ k: 'Command', v: `+${n('cmd')}`, tone: 'buff' });
-  if (n('held') > 0) out.push({ k: 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
+  const sands = classOf(s) === 'hourkeeper';   // v0.35.5
+  if (n('held') > 0) out.push({ k: sands ? 'Sand' : 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
   if (n('flag') > 0) out.push({ k: 'Banner', v: `+${pct(n('flag'))} of attack for each turn it has stood`, tone: 'dmg' });
   if (Array.isArray(s.fx?.crew)) out.push({ k: 'Soldiers', v: `${s.fx.crew[0]} more blows of ${pct(Number(s.fx.crew[1]))} of attack`, tone: 'dmg' });
   if (n('root') > 0) out.push({ k: 'Banner', v: `counts as older (turns: ${n('root')}); if none stands, you plant one`, tone: 'buff' });
@@ -115,6 +123,17 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (typeof s.fx?.bid === 'string') out.push({ k: 'Order', v: `${{ strike: 'Strike!', shields: 'Shields up!', focus: 'Focus!' }[s.fx.bid] ?? ''} for no Command`, tone: 'buff' });
   if (n('void') > 0) out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' });
   if (n('fits') > 0) out.push({ k: 'Plan', v: 'fits any step', tone: 'buff' });
+  // v0.35.5: the Hourkeeper
+  if (n('sand') > 0) out.push({ k: 'Sand', v: `+${n('sand')}`, tone: 'buff' });
+  if (n('pour') > 0) out.push({ k: 'Sand', v: `+${pct(n('pour'))} of attack for each one you hold, and all of it is spent`, tone: 'dmg' });
+  if (n('again') > 0) out.push({ k: 'Again', v: `${pct(n('again'))} of the damage of your last turn lands once more`, tone: 'dmg' });
+  if (Array.isArray(s.fx?.later)) out.push({ k: 'Later', v: `lands once more for ${pct(Number(s.fx.later[0]))} of attack (turns from now: ${s.fx.later[1]})`, tone: 'dmg' });
+  if (n('owe') > 0) out.push({ k: 'Owed turns', v: `+${pct(n('owe'))} of attack for each turn you owe`, tone: 'dmg' });
+  if (n('recall') > 0) out.push({ k: 'Turns back', v: `${n('recall')}, for no Sand`, tone: 'heal' });
+  if (n('credit') > 0 || n('lend') > 0) out.push({ k: 'Owed turns', v: 'you act once more this turn and owe one turn more', tone: 'buff' });
+  if (n('settle') > 0) out.push({ k: 'Owed turns', v: `paid off for no Sand: ${n('settle')}`, tone: 'heal' });
+  if (n('repay') > 0) out.push({ k: 'Owed turns', v: 'one of them is paid off', tone: 'heal' });
+  if (n('stop') > 0) { out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' }); out.push({ k: 'You', v: `+${pct(n('stop'))} damage until the turn is over`, tone: 'buff' }); }
   if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });

@@ -183,6 +183,22 @@ export function describeWhen(key: string, v: number): string {
     case 'plan:end': return __t('the end of a plan is worth {0} more', [n]);
     case 'plan:command': return __t('a plan that comes true brings {0} more Command', [w]);
     case 'crew:dmg': return __t('soldiers who come with a skill hit {0} harder', [n]);
+    // v0.35.5: the Hourkeeper
+    case 'sand:start': return __t('you start a fight with {0} more Sand', [w]);
+    case 'sand:cap': return __t('you can hold {0} more Sand', [w]);
+    case 'sand:held': return __t('{0} more damage for each Sand you hold', [n]);
+    case 'sand:gain': return __t('Sand comes {0} faster', [n]);
+    case 'back:heal': return __t('a turn taken back returns {0} more of the health you lost', [n]);
+    case 'back:shield': return __t('each turn you take back leaves a shield of {0} of your max HP', [n]);
+    case 'back:dmg': return __t('{0} more of the damage you dealt in the turns you take back lands again', [n]);
+    case 'back:turns': return __t('you remember {0} turn more', [w]);
+    case 'back:party': return __t('each turn you take back heals your party for {0} of their max HP', [n]);
+    case 'debt:dmg': return __t('each turn you owe adds {0} more damage', [n]);
+    case 'debt:late': return __t('the foe waits {0} turn longer for a turn you owe', [w]);
+    case 'debt:cheap': return __t('an owed turn costs {0} less Sand to pay off', [w]);
+    case 'debt:heal': return __t('when a turn you owe is over, paid or taken, you heal {0} of your max HP', [n]);
+    case 'debt:max': return __t('you can owe {0} turn more', [w]);
+    case 'later:dmg': return __t('blows that land later hit {0} harder', [n]);
     // v0.35.1: the Artificer
     case 'press:cap': return __t('the boiler holds {0} more Pressure before it bursts', [w]);
     case 'press:keep': return __t('after you let the steam out, {0} Pressure stays', [w]);
@@ -225,5 +241,5 @@ export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' |
 
 const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
   stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
-  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔' };
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔', sand: '⧗', back: '↶', debt: '⌛', later: '⧗' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

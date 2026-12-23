@@ -608,6 +608,32 @@
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>⏳ Sand, turns taken back and turns owed</h2>
+      <ul>
+        <li><strong>Sand.</strong> An Hourkeeper starts a fight with 1 Sand and gains 1 every turn, 6 at most. Some skills bring more. In a fight you see it in an hourglass, and beside it a strip of time: what has been on the left, what is still to come on the right.</li>
+        <li><strong>Take a turn back</strong> costs Sand and no turn:
+          <table><tbody>
+            <tr><th>1 turn (key C)</th><td>2 Sand</td><td>from level 1</td></tr>
+            <tr><th>2 turns (key X)</th><td>3 Sand</td><td>from level 4</td></tr>
+            <tr><th>3 turns (key F)</th><td>4 Sand</td><td>from level 8</td></tr>
+          </tbody></table>
+        </li>
+        <li><strong>What comes back.</strong> 60% of the health you have lost since the start of that turn. Your healing power makes it more. Bleeding, burning and poison are gone. A shield that the foe has put up since then is gone too. Blows of yours that missed in those turns land after all.</li>
+        <li><strong>What does not.</strong> The foe keeps its wounds, and your skills keep their cooldowns. A turn that has been taken back is forgotten, so the same one cannot be taken back twice.</li>
+        <li><strong>When to do it.</strong> The buttons show what every choice brings now. The best moment is right after a heavy blow: one turn back is cheap and gives back most of it. If you lose a little every turn, wait for three.</li>
+        <li><strong>Remembrancer: it happens again.</strong> 40% of the damage that you dealt in the turns you take back lands once more. So a turn in which you hit hard and were hit hard is worth taking back twice over.</li>
+        <li><strong>Stop the Clock</strong> (key V, level 10) costs 4 Sand and no turn: the foe forgets the move it has announced and does not strike this turn, and you hit 25% harder until the turn is over. It is ready again 6 turns later. In the ring your rival hits 40% softer in the next turn.</li>
+        <li><strong>Spendthrift: borrow a turn.</strong> Borrow a Turn (key V, level 10) lets you act once more, once a turn, and costs no Sand. You owe that turn. For every turn you owe you hit 8% harder, and you can owe 2.</li>
+        <li><strong>The foe comes for it.</strong> 4 turns after you took it, or after 2 turns if you have less than half of your health, the foe strikes once more in its turn. It is a plain blow, without a special move, and you see on the strip of time when it comes. If the foe falls first, you owe nobody anything.</li>
+        <li><strong>Paid in Sand</strong> (key G) costs 3 Sand and no turn, and one owed turn is gone.</li>
+        <li><strong>Later.</strong> Some skills land once more, two or three turns after you have used them. That blow is on its way whatever you do, and you see it on the strip of time.</li>
+        <li><strong>In a party</strong> the foe comes for an owed turn after its own strikes, and it hits the one who owes it.</li>
+        <li><strong>In the ring</strong> every rival of a Spendthrift gets a new button: Take their turn. It gives one more action at any time, and 12% more damage for every round they have waited. After 3 rounds the turn comes to them by itself. So a Spendthrift has to win fast, or pay.</li>
+        <li><strong>Auto-Battle</strong> takes turns back when it is worth the Sand, stops the clock before a heavy blow, borrows while your health is good and pays when it is not.</li>
+      </ul>
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🚩 Orders, the banner and the plan</h2>
       <ul>
         <li><strong>Command.</strong> A Marshal starts a fight with 2 Command and gains 1 every turn, 5 at most. Some skills bring more. In a fight you see it as five pennants.</li>
@@ -642,6 +668,7 @@
       <p><strong>Crossbow and goggles.</strong> The crossbow is the Artificer's: two-handed, hits with Dexterity from 4 steps (so it stands in the back row of a party), ignores 20% of physical resistance, 5% slower than most, needs no quiver. You open a fight 1 step further away, and falling back looses a parting bolt at 50%. The Fletcher sells it, and it is crafted by Woodworking at the Ranged Workshop. The goggles are light headgear with Dexterity and Intellect, in all ten tiers.</p>
       <p><strong>Vowblade and blindfold.</strong> The vowblade is the Oathsworn's: two-handed, the only weapon that hits with Resolve, and with half of your Strength on top. Reach 2, 5% of its blows stun, 5% slower than most, and it braces against a foe that steps in at 40%. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The blindfold is heavy headgear with Resolve and Vitality, in all ten tiers.</p>
       <p><strong>Twinblade and two-sided hood.</strong> The twinblade is the Twinsoul's: two-handed, one handle with a blade at each end. It hits with Spirit, and with half of your Agility on top. Reach 2, strikes twice 5% more often, +2% dodge. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The hood is light headgear with Spirit and Agility, in all ten tiers.</p>
+      <p><strong>Clock hand and nightcap.</strong> The clock hand is the Hourkeeper's: two-handed, the long hand of a tower clock, sharpened at the end. It hits with Intellect. Reach 2, and 4% of its blows strike twice. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The nightcap is a cloth cap with Intellect and Vitality, in all ten tiers, at the Armorer.</p>
       <p><strong>Banner spear and plumed helm.</strong> The banner spear is the Marshal's: two-handed, a long spear with a flag under the point. It hits with Strength. Reach 2, +2% dodge, 5% slower than most, and it strikes a foe that steps in for half a blow. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The helm is heavy headgear with Strength and Spirit, in all ten tiers.</p>
       <p class="note">On instinct (land battles, missed turns in the ring) a hero starts songs, raises the dead and takes a beast shape by themselves.</p>
     </section>
@@ -661,6 +688,7 @@
         <li><strong>Artificer:</strong> Dexterity for everything, then Vitality, because the boiler takes its share of your health when it bursts. Watch the needle: build and mix while it climbs, and let the steam out two or three points before the top. A Siegewright wants two machines on the field as early as possible and then a part for each; a Flaskmaster learns the whole recipe book first, it takes ten throws.</li>
         <li><strong>Oathsworn:</strong> Resolve for everything: your vowblade hits with it, and spells and poison slide off you. Then Vitality, and Strength where your armor brings it. Start with oaths you would keep anyway. A Vowkeeper picks one that lasts the whole fight; a Forsworn picks the one with the most seals that survives five turns, breaks it, and swears the next.</li>
         <li><strong>Twinsoul:</strong> Spirit for everything: your twinblade hits with it, and it brings mana and stronger heals. Then Vitality, which counts for both of you, and Agility where your armor asks for it. Carry skills of the Day and of the Night in equal parts, so there is always a reason to change. A Kindred changes every three turns or so; a Riven lets the Grudge grow to five, and never forgets that at six nobody will ask.</li>
+        <li><strong>Hourkeeper:</strong> Intellect for everything: it is your attack, and every point also makes you 0.3% faster. Then Vitality, because what you take back is a share of what you had. Wear robes. A Remembrancer keeps 4 Sand for the turn in which a heavy blow is announced. A Spendthrift borrows in the first turns, while everybody is still healthy, and keeps 3 Sand to pay.</li>
         <li><strong>Marshal:</strong> Strength for everything, then Vitality, and Spirit where your armor brings it. Hire a companion as soon as you can: it hears Strike! for less than you do. A Linebreaker plants the banner in the first turn, defends when a heavy blow is announced, and charges to finish. A Tactician counts the turns to the next special attack and writes the Defend there.</li>
         <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
       </ul>
@@ -935,7 +963,7 @@
         <li><strong>Distance</strong>: solo fights start <strong>4 steps apart</strong> (bosses 5, ambushes face to face). A bow opens the fight 2 steps further away, a wand or staff 1. You can only hit within your weapon's <strong>reach</strong>:
           <table><tbody>
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
-            <tr><th>Reach 2</th><td>Two-handed swords, vowblades, twinblades, banner spears, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
+            <tr><th>Reach 2</th><td>Two-handed swords, vowblades, twinblades, banner spears, clock hands, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
             <tr><th>Reach 3</th><td>Halberds, glaives and chain blades</td></tr>
             <tr><th>Reach 4</th><td>Lutes and crossbows</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
@@ -1285,7 +1313,7 @@
         <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
         <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
         <li><strong>Brass knuckles and spiked gauntlets</strong> (Monk weapons that any hero can wear) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
-        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2) and banner spears (two-handed, Strength, reach 2). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
+        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2), banner spears (two-handed, Strength, reach 2) and clock hands (two-handed, Intellect, reach 2). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
         <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
         <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
         <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
@@ -1331,7 +1359,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>💰 Where gear comes from and what it costs</h2>
       <ul>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades and banner spears too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears and clock hands too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
       </ul>
@@ -1613,7 +1641,7 @@
         <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
           <ul>
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
-            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades and banner spears, heavy and medium armor, every shield (spiked ones too).</li>
+            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears and clock hands, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
             <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
