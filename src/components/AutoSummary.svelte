@@ -17,7 +17,7 @@
   const fateOf = (it: { fate?: Fate; salvaged: boolean }): Fate => it.fate ?? (it.salvaged ? 'dismantled' : 'kept');
   const WHY: Record<string, string> = {
     'auto-dismantle is off': 'auto-dismantle is off', 'no rules': 'you have no dismantle rules', 'no rule matched': 'no rule matched',
-    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', better: 'better than worn', 'empty slot': 'fills an empty slot',
+    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', tempered: 'tempered', better: 'better than worn', 'empty slot': 'fills an empty slot',
     'bonus lines': 'kept by bonus count', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled",
   };
   /** Same item + rarity + fate grouped, best first; kept things first, then left behind, then dismantled. */

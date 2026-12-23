@@ -577,7 +577,7 @@ async function loadContent() {
     content<Perk>('perks'),
     // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
     keptRows<ItemTemplate>('item_briefs', 'item_templates', () =>
-      fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity')).then((data) => ({ data })),
+      fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity, made_value')).then((data) => ({ data })),
     content<ZonePath>('zone_paths', ['a', 'b']),
     content<Skill>('skills'),
     // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.
@@ -1211,8 +1211,10 @@ export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, 
 export const gather = (times = 1) => act('gather', { p_times: times });
 export const gatherStop = () => act('gather_stop');
 /** v0.16.2: with an aim (a rarity above the pattern's own) the job goes through craft_start(). */
-export const craft = (recipe: string, times = 1, aim: string | null = null) =>
-  aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
+export const craft = (recipe: string, times = 1, aim: string | null = null, temper: string | null = null) =>
+  temper ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper }) /* v0.36.4 */ : aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
+/** v0.36.4: gives a piece you have its temper, or another one, at one of the three gear workshops. */
+export const temperItem = (id: number, temper: string, station: string) => act<string>('temper_item', { p_inv: id, p_temper: temper, p_station: station });
 export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
 /** v0.17.4: one sale for everything picked at the Junk Dealer: bag items, any amount of each material and consumable. */
 export async function sellBulk(items: number[], res: Record<string, number>, cons: Record<string, number>) {

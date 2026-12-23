@@ -2718,6 +2718,10 @@
    "land_set_owner"
   ],
   [
+   "Temper: {0}.",
+   "craft_untaxed"
+  ],
+  [
    "Terms enforced on us: we pay {0} gold.",
    "war_enforce"
   ],
@@ -4133,7 +4137,7 @@
   ],
   [
    "You take {0} from the {1}.",
-   "battle_material_drop"
+   "monster_food"
   ],
   [
    "You take items apart ({0}): {1}.",
@@ -4150,6 +4154,10 @@
   [
    "You tear yourself loose",
    "ghost_kit"
+  ],
+  [
+   "You temper {0} with {1}: {2}.",
+   "temper_item"
   ],
   [
    "You throw it back: {0}. It swims off and does not look round.",

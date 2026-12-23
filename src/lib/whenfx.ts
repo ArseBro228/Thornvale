@@ -18,6 +18,7 @@ function dealt(c: string): string {
     case 'ally': return __t('for each ally beside you, up to 4');
     case 'hurt': return __t('while you are under 35% health');
     case 'full': return __t('while you are above 95% health');
+    case 'undead': return __t('to undead and spirits');
     case 'broke': return __t('to foes whose Poise is broken');
     case 'state': return __t('to foes that carry a combo state');
     case 'early': return __t('in the first 2 turns of a fight');
@@ -293,7 +294,7 @@ export function describeWhen(key: string, v: number): string {
     case 'combo:heal': return __t('every combo heals you for {0} of your max HP', [n]);
     case 'combo:mana': return __t('every combo gives back {0} of your mana', [n]);
     case 'combo:shield': return __t('every combo shields you for {0} of your max HP', [n]);
-    case 'combo:crack': return __t('every combo takes {0} more Poise from the foe', [Math.round(v)]);
+    case 'combo:crack': return v < 1 ? __t('every combo has a {0} chance to take 1 more Poise', [n]) : __t('every combo takes {0} more Poise from the foe', [Math.round(v)]);
     case 'combo:keep': return __t('the first combo of a fight leaves its state on the foe, so you can cash it in again');
     case 'state:turns': return __t('states you open last {0} turn longer', [Math.round(v)]);
     case 'broke:turns': return __t('foes with broken Poise stay broken {0} turn longer', [Math.round(v)]);

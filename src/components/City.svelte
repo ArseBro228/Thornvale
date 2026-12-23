@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import { confirm } from '../lib/ask.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
@@ -286,6 +287,7 @@
     <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
     <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot} · <Metal t={itemTier(e.item)} />{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
+    {#if e.temper}<div class="small"><TemperMark {e} /></div>{/if}
     {#each bonusList(e) as b (b)}<div class="small bonus" class:grand={grandLine(b)}>{b}</div>{/each}
     {#if e.curse}<div class="small cursed" class:bargain={e.curse.bargain} title={e.curse.blurb}>{e.curse.bargain ? '⚖' : '☠'} {e.curse.name}: {curseList(e).join(', ')}</div>{/if}
     {#if e.max_durability}
