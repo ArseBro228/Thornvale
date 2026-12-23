@@ -13,7 +13,8 @@
   import {
     atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, setMood, ships, waterName, waterOf, wayTo, willAttack, windTo, type Seen, type Ship,
   } from '../lib/ships.svelte';
-  import { attackSea, chance, seaWin } from '../lib/seabattle.svelte';
+  import { attackSea, chance, robShip, seaWin } from '../lib/seabattle.svelte';
+  import { loadSails, ROB_NO, robWarning, sails, watchSails, type Sail } from '../lib/sails.svelte';
   import { levelTier, tierName } from '../lib/types';
 
   const c = $derived(game.me!.character);
@@ -72,6 +73,17 @@
     if ((v.worth ?? 1) < 0.65 && !(await confirm(__t('{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack all the same?', [v.name ?? ''])))) return;
     await attackSea();
   }
+  // ---- the ships of other players ----
+  $effect(() => watchSails());
+  const beside = $derived(anchored && water ? sails.all.filter((s) => s.at === water.id) : []);
+  const abroad = $derived(sails.all.filter((s) => !beside.includes(s)));
+  const hullName = (id: string) => ships.catalog?.hulls.find((h) => h.id === id)?.name ?? '';
+  async function rob(s: Sail) {
+    const w = robWarning(s);
+    if (w && !(await confirm(w))) return;
+    await robShip(s.id);
+    void loadSails();
+  }
   async function rescue() {
     if (st?.stranded && (await confirm(__t('A fishing boat takes you to {0}. It takes 45 minutes and costs {1} gold.', [place(st.stranded.city), st.stranded.gold.toLocaleString()])))) void callRescue();
   }
@@ -128,6 +140,18 @@
       <div class="box small sight"><span class="ic" aria-hidden="true">{SIGHT[sight.k].icon}</span><span><strong>{SIGHT[sight.k].name}.</strong> {SIGHT[sight.k].what} <span class="muted">For another {mins(secsTo(sight.until))}.</span></span>
         {#if sight.k === 'wreck'}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void salvageWreck()}>Search the wreck</button>{/if}</div>
     {/if}
+    {#each beside as s (s.id)}
+      {@const ch = chance(s.worth)}
+      <div class="box stack">
+        <div class="small">
+          <div><span class="ic" aria-hidden="true">⛵</span> <strong>{s.name}</strong> <span class="muted">{hullName(s.hull)}{' · '}captain {s.captain}, lv {s.level}{#if s.guild}{' '}[{s.guild}]{/if}</span>{#if ch && !s.no}{' · '}<span class={ch.tone}>{ch.text}</span>{/if}</div>
+          <div class="muted">{#if s.state === 'battle'}The guns are firing.{:else if s.state === 'sailing'}Sails through this water.{:else}Lies at anchor.{/if}{' '}{#if !s.aboard}Nobody is aboard.{:else}{plural(s.aboard, 'hero', 'heroes')} aboard{#if !s.awake}, all of them asleep{/if}.{/if}</div>
+          {#if s.wanted}<div class="bad">⚠ Wanted for robbery{#if s.bounty}: {s.bounty.toLocaleString()} gold for whoever beats the captain{/if}.</div>{:else if s.war}<div class="bad">Your guilds are at war.</div>{/if}
+        </div>
+        {#if ship.mine}<div class="row"><button class="danger" disabled={!!s.no || game.busy || !!c.action} onclick={() => void rob(s)}>⚔ Attack this ship</button>
+          <span class="small muted">{#if s.no}{ROB_NO[s.no]}{:else if s.crime}Here this is a crime.{:else if s.gank}Far below you: nothing to win.{:else}Win, and a quarter of the cargo is yours.{/if}</span></div>{/if}
+      </div>
+    {/each}
     {#if ports.length || shores.length}
       <div class="lands">
         {#each ports as p (p)}
@@ -172,9 +196,9 @@
     <p class="small muted">{ship.owner} is the captain and chooses the way. You can fish, or go ashore.</p>
   {/if}
 
-  {#if near.length}
-    <Fold id="sea-sights" plain title="What the lookout sees" note={`${near.length}`} start>
-      <ul class="see small">{#each near as s (s.id)}<li><button class="link small" onclick={() => { chart.pick = s.id; chart.dock = null; }}>{SIGHT[s.k].icon} {#if s.foe}{s.name}{:else}{SIGHT[s.k].name}{/if}</button> <span class="muted">{#if s.foe}{foeKind(s)?.name}, lv {s.lv}{' · '}{/if}{waterName(s.id)}, for {mins(secsTo(s.until))}</span></li>{/each}</ul>
+  {#if near.length || abroad.length}
+    <Fold id="sea-sights" plain title="What the lookout sees" note={`${near.length + abroad.length}`} start>
+      <ul class="see small">{#each abroad as s (s.id)}<li><button class="link small" onclick={() => { chart.pick = s.at; chart.dock = null; }}>⛵ {s.name}</button> <span class="muted">{hullName(s.hull)}{' · '}{s.captain}, lv {s.level}{#if s.guild}{' '}[{s.guild}]{/if}{' · '}{waterName(s.at)}</span></li>{/each}{#each near as s (s.id)}<li><button class="link small" onclick={() => { chart.pick = s.id; chart.dock = null; }}>{SIGHT[s.k].icon} {#if s.foe}{s.name}{:else}{SIGHT[s.k].name}{/if}</button> <span class="muted">{#if s.foe}{foeKind(s)?.name}, lv {s.lv}{' · '}{/if}{waterName(s.id)}, for {mins(secsTo(s.until))}</span></li>{/each}</ul>
     </Fold>
   {/if}
   {#if atSea()}
@@ -202,6 +226,7 @@
   .row button span.small { display: inline-block; margin-left: 0.5rem; white-space: nowrap; }
   .lands { display: grid; gap: 0.4rem; }
   .lands button { display: flex; justify-content: space-between; align-items: center; gap: 0.2rem 0.6rem; flex-wrap: wrap; text-align: left; }
+  .danger { border-color: #a33; color: #ef5a5a; }
   .mood select { max-width: 100%; }
   .see { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
   .nums { font-variant-numeric: tabular-nums; }
