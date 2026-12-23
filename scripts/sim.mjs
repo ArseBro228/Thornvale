@@ -34,6 +34,7 @@ const KIT = {
   twinsoul: ['twinblade', 'light', 'spirit', 'agi'],
   marshal: ['bannerspear', 'heavy', 'str', 'spirit'],
   hourkeeper: ['clockhand', 'robe', 'intellect', 'vit'],
+  augur: ['deck', 'robe', 'spirit', 'vit'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 

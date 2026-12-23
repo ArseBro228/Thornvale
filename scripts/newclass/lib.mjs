@@ -38,7 +38,9 @@ export function describe(sk, res) {
   if (fx.heavy) say(`+${pc(fx.heavy)} for each ${res[0]} you carry.`, `+${pc(fx.heavy)} за кожну одиницю ${res[1]}.`);
   if (fx.chorus) say(`+${pc(fx.chorus)} for each ${res[0]} of the one inside.`, `+${pc(fx.chorus)} за кожну одиницю ${res[1]} душі всередині.`);
   if (fx.held) say(`+${pc(fx.held)} for each ${res[0]} you hold.`, `+${pc(fx.held)} за кожну одиницю ${res[1]}.`);
-  if (fx.pour) say(`All your ${res[0]} goes into the blow: +${pc(fx.pour)} for each.`, `У цей удар іде весь ваш Пісок: +${pc(fx.pour)} за кожну одиницю.`);
+  if (fx.pour) say(`All your ${res[0]} goes into the blow: +${pc(fx.pour)} for each.`, `У цей удар іде ${res[2] ?? 'весь ваш Пісок'}: +${pc(fx.pour)} за кожну одиницю.`);
+  if (fx.dice) say(`The dice decide how much of it: from ${pc(fx.dice[0])} to ${pc(fx.dice[1])}.`, `Скільки саме, вирішують кості: від ${pc(fx.dice[0])} до ${pc(fx.dice[1])} цього.`);
+  if (fx.await) say(`+${pc(fx.await)} for each omen that waits.`, `+${pc(fx.await)} за кожну прикмету, що чекає.`);
   if (fx.owe) say(`+${pc(fx.owe)} for each turn you owe.`, `+${pc(fx.owe)} за кожен хід, який ви винні.`);
   if (fx.flag) say(`+${pc(fx.flag)} for each turn your banner has stood.`, `+${pc(fx.flag)} за кожен хід, який простояв ваш стяг.`);
   if (fx.crew) say(`${fx.crew[0]} soldiers come with you and hit for ${pc(fx.crew[1])} of your attack each.`, `З вами йдуть ${fx.crew[0]} ${few(fx.crew[0], 'солдат', 'солдати', 'солдатів')}: кожен б'є на ${pc(fx.crew[1])} вашої атаки.`);
@@ -95,6 +97,10 @@ export function describe(sk, res) {
   if (fx.recall) say(`Takes back ${turnsEn(fx.recall)}, for no Sand.`, `Відмотує ${fx.recall} ${few(fx.recall, 'хід', 'ходи', 'ходів')}, і Піску на це не йде.`);
   if (fx.credit) say('It also borrows a turn: you act once more, and owe one turn more.', 'А ще позичає хід: ви дієте ще раз і винні на один хід більше.');
   if (fx.settle) say(`Then ${fx.settle === 1 ? 'one turn that you owe is' : `${fx.settle} turns that you owe are`} paid off.`, `Потім ${fx.settle === 1 ? 'один винний хід' : `${fx.settle} винні ходи`} сплачено.`);
+  if (fx.omen) say(`As an omen it hits ${pc(fx.omen)} harder.`, `Як прикмета б'є на ${pc(fx.omen)} сильніше.`);
+  if (fx.draw) say(`You draw ${fx.draw === 1 ? 'one more card' : `${fx.draw} more cards`} at once.`, `Ви одразу берете ще ${fx.draw === 1 ? 'одну карту' : `${fx.draw} ${few(fx.draw, 'карту', 'карти', 'карт')}`}.`);
+  if (fx.plain) say('You have this card only while your deck is thin.', 'Ця карта у вас лише доти, доки колода тонка.');
+  if (fx.sure) say(`+${fx.sure} ${res[0]}.`, `+${fx.sure} ${res[1]}.`);
   if (fx.sand) say(`+${fx.sand} ${res[0]}.`, `+${fx.sand} ${res[1]}.`);
   if (fx.cmd) say(`+${fx.cmd} ${res[0]}.`, `+${fx.cmd} ${res[1]}.`);
   if (fx.wake) say(`+${fx.wake} ${res[0]} for the one inside.`, `+${fx.wake} ${res[1]} душі всередині.`);

@@ -20,6 +20,8 @@
   import { hasHours, hourNote, owed } from '../lib/hours';
   import CommandCard from './CommandCard.svelte';
   import HourCard from './HourCard.svelte';
+  import { hasHand, omenNote } from '../lib/omens';
+  import OmenCard from './OmenCard.svelte';
   import PlanTick from './PlanTick.svelte';
   import {
     pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
@@ -103,7 +105,12 @@
       .filter((s): s is typeof s & { sk: Skill } => !!s.sk),
   );
   // v0.35.1: the valve and the mixtures of an Artificer have a place of their own (Boiler.svelte).
-  const skills = $derived(allSkills.filter((s) => s.sk.scope !== 'kit'));
+  // v0.35.6: the skills of an Augur are a deck, and what they can use now is their hand.
+  const cards = $derived(hasHand(mine?.cm));
+  const deck = $derived(allSkills.filter((s) => s.sk.scope !== 'kit' || (s.sk.fx && 'plain' in s.sk.fx)));
+  const skills = $derived(cards ? (mine?.cm?.hd ?? []).map((id) => deck.find((s) => s.id === id)).filter((s): s is (typeof deck)[number] => !!s) : allSkills.filter((s) => s.sk.scope !== 'kit'));
+  /** Somebody has laid an omen about what you do in this turn. */
+  const seers = $derived(foes.filter((x) => !x.out && (x.cm?.aw ?? []).some((o) => o.to === mine?.i && o.l <= 1)));
   const bench = $derived(allSkills.filter((s) => s.sk.scope === 'kit'));
   function benchWhy(k: Skill): string {
     const s = bench.find((x) => x.id === k.id), no = s ? skillWhy(s) : __t('not now');
@@ -229,6 +236,14 @@
   }
 </script>
 
+{#snippet cardNotes(sk: Skill)}
+  {@const cb = forOne(sk) || !target ? null : closes(target.cs, sk, f?.round ?? 0)}
+  {@const x = omenNote(mine?.cm, sk.fx)}
+  {#if forOne(sk)}<span class="good small">→ {helpTarget ? helpTarget.name : 'you'}</span>{/if}
+  {#if x}<span class="small cbl" style="--c:#4fc3c9">◉ {__t('+{0}% of attack', [x.n])}</span>{/if}
+  {#if cb}<span class="small cbl" style="--c:{stateLook(cb).color}" title={STATE_TEXT[cb].text}>🔗 {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{:else}<ComboTag skill={sk} short />{/if}
+{/snippet}
+
 <svelte:window onkeydown={onKey} />
 
 <!-- Challenges reach you wherever you are in the game. -->
@@ -342,6 +357,7 @@
               {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} />
             </button>
             {#if debtor}{@const wait = Math.max(0, f.round - debtor.cm!.db![0])}<button class="owed" disabled={pvp.acting || settling} onclick={() => act('call')} title="They have borrowed a turn, and it is yours to take: you act once more this turn. Every round you wait makes that turn 12% stronger. After 3 rounds it comes to you by itself.">⌛ Take their turn{wait > 0 ? ` (+${12 * wait}%)` : ''}</button>{/if}
+            {#if seers.length}<p class="small seen">☽ {__t('{0} has foretold what you do first in this turn: an attack, a skill or neither. Only {0} knows which.', [seers[0].name])}</p>{/if}
             <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
             {#if f.duel}
               <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
@@ -363,7 +379,8 @@
           {#if souls}<SoulCard cm={mine.cm!} hp={mine.hp} max={mine.max} turn={f.round} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswap={() => act('swap')} />{/if}
           {#if cmd}<CommandCard cm={mine.cm!} turn={f.round} level={mine.level} banner={ba} mine={baMine} pets={follow} allies={f.fighters.filter((x) => x.side === mine.side && x.i !== mine.i && !x.out && !x.company && x.id).map((x) => ({ id: x.id!, name: x.name }))} focus={target?.fo ?? null} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
           {#if hours}<HourCard cm={mine.cm!} turn={f.round} level={mine.level} hp={mine.hp} max={mine.max} healPow={game.me?.stats.heal_pow ?? 0} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
-          {#if skills.length}
+          {#if cards}<OmenCard cm={mine.cm!} turn={f.round} level={mine.level} mana={mine.mana} foe={target?.name ?? ''} ring hand={skills.map((s) => effSkill(s.sk))} all={deck.map((s) => effSkill(s.sk))} kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} why={(k) => { const s = skills.find((x) => x.id === k.id); return s ? skillWhy(s) : ''; }} notes={cardNotes} busy={pvp.acting || settling} onplay={(k) => { const s = skills.find((x) => x.id === k.id); if (s) useSkill(s); }} onact={act} />{/if}
+          {#if skills.length && !cards}
             <div class="skills">
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
@@ -485,6 +502,7 @@
   .log .theirs { color: #e0a090; } .log .info { color: var(--muted); font-style: italic; }
   .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
   .actions .big { grid-column: 1 / -1; min-height: 50px; font-size: 1.1rem; }
+  .actions .seen { grid-column: 1 / -1; margin: 0; padding: 0.35rem 0.55rem; border-radius: 8px; border: 1px solid #4fc3c9; background: color-mix(in srgb, #4fc3c9 14%, var(--panel-2)); }
   .actions .owed { grid-column: 1 / -1; border-color: #dcb77f; background: color-mix(in srgb, #dcb77f 18%, var(--panel-2)); }
   .actions .drop.open { border-color: var(--accent); color: var(--accent); }
   .kit, .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.4rem; }

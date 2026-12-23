@@ -608,6 +608,39 @@
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>🃏 The hand, omens and Certainty</h2>
+      <ul>
+        <li><strong>Your skills are a deck.</strong> Every skill an Augur equips is a card. In a fight you hold three of them and can use only those. At the start of every turn your hand is full again.</li>
+        <li><strong>A played card</strong> goes to the discard and stays away for 2 turns at least. When the deck is empty, the discard is shuffled in. So your skills have no cooldowns; what would shorten a cooldown gives a card you play a chance to go straight back into your hand.</li>
+        <li><strong>A thin deck.</strong> With fewer than 5 skills equipped, two plain cards join them: The Fool, a blow for no mana, and The Full Cup, a sip of health and mana. A small deck brings your best cards back sooner, a large one has more answers. Your deck lies on the Skills page.</li>
+        <li><strong>Omens</strong> (from level 4). Instead of playing a card, lay it face down and say what the foe is going to do, and when. It costs the mana of the card and no turn, once a turn. Keys: C, X, F for the first, second and third card.
+          <table><tbody>
+            <tr><th>When</th><td>this turn: 60% of the card</td><td>next turn: 100%</td><td>the turn after that (level 8): 150%</td></tr>
+            <tr><th>What</th><td>it strikes: ×1</td><td>it makes a special move: ×1.4</td><td>it does nothing: ×1.5</td></tr>
+          </tbody></table>
+        </li>
+        <li><strong>If you are right</strong>, the card strikes by itself just before the foe acts, and you gain 1 Certainty. A card that heals or shields does that instead. <strong>If you are wrong</strong>, nothing happens, the card goes to the discard and you lose 1 Certainty.</li>
+        <li><strong>How many.</strong> One omen can wait at a time, two from level 8.</li>
+        <li><strong>How to be right.</strong> Look at the intent of the foe: that is what it does this turn. Under the ⓘ next to it you see on which turns it makes its special moves, so you can count ahead. A foe that is stunned, broken or still on its way to you does nothing. And you can help: say that it will do nothing, then stun it.</li>
+        <li><strong>Certainty</strong>: up to 5, and each one adds 4% damage. Some skills bring it, some hit harder for each one you hold, and a few spend all of it at once.</li>
+        <li><strong>Doomreader.</strong> Each Certainty adds 8% damage. It Is Written (key V, level 10): every omen that waits comes true at once, whatever the foe does, at 70% of its worth. It takes no turn and is ready again 7 turns later. So say something bold about a distant turn, and then do not wait for it.</li>
+        <li><strong>Fatebinder: the row.</strong> Every card you play joins a row, and the third one closes it. Cards have suits: Cups do no damage, Blades are physical, Suns are fire and lightning, Moons are everything else.
+          <table><tbody>
+            <tr><th>Pair</th><td>two of one suit</td><td>the third card hits 25% harder</td></tr>
+            <tr><th>Three suits</th><td>no suit twice</td><td>40% harder, and you draw one card more</td></tr>
+            <tr><th>One suit</th><td>three of the same</td><td>75% harder</td></tr>
+          </tbody></table>
+          If a Cup closes the row, the bonus waits for your next blow.
+        </li>
+        <li><strong>Double or Nothing</strong> (key V, level 10): you toss a coin. If you win, your blows are doubled until the turn ends. If you lose, they are worth nothing and all your Certainty is gone. You win half of the time, and 6% more often for each Certainty. <strong>Another Three</strong> (key G): you throw your hand away and draw a new one. Neither takes a turn, and both are ready again 2 turns later.</li>
+        <li><strong>A Fatebinder who is wrong</strong> takes the card back into the hand and loses nothing.</li>
+        <li><strong>In a party</strong> everybody's omens are about the same foe. They are held against it just before it strikes.</li>
+        <li><strong>In the ring</strong> an omen is about the first thing your rival does in a turn: an attack (×1.4), a skill (×1), or neither (×1.8). You walk in with 2 Certainty, because you have known about this duel for some time. Your rival sees that a card is lying there and when it is due, and not what it says. If one lies there about you, do something nobody would expect.</li>
+        <li><strong>Auto-Battle</strong> counts the turns of the foe and is right more often than not.</li>
+      </ul>
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>⏳ Sand, turns taken back and turns owed</h2>
       <ul>
         <li><strong>Sand.</strong> An Hourkeeper starts a fight with 1 Sand and gains 1 every turn, 6 at most. Some skills bring more. In a fight you see it in an hourglass, and beside it a strip of time: what has been on the left, what is still to come on the right.</li>
@@ -668,7 +701,8 @@
       <p><strong>Crossbow and goggles.</strong> The crossbow is the Artificer's: two-handed, hits with Dexterity from 4 steps (so it stands in the back row of a party), ignores 20% of physical resistance, 5% slower than most, needs no quiver. You open a fight 1 step further away, and falling back looses a parting bolt at 50%. The Fletcher sells it, and it is crafted by Woodworking at the Ranged Workshop. The goggles are light headgear with Dexterity and Intellect, in all ten tiers.</p>
       <p><strong>Vowblade and blindfold.</strong> The vowblade is the Oathsworn's: two-handed, the only weapon that hits with Resolve, and with half of your Strength on top. Reach 2, 5% of its blows stun, 5% slower than most, and it braces against a foe that steps in at 40%. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The blindfold is heavy headgear with Resolve and Vitality, in all ten tiers.</p>
       <p><strong>Twinblade and two-sided hood.</strong> The twinblade is the Twinsoul's: two-handed, one handle with a blade at each end. It hits with Spirit, and with half of your Agility on top. Reach 2, strikes twice 5% more often, +2% dodge. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The hood is light headgear with Spirit and Agility, in all ten tiers.</p>
-      <p><strong>Clock hand and nightcap.</strong> The clock hand is the Hourkeeper's: two-handed, the long hand of a tower clock, sharpened at the end. It hits with Intellect. Reach 2, and 4% of its blows strike twice. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The nightcap is a cloth cap with Intellect and Vitality, in all ten tiers, at the Armorer.</p>
+      <p><strong>Clock hand and nightcap.</strong> The clock hand is the Hourkeeper's: two-handed, the long hand of a tower clock, sharpened at the end. It hits with Intellect. Reach 2, and 4% of its blows strike twice. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The nightcap belongs to the robes and carries Intellect and Vitality, in all ten tiers, at the Armorer.</p>
+      <p><strong>Deck of cards and veil.</strong> The deck is the Augur's: two-handed, playing cards with sharp edges, thrown one at a time. It hits with Spirit, and with half of your Intellect on top. Reach 4 (so it stands in the back row of a party), +3% critical chance. The Curio shop sells it, and it is crafted by Woodworking at the Arcane Workshop. The veil belongs to the robes and carries Spirit and Intellect, in all ten tiers, at the Armorer.</p>
       <p><strong>Banner spear and plumed helm.</strong> The banner spear is the Marshal's: two-handed, a long spear with a flag under the point. It hits with Strength. Reach 2, +2% dodge, 5% slower than most, and it strikes a foe that steps in for half a blow. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The helm is heavy headgear with Strength and Spirit, in all ten tiers.</p>
       <p class="note">On instinct (land battles, missed turns in the ring) a hero starts songs, raises the dead and takes a beast shape by themselves.</p>
     </section>
@@ -689,6 +723,7 @@
         <li><strong>Oathsworn:</strong> Resolve for everything: your vowblade hits with it, and spells and poison slide off you. Then Vitality, and Strength where your armor brings it. Start with oaths you would keep anyway. A Vowkeeper picks one that lasts the whole fight; a Forsworn picks the one with the most seals that survives five turns, breaks it, and swears the next.</li>
         <li><strong>Twinsoul:</strong> Spirit for everything: your twinblade hits with it, and it brings mana and stronger heals. Then Vitality, which counts for both of you, and Agility where your armor asks for it. Carry skills of the Day and of the Night in equal parts, so there is always a reason to change. A Kindred changes every three turns or so; a Riven lets the Grudge grow to five, and never forgets that at six nobody will ask.</li>
         <li><strong>Hourkeeper:</strong> Intellect for everything: it is your attack, and every point also makes you 0.3% faster. Then Vitality, because what you take back is a share of what you had. Wear robes. A Remembrancer keeps 4 Sand for the turn in which a heavy blow is announced. A Spendthrift borrows in the first turns, while everybody is still healthy, and keeps 3 Sand to pay.</li>
+        <li><strong>Augur:</strong> Spirit for everything: your cards hit with it, and it brings mana and stronger heals. Then Vitality, and Intellect where your robes bring it. Equip at least one Cup, so that there is something to heal you. A Doomreader lays an omen every turn, two turns ahead, and reads them out when two are waiting. A Fatebinder builds the deck out of one suit or evenly out of three, and tosses the coin only with 3 Certainty or more.</li>
         <li><strong>Marshal:</strong> Strength for everything, then Vitality, and Spirit where your armor brings it. Hire a companion as soon as you can: it hears Strike! for less than you do. A Linebreaker plants the banner in the first turn, defends when a heavy blow is announced, and charges to finish. A Tactician counts the turns to the next special attack and writes the Defend there.</li>
         <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
       </ul>
@@ -965,7 +1000,7 @@
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
             <tr><th>Reach 2</th><td>Two-handed swords, vowblades, twinblades, banner spears, clock hands, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
             <tr><th>Reach 3</th><td>Halberds, glaives and chain blades</td></tr>
-            <tr><th>Reach 4</th><td>Lutes and crossbows</td></tr>
+            <tr><th>Reach 4</th><td>Lutes, crossbows and decks of cards</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
             <tr><th>Reach 7</th><td>Bows</td></tr>
           </tbody></table>
@@ -1313,7 +1348,7 @@
         <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
         <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
         <li><strong>Brass knuckles and spiked gauntlets</strong> (Monk weapons that any hero can wear) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
-        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2), banner spears (two-handed, Strength, reach 2) and clock hands (two-handed, Intellect, reach 2). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
+        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2), banner spears (two-handed, Strength, reach 2), clock hands (two-handed, Intellect, reach 2) and decks of cards (two-handed, Spirit, reach 4). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
         <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
         <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
         <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
@@ -1359,7 +1394,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>💰 Where gear comes from and what it costs</h2>
       <ul>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears and clock hands too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears and clock hands too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
       </ul>
@@ -1643,7 +1678,7 @@
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
             <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears and clock hands, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
-            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
+            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, decks of cards, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
             <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>
           </ul>

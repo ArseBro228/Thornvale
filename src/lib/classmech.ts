@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -68,6 +68,15 @@ export interface ClassMech {
   bt?: number;
   lt?: { t: number; m: number; dt: string }[];
   sp?: number;
+  /** v0.35.6 Augur: the cards of the deck, of the hand and of the discard (with the turn from which they may come back), the omens that wait (`ot`: the turn of the last one), cards more in the next hand, the open row, the bonus of a row that has just been closed, what a coin made of the blows of this turn */
+  dk?: string[];
+  hd?: string[];
+  dc?: { s: string; t: number }[];
+  aw?: import('./omens').Omen[];
+  dx?: number;
+  rw?: string;
+  rf?: number;
+  fl?: number;
 }
 
 export interface MechInfo {
@@ -182,6 +191,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'Take tomorrow\'s turn today. Win before it is tomorrow.',
     long: 'Borrow a Turn (level 10): once a turn you act once more, and it costs nothing yet. For each turn you owe you hit 8% harder, and you can owe 2. The foe comes for the oldest one 4 turns after you took it, or after 2 if you have less than half of your health, and strikes once more in that turn. Paid in Sand: 3 Sand and no turn, and one owed turn is forgotten. If the foe falls first, you owe nobody anything.',
   },
+  doomreader: {
+    name: 'Bad signs', icon: '🌑', max: 5,
+    short: 'Certainty counts for more, and what you have foretold can be made to happen.',
+    long: 'Each Certainty adds 8% damage, not 4%. It Is Written (level 10) makes every omen that waits come true at once, whatever the foe does, at 70% of its worth. It takes no turn and is ready again 7 turns later. A wrong omen costs you 1 Certainty, so lay down what you are sure of.',
+  },
+  fatebinder: {
+    name: 'The row', icon: '🃏', max: 5,
+    short: 'Play three cards in a row and the third one is paid for. A coin does the rest.',
+    long: 'Every card you play joins a row. The third one closes it: with a pair it hits 25% harder, with three different suits 40% harder and you draw a card more, with three of one suit 75% harder. Cups are cards that do no damage, Blades are physical, Suns are fire and lightning, Moons are the rest. Double or Nothing (level 10): you toss a coin, and your blows of this turn are doubled or worth nothing. You win half of the time, and 6% more often for each Certainty; a lost toss takes all of it. Another Three: throw your hand away and draw a new one. Neither takes a turn. An omen that was wrong goes back into your hand, and you lose nothing.',
+  },
   linebreaker: {
     name: 'The banner', icon: '🚩', max: 5,
     short: 'Plant a banner. Everybody by it fights better, and better every turn. Then pull it out and charge.',
@@ -228,6 +247,10 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
     // v0.35.5: an Hourkeeper: the Sand in the glass, and what is owed.
     out.push({ icon: '⏳', text: `Sand ${cm.n ?? 0}/${6 + (cm.x?.['sand:cap'] ?? 0)}`, title: CLASS_MECH.hourkeeper.long });
     if (cm.db?.length) out.push({ icon: '⌛', text: `owes a turn: ${cm.db.length}`, title: 'Took turns that were not there yet. Whoever fights them may take those turns back' });
+  } else if (cm.c === 'augur') {
+    // v0.35.6: an Augur: the Certainty, and how many omens lie there. Whoever fights them knows no more than when they are due.
+    out.push({ icon: '👁', text: `Certainty ${cm.n ?? 0}/${5 + (cm.x?.['sure:cap'] ?? 0)}`, title: CLASS_MECH.augur.long });
+    if (cm.aw?.length) out.push({ icon: '☽', text: `omens: ${cm.aw.length}`, title: 'Cards that lie face down. Each of them says what somebody is going to do. If it is right, it strikes' });
   } else if (info && info.max) {
     const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
@@ -301,6 +324,11 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Two souls', icon: '🌗', max: 5,
     short: 'The Day and the Night share your body, each with a health bar of its own. Once a turn they change places.',
     long: 'Two people live in you. The Day hits 10% harder, the Night takes 10% less damage, and in its own hour of the world each of them is twice as good at it. Each has a health bar as long as yours. Once a turn they can change places, and it takes no turn; the one inside heals 3% of your max HP a turn, gains 1 Rest (max 5), and its bleeding, burning and poison wait with it. The first blow after a change is 10% stronger for each Rest. Some skills belong to the Day, some to the Night: press one and they change places for it. When one of them falls, the other stands up at once and fights alone, 15% harder, with no more changes. You fall when both have fallen.',
+  },
+  augur: {
+    name: 'The hand and the omens', icon: '🃏', max: 5,
+    short: 'Your skills are a deck of cards. You hold three of them, and every card can also say what the foe is about to do.',
+    long: 'Your equipped skills are shuffled into a deck, and you hold 3 of them. A card you play goes away for 2 turns at least, and at the start of every turn your hand is full again, so nothing has a cooldown. With fewer than 5 skills two plain cards fill up the deck. From level 4 you can lay a card face down once a turn: say what the foe will do, strike, make a special move or nothing, and when, this turn or the next, from level 8 also the turn after that. It costs the mana of the card and no turn. If you are right, the card strikes by itself, the harder the bolder the guess, and you gain 1 Certainty, 5 at most. If you are wrong, nothing happens and you lose 1. Each Certainty adds 4% damage.',
   },
   hourkeeper: {
     name: 'Sand', icon: '⏳', max: 6,

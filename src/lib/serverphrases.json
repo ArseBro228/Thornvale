@@ -555,12 +555,20 @@
    "chat"
   ],
   [
+   "{0} has foretold it: {1} comes true.",
+   "omen_true_p"
+  ],
+  [
    "{0} has just shaken off a stun and cannot be stunned yet",
    "pvp_use_skill_v0170"
   ],
   [
    "{0} has not answered for three turns.",
    "pvp_timeout"
+  ],
+  [
+   "{0} has the same card in the hand again. Nobody saw how.",
+   "pvp_do"
   ],
   [
    "{0} hesitates too long and fights on instinct.",
@@ -693,6 +701,10 @@
    "{0} landed the final blow on the {1}! It will regrow stronger.",
    "attack_boss",
    "chat"
+  ],
+  [
+   "{0} lays a card face down and looks at {1}.",
+   "omen_act_p"
   ],
   [
    "{0} leads your party against {1}.",
@@ -838,6 +850,10 @@
    "chat"
   ],
   [
+   "{0} reads it out: it is written.",
+   "omen_act_p"
+  ],
+  [
    "{0} refuses to fall: {1} souls burn to hold them here (+{2} HP).",
    "pvp_hit_v0185"
   ],
@@ -981,6 +997,10 @@
    "pvp_do_v0354"
   ],
   [
+   "{0} throws three cards away and draws another three.",
+   "omen_act_p"
+  ],
+  [
    "{0} took {1} × {2} from the storehouse for {3}.",
    "guild_res_give_member"
   ],
@@ -991,6 +1011,14 @@
   [
    "{0} tore down {1}.",
    "settlement_demolish"
+  ],
+  [
+   "{0} tosses a coin and loses: the blows of this turn are worth nothing.",
+   "omen_act_p"
+  ],
+  [
+   "{0} tosses a coin and wins: every blow of this turn is doubled.",
+   "omen_act_p"
   ],
   [
    "{0} trained to gait {1}, bags {2}, barding {3}",
@@ -1043,6 +1071,14 @@
   [
    "{0} was told not to:",
    "pvp_use_skill_v0352"
+  ],
+  [
+   "{0} was wrong about {1}, and takes the card back.",
+   "omen_judge_p"
+  ],
+  [
+   "{0} was wrong about {1}: {2} does not come true.",
+   "omen_judge_p"
   ],
   [
    "{0} went in to clear the lair at {1} in {2}.",
@@ -1319,6 +1355,10 @@
   [
    "Aimed for {0}.",
    "craft_untaxed"
+  ],
+  [
+   "All the Certainty goes into the blow: {0}.",
+   "cm_pre_skill"
   ],
   [
    "All the poison in {0} strikes at once for {1}.",
@@ -1928,6 +1968,14 @@
    "admin_junk_settle"
   ],
   [
+   "Just as {0} foretold, it hits",
+   "omen_true_p"
+  ],
+  [
+   "Just as foretold, it hits",
+   "omen_true"
+  ],
+  [
    "Lair brood of {0}",
    "site_clear"
   ],
@@ -2484,6 +2532,10 @@
    "siege_field_end"
   ],
   [
+   "The dice say {0}%.",
+   "cm_pre_skill"
+  ],
+  [
    "The Echo of {0} eats {1} Hunger: +{2}%.",
    "pvp_use_skill_v0350"
   ],
@@ -2655,6 +2707,18 @@
   [
    "The robbery fails. {0} drives {1} off.",
    "rob_settle"
+  ],
+  [
+   "The row is closed, all of one suit: +{0}%.",
+   "cm_pre_skill"
+  ],
+  [
+   "The row is closed, no suit twice: +{0}%, and one card more.",
+   "cm_pre_skill"
+  ],
+  [
+   "The row is closed, with a pair: +{0}%.",
+   "cm_pre_skill"
   ],
   [
    "The sand has run out after {0} rounds. The side in better shape takes it.",

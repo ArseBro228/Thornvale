@@ -128,6 +128,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   defaulter: ['#c96a5a', 'thorn', 'coin'],
   time_thief: ['#7d74c9', 'eye', 'mask'],
   centenarian: ['#a8c686', 'bone', 'shield'],
+  // v0.35.6: the Augur
+  nightreader: ['#7566c4', 'moon', 'eye'],
+  stargazer: ['#8fb4e8', 'star', 'star'],
+  bonecaster: ['#d8cfb4', 'bone', 'bone'],
+  doomsayer: ['#e0623c', 'flame', 'flame'],
+  hexturner: ['#7fae8a', 'thorn', 'shield'],
+  gambler: ['#e2bd4a', 'scale', 'coin'],
+  croupier: ['#4fa583', 'leaf', 'palm'],
+  highroller: ['#b88ad0', 'petal', 'glass'],
+  trickhand: ['#d66f8c', 'feather', 'mask'],
+  weirdkeeper: ['#8fc9c4', 'wave', 'heart'],
   // v0.35.3: the Twinsoul
   lamplighter: ['#f0b44a', 'flame', 'flame'],
   gardener: ['#8fc46a', 'petal', 'leaf'],

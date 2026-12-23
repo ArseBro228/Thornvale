@@ -115,7 +115,8 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   // v0.35.4: the Marshal
   if (n('cmd') > 0) out.push({ k: 'Command', v: `+${n('cmd')}`, tone: 'buff' });
   const sands = classOf(s) === 'hourkeeper';   // v0.35.5
-  if (n('held') > 0) out.push({ k: sands ? 'Sand' : 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
+  const cards = classOf(s) === 'augur';   // v0.35.6
+  if (n('held') > 0) out.push({ k: cards ? 'Certainty' : sands ? 'Sand' : 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
   if (n('flag') > 0) out.push({ k: 'Banner', v: `+${pct(n('flag'))} of attack for each turn it has stood`, tone: 'dmg' });
   if (Array.isArray(s.fx?.crew)) out.push({ k: 'Soldiers', v: `${s.fx.crew[0]} more blows of ${pct(Number(s.fx.crew[1]))} of attack`, tone: 'dmg' });
   if (n('root') > 0) out.push({ k: 'Banner', v: `counts as older (turns: ${n('root')}); if none stands, you plant one`, tone: 'buff' });
@@ -125,7 +126,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('fits') > 0) out.push({ k: 'Plan', v: 'fits any step', tone: 'buff' });
   // v0.35.5: the Hourkeeper
   if (n('sand') > 0) out.push({ k: 'Sand', v: `+${n('sand')}`, tone: 'buff' });
-  if (n('pour') > 0) out.push({ k: 'Sand', v: `+${pct(n('pour'))} of attack for each one you hold, and all of it is spent`, tone: 'dmg' });
+  if (n('pour') > 0) out.push({ k: cards ? 'Certainty' : 'Sand', v: `+${pct(n('pour'))} of attack for each one you hold, and all of it is spent`, tone: 'dmg' });
   if (n('again') > 0) out.push({ k: 'Again', v: `${pct(n('again'))} of the damage of your last turn lands once more`, tone: 'dmg' });
   if (Array.isArray(s.fx?.later)) out.push({ k: 'Later', v: `lands once more for ${pct(Number(s.fx.later[0]))} of attack (turns from now: ${s.fx.later[1]})`, tone: 'dmg' });
   if (n('owe') > 0) out.push({ k: 'Owed turns', v: `+${pct(n('owe'))} of attack for each turn you owe`, tone: 'dmg' });
@@ -134,9 +135,16 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('settle') > 0) out.push({ k: 'Owed turns', v: `paid off for no Sand: ${n('settle')}`, tone: 'heal' });
   if (n('repay') > 0) out.push({ k: 'Owed turns', v: 'one of them is paid off', tone: 'heal' });
   if (n('stop') > 0) { out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' }); out.push({ k: 'You', v: `+${pct(n('stop'))} damage until the turn is over`, tone: 'buff' }); }
+  // v0.35.6: the Augur
+  if (Array.isArray(fx.dice)) out.push({ k: 'Dice', v: `anything from ${pct(Number(fx.dice[0]))} to ${pct(Number(fx.dice[1]))} of that damage`, tone: 'dmg' });
+  if (n('sure') > 0) out.push({ k: 'Certainty', v: `+${n('sure')}`, tone: 'buff' });
+  if (n('await') > 0) out.push({ k: 'Omens', v: `+${pct(n('await'))} of attack for each one that waits`, tone: 'dmg' });
+  if (n('omen') > 0) out.push({ k: 'As an omen', v: `hits ${pct(n('omen'))} harder when it comes true`, tone: 'dmg' });
+  if (n('draw') > 0) out.push({ k: 'Hand', v: `cards more, now and in your next hand: ${n('draw')}`, tone: 'buff' });
   if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
-  out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });
+  if (cards && s.scope !== 'kit') out.push({ k: 'Card', v: 'when you have played it, it stays away for 2 turns at least', tone: 'cd' });
+  else if (!cards || s.cooldown > 1) out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });
   out.push({ k: 'Mana', v: s.mana ? `${s.mana}` : __t('free'), tone: 'mana' });
   return out;
 }

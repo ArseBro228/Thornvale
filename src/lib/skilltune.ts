@@ -34,6 +34,11 @@ export function tuneSkill(s: Skill, w: Record<string, number> | null | undefined
   if (g('drain:more') > 0 && N(r.drain_pct) > 0) r.drain_pct = r4(N(r.drain_pct) * (1 + softLog(g('drain:more'), 1)));
   if (g('cost:less') > 0 && r.mana > 0) r.mana = Math.ceil(r4(r.mana * (1 - softUp(g('cost:less'), 0.6))));
   if (g('later:dmg') > 0 && Array.isArray(r.fx?.later)) r.fx = { ...r.fx, later: [r4(N(r.fx.later[0]) * (1 + g('later:dmg'))), r.fx.later[1]] };   // v0.35.5
+  // v0.35.6: the dice of an Augur; `dice0` keeps the numbers without the tree, an omen counts with those.
+  if ((g('dice:dmg') > 0 || g('dice:low') > 0) && Array.isArray(r.fx?.dice)) {
+    const [lo, hi] = (r.fx.dice as number[]).map(N), k = 1 + g('dice:dmg');
+    r.fx = { ...r.fx, dice: [r4(Math.min(hi, lo + g('dice:low')) * k), r4(hi * k)], dice0: [lo, hi] };
+  }
   if (N(r.mult) > 0) {
     if (N(r.exec_below) > 0) {
       if (g('exec:from') > 0) r.exec_below = r4(softUp(N(r.exec_below) + g('exec:from'), 0.6));
