@@ -14,6 +14,7 @@ import { setMagic, type Grand, type RuneWord } from './magic';
 import type { Oath } from './oath';
 import { applySigils } from './types';
 import { tuneSkill } from './skilltune';
+import { knowSpecs } from './skillfacts';
 import type {
   Dungeon,
   ItemTemplate,
@@ -626,6 +627,7 @@ async function loadContent() {
   game.zones = (z.data ?? []) as Zone[];
   game.monsters = (m.data ?? []) as Monster[];
   game.subclasses = (s.data ?? []) as Subclass[];
+  knowSpecs(game.subclasses);
   game.roles = (cr.data ?? []) as ClassRole[];
   game.perks = (p.data ?? []) as Perk[];
   game.masteries = (ms.data ?? []) as Mastery[];

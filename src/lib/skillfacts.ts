@@ -16,6 +16,13 @@ export interface SkillFact {
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
+/** Skills of a specialization carry its id and no class: whose they are, once the list of subclasses is here. */
+const specClass: Record<string, string> = {};
+export function knowSpecs(list: { id: string; class: string }[]): void {
+  for (const x of list) specClass[x.id] = x.class;
+}
+const classOf = (s: Skill): string | null => s.class ?? specClass[s.subclass ?? ''] ?? null;
+
 /** Roughly what one 100% hit of this skill does for the hero now (before armor and resistances). */
 export function skillPower(s: Skill, me: MyState | null | undefined): number | null {
   if (!me?.stats) return null;
@@ -107,7 +114,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('provoke') > 0) out.push({ k: 'Grudge', v: `+${n('provoke')} at once`, tone: 'buff' });
   // v0.35.4: the Marshal
   if (n('cmd') > 0) out.push({ k: 'Command', v: `+${n('cmd')}`, tone: 'buff' });
-  const sands = s.class === 'hourkeeper';   // v0.35.5
+  const sands = classOf(s) === 'hourkeeper';   // v0.35.5
   if (n('held') > 0) out.push({ k: sands ? 'Sand' : 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
   if (n('flag') > 0) out.push({ k: 'Banner', v: `+${pct(n('flag'))} of attack for each turn it has stood`, tone: 'dmg' });
   if (Array.isArray(s.fx?.crew)) out.push({ k: 'Soldiers', v: `${s.fx.crew[0]} more blows of ${pct(Number(s.fx.crew[1]))} of attack`, tone: 'dmg' });
