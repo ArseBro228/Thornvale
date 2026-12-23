@@ -28,6 +28,7 @@
   import { CLASS_MECH, NEW_ROLE_MECH, ROLE_MECH } from '../lib/classmech';
   import { echoOf, isGreat } from '../lib/echoes';
   import { skillFactsLine } from '../lib/skillfacts';
+  import { RANKS } from '../lib/townorders.svelte';
   let { onclose, ruNote = false, onru }: { onclose: () => void; ruNote?: boolean; onru?: () => void } = $props();
 
   // The guide is split into categories; one is shown at a time.
@@ -416,7 +417,7 @@
           <tr><th>My bow hits for very little.</th><td>An empty quiver (60% damage, reach 1), or the monster stands next to you (point blank, 10% less). Buy arrows at the Fletcher; fall back (R) to open the distance.</td></tr>
           <tr><th>A skill button is grey.</th><td>Not enough mana, still recovering, out of reach (physical skills need your weapon's reach), or your skills were sealed by a monster's shriek for a turn.</td></tr>
           <tr><th>I keep losing to a boss.</th><td>Tap its name and read its card: traits, attack order and weak spot. Defend on ⚠ turns, bring the damage type it is weak to, raise Resolve against its afflictions, fill your belt, and bring a party or call for help.</td></tr>
-          <tr><th>How do I earn gold?</th><td>Quests and bounties pay the most. After them come gathering, refining and crafting to sell, at the Junk Dealer or at the auction house. Fights bring XP and materials, but few coins. There are also trade posts, the Briar King and a guild's lands.</td></tr>
+          <tr><th>How do I earn gold?</th><td>Quests and bounties pay the most. After them come gathering, refining and crafting to sell: first for the orders in the city workshops, then at the auction house or the Junk Dealer. Fights bring XP and materials, but few coins. There are also trade posts, the Briar King and a guild's lands.</td></tr>
           <tr><th>Can I change my build?</th><td>Yes. Your class trainer resets attributes (25 gold per level) and the skill tree (25 per level), and switches subclass or specialization (10 per level each). A new class costs 1,000 gold per level.</td></tr>
           <tr><th>Is anything lost for good?</th><td>Gold on a defeat (10%), a PvP stake, an item left on the ground for 30 minutes, and materials that did not fit. Never XP, levels or worn gear.</td></tr>
         </tbody>
@@ -1690,6 +1691,26 @@
         <li>Each profession has its own tool slot, Cooking too: the <strong>Chef's Pot</strong>, forged by smiths and sold beside the smithing hammers.</li>
         <li><strong>Where better tools come from:</strong> every tool a smith or carpenter makes has extra chances to come out a rarity higher (12%, plus 1% for each profession level above the recipe, up to 45%; each further step is a bit less likely). Gatherers now and then find a forgotten tool, at least Uncommon, and a dungeon guardian's chest often holds one, better on deeper floors. Found tools can be of any profession: sell the ones you don't need at the auction house.</li>
       </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🧾 Orders of the town</h2>
+      <ul>
+        <li>Walk into any city workshop, the Herb Garden included, and its craftsman has <strong>two orders</strong> for you: two swords, a dozen planks, six healing draughts. They ask only for what your own skill can make, mostly in the craft you are best at.</li>
+        <li><strong>The pay</strong> is what the Junk Dealer would give for the goods, and on top of it as much as 8 ordinary fights of that tier's level bring for plain work, 12 for a better piece and 18 for special work. You also get experience in the craft.</li>
+        <li><strong>Special work</strong> comes from the rank Known on: a piece with one certain temper, of a higher rarity, or of Fine quality or better. An alchemist gets one very large order instead.</li>
+        <li><strong>What they take:</strong> pieces made by hand, by you or by another player. For somebody else's work you get the gold, but it teaches you nothing. Worn, locked, upgraded, enchanted, socketed and spoiled pieces are never taken, and the plainest one goes first.</li>
+        <li><strong>Make it</strong> on an order opens the pattern in the same workshop, with the temper, the rarity and the number already picked. The Quests tab lists all your orders and leads you back to the right workshop.</li>
+        <li><strong>Time:</strong> an order waits until the end of the day after you got it (Kyiv time). A filled one is replaced the next day. Every city and every workshop has orders of its own.</li>
+      </ul>
+      <div class="scroll">
+        <table class="grid">
+          <thead><tr><th>Rank</th><th>Orders filled in all</th><th>Orders a day</th><th>Pay on top of the goods</th></tr></thead>
+          <tbody>
+            {#each RANKS as r, i (i)}<tr><th>{r.name}</th><td>{r.at}</td><td>{6 + i}</td><td>{i ? `+${10 * i}%` : '-'}</td></tr>{/each}
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>

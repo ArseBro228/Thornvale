@@ -8,6 +8,8 @@ import { temperUnits } from './temper';
 import { ownAt } from './homes.svelte';
 
 const me = () => game.me!;
+/** v0.37.1: "Make it" on a town order: the workshop opens this pattern, with the temper, the rarity and the number that were asked for. */
+export const bench = $state<{ order: { recipe: string; n: number; rarity: string | null; temper: string | null; /** the forge has opened it: what is picked after that stays */ shown?: boolean } | null }>({ order: null });
 /** v0.36.5: in the hero's own workshop there is no fee, the work is better and faster, and it can do patterns up to its grade. */
 const own = (r: Recipe) => ownAt(r.station ?? 'general');
 /** A pattern the hero's own workshop is not good enough for yet. */

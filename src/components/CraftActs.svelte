@@ -2,7 +2,7 @@
   // v0.36.4 (from Workshop.svelte): the rarity to aim for, how many to make, and the two buttons.
   import { craft, game } from '../lib/game.svelte';
   import { trData } from '../lib/i18n/index.svelte';
-  import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, canMake, dur, failP, maxOf, missP, pct as pc, resBound, secsOf } from '../lib/bench.svelte';
+  import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, bench, canMake, dur, failP, maxOf, missP, pct as pc, resBound, secsOf } from '../lib/bench.svelte';
   import { rarityName, type Recipe } from '../lib/types';
   let { r, aim, onaim, temper = null, working, blocked = null }: {
     r: Recipe; aim: string; onaim: (a: string) => void; temper?: string | null; /** A job is running. */ working: boolean; /** Why nothing can be made, when it is not the materials. */ blocked?: string | null;
@@ -10,6 +10,7 @@
   const n = $derived(canMake(r, aim, temper));
   const cap = $derived(blocked ? 0 : maxOf(r, aim, temper));
   let want = $state(1);
+  $effect(() => { if (bench.order?.recipe === r.id) want = bench.order.n; });   // v0.37.1: as many as the town order still needs
   const q = $derived(Math.max(1, Math.min(Math.max(1, cap), want)));
   const rName = $derived(r.out_kind === 'consumable' ? trData(r.name, 'Consumable') : r.name);
 </script>

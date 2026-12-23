@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Metal from './Metal.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
@@ -12,12 +13,13 @@
   import ProfProgress from './ProfProgress.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
-  import { above, aimChoices, aimCost, canAim, canMake, dur, goldOf, have, lacks, loadQuality, needs } from '../lib/bench.svelte';
+  import { above, aimChoices, aimCost, bench, canAim, canMake, dur, goldOf, have, lacks, loadQuality, needs } from '../lib/bench.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import Forge from './Forge.svelte';
   import TemperBench from './TemperBench.svelte';
   import TemperMark from './TemperMark.svelte';
+  import TownOrders from './TownOrders.svelte';
   import { ownAt } from '../lib/homes.svelte';
   import { temperOf } from '../lib/temper';
   import { rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station, tierName } from '../lib/types';
@@ -121,6 +123,19 @@
     return { key: `t${r.tier}`, label: `${tierName(r.tier)} (lv ${TIER_LEVELS[r.tier - 1] ?? 1})`, order: r.tier };
   }
   const inTab = $derived(mine.filter((r) => r.kind === tab));
+  // v0.37.1: "Make it" on a town order opens its pattern: the list shows only that group and tier; weapons and armor are set in Forge.svelte.
+  let root = $state<HTMLElement>();
+  $effect(() => () => { bench.order = null; });
+  function toOrder(recipe: string) {
+    const r = mine.find((x) => x.id === recipe);
+    if (!r) return;
+    pick(r.kind);
+    if (r.kind !== 'weapon' && r.kind !== 'armor') {
+      group = groupOf(r).key; tier = r.tier; onlyCan = false;
+      if (bench.order?.rarity) aims[r.id] = bench.order.rarity; else delete aims[r.id];
+    }
+    void tick().then(() => (root?.querySelector('.recipe.wanted') ?? root)?.scrollIntoView({ behavior: 'smooth', block: root?.querySelector('.recipe.wanted') ? 'center' : 'start' }));
+  }
   const groupsAll = $derived.by(() => {
     const m = new Map<string, { key: string; label: string; order: number; n: number }>();
     for (const r of inTab) { const g = groupOf(r); const e = m.get(g.key); if (e) e.n++; else m.set(g.key, { ...g, n: 1 }); }
@@ -150,7 +165,8 @@
   }
 </script>
 
-<div class="panel stack">
+{#if npc && !own}<TownOrders {station} onmake={(o) => toOrder(o.recipe)} />{/if}
+<div class="panel stack" bind:this={root}>
   {#if head}<h3>{station === 'alchemy' ? '⚗ Alchemy' : S.name}</h3>{/if}
   {#if job}
     <div class="job stack">
@@ -207,7 +223,7 @@
   {#if groups.length > 1 || !group}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
   {#each g.items as r (r.id)}
     {@const oi = outIcon(r)}
-    <div class="recipe">
+    <div class="recipe" class:wanted={bench.order?.recipe === r.id}>
       <ItemIcon kind={oi.kind} tint={oi.tint} size={32} />
       <div class="grow">
         <button class="link name" title="Show all details" aria-expanded={openRecipe === r.id} onclick={() => (openRecipe = openRecipe === r.id ? null : r.id)}><strong>{outName(r)}</strong> <span class="muted">{openRecipe === r.id ? '▴' : '▾'}</span></button>
@@ -243,6 +259,7 @@
   .filters select { max-width: 11rem; }
   @media (max-width: 860px) { .filters select { max-width: 7rem; } }
   .recipe { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .recipe.wanted { padding-left: 0.6rem; box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
   .grow { flex: 1; min-width: 12rem; }
   .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }
   .aimed { color: #b58cff; }

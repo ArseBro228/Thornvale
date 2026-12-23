@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.37.1 — Orders of the Town (2026-12-23)
+
+- The craftsmen of the cities ask you for work now. Walk into any city workshop, and its craftsman has two orders for you: a few swords, a dozen planks, some healing draughts. They ask only for what your own skill can make.
+- Orders pay well: what the Junk Dealer would give for the goods, and on top of it as much as 8 to 18 ordinary fights of that level bring. They also teach you the craft.
+- You can fill 6 orders a day in all cities together. The more you have filled, the better the craftsmen know you: five ranks, from New here to Master of the towns. Each rank pays 10% more and allows one more order a day.
+- From the second rank on they also ask for special work: a piece with one certain temper, of a higher rarity or of better quality.
+- "Make it" on an order opens the right pattern in the workshop, with the temper, the rarity and the number already picked. Pieces another player made are welcome too, but only your own work teaches you.
+- The Quests tab lists your open orders and leads you back to the workshop that asked.
+- The guide has a new page under Gathering & crafting: Orders of the town.
+
 ## v0.36.9 — Walls of Your Own (2026-12-23)
 
 - You can build a workshop of your own. On Craftsmen's Row, next to Home Street, there are six building plots in every city. Bring planks and other materials, in as many trips as you like, and the builders put the workshop up. It costs no gold, it stays yours, and you pay no fee for the work there, tempering included, however much you make.

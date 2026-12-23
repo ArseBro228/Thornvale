@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   /**
    * v0.36.4: making weapons and armor. You say what it is, what its body is made of (how strong it is, the tier) and what it is
    * tempered with (what it is like), and see the piece before you make it. Costs and chances come from lib/bench.svelte.ts.
    */
   import { fullItem, game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
-  import { above, canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
+  import { above, bench, canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
   import { pictureOf } from '../lib/forgeart';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
@@ -54,6 +55,20 @@
     picks[slotId] = { ...p, ...x };
     try { localStorage.setItem(slotId, JSON.stringify(picks[slotId])); } catch { /* private window */ }
   }
+
+  // v0.37.1: "Make it" on a town order picks its piece, tier, temper and rarity.
+  $effect(() => {
+    const o = bench.order;
+    if (!o || o.shown) return;
+    untrack(() => {
+      const x = mine.find((q) => q.id === o.recipe), k = x && kinds.find((q) => q.lines.includes(lineOf(x)));
+      if (!x || !k) return;
+      const fam = temperFamily(game.itemBrief[x.out_id]);
+      set({ key: k.key, line: { ...p.line, [k.key]: lineOf(x) }, tier: x.tier, ...(fam ? { temper: { ...p.temper, [fam]: o.temper ?? '' } } : {}) });
+      if (o.rarity) aims[x.id] = o.rarity; else delete aims[x.id];
+      choosing = false; o.shown = true;
+    });
+  });
 
   const K = $derived(kinds.find((k) => k.key === p.key) ?? kinds[0]);
   const line = $derived(K && K.lines.includes(p.line?.[K.key] ?? '') ? p.line![K.key] : K?.lines[0]);

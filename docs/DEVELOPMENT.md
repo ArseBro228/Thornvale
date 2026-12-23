@@ -363,3 +363,10 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - The guide has a hand-written Russian copy, `src/components/GuideRu.svelte` (Russian only); other languages translate
   the English guide sentence by sentence.
 - A new data table with player-facing names must be added to `admin_tr_content()` to be translatable.
+
+## Orders of the town (v0.37.1)
+
+- Orders belong to one hero (`town_orders`, two or three per city workshop). `town_orders_state()` makes the missing ones when the hero stands in a workshop (`city_spots.kind = 'craft'`), so nothing runs on a timer. Changes to a hero's skill do not change an order that exists.
+- `town_order_goods(station, special)` says what can be asked for: no arrows, tomes or raw materials, and nothing above tier 15 (its materials come from the deepest guardians only). New finished materials must be added to its list of kinds.
+- Pay = `town_order_worth()` (what the Junk Dealer pays) + 8 / 12 / 18 x `fight_income()` of the tier's level. Ranks: `town_rank()` in SQL and `RANKS` in `src/lib/townorders.svelte.ts` must agree.
+- `town_order_pick()` chooses the pieces. A new way to make a piece dear to its owner (like runes or enchantments) must be left out there too.
