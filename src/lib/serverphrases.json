@@ -4366,6 +4366,10 @@
    "home_sell"
   ],
   [
+   "You set {0} into {1}: {2}.",
+   "temper_item"
+  ],
+  [
    "You set a {0} into your gear: {1}.",
    "heart_item"
   ],

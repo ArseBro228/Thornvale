@@ -16,6 +16,7 @@ export const FIT: Record<string, [number, number, number]> = {
   hornedhood: [8.8, 32.6, 0.955],
   prayercords: [0, -20.1, 1],
   shawl: [0, -8, 1],
+  teardrop: [4.6, -3.4, 0.977],
   greataxe: [8.8, 19.4, 0.956],
   zweihander: [0, 2.3, 1],
   greathammer: [3.8, 15.2, 0.98],

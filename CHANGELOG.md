@@ -15,6 +15,16 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Fixed: eleven lords on Whalefall had as much health as the Undying Heart and left its pieces. Now they have pieces of their own part of the body, and only the Heart is that strong.
 - New page in the guide: The Sunless Coast, under World & travel.
 
+## v0.38.3 — Signets, Lockets and a Wooden Hedgehog (2026-12-23)
+
+- Rings, necklaces and artifacts have shapes now, like weapons and armor: 34 new ones. A Band of Might can be a signet or a bear ring, a Ward Amulet a locket or a gorget, a Carved Idol a turtle, a war horn or a hedgehog, a Ground Lens a compass or a music box. Each has its own name and its own drawing.
+- A shape of jewelry gives up a fifth of the attributes (and of the armor, where there is any) for something of its own: critical hits, dodge, health, mana, stronger healing, damage of your allies, gold and more.
+- Jewelry takes a second stone: any cut gem, each of the 18 with a nature of its own. A lucky stone brings gold, a crimson one heals you with every kill, a stormy one makes critical hits hit harder. It works like a temper, so old gems stay useful.
+- Jewelry takes a heart too. In a ring it makes your own blows of its element stronger, in a necklace it protects you from the element, in an artifact it does a little of both.
+- The Jewelry Workshop has the same window as the other workshops: pick the piece, its shape, its stone, a second stone and a heart, and see it before you make it. For jewelry you already have there is the new tab Stone and heart.
+- Jewelry from bosses and dungeon chests has a heart one time in four, like other gear.
+- The guide shows all shapes of jewelry and all second stones. The numbers in the tables of tempers and hearts are now those of the real last tier.
+
 ## v0.38.2 — Whalefall (2026-12-23)
 
 - Whalefall is open: the body of a dead god in the sea in the south-west, 121 lands for levels 71 to 80. You get there with your own ship, or with a friend's, across the outer ocean. Ribharbour at the tip of the first rib is its harbour city.

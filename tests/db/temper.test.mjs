@@ -15,8 +15,8 @@ async function smith(name, { station = 'melee', level = 60, skill = 100 } = {}) 
   const p = await Player.create(name);
   const spot = await one(`select id from public.city_spots where station = $1 and city = 'hearthmoor' limit 1`, [station]);
   await sql(`update public.characters set level = $2, class = 'warden', role = (select role from public.subclasses where class = 'warden' order by role limit 1), gold = 1000000, str = 400, dex = 400, agi = 400, vit = 60, city_spot = $3 where id = $1`, [p.heroId, level, spot]);
-  for (const t of ['smithing', 'woodworking', 'leatherworking', 'tailoring']) await prof(p, t, skill);
-  for (const { id } of await sql(`select id from public.resources where kind in ('ingot', 'plank', 'leather', 'cloth')`)) await stock(p, id, 100);
+  for (const t of ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'enchanting']) await prof(p, t, skill);
+  for (const { id } of await sql(`select id from public.resources where kind in ('ingot', 'plank', 'leather', 'cloth', 'cutgem')`)) await stock(p, id, 100);
   return p;
 }
 async function piece(p, item, { bonus = {}, worn = null } = {}) {
@@ -42,18 +42,20 @@ test('the client has the same natures, families, units, fees and numbers', async
   const big = (s) => ['weapon', 'shield', 'chest', 'legs'].includes(s), starts = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90];
   const rows = await sql(`select t.id, t.slot, t.wtype, t.armor_type, t.min_level, w.hands, public.temper_family(t) fam, public.temper_units(t) units, public.temper_fee(t) fee,
       public.temper_line(x.id, t) line, x.id temper from public.item_templates t left join public.weapon_types w on w.id = t.wtype left join public.tempers x on x.family = public.temper_family(t)
-     where t.id like 'shop\\_%' and (t.slot in ('weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'))`);
+     where (t.id like 'shop\\_%' or t.id like 'craft\\_%') and (t.slot in ('weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact'))`);
+  const jewel = (s) => ['ring', 'necklace', 'artifact'].includes(s);
+  assert.ok(rows.filter((r) => jewel(r.slot)).length > 2000);
   assert.ok(rows.length > 2000, `${rows.length}`);
   const by = Object.fromEntries(client.map((c) => [c.id, c]));
   for (const r of rows) {
-    const fam = r.slot === 'weapon' ? (!r.wtype ? null : wooden.includes(r.wtype) ? 'plank' : r.wtype === 'grimoire' ? 'leather' : 'ingot') : r.slot === 'shield' ? 'ingot' : r.armor_type === 'heavy' ? 'ingot' : ['light', 'medium'].includes(r.armor_type) ? 'leather' : r.armor_type === 'robe' ? 'cloth' : null;
+    const fam = r.slot === 'weapon' ? (!r.wtype ? null : wooden.includes(r.wtype) ? 'plank' : r.wtype === 'grimoire' ? 'leather' : 'ingot') : r.slot === 'shield' ? 'ingot' : r.armor_type === 'heavy' ? 'ingot' : ['light', 'medium'].includes(r.armor_type) ? 'leather' : r.armor_type === 'robe' ? 'cloth' : jewel(r.slot) ? 'cutgem' : null;
     const tier = 1 + starts.filter((x) => r.min_level >= x).length;
     assert.equal(r.fam, fam, r.id);
-    assert.equal(r.units, Math.ceil(pows[tier - 1] * (big(r.slot) ? 2 : 1)), r.id);
+    assert.equal(r.units, Math.ceil(pows[tier - 1] * (big(r.slot) ? 2 : jewel(r.slot) ? 0.5 : 1)), r.id);
     assert.equal(r.fee, Math.ceil(fee[tier - 1] * (big(r.slot) ? 1 : 0.5)), r.id);
     if (!r.temper) continue;
     const m = by[r.temper], l = r.slot === 'weapon' ? m.w : r.slot === 'shield' ? m.s ?? m.a : m.a;
-    const x = r.slot === 'weapon' ? (r.hands === 2 ? 1 : 0.6) : big(r.slot) ? 1 : 0.5;
+    const x = r.slot === 'weapon' ? (r.hands === 2 ? 1 : 0.6) : big(r.slot) ? 1 : r.slot === 'ring' ? 0.4 : jewel(r.slot) ? 0.6 : 0.5;
     const want = l ? { [l[0]]: Math.round((l[1] + ((l[2] - l[1]) * (pows[tier - 1] - 1)) / 9) * x * 10000) / 10000 } : {};
     assert.deepEqual(Object.keys(r.line), Object.keys(want), `${r.id} ${r.temper}`);
     for (const k in want) assert.ok(Math.abs(r.line[k] - want[k]) < 0.00011, `${r.id} ${r.temper} ${k}: ${r.line[k]} is not ${want[k]}`);
@@ -214,4 +216,38 @@ test('everybody who sees the piece sees the temper: the hero, a buyer, a partner
   assert.equal(mine.temper, 'ingot_7'); near(mine.temper_bonus.pen, 0.0578); assert.match(mine.name, /^Barbed /);
   const tr = await one(`select public.trade_item_json(i) from public.inventory i where id = $1`, [id]);
   assert.equal(tr.temper, 'ingot_7');
+});
+
+test('v0.38.3: jewelry takes a second stone, at its own workshop and nowhere else', async () => {
+  const p = await smith('Setter', { station: 'jewelry' });
+  await stock(p, 'cutgem_7', 20);
+  const ring = await piece(p, 'craft_might_9', { bonus: { crit: 0.01 }, worn: 'ring1' }), sword = await piece(p, 'shop_slash1_9');
+  assert.equal(await p.call('temper_item', { p_inv: ring, p_temper: 'cutgem_7', p_station: 'jewelry' }), 'Keen');
+  let i = await row(ring);
+  const own = Number(await one(`select public.temper_line('cutgem_7', t)->>'crit' from public.item_templates t where id = 'craft_might_9'`));
+  assert.ok(own > 0.003 && own < 0.009, `${own}`);
+  near(i.temper_bonus.crit, own); near(i.bonus.crit, 0.01 + own, 'next to the line it had');
+  const units = Number(await one(`select public.temper_units(t) from public.item_templates t where id = 'craft_might_9'`));
+  assert.equal(await res(p, 'cutgem_7'), 20 - units);
+  assert.equal(await one(`select public.inv_name(i, t) from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [ring]), `Keen ${await one(`select name from public.item_templates where id = 'craft_might_9'`)}`);
+  // Metal is no stone, a sword has no place for one, and the smiths leave jewelry to the jeweler.
+  await assert.rejects(p.call('temper_item', { p_inv: ring, p_temper: 'ingot_3', p_station: 'jewelry' }), (e) => /e_temper_other/.test(e.details));
+  await assert.rejects(p.call('temper_item', { p_inv: sword, p_temper: 'ingot_3', p_station: 'jewelry' }), /workshop/i);
+  await sql(`update public.characters set city_spot = (select id from public.city_spots where station = 'melee' and city = 'hearthmoor' limit 1) where id = $1`, [p.heroId]);
+  await assert.rejects(p.call('temper_item', { p_inv: ring, p_temper: 'cutgem_1', p_station: 'melee' }), /workshop/i);
+  assert.deepEqual((await row(ring)).temper_bonus, i.temper_bonus);
+  // Taken apart, it gives half of its stones back.
+  if (units > 1) assert.equal(Number((await one(`select public.dismantle_yield(i, t) from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [ring])).cutgem_7 ?? 0) >= Math.floor(units / 2), true);
+});
+
+test('v0.38.3: a second stone can be set while the piece is made, and a hero without the skill is told so', async () => {
+  const p = await smith('Jeweller', { station: 'jewelry' });
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) select distinct $1::uuid, k, 100 from public.recipes r, jsonb_object_keys(r.inputs) k where r.kind = 'jewelry' on conflict (character_id, resource_id) do update set qty = 100`, [p.heroId]);
+  await p.call('craft_start', { p_recipe: 'r_craft_idol_5', p_times: 2, p_temper: 'cutgem_3' });
+  const h = await finish(p);
+  assert.equal(h.craft_last.temper, 'cutgem_3');
+  const made = await sql(`select * from public.inventory where character_id = $1 and item_id = 'craft_idol_5' and temper is not null`, [p.heroId]);
+  assert.equal(made.length, h.craft_last.ok); assert.ok(made.length > 0 && made.every((x) => x.bonus.gold_pct > 0));
+  await sql(`delete from public.character_proficiencies where character_id = $1 and prof_id = 'gemcutting'`, [p.heroId]);
+  await assert.rejects(p.call('craft_start', { p_recipe: 'r_craft_idol_5', p_times: 1, p_temper: 'cutgem_9' }), /Gemcutting/);
 });

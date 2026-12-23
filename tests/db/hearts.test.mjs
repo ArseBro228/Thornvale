@@ -22,7 +22,7 @@ async function smith(name, { station = 'melee', level = 60 } = {}) {
   const p = await Player.create(name);
   const spot = await one(`select id from public.city_spots where station = $1 and city = 'hearthmoor' limit 1`, [station]);
   await sql(`update public.characters set level = $2, class = 'warden', role = (select role from public.subclasses where class = 'warden' order by role limit 1), gold = 1000000, str = 400, dex = 400, agi = 400, vit = 60, city_spot = $3 where id = $1`, [p.heroId, level, spot]);
-  for (const t of ['smithing', 'woodworking', 'leatherworking', 'tailoring']) await prof(p, t, 100);
+  for (const t of ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'enchanting']) await prof(p, t, 100);
   for (const { id } of await sql(`select id from public.resources where kind in ('ingot', 'plank', 'leather', 'cloth')`)) await stock(p, id, 100);
   for (const e of HEARTS) await stock(p, `heart_${e}`, 10);
   return p;
@@ -151,9 +151,12 @@ test('a finished piece takes a heart at any of the three benches: name, line, fe
 
 test('each refusal has its reason and takes nothing', async () => {
   const p = await smith('Refused');
-  const id = await piece(p, 'shop_slash2_6'), ring = await piece(p, await one(`select id from public.item_templates where slot = 'ring' limit 1`));
+  const id = await piece(p, 'shop_slash2_6'), belt = await piece(p, await one(`select id from public.item_templates where slot = 'belt' limit 1`)), ring = await piece(p, 'craft_swift_6');
   const no = async (args, k) => assert.rejects(p.call('heart_item', args), (e) => { assert.match(JSON.stringify([e.message, e.detail ?? e.details ?? '']), k); return true; });
-  await no({ p_inv: ring, p_heart: 'heart_fire', p_station: 'melee' }, /takes no heart/);
+  await no({ p_inv: belt, p_heart: 'heart_fire', p_station: 'melee' }, /takes no heart/);
+  // v0.38.3: jewelry has its own workshop, and the others have nothing to do with it.
+  await no({ p_inv: ring, p_heart: 'heart_fire', p_station: 'melee' }, /Jewelry Workshop|workshop/i);
+  await no({ p_inv: id, p_heart: 'heart_fire', p_station: 'jewelry' }, /workshop/i);
   await no({ p_inv: id, p_heart: 'ingot_1', p_station: 'melee' }, /takes no heart/);
   await no({ p_inv: id, p_heart: 'heart_fire', p_station: 'general' }, /No workshop/);
   await stock(p, 'heart_fire', 0);
@@ -286,10 +289,10 @@ test('a piece from a boss has a heart one time in four: of the boss, or of its l
   assert.ok(fire.heart_fire > 35 && fire.heart_fire < 90, JSON.stringify(fire));
   const land = await go(await one(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id join public.regions r on r.id = z.region where m.kind = 'boss' and coalesce(m.dmg_type, 'physical') = 'physical' and r.terrain = 'fen' limit 1`), 60);
   assert.ok(land.heart_poison > 3, JSON.stringify(land));
-  // The whole way: a boss that falls and drops its piece. Rings stay plain.
-  const ring = await piece(p, await one(`select id from public.item_templates where slot = 'ring' limit 1`));
-  for (let i = 0; i < 12; i++) await sql(`select public.heart_luck($1, (select id from public.monsters where kind = 'boss' and dmg_type = 'fire' limit 1))`, [ring]);
-  assert.equal((await row(ring)).heart, null);
+  // The whole way: a boss that falls and drops its piece. Belts stay plain.
+  const belt = await piece(p, await one(`select id from public.item_templates where slot = 'belt' limit 1`));
+  for (let i = 0; i < 12; i++) await sql(`select public.heart_luck($1, (select id from public.monsters where kind = 'boss' and dmg_type = 'fire' limit 1))`, [belt]);
+  assert.equal((await row(belt)).heart, null);
   const [boss] = await sql(`select m.id, z.id zone from public.monsters m join public.zones z on z.id = m.zone_id where m.kind = 'boss' and m.dmg_type = 'fire' and z.dungeon is null and exists (select 1 from public.monster_loot l join public.item_templates t on t.id = l.item_id where l.monster_id = m.id and l.chance is null and public.temper_family(t) is not null) limit 1`);
   await sql(`delete from public.inventory where character_id = $1`, [p.heroId]);
   let n = 0;
@@ -327,4 +330,23 @@ test('everybody who sees the piece sees the heart, and it survives a sale', asyn
   const cols = (await sql(`select column_name c from information_schema.columns where table_name = 'inventory' and table_schema = 'public'`)).map((x) => x.c);
   assert.ok(cols.includes('heart') && cols.includes('heart_bonus'));
   assert.ok(q.heroId);
+});
+
+test('v0.38.3: hearts in jewelry: a ring feeds the blows, a necklace resists, an artifact does a little of both', async () => {
+  const p = await smith('Jewelheart', { station: 'jewelry' });
+  await stock(p, 'heart_fire', 5);
+  const src = readFileSync(new URL('../../src/lib/hearts.ts', import.meta.url), 'utf8');
+  const n = (k) => JSON.parse(new RegExp(`${k} = (\\[[\\d., ]+\\])`).exec(src)[1]), part = Function(`return ${/JEWEL: Record<string, \[number, number\]> = (\{.*?\});/.exec(src)[1]}`)();
+  const round = (x) => Math.round(x * 10000) / 10000;
+  for (const [id, slot, worn] of [['craft_sage_18', 'ring', 'ring2'], ['craft_focus_18', 'necklace', 'necklace'], ['craft_lens_18', 'artifact', 'artifact']]) {
+    const x = await piece(p, id, { worn });
+    await p.call('heart_item', { p_inv: x, p_heart: 'heart_fire', p_station: 'jewelry' });
+    const { heart, bonus } = await row(x), [r, d] = part[slot];
+    assert.equal(heart, 'heart_fire');
+    assert.deepEqual(Object.keys(bonus).sort(), [...(d ? ['dmg_fire'] : []), ...(r ? ['res_fire'] : [])]);
+    if (r) near(bonus.res_fire, round((n('RESIST')[0] + (n('RESIST')[1] - n('RESIST')[0]) * 12 / 9) * r), id);
+    if (d) near(bonus.dmg_fire, round((n('FEED')[0] + (n('FEED')[1] - n('FEED')[0]) * 12 / 9) * d), id);
+  }
+  const s = (await sql(`select * from public.char_stats_calc($1)`, [p.heroId]))[0];
+  assert.ok(Number(s.res.fire) > 0.1, JSON.stringify(s.res));
 });
