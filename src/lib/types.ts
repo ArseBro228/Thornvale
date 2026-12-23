@@ -1105,6 +1105,9 @@ export interface Battle {
   log_omitted?: boolean;
   /** v0.17.7 party poll: your own battle's log is the same as the party fight's log. */
   log_shared?: boolean;
+  /** Of a party fight: the parts of the XP and the gold this hero gets (v0.38.4: smaller in a party of more than four). */
+  xp_share?: number;
+  gold_share?: number;
   hits: number;
   crits: number;
   dmg_dealt: number;
@@ -1799,7 +1802,8 @@ export function resistList(r: Resists | undefined): { type: DmgType; v: number }
 // Parties (v0.2.5)
 // ---------------------------------------------------------------------------
 
-export const PARTY_MAX = 4;
+/** Mirrors party_max() and help_max(): heroes in a party, and in a fight somebody called for help in. */
+export const PARTY_MAX = 20;
 export const PARTY_TURN_SECONDS = 45;
 
 export interface PartyMember {
@@ -1889,11 +1893,15 @@ export interface PartyFight {
 }
 
 export interface PartyState {
-  party: { id: number; leader_id: string; members: PartyMember[]; invited: string[] } | null;
+  /** `keep` (v0.38.4): a fight is on and the members are the ones we have (see joinParty in logjoin.ts). */
+  party: { id: number; leader_id: string; members: PartyMember[]; invited: string[]; keep?: boolean } | null;
   invites: { party_id: number; from: string; size: number; created_at: string }[];
   fight: PartyFight | null;
   /** v0.16.7 Group Auto-Battle: my strategy and my party's run (running, or ended in the last 15 minutes). */
   auto?: { style: GroupStyle; run: GroupRun | null } | null;
+  /** v0.38.4: names what this answer showed. Sent back with the next question; `same`: nothing happened since, and nothing else is in the answer. */
+  stamp?: string;
+  same?: boolean;
   server_time: string;
 }
 

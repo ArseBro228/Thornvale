@@ -338,12 +338,26 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 
 ## Giants (v0.38.2)
 
-- **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes.
+- **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes (see "Big parties" for more than four).
 - **State** is `m_state.gi` (the letters are explained above `gi_set()` in 0288). `giant_plan()` at the start of a turn says what comes (`turn % 6`: 2 grip, 4 the blow is announced, 5 it falls, 1 the sweep, not in turn 1), `giant_act()` at the end of the turn does it, `giant_free()` after every blow looks whether the held hero is torn loose, `gi_rises()` whether it gets up again. A held hero has `h_state.grip` and `daze`.
 - A new way to hurt a monster must pass the damage to `gi_hit()`, or it does not count for tearing loose and for "two must finish it".
 - **Numbers** are in `combat_tune` (`giant_*`) with a mirror in `src/lib/giants.ts`; `tests/db/whalefall.test.mjs` compares them. Tuned with simulated Group Auto-Battle of level-70 heroes in plain shop gear: alone 4 of 64 won, pairs about 60%, three heroes 65 to 100%, four nearly always; the Undying Heart needs four with a healer. No player has tried them yet.
 - Rules that pick a monster for a hero who is alone (ambushes, night, lairs) must leave giants out: `cardinality(tricks) = 0`.
 - Client: `GiantCard.svelte` in the fight window, `giantwords.ts` (the words), `isGiant()`.
+
+## Big parties (v0.38.4)
+
+- **Up to 20 heroes** in a party (`party_max()`) and in a fight somebody called for help in (`help_max()`); `PARTY_MAX` in the client. Up to four heroes every rule is the one of before: the numbers past that are `party_*` in `combat_tune` with a mirror in `src/lib/bigparty.ts`, compared by `tests/db/big_parties.test.mjs`.
+- **The monster:** `group_hp()` (+0.75 of its health per hero up to the fourth, +1.5 past it), `group_strikes()` (one strike for every two heroes, fewer again when heroes fall: `party_monster_turn()`), `group_atk()` (blows 5% harder per standing hero past the fourth), and the great blow of a giant 25% per hero. Past four, party heals and blessings reach so many that every hero is worth more than one: that is why it grows faster than the party.
+- **The share:** `party_share(n)` = 0.95 for every hero past the fourth. XP and gold have it in `battles.xp_share` and `gold_share`. **Everything else a won fight gives must ask for it:** `loot_share(battle)` for a chance or an amount, `loot_rolls(battle, n)` for a number of rolls. A new reward per hero that forgets this makes 20 heroes twenty times as rich. Group Auto-Battle has its own 0.95 per hero from the first one on (`group_farm_mult`), which already covers XP, gold and gear; its materials follow `party_share`.
+- **The work for the server** grows with the square of the party (everybody looks at everybody), so:
+  - The stat sheet and the sums of bonuses are remembered per hero inside a transaction (`stats_recall` / `stats_remember`, 256 drawers). Something that changes a hero's numbers calls `stats_forget_one(hero)` or `stats_forget()`.
+  - The full health of others comes from `vitals_max()` (table `hero_vitals`, up to 20 seconds old). Never call `char_stats()` for every member of a party in something the client polls.
+  - `party_state(p_fight, p_since, p_stamp)` answers `{same: true}` when nothing happened since the stamp, and leaves the members out while a fight is on (`joinParty()` in `logjoin.ts` puts them back).
+  - Heroes of a big party keep the last 40 lines of the log in their own battle row; the shared row goes away an hour after the last hero's row has (`party_fights_sweep()` in `minute_tick`).
+  - One fight of a Group Auto-Battle of 20 takes seconds, and a player's call is stopped after 8: groups of more than `party_auto_self` (6) are fought by `party_auto_tick()` only.
+- **Balance** was tuned with simulated Group Auto-Battle of level 20, 45 and 70 heroes in shop gear. No player has tried it yet.
+- Client: tiles in `Fight.svelte` from 7 heroes on (`CROWD`), one line of bars on phones; the dense lists in `Party.svelte` and `GroupAuto.svelte`; the table in the guide.
 
 ## Whalefall (v0.38.2)
 

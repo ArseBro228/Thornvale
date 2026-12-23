@@ -13,6 +13,7 @@
   import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, TIERS as ALL_TIERS, matId, tierPow, DMG_INFO, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { className } from '../lib/types';
+  import { harderBlows, partyHp, partyShare } from '../lib/bigparty';
   import { TRAINERS } from '../lib/city.svelte';
   import { board, isSecret, knownClasses, knows, loadSecretBoard } from '../lib/secrets.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
@@ -362,7 +363,7 @@
       <ul>
         <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
         <li><strong>Level gap</strong> (XP and gold alike): a monster up to 2 levels below you pays in full. Each level further below pays a quarter less than the one before: 3 levels below 75%, 5 below 42%, 8 below 18%, 10 below 10%, 15 below 2.4%. Gear drops from such monsters fall more gently (10 levels below: 32% of the usual chance). Each level above you adds 8%, up to +40%. Farming monsters far below you is not worth it: hunt near your own level.</li>
-        <li><strong>Gold for a win</strong> is a handful of coins, between 1 and 2 gold per monster level (level + 1, plus a random 0 to level + 2), times the same kind multiplier, times the level gap, times gold bonuses. In a party every winner gets full XP and 75% of the gold. What a monster is really worth is what it leaves: hides, gems, essence and gear. Tap its name to see all of it.</li>
+        <li><strong>Gold for a win</strong> is a handful of coins, between 1 and 2 gold per monster level (level + 1, plus a random 0 to level + 2), times the same kind multiplier, times the level gap, times gold bonuses. In a party of up to four every winner gets full XP and 75% of the gold; with more heroes everybody gets less (see Party &amp; PvP, Parties). What a monster is really worth is what it leaves: hides, gems, essence and gear. Tap its name to see all of it.</li>
         <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39. Past level 40 the climb is gentler: each level needs the level-40 amount times (level ÷ 40)<sup>1.3</sup>, about 541,000 at level 50 and 823,000 at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 22.7 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
@@ -1060,9 +1061,9 @@
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>🦴 Giants</h2>
       <ul>
-        <li><strong>What a giant is.</strong> The monsters of the far lands, with 🦴 beside their name. A giant's health and its two strikes a turn are made for three heroes. If fewer of you come, it does not get any smaller; a fourth hero makes it stronger by the usual 75%. A single hero may try, but will hardly ever win.</li>
+        <li><strong>What a giant is.</strong> The monsters of the far lands, with 🦴 beside their name. A giant's health and its two strikes a turn are made for three heroes. If fewer of you come, it does not get any smaller; a fourth hero makes it stronger by the usual 75%, and every hero past the fourth by 150% (see Party &amp; PvP, Parties). A single hero may try, but will hardly ever win.</li>
         <li><strong>The grip.</strong> It takes one hero in its hand for two turns. The held hero can only Defend and use the belt, and loses 12% of their health each turn. The others tear them loose by taking 3% of the giant's health in one turn. The bar in the fight window shows how much is still missing. Whoever is set free can act in the same turn.</li>
-        <li><strong>The great blow.</strong> It is announced one turn before it falls: the giant raises itself over one hero. The blow is worth more than two heroes' health. But everybody who <strong>Defends</strong> in the turn it falls stands under it too, and it is shared among all of them. Defending also halves your own share. So keep Defend for that turn, and heal in the turn before.</li>
+        <li><strong>The great blow.</strong> It is announced one turn before it falls: the giant raises itself over one hero. The blow is worth more than two heroes' health. Every hero past the fourth makes it a quarter heavier. But everybody who <strong>Defends</strong> in the turn it falls stands under it too, and it is shared among all of them. Defending also halves your own share. So keep Defend for that turn, and heal in the turn before.</li>
         <li><strong>The sweep.</strong> It strikes the whole party at once for half of everybody's health. This too is halved for whoever Defends.</li>
         <li><strong>What softens them.</strong> A giant that is stunned, weakened or whose Poise is broken still does all of this, but with less behind it. Half of your armor counts against its tricks; dodging does not help.</li>
         <li><strong>Two must finish it.</strong> If only one hero strikes it in the turn it falls, it gets up once more with 15% of its health. Strike it together at the end.</li>
@@ -1372,15 +1373,31 @@
     <section data-tab="party" class:off={tab !== 'party'}>
       <h2>👥 Parties</h2>
       <ul>
-        <li>Form a party of up to <strong>4 heroes</strong> in the <strong>Here now</strong> tab of any place: press <strong>Form a party</strong>, type a hero's name and press Invite. Invites last 10 minutes.</li>
+        <li>Form a party of up to <strong>20 heroes</strong> in the <strong>Here now</strong> tab of any place: press <strong>Form a party</strong>, type a hero's name and press Invite. Invites last 10 minutes.</li>
         <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
         <li>In a party fight each hero has a card with their own HP and mana bar, and a tag that shows who has finished their turn.</li>
         <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. Every turn lasts at least 2 and at most 30 seconds, whatever the size of the fight. When the time runs out, anyone who has not acted fights on instinct.</li>
-        <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes. It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
-        <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
+        <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes (past four heroes it grows faster, see <em>Big parties</em> below). It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
+        <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll, as long as there are no more than four of you. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
         <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>
         <li>No party? Press 📣 <strong>Call for help</strong> in a fight and heroes in the same area can join it from Here now (see World &amp; travel, The map).</li>
         <li><strong>Parties</strong> fight face to face, in two rows. A weapon with reach 4 or more (bows, wands, staves) puts you in the <strong>back row</strong>. While a front-row hero or any companion stands, the monster picks back-row heroes far less often, their bows count as long shots, and thorns and counters cannot reach them. With nobody in front, a bow fights at point blank.</li>
+      </ul>
+      <h3>{__t('Big parties')}</h3>
+      <p>{__t('With up to four heroes nothing is split: each gets the whole XP. From the fifth hero on there is less for everybody, and the monster gets stronger faster than you do. A big party is for foes that four cannot beat, not for quick gold.')}</p>
+      <div class="scroll"><table class="grid">
+        <thead><tr><th>{__t('Heroes in the fight')}</th><th class="n">{__t('Share of each')}</th><th class="n">{__t('Gold')}</th><th class="n">{__t('Its health')}</th><th class="n">{__t('Its strikes a turn')}</th><th class="n">{__t('Its blows')}</th></tr></thead>
+        <tbody>
+          {#each [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20] as n (n)}
+            <tr><td>{n}</td><td class="n">{Math.round(partyShare(n) * 100)}%</td><td class="n">{n === 1 ? 100 : Math.round(partyShare(n) * 75)}%</td><td class="n">× {partyHp(n)}</td><td class="n">{Math.max(n >= 3 ? 2 : 1, Math.trunc(n / 2))}</td><td class="n">{harderBlows(n) ? `+${harderBlows(n)}%` : '—'}</td></tr>
+          {/each}
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>{__t('What the share counts for.')}</strong> {__t('XP, gold, practice of your skills, materials, runes, food and the chance to find an item: everything is 5% less for each hero past the fourth. Bosses too: in a big party not everybody finds something. Quests and the kill count of each hero stay whole.')}</li>
+        <li><strong>{__t('Who counts.')}</strong> {__t('Everybody who took part, also whoever fell or left before the end.')}</li>
+        <li><strong>{__t('Its blows get lighter when you fall.')}</strong> {__t('The number of strikes and the weight behind them follow the heroes who still stand, never less than two strikes.')}</li>
+        <li><strong>{__t('The fight window')}</strong> {__t('shows the others as small tiles from 7 heroes on, each with a health bar and a mark: ✓ has finished the turn, 🛡 defends, ✖ has fallen. If you have skills that help one hero, tap a tile to pick whom they help.')}</li>
       </ul>
     </section>
 
@@ -1398,9 +1415,9 @@
           </ul>
         </li>
         <li>Every role also has its own <strong>bandage level</strong> and a switch for <strong>mana potions</strong>. Changes count from the next fight. Untick "Join when my party leader starts" if you do not want to be pulled in.</li>
-        <li><strong>Rewards are the same for every role</strong>: XP, 75% of the gold and your own roll for drops, with your auto-dismantle rules. All three are multiplied by the group's <strong>farming efficiency</strong>, 0.95 for each hero in the group (0.95^n): 90% for two heroes, 86% for three, 77% for five, 60% for ten. The run panel shows what each member has earned, and each member gets their own Auto-Battle summary.</li>
+        <li><strong>Rewards are the same for every role</strong>: XP, 75% of the gold and your own roll for drops, with your auto-dismantle rules. All three are multiplied by the group's <strong>farming efficiency</strong>, 0.95 for each hero in the group (0.95^n): 90% for two heroes, 86% for three, 77% for five, 60% for ten, 36% for twenty. Materials are whole up to four heroes and 5% less for each further one. The run panel shows what each member has earned, and each member gets their own Auto-Battle summary.</li>
         <li>Between fights the group <strong>rests until everyone</strong> has the HP share the leader chose, then walks at the pace of its slowest member.</li>
-        <li>The run <strong>ends</strong> when the leader stops it, when fewer than two members are left, when the group is beaten (unless the leader ticked "keep going"), when the dark presses in faster than the camp fires can mend you (v0.36.1: the group heals as slowly beyond the hearth-light as a hero alone), or when nobody of the group has opened the game for 12 hours. Any member can leave on their own; leaving the party leaves the run too.</li>
+        <li>The run <strong>ends</strong> when the leader stops it, when fewer than two members are left, when the group is beaten (unless the leader ticked "keep going"), when the dark presses in faster than the camp fires can mend you (v0.36.1: the group heals as slowly beyond the hearth-light as a hero alone), or when nobody of the group has opened the game for 12 hours. A group of more than six fights on the server's own clock: a fight can come up to a minute after the rest is over, and the time is made up for. Any member can leave on their own; leaving the party leaves the run too.</li>
         <li>While on a run you cannot travel, gather, craft or start another fight. Leave the run first. Ambushers do not join group fights.</li>
       </ul>
     </section>
@@ -1565,7 +1582,7 @@
         <li>Tap an area to open its <strong>panel</strong> (on the right, or the sheet at the bottom on a phone): <strong>Walk here</strong> (the whole shortest way, however many areas lie between: you walk on from place to place by yourself, offline too), or <strong>🧭 Plan my own route</strong>: tap places on the map to pass through them in that order (a numbered red marker shows each, tap again to take one out), see the route drawn as a dashed line with its total time, then press <strong>Walk this route</strong>. While you walk, your route is drawn in blue and the status line shows how many stops are left; <strong>Stop at the next place</strong> ends it where you arrive. If something ambushes you at a stop, the walk goes on after the fight (unless you lose).</li>
         <li><strong>The tabs of a place.</strong> <strong>Monsters</strong> lists what lives there, each with <strong>Fight</strong> and <strong>⟳ Auto-Battle</strong>; tap a monster's name for its stats, resistances and every item it can drop with its chance. In a city the first tab shows its <strong>Buildings</strong>, or the building you are in. <strong>People</strong> are those with quests or something to say. <strong>Here now</strong> lists heroes, your party and the fights in the area, <strong>Ground</strong> what lies dropped there (the tab shows only when something does), <strong>Journal</strong> your log and fights. On a phone the panel is a sheet: drag its handle up for full height or down to fold it (▴ does the same), so the map stays in view while you travel.</li>
         <li><strong>Fights</strong> open in a window over the map. Press <strong>Hide to map</strong> to look around (the fight waits for you; ⚔ Back to the fight brings it back). Auto-combat, walks and long roads show as small cards on the map.</li>
-        <li><strong>Call for help:</strong> in a manual fight, press 📣 <strong>Call for help</strong>. Heroes standing in the same area see your fight under <strong>Here now</strong> (a 🆘 count marks the tab) and can press <strong>Join fight</strong>, up to 4 heroes. It then plays like a party fight: each hero who joins adds 75% of the monster's base HP, from 3 heroes it strikes twice a turn, the turn timer applies, and everyone who wins gets full XP and 75% of the gold. No calls on road ambushes or settlement raids.</li>
+        <li><strong>Call for help:</strong> in a manual fight, press 📣 <strong>Call for help</strong>. Heroes standing in the same area see your fight under <strong>Here now</strong> (a 🆘 count marks the tab) and can press <strong>Join fight</strong>, up to 20 heroes. It then plays like a party fight: each hero who joins adds 75% of the monster's base HP (150% past the fourth), from 3 heroes it strikes twice a turn, the turn timer applies, and everyone who wins gets full XP and 75% of the gold, less with more than four heroes (see Party &amp; PvP, Parties). No calls on road ambushes or settlement raids.</li>
       </ul>
     </section>
 
@@ -1654,7 +1671,7 @@
     <section data-tab="world" class:off={tab !== 'world'}>
       <h2>🐋 Whalefall</h2>
       <ul>
-        <li><strong>The body of a dead god</strong> lies in the sea in the south-west: 121 lands for levels 71 to 80, and nothing but <strong>giants</strong> (see Combat, <em>Giants</em>). It is made for parties of three or four heroes of level 70.</li>
+        <li><strong>The body of a dead god</strong> lies in the sea in the south-west: 121 lands for levels 71 to 80, and nothing but <strong>giants</strong> (see Combat, <em>Giants</em>). It is made for parties of three or four heroes of level 70; bigger parties are welcome, and earn less each.</li>
         <li><strong>How to get there.</strong> Only by ship, across the outer ocean, so you need one that can take rough water. At the tip of the first rib stands <strong>Ribharbour</strong>, the only harbour there, with everything that a city has, except the Merchant Embassy. A boat can also be pulled up in fourteen other lands along the shore, at the ends of the bones; everywhere else the bone stands too steep. If your ship is gone, light a signal fire on the beach, and a pilot takes you back for gold.</li>
         <li><strong>The way inland.</strong> The Landing Rib and the Shoulder Blade are level 71 to 74, the Gut and the Stray Ribs 73 to 75, the Long Rib, the Throat and the Skull 74 to 77, the Jaw, the Crooked Rib, the Chest and the Spine 76 to 79, the Flukes 78 and 79. In the middle of the Chest, at level 80, beats <strong>the Undying Heart</strong>. Four villages have a hearth and a trade post: Greylump, Candle Stairs, Windhook and Bench.</li>
         <li><strong>The heart beats every three hours.</strong> With each beat a third of the side roads closes and others open. Closed roads are dotted red on the map, with the time until the next beat. If you set out on one, you wait in front of it. From every land one way to Ribharbour is always open. The map knows all this when it looks for the shortest way.</li>

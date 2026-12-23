@@ -16,7 +16,7 @@
   import { beatOpen } from '../lib/beat';
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
-    autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
+    autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, PARTY_MAX, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     tierName, type Battle, type Monster, type Zone,
   } from '../lib/types';
   import { lampOf, sky, wardLeft, weatherIn } from '../lib/clime.svelte';
@@ -478,12 +478,12 @@
             <div class="call" class:mine={h.mine}>
               <div class="grow">
                 <strong>{h.monster}</strong> <span class="muted small">lv {h.level}{h.kind === 'boss' ? ' · boss' : ''}</span>
-                <div class="small muted">{h.mine ? 'Your fight' : `${h.by ?? 'Someone'} calls for help`} · {h.heroes.join(', ')} ({h.heroes.length}/4)</div>
+                <div class="small muted">{h.mine ? 'Your fight' : `${h.by ?? 'Someone'} calls for help`} · {h.heroes.join(', ')} ({h.heroes.length}/{PARTY_MAX})</div>
                 <div class="hpbar" title="{h.hp} / {h.max_hp} HP"><span style="width:{Math.max(2, Math.round((100 * h.hp) / Math.max(1, h.max_hp)))}%"></span></div>
               </div>
               {#if !h.mine}
-                <button class="primary small" disabled={busy || !!me.battle || h.heroes.length >= 4 || liveHp() < 1} onclick={() => joinFight(h.id)}
-                  title="Join the fight. The monster grows (+75% HP per hero); everyone gets full XP and 75% gold.">⚔ Join fight</button>
+                <button class="primary small" disabled={busy || !!me.battle || h.heroes.length >= PARTY_MAX || liveHp() < 1} onclick={() => joinFight(h.id)}
+                  title="Join the fight. The monster grows (+75% HP per hero); everyone gets full XP and 75% gold, a little less with more than four heroes.">⚔ Join fight</button>
               {/if}
             </div>
           {/each}
