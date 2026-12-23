@@ -14,6 +14,7 @@ import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
 import phrases from '../serverphrases.json';
 import { SHAPES, WORDS } from '../shapesdata';
+import { FORMS, HERBS, STEMS } from '../brewsdata';
 
 export type Lang = string;
 export interface LangInfo { code: string; name: string; native: string; published: boolean; rev: number }
@@ -54,6 +55,8 @@ const placeholders = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join();
 function shapeNames(c: Dict): Dict {
   const out: Dict = {};
   for (const s of SHAPES) for (const w of WORDS[s.mat]) if (c[s.name] && c[`${w} {0}`]) out[`${w} ${s.name}`] = c[`${w} {0}`].replace('{0}', c[s.name]);
+  // v0.38.7: brews too: "Healing {0}" and "Cordial"
+  for (const w of Object.values(STEMS)) for (const f of FORMS) if (c[f.name] && c[`${w} {0}`]) out[`${w} ${f.name}`] = c[`${w} {0}`].replace('{0}', c[f.name]);
   return out;
 }
 
@@ -353,6 +356,14 @@ const TEMPERED = /^(Lively|Honest|Pure|Heavy|True|Angry|Barbed|Hungry|Swift|Livi
 // v0.37.6: a piece with a heart has it after its name ("Iron Sword of Rime", "Crown of Thorns and Rime"); heart_word() on the server.
 const HEARTED = /^(.+) (?:of|and) (Embers|Rime|Thunder|Rot|Night|Prisms)$/;
 
+// v0.38.7: a brew or a dish with an extra herb has it after its name ("Healing Cordial with Frostleaf"); brew_numbers() and pot_dish() on the server.
+const HERBED = new RegExp(`^(.+) with (${HERBS.map((h) => h.name).join('|')})$`);
+/** A name with its herb: "Healing Cordial with Frostleaf", and in a language with cases only "... · frostleaf". */
+export function herbed(name: string, herb: string): string {
+  const w = CONTENT?.[herb];
+  return w ? `${name} · ${w[0].toLowerCase()}${w.slice(1)}` : `${name} with ${herb}`;
+}
+
 export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 6) return s;
   const hit = CONTENT?.[s] || UI[s];
@@ -374,6 +385,8 @@ export function trServer(s: string, depth = 0): string {
     const t = own ? own.replace('{0}', named) : named;
     return art[1] === 'The' ? t[0].toUpperCase() + t.slice(1) : t;
   }
+  const herb = HERBED.exec(s);
+  if (herb && CONTENT?.[herb[1]] && CONTENT[herb[2]]) return herbed(CONTENT[herb[1]], herb[2]);
   const own = trOwn(s, depth);
   if (own) return own;
   if (!/[A-Za-z]{2}/.test(s)) return s;
@@ -427,7 +440,8 @@ function trOwn(s: string, depth: number): string | null {
   if (half) { const the = `The ${half[1]}`, n = trServer(the, depth + 1); if (n !== the) return glue('Lesser {0}').replace('{0}', n); }
   // "You drink a Primal Draught (+0 HP, +96 mana)."
   const used = /^You (?:use|drink|throw) an? (.+?)(?: \((.+)\))?\.$/.exec(s);
-  if (used && CONTENT?.[used[1]]) return glue('You use {0}.').replace('{0}', CONTENT[used[1]] + (used[2] ? ` (${trServer(used[2], depth + 1)})` : ''));
+  const thing = used && (CONTENT?.[used[1]] || (HERBED.test(used[1]) && trServer(used[1], depth + 1)));
+  if (used && thing) return glue('You use {0}.').replace('{0}', thing + (used[2] ? ` (${trServer(used[2], depth + 1)})` : ''));
   // "+34 HP, +12 mana": a list of gains, before a template such as "+{0} mana" takes the whole of it.
   if (/^\+\d+%? [^,]+(?:, \+\d+%? [^,]+)+$/.test(s)) return s.split(', ').map((b) => trServer(b, depth + 1)).join(', ');
   // "+34 HP": what a potion gives; "Grave Knight rises to fight for 7 turns (812 HP)": the name may have several words.

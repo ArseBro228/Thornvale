@@ -3,6 +3,7 @@
   // entry says where it comes from and what it is for, with links to the things it mentions.
   import { tierName, TIER_LEVELS } from '../lib/types';
   import Info from './Info.svelte';
+  import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -107,7 +108,7 @@
     </div>
     <div class="card">
       <div class="row headrow">
-        <ItemIcon kind={ic.kind} tint={ic.tint} rarity={current.rarity} size={40} />
+        {#if current.kind === 'consumable'}<BrewIcon k={{ id: current.id }} size={44} />{:else}<ItemIcon kind={ic.kind} tint={ic.tint} rarity={current.rarity} size={40} />{/if}
         <div>
           <h3 class={current.kind === 'item' ? current.rarity : ''}>{current.name}</h3>
           <div class="small muted">{current.sub}</div>
@@ -139,7 +140,7 @@
       {#each shown as e (e.key)}
         {@const ic = icon(e)}
         <button class="entry" onclick={() => go(e.key)}>
-          <ItemIcon kind={ic.kind} tint={ic.tint} rarity={e.rarity} size={28} />
+          {#if e.kind === 'consumable'}<BrewIcon k={{ id: e.id }} size={30} />{:else}<ItemIcon kind={ic.kind} tint={ic.tint} rarity={e.rarity} size={28} />{/if}
           <span class="grow"><span class={e.kind === 'item' ? e.rarity : ''}>{e.name}</span><br /><span class="small muted">{e.sub}</span></span>
           <span class="small muted src">{[...new Set(e.sources.map((l) => l.icon).filter((i) => i !== '⚖' && i !== '🎪'))].join(' ')}</span>
         </button>

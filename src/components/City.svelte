@@ -9,11 +9,12 @@
   import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
+  import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
-  import { conIcon, effectText, isMana, isOther } from '../lib/consumables';
+  import { effectText, isMana, isOther } from '../lib/consumables';
   import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
   import { catchUp, game, liftCurse, repair, serverNow, switchRole, switchSpec } from '../lib/game.svelte';
@@ -684,7 +685,7 @@
       {#each cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) as k (k.id)}
         {@const on = isMana(k) ? cs.belt_mana === k.id : cs.belt === k.id}
         <div class="item">
-          <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={28} />
+          <BrewIcon k={k} size={28} />
           <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{__t(isOther(k) ? 'from the Items panel' : isMana(k) ? 'mana' : 'medicine')}</span></span>
           {#if isOther(k)}<span class="muted small">in fights</span>
           {:else if on}<span class="good small">on belt</span>
@@ -699,7 +700,7 @@
         {@const n = qty[k.id] ?? 5}
         {@const locked = k.min_level > c.level}
         <div class="item">
-          <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={32} />
+          <BrewIcon k={k} size={32} />
           <div class="grow">
             <strong>{k.name}</strong> <span class="muted small">{k.price}g each{locked ? ` · needs lv ${k.min_level}` : ''}</span>
             <div class="small">{effectText(k)}{isMana(k) ? ' · mana slot' : isOther(k) ? ' · use from the Items panel in a fight' : ''}</div>

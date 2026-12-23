@@ -18,6 +18,7 @@
   import { board, isSecret, knownClasses, knows, loadSecretBoard } from '../lib/secrets.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
+  import BrewBook from './BrewBook.svelte';
   import ShapeBook from './ShapeBook.svelte';
   import { supabase } from '../lib/supabase';
   import { races, loadRaces } from '../lib/races.svelte';
@@ -1522,7 +1523,7 @@
         <li>A belt has <strong>two quick slots</strong>: medicine (bandages, salves, tonics) and mana (mana potions), used by keys B and M and by auto-combat. In a fight the <strong>Items</strong> panel lets you use anything you carry.</li>
         <li><strong>Belts</strong> decide how many consumables you can use in one fight and how many of each you can carry. Every hero starts with a Worn Belt: 3 uses per fight, carries 30 of each. Better belts drop in later zones (up to 7 uses and 200 carried), and rarer, better-quality rolls carry more. Smith upgrades add 4 carried per level and one more use per fight at every second level (+2, +4, +6...). Legendary and mythical belts give one more use. With no belt you get 1 use per fight and carry 20.</li>
         <li>Taking off a belt never throws potions away: if you carry more than your belt holds, you keep them, but you can't buy or earn more of that kind until you are under the limit.</li>
-        <li><strong>Other consumables</strong> from the Apothecary: Whetstone Oil (+20% attack for 3 turns), Warding Charm (+15% to all resistances), Hawkeye Drops (+12% crit), Berserker Brew (+40% attack, +5% crit), and flasks you throw for elemental damage (Firepot, Frost Flask, Stormglass). A buff of the same kind replaces the old one.</li>
+        <li><strong>Other consumables</strong> from the Apothecary: Whetstone Oil (+20% attack for 3 turns), Warding Charm (+15% to all resistances), Hawkeye Drops (+12% crit), Berserker Brew (+40% attack, +5% crit), and flasks you throw for elemental damage (Firepot, Frost Flask, Stormglass). Of two boosts of the same kind the stronger one stays.</li>
       </ul>
     </section>
 
@@ -1885,6 +1886,7 @@
             <li><strong>Snowmelt</strong> (Iron, Swift, a little sweet): anywhere while it snows or a blizzard blows.</li>
           </ul>
           Each water counts as water for boiling, stewing and brewing, and its virtue and taste go into the dish like any ingredient. Draw up to 500 a time, as much as your Resource Bag holds.</li>
+        <li><strong>One extra herb</strong> can go into a pot on top of its ingredients: Frostleaf makes any meal a little stouter, Stormroot a little nimbler. How much it gives grows with the herb's tier, up to two steps above the dish. It counts as no ingredient and one is enough for the whole pot (a feast takes three).</li>
         <li><strong>Skill:</strong> Cooking decides how often a pot burns (5% when your skill meets the tier's need, more below it, less above) and how many portions a pot gives (half the ingredients you put in). Every pot teaches Cooking XP.</li>
         <li><strong>Quality:</strong> every pot comes out <strong>Plain</strong>, <strong>Good</strong> (×1.15 strength), <strong>Fine</strong> (×1.3) or <strong>Masterwork</strong> (×1.5); stronger dishes also last longer. The roll gets better with Cooking skill above the dish's tier, with a Chef's pot's Finesse, and in a city <strong>Kitchen</strong> (which also burns 25% less). The cooking window shows your chance of each before you cook. Each quality is its own line in the Larder.</li>
         <li><strong>Meals and drinks do different things.</strong> Meals help in fights: Hearty max health, Fiery attack, Stony armor, Keen crit chance, Swift dodge, Bright max mana, Vigor health regeneration a turn, Lucky gold. Drinks (brews) help work and travel: Hearty less gloom damage at night, Fiery crafting speed, Stony fewer ambushes on roads and while gathering, Keen gathering yield, Swift shorter journeys, Bright profession XP, Vigor healing outside fights, Lucky extra finds while gathering.</li>
@@ -1963,6 +1965,20 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🧪 Forms of brews and extra herbs</h2>
+      <p class="small">Every brew of the alchemy bench can be made in five ways, and one more herb can go into it. A Healing Draught can be a Healing Dram, a Healing Cordial or a Healing Decoction, and a Healing Cordial with Frostleaf also protects you.</p>
+      <ul>
+        <li><strong>Each form gives something and takes something.</strong> Gauze, drams, drops, powder and squibs come out twice as many, but each is weaker. A Plaster or a Decoction is stronger and takes half as many materials again. The others give up a little for a second effect.</li>
+        <li><strong>Skill opens them:</strong> the plain brew is always there, the others open at Alchemy 5, 15, 25 and 40.</li>
+        <li><strong>The extra herb:</strong> one herb for a whole lot, whatever the brew is made of. It adds a little health or mana, attack, resistances or crit. In a flask you throw, most herbs also change the kind of damage. To brew with a herb you need the Alchemy its tier asks for.</li>
+        <li><strong>In a fight</strong> two boosts of the same kind do not add up: the stronger one stays. A boost from a form or a herb lasts 3 turns, or as long as the brew's own.</li>
+        <li><strong>In the pouch</strong> every form with every herb is a stack of its own. Forms are never sold in shops, and a town order takes only the plain brew.</li>
+        <li><strong>In food:</strong> one herb can go into a pot too, on top of its ingredients. It adds a bonus of its own virtue and changes nothing else: the dish is the same, and the discovery too.</li>
+      </ul>
+      <BrewBook />
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>◆ Temper: what a piece is like</h2>
       <ul>
         <li><strong>Two materials</strong>: the <strong>body</strong> of a piece says how strong it is, that is its tier. Its <strong>temper</strong> says what it is like: a second material with a nature of its own. Any tier works with any body, so Copper and Silver stay useful at level 60.</li>
@@ -2021,6 +2037,7 @@
           Everything that is worn or used is made in the <strong>forge window</strong>: pick the piece, its shape, its body (the tier) and its temper, second stone, handle or lining, and see it before you make it. Materials and brews stand in a list with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
         <li><strong>No fee:</strong> build a workshop of your own on Craftsmen's Row (see Cities, Your own workshop). It is worth it when you craft a lot.</li>
         <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
+        <li>Every brew can be made in five <strong>forms</strong> and with one <strong>extra herb</strong>: see "Forms of brews and extra herbs" on this page.</li>
         <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (slower past 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
       </ul>
     </section>

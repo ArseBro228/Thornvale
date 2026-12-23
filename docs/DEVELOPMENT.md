@@ -515,6 +515,16 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Handles and linings are tempers: a tool takes a wood (`tempers.work`, parts of a rolled line of `work_base()`), a belt and a backpack a leather (0.35 of a chest). The General Workshop fits them (`temper_item()` with the station `general`). None of them takes a heart: ask `takes_heart()`, not `temper_family()`.
 - Drawings: `src/lib/toolart.ts`. The plain ones are there too, by `tool_<kind>`, `belt`, `pack`, `camp_<kind>` and `arrows`.
 
+## Brews and extra herbs (v0.38.7)
+
+- A remedy, potion, oil or flask has a family (`brew_family()`: salve, draught, vial, oil, flask) with four forms each, and takes one of 18 extra herbs. One source for both: `scripts/brews/data.mjs`; `node scripts/brews/gen.mjs` writes the tables `brew_forms` and `herbs`, `consumables.stem` and `src/lib/brewsdata.ts`. Every form gives something and takes something: keep it so.
+- A made-up brew is a row of `consumables` of its own, written the first time somebody makes it (`brew_template()`): id `<brew>~<form>~<herb>` (either part may be missing), `base_id` = the brew. Its numbers stand in the columns that fights, duels and the pouch read anyway. Whatever picks brews by a rule must say `base_id is null`; client queries over the whole table leave out `%~%`. `brews_refresh()` counts them all again after a change of the numbers.
+- `brew_numbers()` on the server and `brewed()` in `src/lib/brews.ts` do the same sum, and `brew_recipe()` and `brewRecipe()` too: change both. The form travels in the `shape` of a craft, the herb in its `temper`.
+- A new brew needs a stem in `STEMS` ("Healing {0}"), a plain drawing and a colour in `src/lib/brewart.ts`. A new form needs a drawing there; then run `scripts/shapes/fit.mjs`, which centres it.
+- In a fight `brew_idle()` says whether a boost could only do less than what is working already; `battle_use()` and `pvp_use_item()` then refuse before the thing is spent.
+- Food: `cook_core()` and `cook_preview()` take the herb, `herb_dish()` says what it adds (`dishes.herb`, `herb_v`, `herb_x`). A dish with a herb is a row of `dishes` with a `base_id` and a stack of its own in the larder, but the discovery and the cookbook belong to the pot without it.
+- Shops, town orders and the shelf of the Junk Dealer know only plain brews.
+
 ## Reforging (v0.37.8)
 
 - `reforge_item(inv, station, keep)` takes a piece of the bag one tier up; `reforge_look(inv, keep)` says what comes out and what it costs. Both go through `reforge_plan()`, so the page and the work cannot disagree.

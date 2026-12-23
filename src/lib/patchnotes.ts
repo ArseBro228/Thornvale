@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.38.7',
+    date: '2026-12-23',
+    title: 'Cordials, Squibs and a Pinch of Frostleaf',
+    changes: [
+      "Everything of the alchemy bench can be made in five forms now. A Healing Draught can be a Healing Dram, a Healing Cordial, Healing Bitters or a Healing Decoction, a Firepot a Fire Squib or a Fire Cask. That makes 132 new brews, and each of the 20 new forms has its own drawing.",
+      "Each form gives something and takes something. Gauze, drams, drops, powder and squibs come out twice as many, but weaker. A Plaster or a Decoction is stronger and takes half as many materials again. A Cordial heals a little less and wakes your mana too, a Censer burns and then protects you with its smoke.",
+      "One extra herb can go into every brew, and each of the 18 herbs brings something else: Frostleaf resistances, Stormroot critical hits, Sunspear health and attack. In a flask you throw, most herbs also change the kind of damage. So old herbs stay useful.",
+      "The same herbs go into food. One herb in a pot adds a bonus of its own on top of the dish. The dish stays the same, and so does its discovery.",
+      "The Herb Garden has the same window as the workshops: pick the brew, its form and its herb, and see the bottle and its numbers before you make it.",
+      "Bandages, potions, oils and flasks have pictures of their own everywhere: in the pouch, in a fight, at the Apothecary, at the Junk Dealer's and in the item database.",
+      "In a fight a weak boost no longer ends a strong one of the same kind: the stronger one stays. If something could only do less than what is already working, the game tells you and you keep it.",
+      "The guide shows all forms and herbs under Gathering & crafting.",
+      "Fixed: in the Kitchen you can see again which way of cooking is chosen.",
+    ],
+  },
+  {
     version: '0.38.6',
     date: '2026-12-23',
     title: 'The Sunless Coast',

@@ -11,8 +11,9 @@
   // v0.15.3: jewelry has a workshop of its own, and alchemy is done at the Herb Garden.
   import { act, game, serverNow } from '../lib/game.svelte';
   import ProfProgress from './ProfProgress.svelte';
-  import { __t, trData } from '../lib/i18n/index.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
   import { above, bench, canMake, dur, goldOf, have, lacks, loadQuality, needs } from '../lib/bench.svelte';
+  import BrewBench from './BrewBench.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import Forge from './Forge.svelte';
@@ -34,7 +35,6 @@
   const KIND_BLURB: Record<string, string> = {
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
     'alchemy:material': 'Transmute three herbs of a tier into one of the next.',
-    'alchemy:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
     'arcane:material': 'Weave rags into cloth. Fuse three essences into one of the next tier, or split one into two of the tier below.',
   };
   const STATIONS: Record<Station, { name: string; who: string; quote: string; kinds: Kind[] }> = {
@@ -60,8 +60,9 @@
   const kinds = $derived(S.kinds.filter((k) => mine.some((r) => r.kind === k)));
 
   // v0.36.4: weapons and armor are made in the forge window; the same three workshops temper gear you already have. v0.38.3: jewelry too, at its own workshop. v0.38.5: and tools,
-  // belts, backpacks, camp gear and arrows. Only materials and remedies are still a list.
-  const FORGED = ['weapon', 'armor', 'jewelry', 'tool', 'gear', 'ammo'];
+  // belts, backpacks, camp gear and arrows. Only materials are still a list. v0.38.7: brews have a
+  // window of their own (BrewBench.svelte).
+  const FORGED = ['weapon', 'armor', 'jewelry', 'tool', 'gear', 'ammo', 'medicine'];
   const gearShop = $derived(['melee', 'ranged', 'arcane'].includes(station));
   type View = Kind | 'temper' | 'reforge';
   let picked = $state<View | null>(null);
@@ -78,7 +79,6 @@
   let openRecipe = $state<string | null>(null);
   let tier = $state<number | 0>(0);
   let group = $state('');
-  const extraPct = $derived(Math.min(60, 0.5 * profLevel(me.profs?.herbalism) + 0.25 * profLevel(me.profs?.alchemy)).toFixed(1).replace(/\.0$/, ''));
   let onlyCan = $state(false);
 
   let now = $state(serverNow());
@@ -125,15 +125,7 @@
     return out;
   });
   const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
-  const rName = (r: Recipe) => (r.out_kind === 'consumable' ? trData(r.name, 'Consumable') : r.name);
-  const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${rName(r)}` : rName(r));
-  function outIcon(r: Recipe): { kind: string; tint?: string } {
-    if (r.out_kind === 'resource') {
-      const k = game.resources[r.out_id]?.kind ?? 'ore';
-      return { kind: RESOURCE_GLYPH[k] ?? 'ore', tint: RESOURCE_TINT[k] };
-    }
-    return { kind: 'bandage' };
-  }
+  const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${r.name}` : r.name);
 </script>
 
 {#if npc && !own}<TownOrders {station} onmake={(o) => toOrder(o.recipe)} />{/if}
@@ -164,7 +156,9 @@
     <TemperBench {station} />
   {:else if tab === 'reforge'}
     <ReforgeBench {station} />
-  {:else if tab !== 'material' && tab !== 'medicine'}
+  {:else if tab === 'medicine'}
+    <BrewBench working={!!job} />
+  {:else if tab !== 'material'}
     {#key tab + station}<Forge {station} kind={tab} working={!!job} />{/key}
   {:else}
   <div class="row small filters">
@@ -187,17 +181,14 @@
       <p>{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes.</p>
       <p>Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p></Info>
   </div>
-  {#if tab === 'medicine'}
-    <p class="small">Extra brew chance: <strong>{extraPct}%</strong><Info>(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {profLevel(me.profs?.alchemy)} × 0.25%, max 60%)</Info></p>
-  {/if}
 
   {#if !shownCount}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
   {#each groups as g (g.key)}
   {#if groups.length > 1 || !group}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
   {#each g.items as r (r.id)}
-    {@const oi = outIcon(r)}
+    {@const k = game.resources[r.out_id]?.kind ?? 'ore'}
     <div class="recipe" class:wanted={bench.order?.recipe === r.id}>
-      <ItemIcon kind={oi.kind} tint={oi.tint} size={32} />
+      <ItemIcon kind={RESOURCE_GLYPH[k] ?? 'ore'} tint={RESOURCE_TINT[k]} size={32} />
       <div class="grow">
         <button class="link name" title="Show all details" aria-expanded={openRecipe === r.id} onclick={() => (openRecipe = openRecipe === r.id ? null : r.id)}><strong>{outName(r)}</strong> <span class="muted">{openRecipe === r.id ? '▴' : '▾'}</span></button>
         <span class="small"><Metal t={r.tier} /></span>
@@ -214,8 +205,7 @@
       <CraftActs {r} aim="" onaim={() => {}} working={!!job} />
       {#if openRecipe === r.id}
         <div class="full">
-          {#if r.out_kind === 'resource'}<ItemDetails resource={r.out_id} qty={r.out_qty} head={false} />
-          {:else if r.out_kind === 'consumable'}<ItemDetails consumable={r.out_id} qty={r.out_qty} head={false} />{/if}
+          {#if r.out_kind === 'resource'}<ItemDetails resource={r.out_id} qty={r.out_qty} head={false} />{/if}
         </div>
       {/if}
     </div>

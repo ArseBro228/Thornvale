@@ -23,12 +23,11 @@ export const catOf = (k: { category?: ConsumableCategory; slot?: string }): Cons
 
 /** "Heals 30% HP, restores 10% mana" or the buff text. */
 export function effectText(k: PouchItem): string {
-  if (Number(k.heal_pct) > 0)
-    return Number(k.mana_pct) > 0
-      ? __t('Heals {0} HP, restores {1} mana', [pct(k.heal_pct), pct(k.mana_pct)])
-      : __t('Heals {0} HP', [pct(k.heal_pct)]);
-  if (Number(k.mana_pct) > 0) return __t('Restores {0} mana', [pct(k.mana_pct)]);
-  return consumableText(k as Parameters<typeof consumableText>[0]);
+  const heal = Number(k.heal_pct) > 0, mana = Number(k.mana_pct) > 0;
+  // v0.38.7: what a form or a herb adds stands after it ("Heals 43% HP, +10% attack, for 3 turns").
+  const more = consumableText({ ...(k as Parameters<typeof consumableText>[0]), ...(heal || mana ? { heal_pct: 0, mana_pct: 0 } : {}) });
+  const own = heal && mana ? __t('Heals {0} HP, restores {1} mana', [pct(k.heal_pct), pct(k.mana_pct)]) : heal ? __t('Heals {0} HP', [pct(k.heal_pct)]) : mana ? __t('Restores {0} mana', [pct(k.mana_pct)]) : '';
+  return [own, more].filter(Boolean).join(', ');
 }
 
 const CAT_ICON: Record<string, [string, string]> = {

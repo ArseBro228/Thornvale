@@ -65,7 +65,7 @@
   onMount(async () => {
     const [r, c, k, z] = await Promise.all([
       supabase.from('resources').select('id,name,kind,tier').order('kind').order('tier').order('sort'),
-      supabase.from('consumables').select('id,name').order('sort'),
+      supabase.from('consumables').select('id,name').not('id', 'like', '%~%').order('sort'),
       supabase.from('rune_kinds').select('id,name').order('sort'),
       supabase.from('zones').select('id,name,city').order('name'),
     ]);

@@ -7,6 +7,7 @@
   import { confirm } from '../lib/ask.svelte';
   // v0.9.2: the Junk Dealer: the only buyer for items and materials, and an odd hourly stock.
   import ItemDetails from './ItemDetails.svelte';
+  import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
@@ -15,7 +16,6 @@
   import { resTint } from '../lib/hearts';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sell, sellBulk, sellResource, serverNow } from '../lib/game.svelte';
-  import { supabase } from '../lib/supabase';
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { prefs } from '../lib/prefs.svelte';
@@ -114,15 +114,13 @@
   const clampQty = (v: number, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
   const resPicked = $derived(Object.fromEntries(Object.entries(resPick).map(([k, q]) => [k, clampQty(q, me.resources?.[k] ?? 0)]).filter(([, q]) => (q as number) > 0)) as Record<string, number>);
   const resGold = $derived(Object.entries(resPicked).reduce((a, [k, q]) => a + q * (game.resources[k]?.value ?? 0), 0));
-  let consInfo = $state<Record<string, { name: string; price: number }>>({});
+  /** What you carry, brews in every form too, comes with the state of the city (v0.38.7). */
+  const consInfo = $derived(Object.fromEntries((city.state?.shop ?? []).map((k) => [k.id, k])));
   onMount(() => {
     if (!city.state) void loadCity();
-    void supabase.from('consumables').select('id,name,price').then(({ data }) => {
-      if (data) consInfo = Object.fromEntries((data as { id: string; name: string; price: number }[]).map((k) => [k.id, { name: k.name, price: k.price }]));
-    });
   });
   const consPrice = (id: string) => Math.max(1, Math.floor((consInfo[id]?.price ?? 0) * 0.25));
-  const pouch = $derived(Object.entries(city.state?.pouch ?? {}).filter(([id, n]) => n > 0 && consInfo[id]).map(([id, n]) => ({ id, n, ...consInfo[id] })));
+  const pouch = $derived(Object.entries(city.state?.pouch ?? {}).filter(([id, n]) => n > 0 && consInfo[id]).map(([id, n]) => ({ ...consInfo[id], n })));
   const consPicked = $derived(Object.fromEntries(Object.entries(consPick).map(([k, q]) => [k, clampQty(q, city.state?.pouch?.[k] ?? 0)]).filter(([, q]) => (q as number) > 0)) as Record<string, number>);
   const consGold = $derived(Object.entries(consPicked).reduce((a, [k, q]) => a + q * consPrice(k), 0));
   let showCons = $state(false);
@@ -193,7 +191,7 @@
         <article class="offer {r}" class:out>
           <span class="kind k-{o.kind}">{KIND_LABEL[o.kind]}</span>
           <div class="top">
-            <ItemIcon kind={g.kind} rarity={r} tint={g.tint} size={44} />
+            {#if o.item || o.kind === 'resource'}<ItemIcon kind={g.kind} rarity={r} tint={g.tint} size={44} />{:else}<BrewIcon k={{ id: o.ref }} size={44} />{/if}
             <div class="ttl">
               <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
               {#if o.item}
@@ -309,7 +307,7 @@
         <div class="mats">
           {#each pouch as k (k.id)}
             <span class="mat">
-              <ItemIcon kind="potion" tint="#7fb0d8" size={22} />
+              <BrewIcon {k} size={24} />
               {k.name} <strong>{k.n}</strong> <span class="muted small">{consPrice(k.id)}g each</span>
               <input type="number" class="qty" min="0" max={k.n} placeholder="0" value={consPick[k.id] ?? ''} aria-label="How many {k.name} to sell"
                 oninput={(e) => (consPick[k.id] = clampQty(Number(e.currentTarget.value), k.n))} />
