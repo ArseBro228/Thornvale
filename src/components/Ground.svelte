@@ -3,7 +3,7 @@
   import { errText } from '../lib/logtext.svelte';
   // v0.11.4: items lying on the ground here. Anyone in this place can pick them up.
   import { supabase } from '../lib/supabase';
-  import { game, refresh, serverNow, toast } from '../lib/game.svelte';
+  import { briefOf, game, refresh, serverNow, toast } from '../lib/game.svelte';
   import { itemTier, rarityName } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -38,7 +38,7 @@
   <div class="panel ground">
     <h3>On the ground <span class="muted small">{items.length}</span></h3>
     {#each items as g (g.id)}
-      {@const t = game.itemBrief[g.item_id]}
+      {@const t = briefOf(g.item_id)}
       <div class="row it">
         {#if t}<ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={g.rarity ?? t.rarity} size={26} />{/if}
         <div class="grow">

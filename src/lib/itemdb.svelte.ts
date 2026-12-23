@@ -89,7 +89,9 @@ const n = (x: number) => Math.round(x).toLocaleString();
 async function all<T>(table: string, order: string): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from(table).select('*').order(order).range(from, from + 999);
+    let q = supabase.from(table).select('*');
+    if (table === 'item_templates') q = q.not('id', 'like', '%~%'); // v0.37.8: not the reforged ones, they are the same pieces at another level
+    const { data, error } = await q.order(order).range(from, from + 999);
     if (error) throw new Error(error.message);
     out.push(...((data ?? []) as T[]));
     if (!data || data.length < 1000) return out;

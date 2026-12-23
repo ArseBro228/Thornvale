@@ -113,7 +113,7 @@
     // v0.18.3: over 1,000 items, read in pages of 1,000 (the server's limit per request).
     const all: ItemTemplate[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from('item_templates').select('*').order('min_level').order('name').order('id').range(from, from + 999);
+      const { data } = await supabase.from('item_templates').select('*').not('id', 'like', '%~%').order('min_level').order('name').order('id').range(from, from + 999);
       all.push(...((data ?? []) as ItemTemplate[]));
       if (!data || data.length < 1000) break;
     }
