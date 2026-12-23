@@ -2,6 +2,22 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.35.6 — The Augur (2026-12-23)
+
+- A fifteenth class: the Augur. It fights with Spirit and a deck of cards, in a robe and a veil, and it has known all along that you would read this. Its trainer, Madame Perhaps, waits in the Class Masters district in a tent with a lamp in it, and in every city that has class trainers.
+- Your skills are a deck. You hold three of them at a time, a card you play goes away for a while, and at the start of every turn your hand is full again. An Augur has no cooldowns, only luck.
+- Omens: lay a card face down and say what the foe is going to do, and when. If you are right, the card strikes by itself, and the bolder the guess, the harder it hits. It takes no turn.
+- Certainty: every omen that comes true makes you surer, and every Certainty makes you stronger. A wrong omen takes one away.
+- Doomreaders expect the worst. Their Certainty counts double, and It Is Written makes everything they have foretold happen at once, whatever the foe thinks about it.
+- Fatebinders play for a row of three: a pair, three suits or, best of all, one suit. They toss a coin for double or nothing, throw away a hand they do not like, and take a wrong omen back before anybody has seen it.
+- In a fight you see your hand as real cards, the omens that wait on the cloth in front of you, and an open eye for each Certainty. When you foretell, a table shows what every guess is worth. Your deck has a place of its own on the Skills page.
+- In the ring your rival sees that a card is lying there, and not what it says. Auto-Battle can count the turns of a foe.
+- Ten specializations: Nightreader, Stargazer, Bonecaster, Doomsayer and Hexturner; Gambler, Croupier, High Roller, Trickhand and Weirdkeeper. Each has skills, a crown and leaves of its own on two new subclass trees with 192 nodes.
+- New gear: decks of cards and veils in all ten tiers, at the Curio shop, the Armorer and the Arcane Workshop. Thirteen decks with a name of their own wait in the wild.
+- Also new: three answers, a companion for hire at the tavern with a tree of its own, lessons at the trainer, and a chapter about the hand, omens and Certainty in the guide.
+- The blindfold and the plumed helm now count as heavy armor, and the nightcap as a robe, like the rest of what their classes wear. They are made where the rest is made.
+- The Augur's crest on the Thornweb is open. Its portraits are still being painted.
+
 ## v0.35.5 — The Hourkeeper (2026-12-23)
 
 - A fourteenth class: the Hourkeeper. It fights with Intellect and the hand of a tower clock, in a robe and a nightcap, and it does not agree that what has happened has happened. Its trainer, Ottilie Late, waits in the Class Masters district among forty clocks, and in every city that has class trainers.

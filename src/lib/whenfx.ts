@@ -199,6 +199,31 @@ export function describeWhen(key: string, v: number): string {
     case 'debt:heal': return __t('when a turn you owe is over, paid or taken, you heal {0} of your max HP', [n]);
     case 'debt:max': return __t('you can owe {0} turn more', [w]);
     case 'later:dmg': return __t('blows that land later hit {0} harder', [n]);
+    // v0.35.6: the Augur
+    case 'sure:start': return __t('you start a fight with {0} Certainty', [w]);
+    case 'sure:cap': return __t('you can hold {0} more Certainty', [w]);
+    case 'sure:dmg': return __t('each Certainty adds {0} more damage', [n]);
+    case 'omen:dmg': return __t('an omen that comes true hits {0} harder', [n]);
+    case 'omen:far': return __t('an omen for the turn after next is worth {0} more', [n]);
+    case 'omen:count': return __t('{0} omen more can wait', [w]);
+    case 'omen:heal': return __t('an omen that comes true heals you for {0} of your max HP', [n]);
+    case 'omen:mana': return __t('an omen that comes true returns {0} of your max mana', [n]);
+    case 'omen:shield': return __t('an omen that comes true raises a shield of {0} of your max HP', [n]);
+    case 'omen:keep': return __t('a wrong omen costs you no Certainty');
+    case 'omen:back': return __t('a wrong omen returns {0} of the mana of its card', [n]);
+    case 'hand:size': return __t('you hold {0} card more', [w]);
+    case 'hand:back': return __t('{0} chance that a card you play goes straight back into your hand', [n]);
+    case 'deck:dmg': return __t('{0} more damage for each card in your deck after the fifth', [n]);
+    case 'row:dmg': return __t('every row you close pays {0} more', [n]);
+    case 'row:same': return __t('a row of one suit pays {0} more', [n]);
+    case 'row:mix': return __t('a row of three suits pays {0} more', [n]);
+    case 'row:pair': return __t('a row with a pair pays {0} more', [n]);
+    case 'row:heal': return __t('a row you close heals you for {0} of your max HP', [n]);
+    case 'row:shield': return __t('a row you close raises a shield of {0} of your max HP', [n]);
+    case 'dice:dmg': return __t('skills with dice hit {0} harder', [n]);
+    case 'dice:low': return __t('the lowest your dice can show is {0} higher', [n]);
+    case 'toss:odds': return __t('you win the toss {0} more often', [n]);
+    case 'toss:dmg': return __t('a won toss adds {0} more to your blows', [n]);
     // v0.35.1: the Artificer
     case 'press:cap': return __t('the boiler holds {0} more Pressure before it bursts', [w]);
     case 'press:keep': return __t('after you let the steam out, {0} Pressure stays', [w]);
@@ -241,5 +266,5 @@ export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' |
 
 const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
   stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
-  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔', sand: '⧗', back: '↶', debt: '⌛', later: '⧗' };
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔', sand: '⧗', back: '↶', debt: '⌛', later: '⧗', sure: '◉', omen: '☽', hand: '❏', deck: '❏', row: '❖', dice: '⚄', toss: '◎' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

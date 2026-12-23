@@ -126,6 +126,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
       case 'twinblade': return 'twinblade';
       case 'bannerspear': return 'bannerspear';
       case 'clockhand': return 'clockhand';
+      case 'deck': return 'deck';
       case 'wand': return 'wand';
       case 'grimoire': return 'grimoire';
       case 'staff': return 'staff';

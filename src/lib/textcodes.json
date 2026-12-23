@@ -1277,6 +1277,10 @@
    "kind": "err",
    "text": "Hand leadership to someone else first, or disband the guild"
   },
+  "e_hand_none": {
+   "kind": "err",
+   "text": "That card is not in your hand"
+  },
   "e_harbour_after_moot": {
    "kind": "err",
    "text": "The Harbourmaster takes no one aboard before the Hearth Moot is over"
@@ -1960,6 +1964,34 @@
   "e_oaths_three": {
    "kind": "err",
    "text": "Three oaths, and no more"
+  },
+  "e_omen_far": {
+   "kind": "err",
+   "text": "You see that far from level 8"
+  },
+  "e_omen_full": {
+   "kind": "err",
+   "text": "There is no room on the table: {0} omens are waiting"
+  },
+  "e_omen_level": {
+   "kind": "err",
+   "text": "You read omens from level 4"
+  },
+  "e_omen_mana": {
+   "kind": "err",
+   "text": "You need {0} mana for that"
+  },
+  "e_omen_mute": {
+   "kind": "err",
+   "text": "That card says nothing about tomorrow"
+  },
+  "e_omen_none": {
+   "kind": "err",
+   "text": "Nothing has been foretold yet"
+  },
+  "e_omen_once": {
+   "kind": "err",
+   "text": "One omen a turn is enough"
   },
   "e_one_brand_per_skill": {
    "kind": "err",
@@ -3837,6 +3869,14 @@
    "kind": "log",
    "text": "A group of {0} draws a bigger pack: {1} more are coming."
   },
+  "l_hand_back": {
+   "kind": "log",
+   "text": "{0} is back in the hand. Nobody saw how."
+  },
+  "l_hand_new": {
+   "kind": "log",
+   "text": "Those three go away. Another three come."
+  },
   "l_harmony_wheel": {
    "kind": "log",
    "text": "The wheel turns: +{0}%."
@@ -3964,6 +4004,26 @@
   "l_oath_word": {
    "kind": "log",
    "text": "By your word: every Weight counts double, and nothing can break your oath this turn and the next."
+  },
+  "l_omen_back": {
+   "kind": "log",
+   "text": "It does not come true. {0} goes back into the hand, and nobody has seen anything."
+  },
+  "l_omen_false": {
+   "kind": "log",
+   "text": "It does not come true: {0}."
+  },
+  "l_omen_lay": {
+   "kind": "log",
+   "text": "{0} goes face down on the table."
+  },
+  "l_omen_true": {
+   "kind": "log",
+   "text": "It comes true: {0}."
+  },
+  "l_omen_written": {
+   "kind": "log",
+   "text": "It is written, and so it happens."
   },
   "l_on": {
    "kind": "log",
@@ -4196,6 +4256,14 @@
   "l_time_up_instinct": {
    "kind": "log",
    "text": "Time is up: you fight on instinct."
+  },
+  "l_toss_lost": {
+   "kind": "log",
+   "text": "The coin lands the wrong way up: nothing counts this turn."
+  },
+  "l_toss_won": {
+   "kind": "log",
+   "text": "The coin lands the right way up: everything counts double this turn."
   },
   "l_try_run_but_cuts": {
    "kind": "log",

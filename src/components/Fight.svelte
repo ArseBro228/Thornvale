@@ -18,6 +18,8 @@
   import { hasHours, hourNote } from '../lib/hours';
   import CommandCard from './CommandCard.svelte';
   import HourCard from './HourCard.svelte';
+  import { hasHand, omenNote, type Guess } from '../lib/omens';
+  import OmenCard from './OmenCard.svelte';
   import PlanTick from './PlanTick.svelte';
   import SkillFacts from './SkillFacts.svelte';
   import VariantTag from './VariantTag.svelte';
@@ -47,7 +49,10 @@
   const me = $derived(game.me!);
   const active = $derived(battle.status === 'active');
   const level = $derived(Number(battle.hero.level ?? me.character.level));
-  const skills = $derived(equippedSkills(level));
+  /** v0.35.6: the skills of an Augur are a deck (with two plain cards while it is thin); what they can use now is their hand. */
+  const deck = $derived([...equippedSkills(level), ...kitSkills(level).filter((s) => s.fx && 'plain' in s.fx)]);
+  const cards = $derived(battle.status === 'active' && hasHand((battle.h_state as HState | null)?.cm));
+  const skills = $derived(cards ? ((battle.h_state as HState | null)?.cm?.hd ?? []).map((id) => deck.find((s) => s.id === id)).filter((s): s is Skill => !!s) : equippedSkills(level));
   const cd = (id: string) => battle.skill_cds?.[id] ?? 0;
   const mana = $derived(battle.mana ?? 0);
   const hasMana = $derived((battle.max_mana ?? 0) > 0);
@@ -169,7 +174,7 @@
   const souls = $derived(active && hasSouls(hs.cm));    // v0.35.3: a Twinsoul has the card with the two of them
   const cmd = $derived(active && hasCommand(hs.cm));    // v0.35.4: a Marshal has the card with the orders
   const hours = $derived(active && hasHours(hs.cm));    // v0.35.5: an Hourkeeper has the card with the glass and the strip of time
-  const mech = $derived(boiler || oath || souls || cmd || hours ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
+  const mech = $derived(boiler || oath || souls || cmd || hours || cards ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
   // v0.13.9 range rework: what the weapon in hand does at range (absent on an older server).
   const rg = $derived((battle.hero.gear ?? {}) as { far?: number; near?: number; brace?: number; parting?: number });
   const newRange = $derived(rg.parting !== undefined);
@@ -295,6 +300,20 @@
     return !x ? '' : x.k === 'held' ? __t('+{0}% of attack from the Command you hold', [x.n]) : __t('+{0}% of attack from the banner', [x.n]);
   }
 
+  // --- v0.35.6: the Augur ----------------------------------------------------------------
+  /** Why a card cannot be played now. */
+  function cardWhy(s: Skill): string {
+    if (dazed) return __t('you are dazed');
+    if (silenced) return __t('skills are sealed');
+    return hasMana && (s.mana ?? 0) > mana ? __t('not enough mana') : !skillReach(s.kind) ? __t('out of reach') : '';
+  }
+  /** What the foe means to do in this turn, as everybody can see it (foe_does() on the server). */
+  const meant = $derived<Guess>(ms.rising || reeling || ms.fresh === battle.turn || (battle.stunned && battle.turn >= (ms.stun_ok ?? 0)) || (!pf && !ms.hold && dist > (battle.m_reach ?? 1)) ? 'n' : foeNext ? 's' : 'a');
+  function omenSays(s: Skill): string {
+    const x = cards ? omenNote(hs.cm, s.fx) : null;
+    return !x ? '' : x.k === 'pour' ? __t('+{0}% of attack, and all the Certainty is gone', [x.n]) : x.k === 'held' ? __t('+{0}% of attack from your Certainty', [x.n]) : __t('+{0}% of attack from the omens that wait', [x.n]);
+  }
+
   // --- v0.35.1: the Artificer ------------------------------------------------------------
   /** v0.35.5: what Sand, owed turns or the last turn of an Hourkeeper add to a skill right now. */
   function hourSays(s: Skill): string {
@@ -302,7 +321,7 @@
     return !x ? '' : x.k === 'again' ? __t('and {0} damage again', [x.n.toLocaleString()]) : x.k === 'owe' ? __t('+{0}% of attack from the turns you owe', [x.n]) : x.k === 'pour' ? __t('+{0}% of attack, and all the Sand is gone', [x.n]) : __t('+{0}% of attack from the Sand you hold', [x.n]);
   }
 
-  const kitList = $derived(boiler || oath || souls || cmd || hours ? kitSkills(level) : []);
+  const kitList = $derived(boiler || oath || souls || cmd || hours || cards ? kitSkills(level) : []);
   function kitWhy(s: Skill): string {
     const heavy = needsWeight(hs.cm, s);
     if (isWord(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : heavy ? __t('needs {0} Weight', [heavy]) : '';   // it takes no turn, a daze does not stop it
@@ -328,14 +347,14 @@
   function onKey(e: KeyboardEvent) {
     if (!active || game.busy || myTurnDone || settling || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const k = e.key.toLowerCase();
-    if (skillsOpen && /^[0-9]$/.test(k)) {
+    if ((skillsOpen || cards) && /^[0-9]$/.test(k)) {
       const sk = skills[k === '0' ? 9 : Number(k) - 1];
-      if (sk && usable(sk) && !silenced && !dazed) { e.preventDefault(); act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`); }
+      if (sk && (cards ? !cardWhy(sk) : usable(sk) && !silenced && !dazed)) { e.preventDefault(); act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`); }
       return;
     }
     if (k === 'c' && souls) { if (!soulRefuse(hs.cm, battle.turn)) { e.preventDefault(); act('swap'); } return; }
     if (k === 'v' && (boiler || oath || souls)) { const s = kitList.find((x) => isVent(x) || isWord(x) || isSnap(x) || isSide(x) || isProvoke(x)); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
-    if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
+    if (k === 's' && !cards) { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
     if (k === 'i' && kit) { e.preventDefault(); itemsOpen = !itemsOpen; skillsOpen = false; return; }
     if (k === 'escape') { skillsOpen = false; itemsOpen = false; return; }
     const map: Record<string, FightAction> = { a: 'attack', r: 'retreat', d: 'guard', b: 'bandage', m: 'potion', w: 'skip' };
@@ -347,6 +366,15 @@
 </script>
 
 <svelte:window onkeydown={onKey} />
+
+{#snippet cardNotes(sk: Skill)}
+  {@const cb = combo(sk)}
+  {@const to = forOne(sk) ? helpName(sk) : null}
+  {#if to}<span class="good small">→ {to}</span>{/if}
+  {#if omenSays(sk)}<span class="small cbl" style="--c:#4fc3c9">◉ {omenSays(sk)}</span>{/if}
+  {#if cb}<span class="small cbl" style="--c:{stateLook(cb.st).color}">🔗 {STATE_TEXT[cb.st].name}: {planWords(cb.p)}{#if cb.with}{' '}<span class="muted">· a duet with {cb.with}</span>{/if}</span>
+  {:else}<ComboTag skill={sk} />{/if}
+{/snippet}
 
 <div class="panel stack fight" class:party>
   <div class="spread">
@@ -550,6 +578,7 @@
     {#if souls && hs.cm}<SoulCard cm={hs.cm} hp={youHp.hp} max={youHp.max} turn={battle.turn} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} onswap={() => act('swap')} />{/if}
     {#if cmd && hs.cm}<CommandCard cm={hs.cm} turn={battle.turn} {level} banner={ba} mine={baMine} pets={petName} allies={(pf?.heroes ?? []).filter((h) => h.character_id !== me.character.id && h.status === 'active').map((h) => ({ id: h.character_id, name: h.name }))} focus={ms.fo ?? null} omen={nextMove?.warned ? nextMove.name : heavyNext ? __t('Crushing blow') : null} kit={kitList} {cd} busy={hold} live={!myTurnDone} onact={(a) => act(a)} />{/if}
     {#if hours && hs.cm}<HourCard cm={hs.cm} turn={battle.turn} {level} hp={youHp.hp} max={youHp.max} healPow={me.stats.heal_pow ?? 0} omen={nextMove?.warned ? nextMove.name : heavyNext ? __t('Crushing blow') : null} kit={kitList} {cd} busy={hold} live={!myTurnDone} onact={(a) => act(a)} />{/if}
+    {#if cards && hs.cm}<OmenCard cm={hs.cm} turn={battle.turn} {level} {mana} foe={battle.monster_name} {meant} hand={skills} all={deck} kit={kitList} {cd} why={cardWhy} notes={cardNotes} busy={hold} live={!myTurnDone} onplay={(s) => act(`skill:${s.id}${helpSuffix(s, helpAim)}`)} onact={(a) => act(a)} />{/if}
     {#if turnStart !== null}<TurnClock start={turnStart} {now} waiting={myTurnDone} label={myTurnDone ? 'Turn ends' : ''} />{/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
@@ -559,9 +588,9 @@
       {:else}
         <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} /></button>
       {/if}
-      <button class="drop" class:open={skillsOpen} class:lit={(comboReady || clashReady) && !skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
+      {#if !cards}<button class="drop" class:open={skillsOpen} class:lit={(comboReady || clashReady) && !skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
         <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : clashReady ? '\u00a0💥' : comboReady ? '\u00a0🔗' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
-      </button>
+      </button>{/if}
       <button disabled={hold} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
       {#if kit}
       <button class="drop" class:open={itemsOpen} aria-expanded={itemsOpen} disabled={hold} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="Show or hide the medicine, potions, mana and other consumables you carry (key I). Opening the list does not use your turn.">
@@ -613,7 +642,7 @@
         {/each}
       </div>
     {/if}
-    {#if skillsOpen && !myTurnDone && !silenced && !dazed && hasForOne && allies.length}
+    {#if (skillsOpen || cards) && !myTurnDone && !silenced && !dazed && hasForOne && allies.length}
       <div class="help small" role="group" aria-label="Whom your support skills help">
         <span class="muted" title="Heals, shields, mana and blessings for one go to whoever you pick here. Companions and summons only take healing. Party skills always reach everyone.">💚 Help:</span>
         <button class="hchip" class:on={!helpAim} onclick={() => (helpAim = null)}>You</button>
@@ -622,7 +651,7 @@
         {/each}
       </div>
     {/if}
-    {#if skillsOpen && !myTurnDone && !silenced && !dazed}
+    {#if skillsOpen && !cards && !myTurnDone && !silenced && !dazed}
       <div class="skills">
         {#each skills as sk, i (sk.id)}
           {@const wait = cd(sk.id)}
@@ -801,7 +830,7 @@
     .fight { display: flex; flex-direction: column; }
     .fight > :global(*) { flex: none; }
     .fight > :global(.blog) { order: 1; flex: 1 1 6.5rem; min-height: 6.5rem; max-height: none; font-size: 0.95rem; }
-    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.command), .fight > :global(.hours), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
+    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.command), .fight > :global(.hours), .fight > :global(.omens), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
     .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
     .fight > .hint { order: 3; }
     .fight h2 { font-size: 1.2rem; margin: 0; }

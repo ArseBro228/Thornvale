@@ -12,6 +12,7 @@
   import EchoBook from './EchoBook.svelte';
   import MixBook from './MixBook.svelte';
   import OathBook from './OathBook.svelte';
+  import DeckBook from './DeckBook.svelte';
   import { echoGreatSlots, echoSlots, isEcho, isGreat, plainEcho } from '../lib/echoes';
 
   let { echoes = false }: { /** v0.35.0: the Echo book of a Mimic instead of the skills */ echoes?: boolean } = $props();
@@ -91,6 +92,7 @@
   const fighting = $derived(c.action === 'fight');
   function tileLine(s0: Skill) {
     const s = effSkill(s0);
+    if (c.class === 'augur') return s.mana ? __t('{0} mana', [s.mana]) : __t('no mana');   // v0.35.6: a card has no cooldown
     return s.mana ? __t('{0} mana · cd {1}', [s.mana, s.cooldown - 1]) : __t('no mana · cd {0}', [s.cooldown - 1]);
   }
 
@@ -280,6 +282,7 @@
     {/if}
     {#if c.class === 'artificer'}<MixBook />{/if}
     {#if c.class === 'oathsworn'}<OathBook />{/if}
+    {#if c.class === 'augur'}<DeckBook />{/if}
     <AnswerPick />
 
     <div class="panel filt">

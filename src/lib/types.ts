@@ -3,7 +3,7 @@ import { __t, trObj } from './i18n/index.svelte';
 import { opens, stateOf } from './combos';
 import { describeMagic, isMagic } from './magic';
 import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
-export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -738,7 +738,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
-  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands', decks: 'Decks of cards',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -875,6 +875,9 @@ export interface MState {
   pack_n?: number;
   /** v0.22.24: the turn the monster in front stepped up (nothing strikes you then); helpers that came running. */
   fresh?: number;
+  /** The turn from which it can be stunned again, and whether it stays where it is. */
+  stun_ok?: number;
+  hold?: boolean;
   aid?: number;
   /** v0.22.29: every monster killed in this fight, by monster id (split halves are not counted). */
   slain?: Record<string, number>;
@@ -1029,7 +1032,7 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | 'tick' | `skill:${string}` | `use:${string}` | `target:${number}` | `swear:${string}` | 'swap' | `order:${string}` | `plan:${string}` | `back:${number}`;
+export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | 'tick' | `skill:${string}` | `use:${string}` | `target:${number}` | `swear:${string}` | 'swap' | `order:${string}` | `plan:${string}` | `back:${number}` | `omen:${string}`;
 
 /** v0.7.0: a consumable you carry into a fight (battles.hero.kit). Mirrors battle_kit() in 0047. */
 export type ConsumableCategory = 'medical' | 'potion' | 'mana' | 'other';
@@ -1335,6 +1338,11 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Tells everybody else when. Strength and a banner spear; shout an order between two blows, stand by your banner while it grows, or write down three turns and make them come true.',
     primary: 'str',
   },
+  augur: {
+    name: 'Augur',
+    blurb: 'Knows what is coming and has bet on it. Spirit and a deck of cards; play from a hand of three, lay a card face down and say what the foe will do next. If you are right, it hurts.',
+    primary: 'spirit',
+  },
   hourkeeper: {
     name: 'Hourkeeper',
     blurb: 'Has time, and spends it. Intellect and the hand of a tower clock; take back the turns that went badly, stop everything for a moment, or borrow a turn from later and hope that later never comes.',
@@ -1366,7 +1374,7 @@ export const STAT_BLURB: Record<StatId, string> = {
   dex: "Each point: +1.5 attack with bows, crossbows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
   agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. With a chain blade in hand it is your attack too: +1.5 a point, with a twinblade half of that.',
   intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes, totems and clock hands. An Hourkeeper also gets +0.3% attack speed for each point.',
-  spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger. With a twinblade in hand it is your attack too: +1.5 a point.',
+  spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger. With a twinblade or a deck of cards in hand it is your attack too: +1.5 a point.',
   vit: 'Each point: +10 health and a little more health back each turn of a fight. Every 2 points: +1 armor. It also raises poison resistance.',
   resolve: 'Raises your resistance to fire, frost, lightning, shadow and arcane damage, and your tenacity: bleeding, burning, poison and roars on you are weaker, and you shake off seals and dazes more often. With a vowblade in hand it is your attack too: +1.5 a point.',
 };
@@ -1540,9 +1548,7 @@ export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Elemen
 /** v0.18.6: each class's colour on the web (crest ring, start label). */
 export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
-  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', twinsoul: '#93a4f5', marshal: '#d24a56', hourkeeper: '#dcb77f', wanderer: '#cfc6ad',
-  // v0.34.7: classes that have a place on the tree and are still to come
-  augur: '#4fc3c9',
+  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', twinsoul: '#93a4f5', marshal: '#d24a56', hourkeeper: '#dcb77f', augur: '#4fc3c9', wanderer: '#cfc6ad',
 };
 /** v0.34.7: the names of the classes that are still to come. Their crests on the tree are closed. */
 export const COMING_CLASSES: Record<string, string> = trObj({
