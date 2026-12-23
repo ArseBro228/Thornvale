@@ -11,6 +11,9 @@
   import { hasOaths, isSnap, isSworn, isWord, needsWeight, oathNote, oathWould } from '../lib/oath';
   import OathCard from './OathCard.svelte';
   import OathCrack from './OathCrack.svelte';
+  import { hasSouls, isProvoke, isSide, isAlone, soulLocked, soulNote, soulOf, soulOther, soulRefuse } from '../lib/soul';
+  import SoulCard from './SoulCard.svelte';
+  import SoulMark from './SoulMark.svelte';
   import SkillFacts from './SkillFacts.svelte';
   import VariantTag from './VariantTag.svelte';
   import { times } from '../lib/variants.svelte';
@@ -43,7 +46,7 @@
   const cd = (id: string) => battle.skill_cds?.[id] ?? 0;
   const mana = $derived(battle.mana ?? 0);
   const hasMana = $derived((battle.max_mana ?? 0) > 0);
-  const usable = (s: { id: string; mana?: number }) => cd(s.id) === 0 && (!hasMana || (s.mana ?? 0) <= mana);
+  const usable = (s: { id: string; mana?: number; fx?: Skill['fx'] }) => cd(s.id) === 0 && (!hasMana || (s.mana ?? 0) <= mana) && !soulLocked((battle.h_state as HState | null)?.cm, s, battle.turn);
   const anyReady = $derived(skills.some(usable));
   // v0.5.8 range: steps apart, your reach (weapon) and the monster's.
   const ranged = $derived(!battle.group_id && battle.distance !== undefined);
@@ -158,7 +161,8 @@
   // v0.17.1: your subclass mechanic (Grit, Chi, Aim...), forms, songs and souls.
   const boiler = $derived(active && hasBoiler(hs.cm));   // v0.35.1: an Artificer has a dial instead of a chip
   const oath = $derived(active && hasOaths(hs.cm));     // v0.35.2: an Oathsworn has the sheet with the oath
-  const mech = $derived(boiler || oath ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
+  const souls = $derived(active && hasSouls(hs.cm));    // v0.35.3: a Twinsoul has the card with the two of them
+  const mech = $derived(boiler || oath || souls ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
   // v0.13.9 range rework: what the weapon in hand does at range (absent on an older server).
   const rg = $derived((battle.hero.gear ?? {}) as { far?: number; near?: number; brace?: number; parting?: number });
   const newRange = $derived(rg.parting !== undefined);
@@ -255,11 +259,24 @@
     return isSworn(hs.cm) ? __t('⚖ +{0} Weight', [x.n]) : __t('⚖ swears your next oath with {0} Weight on it', [x.n]);
   }
 
+  // --- v0.35.3: the Twinsoul -------------------------------------------------------------
+  /** What the other soul has to do with this skill. */
+  function soulSays(s: Skill): string {
+    if (!souls) return '';
+    const x = soulNote(hs.cm, s.fx), out: string[] = [];
+    if (soulOther(hs.cm, s)) out.push(soulOf(s) === 'n' ? __t('⇄ the Night comes out for it') : __t('⇄ the Day comes out for it'));
+    if (x?.k === 'chorus') out.push(hs.cm?.k === 'riven' ? __t('+{0}% of attack from the Grudge', [x.n]) : __t('+{0}% of attack from the Rest', [x.n]));
+    if (x?.k === 'twin') out.push(__t('the other one adds {0}% of attack', [x.n]));
+    if (x?.k === 'change') out.push(__t('⇄ you change places after it'));
+    return out.join(' · ');
+  }
+
   // --- v0.35.1: the Artificer ------------------------------------------------------------
-  const kitList = $derived(boiler || oath ? kitSkills(level) : []);
+  const kitList = $derived(boiler || oath || souls ? kitSkills(level) : []);
   function kitWhy(s: Skill): string {
     const heavy = needsWeight(hs.cm, s);
     if (isWord(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : heavy ? __t('needs {0} Weight', [heavy]) : '';   // it takes no turn, a daze does not stop it
+    if (isSide(s) || isProvoke(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isAlone(hs.cm) ? __t('it takes both of you') : '';
     if (dazed) return __t('you are dazed');
     if (silenced) return __t('skills are sealed');
     if (!skillReach(s.kind)) return __t('out of reach');
@@ -286,7 +303,8 @@
       if (sk && usable(sk) && !silenced && !dazed) { e.preventDefault(); act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`); }
       return;
     }
-    if (k === 'v' && (boiler || oath)) { const s = kitList.find((x) => isVent(x) || isWord(x) || isSnap(x)); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
+    if (k === 'c' && souls) { if (!soulRefuse(hs.cm, battle.turn)) { e.preventDefault(); act('swap'); } return; }
+    if (k === 'v' && (boiler || oath || souls)) { const s = kitList.find((x) => isVent(x) || isWord(x) || isSnap(x) || isSide(x) || isProvoke(x)); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
     if (k === 's') { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
     if (k === 'i' && kit) { e.preventDefault(); itemsOpen = !itemsOpen; skillsOpen = false; return; }
     if (k === 'escape') { skillsOpen = false; itemsOpen = false; return; }
@@ -432,7 +450,7 @@
     </div>
   {:else}
     <div class="you">
-      <DualMeter hp={youHp.hp} maxHp={youHp.max} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />
+      {#key hs.cm?.a}<DualMeter hp={youHp.hp} maxHp={youHp.max} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />{/key}
       <Companions pets={battle.pets ?? []} />
     </div>
   {/if}
@@ -495,6 +513,7 @@
     {/if}
     {#if boiler && hs.cm}<Boiler cm={hs.cm} kit={kitList} known={me.character.mixes ?? []} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}${helpSuffix(s, helpAim)}`)} />{/if}
     {#if oath && hs.cm}<OathCard cm={hs.cm} oaths={game.oaths} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} onswear={(id) => act(`swear:${id}`)} />{/if}
+    {#if souls && hs.cm}<SoulCard cm={hs.cm} hp={youHp.hp} max={youHp.max} turn={battle.turn} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} onswap={() => act('swap')} />{/if}
     {#if turnStart !== null}<TurnClock start={turnStart} {now} waiting={myTurnDone} label={myTurnDone ? 'Turn ends' : ''} />{/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
@@ -579,12 +598,14 @@
           {@const cb = combo(sk)}
           {@const hit = clash(sk)}
           {@const copy = copies(sk)}
-          <button class="skill" class:lit={(!!cb || hit) && !(wait > 0 || short || far)} style={hit ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb.st).color}` : ''} disabled={hold || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`)}>
-            <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
+          {@const shut = souls && soulLocked(hs.cm, sk, battle.turn)}
+          <button class="skill" class:lit={(!!cb || hit) && !(wait > 0 || short || far || shut)} style={hit ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb.st).color}` : ''} disabled={hold || wait > 0 || short || far || shut} onclick={() => act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`)}>
+            <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far || shut} />
             <span class="skt">
-            <span class="spread"><strong>{i < 10 ? `${(i + 1) % 10}. ` : ''}{__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            <span class="spread"><strong>{i < 10 ? `${(i + 1) % 10}. ` : ''}{#if souls && soulOf(sk)}<SoulMark soul={soulOf(sk)!} size={17} />{' '}{/if}{__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : shut ? (soulOf(sk) === 'n' ? 'only the Night can do it' : 'only the Day can do it') : `cooldown ${sk.cooldown - 1}`}</span></span>
             {#if breaks(`skill:${sk.id}`, sk)}<span class="small cbl" style="--c:#d0544a">✗ Breaks your oath</span>{/if}
             {#if oath && weighs(sk)}<span class="small cbl" style="--c:#d9c07a">{weighs(sk)}</span>{/if}
+            {#if souls && !shut && soulSays(sk)}<span class="small cbl" style="--c:{soulOf(sk) === 'n' ? '#8fb0ec' : '#f2bd4d'}">{soulSays(sk)}</span>{/if}
             {#if boiler && machNote(sk)}<span class="small cbl" style="--c:#d1935c">{machNote(sk)}</span>{/if}
             {#if copy}<span class="small cbl">🎭 {__t('copies {0}', [copy])}</span>{/if}
             {#if hit}<span class="small cbl">💥 Clash: 50% stronger, and it loses this move and its strike</span>{/if}
@@ -742,7 +763,7 @@
     .fight { display: flex; flex-direction: column; }
     .fight > :global(*) { flex: none; }
     .fight > :global(.blog) { order: 1; flex: 1 1 6.5rem; min-height: 6.5rem; max-height: none; font-size: 0.95rem; }
-    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
+    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
     .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
     .fight > .hint { order: 3; }
     .fight h2 { font-size: 1.2rem; margin: 0; }

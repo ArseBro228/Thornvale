@@ -31,6 +31,7 @@ const KIT = {
   druid: ['totem', 'medium', 'intellect', 'spirit'], bard: ['lute', 'light', 'dex', 'spirit'], mimic: ['chain', 'light', 'agi', 'resolve'],
   artificer: ['crossbow', 'light', 'dex', 'intellect'],
   oathsworn: ['vowblade', 'heavy', 'resolve', 'str'],
+  twinsoul: ['twinblade', 'light', 'spirit', 'agi'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 
@@ -199,7 +200,7 @@ async function build(cls, L) {
 async function fight(cid, mid) {
   await q('savepoint f');
   try {
-    const [r] = await q(`select (b).status, (b).turn, (b).hero_hp, (b).hero_max_hp from
+    const [r] = await q(`select (b).status, (b).turn, public.soul_hp(b) as hero_hp, (b).hero_max_hp from
       (select public.battle_autoplay(public.battle_new($1, $2, 'auto'), public.default_auto_style()) b) x`, [cid, mid]);
     return r;
   } catch (e) {

@@ -2601,6 +2601,14 @@
    "kind": "err",
    "text": "Someone was quicker, or it has crumbled away"
   },
+  "e_soul_alone": {
+   "kind": "err",
+   "text": "There is nobody left to change places with"
+  },
+  "e_soul_done": {
+   "kind": "err",
+   "text": "You have changed places this turn already"
+  },
   "e_specializations_open_at_level": {
    "kind": "err",
    "text": "Specializations open at level {0}"
@@ -3928,6 +3936,46 @@
   "l_snatches_gold_from_purse": {
    "kind": "log",
    "text": "It snatches {0} gold from your purse. Win the fight to get it back."
+  },
+  "l_soul_day_fell": {
+   "kind": "log",
+   "text": "The Day falls. The Night stands up in its place, alone."
+  },
+  "l_soul_day_out": {
+   "kind": "log",
+   "text": "The Night steps back, and the Day takes the body."
+  },
+  "l_soul_day_tears": {
+   "kind": "log",
+   "text": "The Day has heard enough. It tears its way out."
+  },
+  "l_soul_gift_mana": {
+   "kind": "log",
+   "text": "The Night leaves a cool head behind: +{0} mana."
+  },
+  "l_soul_gift_shield": {
+   "kind": "log",
+   "text": "The Day leaves something warm behind: a shield of {0}."
+  },
+  "l_soul_night_fell": {
+   "kind": "log",
+   "text": "The Night falls. The Day stands up in its place, alone."
+  },
+  "l_soul_night_out": {
+   "kind": "log",
+   "text": "The Day steps back, and the Night takes the body."
+  },
+  "l_soul_night_tears": {
+   "kind": "log",
+   "text": "The Night has heard enough. It tears its way out."
+  },
+  "l_soul_provoke": {
+   "kind": "log",
+   "text": "That will not be forgiven: +{0} Grudge."
+  },
+  "l_soul_side": {
+   "kind": "log",
+   "text": "You both step out. For a moment there are two of you."
   },
   "l_strength_returns": {
    "kind": "log",
