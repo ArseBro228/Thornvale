@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.37.0 — Room by Room (2026-12-23)
+
+- A house has rooms now. A cottage has space for one, a town house for two, a stone house for three, and a manor or a great house for all five. Each room has three levels.
+- Cellar: the chest holds more, up to 100 more items and 40,000 more units of materials.
+- Kitchen: what you cook at home gets better, burns less often and is done sooner.
+- Garden: put one herb, vegetable or grain into a bed, come back hours later and pick up to twelve. It teaches Herbalism, and one button picks everything and plants again.
+- Study: while you are Rested you learn up to 30% more from gathering and crafting.
+- Trophy hall: hang up the bosses you have beaten. Each one gives 1% more XP from fights while you are Rested.
+- The guide has a new page under Cities: The rooms of a house.
+
 ## v0.36.9 — Walls of Your Own (2026-12-23)
 
 - You can build a workshop of your own. On Craftsmen's Row, next to Home Street, there are six building plots in every city. Bring planks and other materials, in as many trips as you like, and the builders put the workshop up. It costs no gold, it stays yours, and you pay no fee for the work there, tempering included, however much you make.
