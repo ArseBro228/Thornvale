@@ -32,6 +32,7 @@
   import { times } from '../lib/variants.svelte';
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
+  import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
   import GiantCard from './GiantCard.svelte';
@@ -89,11 +90,6 @@
   const poolLeft = (pool: string) => Math.max(0, beltUses - (usedPools[pool] ?? 0));
   const kitCount = $derived((kit ?? []).reduce((a, k) => a + k.qty, 0));
   const buffs = $derived((battle.hero.buffs as unknown as { k: string; name: string; until: number }[] | undefined) ?? []);
-  const KIT_ICON: Record<string, { kind: string; tint: string }> = {
-    medical: { kind: 'bandage', tint: '#e07a6a' }, potion: { kind: 'potion', tint: '#e05a5a' },
-    mana: { kind: 'potion', tint: '#6aa8e8' }, other: { kind: 'scroll', tint: '#d8c870' },
-  };
-  const kitIcon = (k: KitItem) => (k.category === 'other' && k.bomb_mult ? { kind: 'essence', tint: DMG_INFO[(k.bomb_type ?? 'fire') as DmgType]?.color ?? '#e8814a' } : KIT_ICON[k.category]);
   function act(a: FightAction) {
     // Using a skill keeps the list open for the next turn; the items list closes after use.
     itemsOpen = false;
@@ -708,11 +704,10 @@
           {#if list.length}
             <div class="kitcat small muted">{cat.name}</div>
             {#each list as k (k.id)}
-              {@const ic = kitIcon(k)}
               {@const noMana = k.category === 'mana' && !hasMana}
               {@const quick = k.id === battle.hero.belt_id ? 'B' : k.id === battle.hero.potion_id ? 'M' : ''}
               <button class="skill" disabled={hold || poolLeft(cat.pool) < 1 || noMana} onclick={() => act(`use:${k.id}`)}>
-                <ItemIcon kind={ic.kind} tint={ic.tint} size={34} />
+                <BrewIcon {k} size={34} />
                 <span class="skt">
                   <span class="spread"><strong>{trData(k.name, 'Consumable')} <span class="muted">×{k.qty}</span>{#if quick}{' '}<span class="tag">{quick}</span>{/if}{#if breaks(`use:${k.id}`, null, Number(k.heal_pct ?? 0) > 0)}<OathCrack />{/if}</strong>
                     <span class="small muted">{poolLeft(cat.pool) < 1 ? 'used up this fight' : noMana ? 'you have no mana' : ''}</span></span>

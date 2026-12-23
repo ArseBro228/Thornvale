@@ -39,7 +39,7 @@ type At = [number, number];
 const num = (x: number) => String(Math.round(x * 10) / 10);
 const poly = (p: At[]) => `M${p.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}`;
 /** Points along a smooth line through the ones given (Catmull-Rom); every number of a point is smoothed, so a width goes along. */
-function smooth(pts: number[][], steps = 7): number[][] {
+export function smooth(pts: number[][], steps = 7): number[][] {
   const out: number[][] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [p, a, b, q] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];

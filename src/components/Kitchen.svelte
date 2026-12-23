@@ -9,6 +9,8 @@
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { askHint, cookFeast, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
+  import { HERB_COLOR } from '../lib/brewart';
+  import { herbName, herbOf, HERBS } from '../lib/brews';
   import { __t } from '../lib/i18n/index.svelte';
   import { CAMP_INFO, type CampKind } from '../lib/types';
 
@@ -39,6 +41,10 @@
       .sort((a, b) => a.r.tier - b.r.tier || a.r.name.localeCompare(b.r.name)),
   );
   let pot = $state<Record<string, number>>({});
+  /** v0.38.7: one extra herb for the whole pot. It is not one of the ingredients. */
+  let herb = $state('');
+  const herbs = $derived(HERBS.filter((h) => (game.me?.resources?.[h.id] ?? 0) > 0 || h.id === herb));
+  const all = $derived(herb ? { ...pot, [herb]: 1 } : pot);
   let method = $state<Method>('stew');
   let times = $state(1);
   // v0.30.5: a campfire cooks everything a Kitchen does.
@@ -60,9 +66,9 @@
   let why = $state('');
   let seq = 0;
   $effect(() => {
-    const items = { ...pot };
+    const items = { ...all };
     const m = method;
-    if (Object.keys(items).length < 2) { preview = null; why = ''; return; }
+    if (kinds < 2) { preview = null; why = ''; return; }
     const my = ++seq;
     void previewPot(items, m).then((r) => { if (my !== seq) return; preview = r.dish ?? null; why = r.error ?? ''; });
   });
@@ -70,34 +76,36 @@
   const cookingNow = $derived(game.me?.character.action === 'craft' && !!(game.me?.character.craft_job as { cook?: unknown } | null | undefined)?.cook);
   const busyHero = $derived(!!game.me?.character.action);
   const fmtSecs = (s: number) => (s >= 120 ? __t('{0} min', [Math.round(s / 60)]) : `${Math.round(s)} s`);
-  // the cookbook lists each dish once, whatever qualities you made of it
+  // the cookbook lists each dish once, whatever qualities you made of it (v0.38.7: and once more for each extra herb)
+  const kindOf = (d: { id: number; base_id?: number; herb?: string | null }) => `${d.base_id ?? d.id}|${d.herb ?? ''}`;
   const book = $derived.by(() => {
-    const seen = new Set<number>();
-    return (L?.dishes ?? []).filter((d) => { const b = d.base_id ?? d.id; if (seen.has(b)) return false; seen.add(b); return true; });
+    const seen = new Set<string>();
+    return (L?.dishes ?? []).filter((d) => { const b = kindOf(d); if (seen.has(b)) return false; seen.add(b); return true; });
   });
-  const madeAll = (d: { id: number; base_id?: number }) => (L?.dishes ?? []).filter((x) => (x.base_id ?? x.id) === (d.base_id ?? d.id)).reduce((a, x) => a + (x.made ?? 0), 0);
+  const madeAll = (d: { id: number; base_id?: number; herb?: string | null }) => (L?.dishes ?? []).filter((x) => kindOf(x) === kindOf(d)).reduce((a, x) => a + (x.made ?? 0), 0);
   // v0.32.0: water in the bag to sip, and the Master Cook's tips
   const waterInBag = $derived(Object.entries(game.me?.resources ?? {})
     .filter(([id, q]) => (q as number) > 0 && game.ingredients[id]?.family === 'water')
     .map(([id, q]) => ({ id, qty: q as number, name: game.resources[id]?.name ?? id })));
   const hintReady = $derived(!cooking.larder?.hint_at || new Date(cooking.larder.hint_at).getTime() <= Date.now());
   const ingName = (id: string) => game.resources[id]?.name ?? id;
-  const enough = $derived(Object.entries(pot).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * times));
+  const enough = $derived(Object.entries(all).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * times));
   async function cook() {
-    await cookPot({ ...pot }, method, times);
+    await cookPot({ ...all }, method, times);
   }
   // v0.32.3: a feast for everyone at the fire (or your party in a Kitchen).
-  const feastOk = $derived(Object.entries(pot).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * 3));
+  const feastOk = $derived(Object.entries(all).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * 3));
   async function feast() {
-    const r = await cookFeast({ ...pot }, method);
+    const r = await cookFeast({ ...all }, method);
     if (r?.served) game.toast = { text: `The feast is served to ${r.served}.`, kind: 'ok' };
   }
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const L = $derived(cooking.larder);
   const tastes = (id: string) => Object.keys(game.ingredients[id]?.tastes ?? {}).map((t) => TASTE[t] ?? t).join(', ');
   const virtues = (id: string) => Object.entries(game.ingredients[id]?.virtues ?? {}).sort((a, b) => b[1] - a[1]).map(([v]) => VIRTUE[v] ?? v).join(', ');
-  function reuse(d: { method: string; ingredients?: Record<string, number> }) {
-    pot = { ...(d.ingredients ?? {}) };
+  function reuse(d: { method: string; ingredients?: Record<string, number>; herb?: string | null }) {
+    pot = Object.fromEntries(Object.entries(d.ingredients ?? {}).filter(([k]) => !herbOf(k)));
+    herb = d.herb ?? '';
     method = d.method as Method;
   }
   const left = (iso: string) => Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
@@ -126,6 +134,13 @@
       {:else}
         <p class="small muted">Empty. Click ingredients to add them.</p>
       {/each}
+      {#if herbs.length}
+        <div class="small">Extra herb<Info>One herb can go into a pot, on top of its ingredients. It adds a little of its own nature: what it gives stands in the preview. It counts as no ingredient, changes neither the taste nor the discovery, and one is enough for the whole pot.</Info></div>
+        <div class="methods" role="group" aria-label="Extra herb">
+          <button class="chip" class:on={!herb} aria-pressed={!herb} onclick={() => (herb = '')}>None</button>
+          {#each herbs as h (h.id)}<button class="chip" class:on={herb === h.id} aria-pressed={herb === h.id} title={VIRTUE[h.virtue]} onclick={() => (herb = herb === h.id ? '' : h.id)}><i class="dot" style:background={HERB_COLOR[h.id]}></i>{herbName(h)} <span class="muted">× {(game.me?.resources ?? {})[h.id] ?? 0}</span></button>{/each}
+        </div>
+      {/if}
       <div class="methods">
         {#each methods as m (m)}
           <button class="chip" class:on={method === m} title={METHOD_INFO[m].does} onclick={() => (method = m)}>{METHOD_INFO[m].icon} {METHOD_INFO[m].name}</button>
@@ -143,6 +158,7 @@
           <div class="small">{bonusText(preview.bonus)} for {preview.minutes} min · strength {preview.strength}</div>
           <div class="small muted">Main: {VIRTUE[preview.main]}{preview.side ? `, then ${VIRTUE[preview.side]}` : ''} · tastes go together {preview.harmony >= 0.5 ? 'well' : preview.harmony >= 0 ? 'so-so' : 'badly'} ({preview.harmony})</div>
           {/if}
+          {#if preview.herb && herb}<div class="small good">{herbName(herbOf(herb)!)}: {bonusText(preview.herb)}</div>{/if}
           <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn{preview.secs ? ` · ${fmtSecs(preview.secs)} a pot` : ''} · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
           {#if preview.quality}
             <div class="small qline">{#each preview.quality as p, i (i)}{#if p > 0}<span class="q q{i}">{QUALITY[i]} {pct(p)}</span>{/if}{/each}
@@ -181,7 +197,7 @@
           <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
         {#each (L.hints ?? []).slice(0, 5) as h (h.at)}
           <div class="row small"><span class="grow">For a {VIRTUE[h.virtue]} pot: {ingName(h.a)} with {ingName(h.b)}, {METHOD_INFO[h.method]?.name}.</span>
-            <button class="link small" onclick={() => { pot = { [h.a]: 1, [h.b]: 1 }; method = h.method; }}>Fill the pot</button></div>
+            <button class="link small" onclick={() => { pot = { [h.a]: 1, [h.b]: 1 }; herb = ''; method = h.method; }}>Fill the pot</button></div>
         {/each}
       </Fold>
     {/if}
@@ -234,6 +250,7 @@
 {/if}
 
 <style>
+  .dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; margin-right: 0.35em; }
   .cols { display: grid; gap: 0.75rem; }
   .water { display: grid; gap: 0.2rem; }
   .ings { display: flex; flex-wrap: wrap; gap: 0.3rem; }

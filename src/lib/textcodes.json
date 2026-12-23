@@ -437,6 +437,18 @@
    "kind": "err",
    "text": "Entering {0} needs a border writ: {1} gold"
   },
+  "e_brew_herb": {
+   "kind": "err",
+   "text": "Only a herb can go into a brew"
+  },
+  "e_brew_herb_skill": {
+   "kind": "err",
+   "text": "To brew with {0} you need {1} {2} (you have {3})"
+  },
+  "e_brew_weaker": {
+   "kind": "err",
+   "text": "A stronger boost of this kind is still working"
+  },
   "e_build_first": {
    "kind": "err",
    "text": "Build the {0} first"
@@ -732,6 +744,10 @@
   "e_cook_brew_needs": {
    "kind": "err",
    "text": "A brew needs water, milk, sap or honey"
+  },
+  "e_cook_herb": {
+   "kind": "err",
+   "text": "One herb goes into a pot"
   },
   "e_cook_hint_city": {
    "kind": "err",

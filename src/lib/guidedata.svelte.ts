@@ -23,7 +23,7 @@ export async function loadGuideData(): Promise<void> {
   try {
     const [c, m, r, b] = await Promise.all([
       // v0.25.9: kept on the device while unchanged (see contentcache.ts).
-      keptQuery<GuideConsumable>('consumables', 'consumables', () => supabase.from('consumables').select('*').order('sort')),
+      keptQuery<GuideConsumable>('consumables', 'consumables', () => supabase.from('consumables').select('*').not('id', 'like', '%~%').order('sort')),
       keptQuery<GuideMount>('mounts', 'mounts', () => supabase.from('mounts').select('*').order('sort')),
       keptQuery<GuideRune>('rune_kinds', 'rune_kinds', () => supabase.from('rune_kinds').select('*').order('sort')),
       keptQuery<GuideBuilding>('settlement_types', 'settlement_types', () => supabase.from('settlement_types').select('*').order('sort')),

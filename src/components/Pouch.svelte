@@ -9,9 +9,9 @@
   import type { Skill } from '../lib/types';
   import { city, equipBelt, loadCity, type Consumable } from '../lib/city.svelte';
   import { CONSUMABLE_CATS, type ConsumableCategory } from '../lib/types';
-  import { catOf, conIcon, effectText, isMana, isOther } from '../lib/consumables';
+  import { catOf, effectText, isMana, isOther } from '../lib/consumables';
   import { prefs } from '../lib/prefs.svelte';
-  import ItemIcon from './ItemIcon.svelte';
+  import BrewIcon from './BrewIcon.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -83,7 +83,7 @@
         <div class="slot">
           <span class="muted small">Belt · medicine (B)</span>
           {#if beltHeal}
-            <div class="row"><ItemIcon kind={conIcon(beltHeal)[0]} tint={conIcon(beltHeal)[1]} size={30} /><strong>{beltHeal.name}</strong> <span class="muted">× {qtyOf(beltHeal)}</span></div>
+            <div class="row"><BrewIcon k={beltHeal} size={30} /><strong>{beltHeal.name}</strong> <span class="muted">× {qtyOf(beltHeal)}</span></div>
           {:else}
             <div class="muted small">Empty</div>
           {/if}
@@ -91,7 +91,7 @@
         <div class="slot">
           <span class="muted small">Belt · mana (M)</span>
           {#if beltMana}
-            <div class="row"><ItemIcon kind={conIcon(beltMana)[0]} tint={conIcon(beltMana)[1]} size={30} /><strong>{beltMana.name}</strong> <span class="muted">× {qtyOf(beltMana)}</span></div>
+            <div class="row"><BrewIcon k={beltMana} size={30} /><strong>{beltMana.name}</strong> <span class="muted">× {qtyOf(beltMana)}</span></div>
           {:else}
             <div class="muted small">Empty</div>
           {/if}
@@ -139,7 +139,7 @@
         <ul class="list">
           {#each shown as k (k.id)}
             <li class:belted={onBelt(k)}>
-              <ItemIcon kind={conIcon(k)[0]} tint={conIcon(k)[1]} size={34} />
+              <BrewIcon k={k} size={34} />
               <div class="grow">
                 <div class="spread nowrap">
                   <strong>{k.name}</strong>

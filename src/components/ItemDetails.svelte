@@ -6,6 +6,7 @@
   import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import ItemCompare from './ItemCompare.svelte';
+  import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { city } from '../lib/city.svelte';
   import { fullItem, game, openItemDb } from '../lib/game.svelte';
@@ -180,7 +181,7 @@
   {:else if consumable}
     {#if head}
       <div class="hd">
-        <ItemIcon kind={conPool === 'mana' ? 'potion' : 'bandage'} tint={conPool === 'mana' ? '#6aa8e8' : '#e07a7a'} size={36} />
+        <BrewIcon k={{ id: consumable, slot: conPool }} size={40} />
         <div><strong>{qty > 1 ? `${qty.toLocaleString()} × ` : ''}{con?.name ?? consumable}</strong></div>
       </div>
     {/if}

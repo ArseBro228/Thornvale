@@ -1,0 +1,76 @@
+// v0.38.7: the Ukrainian texts of brews in several forms and of the extra herb, for brews and for food. UI = [English key, Ukrainian], CODE = [code, Ukrainian, English], CONTENT = [English, Ukrainian].
+// The names of the forms and the words they begin with stand in scripts/brews/data.mjs: "Healing {0}" and "Cordial" make "Наливка зцілення" (lib/i18n).
+import { forms, STEMS } from '../brews/data.mjs';
+
+export const UI = [
+  // the brewing window
+  ['What do you brew?', 'Що варитимете?'], ['Form', 'Форма'],
+  ['One recipe, several forms. Each has a name and a look of its own, gives something and takes something: none is simply better than another. More Alchemy opens more of them.',
+    'Один рецепт, кілька форм. Кожна має власну назву й вигляд, щось дає і щось забирає: жодна не краща за іншу в усьому. Що вища Алхімія, то більше форм відкрито.'],
+  ['Each form is a stack of its own in your pouch, so a belt that carries 30 of each carries 30 of every form. A town order takes only the plain brew.',
+    'Кожна форма лежить у торбинці окремим стосом, тож пояс, що вміщує по 30 кожних ліків, вміщує по 30 кожної форми. Замовлення міста приймає лише звичайне вариво.'],
+  ['The plain brew: nothing more, nothing less.', 'Звичайне вариво: ні більше, ні менше.'],
+  ['Extra herb', 'Додаткова трава'], ['what it brings along', 'що вона приносить із собою'],
+  ['One more herb can go into every lot, whatever the brew is made of. It adds its own nature: a little health or mana, attack, resistances or crit. In a thrown flask most herbs also decide the kind of damage.',
+    "До кожної партії можна додати ще одну траву, хоч би з чого було вариво. Вона додає власну вдачу: трохи здоров'я чи мани, атаку, опори або шанс критичного удару. У флязі, яку кидають, більшість трав визначає ще й вид шкоди."],
+  ['A brew without boosts of its own keeps the ones from a herb for 3 turns. In a fight the stronger of two boosts of the same kind stays: a weak one never replaces it.',
+    'Якщо вариво не має власних підсилень, підсилення від трави тримаються 3 ходи. У бою з двох однакових підсилень лишається сильніше: слабке ніколи його не замінить.'],
+  ['One herb is enough for a whole lot. To brew with a herb you need the Alchemy its tier asks for. The same herbs go into food, one for each pot.',
+    'Однієї трави вистачає на всю партію. Щоб варити з травою, треба Алхімія того рівня, якого вимагає її ранг. Ті самі трави йдуть і в їжу, по одній на казан.'],
+  ['To brew with {0} you need {1} {2} (you have {3})', 'Для варива з травою «{0}» треба {1} {2} (у вас {3})'],
+  ['No extra herb', 'Без додаткової трави'], ['Only what the brew takes.', 'Лише те, що входить до рецепта.'], ['In your pouch: {0} of {1}', 'У торбинці: {0} із {1}'],
+  // what a form or a herb does
+  ['Salves and bandages', "Мазі й пов'язки"], ['Healing draughts', 'Цілющі настої'], ['Mana potions', 'Зілля мани'], ['Oils and charms', 'Олії та обереги'], ['Things to throw', 'Те, що кидають'],
+  ['boosts last a turn longer', 'підсилення тримаються на хід довше'], ['boosts last {0} turns longer', 'підсилення тримаються довше, ходів: +{0}'], ['its boosts end a turn sooner', 'підсилення минають на хід раніше'],
+  ['{0} times as many from one lot', 'з однієї партії виходить у {0} рази більше'], ['+{0}% strength', '+{0}% сили'], ['−{0}% strength', '−{0}% сили'], ['+{0}% materials', '+{0}% матеріалів'],
+  // the guide
+  ['The plain brew', 'Звичайне вариво'], ['nothing more, nothing less', 'ні більше, ні менше'], ['In a brew', 'У вариві'], ['In a flask', 'У флязі'], ['In a meal', 'У страві'], ['In a drink', 'У напої'],
+  ['Alchemy {0}', 'Алхімія {0}'], ['{0} damage', 'шкода: {0}'],
+  ['🧪 Forms of brews and extra herbs', '🧪 Форми варива й додаткові трави'],
+  ['Every brew of the alchemy bench can be made in five ways, and one more herb can go into it. A Healing Draught can be a Healing Dram, a Healing Cordial or a Healing Decoction, and a Healing Cordial with Frostleaf also protects you.',
+    'Усе, що варять на столі алхіміка, можна зробити п\'ятьма способами й додати ще одну траву. Замість цілющого настою можна зварити чарку, наливку чи відвар зцілення, а наливка з морозолистом ще й захистить вас.'],
+  ['<strong>Each form gives something and takes something.</strong> Gauze, drams, drops, powder and squibs come out twice as many, but each is weaker. A Plaster or a Decoction is stronger and takes half as many materials again. The others give up a little for a second effect.',
+    '<strong>Кожна форма щось дає і щось забирає.</strong> Марлі, чарок, крапель, порошку й петард виходить удвічі більше, але кожна річ слабша. Пластир чи відвар сильніший і потребує в півтора раза більше матеріалів. Решта віддає трохи сили за другу дію.'],
+  ['<strong>Skill opens them:</strong> the plain brew is always there, the others open at Alchemy 5, 15, 25 and 40.', '<strong>Їх відкриває навичка:</strong> звичайне вариво доступне завжди, решта відкривається на 5, 15, 25 і 40 рівні Алхімії.'],
+  ['<strong>The extra herb:</strong> one herb for a whole lot, whatever the brew is made of. It adds a little health or mana, attack, resistances or crit. In a flask you throw, most herbs also change the kind of damage. To brew with a herb you need the Alchemy its tier asks for.',
+    "<strong>Додаткова трава:</strong> одна трава на всю партію, хоч би з чого було вариво. Вона додає трохи здоров'я чи мани, атаку, опори або шанс критичного удару. У флязі, яку кидають, більшість трав змінює ще й вид шкоди. Щоб варити з травою, треба Алхімія того рівня, якого вимагає її ранг."],
+  ["<strong>In a fight</strong> two boosts of the same kind do not add up: the stronger one stays. A boost from a form or a herb lasts 3 turns, or as long as the brew's own.",
+    '<strong>У бою</strong> два однакові підсилення не додаються: лишається сильніше. Підсилення від форми чи трави тримається 3 ходи або стільки, скільки власні підсилення варива.'],
+  ['<strong>In the pouch</strong> every form with every herb is a stack of its own. Forms are never sold in shops, and a town order takes only the plain brew.',
+    '<strong>У торбинці</strong> кожна форма з кожною травою лежить окремим стосом. Крамниці форм не продають, а замовлення міста приймає лише звичайне вариво.'],
+  ['<strong>In food:</strong> one herb can go into a pot too, on top of its ingredients. It adds a bonus of its own virtue and changes nothing else: the dish is the same, and the discovery too.',
+    '<strong>У їжі:</strong> у казан теж можна додати одну траву, понад складники. Вона дає перевагу своєї властивості й більше нічого не змінює: страва та сама, і відкриття те саме.'],
+  ['Every brew can be made in five <strong>forms</strong> and with one <strong>extra herb</strong>: see "Forms of brews and extra herbs" on this page.',
+    "Кожне вариво має п'ять <strong>форм</strong> і приймає одну <strong>додаткову траву</strong>: див. «Форми варива й додаткові трави» на цій сторінці."],
+  ['<strong>Other consumables</strong> from the Apothecary: Whetstone Oil (+20% attack for 3 turns), Warding Charm (+15% to all resistances), Hawkeye Drops (+12% crit), Berserker Brew (+40% attack, +5% crit), and flasks you throw for elemental damage (Firepot, Frost Flask, Stormglass). Of two boosts of the same kind the stronger one stays.',
+    '<strong>Інші витратні речі</strong> з Аптеки: Олія для точила (+20% атаки на 3 ходи), Захисний оберіг (+15% до всіх опорів), Краплі «Яструбине око» (+12% шансу критичного удару), Берсерків напій (+40% атаки, +5% шансу критичного удару) і фляги, які кидають заради шкоди стихією (Вогняний горщик, Морозна фляга, Грозове скло). З двох однакових підсилень лишається сильніше.'],
+  ["<strong>One extra herb</strong> can go into a pot on top of its ingredients: Frostleaf makes any meal a little stouter, Stormroot a little nimbler. How much it gives grows with the herb's tier, up to two steps above the dish. It counts as no ingredient and one is enough for the whole pot (a feast takes three).",
+    '<strong>Одну додаткову траву</strong> можна покласти в казан понад складники: з морозолистом будь-яка страва трохи зміцнює, з грозокоренем додає спритності. Що вона дає, зростає з рангом трави, щонайбільше на два ранги вище за страву. Складником вона не вважається, і однієї досить на весь казан (на бенкет ідуть три).'],
+  // the kitchen
+  ['One herb can go into a pot, on top of its ingredients. It adds a little of its own nature: what it gives stands in the preview. It counts as no ingredient, changes neither the taste nor the discovery, and one is enough for the whole pot.',
+    'У казан можна додати одну траву понад складники. Вона приносить трохи власної вдачі: що саме, видно в попередньому перегляді. Складником вона не вважається, не змінює ні смаку, ні відкриття, і однієї досить на весь казан.'],
+  // the news
+  ['Cordials, Squibs and a Pinch of Frostleaf', 'Наливки, петарди й дрібка морозолисту'],
+  ['Everything of the alchemy bench can be made in five forms now. A Healing Draught can be a Healing Dram, a Healing Cordial, Healing Bitters or a Healing Decoction, a Firepot a Fire Squib or a Fire Cask. That makes 132 new brews, and each of the 20 new forms has its own drawing.',
+    "Усе, що варять на столі алхіміка, тепер має п'ять форм. Замість цілющого настою можна зварити чарку, наливку, гірку настоянку чи відвар зцілення, замість вогняного горщика зробити петарду або барильце вогню. Це 132 нові варива, і кожна з 20 нових форм має власний малюнок."],
+  ['Each form gives something and takes something. Gauze, drams, drops, powder and squibs come out twice as many, but weaker. A Plaster or a Decoction is stronger and takes half as many materials again. A Cordial heals a little less and wakes your mana too, a Censer burns and then protects you with its smoke.',
+    'Кожна форма щось дає і щось забирає. Марлі, чарок, крапель, порошку й петард виходить удвічі більше, але вони слабші. Пластир чи відвар сильніший і потребує в півтора раза більше матеріалів. Наливка лікує трохи менше, зате повертає і ману, а кадильниця палить і потім захищає вас своїм димом.'],
+  ['One extra herb can go into every brew, and each of the 18 herbs brings something else: Frostleaf resistances, Stormroot critical hits, Sunspear health and attack. In a flask you throw, most herbs also change the kind of damage. So old herbs stay useful.',
+    "До кожного варива можна додати одну траву, і кожна з 18 приносить щось своє: морозолист опори, грозокорінь критичні удари, сонячний спис здоров'я й атаку. У флязі, яку кидають, більшість трав змінює ще й вид шкоди. Тож старі трави лишаються корисними."],
+  ['The same herbs go into food. One herb in a pot adds a bonus of its own on top of the dish. The dish stays the same, and so does its discovery.',
+    'Ті самі трави йдуть і в їжу. Одна трава в казані дає власну перевагу понад те, що дає страва. Сама страва не змінюється, і її відкриття теж.'],
+  ['The Herb Garden has the same window as the workshops: pick the brew, its form and its herb, and see the bottle and its numbers before you make it.',
+    "Трав'яний сад має таке саме вікно, як майстерні: оберіть вариво, його форму й траву та побачте пляшку і її числа ще до того, як варити."],
+  ["Bandages, potions, oils and flasks have pictures of their own everywhere: in the pouch, in a fight, at the Apothecary, at the Junk Dealer's and in the item database.",
+    'Бинти, зілля, олії та фляги всюди мають власні малюнки: у торбинці, у бою, в Аптеці, у Лахмітника й у базі предметів.'],
+  ['In a fight a weak boost no longer ends a strong one of the same kind: the stronger one stays. If something could only do less than what is already working, the game tells you and you keep it.',
+    'У бою слабке підсилення більше не перериває сильного такого самого: лишається сильніше. Якщо річ дала б менше, ніж уже діє, гра скаже про це, і річ лишиться у вас.'],
+  ['The guide shows all forms and herbs under Gathering & crafting.', 'Посібник показує всі форми й трави в розділі «Збиральництво й ремесла».'],
+];
+export const CODE = [
+  ['e_brew_herb', 'До варива можна додати лише траву', 'Only a herb can go into a brew'],
+  ['e_brew_herb_skill', 'Для варива з травою «{0}» треба {1} {2} (у вас {3})', 'To brew with {0} you need {1} {2} (you have {3})'],
+  ['e_brew_weaker', 'Ще діє сильніше підсилення цього виду', 'A stronger boost of this kind is still working'],
+  ['e_cook_herb', 'У казан можна додати одну траву', 'One herb goes into a pot'],
+];
+export const CONTENT = [...forms().flatMap((f) => [[f.name, f.uk], [f.blurb, f.blurbUk]]), ...Object.values(STEMS)];

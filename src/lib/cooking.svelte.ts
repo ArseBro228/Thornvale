@@ -1,14 +1,16 @@
 // v0.21.8: Cooking: the Larder (your dishes, what is active, the world's discoveries) and the pot.
 import { supabase } from './supabase';
 import { act, game } from './game.svelte';
-import { __t, i18n, trData, trObj } from './i18n/index.svelte';
+import { __t, herbed, i18n, trData, trObj } from './i18n/index.svelte';
 
+/** v0.38.7: herb = the name of the extra herb. */
+export interface DishParts { adj: string; ing: string; noun: string; herb?: string }
 export interface Dish {
-  id: number; name: string; name_parts?: { adj: string; ing: string; noun: string }; method: string; drink: boolean; tier: number; strength: number;
+  id: number; name: string; name_parts?: DishParts; method: string; drink: boolean; tier: number; strength: number;
   main: string; side: string | null; harmony: number; minutes: number; bonus: Record<string, number>; ingredients?: Record<string, number>;
   qty?: number; made?: number; discovered_name?: string | null; first?: boolean;
   /** v0.31.9: 0 Plain, 1 Good, 2 Fine, 3 Masterwork; base_id is the Plain (discovered) dish. */
-  quality?: number; base_id?: number;
+  quality?: number; base_id?: number; /** v0.38.7: the extra herb. Its base_id is the plain dish. */ herb?: string | null;
 }
 export interface Larder {
   dishes: Dish[];
@@ -21,7 +23,8 @@ export interface Larder {
 export interface CookHint { virtue: string; method: Method; a: string; b: string; at: string }
 /** v0.32.0: a meter at or above this gives its bonus. */
 export const FED_LINE = 50;
-export interface PotPreview extends Omit<Dish, 'id' | 'quality'> {
+export interface PotPreview extends Omit<Dish, 'id' | 'quality' | 'herb'> {
+  /** v0.38.7: what the extra herb gives (already in `bonus`). */ herb?: Record<string, number> | null;
   burn: number; portions: number; known: boolean; mine: boolean;
   /** v0.31.9: chance of Plain, Good, Fine, Masterwork for this cook here; seconds a pot takes; cooking in a city Kitchen. */
   quality?: number[]; secs?: number; kitchen?: boolean; /** v0.36.9: at home, in the hero's own Kitchen */ home?: boolean; /** v0.32.6: the camp station that helps this pot */ station?: string | null;
@@ -46,11 +49,13 @@ const DISH_KIND: Record<string, string> = trObj({
   lucky_broth: 'Lucky Broth', lucky_stew: 'Lucky Stew', lucky_roast: 'Lucky Roast', lucky_fry: 'Lucky Fry', lucky_pie: 'Lucky Pie', lucky_salad: 'Lucky Salad', lucky_brew: 'Lucky Brew',
   bland_broth: 'Bland Broth', bland_stew: 'Bland Stew', bland_roast: 'Bland Roast', bland_fry: 'Bland Fry', bland_pie: 'Bland Pie', bland_salad: 'Bland Salad', bland_brew: 'Bland Brew',
 });
-export function dishName(d: { name: string; name_parts?: { adj: string; ing: string; noun: string } | null }): string {
+export function dishName(d: { name: string; name_parts?: DishParts | null }): string {
   const p = d.name_parts;
   if (i18n.lang === 'en' || !p) return d.name;
   const kind = DISH_KIND[`${p.adj}_${p.noun}`];
-  return kind ? __t('{0} ({1})', [kind, trData(p.ing)]) : d.name;
+  if (!kind) return d.name;
+  const name = __t('{0} ({1})', [kind, trData(p.ing)]);
+  return p.herb ? herbed(name, p.herb) : name;
 }
 
 export const METHODS = ['boil', 'stew', 'roast', 'fry', 'bake', 'raw', 'brew'] as const;
