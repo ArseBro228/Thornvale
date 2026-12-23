@@ -10,6 +10,25 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.35.4',
+    date: '2026-12-23',
+    title: "The Marshal",
+    changes: [
+      "A thirteenth class: the Marshal. It fights with Strength and a banner spear, in heavy armor, and it tells everybody else when. Its trainer, Agatha Bellows, waits in the Class Masters district with nine geese, and in every city that has class trainers.",
+      "Command: you gain one every turn and spend it on orders. An order takes no turn. Strike! makes somebody act once more: you, your companion, or a hero of your party. Shields up! guards you while you still act. Focus! turns every hand to one foe, and each new hand makes all blows on it stronger.",
+      "Linebreakers plant a banner. Everybody by it hits harder and is hurt less, and more with every turn it stands. An order reaches the whole party there. Then you pull it out and charge.",
+      "Tacticians write down three turns in advance: attack, skill, defend, in any order. Every step that comes true pays, and the last one decides how the plan ends. A defence that you planned for a heavy blow leaves little of it.",
+      "Countermand: the foe forgets the move it has just announced.",
+      "Orders work in party fights: one Marshal makes four heroes better. The banner and the hands under Focus! are seen by everybody.",
+      "Ten specializations: Banneret, Lancer, Shieldcaptain, Drillmaster and Quartermaster; Strategist, Feinter, Skirmisher, Spymaster and Signaller. Each has skills, a crown and leaves of its own on two new subclass trees with 192 nodes.",
+      "In a fight you see your Command as five pennants, the banner with a stripe for every turn, and the plan on a map. A green flag marks the buttons that keep to the plan.",
+      "It all works in the ring and in battles for a land too. A rival sees that you have a plan, and not what it says. Auto-Battle knows how to command.",
+      "New gear: banner spears and plumed helms in all ten tiers, at the Weaponsmith, the Armorer and the Melee Workshop. Twelve banner spears with a name of their own wait in the wild.",
+      "Also new: three answers, a companion for hire at the tavern with a tree of its own, lessons at the trainer, and a chapter about orders, the banner and the plan in the guide.",
+      "The Marshal's crest on the Thornweb is open. Its portraits are still being painted.",
+    ],
+  },
+  {
     version: '0.35.3',
     date: '2026-12-23',
     title: "The Twinsoul",

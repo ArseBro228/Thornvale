@@ -32,6 +32,7 @@ const KIT = {
   artificer: ['crossbow', 'light', 'dex', 'intellect'],
   oathsworn: ['vowblade', 'heavy', 'resolve', 'str'],
   twinsoul: ['twinblade', 'light', 'spirit', 'agi'],
+  marshal: ['bannerspear', 'heavy', 'str', 'spirit'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 

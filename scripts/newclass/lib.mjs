@@ -18,6 +18,8 @@ const few = (n, one, two, five) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 1
 const turnsEn = (n) => `${n} turn${n === 1 ? '' : 's'}`;
 const forUk = (n) => `протягом ${n} ${n === 1 ? 'ходу' : 'ходів'}`;
 
+const ORDER = { strike: ['Strike!', 'Бий!'], shields: ['Shields up!', 'Щити вгору!'], focus: ['Focus!', 'На ціль!'] };
+
 /** [English, Ukrainian] for one skill. `res` names what the class mechanic counts: [English, Ukrainian genitive]. */
 export function describe(sk, res) {
   const [, , , dt, fe, fu, f] = sk, fx = f.fx ?? {}, e = [], u = [];
@@ -33,6 +35,9 @@ export function describe(sk, res) {
   if (fx.pierce) say('Ignores resistances.', 'Ігнорує опори.');
   if (fx.heavy) say(`+${pc(fx.heavy)} for each ${res[0]} you carry.`, `+${pc(fx.heavy)} за кожну одиницю ${res[1]}.`);
   if (fx.chorus) say(`+${pc(fx.chorus)} for each ${res[0]} of the one inside.`, `+${pc(fx.chorus)} за кожну одиницю ${res[1]} душі всередині.`);
+  if (fx.held) say(`+${pc(fx.held)} for each ${res[0]} you hold.`, `+${pc(fx.held)} за кожну одиницю ${res[1]}.`);
+  if (fx.flag) say(`+${pc(fx.flag)} for each turn your banner has stood.`, `+${pc(fx.flag)} за кожен хід, який простояв ваш стяг.`);
+  if (fx.crew) say(`${fx.crew[0]} soldiers come with you and hit for ${pc(fx.crew[1])} of your attack each.`, `З вами йдуть ${fx.crew[0]} ${few(fx.crew[0], 'солдат', 'солдати', 'солдатів')}: кожен б'є на ${pc(fx.crew[1])} вашої атаки.`);
   if (fx.twin) say(`The other one strikes too, for ${pc(fx.twin)} of your attack.`, `Друга душа теж б'є, на ${pc(fx.twin)} вашої атаки.`);
   if (fx.breaks) say(`Breaks your own oath on purpose, with no pain and no Shame: +${pc(fx.breaks)} for each ${res[0]}, and all of it is spent.`, `Навмисно порушує вашу клятву, без болю й без Ганьби: +${pc(fx.breaks)} за кожну одиницю ${res[1]}, і вся вона витрачається.`);
   if (fx.hp_cost) say(`It costs you ${pc(fx.hp_cost)} of your max HP.`, `Це коштує вам ${pc(fx.hp_cost)} макс. ОЗ.`);
@@ -79,6 +84,11 @@ export function describe(sk, res) {
   if (fx.forbid) say(`For ${turnsEn(fx.forbid[1])} every special move of the foe costs it ${pc(fx.forbid[0])} of your attack.`, `${forUk(fx.forbid[1])[0].toUpperCase() + forUk(fx.forbid[1]).slice(1)} кожен особливий прийом ворога коштує йому ${pc(fx.forbid[0])} вашої атаки.`);
   if (fx.weigh) say(`+${fx.weigh} ${res[0]} while an oath is on you.`, `+${fx.weigh} ${res[1]}, якщо діє клятва.`);
   if (fx.swears) say(`You swear the next oath of your list at once, with ${fx.swears} ${res[0]} on it. If an oath is on you already, it gains the ${res[0]}.`, `Ви одразу складаєте наступну клятву зі свого списку, і на ній уже ${fx.swears} ${res[1]}. Якщо клятва вже діє, ${res[1] === 'Ваги' ? 'Вагу' : res[1]} отримує вона.`);
+  if (fx.root) say(`Your banner counts as ${turnsEn(fx.root)} older. If none stands, you plant one.`, `Ваш стяг ніби простояв на ${fx.root} ${few(fx.root, 'хід', 'ходи', 'ходів')} довше. Якщо його немає, ви його ставите.`);
+  if (fx.bid) say(`It is also an order: ${ORDER[fx.bid][0]}, for no Command.`, `А ще це наказ «${ORDER[fx.bid][1]}», і Авторитету він не коштує.`);
+  if (fx.void) say('The foe forgets the move it has announced and does not strike this turn.', 'Ворог забуває прийом, який оголосив, і цього ходу не б\'є.');
+  if (fx.fits) say('It fits any step of a plan.', 'Пасує до будь-якого кроку плану.');
+  if (fx.cmd) say(`+${fx.cmd} ${res[0]}.`, `+${fx.cmd} ${res[1]}.`);
   if (fx.wake) say(`+${fx.wake} ${res[0]} for the one inside.`, `+${fx.wake} ${res[1]} душі всередині.`);
   if (fx.change) say('Then you change places.', 'Потім ви міняєтеся місцями.');
   if (fx.absolve) say('Ends your Shame, and every oath you broke in this fight can be sworn again.', 'Знімає з вас Ганьбу, і кожну порушену в цьому бою клятву можна скласти знову.');

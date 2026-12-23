@@ -293,6 +293,18 @@
    "kind": "err",
    "text": "This hero is banned until {0} (UTC). Reason: {1}"
   },
+  "e_banner_none": {
+   "kind": "err",
+   "text": "You have no banner to charge with"
+  },
+  "e_banner_one": {
+   "kind": "err",
+   "text": "A banner stands here already"
+  },
+  "e_banner_young": {
+   "kind": "err",
+   "text": "The banner has only just gone into the ground"
+  },
   "e_battle_for_land_being": {
    "kind": "err",
    "text": "The battle for the land is being fought. No new soldiers can be hired now"
@@ -2013,9 +2025,21 @@
    "kind": "err",
    "text": "Only the {0} trainer can reset {1}"
   },
+  "e_order_ally": {
+   "kind": "err",
+   "text": "That ally is not in this fight"
+  },
   "e_order_at_post": {
    "kind": "err",
    "text": "Post orders at a post in a city or village: the parcels wait there"
+  },
+  "e_order_banner": {
+   "kind": "err",
+   "text": "Everybody hears you only by your banner"
+  },
+  "e_order_command": {
+   "kind": "err",
+   "text": "That order needs {0} Command"
   },
   "e_order_fill_post": {
    "kind": "err",
@@ -2029,6 +2053,10 @@
    "kind": "err",
    "text": "That order is gone"
   },
+  "e_order_level": {
+   "kind": "err",
+   "text": "That order comes at level {0}"
+  },
   "e_order_max": {
    "kind": "err",
    "text": "You can have at most 8 open orders"
@@ -2040,6 +2068,14 @@
   "e_order_no_guild": {
    "kind": "err",
    "text": "Join a guild to use its order board"
+  },
+  "e_order_nobody": {
+   "kind": "err",
+   "text": "There is nobody at your side to hear it"
+  },
+  "e_order_once": {
+   "kind": "err",
+   "text": "You have given an order this turn already"
   },
   "e_order_own": {
    "kind": "err",
@@ -2144,6 +2180,10 @@
   "e_place_too_far": {
    "kind": "err",
    "text": "Place {0} is too far from its land"
+  },
+  "e_plan_one": {
+   "kind": "err",
+   "text": "There is a plan already"
   },
   "e_play_args": {
    "kind": "err",
@@ -3461,6 +3501,22 @@
    "kind": "log",
    "text": "Your {0} {1} away."
   },
+  "l_banner_down": {
+   "kind": "log",
+   "text": "The blow takes the banner down with it."
+  },
+  "l_banner_left": {
+   "kind": "log",
+   "text": "A step back, and the banner goes down."
+  },
+  "l_banner_root": {
+   "kind": "log",
+   "text": "The banner stands firmer ({0} of 5)."
+  },
+  "l_banner_up": {
+   "kind": "log",
+   "text": "The banner goes into the ground. It is not going anywhere."
+  },
   "l_behind_guard_purse_stays": {
    "kind": "log",
    "text": "Behind your guard, your purse stays shut."
@@ -3616,6 +3672,10 @@
   "l_comes_apart_into_two": {
    "kind": "log",
    "text": "{0} comes apart into two lesser ones!"
+  },
+  "l_countermand": {
+   "kind": "log",
+   "text": "Countermand! {0} forgets what it was about to do."
   },
   "l_cries_out_for_help": {
    "kind": "log",
@@ -3841,6 +3901,38 @@
    "kind": "log",
    "text": "{0} {1} on it."
   },
+  "l_order_focus": {
+   "kind": "log",
+   "text": "Focus! Every hand turns to {0}."
+  },
+  "l_order_free": {
+   "kind": "log",
+   "text": "They were about to do it anyway: no Command spent."
+  },
+  "l_order_shields": {
+   "kind": "log",
+   "text": "Shields up! A shield of {0}, and every blow of this turn is halved."
+  },
+  "l_order_shields_ally": {
+   "kind": "log",
+   "text": "Shields up! {0} is covered: every blow of this turn is halved."
+  },
+  "l_order_strike_all": {
+   "kind": "log",
+   "text": "Strike! The whole line goes at once."
+  },
+  "l_order_strike_ally": {
+   "kind": "log",
+   "text": "Strike! {0} goes again."
+  },
+  "l_order_strike_me": {
+   "kind": "log",
+   "text": "Strike! Nobody waits for the end of the word."
+  },
+  "l_order_strike_pet": {
+   "kind": "log",
+   "text": "Strike! Everybody who follows you goes at once."
+  },
   "l_party_faces_lv": {
    "kind": "log",
    "text": "Your party of {0} faces {1}{2} (lv {3}){4}."
@@ -3852,6 +3944,34 @@
   "l_pieces": {
    "kind": "log",
    "text": "{0} {1} to pieces."
+  },
+  "l_plan_done": {
+   "kind": "log",
+   "text": "All of it went as planned: +{0} Command."
+  },
+  "l_plan_foreseen": {
+   "kind": "log",
+   "text": "That blow was in the plan. {0} is left Off balance: +2 Command."
+  },
+  "l_plan_guard": {
+   "kind": "log",
+   "text": "There was a wall on the map: a shield of {0} and +{1} HP."
+  },
+  "l_plan_new": {
+   "kind": "log",
+   "text": "Three steps go down on paper."
+  },
+  "l_plan_skill": {
+   "kind": "log",
+   "text": "It leaves time to think: +{0} mana, and every skill is ready sooner (turns: {1})."
+  },
+  "l_plan_step": {
+   "kind": "log",
+   "text": "As planned ({0} of 3)."
+  },
+  "l_plan_torn": {
+   "kind": "log",
+   "text": "That was not in the plan. The plan is torn up."
   },
   "l_poise_break": {
    "kind": "log",
