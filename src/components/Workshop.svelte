@@ -30,7 +30,7 @@
     'alchemy:medicine': 'Every salve, draught, mana potion, oil, charm and flask, plus brews no shop sells. Herbalism and Alchemy give a chance of extra brews.',
     'melee:weapon': 'Swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets and chain blades. Crafted pieces roll quality and rarity, so they can beat the shop.',
     'melee:armor': 'Heavy and medium armor and every shield, spiked ones too, with a rolled quality and rarity.',
-    'ranged:weapon': 'Bows and lutes of every tier, with a rolled quality and rarity.',
+    'ranged:weapon': 'Bows, crossbows and lutes of every tier, with a rolled quality and rarity.',
     'ranged:armor': 'Light armor for archers, skirmishers and bards, feathered hats included.',
     'ranged:ammo': 'Arrows, from planks and a little metal for the heads. They go straight to your quiver.',
     'arcane:weapon': 'Staves, wands, grimoires, scythes and totems, with a rolled quality and rarity.',

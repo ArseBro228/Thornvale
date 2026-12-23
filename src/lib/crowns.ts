@@ -95,6 +95,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   understudy: ['#f0c987', 'feather', 'heart'],
   nullblade: ['#aeb7c4', 'blade', 'sword'],
   echoer: ['#7fd0d8', 'wave', 'wave'],
+  // v0.35.1: the Artificer
+  turretmaster: ['#c9a26b', 'bolt', 'arrow'],
+  ironclad: ['#93a3b5', 'scale', 'shield'],
+  clockmaker: ['#e6c25a', 'moon', 'gear'],
+  saboteur: ['#d9644a', 'thorn', 'thorn'],
+  boilermaker: ['#ef7b45', 'flame', 'flame'],
+  bombardier: ['#ff8a4a', 'flame', 'flame'],
+  distiller: ['#8fd6c2', 'drop', 'drop'],
+  mutagenist: ['#a6d85a', 'eye', 'eye'],
+  smokemaker: ['#a5a0b8', 'wave', 'wind'],
+  gilder: ['#f3cf5b', 'scale', 'coin'],
 };
 export const crownColor = (spec: string | null | undefined, fallback = '#c9a14a') => CROWNS[spec ?? '']?.[0] ?? fallback;
 

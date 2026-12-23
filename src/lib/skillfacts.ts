@@ -46,7 +46,8 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   }
   if (Number(s.dot_turns ?? 0) > 0) {
     const tick = p != null && !s.summon ? ` (≈ ${Math.round(p * Number(s.dot_pct ?? 0)).toLocaleString()} a turn)` : '';
-    if (s.summon) out.push({ k: 'Summon', v: `${s.summon} fight for you for ${s.dot_turns} turns (${pct(Number(s.dot_pct ?? 0))} of attack each turn)`, tone: 'buff' });
+    if (s.summon && s.fx?.machine) out.push({ k: 'Machine', v: me?.character.role === 'siegewright' ? `${pct(2 * Number(s.dot_pct ?? 0))} of attack each turn until it is broken` : `${pct(Number(s.dot_pct ?? 0))} of attack each turn, for ${s.dot_turns} turns`, tone: 'dot' });
+    else if (s.summon) out.push({ k: 'Summon', v: `${s.summon} fight for you for ${s.dot_turns} turns (${pct(Number(s.dot_pct ?? 0))} of attack each turn)`, tone: 'buff' });
     else out.push({ k: 'Over time', v: `${pct(Number(s.dot_pct ?? 0))} of attack as ${dname} every turn for ${s.dot_turns} turns${tick}`, tone: 'dmg' });
   }
   // v0.22.20: only what a skill does is listed; "Stun: no" said nothing.
@@ -76,6 +77,18 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('counter') > 0) out.push({ k: 'Counter', v: `answers every blow that lands on you for ${pct(n('counter'))} of your attack, until your next turn`, tone: 'buff' });
   if (n('rewind') > 0) out.push({ k: 'Echoes', v: `ready ${n('rewind')} turn${n('rewind') === 1 ? '' : 's'} sooner`, tone: 'buff' });
   if (n('cleanse') > 0) out.push({ k: 'Cleanse', v: 'sheds your bleeding, burning and poison', tone: 'heal' });
+  // v0.35.1: machines, steam and mixtures.
+  if (n('machine') > 0) out.push({ k: 'Parts', v: 'use it again to add a part: 50% stronger, tougher and repaired', tone: 'dot' });
+  if (n('fuse') > 0) out.push({ k: 'Powder', v: 'counts as two parts more when it is blown up', tone: 'dmg' });
+  if (n('fit') > 0) out.push({ k: 'Parts', v: 'every machine gets one and is repaired', tone: 'buff' });
+  if (n('work') > 0) out.push({ k: 'Work', v: 'all your machines strike once more, at once', tone: 'dmg' });
+  if (n('scrap') > 0) out.push({ k: 'Blow up', v: n('all') > 0 ? `all your machines, +${pct(n('scrap'))} damage for every part` : `your best machine, +${pct(n('scrap'))} damage for every part`, tone: 'dmg' });
+  if (n('burst') > 0) out.push({ k: 'Burst', v: 'the boiler bursts at once, as if at 6 Pressure or more', tone: 'dmg' });
+  if (n('steam') > 0) out.push({ k: 'Steam', v: `+${n('steam')} Pressure more`, tone: 'buff' });
+  if (n('cool') > 0) out.push({ k: 'Steam', v: `lets ${n('cool')} Pressure out`, tone: 'buff' });
+  if (n('brew') > 0) out.push({ k: 'Vials', v: `fills ${n('brew')} of them, the emptiest first`, tone: 'buff' });
+  if (n('wind') > 0) out.push({ k: 'Clockwork', v: `your other skills are ready ${n('wind')} turn${n('wind') === 1 ? '' : 's'} sooner`, tone: 'buff' });
+  if (n('vent') > 0) out.push({ k: 'Steam', v: 'uses all your Pressure, 3 at least', tone: 'dmg' });
   if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });

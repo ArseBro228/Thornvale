@@ -29,6 +29,7 @@ const KIT = {
   ranger: ['bow', 'light', 'dex', 'agi'], priest: ['staff', 'robe', 'spirit', 'intellect'],
   monk: ['knuckles', 'light', 'dex', 'agi'], necromancer: ['scythe', 'robe', 'intellect', 'resolve'],
   druid: ['totem', 'medium', 'intellect', 'spirit'], bard: ['lute', 'light', 'dex', 'spirit'], mimic: ['chain', 'light', 'agi', 'resolve'],
+  artificer: ['crossbow', 'light', 'dex', 'intellect'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 
@@ -164,7 +165,8 @@ async function build(cls, L) {
   const sk = await tryq(`insert into public.character_skills (character_id, skill_id, equipped)
            select $1, id, true from (select id from public.skills where min_level <= $3
              and ((scope = 'class' and class = $2) or (scope = 'role' and role = $4) or (scope = 'subclass' and subclass = $5))
-             order by min_level desc, id limit $6) s
+             order by ($4 = 'siegewright' and fx ? 'machine' and dot_pct >= 0.45) desc   -- a Siegewright brings the machines
+               , min_level desc, id limit $6) s
            on conflict do nothing`, [cid, cls, L, c.role, c.subclass, slots]);
   if (sk.error) console.error('skills:', sk.error);
   // A Mimic of this level has met the moves of everything up to it, and one last guardian. It wears the Echoes that hit hardest.

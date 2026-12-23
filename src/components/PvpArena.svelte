@@ -8,6 +8,8 @@
   import { mechChips } from '../lib/classmech';
   import { echoOf, fullLikeness, isEcho, isGreat, plainEcho } from '../lib/echoes';
   import { __t } from '../lib/i18n/index.svelte';
+  import { hasBoiler, isVent, mixOf, mixReady } from '../lib/boiler';
+  import Boiler from './Boiler.svelte';
   import {
     pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
@@ -84,11 +86,20 @@
   });
 
   const skillById = $derived(new Map(game.skills.map((s) => [s.id, s])));
-  const skills = $derived(
+  const allSkills = $derived(
     (f?.me?.skills ?? [])
       .map((s) => ({ ...s, sk: skillById.get(s.id) }))
       .filter((s): s is typeof s & { sk: Skill } => !!s.sk),
   );
+  // v0.35.1: the valve and the mixtures of an Artificer have a place of their own (Boiler.svelte).
+  const skills = $derived(allSkills.filter((s) => s.sk.scope !== 'kit'));
+  const bench = $derived(allSkills.filter((s) => s.sk.scope === 'kit'));
+  function benchWhy(k: Skill): string {
+    const s = bench.find((x) => x.id === k.id), no = s ? skillWhy(s) : __t('not now');
+    if (no) return no;
+    if (isVent(k)) return (mine?.cm?.n ?? 0) < 3 ? __t('needs 3 Pressure') : '';
+    return mixOf(k) && !mixReady(mine?.cm, mixOf(k)!) ? __t('not enough in the vials') : '';
+  }
   const kit = $derived(f?.me?.kit ?? []);
   const hasForOne = $derived(skills.some((s) => forOne(s.sk)));
   /** A skill: support for one goes to the ally you picked, everything else to your target. */
@@ -130,6 +141,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'a') act('attack');
+    else if (k === 'v' && bench.length) { const s = bench.find((x) => isVent(x.sk)); if (s && !benchWhy(s.sk)) useSkill(s); }
     else if (k === 'd') act('guard');
     else if (k >= '1' && k <= '9') {
       const s = skills[Number(k) - 1];
@@ -174,7 +186,7 @@
     if (x.weak) out.push({ t: `⬇ ${Math.round(x.weak.p * 100)}% weaker · ${x.weak.t}`, c: 'danger', tip: 'Deals less damage' });
     for (const d of x.dots) out.push({ t: `☠ ${d.name} ${d.d}/turn · ${d.t}`, c: 'danger', tip: 'Damage at the start of each of their turns' });
     for (const b of x.buffs) out.push({ t: `⬆ ${b.name} · ${Math.max(1, b.t + 1)}`, c: 'state', tip: b.k === 'atk' ? 'More attack' : b.k === 'crit' ? 'More critical hits' : 'More resistance to everything' });
-    for (const p of x.pets) out.push({ t: `🐾 ${p.name}${p.turns ? ` · ${p.turns}` : ''}`, c: '', tip: 'Strikes after its master\'s turn' });
+    for (const p of x.pets) out.push({ t: p.part ? `⚙ ${p.name} · ${__t('{0} parts', [p.part])}` : `🐾 ${p.name}${p.turns ? ` · ${p.turns}` : ''}`, c: '', tip: 'Strikes after its master\'s turn' });
     return out;
   }
 </script>
@@ -307,6 +319,7 @@
               {/each}
             </div>
           {/if}
+          {#if bench.length && hasBoiler(mine.cm)}<Boiler cm={mine.cm!} kit={bench.map((s) => effSkill(s.sk))} known={game.me?.character.mixes ?? []} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} />{/if}
           {#if skills.length}
             <div class="skills">
               {#each skills as s, n (s.id)}

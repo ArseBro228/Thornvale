@@ -1381,6 +1381,10 @@
    "kind": "err",
    "text": "The Junk Dealer auctions everything now. Reload the page to bid"
   },
+  "e_kit_yours": {
+   "kind": "err",
+   "text": "You carry this one already"
+  },
   "e_know_no_curse_on": {
    "kind": "err",
    "text": "You know of no curse on it"
@@ -3445,6 +3449,10 @@
    "kind": "log",
    "text": "Your blow stuns {0}."
   },
+  "l_boiler_bursts": {
+   "kind": "log",
+   "text": "The boiler bursts! It costs you {0} HP."
+  },
   "l_braced_behind_guard_keep": {
    "kind": "log",
    "text": "Braced behind your guard, you keep your wits."
@@ -3732,6 +3740,26 @@
   "l_lv_rises_before": {
    "kind": "log",
    "text": "{0} (lv {1}) rises before you."
+  },
+  "l_machine_fit": {
+   "kind": "log",
+   "text": "Your machines get a part each, and all their dents are out."
+  },
+  "l_machine_part": {
+   "kind": "log",
+   "text": "{0} has {1} parts of {2} now."
+  },
+  "l_machine_room": {
+   "kind": "log",
+   "text": "There is no room for more: {0} is taken apart."
+  },
+  "l_machine_scrap": {
+   "kind": "log",
+   "text": "{0} goes up with the blow: +{1}% damage."
+  },
+  "l_machine_stops": {
+   "kind": "log",
+   "text": "{0}: the last wheel stops turning."
   },
   "l_magic_fifth": {
    "kind": "log",

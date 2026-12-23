@@ -28,7 +28,7 @@
   // The guide is split into categories; one is shown at a time.
   const TABS = [
     { id: 'start', label: 'Start here', icon: '📖', blurb: 'New to Thornvale? Where everything is, your first hour, levels and rewards, and the words the game uses.' },
-    { id: 'classes', label: 'Classes', icon: '🎭', blurb: 'Nine classes, eighteen subclasses and ninety specializations: what each one does and how to grow into it.' },
+    { id: 'classes', label: 'Classes', icon: '🎭', blurb: 'Every class, its two subclasses and their ten specializations: what each one does and how to grow into it.' },
     { id: 'hero', label: 'Hero & build', icon: '🧙', blurb: 'Attributes, the skill tree, skills and masteries, training with the Masters, and proficiencies.' },
     { id: 'combat', label: 'Combat', icon: '⚔', blurb: 'How a fight works: skill combos, reach and distance, damage types, monster traits and packs, bosses, companions and Auto-Battle.' },
     { id: 'party', label: 'Party & PvP', icon: '👥', blurb: 'Friends, mail and blocking, fighting together, Group Auto-Battle, meeting and trading with other heroes, and the live PvP ring.' },
@@ -126,8 +126,8 @@
   // --- Classes, from the game's own data -------------------------------------------------------
   /** pvp_role_hp() (0119): how much of its health a subclass fights with in the ring. */
   const PVP_HP: Record<string, number> = {
-    guardian: 0.6, elementalist: 0.8, wildshaper: 0.8, grovewarden: 0.9, skald: 1.15, purifier: 1.3, ravener: 1.35, doppelganger: 1.45, sage: 1.5, trickster: 1.5,
-    shepherd: 1.6, plaguebringer: 1.6, stalker: 2.0, bonelord: 2.0,
+    guardian: 0.6, elementalist: 0.8, wildshaper: 0.8, grovewarden: 0.9, skald: 1.15, purifier: 1.3, ravener: 1.35, doppelganger: 1.45, sage: 1.5, trickster: 1.5, siegewright: 1.7,
+    shepherd: 1.6, plaguebringer: 1.6, stalker: 2.0, bonelord: 2.0, flaskmaster: 2.2,
   };
   // v0.35.0: the twenty moves a Mimic can learn. The flavour (first sentence or two) stays in the book, the table has the numbers.
   const echoRows = $derived.by(() => {
@@ -331,7 +331,7 @@
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
         <li>If a monster beats you, you drop <strong>10% of your gold</strong> and must rest until you have HP again.</li>
         <li>Travel to new places along the paths from where you stand. Tougher places give more XP, gold and better loot.</li>
-        <li>Every hero starts <strong>classless</strong>, washed ashore at the Wreck of the Gull below Hearthmoor. From level 1, finish an initiation quest from a trainer in the Class Masters district to become a Warden, Arcanist, Ranger, Priest, Monk, Necromancer, Druid, Bard or Mimic (see the Classes category).</li>
+        <li>Every hero starts <strong>classless</strong>, washed ashore at the Wreck of the Gull below Hearthmoor. From level 1, finish an initiation quest from a trainer in the Class Masters district to join a class (see the Classes category).</li>
       </ul>
     </section>
 
@@ -461,7 +461,7 @@
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
-      <h2>🎭 The nine classes</h2>
+      <h2>🎭 The classes</h2>
       <p>Every hero starts <strong>classless</strong>. From level 1 a trainer in Hearthmoor's <strong>Class Masters</strong> district gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
       <div class="classes">
         {#each CLASS_ORDER as cls (cls)}
@@ -504,7 +504,7 @@
       <h2>🌿 Subclasses and specializations</h2>
       <ul>
         <li>A <strong>subclass</strong> is your role, chosen at level 10. Each class has two. A subclass changes your stat sheet for good and for ill, opens <strong>4 skills</strong> of its own (levels 10, 13, 16 and 19) and brings a <strong>signature mechanic</strong>: a resource or rule of its own that shows as a chip above your actions in a fight (and under each fighter in the ring). It works the same by hand, on Auto-Battle, in parties and in the ring.</li>
-        <li>A <strong>specialization</strong> is the family of skills you master inside your subclass: every subclass has <strong>five</strong> to choose from, each with its own way to fight (the table below lists all ninety, and the picker on the Skill tree shows their skills). Each has <strong>8 specialist skills</strong> (levels 20, 22, 24, 27, 30, 33, 36 and 40; a Mimic's have 4, its Echoes do the rest) and a crown of its own on the subclass branch, with 2 masteries and 2 keystones. A hero follows <strong>one</strong> specialization; the old second specialization is gone.</li>
+        <li>A <strong>specialization</strong> is the family of skills you master inside your subclass: every subclass has <strong>five</strong> to choose from, each with its own way to fight (they are listed below, and the picker on the Skill tree shows their skills). Each has <strong>8 specialist skills</strong> (levels 20, 22, 24, 27, 30, 33, 36 and 40; the classes added since the Mimic have 4, because their own mechanics do the rest) and a crown of its own on the subclass branch, with 2 masteries and 2 keystones. A hero follows <strong>one</strong> specialization; the old second specialization is gone.</li>
         <li>In the <strong>PvP ring</strong> each subclass fights with a share of its health, so tanks do not win every duel by outlasting and frail subclasses are not wiped out in a round: the share is listed with each subclass below.</li>
       </ul>
     </section>
@@ -554,9 +554,24 @@
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>⚙ The boiler, machines and mixtures</h2>
+      <ul>
+        <li><strong>Pressure.</strong> Every Artificer carries a boiler, from level 1. It gains 1 Pressure every turn and 1 for every skill, some skills add more. Every point makes machines 8% stronger and mixtures 5%. The dial above your actions shows it, with the last three points in red.</li>
+        <li><strong>The burst.</strong> When the needle reaches the top (10), the boiler bursts at the start of your next turn: 50% of your attack for every point as fire damage to the foe, 18% of your own max HP to you, though never the last of it, and a third of its health off every machine. Then it is cold again.</li>
+        <li><strong>Letting it out.</strong> Defending lets out 2. <strong>Vent the Boiler</strong> (key V) is always with you, takes no slot and costs no mana: from 3 Pressure up it lets out everything in one blow of 40% for every point. It rests for a turn after that.</li>
+        <li><strong>Machines</strong> are creatures you build with skills: they have health of their own, foes strike at them, and they strike after you. Use the same skill again and the machine gets another <strong>part</strong>, up to 3: 50% more damage and 15% more health for each, and it is repaired. Two machines stand at once; a third takes the place of the oldest. They run down after 6 turns, except those of a <strong>Siegewright</strong>: those stay until they are broken, and hit twice as hard.</li>
+        <li><strong>Blowing them up.</strong> Some skills blow up your best machine, or all of them, for more damage with every part they had. In the battle for a land machines stand on good ground and hit 25% harder.</li>
+        <li><strong>Mixtures.</strong> A <strong>Flaskmaster</strong> carries four reagents: Ember Salt, Hoar Glass, Bogwater and Quicksilver, up to 3 vials of each. Tap two of them in a fight, or the same one twice, and throw: ten mixtures in all. They cost two vials and nothing else. One vial fills up every turn, always the emptiest.</li>
+        <li><strong>The recipe book</strong> on the Skills page is empty at first. Nobody tells you what a mixture does: throw it, win the fight, and it gets its page. Known mixtures have a button of their own in fights.</li>
+        <li><strong>Auto-Battle</strong> builds, adds parts, mixes, and lets the steam out in time.</li>
+      </ul>
+    </section>
+
+    <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🗡 Class weapons and headgear</h2>
       <p><strong>Weapons.</strong> Scythe: two-handed, cuts with your spell attack (Intellect), +4% crit, reach 2, braces against a foe that steps in. Totem: one-handed, strikes with your spell attack and adds spell damage, +2% dodge, reach 2, the other hand stays free. Lute: two-handed, hits with Dexterity from 4 steps (so a Bard stands in the back row of a party), +2% crit, +3% double strike, a parting chord when you fall back. Chain blade: two-handed, the only weapon that hits with Agility, reach 3, +3% crit, +2% dodge, braces at 40%. Each has its own weapon proficiency. Every tier can also be crafted: scythes (Smithing) and totems (Woodworking) at the Arcane Workshop, lutes (Woodworking) at the Ranged Workshop, chain blades (Smithing) at the Melee Workshop.</p>
       <p><strong>Class headgear.</strong> The Armorer also sells a head piece for each new class, levels 1 to 30, that any hero may wear: the Necromancer's <em>bone circlet</em> (robe; Intellect and Resolve), the Druid's <em>antler crown</em> (medium armor; Intellect and Vitality), the Bard's <em>feathered hat</em> (light armor; Dexterity and Spirit) and the Mimic's <em>beast mask</em> (light armor; Agility and Vitality, in all ten tiers). They are crafted too: circlets by Tailoring at the Arcane Workshop, crowns by Leatherworking at the Melee Workshop, hats and masks by Leatherworking at the Ranged Workshop.</p>
+      <p><strong>Crossbow and goggles.</strong> The crossbow is the Artificer's: two-handed, hits with Dexterity from 4 steps (so it stands in the back row of a party), ignores 20% of physical resistance, 5% slower than most, needs no quiver. You open a fight 1 step further away, and falling back looses a parting bolt at 50%. The Fletcher sells it, and it is crafted by Woodworking at the Ranged Workshop. The goggles are light headgear with Dexterity and Intellect, in all ten tiers.</p>
       <p class="note">On instinct (land battles, missed turns in the ring) a hero starts songs, raises the dead and takes a beast shape by themselves.</p>
     </section>
 
@@ -572,6 +587,7 @@
         <li><strong>Druid:</strong> Intellect for spells and totem blows, Vitality for the bear, Spirit if you heal as a tree.</li>
         <li><strong>Bard:</strong> Dexterity for lute blows and crits, Spirit for songs (they cost mana), then Vitality: a Bard stands in the back row of a party.</li>
         <li><strong>Mimic:</strong> Agility for everything (your chain blade hits with it, and it brings speed and dodge), then Vitality: you want to live long enough to see what the foe can do. Wear Echoes of the moves you meet most often: Wind-up, Piercing blow and Searing strike are the commonest.</li>
+        <li><strong>Artificer:</strong> Dexterity for everything, then Vitality, because the boiler takes its share of your health when it bursts. Watch the needle: build and mix while it climbs, and let the steam out two or three points before the top. A Siegewright wants two machines on the field as early as possible and then a part for each; a Flaskmaster learns the whole recipe book first, it takes ten throws.</li>
         <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
       </ul>
     </section>
@@ -675,7 +691,7 @@
         <li><strong>Skill tree bonuses</strong> to skill and spell damage keep adding up; past +100% each extra point counts for less.</li>
         <li><strong>Soft cap:</strong> an attribute above 20 + 4 per level (132 at level 28, gear included) counts at half value past that point. Spreading points pays better than stacking one.</li>
         <li><strong>No hard caps.</strong> No stat stops at a limit. Every stat works exactly as listed up to its <em>knee</em> and keeps growing past it, just more slowly. See <em>Stats past their knee</em> in the Combat tab.</li>
-        <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (Warden 20 + 6 per level; Monk, Druid, Bard and Mimic 10 + 3; Priest 10 + 2; Necromancer 5 + 1).</li>
+        <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (the table under Classes, Joining a class).</li>
       </ul>
     </section>
 
@@ -696,7 +712,7 @@
       <ul>
         <li>Every class shares <strong>one great passive tree, the Thornweb</strong>: 1,191 nodes, on the Skills page under Skill tree. Each class has its <strong>own crest</strong> on the ring. You begin there and can only take nodes that touch one you already own, so you grow outward wherever you like, even deep into another class's land.</li>
         <li>You get <strong>1 point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40, 84 by level 70). Every node costs 1 point, a pair of gates costs 3.</li>
-        <li><strong>The ring has sixteen places</strong>, clockwise from the top: Warden, Mimic, Druid, Twinsoul, Necromancer, Artificer, Arcanist, Augur, Priest, Hourkeeper, Bard, the Wild Hollow, Ranger, Oathsworn, Monk, Marshal. Six of these classes are still to come: their crests are closed, their lands are open to everybody. The Wild Hollow has no crest. Between two places lies a land that mixes both, and around the middle of the tree lie general circles (gold and XP, health, resistances...).</li>
+        <li><strong>The ring has sixteen places</strong>, clockwise from the top: Warden, Mimic, Druid, Twinsoul, Necromancer, Artificer, Arcanist, Augur, Priest, Hourkeeper, Bard, the Wild Hollow, Ranger, Oathsworn, Monk, Marshal. The crests of the classes that are still to come are closed, their lands are open to everybody. The Wild Hollow has no crest. Between two places lies a land that mixes both, and around the middle of the tree lie general circles (gold and XP, health, resistances...).</li>
         <li><strong>Small nodes and named nodes</strong>: path nodes give +4 to an attribute, small gems a small bonus, and the named nodes in the middle of the circles a big one. <strong>Diamond Sigil nodes</strong> unlock Sigils for your skills.</li>
         <li><strong>Circles</strong>: own every node around a named node and the circle wakes one more power. The panel shows how many you have and what the full circle gives.</li>
         <li><strong>Gates</strong> stand in four pairs on opposite sides of the tree (from level 15). Opening a pair costs 3 points and gives you both gates: you can go on growing from the other side. A hero keeps one pair open. To choose another pair, close yours at your trainer.</li>
@@ -771,7 +787,7 @@
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.006 per point), some gear and "attack speed" perks raise it; past 2.5 it keeps rising more slowly.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses; past 35% each point counts half, and past 100% the rest is a chance of a <strong>triple strike</strong> (and more).</li>
-        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus a class bonus: 25 for Priests, 20 for Arcanists and Necromancers, 15 for Druids, Bards and Mimics, 10 for Monks. Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 4% each turn (more with Spirit and gear), counted on your bar only up to 100 + 5 per level (150 at level 10, 450 at 70): a bigger bar is a reserve to spend, not a faster spring. A blow that lands on you gives 4% of the same. Between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
+        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus a class bonus (the table under Classes, Joining a class). Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 4% each turn (more with Spirit and gear), counted on your bar only up to 100 + 5 per level (150 at level 10, 450 at 70): a bigger bar is a reserve to spend, not a faster spring. A blow that lands on you gives 4% of the same. Between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. Picking a skill or item from the list does. The <strong>skills list stays open</strong> between turns, and between fights, until you close it (key S).</li>
         <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
@@ -847,7 +863,7 @@
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
             <tr><th>Reach 2</th><td>Two-handed swords, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
             <tr><th>Reach 3</th><td>Halberds, glaives and chain blades</td></tr>
-            <tr><th>Reach 4</th><td>Lutes</td></tr>
+            <tr><th>Reach 4</th><td>Lutes and crossbows</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
             <tr><th>Reach 7</th><td>Bows</td></tr>
           </tbody></table>
@@ -1020,7 +1036,7 @@
         <li>Anyone can <strong>hire companions</strong> at a 🍺 <strong>tavern</strong>: <strong>The Thorn &amp; Tankard</strong> in Hearthmoor (Square district), or a tavern a guild has built in its city. Marda Fenn keeps both.</li>
         <li><strong>Recruits</strong>: the tavern shows 4 people looking for work, new every 6 hours (or now, for a little gold). Each has a <strong>class</strong> (any of the 8 hero classes), a trade (fighter, archer, mage, healer who mends you every turn, guardian the monster goes for first) and a rolled <strong>rarity</strong>: Common 55%, Uncommon 27%, Rare 12%, Epic 5%, Legendary 1%. Rarer recruits cost more. Mythical companions only come from Ascension.</li>
         <li><strong>Rarity</strong> sets the highest level a companion can reach (Common 20, Uncommon 30, Rare 40, Epic 50, Legendary 60, Mythical 70), a bonus to its base strength (+8% Uncommon up to +50% Mythical) and how big its tree is. A companion is never higher level than you.</li>
-        <li><strong>Companion tree</strong>: every companion has its own tree and its own points, 1 per level after the first (Hero tab › Companions or the tavern › Tree). Branches: the first branch of its class (Warden Bulwark, Arcanist Elementalist, Ranger Marksman, Priest Shepherd, Monk Sage, Necromancer Bonecaller, Druid Wildheart, Bard Troubadour, Mimic Ravener) and Guard for everyone; Might from Uncommon; Bond (bonuses for you while it fights beside you) from Rare; the class's second branch (Warlord, Occultist, Stalker, Purifier, Striker, Plaguebringer, Thornspeaker, Skald, Doppelganger) from Epic; Instinct from Legendary; Ascendant for Mythical. Branches get deeper with rarity: notables at the 4th node (Uncommon), companion skills at the 6th (Epic, used on their own every few turns), keystones at the 7th (Legendary). A node opens once the one above it has a rank. Freeing all points costs 10 gold per companion level at a tavern.</li>
+        <li><strong>Companion tree</strong>: every companion has its own tree and its own points, 1 per level after the first (Hero tab › Companions or the tavern › Tree). Branches: the first branch of its class and Guard for everyone; Might from Uncommon; Bond (bonuses for you while it fights beside you) from Rare; the second branch of its class from Epic; Instinct from Legendary; Ascendant for Mythical. Branches get deeper with rarity: notables at the 4th node (Uncommon), companion skills at the 6th (Epic, used on their own every few turns), keystones at the 7th (Legendary). A node opens once the one above it has a rank. Freeing all points costs 10 gold per companion level at a tavern.</li>
         <li><strong>Levels</strong>: a companion that fights beside you gets the XP you get from every won fight (half if it fell), on Auto-Battle and while you are away too. At a tavern you can also <strong>train</strong> it with gold up to your level, never past its rarity's cap.</li>
         <li><strong>Ascension</strong>: a companion at the top level of its rarity ascends one rarity at a tavern for gold and <strong>Oath materials</strong>: Fealty Shard (for Uncommon), Oathstone (Rare), Heartbound Ember (Epic), Kingsworn Seal (Legendary), Thornfather's Tear (Mythical). They drop only in <strong>dungeons</strong>, by the monsters' level (1-14, 15-29, 30-41, 42-54, 55+): every floor guardian leaves 1-2 and often one of the band below; other dungeon monsters now and then. Points spent stay, and the new parts of the tree open.</li>
         <li>A hired companion fights exactly like a wolf: its own HP bar under yours, a strike every turn after you, about 30% of the monster's ordinary blows, and back on its feet for the next fight if it falls. They join manual, auto, offline and party fights, not PvP. Its strength is a share of <strong>your</strong> stats (HP, attack and armor), times its rarity bonus and its tree; each level it is behind you weakens it a little.</li>
@@ -1195,7 +1211,7 @@
         <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
         <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
         <li><strong>Brass knuckles and spiked gauntlets</strong> (Monk weapons that any hero can wear) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
-        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4) and chain blades (two-handed, Agility, reach 3). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
+        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3) and crossbows (two-handed, Dexterity, reach 4, with bolts of their own). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
         <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
         <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
         <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
@@ -1241,7 +1257,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>💰 Where gear comes from and what it costs</h2>
       <ul>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes and chain blades too), Armorer (with the class headgear), Fletcher (bows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes and chain blades too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems and lutes), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
       </ul>
@@ -1524,7 +1540,7 @@
           <ul>
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
             <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets and chain blades, heavy and medium armor, every shield (spiked ones too).</li>
-            <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, lutes, arrows and light armor (feathered hats and beast masks too).</li>
+            <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
             <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
             <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>

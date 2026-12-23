@@ -2,6 +2,19 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.35.1 — The Artificer (2026-12-23)
+
+- A tenth class: the Artificer. It shoots with Dexterity and a crossbow, and it carries a boiler on its back. Its trainer, Odile Brasswick, waits in the Class Masters district, and in every city that has class trainers.
+- Pressure: the boiler heats up every turn and with every skill, and the hotter it is, the harder your machines and mixtures hit. At 10 it bursts over everyone, you included. Defend to let some steam out, or vent all of it at the foe.
+- The Siegewright builds machines in the middle of a fight: a turret, a wall, a coil, a battering ram. Use the same skill again and the machine gets another part, up to three. A Siegewright's machines never run down. They stand until somebody breaks them.
+- The Flaskmaster carries four reagents. Tap any two and throw. There are ten mixtures, nobody tells you what they do, and each one gets its page in your recipe book after a fight you win with it.
+- Mixtures cost no mana and have no cooldown. You can throw one every turn for as long as the vials last, and one vial fills up again each turn.
+- Ten specializations: Turretmaster, Ironclad, Clockmaker, Saboteur and Boilermaker; Bombardier, Distiller, Mutagenist, Smokemaker and Gilder. Each has skills, a crown and leaves of its own on two new subclass trees with 192 nodes.
+- Machines, mixtures and the burst work in the ring and in battles for a land too. Auto-Battle builds, mixes and opens the valve in time.
+- New gear: crossbows, which reach 4 steps and go through part of the armor, and goggles, in all ten tiers, at the Fletcher, the Armorer and the workshops. Twelve crossbows with a name of their own wait in the wild.
+- Also new: three answers, the Brass Porter for hire at the tavern, a companion tree, lessons at the trainer, and a chapter in the guide about the boiler, the machines and the mixtures.
+- The Artificer's crest on the Thornweb is open. Its portraits are still being painted.
+
 ## v0.35.0 — The Mimic (2026-12-22)
 
 - A ninth class: the Mimic. It fights with Agility and a chain blade, and it learns by being hit. Its trainer, Tamsin Twice, waits in the Class Masters district, and in every city that has class trainers.

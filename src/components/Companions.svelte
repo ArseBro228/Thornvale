@@ -14,6 +14,7 @@
     const bits = [`${p.name}: hits for ${Math.round(p.power * 100)}% of your attack every turn`];
     if (hasHp(p)) bits.push(`${p.hp}/${p.max_hp} HP${p.def ? `, ${p.def} armor` : ''}`);
     if (p.reach) bits.push(`reach ${p.reach}${p.eng ? ' (at the foe\'s side)' : ''}`);
+    if (p.part) bits.push(`${p.part} part${p.part === 1 ? '' : 's'}: use its skill again to add one and repair it`);
     if (p.taunt) bits.push('draws the foe\'s blows');
     bits.push(p.kind === 'summon' ? 'Foes often strike it instead of you; destroyed, it is gone for this fight' : 'The monster sometimes attacks it instead of you');
     return bits.join('. ') + '.';
@@ -29,14 +30,14 @@
           <div class="head small">
             <span class="nm">{p.name}</span>
             <span class="muted tag">
-              {#if p.kind === 'summon'}{#if p.taunt}🛡 {/if}{#if p.reach && !compact}↔{p.reach} · {/if}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{:else if down(p)}down until next fight{:else if !compact}{Math.round(p.power * 100)}% atk{/if}
+              {#if p.kind === 'summon'}{#if p.taunt}🛡 {/if}{#if p.reach && !compact}↔{p.reach}{p.turns || p.part ? ' · ' : ''}{/if}{#if p.part}⚙ {p.part} {p.part === 1 ? 'part' : 'parts'}{p.turns ? ' · ' : ''}{/if}{#if p.turns}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{/if}{:else if down(p)}down until next fight{:else if !compact}{Math.round(p.power * 100)}% atk{/if}
             </span>
           </div>
           {#if p.kind === 'summon'}
             {#if hasHp(p)}<DualMeter hp={p.hp ?? 0} maxHp={p.max_hp ?? 1} ally size={compact ? 'sm' : 'md'} labels={false} />{/if}
-            <div class="turns" aria-label="{p.turns} turns left">
+            {#if p.turns}<div class="turns" aria-label="{p.turns} turns left">
               {#each { length: p.max_turns ?? p.turns ?? 0 } as _, i}<span class="t" class:gone={i >= (p.turns ?? 0)}></span>{/each}
-            </div>
+            </div>{/if}
           {:else}
             <DualMeter hp={p.hp ?? 0} maxHp={p.max_hp ?? 1} ally size={compact ? 'sm' : 'md'} labels={false} />
           {/if}

@@ -39,6 +39,7 @@
     necromancer: ['M16 4c-6 0-10 4-10 9 0 3 2 5 4 6v4h12v-4c2-1 4-3 4-6 0-5-4-9-10-9z', 'M12 13a2 2 0 110 4 2 2 0 010-4zM20 13a2 2 0 110 4 2 2 0 010-4z', 'M13 23v4M16 23v4M19 23v4'],
     druid: ['M16 28V12', 'M16 4c6 3 9 8 7 14-3 2-5 2-7 0-2 2-4 2-7 0-2-6 1-11 7-14z', 'M16 17l-4-4M16 15l4-4'],
     mimic: ['M5 9c4 2 7 2 11 0 4 2 7 2 11 0 0 10-4 16-11 19C9 25 5 19 5 9z', 'M9 15q3-3 5 1M18 16q2-4 5-1', 'M12 21q4 4 8 0'],
+    artificer: ['M16 5l1.6 3.3 3.5-1 .9 3.5 3.5.9-1 3.5L28 16.800l-3.5 1.600 1 3.500-3.500.9-.9 3.500-3.500-1L16 28l-1.600-3.500-3.500 1-.9-3.500-3.500-.9 1-3.500L4 16l3.500-1.600-1-3.500 3.500-.9.9-3.500 3.500 1z', 'M16 12a4 4 0 1 0 0 8 4 4 0 1 0 0-8z'],
     bard: ['M13 18a6 6 0 100 10 6 6 0 000-10z', 'M17 19L26 6', 'M24 4l4 3-2 2-4-3z', 'M12 23h2'],
     trainer: ['M4 12l12-6 12 6-12 6z', 'M9 15v6c3 3 11 3 14 0v-6', 'M28 12v7'],
     // v0.15.9: a profession Master (hammer over an open book)
@@ -57,7 +58,7 @@
     hm_workshop: 'workshop', hm_workshop_melee: 'melee', hm_workshop_ranged: 'ranged', hm_workshop_arcane: 'arcane', hm_workshop_jewelry: 'jewelry', hm_smithy: 'enhance', hm_tools: 'tools',
     hm_weapons: 'weapons', hm_armorer: 'armor', hm_fletcher: 'fletcher', hm_curios: 'curios', hm_apothecary: 'apothecary', hm_market: 'auction',
     hm_stable: 'stable', hm_junk: 'junk', hm_gate: 'gate', hm_board: 'board', hm_guildhall: 'guild', hm_tavern: 'tavern', hm_watch: 'watch',
-    hm_chapel: 'chapel', hm_herbs: 'herbs', hm_warden: 'warden', hm_arcanist: 'arcanist', hm_ranger: 'ranger', hm_priest: 'priest', hm_monk: 'monk', hm_necromancer: 'necromancer', hm_druid: 'druid', hm_bard: 'bard', hm_mimic: 'mimic'
+    hm_chapel: 'chapel', hm_herbs: 'herbs', hm_warden: 'warden', hm_arcanist: 'arcanist', hm_ranger: 'ranger', hm_priest: 'priest', hm_monk: 'monk', hm_necromancer: 'necromancer', hm_druid: 'druid', hm_bard: 'bard', hm_mimic: 'mimic', hm_artificer: 'artificer'
   };
   const BY_KIND: Record<string, string> = {
     craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
@@ -65,13 +66,13 @@
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
-    warden: 'warden', arcanist: 'arcanist', ranger: 'ranger', priest: 'priest', monk: 'monk', necromancer: 'necromancer', druid: 'druid', bard: 'bard', mimic: 'mimic'
+    warden: 'warden', arcanist: 'arcanist', ranger: 'ranger', priest: 'priest', monk: 'monk', necromancer: 'necromancer', druid: 'druid', bard: 'bard', mimic: 'mimic', artificer: 'artificer'
   };
   /** Colour family per district, so a place's tile says where it belongs. */
   const TINT: Record<string, string> = {
     workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
     weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', market: '#7fc8b8', embassy: '#e0c06a', kitchen: '#e0a35a',
-    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', mimic: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', court: '#f0c96a'
+    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', mimic: '#a99cf0', artificer: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', court: '#f0c96a'
   };
   /** The icon key of a city place (by id, then the person working there, then its kind). */
   export function placeKey(s: { id: string; kind?: string | null; npc?: string | null }): string {

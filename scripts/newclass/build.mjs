@@ -82,6 +82,13 @@ if (C.ECHOES) {
   }
 }
 
+// ---- what is always at hand, in no slot of its own: a button of the class, and the mixtures of a Flaskmaster
+if (C.KIT) {
+  C.KIT.forEach((k, i) => skill(k.sk, { id: k.id, cls: ID, scope: 'kit', role: k.role ?? null, sort: 190 + i, lvl: k.level, mana: k.mana, cd: k.cd, gold: 0, points: 0 }, C.RES.class));
+  (C.MIXES ?? []).forEach(([m, sk], i) => skill([...sk.slice(0, 6), { ...sk[6], fx: { ...sk[6].fx, mix: m } }],
+    { id: `mix_${m}`, cls: ID, scope: 'kit', role: 'flaskmaster', sort: 200 + i, lvl: 10, mana: 0, cd: 0, gold: 0, points: 0 }, C.RES.class));
+}
+
 // ---- subclasses, specializations, masteries
 head('Subclasses and specializations');
 const roleSort = Number((await all('select max(sort) m from public.class_roles where class <> $1', [ID]))[0].m) + 1;
