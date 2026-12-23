@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { BattleLine } from '../lib/types';
-  import { logLine } from '../lib/logtext.svelte';
+  import { partyLine } from '../lib/logtext.svelte';
 
   let {
     lines,
@@ -17,18 +17,19 @@
   });
 
   /** In party fights, lines like "Firebolt hits for 40" get a tag saying whose it was. */
-  function tag(l: BattleLine): string {
-    if (!l.n || l.w === 'monster') return '';
+  function tag(l: BattleLine, text: string): string {
+    if (!l.n || l.n === me || l.w === 'monster') return '';
     const n = names[l.n];
-    return n && !logLine(l).includes(n) ? n : '';
+    return n && !text.includes(n) ? n : '';
   }
 </script>
 
 <ol class="blog" bind:this={box}>
   {#each lines as l, i (i)}
     {#if i === 0 || lines[i - 1].t !== l.t}<li class="turn">{l.t === 0 ? 'Ambush' : `Turn ${l.t}`}</li>{/if}
-    {@const who = tag(l)}
-    <li class={l.w} class:ally={!!l.n && l.n !== me && l.w === 'hero'}>{#if who}<span class="who">{who}</span>{/if}{logLine(l)}</li>
+    {@const text = partyLine(l, names, me)}
+    {@const who = tag(l, text)}
+    <li class={l.w} class:ally={!!l.n && l.n !== me && l.w === 'hero'}>{#if who}<span class="who">{who}</span>{/if}{text}</li>
   {/each}
 </ol>
 

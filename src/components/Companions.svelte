@@ -4,6 +4,7 @@
    * hero's bar). Companions sit out the rest of a fight once they fall; summons (v0.17.6) also
    * show how many turns they have left and their reach, and crumble when destroyed.
    */
+  import { __t } from '../lib/i18n/index.svelte';
   import type { Pet } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
 
@@ -13,7 +14,7 @@
   function tip(p: Pet): string {
     const bits = [`${p.name}: hits for ${Math.round(p.power * 100)}% of your attack every turn`];
     if (hasHp(p)) bits.push(`${p.hp}/${p.max_hp} HP${p.def ? `, ${p.def} armor` : ''}`);
-    if (p.reach) bits.push(`reach ${p.reach}${p.eng ? ' (at the foe\'s side)' : ''}`);
+    if (p.reach) bits.push(`reach ${p.reach}${p.eng ? __t(" (at the foe's side)") : ''}`);
     if (p.part) bits.push(`${p.part} part${p.part === 1 ? '' : 's'}: use its skill again to add one and repair it`);
     if (p.taunt) bits.push('draws the foe\'s blows');
     bits.push(p.kind === 'summon' ? 'Foes often strike it instead of you; destroyed, it is gone for this fight' : 'The monster sometimes attacks it instead of you');

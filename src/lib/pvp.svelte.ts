@@ -40,10 +40,10 @@ export interface LiveFighter {
   cs?: import('./combos').OpenStates | null;
   po?: import('./combos').Poise | null;
   /** v0.35.0: the last skill used: what kind of move it was, in which round, and the last attack skill (Borrowed Face repeats it); how open they are to damage. */
-  last?: { id: string; mv?: string; r: number; a?: string } | null;
+  lmv?: { id: string; mv?: string; r: number; a?: string } | null;
   mk?: { p: number; u: number } | null;
   /** v0.35.2: skills are forbidden: what one costs (times the attack of whoever forbade it), and until which round. */
-  fb?: { by: number; x: number; u: number } | null;
+  fbn?: { by: number; x: number; u: number } | null;
   /** v0.35.4: the mark of Focus!. */
   fo?: import('./command').Focus | null;
   /** v0.16.8 battle for the land: played by the server (a garrison company, or a hero on instinct). */
@@ -78,6 +78,8 @@ export interface LiveLogLine {
   r: number;
   s: 'a' | 'b' | 'info';
   x: string;
+  /** v0.36.0: a line about one fighter's class: its name, and the sentence as that fighter reads it (see ringtext.ts). */
+  n?: string; y?: string;
 }
 
 export interface LiveFight {

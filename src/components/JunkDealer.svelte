@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plural } from '../lib/i18n/index.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -213,7 +214,7 @@
             <div class="price">
               {#if o.bid != null}
                 <strong class="gold">◉ {o.bid.toLocaleString()}</strong>
-                <span class="small" class:lead={o.mine}>{o.mine ? 'You lead' : `${o.top ?? 'Someone'} leads`} · {o.bids} {o.bids === 1 ? 'bid' : 'bids'}</span>
+                <span class="small" class:lead={o.mine}>{o.mine ? 'You lead' : `${o.top ?? 'Someone'} leads`} · {o.bids} {plural(o.bids, 'bid', 'bids')}</span>
                 <span class="small muted">{out ? 'sold' : `sold in ${mmss(endsIn(o) ?? 0)} unless outbid`}</span>
               {:else}
                 <strong class="gold">◉ {o.price.toLocaleString()}</strong>
@@ -298,7 +299,7 @@
     {/if}
     {#if pouch.length}
       <div class="spread">
-        <span class="small">Consumables in your pouch: {pouch.length} {pouch.length === 1 ? 'kind' : 'kinds'} <span class="muted">(he pays a quarter of the Apothecary price)</span></span>
+        <span class="small">Consumables in your pouch: {pouch.length} {plural(pouch.length, 'kind', 'kinds')} <span class="muted">(he pays a quarter of the Apothecary price)</span></span>
         <button class="link small" onclick={() => (showCons = !showCons)}>{showCons ? 'Hide' : 'Sell consumables'}</button>
       </div>
       {#if showCons}

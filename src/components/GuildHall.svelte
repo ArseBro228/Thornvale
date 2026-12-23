@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.33.4: Guild Hall upgrades, bought with stars (never spent), gold and materials.
+  import { __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
@@ -23,7 +24,7 @@
 
   async function buy(u: HallUpgrade) {
     const mats = u.mats.map((m) => `${m.qty} ${m.name ?? m.id}`).join(', ');
-    if (!await confirm(`Buy the ${u.name} for ${u.gold} gold from the treasury${mats ? ` and ${mats}` : ''}?`)) return;
+    if (!await confirm(`Buy the ${u.name} for ${u.gold} gold from the treasury${mats ? __t(' and {0}', [mats]) : ''}?`)) return;
     await buyUpgrade(u);
   }
 </script>

@@ -4,13 +4,14 @@
 // true when content changes. Rules that live in server functions (material drops by damage type,
 // dismantling, enchanting and rune costs) are mirrored here: keep them in step with the migrations
 // named beside each one.
+import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
 import {
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
-  modsText,
+  elWord, modsText,
 } from './types';
 
 export type DbKind = 'item' | 'resource' | 'consumable';
@@ -140,7 +141,7 @@ function recipeLine(r: Recipe, ref: (k: string) => { key: string; label: string 
   const need = r.prof && (r.prof_level ?? 0) > 0 ? ` Needs ${PROF_LABEL[r.prof] ?? r.prof} ${r.prof_level}.` : r.prof ? ` Trains ${PROF_LABEL[r.prof] ?? r.prof}.` : '';
   return {
     icon: STATION_ICON[r.station ?? ''] ?? '⚒', head: STATION[r.station ?? 'general'],
-    text: `${r.name}${r.out_qty > 1 ? ` (makes ${r.out_qty})` : ''}: ${inputsText(r)}, ${n(r.gold)} gold.${need}`,
+    text: `${r.name}${r.out_qty > 1 ? __t(' (makes {0})', [r.out_qty]) : ''}: ${inputsText(r)}, ${n(r.gold)} gold.${need}`,
     refs: Object.keys(r.inputs).map((k) => ref('resource:' + k)).filter((x): x is { key: string; label: string } => !!x),
   };
 }
@@ -225,7 +226,7 @@ function build(
     if (t.res_capacity) facts.push(`+${n(t.res_capacity)} resource capacity`);
     if (t.mount_speed) facts.push(`+${pct(Number(t.mount_speed))} travel speed`);
     if (t.belt_uses) facts.push(`${t.belt_uses} consumable uses per fight, carries ${t.belt_carry} of each`);
-    if (t.ammo) facts.push(`${t.ammo} arrows${t.atk_type ? `, ${t.atk_type} damage` : ''}`);
+    if (t.ammo) facts.push(`${t.ammo} arrows${t.atk_type ? __t(', {0} damage', [elWord(t.atk_type)]) : ''}`);
     const req: string[] = [];
     if (t.min_level > 1) req.push(`level ${t.min_level}`);
     if (t.req_str) req.push(`${t.req_str} Strength`);
@@ -273,7 +274,7 @@ function build(
       });
     }
     for (const q of quests.filter((x) => x.reward_item === t.id)) {
-      sources.push({ icon: '📜', head: 'Quest reward', text: `"${q.title}" from ${QUEST_NPC[q.npc] ?? q.npc}${q.min_level > 1 ? `, from level ${q.min_level}` : ''}.` });
+      sources.push({ icon: '📜', head: 'Quest reward', text: `"${q.title}" from ${QUEST_NPC[q.npc] ?? q.npc}${q.min_level > 1 ? __t(', from level {0}', [q.min_level]) : ''}.` });
     }
     if (t.id.startsWith('junk_')) sources.push({ icon: '🎪', head: 'Junk Dealer\'s cart', text: 'One of Magpie Venn\'s strange curios. Three of them are on his cart every hour, sold by auction. A curio has about a 35% chance to carry a hidden curse.' });
     if (['kingsthorn_blade', 'briar_crown', 'heartwood_charm'].includes(t.id)) sources.push({ icon: '👑', head: 'World boss', text: 'When the Briar King falls, the hero who dealt the most damage gets one of his three relics, and everyone else who hurt him has a 25% chance of one.' });
@@ -296,10 +297,10 @@ function build(
     } else if (t.slot === 'backpack') {
       uses.push({ icon: '🎒', head: 'Wear it', text: 'Worn in the Backpack slot: more bag slots and more Resource Bag room. Quality and Smith upgrades raise both numbers.' });
     } else {
-      uses.push({ icon: '🛡', head: 'Wear it', text: `${SLOT_LABEL[t.slot] ?? t.slot} slot${wt ? ` (${wt.name}, ${wt.hands === 2 ? 'two hands' : 'one hand'})` : ''}.${req.length ? ` Needs ${req.join(', ')}.` : ' No requirements.'}` });
+      uses.push({ icon: '🛡', head: 'Wear it', text: `${SLOT_LABEL[t.slot] ?? t.slot} slot${wt ? ` (${wt.name}, ${wt.hands === 2 ? __t('two hands') : __t('one hand')})` : ''}.${req.length ? ` Needs ${req.join(', ')}.` : ' No requirements.'}` });
     }
     if (!['tome', 'arrows', 'mount', 'tool', 'camp'].includes(t.slot)) {
-      uses.push({ icon: '⬆', head: 'Improve it', text: `Enhancement Center: Smith upgrades (+8% base stats a level, no cap)${t.slot === 'backpack' ? '' : ', enchanting and rune sockets (1 for common and uncommon, 2 for rare, 3 for epic and better)'}.` });
+      uses.push({ icon: '⬆', head: 'Improve it', text: `Enhancement Center: Smith upgrades (+8% base stats a level, no cap)${t.slot === 'backpack' ? '' : __t(', enchanting and rune sockets (1 for common and uncommon, 2 for rare, 3 for epic and better)')}.` });
     }
     const sv = salvage(t);
     if (sv) {
@@ -435,10 +436,10 @@ function build(
   const CAT: Record<string, string> = { medical: 'Medical supply', potion: 'Healing potion', mana: 'Mana potion', other: 'Combat item' };
   for (const c of cons) {
     const sources: DbLine[] = [];
-    if (!c.brewed_only) sources.push({ icon: '🏪', head: 'Apothecary', text: `Sold for ${n(c.price)} gold${c.min_level > 1 ? ` from level ${c.min_level}` : ''} in Hearthmoor (Shops district) and in guild cities.` });
+    if (!c.brewed_only) sources.push({ icon: '🏪', head: 'Apothecary', text: `Sold for ${n(c.price)} gold${c.min_level > 1 ? __t(' from level {0}', [c.min_level]) : ''} in Hearthmoor (Shops district) and in guild cities.` });
     for (const rc of recipesOut[`consumable:${c.id}`] ?? []) sources.push(recipeLine(rc, ref));
     if (c.brewed_only) sources.push({ icon: '⚗', head: 'Brewed only', text: 'No shop sells it: only alchemists make it (the alchemy bench at the Herb Garden).' });
-    for (const q of quests.filter((x) => x.reward_consumable === c.id)) sources.push({ icon: '📜', head: 'Quest reward', text: `${q.reward_qty} from "${q.title}" (${QUEST_NPC[q.npc] ?? q.npc}${q.repeatable ? ', repeatable' : ''}).` });
+    for (const q of quests.filter((x) => x.reward_consumable === c.id)) sources.push({ icon: '📜', head: 'Quest reward', text: `${q.reward_qty} from "${q.title}" (${QUEST_NPC[q.npc] ?? q.npc}${q.repeatable ? __t(', repeatable') : ''}).` });
     if (c.id === 'bandage') sources.push({ icon: '🎁', head: 'Starting kit', text: 'Every new hero starts with 20.' });
     if (c.id === 'dewdrop_vial') sources.push({ icon: '🎁', head: 'Starting kit', text: 'Every new hero starts with 10.' });
     sources.push({ icon: '🎪', head: 'Junk Dealer\'s cart', text: 'His hourly cart has one bundle of brews, sold by auction.' });

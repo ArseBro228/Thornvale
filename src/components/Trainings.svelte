@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.15.9: what one Master teaches. Class trainers and profession Masters share this panel.
+  import { __t } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import { act, game } from '../lib/game.svelte';
   import { PROF_LABEL, profLevel, trainingCost, trainingText, type Training } from '../lib/types';
@@ -21,7 +22,7 @@
     rank(t) >= t.max_rank ? null
     : kind === 'class' && c.class !== master ? 'not your class'
     : t.role && c.role !== t.role ? `${roleName(t.role)} only`
-    : have < need(t) ? (kind === 'class' ? `needs level ${need(t)}` : `needs ${PROF_LABEL[master] ?? master} ${need(t)}`)
+    : have < need(t) ? (kind === 'class' ? __t('needs level {0}', [need(t)]) : __t('needs {0} {1}', [PROF_LABEL[master] ?? master, need(t)]))
     : c.gold < trainingCost(t.cost, rank(t) + 1) ? 'not enough gold' : null;
   // v0.18.9: masteries are nodes on the subclass branch now; a study boosts the node once you own it.
   const masteryNode = (t: Training) => game.perks.find((p) => p.class === 'branch' && p.mastery === t.mastery && (!p.req_role || p.req_role === c.role))

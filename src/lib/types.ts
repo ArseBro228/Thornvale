@@ -947,6 +947,8 @@ export interface BattleLine {
   p?: unknown[];
   /** In party fights: the hero (character id) the line is about. */
   n?: string;
+  /** v0.36.0, party fights: a line without a code as that hero reads it ("You recover 34 HP."). */
+  y?: string;
 }
 
 export interface Battle {
@@ -1066,7 +1068,7 @@ export function consumableText(k: Partial<KitItem>): string {
   if (Number(k.ward_pct)) p.push(__t('+{0}% all resistances', [pc(k.ward_pct)]));
   if (Number(k.crit_pct)) p.push(__t('+{0}% crit', [pc(k.crit_pct)]));
   if (Number(k.buff_turns) && (Number(k.atk_pct) || Number(k.ward_pct) || Number(k.crit_pct))) p.push(__t('for {0} turns', [k.buff_turns]));
-  if (Number(k.bomb_mult)) p.push(__t('thrown: {0}% of your attack as {1} damage', [pc(k.bomb_mult), k.bomb_type ?? 'fire']));
+  if (Number(k.bomb_mult)) p.push(__t('thrown: {0}% of your attack as {1} damage', [pc(k.bomb_mult), elWord(k.bomb_type ?? 'fire')]));
   return p.join(', ');
 }
 
@@ -1248,7 +1250,7 @@ export function treeBonusFor(s: Skill, fx: Partial<Record<string, number>>): { p
   const t = s.tags ?? [];
   if (t.includes('Melee')) add('melee_pct', 'Melee');
   if (t.includes('Ranged')) add('ranged_pct', 'Ranged');
-  add(`dmg_${s.dmg_type ?? 'physical'}`, (s.dmg_type ?? 'physical').replace(/^./, (c) => c.toUpperCase()));
+  add(`dmg_${s.dmg_type ?? 'physical'}`, DMG_INFO[s.dmg_type ?? 'physical'].name);
   add(s.kind === 'magic' ? 'spell_pct' : 'skill_pct', s.kind === 'magic' ? 'Spell damage' : 'Skill damage');
   return { pct, parts };
 }
@@ -1651,7 +1653,7 @@ export function describeEffect(effect: PerkEffect, v: number, cls?: string | nul
     case 'a_spi': return `+${Math.round(v)} Spirit`;
     case 'a_res': return `+${Math.round(v)} Resolve`;
     case 'dmg_physical': case 'dmg_fire': case 'dmg_frost': case 'dmg_lightning': case 'dmg_poison': case 'dmg_shadow': case 'dmg_arcane':
-      return `+${pct(v)} ${effect.slice(4)} damage`;
+      return `+${pct(v)} ${elWord(effect.slice(4))} damage`;
     case 'melee_pct': return `+${pct(v)} damage with melee weapons`;
     case 'ranged_pct': return `+${pct(v)} damage with ranged weapons (reach 3+)`;
     case 'mana_pct': return `+${pct(v)} max mana`;
@@ -1687,6 +1689,8 @@ export const DMG_INFO: Record<DmgType, { name: string; icon: string; color: stri
   shadow: { name: 'Shadow', icon: '☾', color: '#a88bd6' },
   arcane: { name: 'Arcane', icon: '✦', color: '#d98ad8' },
 });
+/** The word for a damage type inside a sentence, in the player's language ("fire"). */
+export const elWord = (t?: string | null): string => (DMG_INFO[(t ?? 'physical') as DmgType]?.name ?? String(t)).toLowerCase();
 
 /** "+25% fire, -30% frost" style list of a monster's notable resistances. */
 export function resistList(r: Resists | undefined): { type: DmgType; v: number }[] {

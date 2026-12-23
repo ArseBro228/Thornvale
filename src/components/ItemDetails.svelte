@@ -13,7 +13,7 @@
   import {
     ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, tierFull,
     type InventoryEntry, type ItemTemplate,
-    modsText,
+    elWord, modsText,
   } from '../lib/types';
 
   let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, head = true, rarity = null }: {
@@ -123,7 +123,7 @@
     {/if}
     {#each modsText(t.mods, entry?.quality_mult ?? 1) as m (m)}<div class="small mod">☠ {m}</div>{/each}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power))} spell damage</div>{/if}
-    {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${t.atk_type} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
+    {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${elWord(t.atk_type)} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
     {#if wt}
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
     {/if}

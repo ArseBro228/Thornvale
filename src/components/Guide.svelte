@@ -16,7 +16,7 @@
   import { supabase } from '../lib/supabase';
   import { races, loadRaces } from '../lib/races.svelte';
   import { openSides, loadSides } from '../lib/sides.svelte';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { __t, __tH, plural, trData } from '../lib/i18n/index.svelte';
   import { STATES, TYPES } from '../lib/combos';
   import { STATE_TEXT, TWIST_TEXT } from '../lib/combotext';
   import { answerRest, answerWhen } from '../lib/answers';
@@ -213,7 +213,7 @@
         {#if searching}
           <div class="intro">
             <h2 class="ititle">🔍 “{gq.trim()}”</h2>
-            <p class="small muted">{toc.length} {toc.length === 1 ? 'section' : 'sections'} found in all categories.{#if !toc.length} Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
+            <p class="small muted">{toc.length} {plural(toc.length, 'section', 'sections')} found in all categories.{#if !toc.length} Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
             {#if toc.length}<div class="found">{#each toc as t (t.id)}<button class="gchip link" onclick={() => jump(t.id)}>{t.label} <span class="muted">· {t.tab}</span></button>{/each}</div>{/if}
           </div>
         {:else}
@@ -2261,7 +2261,7 @@
             {#each wtypes as w (w.id)}
               <tr><th>{w.name}</th><td>{w.hands}</td><td class="n">{w.offensive ? w.reach: '-'}</td><td>{SCALE[(w as unknown as { scale?: string }).scale ?? 'str'] ?? ''}</td><td class="n">{w.offensive ? `×${Number(w.speed_mult).toFixed(2)}`: '-'}</td>
                 <td>{[Number(w.crit) ? `+${pc(w.crit)} crit`: '', Number(w.dbl) ? `+${pc(w.dbl)} double strike`: '', Number(w.dodge) ? `+${pc(w.dodge)} dodge`: '', Number(w.pierce) ? `ignores ${pc(w.pierce)} of physical resistance`: '',
-                  Number(w.stun) ? `${pc(w.stun)} stun`: '', Number(w.far) ? `long shot +${pc(w.far ?? 0)}`: '', Number(w.near) ? `point blank −${pc(w.near ?? 0)}`: '', Number(w.brace) ? `brace strike ${pc(w.brace ?? 0)}`: '',
+                  Number(w.stun) ? __t('{0} stun', [pc(w.stun)]): '', Number(w.far) ? `long shot +${pc(w.far ?? 0)}`: '', Number(w.near) ? `point blank −${pc(w.near ?? 0)}`: '', Number(w.brace) ? `brace strike ${pc(w.brace ?? 0)}`: '',
                   Number(w.opening) ? `opens ${w.opening} ${w.opening === 1 ? 'step': 'steps'} further`: '', Number(w.parting) ? `parting shot ${pc(w.parting ?? 0)}`: '', w.magic ? 'spell damage': '', !w.offensive ? 'no basic attack': ''].filter(Boolean).join(', ') || 'plain damage'}</td></tr>
             {/each}
           </tbody>

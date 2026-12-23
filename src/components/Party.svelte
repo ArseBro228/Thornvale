@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { __t } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
   import { PARTY_MAX, className } from '../lib/types';
@@ -26,10 +27,10 @@
 
   function where(m: { location: string; action: string | null; auto: boolean }): string {
     if (m.location !== me.character.location) return zoneName(m.location);
-    if (m.action === 'group') return 'on group auto';
+    if (m.action === 'group') return __t('on group auto');
     if (m.action === 'fight') return 'fighting';
     if (m.action === 'travel') return 'travelling';
-    if (m.action === 'walk') return 'in town';
+    if (m.action === 'walk') return __t('in town');
     if (m.auto || m.action === 'hunt') return 'on auto-combat';
     return 'here';
   }

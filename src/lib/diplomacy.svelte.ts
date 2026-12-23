@@ -1,4 +1,5 @@
 // v0.32.8: diplomacy between guilds (alliances, pacts, Standing). Stage 1 of the war and diplomacy design.
+import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
 import { act, toast } from './game.svelte';
 
@@ -89,6 +90,6 @@ export function left(iso: string): string {
   const s = Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   if (d) return `${d} d ${h} h`;
-  if (h) return `${h} h ${m} min`;
-  return `${m} min`;
+  if (h) return __t('{0} h {1} min', [h, m]);
+  return __t('{0} min', [m]);
 }

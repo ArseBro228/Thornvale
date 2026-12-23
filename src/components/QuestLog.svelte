@@ -22,7 +22,7 @@
   import { CLASSES } from '../lib/types';
   import { atTarget, giverTarget, goTo, secondsTo, stepFor } from '../lib/nextstep.svelte';
   import { sides, loadSides } from '../lib/sides.svelte';
-  import { fmtDur, plural, trData } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, plural, trData } from '../lib/i18n/index.svelte';
   import StoryTag from './StoryTag.svelte';
   import { CHAPTERS, STORY } from '../lib/storyline';
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
@@ -44,7 +44,7 @@
   const active = $derived(quests.filter((q) => q.status === 'active'));
   const c = $derived(game.me!.character);
   const here = $derived(game.zones.find((z) => z.id === c.location));
-  const capitalName = $derived(trData(sides.list.find((s) => s.id === c.side)?.capital ?? 'your capital'));
+  const capitalName = $derived(trData(sides.list.find((s) => s.id === c.side)?.capital) || __t('your capital'));
 
   /** v0.34.2: "Take me there" needs a hero who stands still. */
   const wayBlocked = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);

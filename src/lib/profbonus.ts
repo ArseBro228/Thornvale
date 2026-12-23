@@ -1,3 +1,4 @@
+import { __t } from './i18n/index.svelte';
 import { softUp } from './softcap';
 // v0.9.6: what each proficiency level gives, in numbers. Mirrors the server formulas:
 // 0045 (gathering, skinning, tier needs), 0051 (enchanting), 0052 (alchemy), 0053 (runes).
@@ -119,7 +120,7 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
     milestones = tierMilestones(WEAPON_WHAT[id] ?? id);
   } else if (kind === 'armor') {
     // v0.11.9 (0078): +0.4% armor per level, weighted by how much armor each worn piece gives.
-    now.push(`+${pct(0.004 * lv)} armor from your ${ARMOR_WHAT[id] ?? id}${id === 'heavy_armor' ? ' and shields' : ''} (counted by how much of your armor they give)`);
+    now.push(`+${pct(0.004 * lv)} armor from your ${ARMOR_WHAT[id] ?? id}${id === 'heavy_armor' ? __t(' and shields') : ''} (counted by how much of your armor they give)`);
     next.push('+0.4% armor');
     now.push(`Tier ${tierNow(lv)} ${ARMOR_WHAT[id] ?? id} can be worn`);
     milestones = tierMilestones(ARMOR_WHAT[id] ?? id);

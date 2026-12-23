@@ -16,7 +16,7 @@
   const isCrown = (f: WarFront) => f.a.startsWith('crown_');
   const nameOf = (f: WarFront) => (isCrown(f) ? __t('{0} against {1}', [trData(sideOf(f.a)?.name ?? f.a), trData(sideOf(f.b)?.name ?? f.b)]) : trData(f.name));
   const frontName = (id: string) => { const f = b?.fronts.find((x) => x.id === id); return f ? nameOf(f) : id; };
-  const leading = (f: WarFront) => (f.meter === 0 ? 'Even' : `${f.meter > 0 ? sideLabel(f.a) : sideLabel(f.b)} ahead`);
+  const leading = (f: WarFront) => (f.meter === 0 ? 'Even' : __t('{0} ahead', [f.meter > 0 ? sideLabel(f.a) : sideLabel(f.b)]));
   function close() { wars.open = false; }
   // v0.21.9: standing in a land of the front of your supply contract: hand food over right here.
   const hereRegion = $derived(game.zones.find((z) => z.id === game.me?.character.location)?.region ?? null);

@@ -58,6 +58,11 @@ function apply(d: Cached) {
     // A translation of an older template is still used while it has the same {0} slots.
     if (src === tpl || placeholders(text) === placeholders(tpl)) ui[tpl] = text;
   }
+  // v0.36.0: ' (critical!)' was stored as '(крит!)': the space at the edge belongs to the text ("72(крит!)").
+  for (const k in ui) {
+    if (/^\s/.test(k) && !/^\s/.test(ui[k])) ui[k] = /^\s+/.exec(k)![0] + ui[k];
+    if (/\s$/.test(k) && !/\s$/.test(ui[k])) ui[k] += /\s+$/.exec(k)![0];
+  }
   UI = ui;
   CONTENT = d.content ?? {};
   buildMatcher(ui);
@@ -272,13 +277,17 @@ function serverTemplates(): string[] {
   const list = (phrases as { phrases: string[][] }).phrases.map((p) => p[0]);
   const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
   for (const c of Object.values(codes)) list.push(c.text);
+  // v0.36.0: these fit almost any line of a fight; ringtext.ts and textcodes.ts take such lines apart themselves.
+  const loose = new Set(['{0} {1} for {2}{3}{4}.', '{0} for {1} turns', '{0} win{1}!{2}', '{0} {1} ({2} {3} apart).']);
   const fixed = (t: string) => t.replace(/\{\d+\}/g, '').length;
   return list
-    .filter((t) => /\{\d+\}/.test(t) && t.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length >= 3)
+    .filter((t) => !loose.has(t) && /\{\d+\}/.test(t) && t.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length >= 3)
     .sort((a, b) => fixed(b) - fixed(a));
 }
 const templateRe = (tpl: string) =>
-  new RegExp('^' + tpl.split(/(\{\d+\})/).map((x) => (/^\{\d+\}$/.test(x) ? '([\\s\\S]*?)' : esc(x))).join('') + '$');
+  // v0.36.0: '{0}{1} every turn' is a number and its element ("90 frost"): the number does not go into the second one.
+  new RegExp('^' + tpl.split(/(\{\d+\})/).map((x, i, all) => (/^\{\d+\}$/.test(x)
+    ? (all[i + 1] === '' && all[i + 2] ? '(\\d+(?!\\d)|[\\s\\S]*?)' : '([\\s\\S]*?)') : esc(x))).join('') + '$');
 
 let CHAT_TEMPLATES: [RegExp, string][] | null = null;
 /** v0.22.14: the template a System channel announcement was built from ("Bardensen reached level 5!" ->
@@ -300,7 +309,8 @@ function buildMatcher(ui: Dict) {
     const tr = ui[tpl];
     if (!tr) continue;
     const re = templateRe(tpl);
-    const key = /^\{\d+\}/.test(tpl) ? '' : tpl.slice(0, 3);
+    const start = tpl.slice(0, 3);
+    const key = start.includes('{') ? '' : start; // v0.36.0: '+{0}% attack' was filed under '+{0' and never found
     const arr = PATTERNS.get(key) ?? [];
     arr.push({ re, tr: tr + '\u0000' + tpl });
     PATTERNS.set(key, arr);
@@ -311,7 +321,7 @@ function buildMatcher(ui: Dict) {
 const ITEM_NAME = /^(Thornblessed )?((?:Crude|Fine|Superior|Masterwork) )?(.+?)( \+\d+)?$/;
 
 export function trServer(s: string, depth = 0): string {
-  if (!UI || !s || depth > 3) return s;
+  if (!UI || !s || depth > 6) return s;
   const hit = CONTENT?.[s] || UI[s];
   if (hit) return hit;
   // ' shadow' (a value with its own space): translate the word, keep the spaces.
@@ -325,11 +335,14 @@ export function trServer(s: string, depth = 0): string {
   }
   // 'The Whispering Shade' / 'the Whispering Shade' (mthe on the server): the name, with the language's article.
   const art = /^(The|the) (.+)$/.exec(s);
-  if (art && CONTENT?.[art[2]]) {
+  const named = art && (CONTENT?.[art[2]] || CONTENT?.['The ' + art[2]]);
+  if (art && named) {
     const own = UI['the {0}'];
-    const t = own ? own.replace('{0}', CONTENT[art[2]]) : CONTENT[art[2]];
+    const t = own ? own.replace('{0}', named) : named;
     return art[1] === 'The' ? t[0].toUpperCase() + t.slice(1) : t;
   }
+  const own = trOwn(s, depth);
+  if (own) return own;
   if (!/[A-Za-z]{2}/.test(s)) return s;
   const cached = serverCache.get(s);
   if (cached !== undefined) return cached;
@@ -358,6 +371,37 @@ export function trServer(s: string, depth = 0): string {
   return out;
 }
 
+// v0.36.0: names the server puts together in fight lines, with a word of its own in the dictionary.
+const glue = (k: string) => UI?.[k] || k;
+function trOwn(s: string, depth: number): string | null {
+  // "Your Young Wolf" / "your Bolt Turret" (pet_label): a language may leave the "your" out.
+  const pet = /^[Yy]our (.+)$/.exec(s);
+  if (pet) {
+    const n = CONTENT?.[pet[1]] || (pet[1] === 'Companion' && glue('Companion'));
+    if (n) return glue('your {0}').replace('{0}', n);
+  }
+  // "Heavy Blow hits": the label of a skill's blow.
+  const blow = /^(.+) (?:hits|strikes)$/.exec(s);
+  if (blow && CONTENT?.[blow[1]]) return glue('{0} strikes').replace('{0}', CONTENT[blow[1]]);
+  // "The Lesser Quarry Slime": one half of a monster that split.
+  const half = /^(?:[Tt]he )?Lesser (.+)$/.exec(s);
+  if (half) { const the = `The ${half[1]}`, n = trServer(the, depth + 1); if (n !== the) return glue('Lesser {0}').replace('{0}', n); }
+  // "You drink a Primal Draught (+0 HP, +96 mana)."
+  const used = /^You (?:use|drink|throw) an? (.+?)(?: \((.+)\))?\.$/.exec(s);
+  if (used && CONTENT?.[used[1]]) return glue('You use {0}.').replace('{0}', CONTENT[used[1]] + (used[2] ? ` (${trServer(used[2], depth + 1)})` : ''));
+  // "+34 HP, +12 mana": a list of gains, before a template such as "+{0} mana" takes the whole of it.
+  if (/^\+\d+%? [^,]+(?:, \+\d+%? [^,]+)+$/.test(s)) return s.split(', ').map((b) => trServer(b, depth + 1)).join(', ');
+  // "+34 HP": what a potion gives; "Grave Knight rises to fight for 7 turns (812 HP)": the name may have several words.
+  const gain = /^\+(\d+) (HP|mana)$/.exec(s);
+  if (gain) return glue(gain[2] === 'HP' ? '+{0} HP' : '+{0} mana').replace('{0}', gain[1]);
+  const rise = /^(.+) (rises?) to fight for (\d+) turns \((\d+) HP\)$/.exec(s);
+  if (rise) return [trServer(rise[1], depth + 1), glue(rise[2]), rise[3], rise[4]].reduce((t, v, i) => t.replace(`{${i}}`, v), glue('{0} {1} to fight for {2} turns ({3} HP)'));
+  // "Blight (3)": a name with its count.
+  const count = /^([^()]+) (\(\d+\))$/.exec(s);
+  if (count) { const n = trServer(count[1], depth + 1); if (n !== count[1]) return `${n} ${count[2]}`; }
+  return null;
+}
+
 // v0.19.5: text the server glues from smaller pieces. Each piece is looked up on its own; unknown pieces stay.
 //   "3 × Copper Ore"                  a count and a name
 //   "a Moss Beetle" / "an Ember Imp"  an English article before a name (languages without one drop it)
@@ -378,7 +422,16 @@ function trPieces(s: string, depth: number): string {
     return tr.some((t, i) => t !== bits[i]) ? tr.join('') : null;
   };
   // Sentences first (each may hold a list), then list items.
-  return parts(/((?<=[.!?])\s+(?=[A-Z0-9"«]))/) ?? parts(/(, )/) ?? s;
+  const split = parts(/((?<=[.!?])\s+(?=[A-Z0-9"«]))/) ?? parts(/(, )/);
+  if (split || !s.includes(' ')) return split ?? s;
+  // v0.36.0: "It is 20% weaker for 2 turns.": a piece the server also puts in the middle of a sentence, here with a
+  // capital letter and a full stop of its own.
+  if (/[^.]\.$/.test(s)) { const t = trServer(s.slice(0, -1), depth + 1); if (t !== s.slice(0, -1)) return t + '.'; }
+  if (/^[A-Z][a-z]* [a-z\d]/.test(s)) {
+    const low = s[0].toLowerCase() + s.slice(1), t = trServer(low, depth + 1);
+    if (t !== low) return t[0].toUpperCase() + t.slice(1);
+  }
+  return s;
 }
 
 const proxies = new WeakMap<object, object>();

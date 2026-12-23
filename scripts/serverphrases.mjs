@@ -121,11 +121,12 @@ function chatSpans(src, mask) {
 
 /** Templates of every string a function can show. Templates of System channel announcements also go into
  *  `chat` when it is given (v0.22.14). */
-export function phrasesOf(src, chat = null) {
+export function phrasesOf(src, chat = null, ring = false) {
   const mask = codeMask(src);
   const found = new Set();
   const done = new Set(); // literal starts already used in a chain
   const announce = new Set();
+  const lines = new Set(); // v0.36.0: format() templates of the ring, sentences however short ('{0} defends.')
   const spans = chatSpans(src, mask);
   const inChat = (i) => spans.some(([a, b]) => i >= a && i < b);
   const add = (t, i) => { found.add(t); if (inChat(i)) announce.add(t.replace(/\s+/g, ' ').trim()); };
@@ -137,7 +138,7 @@ export function phrasesOf(src, chat = null) {
     // format('tpl', ...)
     if (/format\s*\(\s*$/i.test(before)) {
       const t = fmt(s);
-      if (t) add(t, m.index);
+      if (t) { add(t, m.index); if (ring && /\{\d+\}/.test(t)) lines.add(t.replace(/\s+/g, ' ').trim()); }
       continue;
     }
     // raise exception 'tpl', args  (only uncoded ones reach players as plain text)
@@ -176,20 +177,32 @@ export function phrasesOf(src, chat = null) {
       // mark literal parts as used
       for (const mm of src.slice(left, right).matchAll(/'((?:[^']|'')*)'/g)) done.add(left + mm.index);
       tpl = tpl.replace(/\{(\d+)\}\{(\d+)\}/g, '{$1}');
+      // v0.36.0: note || ' (unbreakable: the rest is blunted)': the remark itself is the text.
+      const remark = /^\{\d+\} (\([^{}]+\))$/.exec(tpl);
+      if (remark) tpl = remark[1];
       // renumber
       let k = 0; tpl = tpl.replace(/\{\d+\}/g, () => `{${k++}}`);
       add(tpl, m.index);
       continue;
     }
-    add(s, m.index);
+    // format(case when ... then '%s waits.' end, ...): the template is not right behind format(
+    add(/%s/.test(s) ? (fmt(s) ?? s) : s, m.index);
   }
   // Every announcement is a sentence, even '{0} plundered {1} in {2}.' (no two words in a row).
-  const out = [...found].map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => ((announce.has(t) && /\{\d+\}/.test(t) && t.includes(' ')) || (prose(t) && !NOT_SQL.test(t) && !NOT_TEXT.test(t))) && t.length < 400);
+  const out = [...found].map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => ((announce.has(t) && /\{\d+\}/.test(t) && t.includes(' ')) || lines.has(t) || /^\+\{\d+\}% [a-z ]+$/.test(t) || (prose(t) && !NOT_SQL.test(t) && !NOT_TEXT.test(t))) && t.length < 400);
   if (chat) for (const t of announce) if (/\{\d+\}/.test(t) && out.includes(t)) chat.add(t);
   // Verbs of monster blows ('crushes', 'shrieks at') go into fight lines as values: verb := 'rakes'.
   for (const m of src.matchAll(/\bverb\s+(?:text\s*)?:=\s*'([a-z][a-z ]+)'/g)) out.push(m[1]);
+  // v0.36.0: so do the two forms in summon_verb(name, 'advances', 'advance') and the reason of a lost turn ('why', 'charmed').
+  for (const m of src.matchAll(/\bsummon_verb\((?:[^,()]|\([^()]*\))+,\s*'([a-z ]+)',\s*'([a-z ]+)'\)/g)) out.push(m[1], m[2]);
+  for (const m of src.matchAll(/'stun'[^;]{0,200}'why',\s*'([a-z]+)'/g)) out.push(m[1]);
   return out;
 }
+
+/** A line about a fighter's class as the others in the ring read it: they_say() in the database (v0.36.0). */
+export const theySay = (t) => t.replace(/\b(staggers|follows|past|to|for|at|on|with) you\b/g, '$1 them').replace(/\byourself\b/g, 'themselves')
+  .replace(/\b[Yy]our\b/g, 'their').replace(/\b[Yy]ou\b/g, 'they');
+const RING_CLASS_LINES = /^cm_(pre_skill|after|hurt|tick)$/;
 
 /** [template, function] pairs from rows of pg_proc (proname, prosrc), sorted; [template, function, 'chat'] for a
  *  System channel announcement (the admin Localization tab lists the template instead of each message). */
@@ -200,12 +213,17 @@ export function collect(rows) {
   const chat = new Set();
   for (const { proname, prosrc } of [...rows].sort((a, b) => a.proname.localeCompare(b.proname))) {
     if (SKIP_FNS.test(proname)) continue;
-    for (const t of phrasesOf(prosrc, chat)) if (!coded.has(t) && !all.has(t)) all.set(t, proname);
+    for (const t of phrasesOf(prosrc, chat, prosrc.includes('pvp_say('))) {
+      if (!coded.has(t) && !all.has(t)) all.set(t, proname);
+      if (RING_CLASS_LINES.test(proname) && theySay(t) !== t && !all.has(theySay(t))) all.set(theySay(t), proname);
+    }
   }
   return [...all].sort((a, b) => a[0].localeCompare(b[0])).map(([text, fn]) => (chat.has(text) ? [text, fn, 'chat'] : [text, fn]));
 }
 export const FN_QUERY = `select p.proname, p.prosrc from pg_proc p
-    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.prolang <> 13 order by p.proname`;
+    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.prolang <> 13
+    union all select 'mercenaries', string_agg(format('verb := %L', verb), '; ' order by verb) from (select distinct verb from public.mercenaries) v
+    order by 1`;
 
 async function main() {
   const url = process.env.TEST_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54329/postgres';

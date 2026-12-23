@@ -225,8 +225,8 @@ test('the fifth blow, the first blow, the last breath, and skills readied by a b
   assert.ok(five.log.some((l) => l.k === 'l_magic_fifth'));
   const hurt = `public.battle_hurt(q.b, 400, 'fire', true)`;
   const plain = (await withWeb(p, {}, hurt)).dmg_taken, first = await withWeb(p, { 'first:taken': -0.5 }, hurt);
-  assert.ok(first.dmg_taken < plain * 0.6); assert.equal(first.h_state.fb, true);
-  assert.equal((await withWeb(p, { 'first:taken': -0.5 }, hurt, { h_state: '{"fb": true}' })).dmg_taken, plain);
+  assert.ok(first.dmg_taken < plain * 0.6); assert.equal(first.h_state.fst, true);
+  assert.equal((await withWeb(p, { 'first:taken': -0.5 }, hurt, { h_state: '{"fst": true}' })).dmg_taken, plain);
   const save = await withWeb(p, { 'save:once': 0.15 }, hurt, { hero_hp: 5 });
   assert.equal(save.hero_hp, 300); assert.equal(save.h_state.sv, true);
   assert.ok((await withWeb(p, { 'save:once': 0.15 }, hurt, { hero_hp: 5, h_state: '{"sv": true}' })).hero_hp <= 0);
@@ -281,7 +281,7 @@ test('the ring knows the new moments too', async () => {
   assert.ok(Math.abs((await hit({ 'fifth:dmg': 1 }, {}, { a: { n5: 4 } }))[0].dealt / base - 2) < 0.06);
   assert.equal((await hit({ 'fifth:dmg': 1 }, {}, { a: { n5: 1 } }))[0].dealt, base);
   const first = await hit({ x: 1 }, { 'first:taken': -0.5 });
-  assert.ok(first[0].dealt < base * 0.6 && first[1].fb);
+  assert.ok(first[0].dealt < base * 0.6 && first[1].fst);
   const saved = (await hit({ x: 1 }, { 'save:once': 0.2 }, { b: { hp: 1 } }, 3))[1];
   assert.ok(saved.out == null && saved.hp > 1 && saved.sv, JSON.stringify([saved.out, saved.hp]));
 });

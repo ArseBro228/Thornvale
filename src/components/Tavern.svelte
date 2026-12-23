@@ -8,7 +8,7 @@
   import { hireRecruit, loadTavern, rerollBoard, tavern, type Recruit } from '../lib/tavern.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
   import { ROLE_NAMES, share } from '../lib/tavern.svelte';
-  import { CLASSES, rarityName, type ClassId } from '../lib/types';
+  import { CLASSES, elWord, rarityName, type ClassId } from '../lib/types';
   import { __t } from '../lib/i18n/index.svelte';
   import { knows } from '../lib/secrets.svelte';
 
@@ -58,7 +58,7 @@
             <strong><span aria-hidden="true">{r.icon}</span> {r.name}</strong>
             <span class="small"><span class="rar">{rarityName(r.rarity)}</span></span>
           </div>
-          <span class="muted small">{clsName(r.cls)} · {ROLE_NAMES[r.role]}{r.dmg_type !== 'physical' ? ` · ${r.dmg_type}` : ''} · up to level {r.cap}</span>
+          <span class="muted small">{clsName(r.cls)} · {ROLE_NAMES[r.role]}{r.dmg_type !== 'physical' ? ` · ${elWord(r.dmg_type)}` : ''} · up to level {r.cap}</span>
           <p class="small muted"><em>{r.blurb}</em></p>
           <p class="small">
             {share(r.hp_share, r.mult * f)}% of your HP · {share(r.atk_share, r.mult * f)}% of your attack · {share(r.def_share, r.mult * f)}% of your armor{r.heal_pct > 0 ? ` · heals you ${share(r.heal_pct, f)}% HP a turn` : ''}{r.taunt ? " · draws the monster's blows" : ''}
