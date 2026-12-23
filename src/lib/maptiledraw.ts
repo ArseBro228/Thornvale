@@ -7,8 +7,8 @@
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 /** A line or an outline: x,y pairs in map units, and the box around them. */
 export type Shape = { p: Float32Array; b: Box };
-/** Fog over a land: 0 seen, 1 heard of (veiled), 2 unknown. */
-export type Fog = 0 | 1 | 2;
+/** Fog over a land: 0 seen, 1 heard of (veiled), 2 unknown, 3 a far land that is only a shape in the mist (v0.36.6). */
+export type Fog = 0 | 1 | 2 | 3;
 export type BorderGroup = { kind: 'kingdom' | 'realm'; band: string; line: string; edges: Shape[] };
 
 /** What never changes while the game runs: the shape of the world and its symbols. */
@@ -254,7 +254,7 @@ export class Tiler {
     const near = grow(at, 20);
     g.beginPath();
     w.lands.forEach((l, i) => {
-      if (this.ink.fog[i] !== 2 && meets(l.b, near)) add(g, l, true);
+      if (this.ink.fog[i] < 2 && meets(l.b, near)) add(g, l, true);
     });
     g.strokeStyle = INK;
     g.globalAlpha = css < 0.3 ? 0.22 : 0.34;
@@ -283,11 +283,11 @@ export class Tiler {
     g.globalAlpha = 1;
   }
 
-  /** Lands nobody you know has seen are dark, with a soft edge; lands you have only heard of are veiled. */
+  /** Lands nobody you know has seen are dark, with a soft edge; lands you have only heard of are veiled; far lands are grey in the mist. */
   private fog(g: Ctx, at: Box) {
     const w = this.world!;
-    const near = grow(at, 40);
-    for (const level of [1, 2] as const) {
+    const near = grow(at, 80);
+    for (const level of [1, 2, 3] as const) {
       let any = false;
       g.beginPath();
       w.lands.forEach((l, i) => {
@@ -299,6 +299,19 @@ export class Tiler {
       if (level === 1) {
         g.fillStyle = 'rgba(178,156,114,0.5)';
         g.fill();
+        continue;
+      }
+      if (level === 3) {
+        // One solid shape without the borders inside it, and mist drifting out over the water.
+        g.strokeStyle = 'rgba(150,168,166,0.07)';
+        for (const wide of [150, 110, 74, 44]) {
+          g.lineWidth = wide;
+          g.stroke();
+        }
+        g.fillStyle = g.strokeStyle = '#46585a';
+        g.lineWidth = 3;
+        g.fill();
+        g.stroke();
         continue;
       }
       g.strokeStyle = 'rgba(20,20,20,0.24)';

@@ -5,7 +5,7 @@ import { useDb, Player, sql } from './helpers.mjs';
 
 useDb();
 
-test('every kingdom has a capital and two towns with full services', async () => {
+test('every kingdom has a capital, two towns and (all but one) a port with full services', async () => {
   const rows = await sql(`
     select s.id, count(distinct z.id)::int cities,
            bool_and(exists (select 1 from public.city_spots c where c.city = z.id and c.kind = 'auction')) auction,
@@ -18,7 +18,7 @@ test('every kingdom has a capital and two towns with full services', async () =>
      group by s.id`);
   assert.equal(rows.length, 7);
   for (const r of rows) {
-    assert.equal(r.cities, 3, `${r.id} cities`);
+    assert.ok(r.cities === 3 || r.cities === 4, `${r.id} cities`);
     assert.ok(r.auction && r.alchemy && r.board && r.no_errands, r.id);
   }
 });
@@ -29,7 +29,7 @@ test('every open land can be reached from Hearthmoor, and the isle only by ship'
       select 'hearthmoor_vale'::text
       union select case when rr.a = reach.id then rr.b else rr.a end
         from public.region_roads rr join reach on reach.id in (rr.a, rr.b))
-    select count(*)::int lost from public.regions r where r.open and not r.water and r.id not in (select id from reach)`);
+    select count(*)::int lost from public.regions r where r.open and not r.water and not public.isle_land(r.id) and r.id not in (select id from reach)`);
   assert.equal(lost, 0);
   const isle = ['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch'];
   const [{ n }] = await sql(`select count(*)::int n from public.region_roads where kind = 'road'

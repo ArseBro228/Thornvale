@@ -27,10 +27,12 @@
   import { loadBanners, type Banners } from '../lib/guildhall.svelte';
   import { bboxOf, cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, seedOf, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
+  import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
   import { loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
   import { TileStore } from '../lib/maptiles';
+  import type { Fog } from '../lib/maptiledraw';
   import { drawMap, hitAt, landRadius, tilesWanted, whenPicture, type BigName, type Hit, type LandMark, type PlaceMark, type RoadLine, type Scene } from '../lib/mapdraw';
   import { bakedAssets, groupShapes, mix, tileWorld, type Territory } from '../lib/mapworld';
   import { geoCached } from '../lib/geocache';
@@ -82,6 +84,8 @@
   const secs = (s: number) => Math.max(60, Math.round(s * travelMul));
   const fmt = (s: number) => fmtDur(s);
 
+  /** v0.36.6: a land in one of the island groups. No road and no ferry goes there. */
+  const isle = (r: Region) => !!r.continent?.startsWith('isle_');
   /** Why the hero can't set out for this land now, or null. Mirrors journey() on the server. */
   function blocker(r: Region): string | null {
     if (r.id === hereRegion) return 'You are here';
@@ -90,7 +94,9 @@
     if (hereRegion && ISLE_REGIONS.has(hereRegion) && !ISLE_REGIONS.has(r.id))
       return 'Only the Harbourmaster\'s ship leaves Hearthmoor Isle: finish the story, then board at the Harbour in Hearthmoor';
     if (hereRegion && !ISLE_REGIONS.has(hereRegion) && ISLE_REGIONS.has(r.id)) return 'No ship takes you back to Hearthmoor Isle';
-    if (!pathBetween(hereRegion, r.id)) return 'No known road leads there yet. Explore the lands around it first';
+    if (!pathBetween(hereRegion, r.id))
+      return isle(r) || (hereRegion && byId[hereRegion] && isle(byId[hereRegion])) ? 'Water on every side: only a ship of your own will take you there'
+        : 'No known road leads there yet. Explore the lands around it first';
     if (c.auto_monster) return 'Stop auto-combat first';
     if (c.action === 'walk') return 'Finish walking through the city first';
     if (c.action) return 'You are busy';
@@ -204,7 +210,9 @@
   // v0.4.8: the map is drawn at full size (1 map pixel = 1 screen pixel) and you scroll or drag around it.
   const STEP = 120;
   // v0.20.3: once the kingdoms are on the map the world is a disc of radius WORLD_R around the crater.
-  const WORLD_R = $derived(Math.ceil(Math.max(20, ...game.regions.map((r) => Math.hypot(r.x, r.y) + 0.9))));
+  // v0.36.6: with the islands on it, the disc reaches out to the far lands, which show as shapes in the mist.
+  const wide = $derived(wideSea(game.regions));
+  const WORLD_R = $derived(wide ? FAR_RIM : Math.ceil(Math.max(20, ...game.regions.map((r) => Math.hypot(r.x, r.y) + 0.9))));
   const round = $derived(game.regions.some((r) => r.side));
   const box = $derived.by(() => {
     if (round) {
@@ -226,16 +234,20 @@
   // sea (not regions: they only shape the coasts and fill the water) surround the round world and the continents.
   const hasSea = $derived(round && game.regions.some((r) => r.continent));
   const DISC_R = $derived(Math.max(20, ...game.regions.filter((r) => !r.continent).map((r) => Math.hypot(r.x, r.y) + 0.9)));
+  /** Lands nobody has been to and nobody can reach yet: solid ground on the map, always in the fog. */
+  const far = $derived(!wide ? [] : farPoints(game.regions).map((f) => ({ id: f.id, name: f.of.name, description: '', min_level: f.of.levels[0], x: f.x, y: f.y,
+    entry: null, open: false, sort: 0, terrain: 'fog', water: false, owner_kind: 'none', continent: f.of.id }) as Region));
+  const solid = $derived(far.length ? [...game.regions, ...far] : game.regions);
   const sea = $derived.by((): Region[] => {
     if (!hasSea) return [];
-    const pts = seaPoints(game.regions.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R);
+    const pts = seaPoints(solid.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R);
     return pts.map(([x, y], i) => ({ id: `~sea${i}`, name: 'The Open Sea', description: '', min_level: 41, x, y, entry: null, open: false,
       sort: 0, terrain: 'coast', water: true, owner_kind: 'none' }) as Region);
   });
   type Cell = { poly: Pt[]; across: number[] | null; d: string };
   const territories = $derived.by(() => {
     if (!game.regions.length) return [];
-    const all = hasSea ? [...game.regions, ...sea] : game.regions;
+    const all = hasSea ? [...solid, ...sea] : solid;
     // v0.26.4: the shapes only depend on where the lands are, so they are kept on the device (lib/geocache.ts).
     const key = hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`);
     const geo = geoCached<Cell[]>(
@@ -257,7 +269,7 @@
   /** v0.21.4: the coastlines of the round world and the continents (edges between land and the open sea). */
   const coast = $derived.by(() => {
     if (!hasSea) return '';
-    const n = game.regions.length;
+    const n = solid.length;
     let d = '';
     territories.forEach((t, i) => {
       if (i >= n || t.r.water || !t.across) return;
@@ -271,16 +283,24 @@
     });
     return d;
   });
-  /** v0.21.4: one big name per continent, over the middle of its lands. */
-  const CONTINENT_NAME: Record<string, string> = trObj({ varrowmere: 'Varrowmere', kharzul: 'The Kharzul Wastes', cradle: 'The Briar Cradle' });
+  /** v0.21.4: one big name per continent, over the middle of its lands. v0.36.6: also per group of islands and per far land. */
+  const CONTINENT_NAME: Record<string, string> = trObj({
+    varrowmere: 'Varrowmere', kharzul: 'The Kharzul Wastes', cradle: 'The Briar Cradle', isle_candle: 'The Candle Isles', isle_cutpurse: 'The Cutpurse Keys',
+    isle_parrot: 'The Parrot Isles', isle_steps: 'The Giant\'s Steps', isle_salt: 'The Saltbones', isle_floes: 'The Long Floes', isle_teeth: 'The Storm Teeth',
+    whalefall: 'Whalefall', sunless: 'The Sunless Coast', worldsend: 'Worldsend',
+  });
+  const FAR_LEVELS: Record<string, string> = Object.fromEntries(FAR_LANDS.map((f) => [f.id, f.levels.join('-')]));
   const continents = $derived.by(() => {
     const by = new Map<string, Region[]>();
-    for (const r of game.regions) if (r.continent) by.set(r.continent, [...(by.get(r.continent) ?? []), r]);
+    for (const r of solid) if (r.continent) by.set(r.continent, [...(by.get(r.continent) ?? []), r]);
     return [...by.entries()].map(([id, rs]) => {
-      const x = rs.reduce((a, r) => a + r.x, 0) / rs.length, y = rs.reduce((a, r) => a + r.y, 0) / rs.length;
+      const x = rs.reduce((a, r) => a + r.x, 0) / rs.length, y = rs.reduce((a, r) => a + r.y, 0) / rs.length, name = CONTINENT_NAME[id] ?? id;
+      // Islands: the name lies in the water under them. A far land: across its middle, for there are no other names on it.
+      if (id.startsWith('isle_')) return { id, name, x: x * STEP, y: (Math.max(...rs.map((r) => r.y)) + 1.9) * STEP, kind: 'isles' as const };
+      if (rs[0].id.startsWith('~far')) return { id, name: `${name} · ${FAR_LEVELS[id]}`, x: x * STEP, y: y * STEP, kind: 'continent' as const };
       // Pushed a little out to sea beyond the continent, so it does not sit on a land's name.
       const len = Math.hypot(x, y) || 1, k = (len + 6.2) / len;
-      return { id, name: CONTINENT_NAME[id] ?? id, x: x * k * STEP, y: y * k * STEP };
+      return { id, name, x: x * k * STEP, y: y * k * STEP, kind: 'continent' as const };
     });
   });
   const valleyPath = $derived(outline.length ? wobblyPath(outline, 7) : '');
@@ -975,6 +995,8 @@
   // v0.30.2: painted land markers on the world map: a capital, a land with a city (peaceful ground), or open country.
   const capitalLands = $derived(new Set(game.zones.filter((z) => z.city && z.region && sides.list.some((s) => s.capital === z.name)).map((z) => z.region!)));
   const cityLands = $derived(new Set(game.zones.filter((z) => z.city && z.region).map((z) => z.region!)));
+  /** v0.36.6: port cities that stand inside a land with a name of its own (Kaldhavn in The Kald Glaciers). */
+  const portIn = $derived(new Map(game.zones.filter((z) => z.city && z.region && byId[z.region]?.entry !== z.id).map((z) => [z.region!, z.name])));
   const landKind = (r: Region) => (capitalLands.has(r.id) ? 'capital' : cityLands.has(r.id) ? 'town' : 'wild');
   const landPic = (r: Region): string | null => artUrl(landKind(r) === 'capital' ? 'icon-land-capital' : landKind(r) === 'town' ? 'icon-land-town' : 'icon-land');
   const areaFill = (x: AreaCell) =>
@@ -1041,7 +1063,7 @@
     });
   });
   /** Fog by land, as text, so nothing downstream runs again unless it really changed. */
-  const fogOf = $derived(dry.map((t) => (fogged(t.r) ? '2' : seen(t.r) ? '0' : '1')).join(''));
+  const fogOf = $derived(dry.map((t) => (t.r.id.startsWith('~far') ? '3' : fogged(t.r) ? '2' : seen(t.r) ? '0' : '1')).join(''));
   const groups = $derived([
     ...kingdoms.map((x) => ({ kind: 'kingdom' as const, band: mix(x.color, 0.62, '#5a4630'), line: mix(mix(x.color, 0.62, '#5a4630'), 0.62, '#000000'), edges: groupShapes(x.d) })),
     ...realms.map((x) => ({ kind: 'realm' as const, band: mix(x.color, 0.55, '#5a4630'), line: mix(mix(x.color, 0.6, '#5a4630'), 0.55, '#000000'), edges: groupShapes(x.d) })),
@@ -1050,7 +1072,7 @@
     if (!dry.length) return;
     const fog = fogOf;
     store.setInk(
-      { fog: [...fog].map(Number) as (0 | 1 | 2)[], groups },
+      { fog: [...fog].map(Number) as Fog[], groups },
       dry.map((t, i) => `${fog[i]}${t.r.side ?? ''}/${realmKey(t.r) ?? ''}/${t.r.owner_color ?? ''}`),
     );
   });
@@ -1091,7 +1113,7 @@
       const st = landState(r), held = seen(r) && (r.owner_kind === 'guild' || r.owner_kind === 'hero');
       const rel = r.owner_kind === 'guild' ? relOf.get(r.owner_ref ?? '') : undefined, flag = r.owner_kind === 'guild' ? banners[r.owner_ref ?? ''] : undefined;
       return {
-        id: r.id, x: r.x * STEP, y: r.y * STEP, prov: !!r.parent, name: r.name, sub: st === 'here' ? __t('you are here') : levels(r),
+        id: r.id, x: r.x * STEP, y: r.y * STEP, prov: !!r.parent, name: r.name, sub: `${portIn.has(r.id) ? `⚓ ${portIn.get(r.id)} · ` : ''}${st === 'here' ? __t('you are here') : levels(r)}`,
         kind: landKind(r), seen: seen(r), sealed: st === 'sealed', here: st === 'here', next: st === 'open', risky: risky(r), tone: glow(r),
         pic: landPic(r), quest: st !== 'sealed' && hasQuest(r), stop: stops.includes(r.id), selected: selected === r.id,
         owner: held ? ownerColor(r) : null, ownerGlyph: r.owner_kind === 'guild' ? '⚔' : '★',
@@ -1103,7 +1125,7 @@
   });
   const bigNames = $derived<BigName[]>([
     ...kingdoms.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
-    ...continents.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'continent' as const, color: '#c3cdbf' })),
+    ...continents.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: x.kind, color: '#c3cdbf' })),
     ...seaLabels.map((x) => ({ text: x.r.name, x: x.x, y: x.y, kind: 'sea' as const, color: '#a9bbb2' })),
     ...(hasSea ? [{ text: __t('The Open Sea'), x: Math.sin(2.36) * (DISC_R + 1.8) * STEP, y: -Math.cos(2.36) * (DISC_R + 1.8) * STEP, kind: 'sea' as const, color: '#a9bbb2' }] : []),
     ...realms.filter((x) => x.shown && x.lands.some(seen)).map((x) => ({ text: x.title, x: x.x, y: x.y, kind: 'realm' as const, color: mix(x.color, 0.5, '#000000') })),

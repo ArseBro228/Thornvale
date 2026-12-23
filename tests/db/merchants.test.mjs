@@ -20,9 +20,9 @@ async function atEmbassy(name, { level = 30, gold = 2000000 } = {}) {
 const gold = async (p) => Number((await sql(`select gold from public.characters where id = $1`, [p.heroId]))[0].gold);
 const cargoRes = async () => (await sql(`select id from public.resources where kind = 'cargo' order by tier limit 1`))[0].id;
 
-test('ten Embassies: every capital and the three ports', async () => {
+test('sixteen Embassies: every capital and the nine ports', async () => {
   const rows = await sql(`select city from public.city_spots where kind = 'embassy' order by city`);
-  assert.equal(rows.length, 10);
+  assert.equal(rows.length, 16);
   for (const port of ['varrow_landing', 'dustwater', 'last_wharf']) assert.ok(rows.some((r) => r.city === port), port);
 });
 
