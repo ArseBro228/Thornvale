@@ -27,7 +27,7 @@ export type LandMark = {
 };
 export type PlaceMark = { key: string; x: number; y: number; fill: string; pic: string | null; icon: string; known: boolean };
 export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
-export type BigName = { text: string; x: number; y: number; kind: 'kingdom' | 'continent' | 'sea' | 'realm'; color: string };
+export type BigName = { text: string; x: number; y: number; kind: 'kingdom' | 'continent' | 'isles' | 'sea' | 'realm'; color: string };
 export type Scene = {
   box: { x0: number; y0: number; w: number; h: number };
   lands: LandMark[];
@@ -48,7 +48,9 @@ const GLYPH = "'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif";
 const DARK = '#1d1710', GOLD = '#c9a14a', LIGHT = '#f0d890', HALO = '#d9c69c', TEXT = '#1a120a';
 
 /** How big markers are drawn at a zoom, against their size at zoom 1. */
-export const markScale = (z: number) => (z < 1 ? Math.max(0.2, z ** 0.62) : Math.min(1.45, z ** 0.35));
+/** On a phone the whole world is smaller than a thumb is long (v0.36.6): there the dots shrink further and the event badges wait. */
+const TINY = 0.03;
+export const markScale = (z: number) => (z < 1 ? Math.max(0.2 * Math.max(0.45, Math.min(1, z / TINY)), z ** 0.62) : Math.min(1.45, z ** 0.35));
 export const landRadius = (l: { prov: boolean; kind: string }, z: number) => (l.kind === 'capital' ? 30 : l.kind === 'town' ? 25 : l.prov ? 21 : 25) * markScale(z);
 export const placeRadius = (z: number) => 10.5 * markScale(z);
 /** The badge of a land's world event sits this far above its marker. */
@@ -245,11 +247,11 @@ function placeSprite(p: PlaceMark, r: number, dpr: number): { s: Sprite; k: numb
 
 // --- Names that make room for each other ------------------------------------------------------------
 
-const nameSize = (l: LandMark, z: number) => (l.prov && l.kind === 'wild' ? 12.5 : 14) + (z >= 1.6 ? 2 : z >= 0.9 ? 1 : 0) + (l.kind === 'capital' ? 1.5 : 0);
+const nameSize = (l: LandMark, z: number) => z < TINY ? 10.5 : (l.prov && l.kind === 'wild' ? 12.5 : 14) + (z >= 1.6 ? 2 : z >= 0.9 ? 1 : 0) + (l.kind === 'capital' ? 1.5 : 0);
 const subShown = (z: number) => z >= 0.62;
 function bigSize(n: BigName, z: number): number {
-  const base = n.kind === 'continent' ? 40 : n.kind === 'kingdom' ? 32 : n.kind === 'sea' ? 24 : 15;
-  const low = n.kind === 'realm' ? 11.5 : z < 0.08 ? 10.5 : n.kind === 'sea' ? 13 : 14;
+  const base = n.kind === 'continent' ? 40 : n.kind === 'kingdom' ? 32 : n.kind === 'sea' || n.kind === 'isles' ? 24 : 15;
+  const low = n.kind === 'realm' ? 11.5 : z < TINY ? 8.5 : z < 0.08 ? 10.5 : n.kind === 'sea' || n.kind === 'isles' ? 13 : 14;
   // In whole steps, so the ready-made word is never drawn at an odd size.
   return Math.round(Math.max(low, Math.min(base, base * z ** 0.5)));
 }
@@ -261,7 +263,7 @@ function bigAlpha(n: BigName, z: number): number {
 }
 const bigInk = (n: BigName, size: number): Ink => ({
   font: `${n.kind === 'sea' || n.kind === 'realm' ? 'italic ' : ''}700 ${size}px ${SERIF}`, size,
-  fill: n.color, halo: n.kind === 'sea' || n.kind === 'continent' ? '#1a2a2d' : HALO, wide: Math.max(3, size * 0.16), spacing: Math.round(size * (n.kind === 'sea' ? 0.24 : 0.14)),
+  fill: n.color, halo: n.kind === 'sea' || n.kind === 'continent' || n.kind === 'isles' ? '#1a2a2d' : HALO, wide: Math.max(3, size * 0.16), spacing: Math.round(size * (n.kind === 'sea' ? 0.24 : 0.14)),
 });
 const bigText = (n: BigName) => (n.kind === 'sea' ? n.text : n.text.toUpperCase());
 
@@ -557,7 +559,7 @@ export function drawMap(g: CanvasRenderingContext2D, s: Scene, cam: Cam, w: numb
       if (l.quest) word(g, dpr, '📜', x + r * 0.8, y - r * 0.72, { font: `${Math.round(9 + 6 * m)}px ${SANS}`, size: 15, fill: TEXT, halo: 'rgba(0,0,0,0)', wide: 1 });
     }
     if (l.claimed) badge(g, dpr, '⚑', x - r * 1.0, y + r * 1.0, '#d0463b', '#e8a39c');
-    if (l.event) badge(g, dpr, l.event, x, y - r - EVENT_UP, '#b0562e', LIGHT);
+    if (l.event && z > TINY * 0.7) badge(g, dpr, l.event, x, y - r - EVENT_UP, '#b0562e', LIGHT);
     if (l.siege) badge(g, dpr, '⚔', x + r * 1.05, y - r * 1.05, l.siege, '#e0c27a');
   }
   if (s.walker) {
@@ -662,7 +664,7 @@ export function hitAt(s: Scene, cam: Cam, w: number, h: number, sx: number, sy: 
     const dx = (mx - l.x) * z, dy = (my - l.y) * z;
     if (Math.abs(dx) > 340 * z + 80 || Math.abs(dy) > 340 * z + 80) continue;
     const r = landRadius(l, z);
-    if (l.event && Math.hypot(dx, dy + r + EVENT_UP) < 13) return { event: l };
+    if (l.event && z > TINY * 0.7 && Math.hypot(dx, dy + r + EVENT_UP) < 13) return { event: l };
     const d = Math.hypot(dx, dy) - r;
     if (d < reach && d < bd) [best, bd] = [{ land: l }, d];
     if (!placesShown(z) || !l.seen) continue;

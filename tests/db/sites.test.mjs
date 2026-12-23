@@ -43,7 +43,7 @@ test('every gathering place is a site: wild with something roaming it, or safe b
   // every city has safe works beside it, a walk from its gate
   const towns = await sql(`select r.id, (select count(*)::int from public.zones g where g.region = r.id and g.site = 'safe'
         and exists (select 1 from public.zone_paths p where (p.a = r.entry and p.b = g.id) or (p.b = r.entry and p.a = g.id))) n
-      from public.regions r where exists (select 1 from public.zones z where z.region = r.id and z.city)`);
+      from public.regions r where exists (select 1 from public.zones z where z.id = r.entry and z.city)`);   // a port city stands inside a wild coast land and has only its wharf
   assert.ok(towns.length >= 25);
   assert.deepEqual(towns.filter((t) => t.n < 3), []);
   // roaming monsters come from a hunting place of the same land

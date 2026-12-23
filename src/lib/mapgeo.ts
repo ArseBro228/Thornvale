@@ -134,8 +134,8 @@ export function seaPoints(lands: Pt[], disc: number, world: number, gap = 1.45):
       if (r <= disc || r > world + S) continue;
       const d = nearest(x, y, 4.5);
       if (d < gap) continue;
-      // Open water: one point in four is enough.
-      if (d === Infinity && ((row & 1) || (col & 1))) continue;
+      // Open water: one point in four is enough (v0.36.6: from 3.4 steps off the nearest land, the sea is much wider now).
+      if (d > 3.4 && ((row & 1) || (col & 1))) continue;
       out.push([x, y]);
     }
   return out;
