@@ -191,7 +191,7 @@
         <article class="offer {r}" class:out>
           <span class="kind k-{o.kind}">{KIND_LABEL[o.kind]}</span>
           <div class="top">
-            {#if o.item || o.kind === 'resource'}<ItemIcon kind={g.kind} rarity={r} tint={g.tint} size={44} />{:else}<BrewIcon k={{ id: o.ref }} size={44} />{/if}
+            {#if o.item || o.kind === 'resource'}<ItemIcon of={o.item as ItemTemplate | undefined} kind={g.kind} rarity={r} tint={g.tint} size={44} />{:else}<BrewIcon k={{ id: o.ref }} size={44} />{/if}
             <div class="ttl">
               <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
               {#if o.item}
@@ -259,7 +259,7 @@
         {#each g.items as e (e.id)}
           <div class="line" class:on={picked.has(e.id)}>
             <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
-            <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
+            <ItemIcon e={e} size={26} />
             <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name} <span class="muted">{openSell === e.id ? '▴' : '▾'}</span></button>
             <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot} <Metal t={itemTier(e.item)} coin /></span>
             <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>

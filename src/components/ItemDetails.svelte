@@ -11,16 +11,17 @@
   import { city } from '../lib/city.svelte';
   import { fullItem, game, openItemDb } from '../lib/game.svelte';
   import { HEART_LANDS, heartOf, heartSaved, resTint } from '../lib/hearts';
-  import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
+  import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
+  import { prefs } from '../lib/prefs.svelte';
   import { shapeIn } from '../lib/shapes';
   import {
     ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
     elWord, modsText, tierName, plainValue,
   } from '../lib/types';
 
-  let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, head = true, rarity = null }: {
+  let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, compareOpen = false, head = true, rarity = null }: {
     /** A plain template (shop stock, a recipe's result, a lot on the cart). */
     item?: ItemTemplate | null;
     /** Or just its id: the whole template is fetched (lists keep only a few columns). */
@@ -35,6 +36,8 @@
     qty?: number;
     /** Offer the comparison with what the hero wears. */
     compare?: boolean;
+    /** v0.39.0: the comparison is open from the start (the card of the bag). */
+    compareOpen?: boolean;
     /** Draw the icon and name row (off when the caller's row already shows them). */
     head?: boolean;
     /** v0.16.4: preview a template as it comes out at this rarity (the Workshop's Rarity picker). */
@@ -84,7 +87,8 @@
   });
   const tool = $derived(t?.slot === 'tool' && t.tool_kind ? TOOL_INFO[t.tool_kind] : null);
   const campInfo = $derived(t?.slot === 'camp' && t.camp_kind ? CAMP_INFO[t.camp_kind as CampKind] ?? null : null);
-  let cmp = $state(false);
+  // svelte-ignore state_referenced_locally
+  let cmp = $state(compareOpen);
   const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'tool', 'camp'].includes(t.slot) && !entry?.equipped);
 
   const res = $derived(resource ? game.resources[resource] : null);
@@ -100,7 +104,7 @@
   {#if e && t}
     {#if head}
       <div class="hd">
-        <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={rar} size={36} />
+        <ItemIcon e={e} size={44} />
         <div><strong class={rar}>{e.enchanted ? '✦ ' : ''}{e.name ?? t.name}</strong></div>
       </div>
     {/if}
@@ -145,7 +149,7 @@
       <ItemCompare {e} compare={cmp && canCompare} />
       {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
     {/if}
-    {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.</div>{/if}
+    {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.{#if entry.curse_lift} Lift it at the Enhancement Center ({entry.curse_lift.toLocaleString()}g).{/if}</div>{/if}
     {#if entry?.max_durability && t.slot !== 'arrows'}
       <div class="small" class:bad={(entry.durability ?? 1) <= 0}>Durability {entry.durability}/{entry.max_durability}{(entry.durability ?? 1) <= 0 ? ' · broken, gives nothing until repaired' : ''}</div>
     {/if}
@@ -155,7 +159,7 @@
     <div class="small muted">
       {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a usual one: {(t.made_value || plainValue(t)).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}{#if entry}The Junk Dealer pays {(e.value ?? 0).toLocaleString()} gold.{' '}{:else if t.made_value}The Junk Dealer pays about {t.made_value.toLocaleString()} gold for one that a hero made, and {plainValue(t).toLocaleString()} for one from a shop or a monster.{' '}{:else}The Junk Dealer pays {plainValue(t).toLocaleString()} gold for a plain one.{' '}{/if}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
     </div>
-    {#if t.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
+    {#if t.flavor && prefs.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
     <button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>
   {:else if itemId}
     <span class="small muted">{failed ? 'The details could not be loaded. Try again in a moment.' : 'Looking it up…'}</span>

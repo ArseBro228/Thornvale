@@ -194,6 +194,8 @@ export interface Stats {
 export interface ItemTemplate {
   id: string;
   name: string;
+  /** v0.39.0: the English name, where the game is shown in another language (i18n: walk()). */
+  name_en?: string;
   /** v0.6.3: the proficiency it needs, and how much. */
   prof?: string | null;
   prof_level?: number;

@@ -2,7 +2,7 @@
   // v0.25.1: the latest Auto-Battle drops with what became of each: kept in the bag, dismantled by a rule
   // (🔨), or left on the ground because the bag was full (⤓). Used on the Auto card and in the activity window.
   import { game } from '../lib/game.svelte';
-  import { itemGlyph } from '../lib/icons';
+  import type { Slot } from '../lib/types';
   import type { AutoSession } from '../lib/auto.svelte';
   import ItemIcon from './ItemIcon.svelte';
 
@@ -30,7 +30,7 @@
     {#each latest as it, i (i)}
       {@const f = fateOf(it)}
       <span class="ic {f}" title="{it.name}: {fateText(it)}">
-        <ItemIcon kind={itemGlyph(game.itemBrief[it.id] ?? { slot: it.slot, name: it.name }, game.weaponTypes)} rarity={it.rarity ?? 'trash'} {size} />
+        <ItemIcon of={game.itemBrief[it.id] ?? { id: it.id, slot: it.slot as Slot, name: it.name }} rarity={it.rarity ?? 'trash'} {size} />
         {#if f === 'dismantled'}<span class="mk" aria-label="dismantled">🔨</span>{:else if f === 'left'}<span class="mk" aria-label="on the ground">⤓</span>{/if}
       </span>
     {/each}

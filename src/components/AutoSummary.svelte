@@ -2,12 +2,10 @@
   import { fmtDur } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { openSalvage } from '../lib/autosalv.svelte';
-  import { rarityName } from '../lib/types';
+  import { rarityName, type Slot } from '../lib/types';
   import { autoS, closeSummary } from '../lib/auto.svelte';
-  import { itemGlyph } from '../lib/icons';
   import ItemIcon from './ItemIcon.svelte';
   /** v0.13.1: the icon of a dropped item, from its template. */
-  const glyph = (id: string, slot: string, name: string) => itemGlyph(game.itemBrief[id] ?? { slot, name }, game.weaponTypes);
 
   const s = $derived(autoS.showing!);
   const live = $derived(!s.ended_at);
@@ -104,7 +102,7 @@
       <ul class="list">
         {#each items.filter((x) => show === 'all' || x.fate === show) as it (it.name + it.rarity + it.fate + it.why)}
           <li class={it.fate}>
-            <span class="ic"><ItemIcon kind={glyph(it.id, it.slot, it.name)} rarity={it.rarity ?? 'trash'} size={26} />{#if it.fate === 'dismantled'}<span class="hm" title="Dismantled">🔨</span>{/if}</span>
+            <span class="ic"><ItemIcon of={game.itemBrief[it.id] ?? { id: it.id, slot: it.slot as Slot, name: it.name }} rarity={it.rarity ?? 'trash'} size={26} />{#if it.fate === 'dismantled'}<span class="hm" title="Dismantled">🔨</span>{/if}</span>
             <span class="nm">
               <span class="{it.rarity ?? ''} name">{it.name}</span>
               <span class="muted small">{it.rarity ? rarityName(it.rarity) : ''}{it.fate === 'kept' && it.why && !offHint ? ` · ${it.why}` : ''}</span>

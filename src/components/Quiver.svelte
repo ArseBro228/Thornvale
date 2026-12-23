@@ -38,7 +38,7 @@
       {@const low = wearLevel(a.t.min_level) > me.character.level}
       {@const d = dmg(a.t.atk_type)}
       <div class="arrow" class:now={shooting === a.id && hasBow}>
-        <ItemIcon kind="arrows" rarity={a.t.rarity} size={26} />
+        <ItemIcon of={a.t} size={30} />
         <div class="grow">
           <span class={a.t.rarity}>{a.t.name.replace(/^Quiver of /, '')}</span>
           <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · <Metal t={itemTier(a.t)} /> · lv {a.t.min_level}</span>

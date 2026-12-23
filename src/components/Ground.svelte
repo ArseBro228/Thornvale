@@ -6,7 +6,6 @@
   import { briefOf, game, refresh, serverNow, toast } from '../lib/game.svelte';
   import { itemTier, rarityName } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { ground, loadGround } from '../lib/ground.svelte';
 
   let now = $state(serverNow());
@@ -40,7 +39,7 @@
     {#each items as g (g.id)}
       {@const t = briefOf(g.item_id)}
       <div class="row it">
-        {#if t}<ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={g.rarity ?? t.rarity} size={26} />{/if}
+        {#if t}<ItemIcon of={t} rarity={g.rarity ?? t.rarity} size={26} />{/if}
         <div class="grow">
           <span class={g.rarity ?? ''} class:ench={g.enchanted}>{g.enchanted ? '✦ ' : ''}{g.name}</span>
           <span class="muted small">{rarityName(g.rarity ?? 'common')}{#if t}{' '}· <Metal t={itemTier(t)} /> · lv {t.min_level}{/if} · {g.left_full ? (g.mine ? 'your bag was full' : `${g.dropper ?? 'someone'}'s bag was full`) : g.mine ? 'you dropped it' : `dropped by ${g.dropper ?? 'someone'}`} · crumbles in {left(g.expires_at)}</span>

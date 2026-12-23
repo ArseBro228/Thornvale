@@ -74,19 +74,22 @@ const HEADS: Record<string, string> = {
 /** The drawing of an item template. Heads go by their pattern, the rest by weapon type or by place and category. */
 /** Jewelry that was not made in a workshop looks like one of its patterns. */
 const FOUND: Record<string, string> = { ring: 'swift', necklace: 'focus', artifact: 'idol' };
-export function pictureOf(t: { id: string; slot: string; wtype?: string | null; armor_type?: string | null; spikes?: number; tool_kind?: string | null; camp_kind?: string | null }): Picture {
-  const form = shapePicture(t.id.split('~')[1]);   // v0.38.0: a piece in a shape of its own
-  if (form) return form;
-  if (FOUND[t.slot]) return shapePicture(/^craft_([a-z]+)_\d/.exec(t.id)?.[1] ?? FOUND[t.slot])!;   // v0.38.3: jewelry (lib/jewelart.ts)
+export const pictureOf = (t: Drawn): Picture => { const form = shapePicture(t.id.split('~')[1]); return form ?? drawing(plainKey(t)); };   // v0.38.0: a piece in a shape of its own
+type Drawn = { id: string; slot: string; wtype?: string | null; armor_type?: string | null; spikes?: number; tool_kind?: string | null; camp_kind?: string | null };
+/** The key of the plain drawing for a kind of piece. */
+export function plainKey(t: Drawn): string {
+  if (FOUND[t.slot]) return /^craft_([a-z]+)_\d/.exec(t.id)?.[1] ?? FOUND[t.slot];   // v0.38.3: jewelry (lib/jewelart.ts)
   const kit = t.slot === 'tool' ? `tool_${t.tool_kind}` : t.slot === 'camp' ? `camp_${t.camp_kind}` : ({ belt: 'belt', backpack: 'pack', arrows: 'arrows' } as Record<string, string>)[t.slot];
-  if (kit) return shapePicture(kit) ?? PICTURES.piece();   // v0.38.5: lib/toolart.ts
+  if (kit) return kit;   // v0.38.5: lib/toolart.ts
   let key = 'piece';
   if (t.slot === 'weapon') key = t.wtype ?? key;
   else if (t.slot === 'shield') key = Number(t.spikes ?? 0) > 0 ? 'spiked' : 'shield';
   else if (t.slot === 'head') key = HEADS[t.id.replace(/^shop_/, '').replace(/_\d+$/, '')] ?? (t.armor_type === 'heavy' ? 'helm' : 'hood');
   else if (t.slot === 'chest') key = t.armor_type === 'heavy' ? 'chest_heavy' : t.armor_type === 'robe' ? 'chest_robe' : 'chest_soft';
   else if (PICTURES[`${t.slot}_heavy`]) key = `${t.slot}_${t.armor_type === 'heavy' ? 'heavy' : 'soft'}`;
-  return (PICTURES[key] ?? PICTURES.piece)();
+  return key;
 }
 export const PICTURE_KEYS = Object.keys(PICTURES);
 export const pictureByKey = (k: string): Picture => PICTURES[k]();
+/** v0.39.0: a drawing by its key: a shape, or one of the plain ones above. */
+export const drawing = (key: string): Picture => shapePicture(key) ?? (PICTURES[key] ?? PICTURES.piece)();

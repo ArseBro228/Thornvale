@@ -51,10 +51,11 @@
   }
   $effect(() => { void load(); });
 
+  const owned = (id: number) => me.inventory.find((x) => x.id === id);
   const items = $derived((info?.items ?? []).filter((i) => filter === 'all' || (filter === 'worn' ? i.equipped : !i.equipped)));
   // v0.9.9: sorted and grouped like the bag (the server's list joined to your inventory).
   const enchView = new ItemView<EnchItem>('enchant', (i) => {
-    const e = me.inventory.find((x) => x.id === i.id);
+    const e = owned(i.id);
     return e ? fromEntry(e) : { t: { name: i.name, slot: i.slot, min_level: i.level, rarity: i.rarity, value: 0 } as ItemTemplate, id: i.id, name: i.name, rarity: i.rarity };
   });
   const enchGroups = $derived(enchView.apply(items, game.weaponTypes));
@@ -134,7 +135,7 @@
     {#each g.items as i (i.id)}
       <li>
         <button class="item" class:on={sel === i.id} onclick={() => choose(i)} aria-expanded={sel === i.id}>
-          <ItemIcon kind={i.slot === 'weapon' ? 'weapon' : i.slot} rarity={i.rarity} size={30} />
+          <ItemIcon e={owned(i.id)} kind={i.slot === 'weapon' ? 'weapon' : i.slot} rarity={i.rarity} size={34} />
           <span class="grow">
             <strong class={i.rarity}>{i.name}</strong>
             <span class="muted small">lv {i.level}{i.equipped ? ' · worn' : ''}</span>

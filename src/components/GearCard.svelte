@@ -1,0 +1,167 @@
+<script lang="ts">
+  // v0.39.0: the card of a piece or of a place on the hero. It opens beside what you tapped; on phones it slides up from the bottom and shows the hero trying the piece on.
+  import { untrack } from 'svelte';
+  import { confirm } from '../lib/ask.svelte';
+  import type { Figure, Outfit } from '../lib/dollart';
+  import { atJunk, dismantle, equip, game, lockItem, resText, sell, unequip } from '../lib/game.svelte';
+  import { alsoOff, bestPlace, canWear, heldBy, isBetter, oneHanded, PLACE_LABEL, placesOf, type Worn } from '../lib/gearslots';
+  import { dropItem } from '../lib/ground.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
+  import { prefs } from '../lib/prefs.svelte';
+  import { type EquipSlot, type InventoryEntry } from '../lib/types';
+  import GearTile from './GearTile.svelte';
+  import ItemDetails from './ItemDetails.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import Mannequin from './Mannequin.svelte';
+  import NavIcon from './NavIcon.svelte';
+  interface Props {
+    e?: InventoryEntry; place?: EquipSlot | null; worn: Worn; fits: InventoryEntry[]; /** the hero in the piece, for phones */ look?: Outfit | null; who: Figure;
+    /** what was tapped: the card stands to the right of `right`, at the height of `top` */ at: { right: number; top: number }; brief: (e: InventoryEntry) => string; onclose: () => void; onpick: (e: InventoryEntry | null) => void;
+  }
+  let { e, place = null, worn, fits, look = null, who, at, brief, onclose, onpick }: Props = $props();
+  const nameOf = (x: InventoryEntry) => x.name ?? x.item.name;
+  const rar = (x: InventoryEntry) => x.rarity ?? x.item.rarity;
+  const valueOf = (x: InventoryEntry) => x.value ?? x.item.value;
+  const inFight = $derived(!!game.me?.battle && game.me.battle.status === 'active');
+  const wearable = $derived(!!e && canWear(e));
+  const holds = $derived(place && !e ? heldBy(worn, place) : undefined);
+  /** The places to choose between: only when it makes a difference. */
+  const choices = $derived.by((): { s: EquipSlot; label: string }[] => {
+    if (!e || e.equipped) return [];
+    const all = placesOf(e);
+    if (place && all.includes(place)) return [{ s: place, label: worn[place] ? 'Swap in' : 'Equip' }];
+    if (oneHanded(e)) return all.map((s) => ({ s, label: PLACE_LABEL[s] }));
+    if (all[0] === 'ring1' && worn.ring1 && worn.ring2) return [{ s: 'ring1', label: __t('First ring') }, { s: 'ring2', label: __t('Second ring') }];
+    const s = bestPlace(worn, e);
+    return s ? [{ s, label: worn[s] ? 'Swap in' : 'Equip' }] : [];
+  });
+  const off = $derived(e && choices.length ? alsoOff(worn, e, choices[0].s) : undefined);
+
+  let el = $state<HTMLElement | null>(null);
+  let pos = $state({ x: 0, y: 0 });
+  const phone = () => window.matchMedia('(max-width: 860px)').matches;
+  // Beside the tile you tapped, always whole on the screen.
+  $effect(() => {
+    void e; void place;
+    const c = el; if (!c) return;
+    const put = () => untrack(() => {
+      if (phone()) return;
+      const w = c.offsetWidth, h = c.offsetHeight, gap = 10;
+      pos = { x: Math.max(gap, Math.min(at.right + gap, innerWidth - w - gap)), y: Math.max(gap, Math.min(at.top - 30, innerHeight - h - gap)) };
+    });
+    put(); c.querySelector('.scroll')?.scrollTo(0, 0);
+    const ro = new ResizeObserver(put); ro.observe(c);
+    return () => ro.disconnect();
+  });
+  $effect(() => {
+    const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onclose(); };
+    // A tap outside closes the card; a tap on another tile opens that one instead.
+    const out = (ev: PointerEvent) => { const t = ev.target as Element; if (!t.closest('.gearcard, .gt, .mq, .ask-back, .bagrow')) onclose(); };
+    addEventListener('keydown', key); addEventListener('pointerdown', out);
+    return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', out); };
+  });
+
+  const mine = (id: number) => game.me?.inventory.find((i) => i.id === id);
+  async function wear(x: InventoryEntry, s?: EquipSlot) { await equip(x.id, s); const now = mine(x.id); if (!now || now.equipped) onclose(); }
+  async function takeOff(x: InventoryEntry) { await unequip(x.id); if (!mine(x.id)?.equipped) onclose(); }
+  async function sellIt(x: InventoryEntry) {
+    if (prefs.confirmSell && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`)) return;
+    void sell(x.id); onclose();
+  }
+  async function breakIt(x: InventoryEntry) {
+    if (prefs.confirmDismantle && !await confirm(`Dismantle ${nameOf(x)} into ${resText(x.salvage)}?`)) return;
+    void dismantle([x.id]); onclose();
+  }
+  // v0.11.4: anyone here can pick it up for 30 minutes.
+  async function dropIt(x: InventoryEntry) {
+    if (!await confirm(`Drop ${nameOf(x)} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`)) return;
+    void dropItem(x.id, nameOf(x)); onclose();
+  }
+</script>
+
+<aside class="gearcard" bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" aria-label={e ? nameOf(e) : place ? PLACE_LABEL[place] : undefined}>
+  <header>
+    {#if e}
+      <ItemIcon {e} size={72} />
+      <div class="ti">
+        {#if place && !e.equipped}<button class="link small" onclick={() => onpick(null)}>‹ {PLACE_LABEL[place]}</button>{/if}
+        <strong class={rar(e)}>{e.enchanted ? '✦ ' : ''}{nameOf(e)}</strong>
+      </div>
+    {:else if place}<h3>{PLACE_LABEL[place]}</h3>{/if}
+    {#if look && e && !e.equipped}<div class="mini"><Mannequin {who} worn={look} /></div>{/if}
+    <button class="x" onclick={onclose} aria-label="Close">✕</button>
+  </header>
+
+  <div class="scroll">
+    {#if e}<ItemDetails entry={e} head={false} compareOpen />{/if}
+    {#if place && (!e || e.equipped)}
+      {#if !e}<p class="muted small">{#if holds}Your {nameOf(holds)} needs both hands.{:else}Nothing here.{/if}</p>{/if}
+      <h4>From your bag</h4>
+      {#if !fits.length}
+        <p class="muted small">Nothing in your bag fits here.{place === 'hand1' || place === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow takes both hands; its arrows sit in your quiver.' : ''} The market stalls in Hearthmoor sell plain gear of every kind.</p>
+      {/if}
+      <ul>
+        {#each fits as x (x.id)}
+          <li>
+            <span class="t"><GearTile e={x} label={nameOf(x)} cant={!canWear(x)} better={isBetter(worn, x)} small onpick={() => onpick(x)} /></span>
+            <button class="w bagrow" onclick={() => onpick(x)}><span class={rar(x)}>{nameOf(x)}</span><span class="small muted">lv {x.item.min_level}{brief(x) ? ` · ${brief(x)}` : ''}</span></button>
+            {#if canWear(x)}<button class="small" disabled={game.busy} onclick={() => wear(x, place!)}>{worn[place!] ? 'Swap in' : 'Equip'}</button>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+
+  {#if e}
+    <footer>
+      {#if e.equipped}
+        <button class="primary" disabled={game.busy} onclick={() => takeOff(e!)}>Remove</button>
+      {:else if e.item.slot === 'camp'}
+        <button class="primary" disabled={game.busy || !wearable} title="Into your Camp kit: out of the bag, working at your camp (sky window)" onclick={() => wear(e!)}>{__t('⛺ Pack')}</button>
+      {:else if e.item.slot !== 'tome'}
+        {#each choices as c (c.s)}<button class="primary" disabled={game.busy || !wearable} title={wearable ? undefined : __t('You cannot wear this yet')} onclick={() => wear(e!, c.s)}>{c.label}</button>{/each}
+      {/if}
+      <span class="sp"></span>
+      <button class="ic" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} class:on={e.locked} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e!.id, !e!.locked)}><NavIcon name="lock" size={16} /></button>
+      {#if !e.equipped}
+        {#if atJunk()}<button disabled={game.busy || e.locked} onclick={() => sellIt(e!)}>Sell {valueOf(e)}g</button>{/if}
+        {#if !e.locked && Object.keys(e.salvage ?? {}).length}<button class="ic" disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => breakIt(e!)}>🔨</button>{/if}
+        {#if !e.locked}<button class="ic" disabled={game.busy || inFight} title="Drop on the ground here (others can pick it up)" aria-label="Drop" onclick={() => dropIt(e!)}>⤓</button>{/if}
+      {/if}
+      {#if off}<span class="small muted off">takes off {nameOf(off)}</span>{/if}
+    </footer>
+  {/if}
+</aside>
+
+<style>
+  .gearcard { position: fixed; margin: 0; z-index: 35; width: 372px; max-width: calc(100vw - 20px); max-height: min(660px, calc(100dvh - 20px)); display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+    background: var(--panel); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 14px 44px #000c, 0 0 0 1px #0008; }
+  header { display: flex; gap: 0.7rem; align-items: center; padding: 0.7rem 0.75rem 0.55rem; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel)); }
+  .ti { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+  .ti strong { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .ti .link { align-self: flex-start; min-height: 0; padding: 0; }
+  header h3 { flex: 1; margin: 0; }
+  .x { align-self: flex-start; min-height: 0; width: 2rem; height: 2rem; padding: 0; background: none; border: 0; color: var(--muted); }
+  .scroll { overflow-y: auto; overscroll-behavior: contain; padding: 0 0.75rem 0.6rem; }
+  .scroll > :global(.det) { border: 0; padding: 0; background: none; }
+  h4 { margin: 0.8rem 0 0.2rem; font-size: max(0.78rem, var(--fs-min)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; border-top: 1px solid var(--line); }
+  .t { width: 46px; flex: none; }
+  .w { flex: 1; min-width: 0; min-height: 0; padding: 0; background: none; border: 0; text-align: left; display: flex; flex-direction: column; line-height: 1.25; }
+  .w > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  footer { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); background: var(--panel-2); }
+  .sp { flex: 1; }
+  .ic { min-width: 40px; padding: 0 0.5rem; display: grid; place-items: center; }
+  .ic.on { color: var(--accent); border-color: var(--accent); }
+  .off { width: 100%; }
+  .mini { display: none; }
+  @media (max-width: 860px) {
+    .gearcard { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; max-height: 72dvh; border-radius: 16px 16px 0 0; border-width: 2px 0 0; animation: up 0.18s ease-out; }
+    header { padding-top: 0.8rem; }
+    footer { padding-bottom: calc(0.6rem + env(safe-area-inset-bottom)); }
+    .mini { display: block; width: 92px; flex: none; margin: -0.4rem 0 -0.3rem; }
+  }
+  @keyframes up { from { transform: translateY(30%); } }
+  @media (prefers-reduced-motion: reduce) { .gearcard { animation: none; } }
+</style>

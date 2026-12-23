@@ -15,7 +15,6 @@
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { effectText, isMana, isOther } from '../lib/consumables';
-  import { itemGlyph } from '../lib/icons';
   import { onMount } from 'svelte';
   import { catchUp, game, liftCurse, repair, serverNow, switchRole, switchSpec } from '../lib/game.svelte';
   import { crownColor } from '../lib/crowns';
@@ -735,7 +734,7 @@
       {#each g.items as e (e.id)}
         {@const u = up(e)}
         <div class="item">
-          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
+          <ItemIcon e={e} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
           {@render itemInfo(e)}
           <div class="row">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}

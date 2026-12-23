@@ -11,7 +11,6 @@
   import { GATHER_INFO, GATHER_PROF, rarityName, type Battle } from '../lib/types';
   import { city } from '../lib/city.svelte';
   import { autoCurrent, autoS, loadAutoSessions } from '../lib/auto.svelte';
-  import { itemGlyph } from '../lib/icons';
   import ItemIcon from './ItemIcon.svelte';
   import ProfProgress from './ProfProgress.svelte';
   import BattleLog from './BattleLog.svelte';

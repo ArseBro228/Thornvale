@@ -1,7 +1,6 @@
 <script lang="ts">
   import { screen } from '../lib/screen.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import {
     cancelTravel,

@@ -4,7 +4,6 @@
   import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ReqTag from './ReqTag.svelte';
-  import { itemGlyph } from '../lib/icons';
   // v0.5.7: a market stall. Plain common gear of every category, priced at three times what a shop pays you.
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
@@ -72,7 +71,7 @@
       {@const miss = missingReqs(t, me.stats, me.profs)}
       {@const low = t.min_level > c.level}
       <div class="item">
-        <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={t.rarity} size={34} locked={low || miss.length > 0} />
+        <ItemIcon of={t} size={34} locked={low || miss.length > 0} />
         <div class="grow">
           <span class={t.rarity}>{t.name}</span>
           <span class="muted small"><Metal t={itemTier(t)} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>

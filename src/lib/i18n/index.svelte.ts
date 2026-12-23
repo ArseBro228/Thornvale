@@ -253,7 +253,7 @@ export function englishOf(s: string): string {
 // and a hero's own `name` too; ids never match because they are lower_case.
 const PLAYER_KEYS = new Set(['author', 'seller_name', 'buyer_name', 'admin_name', 'attacker_name', 'defender_name', 'target_name',
   'hero_name', 'char_name', 'character_name', 'leader_name', 'guild_name', 'a_name', 'b_name', 'governor_name', 'tag',
-  'motto', 'about', 'email', 'id', 'key', 'kind', 'slot', 'type', 'k']);
+  'motto', 'about', 'email', 'name_en', 'id', 'key', 'kind', 'slot', 'type', 'k']);
 // Fields that hold text, where even a lowercase word is shown as it is.
 const TEXT_KEYS = new Set(['name', 'title', 'label', 'text', 'description', 'desc', 'flavor', 'blurb', 'note', 'body', 'x']);
 // Objects that are heroes (their `name` is the player's own) or guilds (their `name` is the founder's choice).
@@ -277,6 +277,7 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
       // Lowercase one-word values are ids the game compares (class 'warden', rarity 'epic'), whatever the field.
       if (/^[a-z0-9_.:-]+$/.test(x) && !TEXT_KEYS.has(k)) continue;
       const tr = dict[x];
+      if (tr && k === 'name' && 'slot' in o && 'min_level' in o) o.name_en = x;   // v0.39.0: a piece of gear is drawn by the words of its English name (gearlook.ts)
       if (tr) { o[k] = tr; continue; }
       // A sentence the server wrote (notices, journal lines, fight lines without a code...). Only text with a space:
       // one-word values are often ids the game compares ('active', 'win').
