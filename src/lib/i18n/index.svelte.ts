@@ -10,7 +10,7 @@
 //            entries keyed by the template (textcodes.ts translates a template like any other text)
 // The chosen language's dictionary is kept on the device (IndexedDB) and asked for again at every start.
 import { supabase, setResponseHook } from '../supabase';
-import { forget, keep, kept } from '../localstore';
+import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
 import phrases from '../serverphrases.json';
 
@@ -86,39 +86,27 @@ async function refreshLangs() {
   try { localStorage.setItem(LS_LANGS, JSON.stringify(list)); } catch { /* full storage */ }
 }
 
-/**
- * v0.36.3: the words used to be kept in localStorage, which holds about 5 million letters for the whole site. The Ukrainian dictionary
- * outgrew it: the new one was not saved, so every start began with the old words and new names stayed English. IndexedDB has room.
- */
-async function savedDict(lang: string): Promise<Cached | null> {
-  const old = readJson<Cached>(dictKey(lang));
-  if (old) {
-    localStorage.removeItem(dictKey(lang));
-    await keep('data', dictKey(lang), old);
-    return old;
-  }
-  return kept<Cached>('data', dictKey(lang));
-}
-
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
  * Call once before the app mounts. Starts with the kept dictionary when the server says it is still the newest one. After an update
  * (or on the first visit) it waits up to 5 s for the new words, because many labels are read only once; on failure the game runs with
  * the words it has.
+ * v0.36.3: the words used to be kept in localStorage, which holds about 5 million letters for the whole site. The Ukrainian dictionary
+ * outgrew it: the new one was not saved, so every start began with the old words and new names stayed English. IndexedDB has room.
  */
 export async function initLang(): Promise<void> {
   const langs = refreshLangs();
   const lang = i18n.lang;
   if (lang === 'en') return;
-  const cached = await savedDict(lang);
+  const cached = await keptAnywhere<Cached>('data', dictKey(lang));
   if (cached) apply(cached);
   let known = false; // the server has told whether there are newer words
   void langs.then(() => { known = true; });
   let ready = false;
   const load = fetchDict(lang, cached?.rev ?? null).then((d) => {
     if (d && d !== 'same') {
-      void keep('data', dictKey(lang), d);
+      void keepAnywhere('data', dictKey(lang), d);
       apply(d);
     }
   }).catch(() => {}).then(() => { ready = true; });
