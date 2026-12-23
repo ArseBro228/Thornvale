@@ -13,13 +13,15 @@
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText } from '../lib/hearts';
   import { familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type TemperFamily } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
-  import { MAX_LEVEL, PROF_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
+  import { shapeFamily, shapeName, shapeOf, shaped, shapedId, shapesFor } from '../lib/shapes';
+  import { MAX_LEVEL, PROF_LABEL, profLevel, modsText, rarityName, wearLevel, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import ForgeArt from './ForgeArt.svelte';
   import Info from './Info.svelte';
   import ItemDetails from './ItemDetails.svelte';
   import Metal from './Metal.svelte';
+  import Shapes from './Shapes.svelte';
   import Swatches, { type Swatch } from './Swatches.svelte';
 
   let { station, kind, working }: { station: Station; kind: 'weapon' | 'armor'; working: boolean } = $props();
@@ -45,7 +47,7 @@
   const cats = $derived([...new Map(kinds.map((k) => [k.cat, k.catLabel])).entries()]);
 
   // What was picked last at this bench is picked again.
-  interface Pick { key?: string; line?: Record<string, string>; tier?: number; temper?: Record<string, string>; heart?: string }
+  interface Pick { key?: string; line?: Record<string, string>; tier?: number; temper?: Record<string, string>; heart?: string; /** v0.38.0: by the family of shapes */ shape?: Record<string, string> }
   const slotId = $derived(`tv-forge-${station}-${kind}`);
   let picks = $state<Record<string, Pick>>({});
   const p = $derived.by<Pick>(() => {
@@ -65,7 +67,7 @@
       const x = mine.find((q) => q.id === o.recipe), k = x && kinds.find((q) => q.lines.includes(lineOf(x)));
       if (!x || !k) return;
       const fam = temperFamily(game.itemBrief[x.out_id]);
-      set({ key: k.key, line: { ...p.line, [k.key]: lineOf(x) }, tier: x.tier, heart: '', ...(fam ? { temper: { ...p.temper, [fam]: o.temper ?? '' } } : {}) });
+      set({ key: k.key, line: { ...p.line, [k.key]: lineOf(x) }, tier: x.tier, heart: '', shape: { ...p.shape, [shapeFamily(game.itemBrief[x.out_id]) ?? '']: '' }, ...(fam ? { temper: { ...p.temper, [fam]: o.temper ?? '' } } : {}) });
       if (o.rarity) aims[x.id] = o.rarity; else delete aims[x.id];
       choosing = false; o.shown = true;
     });
@@ -77,7 +79,12 @@
   /** The best tier the hero can wear (and their own workshop can make), until one is picked. */
   const start = $derived(Math.max(1, ...ofLine.filter((r) => wearLevel(game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level && !above(r)).map((r) => r.tier)));
   const r = $derived(ofLine.find((x) => x.tier === (p.tier ?? start)) ?? ofLine[0]);
-  const brief = $derived(r ? game.itemBrief[r.out_id] : undefined);
+  const plain = $derived(r ? game.itemBrief[r.out_id] : undefined);
+  /** v0.38.0: the shape it is made in: another name and look, a plus and a minus. */
+  const forms = $derived(plain ? shapesFor(plain) : []);
+  const shape = $derived.by(() => { const s = plain ? shapeOf(p.shape?.[shapeFamily(plain) ?? '']) : null; return s && forms.includes(s) ? s : null; });
+  const brief = $derived(plain ? shaped(plain, shape) : undefined);
+  const name = $derived(shape && brief ? brief.name : r?.name ?? '');
 
   /** The material the body is mostly made of. */
   const bodyMat = $derived<TemperFamily>((K ? temperFamily(K.t) : null) ?? 'cloth');
@@ -97,8 +104,10 @@
   const unskilled = $derived(temper && skill < TIER_NEED[temper.tier - 1]
     ? __t('To temper with {0} you need {1} {2} (you have {3})', [game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TEMPER_TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
 
+  const closed = $derived(shape && r?.prof && skillOf(r) < shape.need ? __t('To make a {0} you need {1} {2} (you have {3})', [shapeName(shape), PROF_LABEL[r.prof], shape.need, skillOf(r)]) : null);
+
   /** v0.36.5: the hero's own workshop has to be good enough for the body. */
-  const blocked = $derived(r && above(r) ? __t('Your workshop is not good enough for this pattern yet') : unskilled);
+  const blocked = $derived(r && above(r) ? __t('Your workshop is not good enough for this pattern yet') : closed ?? unskilled);
 
   const bodies = $derived<Swatch[]>(ofLine.map((x) => {
     const n = canMake(x), lv = game.itemBrief[x.out_id]?.min_level ?? 1;
@@ -128,7 +137,8 @@
     if (!id) return;
     void fullItem(id).then((x) => { if (r?.out_id === id) full = x; });
   });
-  const stats = $derived(full && full.id === r?.out_id ? baseStatList({ item: full, quality_mult: 1, rarity: full.rarity, upgrade: 0 } as unknown as InventoryEntry) : []);
+  const made = $derived(full && full.id === r?.out_id ? shaped(full, shape) : null);
+  const stats = $derived(made ? [...baseStatList({ item: made, quality_mult: 1, rarity: made.rarity, upgrade: 0 } as unknown as InventoryEntry), ...modsText(made.mods)] : []);
   const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null, heart?.id ?? null)) : []);
   let open = $state(false);
   const resColor = (id: string) => { const hc = heartOf(id)?.color; if (hc) return hc; const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
@@ -137,9 +147,9 @@
 {#if K && r && brief}
   <div class="wrap"><div class="forge">
     <section class="stage" style:--c={matColor(bodyMat, r.tier)} style:--t={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
-      <ForgeArt picture={pictureOf(brief)} body={matColor(bodyMat, r.tier)} temper={temper ? matColor(temper.family, temper.tier) : null} heart={heart?.color} wood={matColor('plank', r.tier)} label={r.name} />
+      <ForgeArt picture={pictureOf(brief)} body={matColor(bodyMat, r.tier)} temper={temper ? matColor(temper.family, temper.tier) : null} heart={heart?.color} wood={matColor('plank', r.tier)} label={name} />
       <div class="about">
-      <h4>{r.name}</h4>
+      <h4>{name}</h4>
       <div class="small"><Metal t={r.tier} /> <span class:bad={wearLevel(brief.min_level) > me.character.level} class:muted={wearLevel(brief.min_level) <= me.character.level}>lv {brief.min_level}</span> {#if brief.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} <span class="muted">· {rarityName(brief.rarity)}+</span></div>
       <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, brief, game.weaponTypes)}{:else if temperFam}<span class="muted">Without a temper: as plain as a piece from a shop.</span>{/if}</p>
@@ -171,6 +181,15 @@
           </div>
         {/if}
       </div>
+
+      {#if forms.length && plain}
+        <div>
+          <h5>Shape <span class="muted">its look, a plus and a minus</span> <Info label="Shape"><p>One pattern, several shapes. Each has a name and a look of its own, gives something and takes something: none is simply better than another.</p>
+            <p>All shapes take the same materials and need the same strength to be used. More skill opens more of them.</p><p>Reforging keeps the shape, and a town order takes the piece in any shape.</p></Info></h5>
+          <Shapes t={plain} list={forms} value={shape?.id ?? ''} onpick={(id) => set({ shape: { ...p.shape, [shapeFamily(plain!) ?? '']: id } })} body={matColor(bodyMat, r.tier)} trim={temper ? matColor(temper.family, temper.tier) : null} wood={matColor('plank', r.tier)}
+            skill={r.prof ? skillOf(r) : Infinity} prof={r.prof ? PROF_LABEL[r.prof] : ''} />
+        </div>
+      {/if}
 
       <div>
         <h5>Body <span class="muted">how strong it is: the tier</span></h5>
@@ -205,10 +224,10 @@
         </div>
         <CraftOdds {r} {aim} temper={temper?.id ?? null} heart={heart?.id ?? null} />
         {#if blocked}<p class="small bad">{blocked}</p>{/if}
-        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} {working} {blocked} />
+        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} shape={shape?.id ?? null} {name} {working} {blocked} />
       </div>
     </section>
-    {#if open}<div class="full"><ItemDetails itemId={r.out_id} head={false} rarity={aim || null} /></div>{/if}
+    {#if open}<div class="full"><ItemDetails itemId={shapedId(r.out_id, shape)} head={false} rarity={aim || null} /></div>{/if}
   </div></div>
 {/if}
 

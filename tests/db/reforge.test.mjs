@@ -99,9 +99,9 @@ test('no number of a named piece goes down, and every kind of piece has a worksh
   const rows = await sql(`select t.id, public.reforged_template(t.id, public.reforge_level(t.min_level)) nid from (select distinct on (slot, wtype, armor_type, public.level_tier(min_level) / 5) * from public.item_templates t where ${kinds}
     and not exists (select 1 from public.recipes r where r.out_kind = 'item' and r.out_id = t.id) order by slot, wtype, armor_type, public.level_tier(min_level) / 5, md5(id)) t`);
   assert.ok(rows.length > 100);
-  const bad = await sql(`select b.id from public.item_templates b join public.item_templates a on a.id = b.base_id where b.atk < a.atk or b.def < a.def or b.spell_power < a.spell_power or b.value < a.value or b.spikes < a.spikes
+  const bad = await sql(`select b.id from public.item_templates b join public.item_templates a on a.id = b.base_id where b.shape is null and (b.atk < a.atk or b.def < a.def or b.spell_power < a.spell_power or b.value < a.value or b.spikes < a.spikes
     or b.str < a.str or b.dex < a.dex or b.agi < a.agi or b.intellect < a.intellect or b.spirit < a.spirit or b.vit < a.vit or b.resolve < a.resolve
-    or b.req_str < a.req_str or b.req_dex < a.req_dex or b.req_agi < a.req_agi or b.req_int < a.req_int or b.prof is distinct from a.prof or b.name <> a.name or b.rarity <> a.rarity`);
+    or b.req_str < a.req_str or b.req_dex < a.req_dex or b.req_agi < a.req_agi or b.req_int < a.req_int or b.prof is distinct from a.prof or b.name <> a.name or b.rarity <> a.rarity)`);
   assert.deepEqual(bad, []);
 });
 

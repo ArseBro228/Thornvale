@@ -2937,6 +2937,14 @@
    "kind": "err",
    "text": "Set a price from 1 to 10,000,000 gold each"
   },
+  "e_shape_none": {
+   "kind": "err",
+   "text": "There is no such shape for {0}"
+  },
+  "e_shape_skill": {
+   "kind": "err",
+   "text": "To make a {0} you need {1} {2} (you have {3})"
+  },
   "e_ship_aboard": {
    "kind": "err",
    "text": "Somebody is still aboard {0}"

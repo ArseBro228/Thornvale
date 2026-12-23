@@ -17,6 +17,7 @@
   import { board, isSecret, knownClasses, knows, loadSecretBoard } from '../lib/secrets.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
   import ItemDb from './ItemDb.svelte';
+  import ShapeBook from './ShapeBook.svelte';
   import { supabase } from '../lib/supabase';
   import { races, loadRaces } from '../lib/races.svelte';
   import { openSides, loadSides } from '../lib/sides.svelte';
@@ -1880,6 +1881,19 @@
         <li>The profession <strong>Masters</strong> sell perks for all of this (fewer failures, more exceptional work, materials kept, faster work): see Hero and build, Masters and training.</li>
         <li><strong>Crafting tools</strong>: skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle (folk leave rags more often), mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's crafting fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
       </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>⚔ Shapes: one pattern, many weapons</h2>
+      <p>Every weapon and shield of the workshops can be made in <strong>several shapes</strong>. A Steel Sword can be a Steel Sabre, a Steel Falchion or a Steel Broadsword. You pick the shape in the forge window, right under the kind of piece you make.</p>
+      <ul>
+        <li><strong>Each shape gives something and takes something.</strong> A sabre is quick but hits less hard, a broadsword the other way round. No shape is simply the best one: take the one that fits your hero.</li>
+        <li><strong>What stays the same:</strong> the materials, the fee, the level, the attributes you need, the skills of that weapon and what the Junk Dealer pays.</li>
+        <li><strong>Skill opens them:</strong> the plain shape is always there, the next ones open at 5, 15, 25, 40 and 55 in the trade. The skill counts, not the tier: a master can make a Bronze Cutlass.</li>
+        <li><strong>The plus grows with quality:</strong> a Masterwork falchion wounds deeper with critical hits than a crude one. Only attack speed is the same for all. A temper, a heart, enchantments and runes work on every shape.</li>
+        <li><strong>Later:</strong> reforging keeps the shape, so an Iron Sabre becomes the sabre of the next tier. A town order for a sword takes a sabre too. The shape of a finished piece cannot be changed.</li>
+      </ul>
+      <ShapeBook />
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>

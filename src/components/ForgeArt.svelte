@@ -21,7 +21,7 @@
     {#if anvil}<g fill={heart}>{#each SPARKS as [x, y, s], i (i)}<path d="M{x} {y - s}L{x + s * 0.4} {y}L{x} {y + s}L{x - s * 0.4} {y}Z" class="spark" style:animation-delay="{i * 0.45}s" />{/each}</g>{/if}
   {/if}
   <g transform={anvil ? 'translate(24 -8) scale(.88)' : undefined}>
-    <g transform="rotate({picture.tilt} 200 200)">
+    <g transform="{picture.fit ? `translate(${picture.fit[0]} ${picture.fit[1]}) scale(${picture.fit[2]}) ` : ''}rotate({picture.tilt} 200 200)">
       {#each picture.shapes as s, i (i)}
         <path d={s.d} transform={s.turn} class={s.fill ? `f-${s.fill.replace('--', 'dd').replace('+', 'l').replace('-', 'd')}` : `l-${s.line!.replace('--', 'dd').replace('+', 'l').replace('-', 'd')}`} stroke-width={s.width} />
       {/each}

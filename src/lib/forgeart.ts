@@ -1,39 +1,7 @@
 // v0.36.4: a drawing of every kind of gear the workshops make, in two materials: the body and the temper.
-// A picture is a list of shapes with a color role each: b body, t temper, w shaft or grip, k dark, c cord and paper.
-// "+" is the lit side, "-" the shaded one. ForgeArt.svelte turns the roles into colors.
-type Role = 'b' | 'b+' | 'b-' | 'b--' | 't' | 't+' | 't-' | 'w' | 'w+' | 'w-' | 'k' | 'c' | 'c-';
-export interface Shape { d: string; fill?: Role; line?: Role; width?: number; turn?: string }
-export interface Picture { tilt: number; shapes: Shape[] }
-
-const f = (fill: Role, d: string, turn?: string): Shape => ({ d, fill, turn });
-const l = (line: Role, width: number, d: string): Shape => ({ d, line, width });
-const square = (x: number, y: number, w: number, h: number) => ['M' + x, y + 'h' + w + 'v' + h + 'h' + -w + 'z'].join(' ');
-const rounded = (x: number, y: number, w: number, h: number, r: number) => { const q = (dx: number, dy: number) => ['a' + r, r, 0, 0, 1, dx, dy].join(' '); return ['M' + (x + r), y + 'h' + (w - 2 * r) + q(r, r) + 'v' + (h - 2 * r) + q(-r, r) + 'h' + (2 * r - w) + q(-r, -r) + 'v' + (2 * r - h) + q(r, -r) + 'z'].join(' '); };
-const box = (x: number, y: number, w: number, h: number, r = 0) => (r ? rounded(x, y, w, h, r) : square(x, y, w, h));
-const disc = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
-
-/** A round pole or grip, lit from the left. */
-const pole = (x: number, y0: number, y1: number, r = 7, m: 'w' | 'b' = 'w'): Shape[] => [
-  f(m, box(x - r, y0, 2 * r, y1 - y0, Math.min(r, 6))), f(`${m}-` as Role, box(x + r * 0.2, y0 + 3, r * 0.8, y1 - y0 - 6)), f(`${m}+` as Role, box(x - r * 0.7, y0 + 4, r * 0.4, y1 - y0 - 8)),
-];
-const band = (x: number, y: number, r: number, h = 12): Shape[] => [f('t', box(x - r, y, 2 * r, h, 3)), f('t-', box(x + r * 0.15, y + 1, r * 0.8, h - 2)), f('t+', box(x - r * 0.75, y + 2, r * 0.35, h - 4))];
-const wrap = (x: number, y0: number, y1: number, r = 9): Shape[] => {
-  const out: Shape[] = [];
-  for (let y = y0; y < y1; y += 15) out.push(l('t', 4, `M${x - r} ${y + 7}l${2 * r} -8`));
-  return out;
-};
-const gem = (x: number, y: number, r: number): Shape[] => [f('k', `M${x} ${y - r - 3}L${x + r} ${y}L${x} ${y + r + 3}L${x - r} ${y}Z`), f('t', `M${x} ${y - r}L${x + r * 0.75} ${y}L${x} ${y + r}L${x - r * 0.75} ${y}Z`), f('t+', `M${x} ${y - r}L${x - r * 0.75} ${y}H${x}Z`)];
-/** A straight blade with the temper in its fuller. */
-const blade = (x: number, w: number, y0: number, y1: number, tip = 44): Shape[] => [
-  f('b', `M${x - w} ${y1}V${y0 + tip}L${x} ${y0}L${x + w} ${y0 + tip}V${y1}Z`), f('b-', `M${x} ${y0}L${x + w} ${y0 + tip}V${y1}H${x}Z`),
-  f('b+', `M${x - w} ${y1}V${y0 + tip}L${x} ${y0}L${x - w * 0.68} ${y0 + tip + 3}V${y1}Z`),
-  f('t', `M${x - w * 0.3} ${y1 - 6}V${y0 + tip + 16}L${x} ${y0 + tip - 6}L${x + w * 0.3} ${y0 + tip + 16}V${y1 - 6}Z`), f('t-', `M${x} ${y0 + tip - 6}L${x + w * 0.3} ${y0 + tip + 16}V${y1 - 6}H${x}Z`),
-];
-const guard = (x: number, w: number, y: number): Shape[] => [
-  f('b-', `M${x - w} ${y}Q${x} ${y - 16} ${x + w} ${y}L${x + w + 4} ${y + 18}Q${x} ${y + 6} ${x - w - 4} ${y + 18}Z`), f('b+', `M${x - w} ${y}Q${x} ${y - 16} ${x + w} ${y}L${x + w + 1} ${y + 5}Q${x} ${y - 10} ${x - w - 1} ${y + 5}Z`),
-];
-const pommel = (x: number, y: number, r: number): Shape[] => [f('b-', disc(x, y, r)), l('b+', 3, `M${x - r * 0.65} ${y - r * 0.4}a${r * 0.8} ${r * 0.8} 0 0 1 ${r} -${r * 0.3}`)];
-const flip = (s: Shape[], turn: string): Shape[] => s.map((x) => ({ ...x, turn }));
+import { band, blade, box, disc, f, flip, gem, guard, l, pole, pommel, wrap, type Picture, type Stroke } from './artkit';
+import { shapePicture } from './shapeart';
+export type { Picture } from './artkit';
 
 const PICTURES: Record<string, () => Picture> = {
   slash1: () => ({ tilt: 28, shapes: [...blade(200, 20, 44, 262, 40), ...guard(200, 52, 262), ...pole(200, 276, 334, 8), ...wrap(200, 282, 330), ...pommel(200, 344, 13), ...gem(200, 268, 9)] }),
@@ -105,6 +73,8 @@ const HEADS: Record<string, string> = {
 };
 /** The drawing of an item template. Heads go by their pattern, the rest by weapon type or by place and category. */
 export function pictureOf(t: { id: string; slot: string; wtype?: string | null; armor_type?: string | null; spikes?: number }): Picture {
+  const form = shapePicture(t.id.split('~')[1]);   // v0.38.0: a piece in a shape of its own
+  if (form) return form;
   let key = 'piece';
   if (t.slot === 'weapon') key = t.wtype ?? key;
   else if (t.slot === 'shield') key = Number(t.spikes ?? 0) > 0 ? 'spiked' : 'shield';
