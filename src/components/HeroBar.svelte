@@ -14,6 +14,7 @@
   import { wars } from '../lib/guildwar.svelte';
   import { guildView } from '../lib/guild.svelte';
   import { myShip, waterName } from '../lib/ships.svelte';
+  import { seaFight, seaWin } from '../lib/seabattle.svelte';
   import { longTime, rested, restText } from '../lib/homes.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
@@ -163,6 +164,8 @@
     }
     // v0.37.2: at sea. The ship goes on from water to water; the detail says where the voyage ends.
     if (c.action === 'sail') {
+      const b = seaFight.now;
+      if (!c.action_ends_at && b && b.status !== 'over') return { kind: 'sail', icon: '⚔', text: `A battle at sea: ${b.foe.name}`, detail: `turn ${b.st.turn}` };
       const s = myShip(), last = s?.dock_at ? zoneName(s.dock_at) : s?.route.length ? waterName(s.route.at(-1)) : '';
       return { kind: 'sail', icon: '⛵', text: left > 0 ? `Sailing to ${destName}` : `Reaching ${destName}…`, detail: last && last !== destName ? `then on to ${last}` : undefined, time: left > 0 ? fmt(left) : undefined, pct: pctOf(aStart, aEnd) };
     }
@@ -248,14 +251,14 @@
     if (!status) return;
     if (status.kind === 'fight') { game.wantTab = 'adventure'; game.fightShow++; return; }
     if (status.kind === 'pvp') return;
-    if (status.kind === 'sail') { game.wantTab = 'adventure'; game.mapHere = 1; return; }
+    if (status.kind === 'sail') { if (!c.action_ends_at) { seaWin.hidden = false; return; } game.wantTab = 'adventure'; game.mapHere = 1; return; }
     winKind = status.kind;
     game.activityOpen = true;
   }
   function openReplay() { winKind = 'catchup'; game.activityOpen = true; }
   function closeWin() { game.activityOpen = false; }
   const statusTitle = $derived(
-    !status ? '' : status.kind === 'fight' ? 'Back to the fight' : status.kind === 'pvp' ? 'The fight is on screen' : status.kind === 'sail' ? 'Open the sea chart' : 'Open: progress, details and what you can do',
+    !status ? '' : status.kind === 'fight' ? 'Back to the fight' : status.kind === 'pvp' ? 'The fight is on screen' : status.kind === 'sail' ? (seaFight.now && seaFight.now.status !== 'over' ? 'Back to the battle' : 'Open the sea chart') : 'Open: progress, details and what you can do',
   );
   // v0.22.28: the hero card under the name.
   let cardOpen = $state(false);

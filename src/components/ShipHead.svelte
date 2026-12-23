@@ -16,13 +16,14 @@
     : ship.state === 'coming' ? __t('A pilot brings it to {0}, {1} left', [place(ship.city), fmtDur(left(ship.ready_at))])
     : ship.state === 'docked' ? __t('In the harbour of {0}', [place(ship.city)])
     : ship.state === 'sailing' ? __t('Under way to {0}, {1} left', [waterName(ship.to_water), fmtDur(left(ship.arrives_at))])
+    : ship.state === 'battle' ? __t('In a battle at {0}', [waterName(ship.water)])
     : __t('At anchor: {0}', [waterName(ship.water)]),
   );
   const whole = $derived(slip ? 1 : Math.max(0, Math.min(1, ship.hp / Math.max(1, ship.spec.hp))));
 </script>
 
 <div class="ship">
-  <ShipArt hull={ship.hull} build={ship.build} parts={ship.parts} {width} {whole} {slip} crew={slip ? 0 : Math.min(ship.sailors, 10)} />
+  <ShipArt hull={ship.hull} build={ship.build} parts={ship.parts} {width} {whole} {slip} crew={slip ? 0 : Math.min(ship.sailors, 10)} guns={ship.guns?.n} />
   <div class="txt">
     <div><strong class="big">{ship.name}</strong> <span class="muted small">{buildName} {hullName.toLowerCase()}{#if !ship.mine}{' · '}captain {ship.owner}{/if}</span></div>
     <div class="small">{where}</div>

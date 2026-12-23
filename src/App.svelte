@@ -8,6 +8,7 @@
   import AutoDismantleSheet from './components/AutoDismantleSheet.svelte';
   import { salv } from './lib/autosalv.svelte';
   import PvpArena from './components/PvpArena.svelte';
+  import SeaBattle from './components/SeaBattle.svelte';
   import SecretFound from './components/SecretFound.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
@@ -16,6 +17,7 @@
   import { loadWars } from './lib/guildwar.svelte';
   import { onPulse } from './lib/pulse';
   import { resetShips, startShips } from './lib/ships.svelte';
+  import { resetSea } from './lib/seabattle.svelte';
   import { configured } from './lib/supabase';
   import { game, initAuth, onIsle, refresh, retryLogin, signOut, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
@@ -264,7 +266,7 @@
   $effect(() => {
     if (!heroId) return;
     const stop = startShips();
-    return () => { stop(); resetShips(); };
+    return () => { stop(); resetShips(); resetSea(); };
   });
   $effect(() => { noticeOnline([...game.online]); });
 </script>
@@ -415,6 +417,7 @@
   <DialogueWindow />
   <TradeWindow />
   <PvpArena />
+  <SeaBattle />
   <SecretFound />
   <NewVersion />
   {#if !notesOpen}<InstallHint onsteps={() => (settingsOpen = true)} />{/if}

@@ -200,7 +200,7 @@
   let helpAsked = $state<number | null>(null);
   const canCall = $derived(
     !!me.battle && me.battle.status === 'active' && me.battle.mode === 'manual' && helpAsked !== me.battle.id &&
-      !(me.battle as { settlement_id?: number | null }).settlement_id && !(me.battle.ambush && !!(me.character as { road_from?: string | null }).road_from),
+      !(me.battle as { settlement_id?: number | null }).settlement_id && !c.location.startsWith('sea_') && !(me.battle.ambush && !!(me.character as { road_from?: string | null }).road_from),
   );
   async function askHelp() {
     const id = me.battle?.id ?? null;

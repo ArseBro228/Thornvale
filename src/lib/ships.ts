@@ -11,9 +11,12 @@ export type Fx = Record<string, number>;
 export interface ShipHull {
   id: string; size: number; name: string; blurb: string; /** the Sailing skill it takes to build one */ skill: number; gold: number; secs: number;
   hp: number; /** minutes for a mile */ pace: number; hold: number; heroes: number; sailors: number;
-  plank: number; ingot: number; leather: number; cutgem: number; herb: number; open: boolean;
+  plank: number; ingot: number; leather: number; cutgem: number; herb: number; open: boolean; /** how many guns it carries */ guns: number;
 }
-export interface ShipBuild { id: string; name: string; blurb: string; pace: number; hold: number; hp: number; rough: number }
+export interface ShipBuild { id: string; name: string; blurb: string; pace: number; hold: number; hp: number; rough: number; /** the part of a loss that the hidden hold saves */ hidden: number }
+/** A kind of gun. `guns`: how many of them fit, as a part of what the hull carries; `blow`: how hard one hits; `far`: how well, side by side and one, two, three steps away. */
+export interface GunKind { id: string; name: string; blurb: string; guns: number; blow: number; far: number[] }
+export interface GunNature { id: string; word: string; does: string; fx: Fx; name: string; tier: number; pow: number }
 export interface ShipNature { id: string; part: Part; word: string; does: string; fx: Fx; name: string; tier: number; /** tier_pow(tier) */ pow: number }
 export interface ShipSpec {
   hp: number; pace: number; hold: number; rough: number; /** the roughest kind of water it can take */ water: number; heroes: number; sailors: number; fx: Fx;
@@ -45,6 +48,10 @@ export function shipSpec(h: ShipHull, b: ShipBuild, parts: Partial<Parts>, natur
     heroes: h.heroes, sailors: Math.ceil(h.sailors * (1 - softUp(fx.crew ?? 0, 0.6)) - 1e-7), fx,
   };
 }
+
+/** How many guns of a kind a hull carries, and how hard all of them together hit. */
+export const gunCount = (h: ShipHull, g: GunKind) => Math.max(1, round(h.guns * g.guns));
+export const gunBlow = (h: ShipHull, g: GunKind, pow: number) => round(gunCount(h, g) * g.blow * (6 + 1.6 * pow));
 
 /** 1 with the wind, -1 against it, 0 across. The wind blows to: 0 east, 1 south-east, 2 south … 7 north-east. */
 export function courseOf(wind: number, dx: number, dy: number): number {
@@ -79,7 +86,7 @@ export function findWay(waters: Map<number, Water>, from: { x: number; y: number
   const add = (id: number, prev: number | null, at: { x: number; y: number }, base: number) => {
     const w = waters.get(id);
     if (!w || done.has(id) || w.kind > s.spec.water) return;
-    // A storm on the way counts as an hour lost, so the route goes around it when that costs less.
+    // A storm or an enemy on the way counts as an hour lost, so the route goes around it when that costs less.
     const t = base + stepSecs(s, at, w) + (shun?.has(id) && !to(w) ? 3600 : 0);
     if (t >= (best.get(id) ?? Infinity)) return;
     best.set(id, t);

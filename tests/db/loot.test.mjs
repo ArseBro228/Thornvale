@@ -23,7 +23,7 @@ test('every hunting place has items no other place drops', async () => {
   const r = await sql(`
     select z.id from public.zones z
      where exists (select 1 from public.monsters m where m.zone_id = z.id and m.kind in ('normal', 'aggressive'))
-       and z.dungeon is null
+       and z.dungeon is null and z.region is not null   -- the deck of a corsair ship is no hunting place
        and (select count(*) from public.zone_loot l where l.zone_id = z.id
              and not exists (select 1 from public.zone_loot o where o.item_id = l.item_id and o.zone_id <> z.id)) < 2`);
   assert.deepEqual(r, []);
