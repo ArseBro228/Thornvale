@@ -1913,14 +1913,15 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
-      <h2>⚔ Shapes: one pattern, many weapons</h2>
-      <p>Every weapon and shield of the workshops can be made in <strong>several shapes</strong>. A Steel Sword can be a Steel Sabre, a Steel Falchion or a Steel Broadsword. You pick the shape in the forge window, right under the kind of piece you make.</p>
+      <h2>⚔ Shapes: one pattern, many pieces</h2>
+      <p>Every weapon, shield and piece of armor from the workshops can be made in <strong>several shapes</strong>. A Steel Sword can be a Steel Sabre, a Steel Falchion or a Steel Broadsword, a Steel Helm can be a Steel Great Helm or a Steel Winged Helm. You pick the shape in the forge window, right under the kind of piece you make.</p>
       <ul>
-        <li><strong>Each shape gives something and takes something.</strong> A sabre is quick but hits less hard, a broadsword the other way round. No shape is simply the best one: take the one that fits your hero.</li>
-        <li><strong>What stays the same:</strong> the materials, the fee, the level, the attributes you need, the skills of that weapon and what the Junk Dealer pays.</li>
+        <li><strong>Each shape gives something and takes something.</strong> A sabre is quick but hits less hard, a broadsword the other way round. Shapes of armor give up some armor for something else, or take more armor and cost attack speed. No shape is simply the best one: take the one that fits your hero.</li>
+        <li><strong>What stays the same:</strong> the materials, the fee, the level, the attributes you need, the skills of a weapon and what the Junk Dealer pays.</li>
         <li><strong>Skill opens them:</strong> the plain shape is always there, the next ones open at 5, 15, 25, 40 and 55 in the trade. The skill counts, not the tier: a master can make a Bronze Cutlass.</li>
         <li><strong>The plus grows with quality:</strong> a Masterwork falchion wounds deeper with critical hits than a crude one. Only attack speed is the same for all. A temper, a heart, enchantments and runes work on every shape.</li>
         <li><strong>Later:</strong> reforging keeps the shape, so an Iron Sabre becomes the sabre of the next tier. A town order for a sword takes a sabre too. The shape of a finished piece cannot be changed.</li>
+        <li><strong>One shape only:</strong> masks, plumed helms, circlets, paper hats and the other special things for the head are patterns of their own.</li>
       </ul>
       <ShapeBook />
     </section>

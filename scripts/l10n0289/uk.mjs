@@ -1,6 +1,6 @@
 // v0.38.0: the Ukrainian texts of the shapes of weapons and shields. UI = [English key, Ukrainian], CODE = [code, Ukrainian, English], CONTENT = [English, Ukrainian].
 // The names of the shapes and of their materials stand in scripts/shapes/data.mjs: "Bronze {0}" and "Sabre" make "Шабля з бронзи" (lib/i18n).
-import { rows, WORDS } from '../shapes/data.mjs';
+import { ARMOR, rows, WORDS } from '../shapes/data.mjs';
 
 export const UI = [
   // the forge
@@ -48,4 +48,4 @@ export const CODE = [
   ['e_shape_none', 'Для «{0}» такої форми немає', 'There is no such shape for {0}'],
   ['e_shape_skill', 'Щоб зробити «{0}», треба {1} {2} (у вас {3})', 'To make a {0} you need {1} {2} (you have {3})'],
 ];
-export const CONTENT = [...rows().map((s) => [s.name, s.uk]), ...Object.values(WORDS).flat().map(([en, uk]) => [`${en} {0}`, `{0} ${uk}`])];
+export const CONTENT = [...rows().filter((s) => !ARMOR[s.family]).map((s) => [s.name, s.uk]), ...[WORDS.metal, WORDS.wood, WORDS.hide].flat().map(([en, uk]) => [`${en} {0}`, `{0} ${uk}`])];

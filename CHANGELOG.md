@@ -14,6 +14,15 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - New pages in the guide: Giants, under Combat, and Whalefall, under World & travel.
 - Fixed: in Ukrainian the monsters had no pictures. Now they do, everywhere.
 
+## v0.38.1 — Great Helms, Kaftans and Wizard Hats (2026-12-23)
+
+- Armor and robes have shapes now, as weapons and shields do: 80 new ones, each with its own name and its own drawing. A breastplate can be a lamellar, a field harness, a spiked or a winged cuirass. A robe can be a kaftan, a battle robe, a vestment, a rune robe or a stargazer's robe.
+- A shape gives up a part of the armor for something else: critical hits, dodge, health, mana, stronger healing, thorns, less damage from the first blow. Or it gives more armor and costs a little attack speed.
+- Every place on the body has at least three, so two heroes in Moonplate no longer have to look or fight the same. Mix them as you like.
+- They open with your skill in the trade at 5, 15, 25, 40 and 55, and cost what the plain piece costs.
+- Masks, plumed helms, circlets, paper hats and the other special things for the head stay as they are.
+- The page about shapes in the guide shows the armor too.
+
 ## v0.38.0 — Sabres, Flails and Harps (2026-12-23)
 
 - One pattern, many weapons: everything the workshops make as a weapon or a shield now comes in several shapes. A sword can be a sabre, a battle axe, a falchion, a broadsword or a cutlass. There are 104 new shapes, each with its own name and its own drawing.
