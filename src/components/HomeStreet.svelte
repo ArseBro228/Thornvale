@@ -126,9 +126,9 @@
       <div class="dtext stack">
         <strong class="big">{st.sizes[0].name}</strong>
         <ul class="gets small">
-          <li>A <strong>chest</strong> for {st.sizes[0].items} items and {st.sizes[0].goods.toLocaleString()} materials. It frees your bag and stays in {cityName}.</li>
-          <li>A <strong>bed</strong>: full health and mana at once, then +{pct(st.sizes[0].rested)} XP from fights, gathering and crafting for {st.rested_hours} hours.</li>
-          <li><strong>Half the rent</strong> for workshops on Craftsmen's Row in {cityName}.</li>
+          <li>A chest for {st.sizes[0].items} items and {st.sizes[0].goods.toLocaleString()} materials. It frees your bag and stays in {cityName}.</li>
+          <li>A bed: full health and mana at once, then +{pct(st.sizes[0].rested)} XP from fights, gathering and crafting for {st.rested_hours} hours.</li>
+          <li>Half the rent for workshops on Craftsmen's Row in {cityName}.</li>
         </ul>
         <div class="row"><button class="primary" disabled={game.busy || gold < st.price} onclick={buy}>Buy for {st.price.toLocaleString()} gold</button>{#if gold < st.price}<span class="small bad">You have {gold.toLocaleString()}.</span>{/if}</div>
       </div>
@@ -143,12 +143,12 @@
         <div><strong class="big">{now_!.name}</strong> <span class="muted small">{cityName}</span></div>
         {#if buildLeft > 0}
           {@const z = st.sizes[home.size]}
-          <div class="small">The builders are at work: <strong>{z?.name}</strong> in {fmtDur(buildLeft)}.</div>
+          <div class="small">The builders are at work: {z?.name ?? ''} in {fmtDur(buildLeft)}.</div>
           <div class="bar thin"><div style="width:{z ? Math.min(100, 100 - (buildLeft / Math.max(1, z.secs)) * 100) : 0}%;background:var(--good)"></div></div>
         {/if}
         <div class="row bed">
           <button class="primary" disabled={game.busy || !!me.character.action} onclick={() => void sleepHome()}>🛏 Sleep</button>
-          <span class="small">{#if rest.secs > 0}<strong class="good">Rested: +{pct(rest.pct)} XP</strong>, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left{:else}Full health and mana, then +{pct(now_!.rested)} XP for {st.rested_hours} hours.{/if}<Info>Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {st.rested_hours} hours anew.</Info></span>
+          <span class="small">{#if rest.secs > 0}<span class="good">Rested: +{pct(rest.pct)} XP, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{:else}Full health and mana, then +{pct(now_!.rested)} XP for {st.rested_hours} hours.{/if}<Info>Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {st.rested_hours} hours anew.</Info></span>
         </div>
       </div>
     </div>
@@ -220,8 +220,8 @@
             <strong class="big">{next.name}</strong>
             <span class="small story">{next.blurb}</span>
             <ul class="gets small">
-              <li>Chest: {now_!.items} → <strong>{next.items}</strong> items, {now_!.goods.toLocaleString()} → <strong>{next.goods.toLocaleString()}</strong> materials</li>
-              <li>Bed: +{pct(now_!.rested)} → <strong>+{pct(next.rested)}</strong> XP</li>
+              <li>Chest: {now_!.items} → {next.items} items, {now_!.goods.toLocaleString()} → {next.goods.toLocaleString()} materials</li>
+              <li>Bed: +{pct(now_!.rested)} → +{pct(next.rested)} XP</li>
               <li>Building time: {fmtDur(next.secs)}. You can use the house meanwhile.</li>
             </ul>
             <div class="cost small">

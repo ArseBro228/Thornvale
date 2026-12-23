@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.36.5',
+    date: '2026-12-23',
+    title: "A Door of Your Own",
+    changes: [
+      "You can buy a house. Every city of the world has a new section, Homes, and on Home Street Petra Lockett sells you a cottage for 3,000 gold. One house in each city, and every further one costs twice as much as the one before. A house has no upkeep.",
+      "Your house has a chest for items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city.",
+      "Your house has a bed. Sleep in it and you have full health and mana at once, and for 12 hours you are Rested: 10% to 20% more XP from fights (Auto-Battle too), gathering and crafting.",
+      "A house grows in five sizes, from the cottage to the great house. A bigger one takes gold, planks, ingots and some time, and gives you a bigger chest and a better bed.",
+      "You can rent a workshop of your own. On Craftsmen's Row, next to Home Street, six workshops are for rent by the day, the week or the month. While the rent is paid, you pay no fee for the work there, tempering included, however much you make.",
+      "Your own workshop has five grades, up to a masterwork workshop. Each grade makes better patterns possible, gives the pieces more quality and lets you work faster. With a house in the same city you pay half the rent.",
+      "If you forget the rent, the workshop closes, but nothing is lost: pay again and it opens as you left it.",
+      "The city's own workshops stay as they are.",
+      "The guide has two new pages under Cities: Your own house, and Your own workshop.",
+    ],
+  },
+  {
     version: '0.36.4',
     date: '2026-12-23',
     title: 'Temper and Honest Pay',

@@ -319,6 +319,35 @@ test('a tool gives no fee back where none was paid, and the quality bonus of the
   assert.equal(Number(lo), Number(want)); assert.equal(Number(hi), Number(want));
 });
 
+test('a temper: free in a rented workshop, with a fee in the city\'s, and only for pieces the workshop is good enough for', async () => {
+  const p = await hero('Quencher', 'rents');
+  await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'smithing', public.prof_xp_for(60)) on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId]);
+  await give(p, { ingot_1: 60, ingot_2: 60, ingot_4: 60 });
+  const piece = async (tier) => {
+    const [t] = await sql(`select t.id from public.item_templates t join public.recipes r on r.out_id = t.id where r.station = 'melee' and r.kind = 'weapon' and r.tier = $1 and public.temper_family(t) = 'ingot' order by t.id limit 1`, [tier]);
+    return Number((await sql(`insert into public.inventory (character_id, item_id, rarity, quality_mult) values ($1, $2, 'common', 1) returning id`, [p.heroId, t.id]))[0].id);
+  };
+  const low = await piece(2), high = await piece(4);
+  const temper = (inv, res) => p.call('temper_item', { p_inv: inv, p_temper: res, p_station: 'melee' });
+  await fails(temper(low, 'ingot_1'), 'e_shop_closed');
+  await p.call('shop_rent', { p_station: 'melee', p_days: 1 });
+  const g0 = await gold(p);
+  await temper(low, 'ingot_1');
+  assert.equal(await gold(p), g0);
+  await fails(temper(high, 'ingot_1'), 'e_shop_grade');
+  // a new piece gets its temper while it is made: no gold either
+  const [r] = await sql(`select * from public.recipes where station = 'melee' and kind = 'weapon' and tier = 1 and gold > 0 and prof = 'smithing' order by id limit 1`);
+  await give(p, { ...Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, v * 9])), ingot_1: 60, ingot_2: 60 });
+  await p.call('craft_start', { p_recipe: r.id, p_times: 2, p_aim: null, p_temper: 'ingot_2' });
+  const last = await endJob(p);
+  assert.equal(last.temper, 'ingot_2');
+  assert.equal(await gold(p), g0);
+  // the city's own workshop asks its fee
+  await sql(`update public.characters set city_spot = (select id from public.city_spots where city = $2 and station = 'melee') where id = $1`, [p.heroId, CITY]);
+  await temper(high, 'ingot_1');
+  assert.ok(await gold(p) < g0);
+});
+
 test('grades: patterns above the grade are refused, the next grade costs gold, materials and the difference in rent', async () => {
   const p = await hero('Climber', 'rents');
   const [r] = await sql(`select * from public.recipes where station = 'melee' and kind = 'weapon' and tier = 4 order by id limit 1`);

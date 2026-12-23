@@ -72,7 +72,7 @@
         <span>Fee for the work: <strong class="good">none</strong></span>
         <span>Patterns up to <Metal t={grade.tier} /></span>
         <span>Quality bonus <strong>+{pct(grade.quality)}</strong></span>
-        <span>Work <strong>{pct(grade.speed)}</strong> faster</span>
+        <span>Work {pct(grade.speed)} faster</span>
       </div>
       <div class="row pay">
         <button class:primary={!open} disabled={busy || gold < grade.rent} onclick={() => pay(1)}>1 day · {grade.rent.toLocaleString()}g</button>
@@ -83,7 +83,7 @@
       <p class="small muted note">{st.half ? 'Half the rent: you have a house in this city.' : 'With a house in this city you would pay half the rent.'}</p>
       {#if next}
         <div class="next stack">
-          <div class="small"><strong>{next.name}</strong>: patterns up to <Metal t={next.tier} />, quality bonus +{pct(next.quality)}, work {pct(next.speed)} faster. Rent {next.rent.toLocaleString()} gold a day.</div>
+          <div class="facts small"><strong>{next.name}</strong><span>Patterns up to <Metal t={next.tier} /></span><span>Quality bonus <strong>+{pct(next.quality)}</strong></span><span>Work {pct(next.speed)} faster</span><span>Rent {next.rent.toLocaleString()} gold a day</span></div>
           <div class="cost small">
             <span class:bad={gold < upGold} class:good={gold >= upGold}>{upGold.toLocaleString()} gold</span>
             {#each Object.entries(next.mats) as [id, n] (id)}<span class:bad={have(id) < n} class:good={have(id) >= n}>{n} × {game.resources[id]?.name ?? id} <span class="muted">({have(id).toLocaleString()})</span></span>{/each}

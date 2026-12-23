@@ -481,10 +481,8 @@ $a$,
       perform set_config('tv.shop_job', coalesce(j ->> 'shop', ''), true);   -- v0365: begun while the rent was paid
 $b$);
 select pg_temp.patch('public.craft_finish(uuid, boolean)'::regprocedure,
-  $a$      perform set_config('tv.craft_aim', '', true);
-$a$,
-  $b$      perform set_config('tv.craft_aim', '', true); perform set_config('tv.shop_job', '', true);  /* v0365 */
-$b$);
+  $a$perform set_config('tv.craft_aim', '', true);$a$,
+  $b$perform set_config('tv.craft_aim', '', true); perform set_config('tv.shop_job', '', true);$b$);  -- v0365
 
 select pg_temp.patch('public.craft_untaxed(text, integer)'::regprocedure,
   $a$gm boolean := false; fee numeric := 0;$a$,
@@ -581,5 +579,247 @@ insert into public.play_rules (fn, kind) values
   ('homes_state', 'read'), ('home_buy', 'act'), ('home_upgrade', 'act'), ('home_sell', 'act'), ('home_store', 'act'), ('home_take', 'act'), ('home_sleep', 'act'),
   ('shop_rent', 'act'), ('shop_upgrade', 'act')
 on conflict (fn) do update set kind = excluded.kind;
+
+-- ---- Ukrainian (written by scripts/l10n0275/gen.mjs) ----
+-- Interface, patch notes and journal lines (159)
+with t(k, uk, src) as (values
+  ('Petra Lockett, who has all the keys', 'Петра Локетт, у якої всі ключі', 'Petra Lockett, who has all the keys'),
+  ('Jory Tenpenny, who keeps the rent book', 'Джорі Тенпенні, що веде книгу оренди', 'Jory Tenpenny, who keeps the rent book'),
+  ('Jory looks for the rent book…', 'Джорі шукає книгу оренди…', 'Jory looks for the rent book…'),
+  ('Workshops for rent', 'Майстерні в оренду', 'Workshops for rent'),
+  ('Pay the rent and the bench is yours: nobody asks a fee for the work, however much you make. The city''s own workshops stay as they are.', 'Платіть оренду, і верстат ваш: ніхто не просить плати за роботу, скільки б ви не робили. Міські майстерні лишаються, як були.', 'Pay the rent and the bench is yours: nobody asks a fee for the work, however much you make. The city''s own workshops stay as they are.'),
+  ('If the rent runs out, the workshop closes, but it keeps its grade. Pay again and it opens as you left it. Work that has begun is finished.', 'Коли оренда скінчиться, майстерня зачиниться, але збереже свій клас. Заплатіть знову, і вона відчиниться такою, якою ви її лишили. Почата робота буде закінчена.', 'If the rent runs out, the workshop closes, but it keeps its grade. Pay again and it opens as you left it. Work that has begun is finished.'),
+  ('A house in the same city halves the rent. A week costs six days, a month twenty-four.', 'Дім у тому самому місті зменшує оренду вдвічі. Тиждень коштує як шість днів, місяць як двадцять чотири.', 'A house in the same city halves the rent. A week costs six days, a month twenty-four.'),
+  ('“Six doors, six benches, no questions. Pay on time and we will be friends.”', '«Шість дверей, шість верстатів, жодних питань. Платіть вчасно, і ми заприятелюємо».', '“Six doors, six benches, no questions. Pay on time and we will be friends.”'),
+  ('closed: rent not paid', 'зачинено: оренду не сплачено', 'closed: rent not paid'),
+  ('for rent', 'здається', 'for rent'),
+  ('Grade {0} of {1}', 'Клас {0} з {1}', 'Grade {0} of {1}'),
+  ('Fee for the work:', 'Плата за роботу:', 'Fee for the work:'),
+  ('Patterns up to', 'Креслення до рангу', 'Patterns up to'),
+  ('Work {0} faster', 'Робота на {0} швидша', 'Work {0} faster'),
+  ('1 day · {0}g', '1 день · {0} зол.', '1 day · {0}g'),
+  ('7 days · {0}g', '7 днів · {0} зол.', '7 days · {0}g'),
+  ('30 days · {0}g', '30 днів · {0} зол.', '30 days · {0}g'),
+  ('The door is locked until you pay.', 'Двері замкнені, доки не заплатите.', 'The door is locked until you pay.'),
+  ('Half the rent: you have a house in this city.', 'Половина оренди: у вас є дім у цьому місті.', 'Half the rent: you have a house in this city.'),
+  ('With a house in this city you would pay half the rent.', 'З домом у цьому місті ви платили б половину оренди.', 'With a house in this city you would pay half the rent.'),
+  ('Rent {0} gold a day', 'Оренда {0} золота на день', 'Rent {0} gold a day'),
+  ('It includes {0} gold: the higher rent for the days you have already paid.', 'Сюди входить {0} золота: вища оренда за вже оплачені дні.', 'It includes {0} gold: the higher rent for the days you have already paid.'),
+  ('The rent must be paid to improve a workshop.', 'Щоб поліпшити майстерню, оренда має бути сплачена.', 'The rent must be paid to improve a workshop.'),
+  ('You pay this once. {0} Materials are taken from your Resource Bag first, then from the chest of your house here.', 'Це ви платите один раз. {0} Матеріали беруться спершу з вашої Торби ресурсів, потім зі скрині вашого тутешнього дому.', 'You pay this once. {0} Materials are taken from your Resource Bag first, then from the chest of your house here.'),
+  ('Improve', 'Поліпшити', 'Improve'),
+  ('Your workshops in other cities', 'Ваші майстерні в інших містах', 'Your workshops in other cities'),
+  ('Pay {0} gold and the materials for a better workshop? From now on the rent is {1} gold a day.', 'Заплатити {0} золота й матеріали за кращу майстерню? Відтепер оренда становитиме {1} золота на день.', 'Pay {0} gold and the materials for a better workshop? From now on the rent is {1} gold a day.'),
+  ('Pay {0} gold of rent?', 'Заплатити {0} золота оренди?', 'Pay {0} gold of rent?'),
+  ('Paid for {0}', 'Сплачено на {0}', 'Paid for {0}'),
+  ('Your workshop is not good enough for this pattern yet', 'Ваша майстерня ще не годиться для цього креслення', 'Your workshop is not good enough for this pattern yet'),
+  ('A house, a chest, a workshop of your own', 'Дім, скриня, власна майстерня', 'A house, a chest, a workshop of your own'),
+  ('Home Street and Craftsmen''s Row, in the Homes section of every city beyond the isle', 'Вулиця осель і Ряд ремісників у кварталі «Оселі» кожного міста за межами острова', 'Home Street and Craftsmen''s Row, in the Homes section of every city beyond the isle'),
+  ('<strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier''s metal is worth. In a workshop that you rent there is no fee.', '<strong>Ціна</strong>: 2 одиниці матеріалу за кожен ранг речі для зброї, щита, нагрудника чи поножів, 1 одиниця для менших речей. Під час виготовлення золота понад плату не треба, і матеріал витрачають лише речі, що вдалися. Гарт готової речі має ще й плату: десяту частину вартості такої самої кількості металу її рангу. У майстерні, яку ви орендуєте, плати немає.', '<strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier''s metal is worth. In a workshop that you rent there is no fee.'),
+  ('<strong>No fee:</strong> rent a workshop of your own on Craftsmen''s Row (see Cities, Your own workshop). It is worth it when you craft a lot.', '<strong>Без плати:</strong> орендуйте власну майстерню в Ряду ремісників (див. «Міста», «Власна майстерня»). Це вигідно, якщо ви багато майструєте.', '<strong>No fee:</strong> rent a workshop of your own on Craftsmen''s Row (see Cities, Your own workshop). It is worth it when you craft a lot.'),
+  ('🏠 Your own house', '🏠 Власний дім', '🏠 Your own house'),
+  ('Every city of the world has a section called <strong>Homes</strong>. On <strong>Home Street</strong> Petra Lockett sells you a house. Hearthmoor has none (nobody comes back to the isle), and guild cities have none yet.', 'У кожному місті світу є квартал <strong>Оселі</strong>. На <strong>Вулиці осель</strong> Петра Локетт продасть вам дім. У Гартмурі домів немає (на острів ніхто не повертається), у містах гільдій поки що теж.', 'Every city of the world has a section called <strong>Homes</strong>. On <strong>Home Street</strong> Petra Lockett sells you a house. Hearthmoor has none (nobody comes back to the isle), and guild cities have none yet.'),
+  ('You can own one house in each city. The first costs <strong>3,000 gold</strong>, and every further one twice as much as the one before. A house has no upkeep and never gets lost.', 'У кожному місті можна мати один дім. Перший коштує <strong>3 000 золота</strong>, кожен наступний удвічі дорожчий за попередній. Дім не потребує утримання й ніколи не зникає.', 'You can own one house in each city. The first costs <strong>3,000 gold</strong>, and every further one twice as much as the one before. A house has no upkeep and never gets lost.'),
+  ('<strong>The chest</strong> keeps items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city: to use it you have to stand on Home Street there. Worn gear, gear with runes in it and caravan cargo cannot go in.', '<strong>Скриня</strong> зберігає предмети й матеріали. Те, що в ній лежить, не займає місця в сумці, і його не можна випадково продати чи розібрати. Скриня лишається в тому місті: щоб нею скористатися, треба стояти там на Вулиці осель. Одягнене спорядження, спорядження з рунами й караванний вантаж покласти не можна.', '<strong>The chest</strong> keeps items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city: to use it you have to stand on Home Street there. Worn gear, gear with runes in it and caravan cargo cannot go in.'),
+  ('<strong>The bed</strong> gives you full health and mana at once and makes you <strong>Rested</strong> for 12 hours: more XP from fights (Auto-Battle too), gathering and crafting, wherever you go. You can sleep as often as you like, the 12 hours just begin anew.', '<strong>Ліжко</strong> одразу відновлює все здоров''я й усю ману та дає стан <strong>Відпочинку</strong> на 12 годин: більше досвіду за бої (автобій теж), збирання й ремесло, хоч би де ви були. Спати можна скільки завгодно, 12 годин просто починаються знову.', '<strong>The bed</strong> gives you full health and mana at once and makes you <strong>Rested</strong> for 12 hours: more XP from fights (Auto-Battle too), gathering and crafting, wherever you go. You can sleep as often as you like, the 12 hours just begin anew.'),
+  ('A bigger house takes gold, materials and time. You can use the house while the builders are at work.', 'Більший дім коштує золота, матеріалів і часу. Поки будівельники працюють, домом можна користуватися.', 'A bigger house takes gold, materials and time. You can use the house while the builders are at work.'),
+  ('House', 'Дім', 'House'),
+  ('Rested', 'Відпочинок', 'Rested'),
+  ('Cottage', 'Хатина', 'Cottage'),
+  ('at once', 'одразу', 'at once'),
+  ('+10% XP', '+10% досвіду', '+10% XP'),
+  ('Town house', 'Міський дім', 'Town house'),
+  ('10 min', '10 хв', '10 min'),
+  ('+12% XP', '+12% досвіду', '+12% XP'),
+  ('Stone house', 'Кам''яний дім', 'Stone house'),
+  ('30 min', '30 хв', '30 min'),
+  ('+14% XP', '+14% досвіду', '+14% XP'),
+  ('Manor', 'Маєток', 'Manor'),
+  ('2 hours', '2 години', '2 hours'),
+  ('+17% XP', '+17% досвіду', '+17% XP'),
+  ('Great house', 'Велика садиба', 'Great house'),
+  ('+20% XP', '+20% досвіду', '+20% XP'),
+  ('You can sell a house once its chest is empty. Half of the gold you put into it comes back, the materials do not.', 'Дім можна продати, коли його скриня порожня. Повертається половина вкладеного золота, матеріали не повертаються.', 'You can sell a house once its chest is empty. Half of the gold you put into it comes back, the materials do not.'),
+  ('🔑 Your own workshop', '🔑 Власна майстерня', '🔑 Your own workshop'),
+  ('On <strong>Craftsmen''s Row</strong>, next to Home Street, Jory Tenpenny rents out six workshops: Melee, Ranged, Arcane, Jewelry, General and Alchemy. While the rent is paid, <strong>you pay no fee for the work</strong> there, tempering included, however much you make. You still need the materials and the skill.', 'У <strong>Ряду ремісників</strong>, поруч із Вулицею осель, Джорі Тенпенні здає в оренду шість майстерень: ближнього бою, стрілецьку, чародійську, ювелірну, загальну й алхімічну. Поки оренда сплачена, <strong>ви не платите за роботу</strong> там, і за гарт теж, скільки б ви не робили. Матеріали й навичка потрібні, як завжди.', 'On <strong>Craftsmen''s Row</strong>, next to Home Street, Jory Tenpenny rents out six workshops: Melee, Ranged, Arcane, Jewelry, General and Alchemy. While the rent is paid, <strong>you pay no fee for the work</strong> there, tempering included, however much you make. You still need the materials and the skill.'),
+  ('Pay for a day, a week (the price of 6 days) or 30 days (the price of 24), up to 60 days ahead. With a house in the same city the rent is <strong>half</strong>.', 'Платіть за день, за тиждень (ціна 6 днів) або за 30 днів (ціна 24), щонайбільше на 60 днів наперед. З домом у тому самому місті оренда <strong>вдвічі менша</strong>.', 'Pay for a day, a week (the price of 6 days) or 30 days (the price of 24), up to 60 days ahead. With a house in the same city the rent is <strong>half</strong>.'),
+  ('If the rent runs out, the workshop closes. It keeps its grade: pay again and it opens as you left it. Work you have begun is finished in any case.', 'Коли оренда скінчиться, майстерня зачиниться. Свій клас вона збереже: заплатіть знову, і вона відчиниться такою, якою ви її лишили. Почата робота в будь-якому разі буде закінчена.', 'If the rent runs out, the workshop closes. It keeps its grade: pay again and it opens as you left it. Work you have begun is finished in any case.'),
+  ('A workshop starts bare. Each grade takes gold and materials once, raises the rent and makes the workshop better:', 'Спершу майстерня порожня. Кожен клас раз коштує золота й матеріалів, підвищує оренду й робить майстерню кращою:', 'A workshop starts bare. Each grade takes gold and materials once, raises the rent and makes the workshop better:'),
+  ('Grade', 'Клас', 'Grade'),
+  ('Rent a day', 'Оренда на день', 'Rent a day'),
+  ('To improve', 'Поліпшення', 'To improve'),
+  ('Faster', 'Швидше', 'Faster'),
+  ('Bare workshop', 'Порожня майстерня', 'Bare workshop'),
+  ('Good workshop', 'Добра майстерня', 'Good workshop'),
+  ('Fine workshop', 'Чудова майстерня', 'Fine workshop'),
+  ('Great workshop', 'Велика майстерня', 'Great workshop'),
+  ('Masterwork workshop', 'Майстерня шедеврів', 'Masterwork workshop'),
+  ('The city''s own workshops stay as they are: they make everything, for a fee.', 'Міські майстерні лишаються, як були: там роблять усе, за плату.', 'The city''s own workshops stay as they are: they make everything, for a fee.'),
+  ('Hearthmoor and its districts: quests and bounties, shops and services, your own house and workshop, the Junk Dealer and the auction house.', 'Гартмур і його квартали: завдання й нагороди, крамниці й послуги, власний дім і майстерня, Лахмітник і аукціон.', 'Hearthmoor and its districts: quests and bounties, shops and services, your own house and workshop, the Junk Dealer and the auction house.'),
+  ('From sleeping in your own bed: more XP from fights, gathering and crafting', 'Від сну у власному ліжку: більше досвіду за бої, збирання й ремесло', 'From sleeping in your own bed: more XP from fights, gathering and crafting'),
+  ('🛏 Rested: +{0} XP, {1} left', '🛏 Відпочинок: +{0} досвіду, ще {1}', '🛏 Rested: +{0} XP, {1} left'),
+  ('yours', 'ваш', 'yours'),
+  ('Chest: {0} items, {1} materials', 'Скриня: предметів {0}, матеріалів {1}', 'Chest: {0} items, {1} materials'),
+  ('Bed: +{0} XP', 'Ліжко: +{0} досвіду', 'Bed: +{0} XP'),
+  ('Petra looks for the right key…', 'Петра шукає потрібний ключ…', 'Petra looks for the right key…'),
+  ('A house of your own', 'Власний дім', 'A house of your own'),
+  ('One house in every city, as many cities as you like. Each further house costs twice as much as the one before.', 'Один дім у кожному місті, і міст може бути скільки завгодно. Кожен наступний дім удвічі дорожчий за попередній.', 'One house in every city, as many cities as you like. Each further house costs twice as much as the one before.'),
+  ('A house has no upkeep. If you sell it, half of the gold you put into it comes back.', 'Дім не потребує утримання. Якщо ви його продасте, повернеться половина вкладеного золота.', 'A house has no upkeep. If you sell it, half of the gold you put into it comes back.'),
+  ('“The roof is tight and the stove draws. Mind the third step.”', '«Дах цілий, піч тягне. Обережно, третя сходинка».', '“The roof is tight and the stove draws. Mind the third step.”'),
+  ('A chest for {0} items and {1} materials. It frees your bag and stays in {2}.', 'Скриня на {0} предметів і {1} матеріалів. Вона звільняє сумку й лишається в місті {2}.', 'A chest for {0} items and {1} materials. It frees your bag and stays in {2}.'),
+  ('A bed: full health and mana at once, then +{0} XP from fights, gathering and crafting for {1} hours.', 'Ліжко: одразу все здоров''я й уся мана, а потім +{0} досвіду за бої, збирання й ремесло протягом {1} годин.', 'A bed: full health and mana at once, then +{0} XP from fights, gathering and crafting for {1} hours.'),
+  ('Half the rent for workshops on Craftsmen''s Row in {0}.', 'Половина оренди за майстерні в Ряду ремісників, місто {0}.', 'Half the rent for workshops on Craftsmen''s Row in {0}.'),
+  ('Buy for {0} gold', 'Купити за {0} золота', 'Buy for {0} gold'),
+  ('How a house grows', 'Як росте дім', 'How a house grows'),
+  ('The builders are at work: {0} in {1}.', 'Будівельники працюють: {0}, ще {1}.', 'The builders are at work: {0} in {1}.'),
+  ('🛏 Sleep', '🛏 Спати', '🛏 Sleep'),
+  ('Rested: +{0} XP, {1} left', 'Відпочинок: +{0} досвіду, ще {1}', 'Rested: +{0} XP, {1} left'),
+  ('Full health and mana, then +{0} XP for {1} hours.', 'Усе здоров''я й уся мана, а потім +{0} досвіду протягом {1} годин.', 'Full health and mana, then +{0} XP for {1} hours.'),
+  ('Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {0} hours anew.', 'Сон не забирає часу. Бонус діє в боях (автобій теж), у збиранні й ремеслі, хоч би де ви були. Засніть знову будь-коли, щоб {0} годин почалися спочатку.', 'Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {0} hours anew.'),
+  ('Your house', 'Ваш дім', 'Your house'),
+  ('Chest or bag', 'Скриня або сумка', 'Chest or bag'),
+  ('In the chest', 'У скрині', 'In the chest'),
+  ('In your bag', 'У сумці', 'In your bag'),
+  ('Search the chest', 'Шукати в скрині', 'Search the chest'),
+  ('Take all shown ({0})', 'Забрати все показане ({0})', 'Take all shown ({0})'),
+  ('Put all shown in ({0})', 'Покласти все показане ({0})', 'Put all shown in ({0})'),
+  ('Your bag has room for {0}.', 'У сумці є місце для {0}.', 'Your bag has room for {0}.'),
+  ('The chest has room for {0}.', 'У скрині є місце для {0}.', 'The chest has room for {0}.'),
+  ('Worn gear and gear with runes in it cannot go into the chest. Locked items stay locked.', 'Одягнене спорядження й спорядження з рунами в скриню не покласти. Замкнені предмети лишаються замкненими.', 'Worn gear and gear with runes in it cannot go into the chest. Locked items stay locked.'),
+  ('Put in', 'Покласти', 'Put in'),
+  ('No items in the chest yet. Open "In your bag" to put some in.', 'У скрині ще немає предметів. Відкрийте «У сумці», щоб щось покласти.', 'No items in the chest yet. Open "In your bag" to put some in.'),
+  ('all of it', 'усе', 'all of it'),
+  ('Put all shown in', 'Покласти все показане', 'Put all shown in'),
+  ('Take all shown', 'Забрати все показане', 'Take all shown'),
+  ('Resource Bag {0}/{1}', 'Торба ресурсів {0}/{1}', 'Resource Bag {0}/{1}'),
+  ('bag', 'торба', 'bag'),
+  ('chest', 'скриня', 'chest'),
+  ('No materials in the chest or in your Resource Bag.', 'Немає матеріалів ні в скрині, ні в Торбі ресурсів.', 'No materials in the chest or in your Resource Bag.'),
+  ('You can plan the next step when the builders are done.', 'Наступний крок можна планувати, коли будівельники закінчать.', 'You can plan the next step when the builders are done.'),
+  ('Chest: {0} → {1} items, {2} → {3} materials', 'Скриня: предметів {0} → {1}, матеріалів {2} → {3}', 'Chest: {0} → {1} items, {2} → {3} materials'),
+  ('Bed: +{0} → +{1} XP', 'Ліжко: +{0} → +{1} досвіду', 'Bed: +{0} → +{1} XP'),
+  ('Building time: {0}. You can use the house meanwhile.', 'Час будівництва: {0}. Домом тим часом можна користуватися.', 'Building time: {0}. You can use the house meanwhile.'),
+  ('Materials are taken from your Resource Bag first, then from the chest.', 'Матеріали беруться спершу з Торби ресурсів, потім зі скрині.', 'Materials are taken from your Resource Bag first, then from the chest.'),
+  ('There is no bigger house than yours.', 'Більшого дому, ніж ваш, не буває.', 'There is no bigger house than yours.'),
+  ('All sizes', 'Усі розміри', 'All sizes'),
+  ('Sell this house', 'Продати цей дім', 'Sell this house'),
+  ('Sell for {0} gold', 'Продати за {0} золота', 'Sell for {0} gold'),
+  ('Not while the builders are at work.', 'Не тоді, коли працюють будівельники.', 'Not while the builders are at work.'),
+  ('Half of the gold you put into it.', 'Половина золота, яке ви в нього вклали.', 'Half of the gold you put into it.'),
+  ('Empty the chest first.', 'Спершу звільніть скриню.', 'Empty the chest first.'),
+  ('Your other houses', 'Інші ваші доми', 'Your other houses'),
+  ('{0}, {1} materials', '{0}, матеріалів {1}', '{0}, {1} materials'),
+  ('Pay {0} gold and the materials, and let the builders start? It takes {1}.', 'Заплатити {0} золота й матеріали, і нехай будівельники починають? Це триватиме {1}.', 'Pay {0} gold and the materials, and let the builders start? It takes {1}.'),
+  ('Buy a house in {0} for {1} gold?', 'Купити дім у місті {0} за {1} золота?', 'Buy a house in {0} for {1} gold?'),
+  ('Sell your house in {0}? You get {1} gold back, half of what you paid for it.', 'Продати ваш дім у місті {0}? Ви отримаєте {1} золота, половину того, що за нього заплатили.', 'Sell your house in {0}? You get {1} gold back, half of what you paid for it.'),
+  ('Upgrade', 'Розбудова', 'Upgrade'),
+  ('size|sizes', 'розмір|розміри|розмірів', 'size|sizes'),
+  ('needs a better workshop', 'потрібна краща майстерня', 'needs a better workshop'),
+  ('Your own workshop: +{0}. ', 'Ваша власна майстерня: +{0}. ', 'Your own workshop: +{0}. '),
+  ('Homes', 'Оселі', 'Homes'),
+  ('Home Street, where you can buy a house of your own (a chest and a bed), and Craftsmen''s Row, where workshops are for rent: no fee for the work.', 'Вулиця осель, де можна купити власний дім (скриня й ліжко), і Ряд ремісників, де здаються майстерні: без плати за роботу.', 'Home Street, where you can buy a house of your own (a chest and a bed), and Craftsmen''s Row, where workshops are for rent: no fee for the work.'),
+  ('Alchemy Workshop', 'Алхімічна майстерня', 'Alchemy Workshop'),
+  ('melee weapons, heavy and medium armor, shields', 'зброя ближнього бою, важкі й середні обладунки, щити', 'melee weapons, heavy and medium armor, shields'),
+  ('bows, arrows, light armor', 'луки, стріли, легкі обладунки', 'bows, arrows, light armor'),
+  ('staves, wands, robes, essences', 'посохи, жезли, мантії, есенції', 'staves, wands, robes, essences'),
+  ('rings, pendants, artifacts', 'персні, підвіски, артефакти', 'rings, pendants, artifacts'),
+  ('ingots, planks, leather, tools, bags', 'зливки, дошки, шкіра, інструменти, сумки', 'ingots, planks, leather, tools, bags'),
+  ('salves, potions, oils, flasks', 'мазі, зілля, олії, фляги', 'salves, potions, oils, flasks'),
+  ('Only {0} of {1} found room.', 'Місце знайшлося лише для {0} з {1}.', 'Only {0} of {1} found room.'),
+  ('A Door of Your Own', 'Власні двері', 'A Door of Your Own'),
+  ('You can buy a house. Every city of the world has a new section, Homes, and on Home Street Petra Lockett sells you a cottage for 3,000 gold. One house in each city, and every further one costs twice as much as the one before. A house has no upkeep.', 'Ви можете купити дім. У кожному місті світу з''явився новий квартал, Оселі, і на Вулиці осель Петра Локетт продасть вам хатину за 3 000 золота. Один дім у кожному місті, і кожен наступний удвічі дорожчий за попередній. Дім не потребує утримання.', 'You can buy a house. Every city of the world has a new section, Homes, and on Home Street Petra Lockett sells you a cottage for 3,000 gold. One house in each city, and every further one costs twice as much as the one before. A house has no upkeep.'),
+  ('Your house has a chest for items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city.', 'У вашому домі є скриня для предметів і матеріалів. Те, що в ній лежить, не займає місця в сумці, і його не можна випадково продати чи розібрати. Скриня лишається в тому місті.', 'Your house has a chest for items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city.'),
+  ('Your house has a bed. Sleep in it and you have full health and mana at once, and for 12 hours you are Rested: 10% to 20% more XP from fights (Auto-Battle too), gathering and crafting.', 'У вашому домі є ліжко. Поспіть у ньому, і ви одразу матимете все здоров''я й усю ману, а на 12 годин ще й Відпочинок: від 10% до 20% більше досвіду за бої (автобій теж), збирання й ремесло.', 'Your house has a bed. Sleep in it and you have full health and mana at once, and for 12 hours you are Rested: 10% to 20% more XP from fights (Auto-Battle too), gathering and crafting.'),
+  ('A house grows in five sizes, from the cottage to the great house. A bigger one takes gold, planks, ingots and some time, and gives you a bigger chest and a better bed.', 'Дім росте в п''ять розмірів, від хатини до великої садиби. Більший коштує золота, дощок, зливків і трохи часу, зате дає більшу скриню й краще ліжко.', 'A house grows in five sizes, from the cottage to the great house. A bigger one takes gold, planks, ingots and some time, and gives you a bigger chest and a better bed.'),
+  ('You can rent a workshop of your own. On Craftsmen''s Row, next to Home Street, six workshops are for rent by the day, the week or the month. While the rent is paid, you pay no fee for the work there, tempering included, however much you make.', 'Ви можете орендувати власну майстерню. У Ряду ремісників, поруч із Вулицею осель, здаються шість майстерень: на день, на тиждень або на місяць. Поки оренда сплачена, ви не платите за роботу там, і за гарт теж, скільки б ви не робили.', 'You can rent a workshop of your own. On Craftsmen''s Row, next to Home Street, six workshops are for rent by the day, the week or the month. While the rent is paid, you pay no fee for the work there, tempering included, however much you make.'),
+  ('Your own workshop has five grades, up to a masterwork workshop. Each grade makes better patterns possible, gives the pieces more quality and lets you work faster. With a house in the same city you pay half the rent.', 'Власна майстерня має п''ять класів, аж до майстерні шедеврів. Кожен клас відкриває кращі креслення, дає виробам більше якості й пришвидшує роботу. З домом у тому самому місті ви платите половину оренди.', 'Your own workshop has five grades, up to a masterwork workshop. Each grade makes better patterns possible, gives the pieces more quality and lets you work faster. With a house in the same city you pay half the rent.'),
+  ('If you forget the rent, the workshop closes, but nothing is lost: pay again and it opens as you left it.', 'Якщо забути про оренду, майстерня зачиниться, але нічого не пропаде: заплатіть знову, і вона відчиниться такою, якою ви її лишили.', 'If you forget the rent, the workshop closes, but nothing is lost: pay again and it opens as you left it.'),
+  ('The city''s own workshops stay as they are.', 'Міські майстерні лишаються, як були.', 'The city''s own workshops stay as they are.'),
+  ('The guide has two new pages under Cities: Your own house, and Your own workshop.', 'У посібнику дві нові сторінки в розділі «Міста»: «Власний дім» і «Власна майстерня».', 'The guide has two new pages under Cities: Your own house, and Your own workshop.'),
+  ('The builders start on your house in {0}. It is going to be a {1}.', 'Будівельники беруться за ваш дім у місті {0}. Новий розмір: {1}.', 'The builders start on your house in {0}. It is going to be a {1}.'),
+  ('You buy a house in {0} for {1} gold. The key is yours.', 'Ви купуєте дім у місті {0} за {1} золота. Ключ ваш.', 'You buy a house in {0} for {1} gold. The key is yours.'),
+  ('You pay {0} gold of rent for your {1} in {2} (days: {3}).', 'Ви платите {0} золота оренди: {1}, місто {2} (днів: {3}).', 'You pay {0} gold of rent for your {1} in {2} (days: {3}).'),
+  ('You sell your house in {0} and get {1} gold back.', 'Ви продаєте свій дім у місті {0} й отримуєте {1} золота.', 'You sell your house in {0} and get {1} gold back.'),
+  ('You sleep in your own bed. For {0} hours you learn {1}% more from fights and work.', 'Ви спите у власному ліжку. Протягом {0} годин ви вчитеся на {1}% краще в боях і в роботі.', 'You sleep in your own bed. For {0} hours you learn {1}% more from fights and work.'),
+  ('Your {0} in {1} is a {2} now.', '{0}, місто {1}: тепер це {2}.', 'Your {0} in {1} is a {2} now.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, t.uk, t.src, 'v0.36.5 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- only a text whose English changed
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+-- Error codes (15)
+with t(k, uk, src) as (values
+  ('e_home_bad_items', 'Це не можна покласти в скриню (одягнене, з рунами або вже немає): {0}', 'These cannot go into the chest (worn, holding runes or gone): {0}'),
+  ('e_home_biggest', 'Більшим дім уже не стане', 'A house does not get bigger than this'),
+  ('e_home_building', 'Будівельники ще працюють', 'The builders are still at work'),
+  ('e_home_chest_goods', 'Скриня вміщує {0} одиниць матеріалів, і вона повна', 'The chest holds {0} units of materials, and it is full'),
+  ('e_home_chest_items', 'Скриня вміщує {0} предметів. У більшому домі й скриня більша', 'The chest holds {0} items. A bigger house has a bigger chest'),
+  ('e_home_gold', 'Для цього потрібно {0} золота. У вас {1}', 'You need {0} gold for this. You have {1}'),
+  ('e_home_have', 'У вас уже є тут дім', 'You already have a house here'),
+  ('e_home_no_street', 'Тут немає домів на продаж', 'There are no houses for sale here'),
+  ('e_home_none', 'У вас немає тут дому', 'You have no house here'),
+  ('e_home_not_empty', 'Спершу звільніть скриню', 'Empty the chest first'),
+  ('e_shop_ahead', 'Оренду можна сплатити щонайбільше на {0} днів наперед', 'The rent can be paid {0} days ahead at most'),
+  ('e_shop_best', 'Кращої майстерні не буває', 'This workshop is as good as they get'),
+  ('e_shop_closed', 'Спершу сплатіть оренду цієї майстерні', 'Pay the rent of this workshop first'),
+  ('e_shop_grade', 'Ваша майстерня ще не годиться для цього креслення', 'Your workshop is not good enough for this pattern yet'),
+  ('e_shop_unknown', 'Такої майстерні немає', 'No such workshop')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'code', t.k, t.uk, t.src, 'v0.36.5 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- only a text whose English changed
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+-- Game content (19)
+with t(k, uk, src) as (values
+  ('Cottage', 'Хатина', 'Cottage'),
+  ('Town house', 'Міський дім', 'Town house'),
+  ('Stone house', 'Кам''яний дім', 'Stone house'),
+  ('Manor', 'Маєток', 'Manor'),
+  ('Great house', 'Велика садиба', 'Great house'),
+  ('One room, one bed, one chest. The door closes, and that is most of what a house is for.', 'Одна кімната, одне ліжко, одна скриня. Двері зачиняються, а більшого від дому майже й не треба.', 'One room, one bed, one chest. The door closes, and that is most of what a house is for.'),
+  ('Two floors and a proper stair. The neighbours have stopped counting your boots.', 'Два поверхи й справжні сходи. Сусіди вже не лічать ваших чобіт.', 'Two floors and a proper stair. The neighbours have stopped counting your boots.'),
+  ('Thick walls, a cellar door, and a chimney that draws. Rain is something that happens to other people.', 'Товсті стіни, двері до льоху й димар, що тягне. Дощ тепер іде лише в інших.', 'Thick walls, a cellar door, and a chimney that draws. Rain is something that happens to other people.'),
+  ('A gate, a hall and more windows than you have looked out of. Letters arrive with your name spelled right.', 'Брама, зала і більше вікон, ніж ви встигли у них визирнути. Листи приходять із вашим ім''ям без помилок.', 'A gate, a hall and more windows than you have looked out of. Letters arrive with your name spelled right.'),
+  ('People give directions by it. Somewhere on the second floor there is a room nobody has found a use for.', 'За ним люди пояснюють дорогу. Десь на другому поверсі є кімната, якій ніхто не знайшов ужитку.', 'People give directions by it. Somewhere on the second floor there is a room nobody has found a use for.'),
+  ('Bare workshop', 'Порожня майстерня', 'Bare workshop'),
+  ('Good workshop', 'Добра майстерня', 'Good workshop'),
+  ('Fine workshop', 'Чудова майстерня', 'Fine workshop'),
+  ('Great workshop', 'Велика майстерня', 'Great workshop'),
+  ('Masterwork workshop', 'Майстерня шедеврів', 'Masterwork workshop'),
+  ('Home Street', 'Вулиця осель', 'Home Street'),
+  ('Craftsmen''s Row', 'Ряд ремісників', 'Craftsmen''s Row'),
+  ('A row of doors, and a clerk with a ring of keys. Buy a house here: a chest for what you do not want to carry, and a bed that is yours.', 'Ряд дверей і писарка з низкою ключів. Тут можна купити дім: скриню для того, чого не хочеться носити, і ліжко, яке ваше.', 'A row of doors, and a clerk with a ring of keys. Buy a house here: a chest for what you do not want to carry, and a bed that is yours.'),
+  ('Six kinds of workshop with the shutters down. Pay the rent and the benches are yours: nobody asks a fee for the work.', 'Шість різних майстерень з опущеними віконницями. Платіть оренду, і верстати ваші: плати за роботу ніхто не просить.', 'Six kinds of workshop with the shutters down. Pay the rent and the benches are yours: nobody asks a fee for the work.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'content', t.k, t.uk, t.src, 'v0.36.5 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- only a text whose English changed
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
 
 notify pgrst, 'reload schema';
