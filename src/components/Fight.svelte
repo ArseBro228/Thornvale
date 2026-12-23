@@ -307,7 +307,6 @@
   // --- v0.35.6: the Augur ----------------------------------------------------------------
   /** Why a card cannot be played now. */
   function cardWhy(s: Skill): string {
-    if (isTear(s) || isCross(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isCross(s) && candles(hs.cm) < 2 ? __t('needs two burning candles') : !out && candles(hs.cm) < 1 ? __t('no candle burns') : '';
     if (dazed) return __t('you are dazed');
     if (silenced) return __t('skills are sealed');
     return hasMana && (s.mana ?? 0) > mana ? __t('not enough mana') : !skillReach(s.kind) ? __t('out of reach') : '';
@@ -337,6 +336,7 @@
     const heavy = needsWeight(hs.cm, s);
     if (isWord(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : heavy ? __t('needs {0} Weight', [heavy]) : '';   // it takes no turn, a daze does not stop it
     if (isSide(s) || isProvoke(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isAlone(hs.cm) ? __t('it takes both of you') : '';
+    if (isTear(s) || isCross(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isCross(s) && candles(hs.cm) < 2 ? __t('needs two burning candles') : !out && candles(hs.cm) < 1 ? __t('no candle burns') : '';
     if (dazed) return __t('you are dazed');
     if (silenced) return __t('skills are sealed');
     if (!skillReach(s.kind)) return __t('out of reach');
