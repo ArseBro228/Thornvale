@@ -18,7 +18,7 @@ test('every land with water has a fishing spot people can walk to, and every tie
   assert.equal(isle, 1);
   const tiers = await sql(`select distinct r.tier from public.ingredients g join public.resources r on r.id = g.id
     where g.source = 'fishing' and 'fresh' = any (g.waters) order by 1`);
-  assert.deepEqual(tiers.map((t) => t.tier), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(tiers.map((t) => t.tier), [1, 2, 3, 4, 5, 6, 7, 9, 11, 13]);
   const [{ bad }] = await sql(`select count(*)::int bad from public.ingredients g where g.virtues = '{}' or g.tastes = '{}' and g.family <> 'water'`);
   assert.equal(bad, 0);
 });

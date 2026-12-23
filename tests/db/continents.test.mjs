@@ -52,25 +52,25 @@ test('outside the ports anyone may attack anyone', async () => {
   assert.equal(b, 'none');
 });
 
-test('gear of tiers 8-10 is sold, crafted from the new materials and stronger than tier 7', async () => {
+test('gear of the lands beyond level 40 is sold, crafted from the new materials and stronger than tier 7', async () => {
   const items = await sql(`select id, min_level, atk, prof_level from public.item_templates where id in ('shop_slash1_7', 'shop_slash1_8', 'shop_slash1_9', 'shop_slash1_10') order by min_level`);
   assert.deepEqual(items.map((i) => i.min_level), [30, 40, 50, 60]);
   for (let i = 1; i < items.length; i++) assert.ok(items[i].atk > items[i - 1].atk, items[i].id);
-  assert.deepEqual(items.map((i) => i.prof_level), [50, 60, 70, 80]);
+  assert.deepEqual(items.map((i) => i.prof_level), (await sql(`select public.prof_need(g) n from unnest(array[7, 9, 11, 13]) g`)).map((r) => r.n));
   const [{ n }] = await sql(`select count(*)::int n from public.item_templates where id ~ '_(8|9|10)$' and slot <> 'tool'`);
   assert.ok(n >= 170, `${n} pieces`);
   const bad = await sql(`select r.id from public.recipes r, jsonb_object_keys(r.inputs) k
-     where r.tier between 8 and 10 and not exists (select 1 from public.resources x where x.id = k)`);
+     where r.tier >= 8 and not exists (select 1 from public.resources x where x.id = k)`);
   assert.deepEqual(bad, []);
   const [{ k }] = await sql(`select inputs ? 'ingot_10' k from public.recipes where out_id = 'shop_slash1_10'`);
   assert.ok(k);
   const [{ s }] = await sql(`select count(*)::int s from public.shop_stock where item_id = 'shop_heavy_chest_9'`);
   assert.equal(s, 1);
-  const [{ cap7, cap10 }] = await sql(`select public.gather_xp_cap(7) cap7, public.gather_xp_cap(10) cap10`);
-  assert.deepEqual([cap7, cap10], [70, 100]);
+  const [{ cap7, cap18 }] = await sql(`select public.gather_xp_cap(7) cap7, public.gather_xp_cap(18) cap18`);
+  assert.deepEqual([cap7, cap18], [70, 100]);
   const tiers = await sql(`select distinct z.gather_tier t from public.zones z join public.regions r on r.id = z.region
      where r.continent is not null and r.continent not like 'isle\\_%' and z.gather is not null order by 1`);
-  assert.deepEqual(tiers.map((r) => r.t), [8, 9, 10]);
+  assert.deepEqual(tiers.map((r) => r.t), [9, 10, 11, 12, 13, 14, 15]);
 });
 
 test('a level 70 hero can hunt on the Briar Cradle and the monster drops its own piece', async () => {

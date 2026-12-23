@@ -8,7 +8,7 @@ import { acceptQuest, city, claimQuest, dialogue, myQuests, questGiver, questGoa
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
-import { autoKills, CLASSES, STAT_NAMES, missingReqs, mountMul, mountRoadMul, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
+import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, mountMul, mountRoadMul, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
 import { sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
 import { trData, __t } from './i18n/index.svelte';
@@ -447,7 +447,7 @@ function spareGear(): InventoryEntry[] {
   const worth = (e: InventoryEntry) => e.item.min_level * 100 + e.value;
   for (const e of me.inventory) {
     const s = e.item.slot;
-    if (e.equipped || !WEAR.includes(s) || worn.has(s) || e.curse || e.item.min_level > c.level || missingReqs(e.item, me.stats, me.profs).length) continue;
+    if (e.equipped || !WEAR.includes(s) || worn.has(s) || e.curse || wearLevel(e.item.min_level) > c.level || missingReqs(e.item, me.stats, me.profs).length) continue;
     const b = best.get(s);
     if (!b || worth(e) > worth(b)) best.set(s, e);
   }

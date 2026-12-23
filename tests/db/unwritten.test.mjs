@@ -66,7 +66,7 @@ test('the class is complete: twelve empty pages, 58 inks, two kit skills, two tr
   assert.deepEqual((await sql(`select id from public.page_words where m is not null order by sort`)).map((r) => r.id).sort(), [...TYPES, ...(await sql(`select id from public.grand_combos`)).map((r) => r.id)].sort(), 'every page of the book says something');
   assert.equal(await one(`select count(*)::int from public.quests where reward_class = 'unwritten'`), 0, 'no trainer gives it to you');
   assert.equal(await one(`select count(*)::int from public.city_spots a where a.npc = 'bard' and not exists (select 1 from public.city_spots b where b.city = a.city and b.npc = 'unwritten')`), 0);
-  assert.equal(await one(`select count(*)::int from public.shop_stock where item_id like 'shop\\_quill%'`), 10);
+  assert.equal(await one(`select count(*)::int from public.shop_stock where item_id like 'shop\\_quill%'`), 15);
   assert.deepEqual(await sql(`select distinct t.armor_type from public.item_templates t where t.id like 'shop\\_paperhat%'`), [{ armor_type: 'robe' }]);
   assert.deepEqual(await sql(`select id from public.combos where id = any(public.page_first()) order by id`), ['bleeding_physical', 'burning_frost', 'chilled_fire', 'offbalance_physical'].map((id) => ({ id })));
 });

@@ -28,18 +28,18 @@ test('points, slots and sockets run on to 70', async () => {
   assert.deepEqual(r, { web: 84, branch: 25, sp: 42, s40: 10, s50: 11, s70: 12, k35: 3, k50: 4, k65: 5 });
 });
 
-test('tiers 8-10: level tiers, materials, refining and tools', async () => {
-  const [t] = await sql('select public.level_tier(39) a, public.level_tier(40) b, public.level_tier(50) c, public.level_tier(70) d');
-  assert.deepEqual(t, { a: 7, b: 8, c: 9, d: 10 });
-  const kinds = await sql("select kind, count(*)::int n from public.resources where tier between 8 and 10 and kind not in ('food', 'oath', 'charter') group by 1");
+test('the highest tiers: level tiers, materials, refining and tools', async () => {
+  const [t] = await sql('select public.level_tier(39) a, public.level_tier(40) b, public.level_tier(50) c, public.level_tier(70) d, public.level_tier(75) e, public.level_tier(80) f, public.level_tier(90) g');
+  assert.deepEqual(t, { a: 8, b: 9, c: 11, d: 15, e: 16, f: 17, g: 18 });
+  const kinds = await sql("select kind, count(*)::int n from public.resources where tier between 8 and 18 and kind not in ('food', 'oath', 'charter') group by 1");
   assert.equal(kinds.length, 10);
-  assert.ok(kinds.every((k) => k.n === 3));
-  // every raw-to-refined chain reaches tier 10, and each recipe's inputs exist
+  assert.ok(kinds.every((k) => k.n === 11));
+  // every raw-to-refined chain reaches tier 18, and each recipe's inputs exist
   const bad = await sql(`select r.id from public.recipes r, jsonb_each(r.inputs) e(k, v)
      where r.tier >= 8 and not exists (select 1 from public.resources x where x.id = e.k)
        and not exists (select 1 from public.item_templates i where i.id = e.k)`);
   assert.deepEqual(bad, []);
   const tools = await sql('select tool_kind, max(tool_tier)::int t from public.item_templates where slot = $1 group by 1', ['tool']);
-  assert.ok(tools.every((x) => x.t === 10), JSON.stringify(tools));
-  assert.equal((await sql('select public.prof_need(10) n'))[0].n, 80);
+  assert.ok(tools.every((x) => x.t === 18), JSON.stringify(tools));
+  assert.equal((await sql('select public.prof_need(18) n'))[0].n, 100);
 });

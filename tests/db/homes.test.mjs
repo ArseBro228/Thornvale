@@ -357,7 +357,7 @@ test('grades: patterns above the grade are refused, the next grade costs gold, m
   await p.call('shop_rent', { p_station: 'melee', p_days: 7 });
   await fails(p.call('craft', { p_recipe: r.id, p_times: 1 }), 'e_shop_grade');
   const s = await state(p);
-  assert.deepEqual(s.grades.map((g) => g.tier), [3, 5, 7, 9, 10]);
+  assert.deepEqual(s.grades.map((g) => g.tier), [3, 5, 7, 11, 18]);
   assert.equal(s.shops[0].up_rent, 7 * 90);
   const g0 = await gold(p);
   assert.equal(await p.call('shop_upgrade', { p_station: 'melee' }), 2);

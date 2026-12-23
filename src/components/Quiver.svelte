@@ -5,7 +5,7 @@
   import Info from './Info.svelte';
   import { game, setArrows } from '../lib/game.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { DMG_INFO, itemTier, type DmgType } from '../lib/types';
+  import { DMG_INFO, itemTier, wearLevel, type DmgType } from '../lib/types';
 
   let { compact = false }: { compact?: boolean } = $props();
   const me = $derived(game.me!);
@@ -35,14 +35,14 @@
       <button class="small" class:on={!me.arrow_pick} disabled={game.busy || !!me.battle} onclick={() => setArrows(null)}>Strongest I can use</button>
     </div>
     {#each kinds as a (a.id)}
-      {@const low = a.t.min_level > me.character.level}
+      {@const low = wearLevel(a.t.min_level) > me.character.level}
       {@const d = dmg(a.t.atk_type)}
       <div class="arrow" class:now={shooting === a.id && hasBow}>
         <ItemIcon kind="arrows" rarity={a.t.rarity} size={26} />
         <div class="grow">
           <span class={a.t.rarity}>{a.t.name.replace(/^Quiver of /, '')}</span>
           <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · <Metal t={itemTier(a.t)} /> · lv {a.t.min_level}</span>
-          {#if low}<span class="small bad"> · needs level {a.t.min_level}</span>{/if}
+          {#if low}<span class="small bad"> · needs level {wearLevel(a.t.min_level)}</span>{/if}
         </div>
         <strong class="qty">{a.qty.toLocaleString()}</strong>
         {#if shooting === a.id && hasBow}<span class="small good">nocked</span>{/if}
