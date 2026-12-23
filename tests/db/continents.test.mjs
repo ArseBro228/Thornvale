@@ -10,7 +10,7 @@ test('three continents climb from 41 to 70, each with a free port and every land
     select r.continent c, count(*)::int n, min(r.min_level) lo, max(r.min_level) hi,
            count(*) filter (where z.city)::int ports, bool_and(r.side is null) neutral
       from public.regions r left join public.zones z on z.region = r.id and z.city
-     where r.continent is not null and r.continent not like 'isle\\_%' group by 1 order by 3`);
+     where r.continent in ('varrowmere', 'kharzul', 'cradle') group by 1 order by 3`);
   assert.deepEqual(rows.map((r) => [r.c, r.lo, r.hi, r.ports, r.neutral]),
     [['varrowmere', 41, 50, 1, true], ['kharzul', 50, 60, 1, true], ['cradle', 60, 70, 1, true]]);
   assert.ok(rows.reduce((a, r) => a + r.n, 0) >= 230);
@@ -19,7 +19,7 @@ test('three continents climb from 41 to 70, each with a free port and every land
       select 'aurelis_land'::text
       union select case when rr.a = reach.id then rr.b else rr.a end
         from public.region_roads rr join reach on reach.id in (rr.a, rr.b))
-    select count(*)::int lost from public.regions r where r.continent is not null and r.continent not like 'isle\\_%' and r.id not in (select id from reach)`);
+    select count(*)::int lost from public.regions r where r.continent in ('varrowmere', 'kharzul', 'cradle') and r.id not in (select id from reach)`);
   assert.equal(lost, 0, 'every continent land can be reached from a capital');
   // Roads stay on their continent: only ships cross the sea.
   const [{ n }] = await sql(`select count(*)::int n from public.region_roads rr
@@ -69,7 +69,7 @@ test('gear of the lands beyond level 40 is sold, crafted from the new materials 
   const [{ cap7, cap18 }] = await sql(`select public.gather_xp_cap(7) cap7, public.gather_xp_cap(18) cap18`);
   assert.deepEqual([cap7, cap18], [70, 100]);
   const tiers = await sql(`select distinct z.gather_tier t from public.zones z join public.regions r on r.id = z.region
-     where r.continent is not null and r.continent not like 'isle\\_%' and z.gather is not null order by 1`);
+     where r.continent in ('varrowmere', 'kharzul', 'cradle') and z.gather is not null order by 1`);
   assert.deepEqual(tiers.map((r) => r.t), [9, 10, 11, 12, 13, 14, 15]);
 });
 

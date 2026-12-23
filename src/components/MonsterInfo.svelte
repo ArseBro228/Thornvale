@@ -3,6 +3,7 @@
   // worked out from the same loot tables the server rolls on.
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { mobArt, monsterIcon } from '../lib/areas';
@@ -10,6 +11,8 @@
   import { RESOURCE_TINT } from '../lib/icons';
   import { heartKill, heartName, heartOfLand } from '../lib/hearts';
   import { KIN_NAME, spoilsOf } from '../lib/spoils';
+  import { GIANT, isGiant, type Trick } from '../lib/giants';
+  import { TRICKS } from '../lib/giantwords';
   import ItemDetails from './ItemDetails.svelte';
   import VariantTag from './VariantTag.svelte';
   import { screen } from '../lib/screen.svelte';
@@ -85,14 +88,16 @@
   const deep = $derived(dungeonMult(game.zones.find((z) => z.id === monster.zone_id)?.floor));
   const xpPct = $derived(Number(me.perk_effects?.xp_pct ?? 0));
   const goldPct = $derived(Number(me.perk_effects?.gold_pct ?? 0));
+  // v0.38.2: a giant is fought by a party, and pays each of them more.
+  const giant = $derived(isGiant(monster));
   const reward = $derived.by(() => {
     const L = monster.level;
     const mult = (monster.kind === 'boss' ? 6 : monster.kind === 'aggressive' ? 2.5 : 1) * (monster.phase2 ? 1.5 : 1) * deep;
     const gap = xpGap(me.character.level, L);
-    const g = mult * ((monster.traits ?? []).includes('hoarder') ? 3 : 1) * (1 + goldPct) * gap;
+    const g = mult * (giant ? GIANT.pay : 1) * ((monster.traits ?? []).includes('hoarder') ? 3 : 1) * (1 + goldPct) * gap;
     return {
-      xp: Math.max(1, Math.round((L * 12 + 6) * mult * (1 + xpPct) * gap)),
-      baseXp: Math.round((L * 12 + 6) * mult), gap,
+      xp: Math.max(1, Math.round((L * 12 + 6) * mult * (giant ? GIANT.pay : 1) * (1 + xpPct) * gap)),
+      baseXp: Math.round((L * 12 + 6) * mult * (giant ? GIANT.pay : 1)), gap,
       goldMin: Math.round((L + 1) * g), goldMax: Math.round((L * 2 + 3) * g),
     };
   });
@@ -115,7 +120,7 @@
   const nth = (n: number) => (n === 1 ? 'every' : n === 2 ? 'every 2nd' : n === 3 ? 'every 3rd' : `every ${n}th`);
   const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
   // v0.22.20: ordinary monsters and ambushers come in sizes and rarities; bosses and two-bar monsters do not.
-  const rolls = $derived((monster.kind === 'normal' || monster.kind === 'aggressive') && !monster.phase2);
+  const rolls = $derived((monster.kind === 'normal' || monster.kind === 'aggressive') && !monster.phase2 && !giant);
   $effect(() => { if (rolls) void loadVariants(); });
   const vinfo = $derived(rolls ? variants.info : null);
   const sizes = $derived(vinfo ? variantOdds(vinfo, monster.level, 'size').filter((r) => r.id !== 'normal') : []);
@@ -187,8 +192,13 @@
     {#if packs}
       <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They arrive over the first turns, hit you from the flank at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength while they wait, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
     {/if}
-    {#if traits.length || moves.length || p2}
+    {#if giant || traits.length || moves.length || p2}
       <div class="kit">
+        {#if giant}
+          <div class="kh">🦴 {__t('A giant')} <span class="muted">· {__t('its health and strikes are for three heroes, even if fewer come')}</span></div>
+          {#each monster.tricks ?? [] as t (t)}<div class="kr"><span class="mv">{TRICKS[t as Trick].name} ⚠</span><span class="muted">{TRICKS[t as Trick].text}</span></div>{/each}
+          <div class="kr"><span class="mv">{__t('Gets up again')}</span><span class="muted">{__t('Two heroes must strike it in the turn it falls. Struck down by one alone, it gets up once with {0}% of its health.', [Math.round(GIANT.up * 100)])}</span></div>
+        {/if}
         {#if traits.length}
           <div class="kh">Traits</div>
           {#each traits as t (t.id)}<div class="kr"><span class="tr">{t.name}</span><span class="muted">{t.blurb}</span></div>{/each}

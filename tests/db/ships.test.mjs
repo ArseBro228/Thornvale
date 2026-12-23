@@ -56,12 +56,12 @@ test('the sea: 634 waters that all hang together, each a place where a hero can 
   assert.equal((await one(`select count(*)::int n from public.sea_waters w, unnest(w.shore) s where not exists (select 1 from public.regions r where r.id = s and r.entry is not null)`)).n, 0);
 });
 
-test('nine ports with a shipyard and a harbour, and home waters lead to an island of nearly every group', async () => {
+test('ten ports with a shipyard and a harbour, and home waters lead to an island of nearly every group', async () => {
   const p = await sql(`select p.city, (select count(*)::int from public.city_spots s where s.city = p.city and s.kind in ('shipyard', 'harbour')) spots,
                               (select min(w.kind) from public.sea_waters w where p.region = any(w.shore)) kind from public.sea_ports p`);
-  assert.equal(p.length, 9);
-  for (const x of p) assert.deepEqual([x.spots, x.kind], [2, 1], x.city);
-  assert.equal((await one(`select count(*)::int n from public.city_spots where kind in ('shipyard', 'harbour')`)).n, 18);
+  assert.equal(p.length, 10);
+  for (const x of p) assert.deepEqual([x.spots, x.kind], [2, x.city === 'ribharbour' ? 2 : 1], x.city);
+  assert.equal((await one(`select count(*)::int n from public.city_spots where kind in ('shipyard', 'harbour')`)).n, 20);
 });
 
 test('no licence, no ship; the licence costs 25,000 gold once', async () => {

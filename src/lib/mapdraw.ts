@@ -26,7 +26,7 @@ export type LandMark = {
   built: boolean;
 };
 export type PlaceMark = { key: string; x: number; y: number; fill: string; pic: string | null; icon: string; known: boolean };
-export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
+export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; /** Closed until the next beat of the heart (v0.38.2). */ shut?: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
 export type BigName = { text: string; x: number; y: number; kind: 'kingdom' | 'continent' | 'isles' | 'sea' | 'realm'; color: string };
 export type Scene = {
   box: { x0: number; y0: number; w: number; h: number };
@@ -456,19 +456,23 @@ export function drawMap(g: CanvasRenderingContext2D, s: Scene, cam: Cam, w: numb
   };
   const m = markScale(z);
   const plain = roads.filter((r) => !r.ship && !r.hot);
-  const open = plain.filter((r) => !r.sealed);
+  const open = plain.filter((r) => !r.sealed && !r.shut);
   if (z >= 0.13) {
     lay(open, `rgba(38,25,13,${z < 0.3 ? 0.42 : 0.5})`, z < 0.3 ? 1.1 : 4.4 * m);
     if (z >= 0.3) lay(open, 'rgba(203,178,126,0.72)', 2 * m);
   }
-  if (z >= 0.3) lay(plain.filter((r) => r.sealed), 'rgba(38,25,13,0.4)', 1.8 * m, [2, 7]);
+  if (z >= 0.3) {
+    lay(plain.filter((r) => r.sealed), 'rgba(38,25,13,0.4)', 1.8 * m, [2, 7]);
+    lay(plain.filter((r) => r.shut && !r.sealed), 'rgba(120,30,22,0.75)', 2.4 * m, [2, 6]);
+  }
   const ships = roads.filter((r) => r.ship && !r.hot);
   if (z < 0.4) lay(ships.filter((r) => r.quiet), 'rgba(170,190,182,0.13)', 1.2, [5, 6]);
   lay(ships.filter((r) => !r.quiet), 'rgba(176,200,194,0.75)', 2, [9, 7]);
   const hot = roads.filter((r) => r.hot);
   lay(hot.filter((r) => !r.ship), 'rgba(30,16,8,0.7)', Math.max(3, 6.4 * m));
   lay(hot.filter((r) => r.ship), 'rgba(16,28,30,0.7)', Math.max(3, 6 * m));
-  lay(hot.filter((r) => r.hot === 'mine' && !r.ship), '#b5532e', Math.max(1.6, 3 * m));
+  lay(hot.filter((r) => r.hot === 'mine' && !r.ship && !r.shut), '#b5532e', Math.max(1.6, 3 * m));
+  lay(hot.filter((r) => r.hot === 'mine' && r.shut), '#8a2a20', Math.max(1.6, 2.6 * m), [2, 6]);
   lay(hot.filter((r) => r.hot === 'mine' && r.ship), '#8fb4b0', Math.max(1.4, 2.4 * m), [9, 6]);
   lay(hot.filter((r) => r.hot === 'planned' || r.hot === 'going'), '#e0a050', Math.max(2, 3.6 * m), [10, 6]);
 

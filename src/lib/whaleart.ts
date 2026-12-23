@@ -1,0 +1,30 @@
+// v0.38.2: which picture the beasts of Whalefall have. Their names say too little for the words in areas.ts ("The Creditor" is a reaper), so every one of them is listed.
+// tests/unit/whaleart.test.ts checks the list against scripts/whalefall/fauna.mjs.
+const BY_PICTURE: Record<string, string> = {
+  crab: "Hullback Crab|Anchor-Claw|Keelhaul Lobster|Figurehead Crab|Goose Barnacle Cluster|Old Four-Ships|The Landlady|The Ship's Carpenter|The Bay's Own Claw|The Farmer Under the Farm|The Admiral's New Coat|The Barnacle Throne|The Crab on the Corner",
+  swarm: 'Sea Louse Swarm|Gut Fluke|Bone Flea|Clot Leech|Fin Mite',
+  soldier: 'Barnacle Knight|Limpet Bannerman|Encrusted Charger|Sir Osric Still-Here|The Grey Marshal|The Knight Who Knocked|The Last Duellist|The Rider',
+  caster: 'Rust Chaplain|Swallowed Pilgrim|Baleen Harper|Lantern Monk|The Bishop of Barnacles|Brother Halfway|The Perfumer|The Precentor|The Blind Harper|The Old Cantor|The Abbot of Angry Chapters|The Abbess of Mouths',
+  undead: 'Drowned Harpooner|Flensing Widow|Long-Boat Crew|Captain Ahearn, Late|Mother Flense|The Foreman of the Cut|The Boat That Came Back|The Seventh Widow|The Knot|The Man Who Threw First|The Line That Held|The Crew of the Obstinate|The Guest of Honour',
+  fire: 'Try-Pot Tender|The Pot That Walks|The Last Candle',
+  rat: 'Bilge Rat King|Tooth Rat',
+  reptile: 'Bile Toad|The Orchard Toad',
+  construct: 'Gastrolith|Vertebra Colossus|The Upper Stone|The Doorstop|The Milestone|Halfway|The Stone That Moved',
+  serpent: 'Acid Eel|Marrow Worm|Bone Borer|Nerve Serpent|The Slow Drill|The Miller Beneath|The Root-Gnawer|The Hookworm|The Bend Itself',
+  wolf: 'Suet Hound|Pulse Hound',
+  horror: "Marrow Mother|Throat Warden|Song-Eater|Thought-Eater|Grandmother Suet|She Who Is Always Due|The Thing in the Well|The One That Would Not Go Down|The Sluice-Keeper's Voice|What Hush Is Afraid Of|The Dust Mother|The Kiss|The Splint|What It Healed Around|The Tendon|The Undying Heart",
+  bird: 'Storm Skua|Fulmar Duke|Bone-Drop Vulture|Lammergeier Queen|Skua Chick|Tailwind Roc|Her Ladyship of Eggs|The Hanging Gull|The Duke of Spit|The Queen Above|Old Down|The Thunder on the Brow|The Lord of the Point|The Dropper|The Edge|The Bird in the Hand|The Lee Lord|The Roc of the East Fluke',
+  fish: 'Lamprey Choir|Lamprey Fry|Pilot Shark|The Faithful Pilot|The Other Whale',
+  ghost: "Dream of Deep Water|Memory of a Harpoon|Fin Reaper|The Collar's Keeper|The Draught|The Glance|The Tear|A Very Old Thought|The First Harpoon|The Note|Whatsisname|The Comb|The Breath That Stayed|The Held Breath|The Creditor|The Strip-Cutter|The Light Under the Skin|The Hemstitcher",
+  moth: 'Dream Moth',
+  giant: 'Toothwright|Gum Troll|Jawbreaker|Clotted Colossus|Rib-Ladder Ogre|The House|The Gatekeeper with Gums|The Mayor of Molar Row|Uncle Gum|The Morning Chew|Master Incisor|The One Who Pulled It|The Honest Trader|Stepmaker|The Leaning Ogre|The Landlord of the Ladder|The Knuckle|The Smallest Giant',
+  ooze: 'Blood Tide|Cartilage Ooze|The Scab|The Clot|The Red Tide|The Last Drop|The Cushion',
+  plant: 'Vein Strangler|Old Strangler|The Root of It',
+  elemental: "The Third Door|The Blow That Landed|The Bellringer in Red|The Doorkeeper's Pulse|The Miller's Red Son",
+  storm: 'Nerve Spark|The Order Never Given',
+  spider: 'The Spinner of Nerves',
+  bear: 'Ice-Fat Bear|The Gatebear|The Fattest',
+  beast: 'Barnacled Mammoth|The Mammoth of the West Fluke|The Matriarch Below|The Salt Matron',
+  ice: 'The Shiver|The One Who Chose Both|The Echo of the Slap|The Wave That Stopped',
+};
+export const WHALE_ART: Record<string, string> = Object.fromEntries(Object.entries(BY_PICTURE).flatMap(([art, names]) => names.split('|').map((n) => [n, art])));
