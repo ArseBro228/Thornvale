@@ -5,6 +5,7 @@
 //   ... npm run sim -- --levels 10,20,30,40,50,60,70 --classes warden,ranger --fights 6 --bosses 3
 //   ... npm run sim -- --json > /tmp/sim.json
 //   ... npm run sim -- --role 1            the class's second subclass (0 = first, the default)
+//   ... npm run sim -- --temper ingot_5/leather_2   (v0.36.4) the weapon (and shield) and the armor get these tempers, where they fit
 //   ... npm run sim -- --patch old.sql     runs a SQL file first (rolled back too): compare rules without a second database
 //
 // For every class and level it builds a plain hero the way a player would at that level, inside one
@@ -120,6 +121,11 @@ async function build(cls, L) {
     const e = await as(uid, `public.equip_item($1, null)`, [r[0].id]);
     if (e?.error && process.argv.includes("--debug")) console.error("equip", item, e.error);
   }
+  const [tw, ta] = arg('temper', '/').split('/');
+  for (const [m, where] of [[tw, `t.slot in ('weapon', 'shield')`], [ta, `t.slot not in ('weapon', 'shield')`]]) if (m)
+    await q(`with u as (update public.inventory i set temper = $2 from public.item_templates t where t.id = i.item_id and i.character_id = $1 and i.equipped and ${where}
+      and public.temper_family(t) = (select family from public.tempers where id = $2) returning i.id) select count(*) from u`, [cid, m]);
+  await q(`select public.temper_sync(id) from public.inventory where character_id = $1 and temper is not null`, [cid]);
   // Medicine and mana potions on the belt: the best the Apothecary or the alchemy bench gives at this level.
   const med = (await q(`select id from public.consumables where slot = 'heal' and min_level <= $1 order by heal_pct desc, min_level desc limit 1`, [L]))[0].id;
   const mana = (await q(`select id from public.consumables where slot = 'mana' and min_level <= $1 order by mana_pct desc, min_level desc limit 1`, [L]))[0].id;

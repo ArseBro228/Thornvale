@@ -1,0 +1,104 @@
+<script lang="ts">
+  // v0.36.4: a temper for a piece you already have, worn or in the bag, at the three gear workshops. The new one takes the place of the old one.
+  import { game, temperItem, toast } from '../lib/game.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
+  import { have } from '../lib/bench.svelte';
+  import { ownAt } from '../lib/homes.svelte';
+  import { pictureOf } from '../lib/forgeart';
+  import { familyName, matColor, matName, natureName, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
+  import { TIER_NEED } from '../lib/profbonus';
+  import { itemTier, PROF_LABEL, profLevel, type InventoryEntry, type Station } from '../lib/types';
+  import ForgeArt from './ForgeArt.svelte';
+  import Metal from './Metal.svelte';
+  import Swatches, { type Swatch } from './Swatches.svelte';
+  import TemperMark from './TemperMark.svelte';
+
+  let { station }: { station: Station } = $props();
+  const me = $derived(game.me!);
+  const pieces = $derived(me.inventory.filter((e) => temperFamily(e.item))
+    .sort((a, b) => Number(b.equipped) - Number(a.equipped) || b.item.min_level - a.item.min_level || a.id - b.id));
+  let worn = $state(true);
+  const wornN = $derived(pieces.filter((e) => e.equipped).length);
+  const onlyWorn = $derived(worn && wornN > 0);
+  const shown = $derived(onlyWorn ? pieces.filter((e) => e.equipped) : pieces.filter((e) => !e.equipped));
+  let pickedId = $state<number | null>(null);
+  const e = $derived(shown.find((x) => x.id === pickedId) ?? shown[0]);
+  const fam = $derived(e ? temperFamily(e.item) : null);
+  let choice = $state<Record<string, string>>({});
+  const m = $derived.by(() => { const x = temperOf(choice[fam ?? '']); return x && x.family === fam && x.id !== e?.temper ? x : null; });
+  const TRADE = { ingot: 'smithing', plank: 'woodworking', leather: 'leatherworking' } as const;
+  const skill = $derived(fam ? profLevel(me.profs?.[TRADE[fam]]) : 0);
+  const color = (x: InventoryEntry) => matColor(temperFamily(x.item)!, itemTier(x.item));
+  const trim = (x: InventoryEntry) => { const t = temperOf(x.temper); return t ? matColor(t.family, t.tier) : null; };
+  const list = $derived<Swatch[]>(!e || !fam ? [] : TEMPERS.filter((x) => x.family === fam).map((x) => {
+    const need = temperUnits(e.item), h = have(x.id), s = TIER_NEED[x.tier - 1], now = e.temper === x.id;
+    return { id: x.id, color: matColor(x.family, x.tier), name: natureName(x.word), sub: temperText(x, e.item, game.weaponTypes), title: game.resources[x.id]?.name,
+      note: now ? __t('its temper now') : skill < s ? `${matName(x.family, x.tier)} · ${PROF_LABEL[TRADE[fam]]} ${s}` : `${matName(x.family, x.tier)} · ${h.toLocaleString()} / ${need}`,
+      ok: now ? undefined : skill < s ? false : h >= need ? true : undefined, dim: !now && (skill < s || h < need) };
+  }));
+  const units = $derived(e ? temperUnits(e.item) : 0);
+  /** v0.36.5: a workshop the hero rents asks no fee, and works with pieces up to its grade. */
+  const own = $derived(ownAt(station));
+  const above = $derived(!!e && !!own && itemTier(e.item) > own.tier);
+  const fee = $derived(e && !own ? temperFee(e.item) : 0);
+  const able = $derived(!!m && !above && skill >= TIER_NEED[m.tier - 1] && have(m.id) >= units && me.character.gold >= fee);
+  async function go() {
+    if (!e || !m) return;
+    const word = m.word, name = e.item.name;
+    if (await temperItem(e.id, m.id, station)) toast(__t('{0}: {1}.', [name, natureName(word)]));
+  }
+</script>
+
+{#if !pieces.length}
+  <p class="small muted">You have nothing that takes a temper. Weapons, shields and armor do; robes, jewelry and tools do not.</p>
+{:else}
+  {#if wornN && wornN < pieces.length}
+    <div class="row cats"><button class="chip" class:sel={onlyWorn} aria-pressed={onlyWorn} onclick={() => (worn = true)}>Worn ({wornN})</button><button class="chip" class:sel={!onlyWorn} aria-pressed={!onlyWorn} onclick={() => (worn = false)}>In the bag ({pieces.length - wornN})</button></div>
+  {/if}
+  <div class="list">
+    {#each shown as x (x.id)}
+      <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => (pickedId = x.id)}>
+        <ForgeArt picture={pictureOf(x.item)} body={color(x)} temper={trim(x)} wood={matColor('plank', itemTier(x.item))} size={44} anvil={false} />
+        <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted">{#if x.temper}<TemperMark e={x} />{:else}no temper{/if}</span></span>
+      </button>
+    {/each}
+  </div>
+  {#if e && fam}
+    <div class="wrap"><div class="bench">
+      <div class="art"><ForgeArt picture={pictureOf(e.item)} body={color(e)} temper={m ? matColor(m.family, m.tier) : trim(e)} wood={matColor('plank', itemTier(e.item))} label={e.name} /><div class="about"><strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark {e} /></span>{/if}</div></div>
+      <div class="side">
+        <h5>Temper it with {familyName(fam)}</h5>
+        <Swatches gem label="Temper" {list} value={m?.id ?? e.temper ?? ''} onpick={(id) => (choice[fam!] = id)} />
+        <div class="small cost">
+          {#if m}<span class:bad={have(m.id) < units} class:good={have(m.id) >= units}>{units} × {game.resources[m.id]?.name ?? m.id} <span class="muted">({have(m.id).toLocaleString()})</span></span>
+          {:else}<span class="muted">{units} units of the material you pick</span>{/if}
+          {#if above}<span class="bad">needs a better workshop</span>{/if}
+          {#if fee}<span class:bad={me.character.gold < fee}>{fee.toLocaleString()} gold</span>{/if}
+          {#if m && skill < TIER_NEED[m.tier - 1]}<span class="bad">{PROF_LABEL[TRADE[fam]]} {TIER_NEED[m.tier - 1]} (you: {skill})</span>{/if}
+        </div>
+        {#if e.temper && m}<p class="small muted">The old temper goes; its material does not come back.</p>{/if}
+        <button class="primary" disabled={game.busy || !able} onclick={go}>{m ? __t('Give it the {0}', [natureName(m.word)]) : __t('Pick a temper')}</button>
+      </div>
+    </div></div>
+  {/if}
+{/if}
+
+<style>
+  .chip { min-height: 34px; padding: 0 0.75rem; border-radius: 999px; font-size: 0.85rem; }
+  .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .cats { gap: 0.35rem; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.35rem; max-height: 17rem; overflow-y: auto; }
+  .list button { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; text-align: left; white-space: normal; line-height: 1.25; min-width: 0; }
+  .list button.on { border-color: var(--accent); background: var(--panel-2); }
+  .w { display: grid; min-width: 0; overflow-wrap: anywhere; }
+  .wrap { container-type: inline-size; }
+  .bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem 1.1rem; align-items: start; margin-top: 0.8rem; }
+  .art { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); align-items: center; gap: 0.25rem 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 3.6rem 45%, rgb(255 255 255 / 0.07), transparent 7rem), #120e0c; }
+  .art :global(.fa) { width: 100%; height: auto; }
+  .about { display: grid; gap: 0.2rem; justify-items: start; }
+  @container (min-width: 720px) { .bench { grid-template-columns: 15rem minmax(0, 1fr); } .art { grid-template-columns: minmax(0, 1fr); text-align: center; } .about { justify-items: center; } }
+  .side { display: grid; gap: 0.55rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .side h5, .side p { margin: 0; }
+  .side > button { justify-self: start; }
+  .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
+</style>

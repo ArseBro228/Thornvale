@@ -108,7 +108,9 @@ test('worked-out Auto-Battle wins roll their own size and rarity for the pay', a
   for (let i = 0; i < 6 && (await p.call('sync'))?.catching_up; i++);
   let s = await session();
   assert.ok(s.sample.length >= 8, `sample of ${s.sample.length}`);
-  const xpEach = Number(s.xp) / s.won, goldEach = Number(s.gold) / s.won;
+  const xpEach = Number(s.xp) / s.won;
+  // A plain thornrat carries 2 to 5 coins (kill_coins), times the share a hero of this level gets: often less than half a coin, so the average comes from the rule and not from the rounded sample.
+  const goldEach = s.sample.reduce((a, x) => a + (1.5 * x.g[0] + 2) * x.g[1] * x.g[3], 0) / s.sample.length;
   // Now every monster met is legendary: six times the XP and gold, though the sampled fights were plain.
   await sql(`update public.characters set level = 30, xp = 0 where id = $1`, [p.heroId]);
   await variant('normal/legendary');

@@ -5,6 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
+  import TemperTable from './TemperTable.svelte';
   import Metal from './Metal.svelte';
   import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
   import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, DMG_INFO, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
@@ -38,7 +39,7 @@
     { id: 'gear', label: 'Gear', icon: '🛡', blurb: 'Your mannequin and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.' },
     { id: 'world', label: 'World & travel', icon: '🗺', blurb: 'The map, walking routes inside a land, long roads between lands, ambushes, night and weather, horses, dungeons, villages and trade.' },
     { id: 'craft', label: 'Gathering & crafting', icon: '⛏', blurb: 'The Resource Bag, gathering and Auto-Gathering, crafting at the workshops, dismantling, enchanting, runes and item quality.' },
-    { id: 'city', label: 'Cities', icon: '🏰', blurb: 'Hearthmoor and its districts: quests and bounties, shops and services, the Junk Dealer and the auction house.' },
+    { id: 'city', label: 'Cities', icon: '🏰', blurb: 'Hearthmoor and its districts: quests and bounties, shops and services, your own house and workshop, the Junk Dealer and the auction house.' },
     { id: 'guilds', label: 'Guilds & lands', icon: '⚑', blurb: 'Guilds, sieges and the battle for a land, buildings and their economy, and guild cities built from scratch.' },
     { id: 'tables', label: 'Tables & numbers', icon: '🔢', blurb: 'Every number in one place, read from the game\'s own data.' },
     { id: 'db', label: 'Item database', icon: '🔎', blurb: 'Where every item and material comes from, and what it is for.' },
@@ -274,6 +275,7 @@
           <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
           <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
           <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
+          <tr><th>A house, a chest, a workshop of your own</th><td>Home Street and Craftsmen's Row, in the Homes section of every city beyond the isle</td></tr>
           <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
           <tr><th>Quests</th><td>Townsfolk with 📜, the Steward's hall in a capital, the Bounty board by the gate of every city; your Quests tab lists them all</td></tr>
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
@@ -299,7 +301,7 @@
         <li><strong>Choose a class</strong> early: the story sends you there right after you meet the townsfolk. Walk to the Class Masters district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5.</li>
         <li><strong>Level 6: choose a banner.</strong> After the Hearth Moot, go to the Harbour in Hearthmoor, pick a kingdom or the Free City of Ashcross from the Harbourmaster and sail to its capital, one way. See <em>Kingdoms &amp; races</em> for what each side gives and takes, and report to the Steward's hall when you land.</li>
         <li><strong>Let the hero work for you.</strong> After {AUTO_COMBAT_KILLS} wins against one kind of monster, ⟳ Auto-Battle fights it for you, offline too. At a mine, timberwood or herb glade, ∞ Auto-Gather fills your Resource Bag the same way. Buy a Copper Pickaxe, Woodaxe or Sickle from the Toolmaker first.</li>
-        <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. Crafting costs far less gold than the shops.</li>
+        <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. The benches ask only a small fee, and what you make sells for more than it cost.</li>
         <li><strong>Later:</strong> a subclass at level 10 and a guild (founding one costs 500 gold), a specialization at level 20, a horse from the Stables when you can afford one, and the long roads to other lands whenever you dare.</li>
       </ol>
     </section>
@@ -353,7 +355,7 @@
       <ul>
         <li><strong>XP for a win</strong> = (12 × the monster's level + 6) × its kind × the level gap. Kind: ordinary monster ×1, ambusher ×2.5, boss ×6, and ×1.5 more when you beat a boss's second health bar. XP bonuses from the skill tree and gear multiply it again.</li>
         <li><strong>Level gap</strong> (XP and gold alike): a monster up to 2 levels below you pays in full. Each level further below pays a quarter less than the one before: 3 levels below 75%, 5 below 42%, 8 below 18%, 10 below 10%, 15 below 2.4%. Gear drops from such monsters fall more gently (10 levels below: 32% of the usual chance). Each level above you adds 8%, up to +40%. Farming monsters far below you is not worth it: hunt near your own level.</li>
-        <li><strong>Gold for a win</strong> is between 3 and 6 gold per monster level (3 × level, plus a random 0 to 3 × level + 3), times the same kind multiplier, times the level gap, times gold bonuses. In a party every winner gets full XP and 75% of the gold.</li>
+        <li><strong>Gold for a win</strong> is a handful of coins, between 1 and 2 gold per monster level (level + 1, plus a random 0 to level + 2), times the same kind multiplier, times the level gap, times gold bonuses. In a party every winner gets full XP and 75% of the gold. What a monster is really worth is what it leaves: hides, gems, essence and gear. Tap its name to see all of it.</li>
         <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39. Past level 40 the climb is gentler: each level needs the level-40 amount times (level ÷ 40)<sup>1.3</sup>, about 541,000 at level 50 and 823,000 at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 22.7 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
         <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
@@ -410,7 +412,7 @@
           <tr><th>My bow hits for very little.</th><td>An empty quiver (60% damage, reach 1), or the monster stands next to you (point blank, 10% less). Buy arrows at the Fletcher; fall back (R) to open the distance.</td></tr>
           <tr><th>A skill button is grey.</th><td>Not enough mana, still recovering, out of reach (physical skills need your weapon's reach), or your skills were sealed by a monster's shriek for a turn.</td></tr>
           <tr><th>I keep losing to a boss.</th><td>Tap its name and read its card: traits, attack order and weak spot. Defend on ⚠ turns, bring the damage type it is weak to, raise Resolve against its afflictions, fill your belt, and bring a party or call for help.</td></tr>
-          <tr><th>How do I earn gold?</th><td>Fights and quests, selling loot and materials, the auction house, crafting for other players, the Briar King, and a guild's lands.</td></tr>
+          <tr><th>How do I earn gold?</th><td>Quests and bounties pay the most. After them come gathering, refining and crafting to sell, at the Junk Dealer or at the auction house. Fights bring XP and materials, but few coins. There are also trade posts, the Briar King and a guild's lands.</td></tr>
           <tr><th>Can I change my build?</th><td>Yes. Your class trainer resets attributes (25 gold per level) and the skill tree (25 per level), and switches subclass or specialization (10 per level each). A new class costs 1,000 gold per level.</td></tr>
           <tr><th>Is anything lost for good?</th><td>Gold on a defeat (10%), a PvP stake, an item left on the ground for 30 minutes, and materials that did not fit. Never XP, levels or worn gear.</td></tr>
         </tbody>
@@ -1177,7 +1179,7 @@
       <p><strong>Tenacity</strong> (from Resolve and some perks, slower past 60%) gives that chance to shrug off a stun or seal and shortens what does land.</p>
       <h3>How a fight ends</h3>
       <ul>
-        <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level x 3, plus a random 0 to (level x 3 + 4), x your gold bonuses x the level gap rule. Bosses with two bars pay 50% more of both. Then loot is rolled: the place's items and the monster's own piece together, at most one item (see Gear, Where gear drops).</li>
+        <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level + 1, plus a random 0 to (level + 2), x the monster's own multiplier x your gold bonuses x the level gap rule. Bosses with two bars pay 50% more of both. Then loot is rolled: the place's items and the monster's own piece together, at most one item (see Gear, Where gear drops).</li>
         <li><strong>Level gap</strong>: a monster more than 2 levels below you pays a quarter less XP and gold for each further level (x0.75 a level, so 10 levels below pays 10%), and its gear drops come at the square root of that. A monster above your level gives 8% more per level, up to +40%.</li>
         <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
         <li><strong>Flee</strong> works 50% of the time plus your dodge chance (slower past 90%). A failed try costs the turn.</li>
@@ -1509,7 +1511,11 @@
         <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears, clock hands, grave spades and tridents too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes, quills and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
-        <li><strong>Materials</strong> follow the same measure. An hour of gathering at places of your level, sold to the Junk Dealer, brings about 60% of what an hour of fights does, at every tier: raw materials sell for 3 gold (Copper) to 29 (Heartstone), refined ones for a little more than the three units they are made of, so refine to craft, not to sell. Crafters, trade posts and the auction house often pay better than the Junk Dealer.</li>
+        <li><strong>Gathering</strong> follows the same measure. An hour of it at places of your level, sold to the Junk Dealer, brings about as much as an hour of fights (a mine a little more, because of its gems). Raw materials sell for 4 gold (Copper) to 49 (Heartstone).</li>
+        <li><strong>Refining</strong> always pays: an ingot, a plank or a sheet of leather sells for a fifth more than its three raw units and the fee.</li>
+        <li><strong>Crafting</strong> pays most. The bench asks a tenth of what the materials are worth, and the Junk Dealer pays the <strong>full price</strong> for a piece a hero made: about 15% more than it cost for a usual one, and about 30% more on average, because some come out finer or rarer. Under every recipe you see what it costs and what it sells for (🪙). Other heroes, trade posts and the auction house often pay better still.</li>
+        <li><strong>Better metal, more metal:</strong> a heavy chest plate takes 2 ingots of Copper, 5 of Starsilver and 15 of Heartstone.</li>
+        <li><strong>Quests</strong> are where the gold is: the reward for a bounty is worth about as much as all the fights it asks for.</li>
       </ul>
     </section>
 
@@ -1785,6 +1791,20 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>◆ Temper: what a piece is like</h2>
+      <ul>
+        <li><strong>Two materials</strong>: the <strong>body</strong> of a piece says how strong it is, that is its tier. Its <strong>temper</strong> says what it is like: a second material with a nature of its own. Any tier works with any body, so Copper and Silver stay useful at level 60.</li>
+        <li><strong>What takes what</strong>: metal weapons, shields and heavy armor are tempered with metal; bows, crossbows, staves, wands, totems, quarterstaves, lutes, quills and decks of cards with wood; light and medium armor and grimoires with leather. Robes, jewelry and tools take no temper yet.</li>
+        <li><strong>When</strong>: while the piece is made, in the forge window, or later in the <strong>Temper</strong> tab of the Melee, Ranged and Arcane Workshop. A piece from a shop or from a monster can be tempered too, and every one of the three benches takes every piece.</li>
+        <li><strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier's metal is worth. In a workshop that you rent there is no fee.</li>
+        <li><strong>Skill</strong>: Smithing for metal, Woodworking for wood, Leatherworking for leather, at the level the material's own tier asks for: 0, 5, 10, 20, 30, 40, 50, 60, 70, 80. It teaches a little of that trade.</li>
+        <li>What a temper gives <strong>grows with the tier of the piece</strong>, not with its own. One-handed weapons get 60% of what two-handed ones do, small pieces of armor half of what chest and legs do.</li>
+        <li>A piece has one temper. A new one takes the place of the old. Dismantling gives half of the temper's material back, and auto-dismantle never touches a tempered piece.</li>
+      </ul>
+      <TemperTable />
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>🏭 Workshops and alchemy</h2>
       <ul>
         <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
@@ -1796,7 +1816,8 @@
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
             <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>
           </ul>
-          Recipes are grouped by weapon type, armor category and slot, with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
+          Weapons and armor are made in the <strong>forge window</strong>: pick the piece, its body (the tier) and its temper, and see it before you make it. Everything else stands in a list with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
+        <li><strong>No fee:</strong> rent a workshop of your own on Craftsmen's Row (see Cities, Your own workshop). It is worth it when you craft a lot.</li>
         <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
         <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (slower past 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
       </ul>
@@ -1806,15 +1827,16 @@
       <h2>🔨 Dismantling and auto-dismantle</h2>
       <ul>
         <li><strong>Dismantle</strong> (🔨, from your bag, anywhere outside a fight): take apart gear you don't need into materials for your Resource Bag: metal, wood, leather or cloth by the kind of item, gems from jewelry, essence from artifacts, of the item's tier. Bigger, rarer, better and upgraded pieces give more, and enchanted ones also give essence. Tick several items to dismantle them at once. Worn and locked items are never touched. Dismantling gives materials only: it does not raise any proficiency.</li>
+        <li><strong>How much comes out</strong> grows with the tier: about a third of what it takes to make the piece. The smallest pieces of the low tiers give two raw units (ore, logs or hides) instead of an ingot, a plank or leather.</li>
         <li><strong>Auto-dismantle</strong> (Hero tab, the 🔨 strip at the top of your bag): loot that matches your settings is taken apart the moment it drops, even with a full bag, and the materials go to your Resource Bag. <strong>Simple</strong> mode is one choice, "dismantle new drops up to" Junk, Common, Uncommon or Rare, with two optional limits (only plain items with no bonus lines; only items 5+ levels below you). <strong>Rules</strong> mode lets you write up to 12 rules, each read as a sentence ("Dismantle Uncommon or worse that are 5+ levels below me"); a rule can look at rarity, quality, slot, weapon type, armor type, item level, levels below yours, bonus lines, gear you can't wear yet and the name. A drop goes if <em>any</em> rule matches. <strong>Never dismantle</strong> always wins: enchanted items, a rarity and better (Epic by default), possible upgrades (gear you can wear now that beats what you wear, only of the weapon kind you fight with, only the best copy), shields with Spikes, items with many bonus lines, and bonuses you pick. Locked and worn items are never touched. <strong>Your bag right now</strong> shows what your settings would take and why the rest stays, and can dismantle exactly those items at once. Every change saves at once with a short Undo; a rule you edit goes live when you press Save rule.</li>
-        <li><strong>Monsters</strong> leave materials too: beasts and brutes (physical, poison) hides, elemental and magic ones gems, of their level's tier.</li>
+        <li><strong>Monsters</strong> leave materials too, of their level's tier: beasts and brutes (physical, poison) hides, elemental and magic ones gems and essence. The higher the tier, the more hides at once: two at Copper, four from Emberite on; twice as many from an ambusher and five times from a boss.</li>
       </ul>
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>✧ Essence, enchanting and runes</h2>
       <ul>
-        <li><strong>Magical Essence</strong> (ten tiers, from Faint Mote to Heartstone Essence): every magical creature, one that deals ✦ arcane, 🔥 fire, ❄ frost, ⚡ lightning or ☾ shadow damage, always leaves essence of its tier: 1 from a normal one, 2 from an aggressive one, 5 from a boss. Other creatures leave 1 now and then. Essence goes into your Resource Bag and raises <strong>Enchanting</strong>.</li>
+        <li><strong>Magical Essence</strong> (ten tiers, from Faint Mote to Heartstone Essence): every magical creature, one that deals ✦ arcane, 🔥 fire, ❄ frost, ⚡ lightning or ☾ shadow damage, always leaves essence of its tier: 1 from a normal one, 2 from an aggressive one, 5 from a boss, and twice that from Emberite on. Other creatures leave 1 now and then. Essence goes into your Resource Bag and raises <strong>Enchanting</strong>.</li>
         <li>At the <strong>Arcane Workshop</strong> (Materials) you can <strong>fuse</strong> 3 essence into 1 of the next tier, or <strong>split</strong> 1 into 2 of the tier below, so you are never stuck on one tier. Wands, staves and grimoires need 1 essence of their tier. Essence also feeds enchanting, runes and some alchemy.</li>
         <li><strong>Enchanting</strong> (Enhancement Center, ✧ Enchanting tab, in Hearthmoor or any guild city): pick a piece of gear (weapons, armour, shields, jewellery, artifacts, belts).
           <ul>
@@ -1981,9 +2003,53 @@
     </section>
 
     <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🏠 Your own house</h2>
+      <ul>
+        <li>Every city of the world has a section called <strong>Homes</strong>. On <strong>Home Street</strong> Petra Lockett sells you a house. Hearthmoor has none (nobody comes back to the isle), and guild cities have none yet.</li>
+        <li>You can own one house in each city. The first costs <strong>3,000 gold</strong>, and every further one twice as much as the one before. A house has no upkeep and never gets lost.</li>
+        <li><strong>The chest</strong> keeps items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city: to use it you have to stand on Home Street there. Worn gear, gear with runes in it and caravan cargo cannot go in.</li>
+        <li><strong>The bed</strong> gives you full health and mana at once and makes you <strong>Rested</strong> for 12 hours: more XP from fights (Auto-Battle too), gathering and crafting, wherever you go. You can sleep as often as you like, the 12 hours just begin anew.</li>
+        <li>A bigger house takes gold, materials and time. You can use the house while the builders are at work.
+          <div class="scroll"><table class="grid">
+            <thead><tr><th>House</th><th class="n">Gold</th><th class="n">Building</th><th class="n">Items</th><th class="n">Materials</th><th class="n">Rested</th></tr></thead>
+            <tbody>
+              <tr><td>Cottage</td><td class="n">3,000</td><td class="n">at once</td><td class="n">30</td><td class="n">3,000</td><td class="n">+10% XP</td></tr>
+              <tr><td>Town house</td><td class="n">12,000</td><td class="n">10 min</td><td class="n">60</td><td class="n">8,000</td><td class="n">+12% XP</td></tr>
+              <tr><td>Stone house</td><td class="n">40,000</td><td class="n">30 min</td><td class="n">100</td><td class="n">20,000</td><td class="n">+14% XP</td></tr>
+              <tr><td>Manor</td><td class="n">120,000</td><td class="n">2 hours</td><td class="n">150</td><td class="n">40,000</td><td class="n">+17% XP</td></tr>
+              <tr><td>Great house</td><td class="n">350,000</td><td class="n">6 hours</td><td class="n">220</td><td class="n">80,000</td><td class="n">+20% XP</td></tr>
+            </tbody>
+          </table></div></li>
+        <li>You can sell a house once its chest is empty. Half of the gold you put into it comes back, the materials do not.</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🔑 Your own workshop</h2>
+      <ul>
+        <li>On <strong>Craftsmen's Row</strong>, next to Home Street, Jory Tenpenny rents out six workshops: Melee, Ranged, Arcane, Jewelry, General and Alchemy. While the rent is paid, <strong>you pay no fee for the work</strong> there, tempering included, however much you make. You still need the materials and the skill.</li>
+        <li>Pay for a day, a week (the price of 6 days) or 30 days (the price of 24), up to 60 days ahead. With a house in the same city the rent is <strong>half</strong>.</li>
+        <li>If the rent runs out, the workshop closes. It keeps its grade: pay again and it opens as you left it. Work you have begun is finished in any case.</li>
+        <li>A workshop starts bare. Each grade takes gold and materials once, raises the rent and makes the workshop better:
+          <div class="scroll"><table class="grid">
+            <thead><tr><th>Grade</th><th class="n">Rent a day</th><th class="n">To improve</th><th>Patterns up to</th><th class="n">Quality bonus</th><th class="n">Faster</th></tr></thead>
+            <tbody>
+              <tr><td>Bare workshop</td><td class="n">90</td><td class="n">free</td><td>Silver</td><td class="n">+4%</td><td class="n">5%</td></tr>
+              <tr><td>Good workshop</td><td class="n">180</td><td class="n">4,000</td><td>Starsilver</td><td class="n">+8%</td><td class="n">10%</td></tr>
+              <tr><td>Fine workshop</td><td class="n">300</td><td class="n">15,000</td><td>Thornheart</td><td class="n">+12%</td><td class="n">15%</td></tr>
+              <tr><td>Great workshop</td><td class="n">600</td><td class="n">50,000</td><td>Skyforge</td><td class="n">+16%</td><td class="n">20%</td></tr>
+              <tr><td>Masterwork workshop</td><td class="n">900</td><td class="n">150,000</td><td>Heartstone</td><td class="n">+20%</td><td class="n">25%</td></tr>
+            </tbody>
+          </table></div></li>
+        <li>The city's own workshops stay as they are: they make everything, for a fee.</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
       <h2>🪙 The Junk Dealer</h2>
       <ul>
         <li><strong>Junk Dealer</strong> (Magpie Venn, Shops): the <strong>only place to sell</strong> items and materials for gold, in Hearthmoor or in any guild city that has built one. Tick several items to sell them at once, or sell all trash. One sale takes <strong>as much as you like</strong>: tick any number of bag items, type how many of each material to sell (or <em>all</em>, or <em>Pick all shown</em>), and add spare consumables from your pouch (he pays a quarter of the Apothecary price), then press <strong>Sell</strong> once for everything. Tap an item's name in the sell list, or <strong>All details</strong> on a lot, to see its tier, every stat and what it needs. His cart of odd things (3 strange curios, 2 pawned finds, one of them a high-end piece, a crafted piece, a tool, a bundle of brews and one of materials) changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in that city bids on the same cart, but the cart in another city is a different one, and a guild city's dealer leans towards finds and materials for his land's level. Everything is settled the same way, and <strong>everything on it is auctioned</strong>: the first bid must meet the starting price (much higher for high-level pieces), each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong> the top bidder wins. Your gold is held while you lead and comes back if you are outbid; you get what you win even while away: ended auctions are settled by the server every minute, whether or not anyone has the game open. Lots nobody bid on leave at the top of the hour. <strong>Buyer beware</strong>: a curio has about a 35% chance and a find about 25% to carry a <strong>hidden curse</strong> (lower attributes, a harmful passive, or worse). A curse shows itself only after your first fight wearing the item. Lift it at the Enhancement Center for five times the item's value (at least 200 gold).</li>
+        <li><strong>What he pays</strong>: the full price for gear that a hero made, half of its value for gear that was found or bought, and his list price for materials.</li>
         <li><strong>Where you can sell</strong>: a gold coin ◉ marks every place that buys from you, on the map and in a city's list of buildings. <strong>Buys your items</strong> is the Junk Dealer (items, materials and spare consumables); <strong>Buys trade goods</strong> is a Market or a village's trade post; <strong>Sell to other heroes</strong> is the auction house. At the Junk Dealer's stall, <strong>Sell to him</strong> and <strong>Buy from his cart</strong> are two tabs, and selling opens first.</li>
       </ul>
     </section>
@@ -2178,7 +2244,7 @@
         </table>
       </div>
       <ul>
-        <li>Ore, logs and herbs are gathered. Hides come from monsters that deal physical or poison damage (35%, more with Skinning). Gems come from mines and from monsters that deal elemental or magical damage (25%). Essence comes from magical monsters (always) and now and then from the rest (15%).</li>
+        <li>Ore, logs and herbs are gathered. Hides come from monsters that deal physical or poison damage (35%, more with Skinning; two to four at once). Gems come from mines and from monsters that deal elemental or magical damage (25%; two from an ambusher, four from a boss). Essence comes from magical monsters (always, two from Emberite on) and now and then from the rest (15%).</li>
         <li>Ingots, planks, leather and cut gems are made at the General Workshop from ore, logs, hides and gems of the same tier. Essence is fused up a tier (3 into 1) or split down (1 into 2) at the Arcane Workshop, and 3 herbs can be turned into 1 of the next tier at the Herb Garden.</li>
         <li>A monster's materials follow its own level, not the land's.</li>
       </ul>

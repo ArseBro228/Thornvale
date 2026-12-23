@@ -1526,6 +1526,10 @@
    "craft_untaxed"
   ],
   [
+   "Alchemy Workshop",
+   "station_name"
+  ],
+  [
    "All the Certainty goes into the blow: {0}.",
    "cm_pre_skill"
   ],
@@ -1600,6 +1604,10 @@
   [
    "answers for you:",
    "party_text"
+  ],
+  [
+   "Arcane Workshop",
+   "station_name"
   ],
   [
    "are smashed",
@@ -2001,6 +2009,10 @@
    "settlement_raid"
   ],
   [
+   "General Workshop",
+   "station_name"
+  ],
+  [
    "given to {0}",
    "admin_land_owner"
   ],
@@ -2233,6 +2245,10 @@
    "battle_m_down_v0170"
   ],
   [
+   "Jewelry Workshop",
+   "station_name"
+  ],
+  [
    "Junk Dealer",
    "admin_junk_settle"
   ],
@@ -2320,6 +2336,10 @@
   [
    "materials: {0}",
    "junk_sell_bulk_v0206"
+  ],
+  [
+   "Melee Workshop",
+   "station_name"
   ],
   [
    "mocks",
@@ -2496,6 +2516,10 @@
   [
    "random roll",
    "admin_give_item"
+  ],
+  [
+   "Ranged Workshop",
+   "station_name"
   ],
   [
    "reaches for",
@@ -2850,6 +2874,10 @@
   [
    "The builders finished the {0} in {1}. It is open.",
    "city_build_finish"
+  ],
+  [
+   "The builders start on your house in {0}. It is going to be a {1}.",
+   "home_upgrade"
   ],
   [
    "the capital was lost",
@@ -3672,6 +3700,10 @@
    "journey_leg_v0214"
   ],
   [
+   "You buy a house in {0} for {1} gold. The key is yours.",
+   "home_buy"
+  ],
+  [
    "You changed form a moment ago: you can shift again in {0} turn{1}",
    "cm_refuse"
   ],
@@ -3960,6 +3992,10 @@
    "journey_leg"
   ],
   [
+   "You pay {0} gold of rent for your {1} in {2} (days: {3}).",
+   "shop_rent"
+  ],
+  [
    "You pay {0} gold toll on the roads of {1}.",
    "journey_leg_v0211"
   ],
@@ -4060,6 +4096,10 @@
    "sell_resource"
   ],
   [
+   "You sell your house in {0} and get {1} gold back.",
+   "home_sell"
+  ],
+  [
    "You set off: {0} (about {1} min).",
    "plan_walk"
   ],
@@ -4082,6 +4122,10 @@
   [
    "You sit down at {0}'s fire.",
    "camp_sit"
+  ],
+  [
+   "You sleep in your own bed. For {0} hours you learn {1}% more from fights and work.",
+   "home_sleep"
   ],
   [
    "You slip away",
@@ -4133,7 +4177,7 @@
   ],
   [
    "You take {0} from the {1}.",
-   "battle_material_drop"
+   "monster_food"
   ],
   [
    "You take items apart ({0}): {1}.",
@@ -4150,6 +4194,10 @@
   [
    "You tear yourself loose",
    "ghost_kit"
+  ],
+  [
+   "You temper {0} with {1}: {2}.",
+   "temper_item"
   ],
   [
    "You throw it back: {0}. It swims off and does not look round.",
@@ -4222,6 +4270,10 @@
   [
    "Your {0} hits again",
    "battle_use_skill_core"
+  ],
+  [
+   "Your {0} in {1} is a {2} now.",
+   "shop_upgrade"
   ],
   [
    "Your {0} saved you {1} gold.",

@@ -17,7 +17,7 @@ export const DEFAULT_SALVAGE: AutoSalvage = { on: false, keep: { enchanted: true
 export interface Verdict { id: number; rule?: string; keep?: string }
 export const KEEP_WHY: Record<string, string> = {
   locked: 'locked', worn: 'worn', 'no rules': 'no rules yet', 'no rule matched': 'no rule matches',
-  rarity: 'protected rarity', enchanted: 'enchanted', better: 'possible upgrade', 'empty slot': 'fills an empty slot',
+  rarity: 'protected rarity', enchanted: 'enchanted', tempered: 'tempered', better: 'possible upgrade', 'empty slot': 'fills an empty slot',
   'bonus lines': 'many bonus lines', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled",
 };
 

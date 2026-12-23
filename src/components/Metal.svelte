@@ -1,13 +1,12 @@
 <script lang="ts">
   // v0.36.2: a tier shown as the plate of its metal: a coin in the metal's color and its name. `coin` leaves only the coin, for tight rows.
-  import { tierFull, tierName } from '../lib/types';
+  import { METAL_COLOR, tierFull, tierName } from '../lib/types';
   interface Props { t: number; coin?: boolean }
   let { t, coin = false }: Props = $props();
-  const COLOR = ['#c97c49', '#9aa1a7', '#dbe3e8', '#565a68', '#a4c2ea', '#dc5430', '#6f9d59', '#8a70bd', '#67b4d6', '#da4a6c'];
   const n = $derived(Math.min(10, Math.max(1, Math.round(t) || 1)));
 </script>
 
-<span class="metal" class:coin style:--m={COLOR[n - 1]} title={tierFull(n)}><i aria-hidden="true"></i><span class:sr={coin}>{tierName(n)}</span></span>
+<span class="metal" class:coin style:--m={METAL_COLOR[n - 1]} title={tierFull(n)}><i aria-hidden="true"></i><span class:sr={coin}>{tierName(n)}</span></span>
 
 <style>
   .metal {

@@ -9,9 +9,9 @@ import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
 import {
-  CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, rarityName,
+  CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, plainValue, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
-  elWord, modsText, tierName
+  elWord, modsText, tierName, tierBulk,
 } from './types';
 
 export type DbKind = 'item' | 'resource' | 'consumable';
@@ -104,13 +104,15 @@ function groupOf(t: ItemTemplate): DbGroup {
   return 'armor';
 }
 
-/** What an unrolled, plain copy breaks down into. Mirrors dismantle_yield() in 0073. */
+/** What an unrolled, plain copy breaks down into. Mirrors dismantle_yield() of 0073, with the amounts of 0274. */
 function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
   if (t.slot === 'mount' || t.slot === 'tome' || t.slot === 'arrows') return null;
   const hands = game.weaponTypes[t.wtype ?? '']?.hands ?? 1;
   const big = t.slot === 'chest' || t.slot === 'legs' || (t.slot === 'weapon' && hands === 2);
   const rr = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'].indexOf(t.rarity);
-  const count = 1 + (big ? 1 : 0) + Math.floor(Math.max(0, rr) / 2);
+  const share = t.slot === 'legs' ? 0.33 : ['head', 'shoulders', 'hands', 'feet'].includes(t.slot) ? 0.45 : 1;
+  const bulk = tierBulk(levelTier(Math.max(1, t.min_level)));
+  const x = (1 + (big ? 0.5 : 0) + Math.floor(Math.max(0, rr) / 2)) * (['belt', 'backpack', 'ring', 'necklace', 'artifact'].includes(t.slot) ? Math.min(5, bulk) : bulk) / 3 * share;
   let mats: string[];
   if (t.slot === 'weapon') mats = ['bow', 'crossbow', 'qstaff', 'staff', 'wand', 'totem', 'lute'].includes(t.wtype ?? '') ? ['plank'] : t.wtype === 'grimoire' ? ['leather', 'herb'] : ['ingot'];
   else if (t.slot === 'shield' || t.slot === 'tool') mats = ['ingot'];
@@ -121,7 +123,10 @@ function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
   else if (t.armor_type === 'medium') mats = ['ingot', 'leather'];
   else if (t.armor_type === 'robe') mats = ['herb', 'leather'];
   else mats = ['leather'];
-  return { mats, n: count };
+  // A piece too small for a whole bar gives two raw units (0274).
+  const raw: Record<string, string> = { ingot: 'ore', plank: 'wood', leather: 'hide' };
+  if (x < 0.75 && raw[mats[0]]) return { mats: [raw[mats[0]]], n: 2 };
+  return { mats, n: Math.max(1, Math.round(x)) };
 }
 /** Which kinds of gear give this material when dismantled. */
 const SALVAGE_FROM: Record<string, string> = {
@@ -305,15 +310,15 @@ function build(
     const sv = salvage(t);
     if (sv) {
       const tier = levelTier(Math.max(1, t.min_level));
-      const ids = sv.mats.map((m) => `${m}_${tier}`);
-      const amt = sv.mats.length === 2 ? [Math.max(1, Math.floor((sv.n + 1) / 2)), Math.max(1, Math.floor(sv.n / 2))] : [sv.n];
+      const ids = (sv.n > 1 ? sv.mats : sv.mats.slice(0, 1)).map((m) => `${m}_${tier}`);
+      const amt = sv.mats.length === 2 && sv.n > 1 ? [Math.max(1, Math.floor((sv.n + 1) / 2)), Math.max(1, Math.floor(sv.n / 2))] : [sv.n];
       uses.push({
         icon: '🔨', head: 'Dismantle',
         text: `A plain one gives ${ids.map((id, i) => `${amt[i]} × ${game.resources[id]?.name ?? id}`).join(' and ')}. Rarer, better-made and upgraded copies give more; rare or better and enchanted ones add essence, epic or better add cut gems.`,
         refs: ids.map((id) => ref('resource:' + id)).filter((x): x is { key: string; label: string } => !!x),
       });
     }
-    if (t.slot !== 'tome') uses.push({ icon: '💰', head: 'Sell it', text: `Base value ${n(t.value)} gold at the Junk Dealer (a drop's rarity, quality and upgrades change it), or list it at the auction house.` });
+    if (t.slot !== 'tome') uses.push({ icon: '💰', head: 'Sell it', text: t.made_value ? `The Junk Dealer pays about ${n(t.made_value)} gold for one that a hero made, and ${n(plainValue(t))} for one from a shop or a monster. Rarity and quality change it. Or list it at the auction house.` : `The Junk Dealer pays about ${n(plainValue(t))} gold for a plain one (rarity and quality change it). Or list it at the auction house.` });
 
     const sub = [wt ? wt.name : t.slot === 'tool' ? 'Tool' : (SLOT_LABEL[t.slot] ?? t.slot), t.armor_type ? { robe: 'robe', light: 'light armor', medium: 'medium armor', heavy: 'heavy armor' }[t.armor_type] : '', t.tool_tier ? tierName(t.tool_tier) : `${tierName(levelTier(t.min_level))} · lv ${t.min_level}`, rarityName(t.rarity)].filter(Boolean).join(' · ');
     entries.push({

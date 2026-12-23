@@ -1409,6 +1409,46 @@
    "kind": "err",
    "text": "{0} holds no magic to draw out"
   },
+  "e_home_bad_items": {
+   "kind": "err",
+   "text": "These cannot go into the chest (worn, holding runes or gone): {0}"
+  },
+  "e_home_biggest": {
+   "kind": "err",
+   "text": "A house does not get bigger than this"
+  },
+  "e_home_building": {
+   "kind": "err",
+   "text": "The builders are still at work"
+  },
+  "e_home_chest_goods": {
+   "kind": "err",
+   "text": "The chest holds {0} units of materials, and it is full"
+  },
+  "e_home_chest_items": {
+   "kind": "err",
+   "text": "The chest holds {0} items. A bigger house has a bigger chest"
+  },
+  "e_home_gold": {
+   "kind": "err",
+   "text": "You need {0} gold for this. You have {1}"
+  },
+  "e_home_have": {
+   "kind": "err",
+   "text": "You already have a house here"
+  },
+  "e_home_no_street": {
+   "kind": "err",
+   "text": "There are no houses for sale here"
+  },
+  "e_home_none": {
+   "kind": "err",
+   "text": "You have no house here"
+  },
+  "e_home_not_empty": {
+   "kind": "err",
+   "text": "Empty the chest first"
+  },
   "e_hour_level": {
    "kind": "err",
    "text": "You can go back that far from level {0}"
@@ -2661,6 +2701,26 @@
    "kind": "err",
    "text": "The passage to {0} costs {1} gold"
   },
+  "e_shop_ahead": {
+   "kind": "err",
+   "text": "The rent can be paid {0} days ahead at most"
+  },
+  "e_shop_best": {
+   "kind": "err",
+   "text": "This workshop is as good as they get"
+  },
+  "e_shop_closed": {
+   "kind": "err",
+   "text": "Pay the rent of this workshop first"
+  },
+  "e_shop_grade": {
+   "kind": "err",
+   "text": "Your workshop is not good enough for this pattern yet"
+  },
+  "e_shop_unknown": {
+   "kind": "err",
+   "text": "No such workshop"
+  },
   "e_side_already_chosen": {
    "kind": "err",
    "text": "You already chose your side"
@@ -2904,6 +2964,22 @@
   "e_taught_subclass_only": {
    "kind": "err",
    "text": "{0} is taught to the {1} subclass only"
+  },
+  "e_temper_none": {
+   "kind": "err",
+   "text": "{0} takes no temper"
+  },
+  "e_temper_other": {
+   "kind": "err",
+   "text": "{0} cannot be tempered with {1}"
+  },
+  "e_temper_same": {
+   "kind": "err",
+   "text": "{0} has that temper already"
+  },
+  "e_temper_skill": {
+   "kind": "err",
+   "text": "To temper with {0} you need {1} {2} (you have {3})"
   },
   "e_that_bounty_beneath_now": {
    "kind": "err",

@@ -2,6 +2,38 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.36.5 — A Door of Your Own (2026-12-23)
+
+- You can buy a house. Every city of the world has a new section, Homes, and on Home Street Petra Lockett sells you a cottage for 3,000 gold. One house in each city, and every further one costs twice as much as the one before. A house has no upkeep.
+- Your house has a chest for items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city.
+- Your house has a bed. Sleep in it and you have full health and mana at once, and for 12 hours you are Rested: 10% to 20% more XP from fights (Auto-Battle too), gathering and crafting.
+- A house grows in five sizes, from the cottage to the great house. A bigger one takes gold, planks, ingots and some time, and gives you a bigger chest and a better bed.
+- You can rent a workshop of your own. On Craftsmen's Row, next to Home Street, six workshops are for rent by the day, the week or the month. While the rent is paid, you pay no fee for the work there, tempering included, however much you make.
+- Your own workshop has five grades, up to a masterwork workshop. Each grade makes better patterns possible, gives the pieces more quality and lets you work faster. With a house in the same city you pay half the rent.
+- If you forget the rent, the workshop closes, but nothing is lost: pay again and it opens as you left it.
+- The city's own workshops stay as they are.
+- The guide has two new pages under Cities: Your own house, and Your own workshop.
+
+## v0.36.4 — Temper and Honest Pay (2026-12-23)
+
+- Work pays. An ingot, a plank, a sheet of leather or a cut gem sells for a fifth more than its raw materials and the fee, and a weapon, a piece of armor or a ring that you made sells for about 30% more than it cost. Before, most of them were made at a loss.
+- The workshops ask a tenth of what the materials are worth instead of up to 13,328 gold. In return the better metals take more of themselves: a heavy chest plate is 2 ingots of Copper, 5 of Starsilver and 15 of Heartstone.
+- Raw materials sell for more: 4 gold for Copper, 30 for Starsilver, 49 for Heartstone. An hour of gathering now brings about as much as an hour of fights.
+- Under every recipe you see what it costs and what it sells for.
+- Monsters carry a third of the coins they did (half at level 1). They leave two to four hides at once instead of one, twice as many when they ambush you and five times as many when they are a boss. Magical ones leave two essences from Emberite on. A monster's window now lists its materials.
+- Every quest, every bounty and every task of the Royal Court pays two thirds more gold. That is the best way to earn it now.
+- The Junk Dealer pays the full price for gear that a hero made, and half for gear that was found or bought.
+- Gear of the higher tiers comes apart into more material, about a third of what it takes to make. The smallest pieces of the low tiers give raw materials instead of a whole ingot.
+- Weapons, shields, heavy, medium and light armor can now have a temper: a second material that says what the piece is like. The body still says how strong it is.
+- Thirty natures, one for every metal, wood and leather. Copper is lively and strikes faster, Silver is pure and burns undead and spirits, Blackiron is heavy and cracks Poise, Starsilver finds the weak spot, Thornheart bites back, Heartstone grows with you.
+- Any tier works with any body, so old materials stay useful for good. What a temper gives grows with the tier of the piece.
+- A new window for making weapons and armor: pick the piece, the body and the temper, and see it on the anvil in its two colors before you make it. All 28 kinds of weapons and every piece of armor have a drawing.
+- The new Temper tab at the Melee, Ranged and Arcane Workshop tempers gear you already have, also from shops and monsters. A piece has one temper, and a new one takes the place of the old.
+- Item cards, the auction house and trades show the temper on a line of its own, and the name of a tempered piece says it: a Pure Iron Sword.
+- Auto-dismantle never touches a tempered piece. Taking one apart by hand gives half of the temper's material back.
+- Robes take no temper yet. They wait for cloth.
+- The guide has a page about it, with all thirty natures.
+
 ## v0.36.3 — Room to Breathe (2026-12-23)
 
 - The shared skill tree is drawn much wider. Circles and perks stand well apart, and the perks are as big as before. Only the drawing changed: the same perks, the same roads, the same costs, and every point you spent is where it was.

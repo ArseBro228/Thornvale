@@ -3,6 +3,7 @@
   // every requirement (ticked or crossed for your hero), what the weapon or armor type does, value,
   // durability, known curses and the flavor line. Used wherever a shop row has no room for it all:
   // the Junk Dealer's cart and sell list, every workshop bench, the auction house.
+  import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -13,7 +14,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import {
     ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
-    elWord, modsText, tierName,
+    elWord, modsText, tierName, plainValue,
   } from '../lib/types';
 
   let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, head = true, rarity = null }: {
@@ -55,9 +56,9 @@
   const BONUSES: Record<string, [number, number]> = { common: [0, 1], uncommon: [1, 1], rare: [1, 2], epic: [2, 2], legendary: [3, 3], mythical: [4, 4] };
   const nb = $derived(aimed ? (BONUSES[aimed] ?? [0, 0]) : [0, 0]);
   const qm = $derived(1 + 0.1 * steps);
-  const aimValue = (n: number) => Math.max(1, Math.round((t?.value ?? 0) * qm * (1 + 0.25 * n) * Math.pow(1.5, steps)));
+  const aimValue = (n: number) => Math.max(1, Math.round((t?.made_value || (t?.value ?? 0)) * qm * (1 + 0.25 * n) * Math.pow(1.5, steps)));
   const e = $derived<InventoryEntry | null>(
-    entry ?? (t ? ({ id: -1, equipped: false, item: t, name: t.name, quality: 'normal', quality_mult: qm, rarity: aimed ?? t.rarity, bonus: {}, durability: null, max_durability: null, enchanted: false, locked: false, value: aimed ? aimValue(nb[0]) : t.value } as unknown as InventoryEntry) : null),
+    entry ?? (t ? ({ id: -1, equipped: false, item: t, name: t.name, quality: 'normal', quality_mult: qm, rarity: aimed ?? t.rarity, bonus: {}, durability: null, max_durability: null, enchanted: false, locked: false, value: aimed ? aimValue(nb[0]) : plainValue(t) } as unknown as InventoryEntry) : null),
   );
   const rar = $derived(e ? (e.rarity ?? e.item.rarity) : 'common');
   const wt = $derived(t?.wtype ? game.weaponTypes[t.wtype] : null);
@@ -110,9 +111,10 @@
       {#if entry?.maker}<span class="tag maker">{__t('made by {0}', [entry.maker])}</span>{/if}
       {#if (entry?.upgrade ?? 0) > 0}<span class="tag">Upgraded +{entry!.upgrade}</span>{/if}
     </div>
-    {#if baseStatList(e).length || bonusList(e).length}
+    {#if baseStatList(e).length || bonusList(e).length || e.temper}
       <div class="chips">
         {#each baseStatList(e) as s (s)}<span class="st" class:neg={s.startsWith('−') || s.startsWith('-')}>{s}</span>{/each}
+        {#if e.temper}<span class="st"><TemperMark {e} /></span>{/if}
         {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
       </div>
     {/if}
@@ -146,7 +148,7 @@
       <div class="small muted">🔨 Dismantles into {Object.entries(entry.salvage!).map(([k, v]) => `${v} × ${game.resources[k]?.name ?? k}`).join(', ')}.</div>
     {/if}
     <div class="small muted">
-      {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a plain one: {(t.value ?? 0).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}The Junk Dealer pays {(e.value ?? t.value ?? 0).toLocaleString()} gold{entry ? '' : ' for a plain one'}.{' '}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
+      {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a usual one: {(t.made_value || plainValue(t)).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}{#if entry}The Junk Dealer pays {(e.value ?? 0).toLocaleString()} gold.{' '}{:else if t.made_value}The Junk Dealer pays about {t.made_value.toLocaleString()} gold for one that a hero made, and {plainValue(t).toLocaleString()} for one from a shop or a monster.{' '}{:else}The Junk Dealer pays {plainValue(t).toLocaleString()} gold for a plain one.{' '}{/if}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
     </div>
     {#if t.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
     <button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>

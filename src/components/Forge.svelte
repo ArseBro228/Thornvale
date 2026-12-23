@@ -1,0 +1,222 @@
+<script lang="ts">
+  /**
+   * v0.36.4: making weapons and armor. You say what it is, what its body is made of (how strong it is, the tier) and what it is
+   * tempered with (what it is like), and see the piece before you make it. Costs and chances come from lib/bench.svelte.ts.
+   */
+  import { fullItem, game } from '../lib/game.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
+  import { above, canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
+  import { pictureOf } from '../lib/forgeart';
+  import { itemCat } from '../lib/itemsort';
+  import { baseStatList } from '../lib/itemtext';
+  import { familyName, matColor, matName, natureName, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type BodyFamily } from '../lib/temper';
+  import { TIER_NEED } from '../lib/profbonus';
+  import { PROF_LABEL, profLevel, rarityName, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
+  import CraftActs from './CraftActs.svelte';
+  import CraftOdds from './CraftOdds.svelte';
+  import ForgeArt from './ForgeArt.svelte';
+  import Info from './Info.svelte';
+  import ItemDetails from './ItemDetails.svelte';
+  import Metal from './Metal.svelte';
+  import Swatches, { type Swatch } from './Swatches.svelte';
+
+  let { station, kind, working }: { station: Station; kind: 'weapon' | 'armor'; working: boolean } = $props();
+  const me = $derived(game.me!);
+
+  const SLOTS = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
+  const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
+  /** One line of patterns: the same piece in ten tiers ("shop_heavy_head_1" to "_10"). */
+  const lineOf = (r: Recipe) => r.id.replace(/_\d+$/, '');
+  interface Kind { key: string; cat: string; catLabel: string; label: string; order: number; lines: string[]; t: ItemTemplate }
+  const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station && r.kind === kind && game.itemBrief[r.out_id]));
+  const kinds = $derived.by(() => {
+    const m = new Map<string, Kind>();
+    for (const r of [...mine].sort((a, b) => a.tier - b.tier || a.sort - b.sort)) {
+      const t = game.itemBrief[r.out_id], c = itemCat(t, game.weaponTypes), body = c.cat === 'armor';
+      const key = body ? `${c.sub}:${t.slot}` : c.sub;
+      const k = m.get(key);
+      if (!k) m.set(key, { key, cat: body ? c.sub : c.cat, catLabel: body ? c.subLabel : c.catLabel, label: body ? SLOT_NAME[t.slot] : c.subLabel, order: c.catOrder * 1000 + c.subOrder * 20 + Math.max(0, SLOTS.indexOf(t.slot)), lines: [lineOf(r)], t });
+      else if (!k.lines.includes(lineOf(r))) k.lines.push(lineOf(r));
+    }
+    return [...m.values()].sort((a, b) => a.order - b.order);
+  });
+  const cats = $derived([...new Map(kinds.map((k) => [k.cat, k.catLabel])).entries()]);
+
+  // What was picked last at this bench is picked again.
+  interface Pick { key?: string; line?: Record<string, string>; tier?: number; temper?: Record<string, string> }
+  const slotId = $derived(`tv-forge-${station}-${kind}`);
+  let picks = $state<Record<string, Pick>>({});
+  const p = $derived.by<Pick>(() => {
+    if (picks[slotId]) return picks[slotId];
+    try { return JSON.parse(localStorage.getItem(slotId) ?? '{}') as Pick; } catch { return {}; }
+  });
+  function set(x: Partial<Pick>) {
+    picks[slotId] = { ...p, ...x };
+    try { localStorage.setItem(slotId, JSON.stringify(picks[slotId])); } catch { /* private window */ }
+  }
+
+  const K = $derived(kinds.find((k) => k.key === p.key) ?? kinds[0]);
+  const line = $derived(K && K.lines.includes(p.line?.[K.key] ?? '') ? p.line![K.key] : K?.lines[0]);
+  const ofLine = $derived(mine.filter((r) => lineOf(r) === line).sort((a, b) => a.tier - b.tier));
+  /** The best tier the hero can wear (and their own workshop can make), until one is picked. */
+  const start = $derived(Math.max(1, ...ofLine.filter((r) => (game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level && !above(r)).map((r) => r.tier)));
+  const r = $derived(ofLine.find((x) => x.tier === (p.tier ?? start)) ?? ofLine[0]);
+  const brief = $derived(r ? game.itemBrief[r.out_id] : undefined);
+
+  /** The material the body is mostly made of. */
+  const bodyMat = $derived.by<BodyFamily>(() => {
+    const fam = K ? temperFamily(K.t) : null;
+    if (fam) return fam;
+    return 'herb';
+  });
+  const temperFam = $derived(brief ? temperFamily(brief) : null);
+  const temper = $derived.by(() => { const m = temperOf(p.temper?.[temperFam ?? '']); return m && m.family === temperFam ? m : null; });
+
+  /** The list of pieces closes once something is picked: the materials are what you come back for. */
+  let choosing = $state(false);
+
+  let aims = $state<Record<string, string>>({});
+  const aim = $derived(r && canAim(r) && aimChoices(r).includes(aims[r.id] ?? '') ? aims[r.id] : '');
+
+  const TRADE = { ingot: 'smithing', plank: 'woodworking', leather: 'leatherworking' } as const;
+  const skill = $derived(temperFam ? profLevel(me.profs?.[TRADE[temperFam]]) : 0);
+  const unskilled = $derived(temper && skill < TIER_NEED[temper.tier - 1]
+    ? __t('To temper with {0} you need {1} {2} (you have {3})', [game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
+
+  /** v0.36.5: the hero's own workshop has to be good enough for the body. */
+  const blocked = $derived(r && above(r) ? __t('Your workshop is not good enough for this pattern yet') : unskilled);
+
+  const bodies = $derived<Swatch[]>(ofLine.map((x) => {
+    const n = canMake(x), lv = game.itemBrief[x.out_id]?.min_level ?? 1;
+    return { id: String(x.tier), color: matColor(bodyMat, x.tier), name: matName(bodyMat, x.tier), sub: __t('level {0}', [lv]), note: above(x) ? __t('needs a better workshop') : n > 0 ? __t('enough for {0}', [n.toLocaleString()]) : undefined, ok: !above(x), dim: n < 1,
+      title: lacks(x) ? __t('{0} {1} for a sure hand, you have {2}. Below it most pieces fail.', [PROF_LABEL[x.prof!], x.prof_level ?? 0, skillOf(x)]) : undefined };
+  }));
+  const tempers = $derived<Swatch[]>(!temperFam || !brief ? [] : [
+    { id: '', color: null, name: __t('No temper'), sub: __t('A plain piece. It can be tempered later.') },
+    ...TEMPERS.filter((m) => m.family === temperFam).map((m) => {
+      const need = temperUnits(brief), h = have(m.id), s = TIER_NEED[m.tier - 1];
+      return { id: m.id, color: matColor(m.family, m.tier), name: natureName(m.word), sub: temperText(m, brief, game.weaponTypes), note: skill < s ? `${matName(m.family, m.tier)} · ${PROF_LABEL[TRADE[m.family]]} ${s}` : `${matName(m.family, m.tier)} · ${h.toLocaleString()} / ${need}`,
+        ok: skill < s ? false : h >= need ? true : undefined, dim: skill < s || h < need, title: game.resources[m.id]?.name };
+    }),
+  ]);
+
+  let full = $state<ItemTemplate | null>(null);
+  $effect(() => {
+    const id = r?.out_id;
+    if (!id) return;
+    void fullItem(id).then((x) => { if (r?.out_id === id) full = x; });
+  });
+  const stats = $derived(full && full.id === r?.out_id ? baseStatList({ item: full, quality_mult: 1, rarity: full.rarity, upgrade: 0 } as unknown as InventoryEntry) : []);
+  const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null)) : []);
+  let open = $state(false);
+  const resColor = (id: string) => { const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
+</script>
+
+{#if K && r && brief}
+  <div class="wrap"><div class="forge">
+    <section class="stage" style:--c={matColor(bodyMat, r.tier)} style:--t={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
+      <ForgeArt picture={pictureOf(brief)} body={matColor(bodyMat, r.tier)} temper={temper ? matColor(temper.family, temper.tier) : null} wood={matColor('plank', r.tier)} label={r.name} />
+      <div class="about">
+      <h4>{r.name}</h4>
+      <div class="small"><Metal t={r.tier} /> <span class:bad={brief.min_level > me.character.level} class:muted={brief.min_level <= me.character.level}>lv {brief.min_level}</span> <span class="muted">· {rarityName(brief.rarity)}+</span></div>
+      <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
+      <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, brief, game.weaponTypes)}{:else if temperFam}<span class="muted">Without a temper: as plain as a piece from a shop.</span>{/if}</p>
+      <button class="link small" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide details ▴' : 'All details ▾'}</button>
+      </div>
+    </section>
+
+    <section class="picks">
+      <div>
+        <h5>What do you make?{#if p.key} <button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
+        {#if choosing || !p.key}
+        {#if cats.length > 1}
+          <div class="row cats">{#each cats as [id, l] (id)}<button class="chip" class:sel={K.cat === id} aria-pressed={K.cat === id} onclick={() => { const same = kinds.find((k) => k.cat === id && k.label === K.label) ?? kinds.find((k) => k.cat === id); if (same) { set({ key: same.key }); choosing = true; } }}>{l}</button>{/each}</div>
+        {/if}
+        <div class="kinds">
+          {#each kinds.filter((k) => k.cat === K.cat) as k (k.key)}
+            <button class:on={k.key === K.key} aria-pressed={k.key === K.key} onclick={() => { set({ key: k.key }); choosing = false; }}>
+              <ForgeArt picture={pictureOf(k.t)} body={matColor(temperFamily(k.t) ?? 'herb', r.tier)} wood={matColor('plank', r.tier)} size={42} anvil={false} /><span>{k.label}</span>
+            </button>
+          {/each}
+        </div>
+        {:else}<p class="now"><ForgeArt picture={pictureOf(K.t)} body={matColor(bodyMat, r.tier)} wood={matColor('plank', r.tier)} size={34} anvil={false} /> {K.label}{#if cats.length > 1} <span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
+        {#if K.lines.length > 1}
+          <div class="row cats" role="group" aria-label="Pattern">
+            {#each K.lines as l (l)}{@const x = mine.find((q) => lineOf(q) === l && q.tier === r.tier)}
+              {#if x}<button class="chip" class:sel={l === line} aria-pressed={l === line} onclick={() => set({ line: { ...p.line, [K.key]: l } })}>{x.name}</button>{/if}
+            {/each}
+          </div>
+        {/if}
+      </div>
+
+      <div>
+        <h5>Body <span class="muted">how strong it is: the tier</span></h5>
+        <Swatches label="Body" list={bodies} value={String(r.tier)} onpick={(id) => set({ tier: +id })} />
+      </div>
+
+      {#if temperFam}
+        <div>
+          <h5>Temper <span class="muted">what it is like</span> <Info label="Temper"><p>Every {familyName(temperFam)} has a nature of its own, and any tier works with any body: old materials stay useful. What it gives grows with the tier of the piece.</p>
+            <p>A big piece (weapon, shield, chest, legs) takes 2 units for every tier of its body, a small one takes 1. Only pieces that come out use the temper. To work a material you need the skill its tier asks for.</p>
+            <p>A finished piece can get a temper later, or another one: open "Temper" above.</p></Info></h5>
+          <Swatches gem label="Temper" list={tempers} value={temper?.id ?? ''} onpick={(id) => set({ temper: { ...p.temper, [temperFam!]: id } })} />
+        </div>
+      {:else}
+        <p class="small muted">Robes take no temper yet.</p>
+      {/if}
+
+      <div class="make">
+        <h5>It takes</h5>
+        <div class="cost">
+          {#each cost as [k, v] (k)}<span class:short={have(k) < v}><i style:background={resColor(k)}></i><strong>{v}</strong> {game.resources[k]?.name ?? k} <span class="muted">({have(k).toLocaleString()})</span></span>{/each}
+          {#if goldOf(r, aim)}<span class:short={me.character.gold < goldOf(r, aim)}><i style:background="#e0b34c"></i>{goldOf(r, aim).toLocaleString()} gold</span>{/if}
+          {#if r.prof}<span class:short={lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${skillOf(r)})` : ''}</span>{/if}
+          {#if aimCost(r, aim) > 1}<span class="aimed" title="Aiming for {rarityName(aim)} takes more materials and a higher fee for every piece">×{aimCost(r, aim)} cost</span>{/if}
+        </div>
+        <CraftOdds {r} {aim} temper={temper?.id ?? null} />
+        {#if blocked}<p class="small bad">{blocked}</p>{/if}
+        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} {working} {blocked} />
+      </div>
+    </section>
+    {#if open}<div class="full"><ItemDetails itemId={r.out_id} head={false} rarity={aim || null} /></div>{/if}
+  </div></div>
+{/if}
+
+<style>
+  /* The workshop stands in the side panel of the map (narrow) or fills a phone; only a wide place gets two columns. */
+  .wrap { container-type: inline-size; }
+  .forge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem 1.2rem; align-items: start; }
+  .stage {
+    position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 7.6rem minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.5rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
+    background: radial-gradient(circle at 4.2rem 45%, color-mix(in srgb, var(--t) 30%, transparent), transparent 9rem), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #14100e), #0f0c0a); box-shadow: 0 -0.9rem 0 0 var(--panel), 0 6px 14px -8px #000;
+  }
+  .stage :global(.fa) { width: 100%; height: auto; }
+  .about { display: grid; gap: 0.2rem; min-width: 0; justify-items: start; }
+  h4 { margin: 0; font-size: 1.1rem; line-height: 1.2; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0 0.7rem; }
+  .nature { margin: 0; color: color-mix(in srgb, var(--t) 45%, #fff); line-height: 1.3; }
+  @container (min-width: 720px) {
+    .forge { grid-template-columns: 17rem minmax(0, 1fr); }
+    .stage { grid-template-columns: minmax(0, 1fr); padding: 0.8rem; text-align: center; background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--t) 24%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, #14100e), #0f0c0a); }
+    .about { justify-items: center; }
+    .stats { justify-content: center; }
+  }
+  .picks { display: grid; gap: 1rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  h5 { margin: 0 0 0.4rem; font-size: 1rem; }
+  h5 .muted, h5 .link { font-weight: 400; font-size: 0.86em; }
+  h5 .link { margin-left: 0.5rem; }
+  .chip { min-height: 34px; padding: 0 0.75rem; border-radius: 999px; font-size: 0.85rem; }
+  .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .cats { gap: 0.35rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
+  .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: 0.25rem; margin-bottom: 0.4rem; }
+  .kinds button { display: grid; justify-items: center; align-content: start; gap: 0.15rem; padding: 0.35rem 0.2rem; font-size: 0.78em; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; background: none; border: 1px solid transparent; border-radius: 8px; }
+  .kinds button.on { background: var(--panel-2); border-color: var(--accent); }
+  .now { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.4rem; }
+  .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
+  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad); }
+  .cost i { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.35em; }
+  .aimed, .cost > span.aimed { color: #b58cff; }
+  .make { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+  .make h5, .make p { margin: 0; }
+  .full { grid-column: 1 / -1; }
+</style>

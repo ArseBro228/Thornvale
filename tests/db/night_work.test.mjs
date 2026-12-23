@@ -46,9 +46,11 @@ async function work(p, zone, h) {
 }
 
 test('the end of a fight is saved in one piece: Auto-Battle counts blows, combos and crits for the growing nodes', async () => {
+  // Every fight blow by blow: a worked-out block repeats a dozen fights, and a dozen fights may see no crit.
+  await sql(`create or replace function public.auto_ff_min_sample() returns int language sql immutable as 'select 100000'`);
   const p = await hero('Nwdeed');
   await auto(p);
-  await back(p, 0.2);
+  await back(p, 0.4);
   await catchUp(p);
   const s = await session(p);
   const d = await deeds(p);

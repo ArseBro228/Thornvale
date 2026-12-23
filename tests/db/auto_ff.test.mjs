@@ -72,10 +72,10 @@ test('worked-out fights bring what real fights bring, at the same rates', async 
   const kinds = new Set(s.items.map((i) => i.id));
   assert.ok(kinds.size >= 5, `only ${[...kinds]} dropped: drops must be rolled per fight`);
   assert.ok(s.items.length === 300, 'the session list is full (300 at most)');
-  // Thornrat: gold 3-9 a fight; a hide from 35% of kills, meat from 30%, essence from 15% (dismantled gear adds a little more).
-  assert.ok(Math.abs(Number(s.gold) / s.won - 6) < 0.6, `gold per fight ${Number(s.gold) / s.won}`);
+  // Thornrat: gold 2-5 a fight (v0.36.4); two hides from 35% of kills (ambushers leave more, and the smallest dismantled pieces give two), meat from 30%, essence from 15% (dismantled gear adds a little more).
+  assert.ok(Math.abs(Number(s.gold) / s.won - 3.5) < 0.35, `gold per fight ${Number(s.gold) / s.won}`);
   const res = s.res;
-  assert.ok(Math.abs(res.hide_1 / wins - 0.35) < 0.05, `hides ${res.hide_1 / wins}`);
+  assert.ok(res.hide_1 / wins > 0.6 && res.hide_1 / wins < 1.05, `hides ${res.hide_1 / wins}`);
   assert.ok(res.essence_1 / wins > 0.11 && res.essence_1 / wins < 0.35, `essence ${res.essence_1 / wins}`);
   assert.ok(Math.abs(res.ing_stringy_meat / wins - 0.30) < 0.05, `meat ${res.ing_stringy_meat / wins}`);
   assert.ok(Number(p_any) > 0.3);
@@ -141,7 +141,8 @@ test('a block stops at a level-up and real fights take a new sample', async () =
   await passTime(p, 20);
   const [{ r }] = await sql(`select public.auto_ff(id, action_ends_at) r from public.characters where id = $1`, [p.heroId]);
   const h = await p.hero();
-  assert.ok(r.n >= 15 && r.n <= 25, `the block ended at the level-up: ${JSON.stringify(r)}`);
+  // Twenty minutes hold over a hundred fights. How many the level takes depends on how rare the first few monsters were.
+  assert.ok(r.n >= 10 && r.n <= 45, `the block ended at the level-up: ${JSON.stringify(r)}`);
   assert.equal(h.level, 4);
   assert.ok(Number(h.xp) < xpEach * 3, `only just past the level: ${h.xp} XP`);
   // The next real fight sees a different hero and starts the sample again.
