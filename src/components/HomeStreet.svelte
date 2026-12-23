@@ -147,7 +147,7 @@
           <div class="bar thin"><div style="width:{z ? Math.min(100, 100 - (buildLeft / Math.max(1, z.secs)) * 100) : 0}%;background:var(--good)"></div></div>
         {/if}
         <div class="row bed">
-          <button class="primary" disabled={game.busy || !!me.character.action} onclick={() => void sleepHome()}>🛏 Sleep</button>
+          <button class:primary={rest.secs <= 0} disabled={game.busy || !!me.character.action} onclick={() => void sleepHome()}>🛏 Sleep</button>
           <span class="small">{#if rest.secs > 0}<span class="good">Rested: +{pct(rest.pct)} XP, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{:else}Full health and mana, then +{pct(now_!.rested)} XP for {st.rested_hours} hours.{/if}<Info>Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {st.rested_hours} hours anew.</Info></span>
         </div>
       </div>
@@ -287,7 +287,8 @@
     .deed { gap: 0.7rem; }
     .deed:not(.own) { flex-direction: column; align-items: stretch; gap: 0.5rem; }
     .deed:not(.own) > :global(svg) { margin: 0 auto; }
-    .bed span { min-width: 8rem; }
+    .bed { row-gap: 0.35rem; }
+    .bed > span { flex: 1 1 100%; }
     .line .slot { display: none; }
     .mat { flex-wrap: wrap; row-gap: 0.1rem; }
     .mat .ln { flex: 1 1 calc(100% - 3rem); }
