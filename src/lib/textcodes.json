@@ -2665,6 +2665,22 @@
    "kind": "err",
    "text": "Refining costs {0} gold"
   },
+  "e_reforge_none": {
+   "kind": "err",
+   "text": "No workshop can reforge {0}"
+  },
+  "e_reforge_skill": {
+   "kind": "err",
+   "text": "To reforge {0} you need {1} {2} (you have {3})"
+  },
+  "e_reforge_top": {
+   "kind": "err",
+   "text": "{0} is of the last tier already"
+  },
+  "e_reforge_worn": {
+   "kind": "err",
+   "text": "Take {0} off first"
+  },
   "e_refrain_none": {
    "kind": "err",
    "text": "First use a skill that you wrote. Then it can happen again"
