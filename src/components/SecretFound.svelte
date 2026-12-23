@@ -25,7 +25,8 @@
         <circle class="halo" cx="112" cy="54" r="48" /><circle class="crest" cx="112" cy="54" r="38" /><svg x="84" y="26" width="56" height="56" viewBox="0 0 100 100"><g class="mark">{@html CRESTS[id]}</g></svg>
       </svg>
       <h2>Something new stands in your skill tree</h2>
-      <p>Two nodes out there have always led nowhere. Now somebody has put up a crest behind them, and the name on it is not on any list in Hearthmoor.</p>
+      {#if id === 'tidecaller'}<p>The sea has written back. Wet footprints lead away from the last circle of your tree, and a crest stands where they end. The name on it is not on any list in Hearthmoor.</p>
+      {:else}<p>Two nodes out there have always led nowhere. Now somebody has put up a crest behind them, and the name on it is not on any list in Hearthmoor.</p>{/if}
       <p class="small muted">Nobody will teach you this class, and nobody will ask you for gold. Walk to the crest, and it is yours if you want it.</p>
       <div class="row">
         <button class="primary" onclick={look}>Show me</button>
@@ -39,7 +40,7 @@
   .back { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 0.65); }
   .box { max-width: 27rem; display: grid; gap: 0.6rem; justify-items: center; text-align: center; border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 0 40px color-mix(in srgb, var(--c) 25%, transparent); }
   .box h2, .box p { margin: 0; }
-  .box > svg { width: 200px; max-width: 70%; }
+  .box > svg { width: 200px; max-width: 70%; overflow: visible; }
   .way { fill: none; stroke: color-mix(in srgb, var(--c) 60%, #000); stroke-width: 4; stroke-dasharray: 2 7; stroke-linecap: round; }
   .step { fill: color-mix(in srgb, var(--c) 45%, #000); stroke: var(--c); stroke-width: 1.500; }
   .halo { fill: color-mix(in srgb, var(--c) 26%, transparent); animation: glow 2.600s ease-in-out infinite; transform-origin: 112px 54px; }

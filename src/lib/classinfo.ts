@@ -4,7 +4,7 @@ import { trObj } from './i18n/index.svelte';
 
 export const CLASS_ORDER: ClassId[] = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard', 'mimic', 'artificer', 'oathsworn', 'twinsoul', 'marshal', 'hourkeeper', 'augur'];
 /** v0.35.7: the classes that are on no list. A hero has to find them (characters.secrets); until then the game does not say that they are there. Mirrors hidden_classes(). */
-export const HIDDEN_CLASSES: ClassId[] = ['deathless'];
+export const HIDDEN_CLASSES: ClassId[] = ['deathless', 'tidecaller'];
 /** Mirrors class_weapon(), the class HP bonus in char_stats_calc() and max_mana() (0118). */
 export const CLASS_INFO: Record<ClassId, { icon: string; gear: string; hp: string; mana: number }> = trObj({
   warden: { icon: '🛡', gear: 'Swords, axes, maces, hammers and shields; heavy armor', hp: '+20, +6 a level', mana: 0 },
@@ -21,12 +21,13 @@ export const CLASS_INFO: Record<ClassId, { icon: string; gear: string; hp: strin
   hourkeeper: { icon: '⏳', gear: 'Clock hands; robes, the nightcap', hp: '+12, +4 a level', mana: 13 },
   augur: { icon: '🃏', gear: 'Decks of cards; robes, the veil', hp: '+10, +3 a level', mana: 16 },
   deathless: { icon: '🕯️', gear: 'Grave spades; medium armor, the shroud', hp: '+12, +4 a level', mana: 12 },
+  tidecaller: { icon: '🌊', gear: "Tridents; light armor, the sou'wester", hp: '+11, +4 a level', mana: 15 },
   marshal: { icon: '🚩', gear: 'Banner spears; heavy armor, the plumed helm', hp: '+14, +4 a level', mana: 13 },
   artificer: { icon: '⚙', gear: 'Crossbows; light armor, the goggles', hp: '+10, +3 a level', mana: 15 },
 });
 /** The weapon a trainer hands over (class_weapon()). */
 export const CLASS_START: Record<ClassId, string> = {
-  warden: 'rusty_sword', arcanist: 'ash_wand', ranger: 'hunting_bow', priest: 'chapel_mace', monk: 'training_staff', necromancer: 'grave_sickle', druid: 'oak_totem', bard: 'travel_lute', mimic: 'dock_chain', artificer: 'cracked_crossbow', oathsworn: 'notched_vowblade', twinsoul: 'split_twinblade', marshal: 'broom_with_a_flag', hourkeeper: 'kitchen_clock_hand', augur: 'fifty_one_cards', deathless: 'borrowed_spade',
+  warden: 'rusty_sword', arcanist: 'ash_wand', ranger: 'hunting_bow', priest: 'chapel_mace', monk: 'training_staff', necromancer: 'grave_sickle', druid: 'oak_totem', bard: 'travel_lute', mimic: 'dock_chain', artificer: 'cracked_crossbow', oathsworn: 'notched_vowblade', twinsoul: 'split_twinblade', marshal: 'broom_with_a_flag', hourkeeper: 'kitchen_clock_hand', augur: 'fifty_one_cards', deathless: 'borrowed_spade', tidecaller: 'pitchfork_of_the_sea',
 };
 /** The attribute a class strikes with, in words. */
 export const ATTR: Record<string, string> = trObj({ str: 'Strength', dex: 'Dexterity', intellect: 'Intellect', agi: 'Agility', resolve: 'Resolve', spirit: 'Spirit', vit: 'Vitality' });

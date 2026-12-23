@@ -224,6 +224,24 @@ export function describeWhen(key: string, v: number): string {
     case 'dice:low': return __t('the lowest your dice can show is {0} higher', [n]);
     case 'toss:odds': return __t('you win the toss {0} more often', [n]);
     case 'toss:dmg': return __t('a won toss adds {0} more to your blows', [n]);
+    // v0.35.8: the Tidecaller
+    case 'tide:low': return __t('at low tide your attacks and physical skills hit {0} harder still', [n]);
+    case 'tide:high': return __t('at high tide your spells, healing and shields are {0} stronger still', [n]);
+    case 'tide:calm': return __t('at high tide foes hit you {0} softer still', [n]);
+    case 'tide:long': return __t('every tide lasts {0} turn longer', [w]);
+    case 'tide:call': return __t('you can call the tide {0} turn sooner', [w]);
+    case 'swell:cap': return __t('you can gather {0} Swell more', [w]);
+    case 'swell:start': return __t('you start a fight with {0} Swell', [w]);
+    case 'wave:dmg': return __t('every wave hits {0} harder', [n]);
+    case 'ebb:heal': return __t('water that goes out heals {0} more of your max HP for each Swell', [n]);
+    case 'beach:dmg': return __t('what you throw from the beach hits {0} harder', [n]);
+    case 'beach:more': return __t('{0} thing more lies on the beach', [w]);
+    case 'beach:heal': return __t('everything you take from the beach heals {0} of your max HP', [n]);
+    case 'pocket:dmg': return __t('everything you have taken from the beach adds {0} more damage', [n]);
+    case 'pocket:max': return __t('{0} thing more from the beach counts', [w]);
+    case 'moon:dmg': return __t('each step of the Moon adds {0} more damage', [n]);
+    case 'moon:start': return __t('you start a fight with {0} Moon', [w]);
+    case 'moon:long': return __t('Spring Tide lasts {0} turn longer', [w]);
     // v0.35.7: the Deathless
     case 'ghost:max': return __t('you have {0} candle more', [w]);
     case 'ghost:dmg': return __t('out of your body you hit {0} harder still', [n]);
@@ -284,5 +302,5 @@ export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' |
 
 const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
   stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
-  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔', sand: '⧗', back: '↶', debt: '⌛', later: '⧗', sure: '◉', omen: '☽', hand: '❏', deck: '❏', row: '❖', dice: '⚄', toss: '◎', ghost: '♨', breath: '≋', scar: '✖', tear: '✦', coin: '◍' };
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔', sand: '⧗', back: '↶', debt: '⌛', later: '⧗', sure: '◉', omen: '☽', tide: '≋', swell: '≋', wave: '≋', ebb: '≋', beach: '⚓', pocket: '⚓', moon: '☾', hand: '❏', deck: '❏', row: '❖', dice: '⚄', toss: '◎', ghost: '♨', breath: '≋', scar: '✖', tear: '✦', coin: '◍' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

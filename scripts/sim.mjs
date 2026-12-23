@@ -36,6 +36,7 @@ const KIT = {
   hourkeeper: ['clockhand', 'robe', 'intellect', 'vit'],
   augur: ['deck', 'robe', 'spirit', 'vit'],
   deathless: ['gravespade', 'medium', 'vit', 'str'],
+  tidecaller: ['trident', 'light', 'agi', 'intellect'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 

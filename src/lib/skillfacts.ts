@@ -141,6 +141,15 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('await') > 0) out.push({ k: 'Omens', v: `+${pct(n('await'))} of attack for each one that waits`, tone: 'dmg' });
   if (n('omen') > 0) out.push({ k: 'As an omen', v: `hits ${pct(n('omen'))} harder when it comes true`, tone: 'dmg' });
   if (n('draw') > 0) out.push({ k: 'Hand', v: `cards more, now and in your next hand: ${n('draw')}`, tone: 'buff' });
+  // v0.35.8: the Tidecaller
+  if (n('low') > 0) out.push({ k: 'Low tide', v: `+${pct(n('low'))} of attack`, tone: 'dmg' });
+  if (n('high') > 0) out.push({ k: 'High tide', v: `+${pct(n('high'))} of attack`, tone: 'dmg' });
+  if (n('swell') > 0) out.push({ k: 'Swell', v: `+${n('swell')}, whatever the tide is`, tone: 'buff' });
+  if (n('lune') > 0) out.push({ k: 'The Moon', v: `+${n('lune')}`, tone: 'buff' });
+  if (n('find') > 0) out.push({ k: 'The beach', v: 'one more thing lies there, and you may take it', tone: 'buff' });
+  if (n('ebbs') > 0) out.push({ k: 'After it', v: 'the tide turns', tone: 'buff' });
+  if (n('shoal') > 0) { out.push({ k: 'Low tide', v: 'at once, and it starts anew', tone: 'buff' }); out.push({ k: 'The beach', v: 'three things, and you may take two', tone: 'buff' }); }
+  if (n('spring') > 0) { out.push({ k: 'Needs', v: 'a full Moon', tone: 'debuff' }); out.push({ k: 'Both tides at once', v: `${3} turns`, tone: 'buff' }); out.push({ k: 'Every turn', v: `a wave for ${pct(0.4)} of attack`, tone: 'dmg' }); }
   // v0.35.7: the Deathless
   if (n('out') > 0) out.push({ k: 'Outside', v: `+${pct(n('out'))} of attack while you are out of your body`, tone: 'dmg' });
   if (n('gone') > 0) out.push({ k: 'Your body', v: `up to +${pct(n('gone'))} of attack, the more health it has lost`, tone: 'dmg' });

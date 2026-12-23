@@ -4,7 +4,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold to the Junk Dealer (v0.9.2).
-  import { atJunk, game, openItemDb, sellResource } from '../lib/game.svelte';
+  import { atJunk, game, openItemDb, sellResource, throwBack } from '../lib/game.svelte';
   import { RESOURCE_KIND, tierFull, type ResourceKind } from '../lib/types';
 
   const me = $derived(game.me!);
@@ -34,6 +34,10 @@
   const atCurios = $derived(atJunk());
   const parts = $derived(me.res_cap_parts ?? null);
   const total = $derived(Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0));
+  // v0.35.8: what came out of the water may go back into it, where there is water. One of them would like to.
+  const atWater = $derived(game.zones.find((z) => z.id === c.location)?.gather === 'water');
+  const GOLD = 'ing_golden_fish';
+  const swims = (id: string) => id === GOLD || (game.ingredients[id]?.source === 'fishing' && ['fish', 'shellfish'].includes(game.ingredients[id]?.family ?? ''));
   const full = $derived(total >= (me.res_cap ?? 10000));
 </script>
 
@@ -67,6 +71,8 @@
                 <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1</button>
                 {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={async () => { if (await confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
               {/if}
+              {#if atWater && swims(x.id)}<button class="link small" disabled={game.busy || !!c.action || me.battle?.status === 'active'} onclick={() => throwBack(x.id)}>throw one back</button>{/if}
+              {#if x.id === GOLD}<span class="small gold">{atWater ? 'It looks at the water.' : 'It clears its throat.'}</span>{/if}
             </span>
           {/each}
         </div>
@@ -80,5 +86,6 @@
   .kind { display: flex; gap: 0.6rem; align-items: baseline; border-top: 1px solid var(--line); padding-top: 0.3rem; flex-wrap: wrap; }
   .label { min-width: 5rem; }
   .items { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; flex: 1; }
+  .gold { color: #e9bd55; font-style: italic; }
   .res { font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.35rem; }
 </style>

@@ -107,6 +107,12 @@ export function describe(sk, res) {
   if (fx.wick) say(fx.wick === 1 ? 'Lights one of your candles again.' : `Lights ${fx.wick} of your candles again.`, fx.wick === 1 ? 'Знову запалює одну вашу свічку.' : `Знову запалює ваші свічки: ${fx.wick}.`);
   if (fx.coin) say(`Leaves ${fx.coin === 1 ? 'a Coin' : `${fx.coin} Coins`} on the foe.`, `Лишає на ворогові ${fx.coin === 1 ? 'Монету' : `${fx.coin} ${few(fx.coin, 'Монету', 'Монети', 'Монет')}`}.`);
   if (fx.breath) say(`+${fx.breath} Breath.`, `+${fx.breath} Подиху.`);
+  if (fx.low) say(`+${pc(fx.low)} at low tide.`, `+${pc(fx.low)}, поки відплив.`);
+  if (fx.high) say(`+${pc(fx.high)} at high tide.`, `+${pc(fx.high)}, поки приплив.`);
+  if (fx.swell) say(`+${fx.swell} ${res[0]}.`, `+${fx.swell} ${res[1]}.`);
+  if (fx.lune) say(`+${fx.lune} Moon.`, `+${fx.lune} до Місяця.`);
+  if (fx.find) say('The sea leaves something more on the beach, whatever the tide is.', 'Море лишає на березі ще щось, хоч би яка була вода.');
+  if (fx.ebbs) say('Then the tide turns.', 'Потім вода повертає: приплив стає відпливом або навпаки.');
   if (fx.slip) say('Then you step out of your body, if a candle burns.', 'Потім ви виходите з тіла, якщо горить хоч одна свічка.');
   if (fx.sure) say(`+${fx.sure} ${res[0]}.`, `+${fx.sure} ${res[1]}.`);
   if (fx.sand) say(`+${fx.sand} ${res[0]}.`, `+${fx.sand} ${res[1]}.`);

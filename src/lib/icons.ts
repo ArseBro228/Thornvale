@@ -34,6 +34,11 @@ export const SKILL_GLYPHS: Record<string, string> = {
   ghost: 'M16 3c6 0 10 4 10 10v16l-4-3-3 3-3-3-3 3-3-3-4 3V13C6 7 10 3 16 3zM12 11a2 2.600 0 1 0 .01 0zM20 11a2 2.600 0 1 0 .01 0z',
   coin: 'M16 3a13 13 0 1 0 .01 0zM16 7a9 9 0 1 1-.01 0zM14 11h4v2h3v3h-7v1h7v5h-3v2h-4v-2h-3v-3h7v-1h-7v-5h3z',
   spade: 'M12 2h8v3h-2.500v11H23v6c0 4-3 7-7 9-4-2-7-5-7-9v-6h5.500V5H12z',
+  // v0.35.8: a wave, a trident, a shell and a crescent.
+  wave: 'M2 24c5 0 8-3 9-8 1-6 5-10 11-10 5 0 8 3 8 7 0 3-2 5-5 5 1-3-1-5-3-5-3 0-4 3-3 6 1 4 5 5 11 5v5H2zM2 11h5v3H2zM4 5h6v3H4z',
+  trident: 'M14.500 2h3v11H21V5l-1.500 1L22.500 1l3 5L24 5v9c0 3-2 4-6.500 4V31h-3V18C10 18 8 17 8 14V5L6.500 6l3-5 3 5L11 5v8h3.500z',
+  shell: 'M16 3C8 3 3 10 3 17l9 9-2 3h12l-2-3 9-9c0-7-5-14-13-14zM15 24L9 9l2-1 5 15zM17 23l5-15 2 1-6 15zM14.500 6h3v16h-3z',
+  crescent: 'M20 3a13.500 13.500 0 1 0 8.500 19A11 11 0 0 1 20 3zM25 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
   gear: 'M13.5 2h5l.8 3.800 2.600 1.100 3.300-2.100 3.500 3.500-2.100 3.300 1.100 2.600 3.800.8v5l-3.800.8-1.100 2.600 2.100 3.300-3.500 3.500-3.300-2.100-2.600 1.100-.8 3.800h-5l-.8-3.800-2.600-1.100-3.300 2.100-3.500-3.500 2.100-3.300-1.100-2.600L.5 20v-5l3.800-.8 1.100-2.600-2.100-3.300 3.500-3.500 3.300 2.100 2.600-1.100zM16 11.500a6 6 0 100 12 6 6 0 000-12z',
   flask: 'M11 2h10v3h-2v8l9 13a2.800 2.800 0 01-2.400 4H6.400A2.800 2.800 0 014 26l9-13V5h-2zM12.500 19l-4 6h15l-4-6z',
   valve: 'M14.500 2h3v6.200a8 8 0 015.900 5.300H30v3h-6.500a8 8 0 01-6 5.800V30h-3v-7.700a8 8 0 01-6-5.800H2v-3h6.600a8 8 0 015.900-5.300zM16 11.500a4 4 0 100 8 4 4 0 000-8z',
@@ -105,6 +110,11 @@ export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill,
   if (fx.swears) return 'quill';
   if (fx.sworn || (fx.weigh && s.kind === 'support')) return 'seal';
   if (fx.heavy) return 'weight';
+  // v0.35.8: what the sea brings a Tidecaller.
+  if (fx.spring || fx.lune) return 'crescent';
+  if (fx.shoal || fx.find) return 'shell';
+  if (fx.swell || fx.ebbs || fx.high || /^(the_seventh_wave|cold_feet|forty_fathoms)$/.test(s.id ?? '')) return 'wave';
+  if (fx.low || /^(three_points|everything_that_floats|line_and_all)$/.test(s.id ?? '')) return 'trident';
   // v0.35.7: what a Deathless lights, leaves and collects.
   if (fx.wick || fx.snuff) return 'candle';
   if (fx.coin || fx.toll || fx.cross) return 'coin';
@@ -137,6 +147,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
       case 'bannerspear': return 'bannerspear';
       case 'clockhand': return 'clockhand';
       case 'gravespade': return 'gravespade';
+      case 'trident': return 'trident';
       case 'deck': return 'deck';
       case 'wand': return 'wand';
       case 'grimoire': return 'grimoire';

@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.35.8 — The Sea Keeps Accounts (2026-12-23)
+
+- There is a second class in Thornvale that is on no list. We say as much about it as we did about the first one. It is for you to find, with a hero of any class, and it has nothing to do with the first.
+- What we can say: far out on the Thornweb, past the Turning Glass, somebody has left wet footprints. There is a shell at the end of them. It is listening.
+- An old boat lies keel up at the edge of the Class Masters district, with smoke coming out of it. Nan Saltmarrow lives there. There is always tea, and she has opinions about fish.
+- What you have caught you can put back. Wherever you can fish, the Resource Bag has a button for it next to every fish and shellfish. Most of them only swim off.
+- The first hero of Thornvale to find the class is named to everybody. Taking it costs no gold: the points you have spent come back, and level and gear stay.
+- The Weaponsmith sells tridents in all ten tiers. They hit with Agility and with half of your Intellect, reach 3. The Armorer has sou'westers, light hats for people who expect rain. Twelve tridents with a name of their own lie about in the wild, and not all of them near water.
+- A crab in a teacup has moved into the tavern. It is for hire. Do not ask about the teacup.
+- The guide counts the classes that are on no list: there are two of them now.
+
 ## v0.35.7 — Somebody Is Digging (2026-12-23)
 
 - There is a class in Thornvale that is on no list. No trainer teaches it, the guide does not describe it, and we are not going to tell you what it is. It is for you to find, with a hero of any class.
