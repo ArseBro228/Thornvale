@@ -1,4 +1,4 @@
-// v0.38.1: which picture the beasts of Whalefall have. Their names say too little for the words in areas.ts ("The Creditor" is a reaper), so every one of them is listed.
+// v0.38.2: which picture the beasts of Whalefall have. Their names say too little for the words in areas.ts ("The Creditor" is a reaper), so every one of them is listed.
 // tests/unit/whaleart.test.ts checks the list against scripts/whalefall/fauna.mjs.
 const BY_PICTURE: Record<string, string> = {
   crab: "Hullback Crab|Anchor-Claw|Keelhaul Lobster|Figurehead Crab|Goose Barnacle Cluster|Old Four-Ships|The Landlady|The Ship's Carpenter|The Bay's Own Claw|The Farmer Under the Farm|The Admiral's New Coat|The Barnacle Throne|The Crab on the Corner",

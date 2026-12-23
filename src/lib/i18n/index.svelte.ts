@@ -232,7 +232,7 @@ export function trData<T extends string | null | undefined>(s: T, ctx?: string):
   return ((ctx && UI?.[`${ctx}: ${s}`]) || CONTENT?.[s] || UI?.[s] || s) as T;
 }
 
-// v0.38.1: the way back. Pictures of monsters are picked by words of their English names, and in another language no monster had one.
+// v0.38.2: the way back. Pictures of monsters are picked by words of their English names, and in another language no monster had one.
 let back: { of: Dict | null; map: Map<string, string> } = { of: null, map: new Map() };
 /** The English of a name from the game's data that is shown in the player's language (itself when it is not one). */
 export function englishOf(s: string): string {

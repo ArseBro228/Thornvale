@@ -294,7 +294,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   must leave them out with `public.isle_land(region)` (contracts, trade news and road bandits already do). Robbery there is a crime, as in the kingdoms.
 - **Port cities** stand inside a coast land. The land's `entry` is still its hunting place, so the land stays open to everybody, and the port is one more
   walk away. Their buildings are copied from Varrow Landing: a new kind of city building must be added to the six ports too.
-- **Far lands** (71 to 100): `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database. A far land without rows in `regions` is a drawing only; Whalefall has them since v0.38.1 (see below).
+- **Far lands** (71 to 100): `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database. A far land without rows in `regions` is a drawing only; Whalefall has them since v0.38.2 (see below).
 - The migration is made in three steps, on a database that has every migration before it:
   `node scripts/islegen.mjs > supabase/migrations/0276_islands.sql`; run it; `npx tsx scripts/placegen.ts --shore --rows > scripts/lib/islespots.txt`, then the
   first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
@@ -336,7 +336,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **Balance** was tuned with simulated battles between crews of mates: numbers of one volley are in `sea_blow()`, everything else in `sea_clash()`. No player has tried them yet.
 - Client: `sails.svelte.ts` (other ships, asked for every 15 seconds while the chart is open), `SeaMarks.svelte` (on the chart), `SeaPanel.svelte` (the list and the attack), `PvpArena.svelte` (the fight on the deck).
 
-## Giants (v0.38.1)
+## Giants (v0.38.2)
 
 - **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes.
 - **State** is `m_state.gi` (the letters are explained above `gi_set()` in 0288). `giant_plan()` at the start of a turn says what comes (`turn % 6`: 2 grip, 4 the blow is announced, 5 it falls, 1 the sweep, not in turn 1), `giant_act()` at the end of the turn does it, `giant_free()` after every blow looks whether the held hero is torn loose, `gi_rises()` whether it gets up again. A held hero has `h_state.grip` and `daze`.
@@ -345,7 +345,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - Rules that pick a monster for a hero who is alone (ambushes, night, lairs) must leave giants out: `cardinality(tricks) = 0`.
 - Client: `GiantCard.svelte` in the fight window, `giantwords.ts` (the words), `isGiant()`.
 
-## Whalefall (v0.38.1)
+## Whalefall (v0.38.2)
 
 - **121 lands** with `continent = 'whalefall'`, no side, not contestable, ruled by the lord who lives there. `isle_land()` holds for them, so contracts, trade news and road bandits leave them out; for robbery between heroes they are open land, not home waters. Heroes stay level 70: a check against `min_level` must go through `wear_level()`.
 - **The beat** (`beat_no`, `beat_wait`, `beat_open`; mirror `src/lib/beat.ts`, compared by the test): blocks of three hours. `region_roads.beat` null = always open, else closed when `(block + beat) % 3 = 0`; a closed road is no error, `journey_leg_untolled()` adds the waiting. `regions.beat` is the number of the land; its ground is open when `(beat * 7 + block * 5) % 11 = 0`. Nothing is stored and no job runs.

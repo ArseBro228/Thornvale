@@ -894,7 +894,7 @@ export interface Region {
   water?: boolean;
   /** v0.21.4: the continent across the Open Sea the land lies on (varrowmere, kharzul, cradle); null in the round world. */
   continent?: string | null;
-  /** v0.38.1: the number of a land on Whalefall; tells when its ground opens (lib/beat.ts). */
+  /** v0.38.2: the number of a land on Whalefall; tells when its ground opens (lib/beat.ts). */
   beat?: number | null;
   /** v0.27.1: lands beyond the nearest hearth barrier (0 = inside one), and that hearth's city (zone id). */
   gloom?: number;
@@ -914,7 +914,7 @@ export interface RegionRoad {
   kind?: 'road' | 'ship';
   /** v0.21.4: gold paid to take this ship. */
   fare?: number;
-  /** v0.38.1: a road of Whalefall that closes and opens with the heart (lib/beat.ts); null = always open. */
+  /** v0.38.2: a road of Whalefall that closes and opens with the heart (lib/beat.ts); null = always open. */
   beat?: number | null;
 }
 
@@ -942,7 +942,7 @@ export interface Monster {
   pack_chance?: number;
   /** v0.37.4: what it is, which says what it leaves (monster_kin() on the server). */
   kin?: Kin;
-  /** v0.38.1: what a giant can do besides striking; anything here makes it a giant, which is fought by a party (lib/giants.ts). */
+  /** v0.38.2: what a giant can do besides striking; anything here makes it a giant, which is fought by a party (lib/giants.ts). */
   tricks?: string[];
 }
 export type Kin = 'beast' | 'folk' | 'undead' | 'spirit' | 'horror' | 'stone' | 'plant';
@@ -1014,7 +1014,7 @@ export interface HState {
   enfeeble_p?: number;
   silence?: number;
   daze?: number;
-  /** v0.38.1: in the hand of a giant (comes with daze). */
+  /** v0.38.2: in the hand of a giant (comes with daze). */
   grip?: number;
   /** v0.15.8: hexed, you take 20% more damage. */
   hex?: number;

@@ -1,4 +1,4 @@
-// v0.38.1 Whalefall, Ukrainian for the interface, the guide, the patch notes and the lines of a fight (English, Ukrainian).
+// v0.38.2 Whalefall, Ukrainian for the interface, the guide, the patch notes and the lines of a fight (English, Ukrainian).
 // A giant is «велетень», the grip «хватка», the great blow «нищівний удар», the sweep «розмах», a party «загін». Lands are in lands.mjs, beasts and pieces in beasts.mjs.
 export const UI = [
   ["Fixed: in Ukrainian the monsters had no pictures. Now they do, everywhere.",
@@ -95,8 +95,8 @@ export const UI = [
     "<strong>Автобій.</strong> Самому в автобої з велетнями битися не можна. Груповий автобій працює: під нищівним ударом ваші герої захищаються разом, а хто вміє зцілювати, робить це заздалегідь."],
   ["<strong>What it pays.</strong> Two and a half times the XP and gold of a usual monster of its level, to each of you, and everyone searches it for materials three times.",
     "<strong>Скільки це дає.</strong> Кожному з вас удвічі з половиною більше досвіду й золота, ніж за звичайного монстра того самого рівня, і кожен тричі обшукує його на матеріали."],
-  ["<strong>The far lands</strong> (v0.36.6): three lands at the edge of the world, for parties: a hero alone will hardly win a fight there. <strong>Whalefall</strong> (71-80) is open since v0.38.1 and has a page of its own below. The <strong>Sunless Coast</strong> (81-90) and <strong>Worldsend</strong> (91-100) still lie in the mist.",
-    "<strong>Далекі землі</strong> (v0.36.6): три землі на краю світу, створені для загонів: наодинці там навряд чи виграти бій. <strong>Китове Кладовище</strong> (71–80) відкрите від версії v0.38.1 і має власну сторінку нижче. <strong>Безсонячний Берег</strong> (81–90) і <strong>Край Світу</strong> (91–100) досі лежать в імлі."],
+  ["<strong>The far lands</strong> (v0.36.6): three lands at the edge of the world, for parties: a hero alone will hardly win a fight there. <strong>Whalefall</strong> (71-80) is open since v0.38.2 and has a page of its own below. The <strong>Sunless Coast</strong> (81-90) and <strong>Worldsend</strong> (91-100) still lie in the mist.",
+    "<strong>Далекі землі</strong> (v0.36.6): три землі на краю світу, створені для загонів: наодинці там навряд чи виграти бій. <strong>Китове Кладовище</strong> (71–80) відкрите від версії v0.38.2 і має власну сторінку нижче. <strong>Безсонячний Берег</strong> (81–90) і <strong>Край Світу</strong> (91–100) досі лежать в імлі."],
   ["🐋 Whalefall",
     "🐋 Китове Кладовище"],
   ["<strong>The body of a dead god</strong> lies in the sea in the south-west: 121 lands for levels 71 to 80, and nothing but <strong>giants</strong> (see Combat, <em>Giants</em>). It is made for parties of three or four heroes of level 70.",

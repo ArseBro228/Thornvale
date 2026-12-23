@@ -88,7 +88,7 @@
   const deep = $derived(dungeonMult(game.zones.find((z) => z.id === monster.zone_id)?.floor));
   const xpPct = $derived(Number(me.perk_effects?.xp_pct ?? 0));
   const goldPct = $derived(Number(me.perk_effects?.gold_pct ?? 0));
-  // v0.38.1: a giant is fought by a party, and pays each of them more.
+  // v0.38.2: a giant is fought by a party, and pays each of them more.
   const giant = $derived(isGiant(monster));
   const reward = $derived.by(() => {
     const L = monster.level;

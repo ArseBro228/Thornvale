@@ -1,4 +1,4 @@
-// v0.38.1 Whalefall, Ukrainian: who lives there and what they leave.
+// v0.38.2 Whalefall, Ukrainian: who lives there and what they leave.
 /** English name: [name, flavor], in the order of scripts/whalefall/fauna.mjs. */
 export const BEASTS = {
   'Hullback Crab': ['Краб-Корабель', 'Він носить на собі корабель. Часом усередині ще є дехто з команди.'],

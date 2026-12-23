@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.38.1: what a giant is about to do, and what the party can do about it.
+  // v0.38.2: what a giant is about to do, and what the party can do about it.
   import { __t } from '../lib/i18n/index.svelte';
   import { blowShare, GIANT, giantView, type GiantState } from '../lib/giants';
   import { TRICKS } from '../lib/giantwords';

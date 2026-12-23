@@ -1,4 +1,4 @@
-// v0.38.1: Whalefall. Giants (counted for three heroes, the grip, the shared blow, the sweep, two must finish them), the land they live on, and the roads that open and close with the heart.
+// v0.38.2: Whalefall. Giants (counted for three heroes, the grip, the shared blow, the sweep, two must finish them), the land they live on, and the roads that open and close with the heart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, Player, sql } from './helpers.mjs';

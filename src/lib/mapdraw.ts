@@ -26,7 +26,7 @@ export type LandMark = {
   built: boolean;
 };
 export type PlaceMark = { key: string; x: number; y: number; fill: string; pic: string | null; icon: string; known: boolean };
-export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; /** Closed until the next beat of the heart (v0.38.1). */ shut?: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
+export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; /** Closed until the next beat of the heart (v0.38.2). */ shut?: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
 export type BigName = { text: string; x: number; y: number; kind: 'kingdom' | 'continent' | 'isles' | 'sea' | 'realm'; color: string };
 export type Scene = {
   box: { x0: number; y0: number; w: number; h: number };

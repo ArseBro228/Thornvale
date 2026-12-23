@@ -1,4 +1,4 @@
-// v0.38.1: giants, the monsters of the far lands that are fought by a party. The rules are giant_plan, giant_act and giant_free in
+// v0.38.2: giants, the monsters of the far lands that are fought by a party. The rules are giant_plan, giant_act and giant_free in
 // supabase/migrations/0288_whalefall.sql (docs/DEVELOPMENT.md "Giants"); here is only what the fight window
 // needs to know; its words are in giantwords.ts.
 export type Trick = 'grip' | 'blow' | 'sweep';

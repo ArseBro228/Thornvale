@@ -86,7 +86,7 @@ test('the shops sell up to item level 70; the three tiers above are only made', 
   assert.equal(await one(`select count(*)::int from public.junk_stock j join public.resources x on x.id = j.ref where x.tier > 15`), 0);
 });
 
-test('under the guardians of the deepest dungeons lie the materials of high tiers (v0.38.1: that of level 75 only on Whalefall)', async () => {
+test('under the guardians of the deepest dungeons lie the materials of high tiers (v0.38.2: that of level 75 only on Whalefall)', async () => {
   const p = await Player.create('Deepdelver');
   const have = async () => sql(`select x.tier, x.kind, cr.qty from public.character_resources cr join public.resources x on x.id = cr.resource_id where cr.character_id = $1 and x.tier >= 15`, [p.heroId]);
   await sql(`select public.deep_hoard($1, 64, 7)`, [p.heroId]);

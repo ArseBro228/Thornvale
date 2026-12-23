@@ -1,4 +1,4 @@
-// v0.38.1: the heart under Whalefall beats once in three hours. With every beat a third of the roads that move closes and another third opens,
+// v0.38.2: the heart under Whalefall beats once in three hours. With every beat a third of the roads that move closes and another third opens,
 // and in eleven of the 121 lands the ground opens. Nothing of this is stored: it follows from the time and from the number (`beat`) of the
 // road or land. The server works it out in beat_wait() and beat_open(); tests/db/whalefall.test.mjs compares the two. Times are in milliseconds.
 

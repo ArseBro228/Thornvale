@@ -1,4 +1,4 @@
-// What a giant can do, in words (v0.38.1; the numbers are in giants.ts).
+// What a giant can do, in words (v0.38.2; the numbers are in giants.ts).
 import type { Trick } from './giants';
 import { trObj } from './i18n/index.svelte';
 

@@ -264,7 +264,7 @@
     <div class="acts">
       {#if m.kind !== 'aggressive'}
         {#if isGiant(m)}
-        <!-- v0.38.1: a giant is always fought the party way, also by a hero who came alone. -->
+        <!-- v0.38.2: a giant is always fought the party way, also by a hero who came alone. -->
         <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1 || (!!pty && !leadsParty)} onclick={() => fight(m)}
           title={!here ? 'Walk here first' : pty && !leadsParty ? __t('Only the leader of your party starts the fight') : alliesHere ? `You and ${alliesHere} more` : __t('It fights as if three heroes had come. You are alone.')}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}{alliesHere && leadsParty ? ` 👥${alliesHere + 1}` : ''}</button>
         {:else}

@@ -129,7 +129,7 @@ const q = (s) => (s == null ? 'null' : typeof s === 'number' ? s : `'${String(s)
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8').trim();
 const file = new URL('./spots.txt', import.meta.url);
 const spots = existsSync(file) ? `insert into public.place_spots (key, region, dx, dy) values\n${readFileSync(file, 'utf8').trim()}\non conflict (key) do nothing;` : '-- (no spots yet)';
-console.log(`-- v0.38.1 "Whalefall" (step 4 of the plan Arsen approved on 2026-12-23: "monsters up to 100 lvl, which can be defeated almost just in parties", "we can make our map much bigger").
+console.log(`-- v0.38.2 "Whalefall" (step 4 of the plan Arsen approved on 2026-12-23: "monsters up to 100 lvl, which can be defeated almost just in parties", "we can make our map much bigger").
 -- Written by scripts/whalefall/gen.mjs from engine.sql, body.sql, fauna.mjs and items.mjs; do not edit by hand. Re-runnable.
 --
 -- ${lands.length} lands on the body of a dead god, ${mons.filter((m) => m.tricks.length).length} giants of 48 kinds and ${lands.length} lords, one harbour. Rules in docs/DEVELOPMENT.md "Giants" and "Whalefall".

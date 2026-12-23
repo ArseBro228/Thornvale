@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.38.1 — Whalefall (2026-12-23)
+## v0.38.2 — Whalefall (2026-12-23)
 
 - Whalefall is open: the body of a dead god in the sea in the south-west, 121 lands for levels 71 to 80. You get there with your own ship, or with a friend's, across the outer ocean. Ribharbour at the tip of the first rib is its harbour city.
 - Giants live there: 48 kinds of them, and a lord in every land. They are made for parties. A giant always fights as if at least three heroes had come, however few you are.

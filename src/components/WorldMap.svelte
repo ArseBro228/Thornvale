@@ -89,9 +89,9 @@
   const secs = (s: number) => Math.max(60, Math.round(s * travelMul));
   const fmt = (s: number) => fmtDur(s);
 
-  /** v0.36.6: a land in one of the island groups, v0.38.1: or on a far land. No road and no ferry goes there. */
+  /** v0.36.6: a land in one of the island groups, v0.38.2: or on a far land. No road and no ferry goes there. */
   const isle = (r: Region) => overSea(r.continent);
-  // v0.38.1: the roads of Whalefall that close and open every three hours (lib/beat.ts).
+  // v0.38.2: the roads of Whalefall that close and open every three hours (lib/beat.ts).
   let beatAt = $state(serverNow());
   const beating = $derived(game.roads.some((x) => x.beat != null));
   $effect(() => {
@@ -173,7 +173,7 @@
         if (!v || done.has(v) || !byId[v]?.open || !byId[v].entry || !knownRoad(u, v)) continue;
         // You can pass through lands you know or can see; an unexplored land can only be the end of a leg.
         if (u !== from && !seenSet.has(u)) continue;
-        // v0.38.1: a closed road is waited for, so the way round it may be the shorter one.
+        // v0.38.2: a closed road is waited for, so the way round it may be the shorter one.
         const nd = best + secs(x.seconds) + beatWait(x.beat, beatAt + (lead + best) * 1000);
         if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); }
       }

@@ -1,4 +1,4 @@
-// v0.38.1 Whalefall, Ukrainian: the lands. [name, description, hunting place, its lord], in the order of scripts/whalefall/fauna.mjs.
+// v0.38.2 Whalefall, Ukrainian: the lands. [name, description, hunting place, its lord], in the order of scripts/whalefall/fauna.mjs.
 // Texts that are put together from them (bounties, gathering places) are put together in gen.mjs, with names in quotes so that they need no case ending.
 export const LANDS = {
   // The Landing Rib
