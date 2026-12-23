@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -45,6 +45,17 @@ export interface ClassMech {
   sw?: number;
   a0?: string;
   a1?: string;
+  /** v0.35.3 Twinsoul: who is out ('d' the Day, 'n' the Night), health of the one inside and of a whole soul, the afflictions that wait inside */
+  a?: 'd' | 'n';
+  oh?: number;
+  om?: number;
+  oa?: Record<string, unknown>;
+  /** Rest that came out and is not used yet; the turn of the last change; 1 = the other one fell; turns side by side; whose hour it is */
+  f?: number;
+  cg?: number;
+  al?: number;
+  sd?: number;
+  tm?: 'd' | 'n';
 }
 
 export interface MechInfo {
@@ -139,6 +150,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'Swear, let it grow heavy, break it over somebody, swear the next one.',
     long: 'Your oaths grow like those of every Oathsworn: 1 Weight for each turn (max 10), and 3 to 6% damage for each. Yours are made to be broken. Break It (level 10, from 3 Weight) and a few more skills end the oath on purpose and throw all its Weight at the foe, harder with every seal: no pain, no Shame, and the next oath can be sworn at once. An oath that breaks by accident hurts you half as much, gives half the blow to the foe and shames you for 1 turn. A kept Weight does not soften the blows against you.',
   },
+  kindred: {
+    name: 'Rest', icon: '💤', max: 5,
+    short: 'Whoever has rested comes out stronger; whoever goes in leaves something for the other.',
+    long: 'The soul inside gains 1 Rest every turn (max 5) and heals 4% of your max HP. When you change places, the first blow of the one who comes out is 10% stronger for each Rest. The Day leaves a shield of 6% of your max HP behind, the Night 5% of your mana. Side by Side (level 10) brings both of you out for two turns: every skill is open, the damage is shared, and the other one adds 40% of your attack to each of your blows. It takes no turn.',
+  },
+  riven: {
+    name: 'Grudge', icon: '💢', max: 6,
+    short: 'The one inside counts every insult and comes out swinging.',
+    long: 'The soul inside gains 1 Grudge every turn, and 1 more in a turn when you are hit (max 6). When you change places, it strikes at once: 18% of your attack for each Grudge, fire from the Day, shadow from the Night. At 6 it does not wait to be asked: at the end of the turn it breaks out by itself, half again as hard, and the one it pushes in loses 5% of your max HP. Say That Again (level 10) adds 3 Grudge at once for 6% of your max HP, and takes no turn. The one inside heals 3% of your max HP a turn.',
+  },
 };
 
 const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form', wolf: 'Wolf form', tree: 'Tree form' };
@@ -157,6 +178,16 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
     out.push({ icon: '⚖', text: `Weight ${cm.n ?? 0}/10`, title: (role && ROLE_MECH[role] ? ROLE_MECH[role] : CLASS_MECH.oathsworn).long });
     if ((cm.sh ?? 0) > 0) out.push({ icon: '🙈', text: `Shame · ${cm.sh}`, title: 'Broke an oath: deals 20% less damage and cannot swear another one yet' });
     if ((cm.sw ?? 0) > 0) out.push({ icon: '📜', text: `By my word · ${cm.sw}`, title: 'Every Weight counts double, and nothing can break the oath' });
+  } else if (cm.oh !== undefined) {
+    // v0.35.3: a Twinsoul: who is out, how the one inside is doing.
+    const night = cm.a === 'n', riven = cm.k === 'riven', top = riven ? 6 : 5, long = (role && ROLE_MECH[role] ? ROLE_MECH[role] : CLASS_MECH.twinsoul).long;
+    if ((cm.sd ?? 0) > 0) out.push({ icon: '🌗', text: `Side by Side · ${cm.sd}`, title: 'Both souls are out: every skill is open, the damage is shared and the other one strikes too' });
+    else out.push(night ? { icon: '🌙', text: 'the Night is out', title: long } : { icon: '☀', text: 'the Day is out', title: long });
+    if ((cm.al ?? 0) > 0) out.push({ icon: '🕯', text: 'alone', title: 'The other soul has fallen: this one hits harder, but it is the last' });
+    else {
+      out.push({ icon: night ? '☀' : '🌙', text: `inside: ${Math.round((100 * (cm.oh ?? 0)) / Math.max(1, cm.om ?? 1))}% HP`, title: 'Health of the soul inside. When the one who is out falls, this one stands up' });
+      out.push(riven ? { icon: '💢', text: `Grudge ${cm.n ?? 0}/${top}`, title: long } : { icon: '💤', text: `Rest ${cm.n ?? 0}/${top}`, title: long });
+    }
   } else if (info && info.max) {
     const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
@@ -225,5 +256,10 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Oaths', icon: '📜', max: 10,
     short: 'You swear an oath as the fight begins. Every turn you keep it makes you heavier; breaking it hurts.',
     long: 'You bring three oaths into a fight and stand under one at a time. The first is sworn before the first blow; swearing another takes no turn. Each says what you will not do: fall back, Defend, reach for your belt, let your health fall below half. Every turn you keep it adds 1 Weight (max 10), and each Weight is worth 3% damage with one seal, up to 6% with four; the harder an oath is to keep, the more seals it has. Break it by accident and the Weight falls on you: 2.5% of your max HP for each, and Shame for 3 turns (20% less damage, no new oath). The oath book on the Skills page counts the fights won with each oath: at 10, 50 and 200 it gets a star, worth 5% of its Weight.',
+  },
+  twinsoul: {
+    name: 'Two souls', icon: '🌗', max: 5,
+    short: 'The Day and the Night share your body, each with a health bar of its own. Once a turn they change places.',
+    long: 'Two people live in you. The Day hits 10% harder, the Night takes 10% less damage, and in its own hour of the world each of them is twice as good at it. Each has a health bar as long as yours. Once a turn they can change places, and it takes no turn; the one inside heals 3% of your max HP a turn, gains 1 Rest (max 5), and its bleeding, burning and poison wait with it. The first blow after a change is 10% stronger for each Rest. Some skills belong to the Day, some to the Night: press one and they change places for it. When one of them falls, the other stands up at once and fights alone, 15% harder, with no more changes. You fall when both have fallen.',
   },
 };

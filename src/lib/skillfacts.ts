@@ -97,6 +97,14 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('absolve') > 0) out.push({ k: 'Oath', v: 'sheds your Shame, and every broken oath can be sworn again', tone: 'buff' });
   if (Array.isArray(s.fx?.forbid)) out.push({ k: 'Forbids', v: `special moves for ${s.fx.forbid[1]} turns: each one the foe makes all the same costs it ${pct(Number(s.fx.forbid[0]))} of your attack`, tone: 'debuff' });
   if (n('sworn') > 0) out.push({ k: 'Oath', v: `cannot be broken for ${n('sworn')} turns, and its Weight counts double`, tone: 'buff' });
+  // v0.35.3: the two souls. `chorus` is a share of attack for each Rest or Grudge of the one inside.
+  if (n('chorus') > 0) out.push({ k: 'From inside', v: `+${pct(n('chorus'))} of attack for each Rest or Grudge of the other one, and none of it is spent`, tone: 'dmg' });
+  if (n('twin') > 0) out.push({ k: 'Together', v: `the other one strikes too, ${pct(n('twin'))} of attack`, tone: 'dmg' });
+  if (n('tend') > 0) out.push({ k: 'Inside', v: `heals the one inside for ${pct(n('tend'))} of max HP`, tone: 'heal' });
+  if (n('wake') > 0) out.push({ k: 'Inside', v: `+${n('wake')} Rest or Grudge for the one inside`, tone: 'buff' });
+  if (n('change') > 0) out.push({ k: 'After it', v: 'you change places, and it does not count as the change of this turn', tone: 'buff' });
+  if (n('side') > 0) out.push({ k: 'Both', v: `are out for ${n('side')} turns: every skill is open and the damage is shared`, tone: 'buff' });
+  if (n('provoke') > 0) out.push({ k: 'Grudge', v: `+${n('provoke')} at once`, tone: 'buff' });
   if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });

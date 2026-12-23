@@ -106,6 +106,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   avenger: ['#e0533f', 'flame', 'flame'],
   renegade: ['#e2c14c', 'bolt', 'sword'],
   blackguard: ['#7d74a8', 'blade', 'skull'],
+  // v0.35.3: the Twinsoul
+  lamplighter: ['#f0b44a', 'flame', 'flame'],
+  gardener: ['#8fc46a', 'petal', 'leaf'],
+  gobetween: ['#d98fb0', 'feather', 'links'],
+  nightporter: ['#7f97c9', 'scale', 'shield'],
+  dreamer: ['#a48fe0', 'star', 'moon'],
+  firebrand: ['#ef6a3a', 'flame', 'flame'],
+  rival: ['#e8cf5a', 'blade', 'sword'],
+  quarreller: ['#c96bd0', 'bolt', 'links'],
+  cutthroat: ['#8c5ad0', 'fang', 'skull'],
+  lodger: ['#5fa39a', 'eye', 'glass'],
   // v0.35.1: the Artificer
   turretmaster: ['#c9a26b', 'bolt', 'arrow'],
   ironclad: ['#93a3b5', 'scale', 'shield'],

@@ -612,7 +612,7 @@
   ],
   [
    "{0} is forbidden every skill for {1} turns.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0352"
   ],
   [
    "{0} is now {1}.",
@@ -747,6 +747,10 @@
    "cm_refuse"
   ],
   [
+   "{0} needs both of you on your feet",
+   "cm_refuse"
+  ],
+  [
    "{0} now leads the guild.",
    "guild_set_rank"
   ],
@@ -870,6 +874,10 @@
   [
    "{0} says it again, slower: every Weight counts double, and nothing can break the oath for two turns.",
    "oath_word_p"
+  ],
+  [
+   "{0} says something that will not be forgiven: +{1} Grudge.",
+   "soul_kit_p"
   ],
   [
    "{0} serves a feast: {1}. It lasts {2} minutes.",
@@ -998,7 +1006,7 @@
   ],
   [
    "{0} was told not to:",
-   "pvp_use_skill"
+   "pvp_use_skill_v0352"
   ],
   [
    "{0} went in to clear the lair at {1} in {2}.",
@@ -1009,8 +1017,36 @@
    "craft_untaxed"
   ],
   [
+   "{0}: both of them step out. For a moment there are two.",
+   "soul_kit_p"
+  ],
+  [
    "{0}: Grace turns the spare healing into a shield of {1}.",
    "pvp_use_skill_v0344"
+  ],
+  [
+   "{0}: the Day falls. The Night stands up in its place, alone.",
+   "soul_fall_p"
+  ],
+  [
+   "{0}: the Day steps back, and the Night takes the body.",
+   "soul_change_p"
+  ],
+  [
+   "{0}: the Day tears its way out.",
+   "soul_change_p"
+  ],
+  [
+   "{0}: the Night falls. The Day stands up in its place, alone.",
+   "soul_fall_p"
+  ],
+  [
+   "{0}: the Night steps back, and the Day takes the body.",
+   "soul_change_p"
+  ],
+  [
+   "{0}: the Night tears its way out.",
+   "soul_change_p"
   ],
   [
    "{0}'s {1} bursts on",
@@ -1925,6 +1961,14 @@
    "battle_monster_turn_v0170"
   ],
   [
+   "Only the Day can do it: {0}",
+   "cm_refuse"
+  ],
+  [
+   "Only the Night can do it: {0}",
+   "cm_refuse"
+  ],
+  [
    "open to all",
    "city_set_policy"
   ],
@@ -2320,6 +2364,22 @@
    "auto_schedule"
   ],
   [
+   "The Day comes out swinging",
+   "soul_change"
+  ],
+  [
+   "The Day joins in and hits",
+   "soul_twin"
+  ],
+  [
+   "The Day of {0} comes out swinging and hits",
+   "soul_change_p"
+  ],
+  [
+   "The Day of {0} joins in and hits",
+   "soul_twin_p"
+  ],
+  [
    "The defenders held the field after {0} rounds{1}.",
    "siege_field_end"
   ],
@@ -2451,6 +2511,22 @@
   [
    "The Monarch set the crown tax to {0}%.",
    "kingdom_tax"
+  ],
+  [
+   "The Night comes out swinging",
+   "soul_change"
+  ],
+  [
+   "The Night joins in and hits",
+   "soul_twin"
+  ],
+  [
+   "The Night of {0} comes out swinging and hits",
+   "soul_change_p"
+  ],
+  [
+   "The Night of {0} joins in and hits",
+   "soul_twin_p"
   ],
   [
    "The Old King",

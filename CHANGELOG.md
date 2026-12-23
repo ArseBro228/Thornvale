@@ -2,6 +2,22 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.35.3 — The Twinsoul (2026-12-23)
+
+- A twelfth class: the Twinsoul. Two people live in one body, the Day and the Night, and each of them has a health bar of its own. It fights with Spirit and a twinblade, in light armor. Its trainers, Ilse and Otto, wait in the Class Masters district, and in every city that has class trainers. You will only ever meet one of them.
+- Changing places: once a turn the one inside can step out. It takes no turn. Whoever is inside heals, and its bleeding, burning and poison wait with it. You fall only when both have fallen.
+- The Day hits harder, the Night takes less. The world knows what time it is: by day the Day is twice as good at it, by night the Night is.
+- Skills with a sun and skills with a moon: some things only one of them can do. Press such a skill, and they change places for it.
+- The Kindred take turns kindly. Whoever has rested comes out stronger, and whoever goes in leaves a shield or some mana behind. Side by Side brings both of them out for two turns.
+- The Riven do not. The one inside counts every insult and strikes with all of them when the door opens. At six it opens the door by itself.
+- When one of them falls, the other stands up at once and fights alone, harder than before.
+- Ten specializations: Lamplighter, Gardener, Go-Between, Night Porter and Dreamer; Firebrand, Rival, Quarreller, Cutthroat and Lodger. Each has skills, a crown and leaves of its own on two new subclass trees with 192 nodes.
+- In a fight you see both of them, a sun and a moon, with the health of each and what it would mean to change places now.
+- Two souls work in the ring, in party fights and in battles for a land too. Auto-Battle knows when to change.
+- New gear: twinblades and two-sided hoods in all ten tiers, at the Weaponsmith, the Armorer and the Melee Workshop. Twelve twinblades with a name of their own wait in the wild.
+- Also new: three answers, a companion for hire at the tavern with a tree of its own, lessons at the trainer, and a chapter about the two souls in the guide.
+- The Twinsoul's crest on the Thornweb is open. Its portraits are still being painted.
+
 ## v0.35.2 — The Oathsworn (2026-12-23)
 
 - An eleventh class: the Oathsworn. It fights with Resolve and a two-handed vowblade, in heavy armor. Its trainer, Aldous Plainword, waits in the Class Masters district, and in every city that has class trainers.
