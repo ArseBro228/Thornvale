@@ -5,10 +5,13 @@ import { onPulse } from './pulse';
 import { __t, trObj } from './i18n/index.svelte';
 import { loadShips, myShip } from './ships.svelte';
 import type { End, Orders, Plan, Post, SeaStand, Skills } from './seabattle';
+import type { Parts } from './ships';
 
 export interface SeaBattle {
   id: number; status: 'active' | 'boarding' | 'over'; ship: number; ship_name: string; captain: string; water: number; level: number; /** we attacked */ mine: boolean; /** the mates did it alone */ away: boolean;
-  foe: { id: string; sort: 'corsair' | 'beast'; title: string; name: string; limb: string; blurb: string };
+  foe: { id: string; sort: 'corsair' | 'beast' | 'ship'; title: string; name: string; limb: string; blurb: string;
+    /** only of a ship of players */ captain?: string; captain_id?: string; level?: number; guild?: string | null; hull?: string; build?: string; parts?: Parts; guns?: string | null; /** how many aboard are awake */ awake?: number; /** all of them have spoken */ ready?: boolean };
+  /** a battle between two ships of players */ duel?: boolean; crime?: boolean; gank?: boolean;
   st: SeaStand; skill: Skills | null; /** what the mates would do */ mates: Orders | null; armed: boolean; guns: string | null;
   posts: Partial<Record<Post, { id: string; name: string; ready: boolean; awake: boolean }>>; orders: Partial<Orders>; ready: boolean;
   turn_ends_at: string | null; fight: number | null; /** the hero is in the fight on their deck */ fighting: boolean;
@@ -53,6 +56,7 @@ export function startSea(): () => void {
 }
 
 export async function attackSea() { take(await act<SeaBattle>('sea_attack'), true); }
+export async function robShip(id: number) { take(await act<SeaBattle>('sea_rob', { p_ship: id }), true); }
 export async function giveOrders(b: SeaBattle, orders: Partial<Orders>) { take(await act<SeaBattle>('sea_order', { p_turn: b.st.turn, p_orders: orders }) ?? raw); }
 export async function takePost(post: Post) { take(await act<SeaBattle>('sea_post', { p_post: post }) ?? raw); }
 
@@ -61,7 +65,7 @@ export const secsLeft = (b: SeaBattle, now = serverNow()) => (b.turn_ends_at ? M
 export const DIST: string[] = trObj(['Side by side', 'One step away', 'Two steps away', 'Three steps away']);
 /** The same in a button. */
 export const DIST_S: string[] = trObj(['Side by side', 'One step', 'Two steps', 'Three steps']);
-export const PLAN: Record<Plan, { icon: string; says: string; help: string }> = trObj({
+export const PLAN: Record<Exclude<Plan, 'idle'>, { icon: string; says: string; help: string }> = trObj({
   chase: { icon: '⛵', says: 'They set every sail to catch you, and fire from the bow.', help: 'They come one step nearer. Pull away, or be glad about it.' },
   round: { icon: '💣', says: 'They aim their whole side at your hull.', help: 'This hurts. Weave, or brace, or both.' },
   chain: { icon: '⛓', says: 'They load chain shot for your sails.', help: 'Without sails the ship stops answering the helm. Weaving helps.' },
@@ -83,7 +87,7 @@ export const PLAN: Record<Plan, { icon: string; says: string; help: string }> = 
   breach: { icon: '🐋', says: 'It is about to leap out of the water.', help: 'Hull and sails both. Weave.' },
   sing: { icon: '🎵', says: 'It begins to sing.', help: 'Next turn half of the deck will stand and listen. Patch now, not then.' },
 });
-export const END: Record<End, { title: string; text: string; good: boolean | null }> = trObj({
+export const END: Record<Exclude<End, 'apart'>, { title: string; text: string; good: boolean | null }> = trObj({
   taken: { title: 'The ship is yours', text: 'Your boarders took the deck. The whole cargo goes into your hold, and a prize crew sails her home to be sold.', good: true },
   struck: { title: 'They strike the flag', text: 'Nobody is left who wants to go on. The whole cargo goes into your hold, and a prize crew sails her home to be sold.', good: true },
   sunk: { title: 'She goes down', text: 'Half of her cargo floats, and your sailors fish it out.', good: true },
@@ -92,6 +96,22 @@ export const END: Record<End, { title: string; text: string; good: boolean | nul
   fled: { title: 'You got away', text: 'No loot, and nothing worse either.', good: null },
   gone: { title: 'They got away', text: 'And their cargo with them.', good: null },
   lost: { title: 'You are beaten', text: 'Fishermen tow what is left of the ship to the nearest port. It is never lost, but part of the cargo is.', good: false },
+});
+/** The same between two ships of players: what is in their guns, and how it ended. */
+export const DUEL_PLAN: Record<'round' | 'chain' | 'grape' | 'idle', { icon: string; says: string; help: string }> = trObj({
+  round: { icon: '💣', says: 'They have round shot in their guns.', help: 'It goes for your hull. Weaving helps, bracing too.' },
+  chain: { icon: '⛓', says: 'They have chain shot in their guns.', help: 'It goes for your sails. A ship with torn sails is slower and can neither flee nor follow.' },
+  grape: { icon: '✷', says: 'They have grapeshot in their guns.', help: 'It goes for your crew, but only from near.' },
+  idle: { icon: '⛵', says: 'They have no guns.', help: 'Only their boarders can hurt you.' },
+});
+export const DUEL_END: Record<'taken' | 'struck' | 'sunk' | 'fled' | 'gone' | 'apart' | 'lost', { title: string; text: string; good: boolean | null }> = trObj({
+  taken: { title: 'Their deck is yours', text: 'Your people take what they find. Fishermen tow the beaten ship away.', good: true },
+  struck: { title: 'They strike the flag', text: 'Nobody is left over there who wants to go on. Your people take what they find, and fishermen tow the ship away.', good: true },
+  sunk: { title: 'She lies on her side', text: 'Half of what falls overboard is yours. Fishermen tow the beaten ship away.', good: true },
+  fled: { title: 'You got away', text: 'No loot, and nothing worse either.', good: null },
+  gone: { title: 'They got away', text: 'And their cargo with them.', good: null },
+  apart: { title: 'You have lost each other', text: 'It is over, and nobody has won.', good: null },
+  lost: { title: 'You are beaten', text: 'Fishermen tow what is left of the ship to the nearest port. For two hours nobody may attack her.', good: false },
 });
 
 export const POST: Record<Post, { name: string; icon: string; what: string }> = trObj({
@@ -125,7 +145,32 @@ export const ORDER: { helm: Record<string, Say>; guns: Record<string, Say>; deck
     board: { name: 'Storm', what: 'Side by side only. All heroes at their posts fight the captain on the enemy deck. The fewer sailors are left, the weaker the captain is. Win, and the ship and the whole cargo are yours.' },
   },
 });
-export const WHY_NOT: Record<'near' | 'held' | 'unarmed' | 'far' | 'beast' | 'side', string> = trObj({ near: 'Side by side', held: 'It holds you', unarmed: 'No guns', far: 'Too far away', beast: 'Not a ship', side: 'Too far away' });
+/** What an order means when the others are people too. What is not here is the same as against corsairs. */
+export const DUEL_ORDER: { helm: Record<string, Say>; guns: Record<string, Say>; deck: Record<string, Say>; board: Record<string, Say> } = trObj({
+  helm: {
+    side: { name: 'Broadside', what: 'Turns the side to them, so that all guns bear: your volley does almost half as much again. But they hit you a fifth harder too.' },
+    dodge: { name: 'Weave', what: 'Their guns do much less to you, and yours do less to them.' },
+    close: { name: 'Close in', what: 'One step nearer, and side by side you stay with them. If they pull away at the same time, the faster ship gets its way. Only the guns at the bow fire.' },
+    away: { name: 'Pull away', what: 'One step further, and from three steps away you escape. If they come after you, the faster ship gets its way. Only the guns at the stern fire.' },
+  },
+  guns: {
+    round: { name: 'Round shot', what: 'For the hull. What you load now is fired in the next turn, and they can see it.' },
+    chain: { name: 'Chain shot', what: 'For the sails. A ship with torn sails is slower and can neither flee nor follow.' },
+    grape: { name: 'Grapeshot', what: 'For the crew, from one step away or nearer. A ship without a crew strikes its flag, and you take as much as from a stormed one.' },
+  },
+  deck: {
+    fix: { name: 'Patch the hull', what: 'Planks and tar.' },
+    mend: { name: 'Mend the sails', what: 'Needles and canvas. With sails in rags the ship often does not answer the helm.' },
+    brace: { name: 'Brace', what: 'Everybody holds on to something: everything they do to you is a third weaker.' },
+  },
+  board: {
+    shoot: { name: 'Muskets', what: 'A few of their sailors, from one step away or nearer.' },
+    repel: { name: 'Repel', what: 'Stops everybody who swings over, most of the hooks that fly, and cuts the ropes that hold you.' },
+    hook: { name: 'Hooks', what: 'Ties the ships together, from one step away or nearer. Nobody leaves until somebody cuts the ropes.' },
+    board: { name: 'Storm', what: 'Side by side only. The heroes of both ships fight on the deck, turn by turn. Win, and the ship is beaten. If nobody over there is awake, the crews settle it among themselves.' },
+  },
+});
+export const WHY_NOT: Record<'near' | 'tied' | 'held' | 'unarmed' | 'far' | 'beast' | 'side', string> = trObj({ near: 'Side by side', tied: 'Tied together', held: 'It holds you', unarmed: 'No guns', far: 'Too far away', beast: 'Not a ship', side: 'Too far away' });
 
 /** How this ship stands against somebody, in words. */
 export function chance(worth: number | null | undefined): { text: string; tone: 'good' | 'warn' | 'bad' } | null {

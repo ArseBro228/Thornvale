@@ -606,7 +606,7 @@
   ],
   [
    "{0} gets away from you.",
-   "sea_finish"
+   "duel_finish"
   ],
   [
    "{0} gets new parts: {1}.",
@@ -615,6 +615,10 @@
   [
    "{0} goes after {1} ({2}, lv {3}) at {4}.",
    "sea_begin"
+  ],
+  [
+   "{0} goes after {1}, the ship of {2}, at {3}.",
+   "duel_begin"
   ],
   [
    "{0} gold each is on the line.",
@@ -707,6 +711,18 @@
    "cm_apply_p"
   ],
   [
+   "{0} is beaten ({1} turns). {2} pieces of her cargo are in your hold now.",
+   "duel_finish"
+  ],
+  [
+   "{0} is beaten ({1} turns). There was nothing to win.",
+   "duel_finish"
+  ],
+  [
+   "{0} is beaten by a far stronger captain. Fishermen tow her to {1}, and nothing of the cargo is missing.",
+   "ship_towed"
+  ],
+  [
    "{0} is beaten. Fishermen tow what is left of her to {1}, and {2} of the cargo are gone.",
    "ship_towed"
   ],
@@ -725,6 +741,10 @@
   [
    "{0} is far below {1}. There is no gold in this fight, and a bounty is now on {2}.",
    "pvp_attack"
+  ],
+  [
+   "{0} is far below you. There is nothing to win here, and a bounty of {1} gold is on your head.",
+   "duel_begin"
   ],
   [
    "{0} is forbidden every skill for {1} turns.",
@@ -779,6 +799,11 @@
   [
    "{0} is the first hero of Thornvale to spell the {1}!",
    "rune_word_note",
+   "chat"
+  ],
+  [
+   "{0} is Wanted for robbery at sea, at {1}. Bounty: {2} gold.",
+   "duel_begin",
    "chat"
   ],
   [
@@ -2694,6 +2719,14 @@
    "battle_use_skill_core"
   ],
   [
+   "Robbers! {0}, the ship of {1}, comes straight at {2} at {3}.",
+   "duel_begin"
+  ],
+  [
+   "Robbery in home waters is a crime: you are Wanted, a bounty of {0} gold is on your head, and no city will let you in.",
+   "duel_begin"
+  ],
+  [
    "Rot Colossus",
    "summon_shape"
   ],
@@ -2711,7 +2744,7 @@
   ],
   [
    "Sailing rises to {0}.",
-   "sea_finish"
+   "duel_finish"
   ],
   [
    "scorches",
@@ -3016,6 +3049,10 @@
    "beach_take"
   ],
   [
+   "The bounty of {0} gold on {1} is yours.",
+   "duel_finish"
+  ],
+  [
    "The builders finished the {0} in {1}. It is open.",
    "city_build_finish"
   ],
@@ -3056,6 +3093,10 @@
    "The crew of {0} has killed a sea monster: {1} (lv {2})!",
    "sea_finish",
    "chat"
+  ],
+  [
+   "The crews of {0} and {1} meet on the deck.",
+   "duel_storm"
   ],
   [
    "the crown",
@@ -4066,7 +4107,7 @@
   ],
   [
    "You get away from {0}.",
-   "sea_finish"
+   "duel_finish"
   ],
   [
    "You have lost too much blood.",

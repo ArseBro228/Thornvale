@@ -9,7 +9,7 @@
   import type { Ship } from '../lib/ships.svelte';
   import type { SeaStand } from '../lib/seabattle';
 
-  let { st, ship, night = false, fx = null }: { st: SeaStand; ship: Ship | null; night?: boolean; fx?: SeaFx | null } = $props();
+  let { st, ship, foe = null, night = false, fx = null }: { st: SeaStand; ship: Ship | null; /** the other ship, when it belongs to players */ foe?: Pick<Ship, 'hull' | 'build' | 'parts'> | null; night?: boolean; fx?: SeaFx | null } = $props();
   const uid = $props.id();
   const WL = 262;
   const X = [[402, 598], [330, 670], [268, 732], [204, 796]];
@@ -17,7 +17,7 @@
   /** Small ships are drawn a little bigger than they are, or a skiff would be lost beside a frigate. */
   const big = (len: number) => 1.32 * Math.sqrt(142 / len);
   const mine = $derived(ship ? shipLook(ship, { id: `${uid}m`, hp: st.mh / 100, rig: st.ms / 100, crew: Math.ceil((10 * st.mc) / Math.max(1, st.m0) * (ship.hull === 'skiff' ? 0.3 : 0.6)), guns: ship.guns ? gunsDrawn(ship.hull, ship.guns.n) : 0 }) : null);
-  const foeShip = $derived(st.sort === 'corsair' ? corsairLook(st.foe, { id: `${uid}f`, hp: st.fh / st.xh, rig: st.fs / st.xs, crew: Math.ceil((8 * st.fc) / st.xc) }) : null);
+  const foeShip = $derived(foe ? shipLook(foe, { id: `${uid}f`, hp: st.fh / 100, rig: st.fs / 100, crew: Math.ceil(((10 * st.fc) / Math.max(1, st.xc)) * (foe.hull === 'skiff' ? 0.3 : 0.6)), guns: st.plan === 'idle' ? 0 : gunsDrawn(foe.hull, 12) }) : st.sort === 'corsair' ? corsairLook(st.foe, { id: `${uid}f`, hp: st.fh / st.xh, rig: st.fs / st.xs, crew: Math.ceil((8 * st.fc) / st.xc) }) : null);
   const mySvg = $derived(mine ? shipSvg(mine) : ''), foeSvg = $derived(foeShip ? shipSvg(foeShip) : beastSvg(st.foe, { body: st.fh / st.xh, limbs: st.fs / st.xs, held: st.held }));
   const myY = $derived(WL + (st.end === 'lost' ? 34 : (100 - st.mh) * 0.1));
   const foeY = $derived(WL + (st.end === 'sunk' ? 96 : st.end === 'dead' ? 120 : st.end === 'calmed' ? 190 : st.dive ? 74 : (1 - st.fh / st.xh) * 11));

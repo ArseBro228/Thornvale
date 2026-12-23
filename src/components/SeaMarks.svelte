@@ -3,6 +3,7 @@
   import ShipArt from './ShipArt.svelte';
   import type { Cam } from '../lib/mapdraw';
   import { fmtDur } from '../lib/i18n/index.svelte';
+  import { sailAt, sails, watchSails } from '../lib/sails.svelte';
   import { chart, firstWaters, SIGHT, shipAt, ships, stepTo, waterName, willAttack, type Ship, type Sight } from '../lib/ships.svelte';
 
   let { ship, cam, w, h, step, now, onpick }: { ship: Ship | null; cam: Cam; w: number; h: number; /** map pixels in a mile */ step: number; now: number; onpick: (id: number) => void } = $props();
@@ -27,6 +28,20 @@
     if (!ship || ship.state !== 'sailing' || !ship.from) return false;
     return (ships.waters?.get(ship.to_water ?? -1)?.x ?? 0) < ship.from[0];
   });
+  // ---- the ships of other players ----
+  $effect(() => watchSails());
+  const small = $derived(size * 0.72);
+  /** Ships that lie in the same water lie around each other, not on top of each other. */
+  const others = $derived.by(() => {
+    const n = new Map<number, number>(), here = ship && ship.state !== 'sailing' ? ship.water : null;
+    return [...sails.all].sort((a, b) => a.id - b.id).flatMap((s) => {
+      const p = sailAt(s, now);
+      if (!p) return [];
+      let dx = 0, dy = 0;
+      if (s.state !== 'sailing') { const i = n.get(s.at) ?? (s.at === here ? 1 : 0); n.set(s.at, i + 1); if (i) { const a = i * 2.4 - 1.9; dx = Math.cos(a) * size * 0.85; dy = Math.sin(a) * size * 0.6; } }
+      return [{ s, x: p.x * step, y: p.y * step, dx, dy, left: s.state === 'sailing' && !!s.from && (ships.waters?.get(s.to_water ?? -1)?.x ?? 0) < s.from[0] }];
+    });
+  });
 </script>
 
 {#if cam.z > 0.13}
@@ -40,6 +55,17 @@
         {#if m.rough}<span class="t">too rough</span>{:else if m.secs != null}<span class="t" class:far={!!m.lv}>{fmtDur(Math.round(m.secs / 60) * 60)}</span>{/if}
         <span class="sr">{waterName(m.id)}</span>
       </button>
+    {/if}
+  {/each}
+{/if}
+{#if cam.z > 0.13}
+  {#each others as o (o.s.id)}
+    {@const x = sx(o.x) + o.dx}
+    {@const y = sy(o.y) + o.dy}
+    {#if x > -60 && y > -60 && x < w + 60 && y < h + 60}
+      <button class="sail" class:left={o.left} style="width:{small}px;transform:translate(-50%,-72%) translate({x.toFixed(1)}px,{y.toFixed(1)}px)" onclick={(e) => { e.stopPropagation(); onpick(o.s.at); }} title="{o.s.name}: {o.s.captain}, lv {o.s.level}">
+        <span class="rock"><ShipArt hull={o.s.hull} build={o.s.build} parts={o.s.parts} width={small} crew={0} guns={6} bare /></span>
+        <span class="who" class:bad={o.s.wanted}>{o.s.wanted ? '⚠ ' : ''}{o.s.captain}{' '}{o.s.level}</span></button>
     {/if}
   {/each}
 {/if}
@@ -58,6 +84,10 @@
   .ic { font-size: 1.05rem; line-height: 1; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .boat { position: absolute; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55)); }
+  .sail { position: absolute; left: 0; top: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; line-height: 1; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55)); }
+  .who { position: absolute; left: 50%; top: 86%; transform: translateX(-50%); padding: 0.05rem 0.45rem; border-radius: 999px; background: rgba(12, 20, 24, 0.78); color: #eef6f1; font-size: max(0.74rem, var(--fs-min)); white-space: nowrap; }
+  .sail:hover .who, .sail:focus-visible .who { outline: 1px solid #ffd36b; }
+  .who.bad { color: #ffb9a4; }
   .rock { display: block; transform-origin: 50% 82%; }
   .left .rock { transform: scaleX(-1); }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {

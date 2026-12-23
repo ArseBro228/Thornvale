@@ -284,9 +284,9 @@
 {#if f}
   <div class="ring-backdrop" role="presentation">
     <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true">
-      <ArtSlot slot={siege ? 'scene-siege-battle' : 'scene-pvp-arena'} />
+      <ArtSlot slot={siege ? 'scene-siege-battle' : f.sea ? 'scene-harbour-departure' : 'scene-pvp-arena'} />
       <div class="spread head">
-        <h2>⚔ {siege ? `The battle for ${siege.land}` : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
+        <h2>⚔ {siege ? `The battle for ${siege.land}` : f.sea ? __t('The fight on the deck') : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
         <span class="muted small">
           {#if f.stake}<span class="gold">{f.stake.toLocaleString()} gold each</span> · {/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
         </span>
@@ -458,8 +458,8 @@
         </div>
       {:else}
         <div class="foot">
-          <span class="small muted">{siege ? 'The land panel keeps the report of this battle. Nobody is hurt for real: you leave the field with the health and mana you came with.' : 'Nobody is hurt for real: you leave the ring with the health and mana you came with.'}</span>
-          {#if f.me && f.fighters.length === 2}
+          <span class="small muted">{siege ? 'The land panel keeps the report of this battle. Nobody is hurt for real: you leave the field with the health and mana you came with.' : f.sea ? __t('Whoever wins the deck of the other ship has beaten it. Nobody is hurt for real.') : 'Nobody is hurt for real: you leave the ring with the health and mana you came with.'}</span>
+          {#if f.me && f.fighters.length === 2 && !f.sea}
             <button disabled={pvp.acting} onclick={() => f && rematch(f)} title="Challenge the same hero again, with the same stake.">Rematch</button>
           {/if}
           <button class="primary" onclick={closeFight}>Close</button>

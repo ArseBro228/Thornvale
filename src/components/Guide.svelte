@@ -1619,6 +1619,21 @@
     </section>
 
     <section data-tab="world" class:off={tab !== 'world'}>
+      <h2>🏴‍☠️ Robbery at sea</h2>
+      <ul>
+        <li><strong>Other ships.</strong> The chart shows the ships of other players in your water and in the waters next to it, with the captain's name and level. The Ship tab says how strong each one is beside yours. To attack, drop anchor in the same water and press <strong>Attack this ship</strong>. A ship that sails through can be caught too. Only the captain gives that order.</li>
+        <li><strong>Home waters.</strong> Robbery is a crime there, just as in the kingdom lands. The captain is Wanted for 6 hours (more robberies add up, to 24 at most), a bounty of 50 gold × their level goes on their head, and no harbour lets them in. The watch protects captains 8 levels below you or more, and ships whose crew is asleep. None of this counts for a Wanted captain: anyone may attack, and whoever wins gets the bounty. A guild at war with yours may be attacked without becoming Wanted.</li>
+        <li><strong>The outer ocean and the dark water</strong> belong to nobody. Every ship may be attacked there, also one whose crew is asleep, so drop anchor in home waters or in a harbour before you go to bed. But if the captain is 10 levels below you or more, there is nothing to win, they lose nothing of their cargo, and a bounty goes on your head.</li>
+        <li><strong>Who is left alone:</strong> your own guild and party, a ship with nobody aboard, a ship in a harbour, and a ship that was beaten in the last two hours. You cannot attack the same ship twice within an hour.</li>
+        <li><strong>Turns.</strong> Both crews give their orders at the same time, and then everything happens at once. When everybody is ready, the turn does not wait for the clock. The rules are those of a battle against corsairs, with one difference: what you load now is fired in the <em>next</em> turn, and the others can see it. You see theirs too.</li>
+        <li><strong>Speed.</strong> If one ship closes in while the other pulls away, the faster one gets its way. Slim hulls and good sails are fast, torn sails and a thin crew are slow. That is what chain shot is for.</li>
+        <li><strong>Storming</strong> needs both ships side by side. Then the heroes of both ships fight on the deck, turn by turn as in the ring, and nobody loses health for good. The side that wins has the other ship. If nobody over there is awake, the crews settle it among themselves.</li>
+        <li><strong>What it is about.</strong> The beaten ship is towed to the nearest port and loses a quarter of its cargo. The winner gets all of that quarter, or half of it if the ship was sunk, as much as the hold has room for. From a ship with a hidden hold it is only a tenth of the cargo. Nobody loses the ship, gear, gold or anything from their bag.</li>
+        <li><strong>If you are away,</strong> the mates give the orders, and they run or fight as you told them on the Ship tab. After twenty turns it gets dark, and both ships go their own way.</li>
+      </ul>
+    </section>
+
+    <section data-tab="world" class:off={tab !== 'world'}>
       <h2>🧭 Travel</h2>
       <ul>
         <li>Travel has two scales. The world is made of <strong>lands</strong> laid out in rings around Hearthmoor Vale (level 1): the further from Hearthmoor you go, in any direction, the more dangerous it gets. Easy lands (levels 3 to 14) lie close by, middle lands (15 to 27) in the next ring, and the hardest (29 to 39) all around the edge of the map. Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds one or more <strong>places</strong>. The map is big: drag it to look around, zoom with ＋/－, the mouse wheel or two fingers, and press Whole map to see everything.</li>

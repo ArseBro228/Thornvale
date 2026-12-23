@@ -119,6 +119,8 @@ export interface LiveFight {
   } | null;
   log: LiveLogLine[];
   log_from: number;
+  /** v0.37.9: a fight between two crews on a deck at sea. */
+  sea?: boolean;
   /** v0.16.8: set when this is the battle for a land after a siege. Side a = besiegers, b = defenders. */
   siege?: { id: number; region: string; land: string; attacker: string; attacker_tag: string; defender: string | null } | null;
 }

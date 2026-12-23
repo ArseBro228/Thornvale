@@ -2757,9 +2757,45 @@
    "kind": "err",
    "text": "The ink on the last one is still wet"
   },
+  "e_rob_again": {
+   "kind": "err",
+   "text": "You have attacked that ship within the last hour"
+  },
+  "e_rob_asleep": {
+   "kind": "err",
+   "text": "In home waters the watch protects ships whose crew is asleep"
+  },
+  "e_rob_calm": {
+   "kind": "err",
+   "text": "That ship was beaten a short while ago and is left alone"
+  },
+  "e_rob_empty": {
+   "kind": "err",
+   "text": "There is nobody aboard, and an empty ship is left alone"
+  },
+  "e_rob_gone": {
+   "kind": "err",
+   "text": "That ship is not here any more"
+  },
+  "e_rob_guild": {
+   "kind": "err",
+   "text": "You do not attack your own guild"
+  },
+  "e_rob_hull": {
+   "kind": "err",
+   "text": "The hull will not stand a fight"
+  },
+  "e_rob_low": {
+   "kind": "err",
+   "text": "In home waters the watch protects captains so far below your level"
+  },
   "e_rob_not_loaded": {
    "kind": "err",
    "text": "{0} carries no load worth robbing"
+  },
+  "e_rob_party": {
+   "kind": "err",
+   "text": "You do not attack your own party"
   },
   "e_rob_too_low": {
    "kind": "err",
@@ -4849,6 +4885,86 @@
    "kind": "log",
    "text": "You close in."
   },
+  "l_sea_d_apart": {
+   "kind": "log",
+   "text": "You and {0} lose sight of each other."
+  },
+  "l_sea_d_away": {
+   "kind": "log",
+   "text": "They pull away."
+  },
+  "l_sea_d_cling": {
+   "kind": "log",
+   "text": "They try to leave, and you stay beside them."
+  },
+  "l_sea_d_close": {
+   "kind": "log",
+   "text": "They close in."
+  },
+  "l_sea_d_clung": {
+   "kind": "log",
+   "text": "You try to leave, and they stay beside you."
+  },
+  "l_sea_d_cut": {
+   "kind": "log",
+   "text": "Hooks fly, and your boarders cut every rope."
+  },
+  "l_sea_d_even": {
+   "kind": "log",
+   "text": "One of you pulls away and the other follows, and nobody gains on anybody."
+  },
+  "l_sea_d_free": {
+   "kind": "log",
+   "text": "Your boarders cut the ropes: the ship is free."
+  },
+  "l_sea_d_freed": {
+   "kind": "log",
+   "text": "They cut the ropes: their ship is free."
+  },
+  "l_sea_d_hook_cut": {
+   "kind": "log",
+   "text": "Your hooks fly, and their boarders cut every rope."
+  },
+  "l_sea_d_hooked": {
+   "kind": "log",
+   "text": "Hooks bite into your rail: they hold the ship."
+  },
+  "l_sea_d_rags": {
+   "kind": "log",
+   "text": "Their sails are in rags. The ship does not answer their helm."
+  },
+  "l_sea_d_side": {
+   "kind": "log",
+   "text": "They turn the side to you."
+  },
+  "l_sea_d_slip": {
+   "kind": "log",
+   "text": "They slip away before your boarders can jump."
+  },
+  "l_sea_d_struck": {
+   "kind": "log",
+   "text": "{0} strikes her flag. What you can carry is yours."
+  },
+  "l_sea_d_sunk": {
+   "kind": "log",
+   "text": "{0} lies on her side. Part of what falls overboard is yours."
+  },
+  "l_sea_d_taken": {
+   "kind": "log",
+   "text": "Your people hold the deck of {0}. What you can carry is yours."
+  },
+  "l_sea_d_threw": {
+   "kind": "log",
+   "text": "You throw them back over the rail. The ropes are cut, and the ships drift apart."
+  },
+  "l_sea_d_wall": {
+   "kind": "log",
+   "text": "They were waiting for you: {0} of your people do not come back over the rail."
+  },
+  "l_sea_d_weave": {
+   "kind": "log",
+   "text": "They weave through the waves."
+  },
   "l_sea_dead": {
    "kind": "log",
    "text": "{0} is dead. What it has swallowed floats up."
@@ -5052,6 +5168,10 @@
   "l_sea_thrown": {
    "kind": "log",
    "text": "Thrown back! The ropes are cut, and the ships drift apart."
+  },
+  "l_sea_tied": {
+   "kind": "log",
+   "text": "You pull, but the ropes hold."
   },
   "l_sea_twice": {
    "kind": "log",

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Battles at Sea": the window of a battle between the ship the hero is on and corsairs or a beast. What the other side is about to do stands in the middle;
+  // "Battles at Sea": the window of a battle between the ship the hero is on and corsairs, a beast, or (duel) a ship of other players. What the other side is about to do stands in the middle;
   // every post gets one order a turn: the hero's own post, and for the captain every post that nobody has. It opens by itself on every page of the game, and can be put away to look at the map.
   import Info from './Info.svelte';
   import SeaScene, { type SeaFx } from './SeaScene.svelte';
@@ -8,7 +8,8 @@
   import { screen } from '../lib/screen.svelte';
   import { logLine } from '../lib/logtext.svelte';
   import { answer, cannot, distanceAfter, mended, ORDERS, POSTS, shots, volley, type Orders, type Post } from '../lib/seabattle';
-  import { closeSea, DIST, DIST_S, END, giveOrders, loadSea, ORDER, PLAN, POST, seaFight, seaWin, secsLeft, startSea, takePost, WHY_NOT } from '../lib/seabattle.svelte';
+  import { duelCannot, duelHarm, duelMended, duelNext, duelVolley } from '../lib/seaduel';
+  import { closeSea, DIST, DIST_S, DUEL_END, DUEL_ORDER, DUEL_PLAN, END, giveOrders, loadSea, ORDER, PLAN, POST, seaFight, seaWin, secsLeft, startSea, takePost, WHY_NOT } from '../lib/seabattle.svelte';
   import { myShip, ships, waterName } from '../lib/ships.svelte';
   import type { BattleLine } from '../lib/types';
 
@@ -16,7 +17,10 @@
   const c = $derived(game.me!.character);
   const captain = $derived(b?.captain === c.id);
   const ship = $derived((ships.state?.ships ?? []).find((s) => s.id === b?.ship) ?? (myShip()?.id === b?.ship ? myShip() : null));
-  const beast = $derived(b?.foe.sort === 'beast');
+  const beast = $derived(b?.foe.sort === 'beast'), duel = $derived(!!b?.duel);
+  const no = (p: Post, o: string) => (!st ? null : duel ? duelCannot(st, p, o) : cannot(st, p, o));
+  const say = $derived(duel ? DUEL_ORDER : ORDER);
+  const plan = $derived(!st?.plan ? null : duel ? DUEL_PLAN[st.plan as keyof typeof DUEL_PLAN] : PLAN[st.plan as keyof typeof PLAN]);
 
   $effect(() => startSea());
   // The hero sails, and no time says when the ship arrives: it is in a battle.
@@ -32,12 +36,16 @@
   let late = 0;
   $effect(() => { if (b?.status === 'active' && b.turn_ends_at && left <= 0 && now - late > 2500) { late = now; void loadSea(); } });
 
+  // Two crews wait for each other: whoever has spoken looks often whether the others have, too. (The nudge from the server is quicker, but it can get lost.)
+  const waits = $derived(!duel || b?.status !== 'active' ? 0 : b.ready ? 3000 : 8000);
+  $effect(() => { if (!waits) return; const t = setInterval(() => void loadSea(), waits); return () => clearInterval(t); });
+
   // ---- the fight on their deck has its own window ----
   const deckFight = $derived(game.lastBattle?.mode === 'manual' && game.monsters.find((m) => m.id === game.lastBattle?.monster_id)?.zone_id === 'corsair_deck');
-  const onDeck = $derived((b?.status === 'boarding' && b.fighting && !!game.me?.battle) || !!game.me?.battle || deckFight);
+  const onDeck = $derived((b?.status === 'boarding' && b.fighting && !!game.me?.battle) || !!game.me?.battle || deckFight || c.action === 'pvp');
   let sent = 0;
-  $effect(() => { if (b?.status === 'boarding' && b.fighting && b.fight && sent !== b.fight) { sent = b.fight; game.wantTab = 'adventure'; game.fightShow++; } });
-  const fightOn = $derived(!!game.me?.battle);
+  $effect(() => { if (b?.status === 'boarding' && !duel && b.fighting && b.fight && sent !== b.fight) { sent = b.fight; game.wantTab = 'adventure'; game.fightShow++; } });
+  const fightOn = $derived(!!game.me?.battle || c.action === 'pvp');
   // Whoever only watches looks every few seconds how it goes. (Two plain yes-or-no values: asking on every new answer would never stop asking.)
   const boarding = $derived(b?.status === 'boarding');
   $effect(() => { if (!boarding || fightOn) return; void loadSea(); const t = setInterval(() => void loadSea(), 4000); return () => clearInterval(t); });
@@ -62,22 +70,28 @@
   const holder = (p: Post) => b?.posts[p];
   const mine = (p: Post) => holder(p)?.id === c.id || (captain && !(holder(p)?.awake));
   const orders = $derived.by((): Orders => {
-    const o: Record<string, string> = { helm: 'side', guns: 'round', deck: 'fix', board: 'shoot' };
+    const o: Record<string, string> = { helm: 'side', guns: 'round', deck: 'fix', board: duel && no('board', 'shoot') ? 'repel' : 'shoot' };
     if (st) for (const p of POSTS) {
       const mates = b?.mates?.[p];
-      for (const want of [pick[p], b?.orders[p], p === 'board' && mates === 'board' ? 'shoot' : mates]) if (want && !cannot(st, p, want)) { o[p] = want; break; }
+      for (const want of [pick[p], b?.orders[p], p === 'board' && mates === 'board' ? 'shoot' : mates]) if (want && !no(p, want)) { o[p] = want; break; }
     }
     return o as unknown as Orders;
   });
   const sk = $derived(b?.skill ?? {});
   const own = $derived(POSTS.filter(mine));
-  const waiting = $derived(POSTS.map(holder).filter((h) => h && h.awake && !h.ready && h.id !== c.id).map((h) => h!.name));
-  const send = () => { if (b) void giveOrders(b, Object.fromEntries(own.filter((p) => !cannot(b.st, p, orders[p])).map((p) => [p, orders[p]]))); };
+  const waiting = $derived([...POSTS.map(holder).filter((h) => h && h.awake && !h.ready && h.id !== c.id).map((h) => h!.name), ...(duel && b?.foe.awake && !b.foe.ready ? [__t('the crew of {0}', [b.foe.name])] : [])]);
+  const send = () => { if (b) void giveOrders(b, Object.fromEntries(own.filter((p) => !no(p, orders[p])).map((p) => [p, orders[p]]))); };
 
   const part = (gun: string) => (gun === 'round' ? (beast ? __t('body') : __t('hull')) : gun === 'chain' ? (beast ? (b?.foe.limb ?? '').toLowerCase() : __t('sails')) : beast ? __t('rage') : __t('crew'));
   /** What an order would do this turn, in a few letters. */
   function does(p: Post, o: string): string {
     if (!st) return '';
+    if (duel) {
+      if (p === 'guns') return `−${Math.round(st.blow?.[o as Orders['guns']]?.[Math.min(3, st.d)] ?? 0)} ${part(o)}`;
+      if (p === 'helm') return o === 'side' ? __t('+{0}% volley', [Math.round(45 + 100 * (st.fx.side ?? 0) + 50 * (sk.helm ?? 0))]) : o === 'dodge' ? __t('less harm') : o === 'away' && st.d === 3 ? __t('escape') : o === 'close' && st.d === 0 ? __t('stay with them') : DIST_S[Math.max(0, Math.min(3, st.d + (o === 'close' ? -1 : 1)))].toLowerCase();
+      if (p === 'deck') return o === 'fix' ? __t('+{0} hull', [duelMended(st, 'fix', sk)]) : o === 'mend' ? __t('+{0} sails', [duelMended(st, 'mend', sk)]) : __t('a third less');
+      return o === 'shoot' ? dNext > 1 ? __t('if near enough') : `−${Math.round(shots(sk))} ${__t('crew')}` : o === 'hook' ? __t('hold them') : o === 'board' ? __t('a deck fight') : st.hook ? __t('cut the ropes') : __t('if they come');
+    }
     if (p === 'guns') return `−${Math.round(volley(st, orders, o as Orders['guns'], sk))} ${part(o)}`;
     if (p === 'helm') return o === 'side' ? __t('+{0}% volley', [Math.round(45 + 100 * (st.fx.side ?? 0) + 50 * (sk.helm ?? 0))]) : o === 'dodge' ? __t('half harm') : o === 'away' && st.d === 3 ? __t('escape') : DIST_S[Math.max(0, Math.min(3, st.d + (o === 'close' ? -1 : 1)))].toLowerCase();
     if (p === 'deck') return o === 'fix' ? __t('+{0} hull', [mended(st, 'fix', sk)]) : o === 'mend' ? __t('+{0} sails', [mended(st, 'mend', sk)]) : __t('a third less');
@@ -85,10 +99,13 @@
   }
   const harm = $derived.by(() => {
     if (!st) return '';
-    const h = answer(st, orders, sk);
+    const h = duel ? duelHarm(st, orders, sk) : answer(st, orders, sk);
     return ([[h.hull, __t('hull')], [h.sails, __t('sails')], [h.crew, __t('crew')]] as [number, string][]).filter(([n]) => n >= 0.5).map(([n, t]) => `−${Math.round(n)} ${t}`).join(', ');
   });
-  const dNext = $derived(st ? distanceAfter(st, orders) : 0);
+  const dNext = $derived(!st ? 0 : duel ? duelNext(st, orders) : distanceAfter(st, orders));
+  /** What goes out of the own guns this turn: they were loaded in the turn before. */
+  const mineNow = $derived(duel && st?.load && dNext <= 3 ? `−${Math.round(duelVolley(st, orders.helm, st.load, dNext, sk))} ${part(st.load)}` : '');
+  const faster = $derived(!duel || !st ? '' : st.pace >= 1.06 ? __t('Your ship is faster.') : st.pace <= 0.94 ? __t('Their ship is faster.') : __t('Both ships are equally fast.'));
 
   const bars = $derived(!st || !b ? [] : [
     { who: b.ship_name, rows: [[__t('Hull'), st.mh, 100], [__t('Sails'), st.ms, 100], [__t('Crew'), st.mc, st.m0]] as [string, number, number][] },
@@ -96,7 +113,7 @@
   ]);
   const log = $derived([...(st?.log ?? [])].reverse());
   const show = $derived(seaFight.open && !seaWin.hidden && !onDeck);
-  const over = $derived(b?.status === 'over'), end = $derived(b && over && st?.end ? END[st.end] : null);
+  const over = $derived(b?.status === 'over'), end = $derived(!b || !over || !st?.end ? null : duel ? DUEL_END[st.end as keyof typeof DUEL_END] : END[st.end as keyof typeof END]);
   const place = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.name ?? '';
   const goods = $derived(Object.entries(b?.loot.res ?? {}));
   function put() { if (over) closeSea(); else { seaWin.hidden = true; game.wantTab = 'adventure'; } }
@@ -110,8 +127,14 @@
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div class="panel seawin" role="dialog" aria-modal="true" aria-label="A battle at sea" tabindex="-1" bind:this={win} onkeydown={keys}>
       <div class="head">
-        <div class="ttl"><h2>{b.foe.name}</h2><span class="small muted">{b.foe.title === b.foe.name ? '' : `${b.foe.title}, `}lv {b.level}{' · '}{waterName(b.water)}</span></div>
-        {#if !over}<Info label="How a battle works">
+        <div class="ttl"><h2>{b.foe.name}</h2><span class="small muted">{#if duel}{b.foe.title}, captain {b.foe.captain}, lv {b.foe.level}{#if b.foe.guild}{' '}[{b.foe.guild}]{/if}{:else}{b.foe.title === b.foe.name ? '' : `${b.foe.title}, `}lv {b.level}{/if}{' · '}{waterName(b.water)}</span></div>
+        {#if !over && duel}<Info label="How a battle works">
+          <p><strong>Both crews give their orders at the same time.</strong> You see what they have in their guns, and they see what is in yours. What their helmsman and their boarders do you only see when it happens.</p>
+          <p><strong>The guns fire what was loaded in the turn before.</strong> What you order now is fired in the next turn.</p>
+          <p><strong>The faster ship decides</strong> whether you come nearer or not. Torn sails make a ship slow. From more than three steps away a ship is gone.</p>
+          <p><strong>The winner takes a quarter of the cargo</strong>, as much as fits, and the bounty on the captain. A ship beaten with the guns leaves half of that to the sea. The beaten ship is towed to a port and is safe for two hours.</p>
+          <p>Heroes at a post do better than the mates. Whoever says nothing in time leaves it to them. After twenty turns it gets dark, and everybody goes home.</p>
+        </Info>{:else if !over}<Info label="How a battle works">
           <p><strong>Three things can break on a ship:</strong> the hull, the sails and the crew. Break the hull and she sinks: you fish out half of her cargo. Take the crew and she strikes her flag, or storm her deck: the whole cargo is yours. A beast has a body, something it grabs with, and rage.</p>
           <p><strong>You always see what comes next.</strong> Every turn each post gets one order, then everything happens at once: the helm, the boarders, the guns, the deck, and at last what they said they would do.</p>
           <p><strong>Heroes make a difference.</strong> A post with a hero does better than one with mates, up to a quarter. Posts without a hero listen to the captain. Whoever says nothing in time leaves it to the mates.</p>
@@ -120,7 +143,7 @@
         <button class="small" onclick={put}>{over ? __t('Close') : screen.phone ? __t('Map') : __t('Look at the map')}</button>
       </div>
 
-      <div class="scene" class:short={over}><SeaScene {st} {ship} night={ships.state?.night} {fx} />
+      <div class="scene" class:short={over}><SeaScene {st} {ship} foe={duel && b.foe.hull ? { hull: b.foe.hull, build: b.foe.build!, parts: b.foe.parts! } : null} night={ships.state?.night} {fx} />
         <span class="gauge" title={DIST[st.d]}><span aria-hidden="true">{#each [0, 1, 2, 3] as d (d)}<i class:on={d <= st.d}></i>{/each}</span> {DIST[st.d]}</span></div>
 
       <div class="vs">
@@ -137,10 +160,11 @@
       {#if end}
         <div class="end" class:win={end.good === true} class:loss={end.good === false}>
           {#if b.away}<p class="small muted">Nobody aboard was awake, so the mates saw to it.</p>{/if}
+          {#if duel && b.gank && b.mine}<p class="small muted">Their captain was so far below you that there was nothing to win.</p>{/if}
           <h3>{beast && st.end === 'fled' ? __t('You got away from it') : end.title}</h3>
           <p class="small">{end.text}</p>
           <ul class="loot">
-            {#if b.loot.gold}<li>💰 {b.loot.gold.toLocaleString()} gold</li>{/if}
+            {#if b.loot.gold}<li>💰 {duel ? __t('Bounty: {0} gold', [b.loot.gold.toLocaleString()]) : __t('{0} gold', [b.loot.gold.toLocaleString()])}</li>{/if}
             {#if b.loot.xp}<li>+{b.loot.xp.toLocaleString()} XP</li>{/if}
             {#if b.loot.sailing}<li>+{b.loot.sailing} Sailing</li>{/if}
             {#each goods as [id, n] (id)}<li>{n} × {game.resources[id]?.name ?? id}</li>{/each}
@@ -151,30 +175,30 @@
           <div class="row"><button class="primary" onclick={closeSea}>Go on</button></div>
         </div>
       {:else if b.status === 'boarding'}
-        <p class="plan"><span class="ic" aria-hidden="true">⚔</span><span>Your friends fight on the enemy deck. The ships lie side by side until that is over.</span></p>
-      {:else if st.plan}
-        <p class="plan" aria-live="polite"><span class="ic" aria-hidden="true">{PLAN[st.plan].icon}</span><span><strong>{PLAN[st.plan].says}</strong> <span class="small muted help">{PLAN[st.plan].help}</span>
-          <span class="small sum">{#if harm}With these orders: <span class="bad">{harm}</span>{:else}With these orders nothing hurts you.{/if}{#if dNext !== st.d}{' '}<span class="muted">Then: {DIST[dNext].toLowerCase()}.</span>{/if}</span></span><span class="helpi"><Info label="What to do about it"><p>{PLAN[st.plan].help}</p></Info></span></p>
+        <p class="plan"><span class="ic" aria-hidden="true">⚔</span><span>{duel ? __t('The heroes of both ships fight on the deck. The ships lie side by side until that is over.') : __t('Your friends fight on the enemy deck. The ships lie side by side until that is over.')}</span></p>
+      {:else if plan}
+        <p class="plan" aria-live="polite"><span class="ic" aria-hidden="true">{plan.icon}</span><span><strong>{plan.says}</strong> <span class="small muted help">{plan.help}</span>
+          <span class="small sum">{#if harm}With these orders: <span class="bad">{harm}</span>.{:else}With these orders nothing hurts you.{/if}{#if duel}{#if mineNow}{' '}Your guns: <span class="good">{mineNow}</span>.{/if}{' '}<span class="muted">{faster}{#if b.foe.awake === 0}{' '}Nobody over there is awake.{/if}{#if b.foe.ready && !b.ready}{' '}They have given their orders and wait for you.{/if}</span>{:else if dNext !== st.d}{' '}<span class="muted">Then: {DIST[dNext].toLowerCase()}.</span>{/if}</span></span><span class="helpi"><Info label="What to do about it"><p>{plan.help}</p></Info></span></p>
 
         <div class="posts">
           {#each POSTS as p (p)}
             {@const h = holder(p)}
             {@const my = mine(p)}
             <div class="post" class:my role="group" aria-label={POST[p].name}>
-              <div class="ph small"><strong>{POST[p].icon} {POST[p].name}</strong>
+              <div class="ph small"><strong>{POST[p].icon} {duel && p === 'guns' ? __t('Load next') : POST[p].name}</strong>
                 <span class="muted">{#if h?.id === c.id}you{#if sk[p]}{' '}+{Math.round(100 * sk[p])}%{/if}{:else if h?.awake}{h.name}{#if h.ready}{' '}✓{/if}{:else}the mates{/if}</span>
                 {#if (!h || !h.awake) && h?.id !== c.id}<button class="link small go" disabled={game.busy} onclick={() => void takePost(p)} title="A hero at a post does better than the mates">stand here</button>{/if}
-                <Info label={POST[p].name}><p>{POST[p].what}</p>{#each ORDERS[p] as o (o)}<p><strong>{ORDER[p][o].name}.</strong> {ORDER[p][o].what}</p>{/each}</Info></div>
+                <Info label={POST[p].name}><p>{POST[p].what}</p>{#each ORDERS[p] as o (o)}<p><strong>{say[p][o].name}.</strong> {say[p][o].what}</p>{/each}</Info></div>
               {#if p === 'guns' && !b.armed}
                 <p class="small muted noguns">This ship has no guns. The shipyard of any port casts some.</p>
               {:else}
                 <div class="os" style="--n:{ORDERS[p].length}">
                   {#each ORDERS[p] as o (o)}
-                    {@const no = cannot(st, p, o)}
-                    {@const on = (my || h?.ready) && !no && orders[p] === o}
-                    <button class:on aria-pressed={on} disabled={!my || !!no || b.ready || game.busy} title={ORDER[p][o].what} onclick={() => (pick = { ...pick, [p]: o })}>
-                      <span class="o">{p === 'board' && o === 'shoot' && beast ? __t('Harpoons') : ORDER[p][o].name}</span>
-                      <span class="e">{no ? WHY_NOT[no] : does(p, o)}</span></button>
+                    {@const not = no(p, o)}
+                    {@const on = (my || h?.ready) && !not && orders[p] === o}
+                    <button class:on aria-pressed={on} disabled={!my || !!not || b.ready || game.busy} title={say[p][o].what} onclick={() => (pick = { ...pick, [p]: o })}>
+                      <span class="o">{p === 'board' && o === 'shoot' && beast ? __t('Harpoons') : say[p][o].name}</span>
+                      <span class="e">{not ? WHY_NOT[not] : does(p, o)}</span></button>
                   {/each}
                 </div>
               {/if}
@@ -239,7 +263,7 @@
   .os button.on .e { color: inherit; }
   .os button.on:disabled { opacity: 0.85; }
   .noguns { padding: 0.6rem 0; }
-  .give { display: flex; align-items: center; gap: 0.8rem; position: sticky; bottom: 0; background: var(--panel); padding: 0.3rem 0; }
+  .give { display: flex; align-items: center; gap: 0.8rem; position: sticky; bottom: 0; background: var(--panel); padding: 0.3rem 0; box-shadow: 0 3rem var(--panel); }
   .give button { min-width: 11rem; }
   .time { flex: 1; display: flex; align-items: center; gap: 0.5rem; }
   .time .track { flex: 1; }

@@ -141,7 +141,7 @@
   type Status = { kind: Kind; icon: string; text: string; detail?: string; time?: string; pct?: number };
   const status = $derived.by<Status | null>(() => {
     if (me.battle?.status === 'active') return { kind: 'fight', icon: '⚔', text: `Fighting ${me.battle.monster_name}`, detail: `turn ${me.battle.turn}` };
-    if (c.action === 'pvp') return pvp.fight?.siege ? { kind: 'pvp', icon: '⚔', text: `The battle for ${pvp.fight.siege.land}`, detail: `round ${Math.min(pvp.fight.round, pvp.fight.max_rounds)}` } : { kind: 'pvp', icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
+    if (c.action === 'pvp') return pvp.fight?.siege ? { kind: 'pvp', icon: '⚔', text: `The battle for ${pvp.fight.siege.land}`, detail: `round ${Math.min(pvp.fight.round, pvp.fight.max_rounds)}` } : pvp.fight?.sea ? { kind: 'pvp', icon: '⚔', text: 'On the deck', detail: 'crew against crew' } : { kind: 'pvp', icon: '⚔', text: 'In the ring', detail: 'a live duel is running' };
     if (c.action === 'travel') {
       const more = c.route?.length ?? 0;
       const walks = c.walk_route?.length ?? 0;

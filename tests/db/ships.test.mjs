@@ -456,6 +456,6 @@ test('a hero who is taken off the ship some other way is not aboard any more', a
 
 test('helpers are closed to players', async () => {
   const open = await sql(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(ship|sea)_' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
-  assert.deepEqual(open.map((r) => r.proname), ['sea_attack', 'sea_battle', 'sea_order', 'sea_post', 'sea_rescue', 'ship_arm', 'ship_ashore', 'ship_begin', 'ship_board', 'ship_break', 'ship_catalog', 'ship_dock', 'ship_fetch', 'ship_give', 'ship_halt', 'ship_hire', 'ship_licence_buy',
+  assert.deepEqual(open.map((r) => r.proname), ['sea_attack', 'sea_battle', 'sea_order', 'sea_post', 'sea_rescue', 'sea_rob', 'sea_ships', 'ship_arm', 'ship_ashore', 'ship_begin', 'ship_board', 'ship_break', 'ship_catalog', 'ship_dock', 'ship_fetch', 'ship_give', 'ship_halt', 'ship_hire', 'ship_licence_buy',
     'ship_load', 'ship_mood', 'ship_open', 'ship_refit', 'ship_rename', 'ship_repair', 'ship_sail', 'ship_salvage', 'ship_state', 'ship_stock', 'ship_unload']);
 });

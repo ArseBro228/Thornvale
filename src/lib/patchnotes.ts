@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.9',
+    date: '2026-12-23',
+    title: 'Robbery at Sea',
+    changes: [
+      "Other players' ships are on the chart now, with the name and level of the captain, and the Ship tab says how strong each one is beside yours. Drop anchor in the same water, and you can attack.",
+      "Both crews give their orders at the same time. What you load is fired in the next turn, and the others can see it, just as you see theirs. If one ship closes in and the other pulls away, the faster one gets its way.",
+      "Side by side you can storm their ship. The heroes of both ships then fight on the deck, turn by turn as in the ring, and the winners have the ship.",
+      "The beaten ship is towed to the nearest port and loses a quarter of its cargo. The winner gets it, or half of it if the ship was sunk. Nobody loses the ship, gear or gold.",
+      "In home waters robbery is a crime: the captain is Wanted, a bounty goes on their head, and no harbour lets them in. The watch there protects captains far below your level and ships whose crew is asleep.",
+      "In the outer ocean and the dark water every ship may be attacked, also one whose crew is asleep. Drop anchor in home waters or in a harbour before you go to bed.",
+      "A beaten ship is left alone for two hours. Your own guild and party cannot be attacked, and against captains far below your level there is nothing to win.",
+      "New page in the guide, under World & travel: Robbery at sea.",
+    ],
+  },
+  {
     version: '0.37.8',
     date: '2026-12-23',
     title: 'Reforging',

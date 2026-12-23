@@ -8,19 +8,21 @@ export type Boarders = 'shoot' | 'repel' | 'hook' | 'board';
 export interface Orders { helm: Helm; guns: Gun; deck: Deck; board: Boarders }
 export const POSTS: Post[] = ['helm', 'guns', 'deck', 'board'];
 export const ORDERS: { helm: Helm[]; guns: Gun[]; deck: Deck[]; board: Boarders[] } = { helm: ['side', 'dodge', 'close', 'away'], guns: ['round', 'chain', 'grape'], deck: ['fix', 'mend', 'brace'], board: ['shoot', 'repel', 'hook', 'board'] };
-export type Plan = 'chase' | 'round' | 'chain' | 'grape' | 'boardme' | 'patch' | 'flee' | 'rise' | 'grab' | 'crush' | 'wave' | 'ink' | 'ram' | 'shell' | 'snap' | 'spit' | 'bite' | 'dive' | 'breach' | 'sing';
-export type End = 'taken' | 'struck' | 'sunk' | 'dead' | 'calmed' | 'fled' | 'gone' | 'lost';
+/** What they are about to do; against a ship of players: what is in its guns, or that it has none. */
+export type Plan = 'idle' | 'chase' | 'round' | 'chain' | 'grape' | 'boardme' | 'patch' | 'flee' | 'rise' | 'grab' | 'crush' | 'wave' | 'ink' | 'ram' | 'shell' | 'snap' | 'spit' | 'bite' | 'dive' | 'breach' | 'sing';
+export type End = 'apart' | 'taken' | 'struck' | 'sunk' | 'dead' | 'calmed' | 'fled' | 'gone' | 'lost';
 
 /** How a battle stands (the letters are explained at sea_play in the migration). */
 export interface SeaStand {
   d: number; turn: number; mh: number; ms: number; mc: number; m0: number; fh: number; fs: number; fc: number; xh: number; xs: number; xc: number;
-  plan: Plan | null; end: End | null; sort: 'corsair' | 'beast'; foe: string; name: string; ink: boolean; dive: boolean; shell: boolean; held: boolean; hook: boolean; burn: number; sleep: boolean;
+  plan: Plan | null; end: End | null; sort: 'corsair' | 'beast' | 'ship'; foe: string; name: string; ink: boolean; dive: boolean; shell: boolean; held: boolean; hook: boolean; burn: number; sleep: boolean;
   might: number; give: number; take: number; pace: number; far: number[] | null; fx: Record<string, number>; odds?: number;
   log: { t: number; w: string; x: string; k?: string; p?: unknown[] }[]; shots?: [who: 'me' | 'foe', kind: Gun][]; said?: Plan; did?: Partial<Orders>;
+  /** Only between ships of players (seaduel.ts): what is in the own guns, what each kind of shot does to them at each distance, and what the shot in their guns does here. */ load?: Gun | null; blow?: Record<Gun, number[]>; threat?: number[];
 }
 export type Skills = Partial<Record<Post, number>>;
 
-export type No = 'near' | 'held' | 'unarmed' | 'far' | 'beast' | 'side';
+export type No = 'near' | 'tied' | 'held' | 'unarmed' | 'far' | 'beast' | 'side';
 /** Why an order cannot be given now, or null. */
 export function cannot(st: SeaStand, post: Post, order: string): No | null {
   const beast = st.sort === 'beast';

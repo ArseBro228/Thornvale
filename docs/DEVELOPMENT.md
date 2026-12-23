@@ -325,6 +325,17 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - The corsair captains are monsters of the place `corsair_deck`, which has no land and is not on the map. `sea_storm()` takes the one nearest to the level of the ship.
 - Client: `SeaBattle.svelte` (the window, open on every page), `SeaScene.svelte` (the picture), `ShipGuns.svelte` (the shipyard).
 
+## Robbery at sea (v0.37.9)
+
+- **One row of `sea_duels` per battle between two ships of players** (`a` attacked), with both sides in `st -> 'a'` and `st -> 'b'` (the letters are explained above `sea_side()` in 0287). `sea_clash(st, orders of a, orders of b)` turns one state into the next and touches no table. Battle numbers come from the sequence of `sea_battles`, so that the client knows which battle is the newest.
+- `sea_view(st, side)` turns the state round into the shape of `sea_battles.st`: that is why one window (`SeaBattle.svelte`) and one function (`sea_battle()`) serve both kinds. What the client works out itself stands in `src/lib/seaduel.ts`; `tests/db/searobbery.test.mjs` compares it with `sea_clash()`. Change them together.
+- **Orders** of both sides are kept hidden until the turn is played: when everybody who is awake is ready, or when the clock runs out (`duel_step()`). What a side has loaded is public. Posts without an order get what `duel_mates()` thinks is right; that is also what a sleeping crew does (`ships.mood`: run or fight).
+- **Status:** `active`, `boarding` (an ordinary `pvp_fights` row with `state.sea = true`: no rating, no loss of health; `duel_boarded()` picks it up) or `over` (kept two days).
+- **Who may be attacked:** `sea_rob_no()` gives the reason why not, `duel_begin()` decides about `crime` (home waters, `sea_waters.kind = 1`: Wanted, bounty) and `gank` (10 levels below: no loot, no loss, a bounty). Hours of peace are `ship_calm` and `ship_again` in `combat_tune`.
+- **Locks:** always the battle first, then both ships in the order of their ids, then the heroes in the order of theirs. `sea_rob()` locks both ships before `sea_hero()` does, because two captains can attack each other at the same moment. Whoever only looks (`duel_settle()`) skips what is locked.
+- **Balance** was tuned with simulated battles between crews of mates: numbers of one volley are in `sea_blow()`, everything else in `sea_clash()`. No player has tried them yet.
+- Client: `sails.svelte.ts` (other ships, asked for every 15 seconds while the chart is open), `SeaMarks.svelte` (on the chart), `SeaPanel.svelte` (the list and the attack), `PvpArena.svelte` (the fight on the deck).
+
 ## Tiers of gear and materials (v0.36.8)
 
 There are 18 tiers. `tier` is always the rank by level: a new one every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100.
