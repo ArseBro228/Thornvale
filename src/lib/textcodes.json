@@ -3325,6 +3325,18 @@
    "kind": "err",
    "text": "Too many settings"
   },
+  "e_town_order_day": {
+   "kind": "err",
+   "text": "You have filled {0} orders of the towns today. The craftsmen take more tomorrow"
+  },
+  "e_town_order_place": {
+   "kind": "err",
+   "text": "Hand it in at the workshop that asked for it: {0} in {1}"
+  },
+  "e_town_order_short": {
+   "kind": "err",
+   "text": "They ask for {0} × {1}, and you have {2} that will do"
+  },
   "e_trade_goods_bad": {
    "kind": "err",
    "text": "Unknown goods"

@@ -28,14 +28,23 @@
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
   import { dialogue } from '../lib/city.svelte';
   import { court, loadCourt } from '../lib/court.svelte';
+  import OrderCard from './OrderCard.svelte';
+  import { SHOP_KINDS } from '../lib/homes.svelte';
+  import { loadTownOrders, townOrders } from '../lib/townorders.svelte';
 
   onMount(() => {
     void loadCity();
     void loadSides();
+    void loadTownOrders();
     if (game.me?.character.side) void loadCourt();
   });
   // v0.25.2: Royal Court tasks taken and not handed in yet.
   const royal = $derived((court.state?.tasks ?? []).filter((t) => t.status === 'active' || t.status === 'ready'));
+
+  // v0.37.1: what the craftsmen of the towns still wait for: the ones in the bag first, then this city, then the one that ends first.
+  const orders = $derived([...(townOrders.state?.orders ?? [])].filter((o) => !o.done).sort((a, b) =>
+    +(b.have >= b.qty) - +(a.have >= a.qty) || +(b.city === c.location) - +(a.city === c.location) || a.until.localeCompare(b.until) || a.id - b.id));
+  let allOrders = $state(false);
 
   const cs = $derived(city.state);
   const quests = $derived(cs ? myQuests() : []);
@@ -148,6 +157,19 @@
         </div>
       {/each}
     </div>
+  {/if}
+  {#if orders.length}
+    <h3 class="sect">📜 Orders of the towns<Info>Craftsmen in city workshops asked you for these. Make the pieces and hand them in at the workshop that asked. You can fill {townOrders.state?.limit} a day, and today you filled {townOrders.state?.today}. An order waits until the end of the day after it was given.</Info></h3>
+    {#each allOrders ? orders : orders.slice(0, 5) as o (o.id)}
+      {@const t = { zone: o.city, spot: o.spot ?? undefined }}
+      <OrderCard {o} where={`${SHOP_KINDS[o.station].name} · ${trData(game.zones.find((z) => z.id === o.city)?.name ?? o.city)}`}>
+        {#snippet acts()}
+          {#if atTarget(t)}<button onclick={() => (game.wantTab = 'city')}>Go to the workshop</button>
+          {:else}<button class:primary={o.have >= o.qty} disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>{/if}
+        {/snippet}
+      </OrderCard>
+    {/each}
+    {#if orders.length > 5}<button class="link small" onclick={() => (allOrders = !allOrders)}>{allOrders ? 'Show the first 5' : `Show all ${orders.length} orders`}</button>{/if}
   {/if}
 </div>
 

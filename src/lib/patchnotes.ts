@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.1',
+    date: '2026-12-23',
+    title: 'Orders of the Town',
+    changes: [
+      "The craftsmen of the cities ask you for work now. Walk into any city workshop, and its craftsman has two orders for you: a few swords, a dozen planks, some healing draughts. They ask only for what your own skill can make.",
+      "Orders pay well: what the Junk Dealer would give for the goods, and on top of it as much as 8 to 18 ordinary fights of that level bring. They also teach you the craft.",
+      "You can fill 6 orders a day in all cities together. The more you have filled, the better the craftsmen know you: five ranks, from New here to Master of the towns. Each rank pays 10% more and allows one more order a day.",
+      "From the second rank on they also ask for special work: a piece with one certain temper, of a higher rarity or of better quality.",
+      '"Make it" on an order opens the right pattern in the workshop, with the temper, the rarity and the number already picked. Pieces another player made are welcome too, but only your own work teaches you.',
+      "The Quests tab lists your open orders and leads you back to the workshop that asked.",
+      "The guide has a new page under Gathering & crafting: Orders of the town.",
+    ],
+  },
+  {
     version: '0.37.0',
     date: '2026-12-23',
     title: 'Room by Room',

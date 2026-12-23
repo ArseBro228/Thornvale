@@ -2913,6 +2913,10 @@
    "kingdom_fail"
   ],
   [
+   "The craftsmen of the towns know you better now: {0} orders filled.",
+   "town_order_fill"
+  ],
+  [
    "the crown",
    "siege_battle"
   ],
@@ -3846,6 +3850,10 @@
   [
    "You fill {0} × {1} of {2}'s order and earn {3} gold.",
    "order_fill"
+  ],
+  [
+   "You fill an order of the town, {0} × {1}, and earn {2} gold.",
+   "town_order_fill"
   ],
   [
    "You find a charter relic in the dungeon: {0}.",
