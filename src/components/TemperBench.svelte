@@ -3,6 +3,7 @@
   import { game, temperItem, toast } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { have } from '../lib/bench.svelte';
+  import { ownAt } from '../lib/homes.svelte';
   import { pictureOf } from '../lib/forgeart';
   import { familyName, matColor, matName, natureName, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
@@ -36,8 +37,11 @@
       ok: now ? undefined : skill < s ? false : h >= need ? true : undefined, dim: !now && (skill < s || h < need) };
   }));
   const units = $derived(e ? temperUnits(e.item) : 0);
-  const fee = $derived(e ? temperFee(e.item) : 0);
-  const able = $derived(!!m && skill >= TIER_NEED[m.tier - 1] && have(m.id) >= units && me.character.gold >= fee);
+  /** v0.36.5: a workshop the hero rents asks no fee, and works with pieces up to its grade. */
+  const own = $derived(ownAt(station));
+  const above = $derived(!!e && !!own && itemTier(e.item) > own.tier);
+  const fee = $derived(e && !own ? temperFee(e.item) : 0);
+  const able = $derived(!!m && !above && skill >= TIER_NEED[m.tier - 1] && have(m.id) >= units && me.character.gold >= fee);
   async function go() {
     if (!e || !m) return;
     const word = m.word, name = e.item.name;
@@ -68,7 +72,8 @@
         <div class="small cost">
           {#if m}<span class:bad={have(m.id) < units} class:good={have(m.id) >= units}>{units} × {game.resources[m.id]?.name ?? m.id} <span class="muted">({have(m.id).toLocaleString()})</span></span>
           {:else}<span class="muted">{units} units of the material you pick</span>{/if}
-          <span class:bad={me.character.gold < fee}>{fee.toLocaleString()} gold</span>
+          {#if above}<span class="bad">needs a better workshop</span>{/if}
+          {#if fee}<span class:bad={me.character.gold < fee}>{fee.toLocaleString()} gold</span>{/if}
           {#if m && skill < TIER_NEED[m.tier - 1]}<span class="bad">{PROF_LABEL[TRADE[fam]]} {TIER_NEED[m.tier - 1]} (you: {skill})</span>{/if}
         </div>
         {#if e.temper && m}<p class="small muted">The old temper goes; its material does not come back.</p>{/if}

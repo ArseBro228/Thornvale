@@ -5,7 +5,7 @@
    */
   import { fullItem, game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
-  import { canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
+  import { above, canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
   import { pictureOf } from '../lib/forgeart';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
@@ -82,6 +82,9 @@
   const skill = $derived(temperFam ? profLevel(me.profs?.[TRADE[temperFam]]) : 0);
   const unskilled = $derived(temper && skill < TIER_NEED[temper.tier - 1]
     ? __t('To temper with {0} you need {1} {2} (you have {3})', [game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
+
+  /** v0.36.5: the hero's own workshop has to be good enough for the body. */
+  const blocked = $derived(r && above(r) ? __t('Your workshop is not good enough for this pattern yet') : unskilled);
 
   const bodies = $derived<Swatch[]>(ofLine.map((x) => {
     const n = canMake(x), lv = game.itemBrief[x.out_id]?.min_level ?? 1;
@@ -166,13 +169,13 @@
         <h5>It takes</h5>
         <div class="cost">
           {#each cost as [k, v] (k)}<span class:short={have(k) < v}><i style:background={resColor(k)}></i><strong>{v}</strong> {game.resources[k]?.name ?? k} <span class="muted">({have(k).toLocaleString()})</span></span>{/each}
-          {#if r.gold}<span class:short={me.character.gold < goldOf(r, aim)}><i style:background="#e0b34c"></i>{goldOf(r, aim).toLocaleString()} gold</span>{/if}
+          {#if goldOf(r, aim)}<span class:short={me.character.gold < goldOf(r, aim)}><i style:background="#e0b34c"></i>{goldOf(r, aim).toLocaleString()} gold</span>{/if}
           {#if r.prof}<span class:short={lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${skillOf(r)})` : ''}</span>{/if}
           {#if aimCost(r, aim) > 1}<span class="aimed" title="Aiming for {rarityName(aim)} takes more materials and a higher fee for every piece">×{aimCost(r, aim)} cost</span>{/if}
         </div>
         <CraftOdds {r} {aim} temper={temper?.id ?? null} />
-        {#if unskilled}<p class="small bad">{unskilled}</p>{/if}
-        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} {working} blocked={unskilled} />
+        {#if blocked}<p class="small bad">{blocked}</p>{/if}
+        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} {working} {blocked} />
       </div>
     </section>
     {#if open}<div class="full"><ItemDetails itemId={r.out_id} head={false} rarity={aim || null} /></div>{/if}

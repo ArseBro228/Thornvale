@@ -131,7 +131,7 @@ export function plotCells(
 }
 
 /** v0.34.3: the sections of a guild city in their order around the square (plots.ts, wardSeats). */
-const WARD_RING: District[] = ['market', 'hall', 'masters', 'crafts'];
+const WARD_RING: District[] = ['market', 'hall', 'masters', 'homes', 'crafts'];
 export interface CityWard { d: (typeof DISTRICTS)[number]; seat: number; spots: CitySpot[] }
 /** The sections a guild city has (any number of them), each with its ward and its buildings. */
 export function wardsOf(zone: string | null | undefined, spots: CitySpot[]): { n: number; list: CityWard[] } {

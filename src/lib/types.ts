@@ -110,7 +110,7 @@ export interface Character {
   gather_auto?: boolean;
   gather_run?: GatherRun | null;
   /** v0.16.0: the job at the bench, and how the last one came out. */
-  craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null;
+  craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null; /** v0.36.5: the grade of the hero's own workshop it is made in */ shop?: number;
     /** v0.31.9: a cooking job: the pot, and the dish name in parts for other languages. */
     cook?: { items: Record<string, number>; method: string; kitchen?: boolean }; name_parts?: { adj: string; ing: string; noun: string } } | null;
   craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null } | null;
@@ -139,6 +139,9 @@ export interface Character {
   walk_to?: string | null;
   /** v0.35.1: the mixtures a Flaskmaster has found: 'ee', 'eh' ... */
   mixes?: string[] | null;
+  /** v0.36.5: a sleep at home: more XP until then, and how much (0.1 = +10%). */
+  rested_until?: string | null;
+  rested_pct?: number | null;
   /** v0.35.2: the oaths an Oathsworn has readied, in order, and what the oath book says about each. */
   oaths?: string[] | null;
   oath_book?: import('./oath').OathBook | null;
