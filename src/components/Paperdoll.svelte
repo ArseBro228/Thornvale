@@ -7,7 +7,7 @@
   // what in your bag fits it.
   import type { Snippet } from 'svelte';
   import { equip, game, unequip } from '../lib/game.svelte';
-  import { GRIP_TEXT, gripKey, equipPlaces, handGrip, missingReqs, TOOL_INFO, TOOL_KINDS, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import { GRIP_TEXT, gripKey, equipPlaces, handGrip, missingReqs, wearLevel, TOOL_INFO, TOOL_KINDS, type EquipSlot, type InventoryEntry } from '../lib/types';
   import SlotIcon from './SlotIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -281,10 +281,10 @@
       {#each fits as e (e.id)}
         {@const off = displaced(e, active)}
         <div class="it">
-          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={38} locked={e.item.min_level > level || missing(e).length > 0} />
+          <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={38} locked={wearLevel(e.item.min_level) > level || missing(e).length > 0} />
           {@render info(e)}
           <div class="act">
-            <button disabled={game.busy || e.item.min_level > level || missing(e).length > 0} onclick={() => equip(e.id, active!)}>{activeItem ? 'Swap in' : 'Equip'}</button>
+            <button disabled={game.busy || wearLevel(e.item.min_level) > level || missing(e).length > 0} onclick={() => equip(e.id, active!)}>{activeItem ? 'Swap in' : 'Equip'}</button>
             {#if off}<span class="small muted">takes off {off}</span>{/if}
           </div>
         </div>

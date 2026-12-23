@@ -509,8 +509,8 @@ select pg_temp.patch('public.craft_untaxed(text, integer)'::regprocedure,
 
 -- The tool gives back a part of the fee; where no fee is paid, nothing.
 select pg_temp.patch('public.craft_now(text, integer)'::regprocedure,
-  $a$    back := floor(r.gold::bigint * n * 0.04 * tier * pw);$a$,
-  $b$    back := case when public.own_shop_grade(c.id, r.station) > 0 then 0 else floor(r.gold::bigint * n * 0.04 * tier * pw) end;  /* v0365 */$b$);
+  $a$    back := floor(r.gold::bigint * n * 0.04$a$,
+  $b$    back := /* v0365 */ case when public.own_shop_grade(c.id, r.station) > 0 then 0 else 1 end * floor(r.gold::bigint * n * 0.04$b$);
 select pg_temp.patch('public.craft_now(text, integer)'::regprocedure,
   $a$    if tier > 0 then
       perform$a$,

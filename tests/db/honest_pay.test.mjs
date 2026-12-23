@@ -12,13 +12,15 @@ const COST = `(r.gold + (select sum(x.value * q.value::int) from jsonb_each_text
 test('an hour of gathering is worth a little more than an hour of fights, at every tier', async () => {
   // A hero with the skill and the tool of the tier; 50 wins an hour; gems of a mine included. An hour of fights also brings XP.
   const rows = await sql(`
-    with t as (select g tier, public.prof_need(g) sk, public.tier_level(g) lv from generate_series(1, 10) g),
-    c as (select *, greatest(4, (20 + 5 * tier) / (1 + 0.02 * sk + 0.1 * tier)) secs, least(0.97, public.gather_chance(tier, tier) + 0.004 * sk) p from t)
+    with t as (select g tier, public.prof_need(g) sk, public.tier_level(g) lv from generate_series(1, 18) g),
+    c as (select *, greatest(4, public.gather_secs(tier) / public.gather_speed(sk, tier)) secs, least(0.97, public.gather_chance(tier, tier) + 0.004 * sk) p from t)
     select c.tier, (3600 / secs * p * (1 + public.gather_tool_extra(c.tier)) * o.value / (50 * public.fight_income(lv)))::float raw,
            (3600 / secs * p * ((1 + public.gather_tool_extra(c.tier)) * o.value + public.gather_gem_chance(c.tier) * g.value) / (50 * public.fight_income(lv)))::float mine
-      from c join public.resources o on o.id = 'ore_' || c.tier join public.resources g on g.id = 'gem_' || c.tier order by 1`);
-  assert.equal(rows.length, 10);
-  for (const r of rows) {
+      from c join public.resources o on o.id = 'ore_' || public.mat_no(c.tier) join public.resources g on g.id = 'gem_' || public.mat_no(c.tier) order by 1`);
+  assert.equal(rows.length, 18);
+  // The three tiers from under the deepest dungeons are worth more an hour than anything up here.
+  for (const r of rows.slice(15)) assert.ok(r.raw > 1 && r.raw < 1.45 && r.mine < 2, `tier ${r.tier}: ${r.raw.toFixed(2)}, ${r.mine.toFixed(2)}`);
+  for (const r of rows.slice(0, 15)) {
     assert.ok(r.raw > 0.65 && r.raw < 1, `tier ${r.tier}, logs and herbs: ${r.raw.toFixed(2)}`);
     assert.ok(r.mine > 0.95 && r.mine < 1.3, `tier ${r.tier}, a mine: ${r.mine.toFixed(2)}`);
   }
@@ -28,7 +30,7 @@ test('an ordinary fight brings about the same as before, but in materials', asyn
   const rows = await sql(`
     select g tier, public.fight_income(public.tier_level(g)) e, 1.5 * public.tier_level(g) + 2 coins,
            (0.35 * public.spoil_units(g, 'normal') * h.value)::float hide, (0.25 * m.value + case when g >= 6 then 2 else 1 end * s.value)::float magic
-      from generate_series(1, 10) g join public.resources h on h.id = 'hide_' || g join public.resources m on m.id = 'gem_' || g join public.resources s on s.id = 'essence_' || g order by 1`);
+      from generate_series(1, 18) g join public.resources h on h.id = 'hide_' || public.mat_no(g) join public.resources m on m.id = 'gem_' || public.mat_no(g) join public.resources s on s.id = 'essence_' || public.mat_no(g) order by 1`);
   for (const r of rows) {
     assert.ok(r.coins / r.e < 0.33, `tier ${r.tier}: ${r.coins} coins`);
     assert.ok(r.hide / r.e > 0.15 && r.hide / r.e < 0.45 && r.magic / r.e > 0.35 && r.magic / r.e < 0.8, `tier ${r.tier}: hides ${r.hide}, magic ${r.magic} of ${r.e}`);
@@ -119,8 +121,9 @@ test('quests pay two thirds more, once, and the Court with them', async () => {
 test('the client counts with the same numbers', async () => {
   const types = readFileSync(new URL('../../src/lib/types.ts', import.meta.url), 'utf8'), info = readFileSync(new URL('../../src/components/MonsterInfo.svelte', import.meta.url), 'utf8');
   const bulk = JSON.parse(/tierBulk = .*?(\[[\d, ]+\])/.exec(types)[1]);
-  assert.deepEqual(bulk, (await sql(`select public.tier_bulk(g) b from generate_series(1, 10) g order by g`)).map((r) => r.b));
-  const spoil = Function('tier', 'kind', `return ${/spoilUnits = .*?=> (.*);/.exec(types)[1]}`);
-  for (const k of ['normal', 'aggressive', 'boss']) for (const t of [1, 4, 10]) assert.ok(Math.abs(spoil(t, k) - Number(await one(`select public.spoil_units($1, $2)`, [t, k]))) < 1e-9);
+  assert.deepEqual(bulk, (await sql(`select public.tier_bulk(g) b from generate_series(1, 18) g order by g`)).map((r) => r.b));
+  const pows = JSON.parse(/TIER_POW = (\[[\d., ]+\])/.exec(types)[1]), pow = (t) => pows[t - 1], spoil = (t, k) => Function('tier', 'kind', 'tierPow', `return ${/spoilUnits = .*?=> (.*);/.exec(types)[1]}`)(t, k, pow);
+  for (let t = 1; t <= 18; t++) assert.ok(Math.abs(pow(t) - Number(await one(`select public.tier_pow($1::int)`, [t]))) < 1e-6, `tier ${t}`);
+  for (const k of ['normal', 'aggressive', 'boss']) for (const t of [1, 4, 10, 18]) assert.ok(Math.abs(spoil(t, k) - Number(await one(`select public.spoil_units($1, $2)`, [t, k]))) < 1e-9);
   assert.match(info, /goldMin: Math\.round\(\(L \+ 1\) \* g\), goldMax: Math\.round\(\(L \* 2 \+ 3\) \* g\)/);
 });

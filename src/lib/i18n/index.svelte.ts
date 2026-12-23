@@ -328,7 +328,7 @@ function buildMatcher(ui: Dict) {
 const ITEM_NAME = /^(Thornblessed )?((?:Crude|Fine|Superior|Masterwork) )?(.+?)( \+\d+)?$/;
 // v0.36.4: a tempered piece has the nature before its name ("Fine Pure Iron Sword"); temper_word() on the server. Some plain names start like that
 // too ("Heavy Crossbow"), so the whole name is looked up first.
-const TEMPERED = /^(Lively|Honest|Pure|Heavy|True|Angry|Barbed|Hungry|Swift|Living|Light|Stout|Springy|Patient|Stubborn|Warm|Wild|Pale|Deep|Kind|Patched|Nimble|Weathered|Padded|Scaly|Hot|Bristly|Sated|Towering|Faithful) (.+)$/;
+const TEMPERED = /^(Lively|Honest|Pure|Heavy|True|Angry|Barbed|Hungry|Swift|Living|Light|Stout|Springy|Patient|Stubborn|Warm|Wild|Pale|Deep|Kind|Patched|Nimble|Weathered|Padded|Scaly|Hot|Bristly|Sated|Towering|Faithful|Merciless|Moonlit|Radiant|Proud|Steadfast|Primal|Shrouded|Titanic|Crisp|Dreaming|Bright|Noble|Thorny|Hollow|Glowing|Final|Shaggy|Stealthy|Soaring|Massive|Fiery|Tidal|Ghostly|Unbroken) (.+)$/;
 
 export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 6) return s;

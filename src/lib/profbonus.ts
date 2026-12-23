@@ -5,10 +5,10 @@ import { TIER_LEVELS, tierName } from './types';
 // 0045 (gathering, skinning, tier needs), 0051 (enchanting), 0052 (alchemy), 0053 (runes).
 // Keep in step with those functions when they change.
 
-/** Proficiency each tier (1-10) of gear, tools and Workshop patterns needs (prof_need() in 0045). */
-export const TIER_NEED = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80];
-/** Material patterns (ingots, planks, leather, cut gems) need less (0045). */
-export const MATERIAL_NEED = [0, 3, 6, 12, 18, 24, 30, 36, 42, 48];
+/** Proficiency each tier (1-18) of gear, tools and Workshop patterns needs (prof_need() in 0277). */
+export const TIER_NEED = [0, 5, 10, 20, 30, 40, 50, 55, 60, 65, 70, 75, 80, 84, 88, 90, 95, 100];
+/** Material patterns (ingots, planks, leather, cut gems) need less (0277). */
+export const MATERIAL_NEED = [0, 3, 6, 12, 18, 24, 30, 33, 36, 39, 42, 45, 48, 50, 53, 75, 80, 85];
 
 export interface ProfBonus {
   /** Every bonus at this level, worded. */
@@ -39,7 +39,7 @@ const ARMOR_WHAT: Record<string, string> = {
   robes: 'robes', light_armor: 'light armor', medium_armor: 'medium armor', heavy_armor: 'heavy armor',
 };
 
-/** Tiers 2-10 open at TIER_NEED levels: one milestone each. */
+/** Tiers 2-18 open at TIER_NEED levels: one milestone each. */
 function tierMilestones(what: string, needs = TIER_NEED): { level: number; text: string }[] {
   return needs.slice(1).map((lv, i) => ({ level: lv, text: `${tierName(i + 2)}: ${what} (item level ${TIER_LEVELS[i + 1]})` }));
 }

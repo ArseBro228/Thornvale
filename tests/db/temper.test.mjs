@@ -38,7 +38,8 @@ test('the client has the same natures, families, units, fees and numbers', async
   const key = (x) => x.sort((a, b) => a.id.localeCompare(b.id));
   assert.deepEqual(key(client), key(server.map((r) => JSON.parse(JSON.stringify({ id: r.id, family: r.family, tier: r.tier, word: r.word, w: line(r.w_key, r.w_lo, r.w_hi), a: line(r.a_key, r.a_lo, r.a_hi), s: line(r.s_key, r.s_lo, r.s_hi) })))));
   const wooden = JSON.parse(/WOODEN = (\[.*?\])/.exec(src)[1].replace(/'/g, '"')), fee = JSON.parse(/FEE = (\[.*?\])/.exec(src)[1]);
-  const big = (s) => ['weapon', 'shield', 'chest', 'legs'].includes(s), starts = [5, 10, 15, 20, 25, 30, 40, 50, 60];
+  const pows = JSON.parse(/TIER_POW = (\[[\d., ]+\])/.exec(readFileSync(new URL('../../src/lib/types.ts', import.meta.url), 'utf8'))[1]);
+  const big = (s) => ['weapon', 'shield', 'chest', 'legs'].includes(s), starts = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90];
   const rows = await sql(`select t.id, t.slot, t.wtype, t.armor_type, t.min_level, w.hands, public.temper_family(t) fam, public.temper_units(t) units, public.temper_fee(t) fee,
       public.temper_line(x.id, t) line, x.id temper from public.item_templates t left join public.weapon_types w on w.id = t.wtype left join public.tempers x on x.family = public.temper_family(t)
      where t.id like 'shop\\_%' and (t.slot in ('weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'))`);
@@ -48,12 +49,12 @@ test('the client has the same natures, families, units, fees and numbers', async
     const fam = r.slot === 'weapon' ? (!r.wtype ? null : wooden.includes(r.wtype) ? 'plank' : r.wtype === 'grimoire' ? 'leather' : 'ingot') : r.slot === 'shield' ? 'ingot' : r.armor_type === 'heavy' ? 'ingot' : ['light', 'medium'].includes(r.armor_type) ? 'leather' : null;
     const tier = 1 + starts.filter((x) => r.min_level >= x).length;
     assert.equal(r.fam, fam, r.id);
-    assert.equal(r.units, tier * (big(r.slot) ? 2 : 1), r.id);
+    assert.equal(r.units, Math.ceil(pows[tier - 1] * (big(r.slot) ? 2 : 1)), r.id);
     assert.equal(r.fee, Math.ceil(fee[tier - 1] * (big(r.slot) ? 1 : 0.5)), r.id);
     if (!r.temper) continue;
     const m = by[r.temper], l = r.slot === 'weapon' ? m.w : r.slot === 'shield' ? m.s ?? m.a : m.a;
     const x = r.slot === 'weapon' ? (r.hands === 2 ? 1 : 0.6) : big(r.slot) ? 1 : 0.5;
-    const want = l ? { [l[0]]: Math.round((l[1] + ((l[2] - l[1]) * (tier - 1)) / 9) * x * 10000) / 10000 } : {};
+    const want = l ? { [l[0]]: Math.round((l[1] + ((l[2] - l[1]) * (pows[tier - 1] - 1)) / 9) * x * 10000) / 10000 } : {};
     assert.deepEqual(Object.keys(r.line), Object.keys(want), `${r.id} ${r.temper}`);
     for (const k in want) assert.ok(Math.abs(r.line[k] - want[k]) < 0.00011, `${r.id} ${r.temper} ${k}: ${r.line[k]} is not ${want[k]}`);
   }

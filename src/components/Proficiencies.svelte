@@ -20,7 +20,7 @@
 
 <div class="panel stack">
   <div class="spread">
-    <h3>Proficiencies<Info>Better weapons, armor, tools and Workshop patterns need them (Iron: 5, Silver: 10, then +10 for each tier). Open the list and tap one to see what each level gives.</Info></h3>
+    <h3>Proficiencies<Info>Better weapons, armor, tools and Workshop patterns need them (Iron: 5, Silver: 10, then 10 more for each tier up to Thornheart and about 5 for each after it, up to 100). Open the list and tap one to see what each level gives.</Info></h3>
     <button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
   </div>
   {#if !open}

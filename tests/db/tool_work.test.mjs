@@ -119,10 +119,10 @@ test('Learning lines teach more of the tool\'s profession only', async () => {
 
 test('Chef\'s Pots exist at every tier, are forged by smiths and sold with the hammers', async () => {
   const pots = await sql(`select tool_tier, prof from public.item_templates where tool_kind = 'cookpot' order by tool_tier`);
-  assert.deepEqual(pots.map((t) => t.tool_tier), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(pots.map((t) => t.tool_tier), Array.from({ length: 18 }, (_, i) => i + 1));
   assert.ok(pots.every((t) => t.prof === 'cooking'));
   const [{ n }] = await sql(`select count(*)::int n from public.recipes where out_id like 'tool\\_cookpot\\_%' and prof = 'smithing'`);
-  assert.equal(n, 10);
+  assert.equal(n, 18);
   const p = await Player.create('Cook');
   await p.call('equip_item', { p_inventory_id: await give(p, 'tool_cookpot_1') });
   assert.equal((await work(p, 'cooking')).tier, 1);

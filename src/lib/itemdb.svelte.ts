@@ -11,7 +11,7 @@ import { itemGlyph } from './icons';
 import {
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, plainValue, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
-  elWord, modsText, tierName, tierBulk,
+  elWord, modsText, tierName, tierBulk, TIER_LEVEL, matId, foodTier, wearLevel,
 } from './types';
 
 export type DbKind = 'item' | 'resource' | 'consumable';
@@ -233,7 +233,7 @@ function build(
     if (t.belt_uses) facts.push(`${t.belt_uses} consumable uses per fight, carries ${t.belt_carry} of each`);
     if (t.ammo) facts.push(`${t.ammo} arrows${t.atk_type ? __t(', {0} damage', [elWord(t.atk_type)]) : ''}`);
     const req: string[] = [];
-    if (t.min_level > 1) req.push(`level ${t.min_level}`);
+    if (t.min_level > 1) req.push(`level ${wearLevel(t.min_level)}`);
     if (t.req_str) req.push(`${t.req_str} Strength`);
     if (t.req_dex) req.push(`${t.req_dex} Dexterity`);
     if (t.req_agi) req.push(`${t.req_agi} Agility`);
@@ -310,7 +310,7 @@ function build(
     const sv = salvage(t);
     if (sv) {
       const tier = levelTier(Math.max(1, t.min_level));
-      const ids = (sv.n > 1 ? sv.mats : sv.mats.slice(0, 1)).map((m) => `${m}_${tier}`);
+      const ids = (sv.n > 1 ? sv.mats : sv.mats.slice(0, 1)).map((m) => matId(m, tier));
       const amt = sv.mats.length === 2 && sv.n > 1 ? [Math.max(1, Math.floor((sv.n + 1) / 2)), Math.max(1, Math.floor(sv.n / 2))] : [sv.n];
       uses.push({
         icon: '🔨', head: 'Dismantle',
@@ -347,13 +347,19 @@ function build(
         });
       }
     }
+    // v0.36.8: until the lands past level 70 are found, the three highest tiers lie under the dungeons (deep_hoard() in 0277).
+    if (r.tier > 15 && ['ore', 'wood', 'hide', 'herb', 'gem'].includes(r.kind)) {
+      sources.push({ icon: '⛓', head: 'Under the dungeons', text: r.tier === 16 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 1 to 3.'
+        : r.tier === 17 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 4 to 6.'
+        : 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floor 7.' });
+    }
     // v0.21.7: ingredients for the pot.
     const ing = r.kind === 'food' ? game.ingredients[r.id] : undefined;
     // v0.35.8: nobody admits to more than this.
     if (r.id === 'ing_golden_fish') sources.push({ icon: GATHER_INFO.water.icon, head: 'Fishing', text: 'Every old fisherman has had one on the hook. All of them say that they threw it back.' });
     if (ing?.source === 'fishing') {
       const grp = (z: (typeof game.zones)[number]) => (z.water === 'lake' || z.water === 'river' ? 'fresh' : z.water ?? 'fresh');
-      const places = game.zones.filter((z) => z.gather === 'water' && z.gather_tier === r.tier && (ing.waters ?? []).includes(grp(z))).sort((a, b) => a.min_level - b.min_level);
+      const places = game.zones.filter((z) => z.gather === 'water' && foodTier(z.gather_tier ?? 1) === r.tier && (ing.waters ?? []).includes(grp(z))).sort((a, b) => a.min_level - b.min_level);
       sources.push({
         icon: GATHER_INFO.water.icon, gather: true, head: `Fishing (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
         text: `Fishing spots of the ${tierName(r.tier)} tier (lands of level ${lv}) with a fishing rod. Fish come three times as often as shellfish, roe and seaweed.`,
@@ -386,23 +392,23 @@ function build(
         : r.kind === 'gem'
           ? `Monsters of level ${lv} that deal fire, frost, lightning, shadow or arcane damage leave one 25% of the time.`
           : `Every monster of level ${lv} that deals fire, frost, lightning, shadow or arcane damage always leaves essence: 1, 2 from an ambusher, 5 from a boss. Other monsters leave 1 about 15% of the time.`;
-      sources.push({ icon: '⚔', head: `Monster drop (${ms.length} monsters)`, text, more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}${r.kind === 'essence' ? (MAGICAL.has(m.dmg_type ?? 'physical') ? ' (always)' : ' (15%)') : ''}`) });
+      if (ms.length) sources.push({ icon: '⚔', head: `Monster drop (${ms.length} monsters)`, text, more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}${r.kind === 'essence' ? (MAGICAL.has(m.dmg_type ?? 'physical') ? ' (always)' : ' (15%)') : ''}`) });
     }
     if (r.kind === 'oath') {
-      const band = ({ 1: '1-14', 4: '15-29', 7: '30-39', 8: '40-54', 9: '55+' } as Record<number, string>)[r.tier] ?? lv;
+      const band = ({ 1: '1-14', 4: '15-29', 7: '30-39', 9: '40-54', 11: '55+' } as Record<number, string>)[r.tier] ?? lv;
       sources.push({ icon: '⛓', head: 'Dungeons', text: `Only in dungeons, from monsters of level ${band}: a floor's guardian always leaves 1-2 (and often one of the band below), other dungeon monsters now and then (5%, +1% per floor).` });
     }
     if (r.kind === 'charter') {
-      const from = ({ 3: 'a floor guardian in a dungeon of level 10 and up (30%), now and then any dungeon monster there (1%)', 6: 'a guardian on floor 4 or deeper of a dungeon of level 25 and up (15%)', 9: 'the last guardian of a dungeon of level 40 and up (20%)' } as Record<number, string>)[r.tier] ?? 'dungeon guardians';
+      const from = ({ 3: 'a floor guardian in a dungeon of level 10 and up (30%), now and then any dungeon monster there (1%)', 6: 'a guardian on floor 4 or deeper of a dungeon of level 25 and up (15%)', 11: 'the last guardian of a dungeon of level 40 and up (20%)' } as Record<number, string>)[r.tier] ?? 'dungeon guardians';
       sources.push({ icon: '⛓', head: 'Dungeons', text: `From ${from}.` });
       sources.push({ icon: '👑', head: 'Royal Court', text: r.tier === 3 ? 'The reward for a hard daily task, and for weekly tasks below level 25.' : r.tier === 6 ? 'The reward for a weekly task from level 25.' : 'A 25% chance on a weekly task from level 40.' });
     }
     for (const rc of recipesOut[`resource:${r.id}`] ?? []) sources.push(recipeLine(rc, ref));
     if (SALVAGE_FROM[r.kind]) sources.push({ icon: '🔨', head: 'Dismantling', text: `Take apart ${SALVAGE_FROM[r.kind]} of level ${lv} (🔨 in your bag, or auto-dismantle rules).${r.kind === 'essence' ? ' Disenchanting gear at the Enhancement Center gives essence too.' : ''}` });
-    for (const st of stypes.filter((s) => s.res_kind === r.kind)) {
+    if (r.tier <= 15) for (const st of stypes.filter((s) => s.res_kind === r.kind)) {
       sources.push({ icon: '🏘', head: `Guild ${st.name.toLowerCase()}`, text: `A guild's ${st.name} in a land of level ${lv} makes about ${st.res_hour} an hour for the guild storehouse. Officers hand storehouse goods out to members; raiders carry off half.` });
     }
-    if (r.kind === 'gem' && stypes.some((s) => s.res_kind === 'ore')) sources.push({ icon: '🏘', head: 'Guild mine', text: `A guild's Mine in a land of level ${lv} turns up a gem now and then.` });
+    if (r.kind === 'gem' && r.tier <= 15 && stypes.some((s) => s.res_kind === 'ore')) sources.push({ icon: '🏘', head: 'Guild mine', text: `A guild's Mine in a land of level ${lv} turns up a gem now and then.` });
     sources.push({ icon: '🎪', head: 'Other players and the Junk Dealer', text: 'The auction house has a Materials side (from level 5): heroes list stacks at a price for one, and you buy as many as you want. The Junk Dealer\'s hourly cart has one bundle of materials (by auction). Guild mates can share through the guild storehouse.' });
 
     const uses: DbLine[] = [];
@@ -421,7 +427,9 @@ function build(
     if (r.kind === 'oath') uses.push({ icon: '🍺', head: 'Companion Ascension', text: 'At a tavern, a companion at the top level of its rarity ascends one rarity for gold and Oath materials.' });
     if (r.kind === 'essence') {
       uses.push({ icon: '✧', head: 'Enchanting', text: `Enchanting gear of level ${lv}: 2 per line for a random enchant, 6 per line (plus a cut gem) for a targeted one.` });
-      uses.push({ icon: 'ᚱ', head: 'Runes', text: r.tier === 1 ? 'Inscribing a rank I rune takes 4 (with 1 Cut Quartz and 40 gold). Combining and refining runes take essence too.' : (r.tier === 7 ? 'Combining runes of rank VI and above takes it (twice the rank).' : `Combining three rank ${r.tier - 1} runes takes ${(r.tier - 1) * 2}; refining runes of ranks ${2 * r.tier - 3} and ${2 * r.tier - 2} takes it too.`) });
+      const rk = Number(r.id.split('_')[1]); // runes count by the number of the essence: 8, 9 and 10 for the last ranks, none of the later ones
+      const rune = rk === 1 ? 'Inscribing a rank I rune takes 4 (with 1 Cut Quartz and 40 gold). Combining and refining runes take essence too.' : rk > 10 ? '' : rk > 6 ? `Combining three rank ${rk - 1} runes takes ${(rk - 1) * 2}.` : `Combining three rank ${rk - 1} runes takes ${(rk - 1) * 2}; refining runes of ranks ${2 * rk - 3} and ${2 * rk - 2} takes it too.`;
+      if (rune) uses.push({ icon: 'ᚱ', head: 'Runes', text: rune });
     }
     if (r.kind === 'cutgem') {
       uses.push({ icon: '✧', head: 'Targeted enchanting', text: `1 per line when you choose the stats on gear of level ${lv} (Enchanting 10+).` });
@@ -432,7 +440,7 @@ function build(
 
     entries.push({
       key: 'resource:' + r.id, kind: 'resource', group: 'material', id: r.id, name: r.name, sub: `${RESOURCE_KIND[r.kind] ?? r.kind} · ${tierName(r.tier)} · lands of level ${lv}`,
-      level: [1, 5, 10, 15, 20, 25, 30, 40, 50, 60][r.tier - 1] ?? 1, tier: r.tier, rarity: 'common', glyph: 'res:' + r.kind, facts: [`Worth ${n(r.value)} gold`, 'Kept in the Resource Bag'],
+      level: TIER_LEVEL[r.tier - 1] ?? 1, tier: r.tier, rarity: 'common', glyph: 'res:' + r.kind, facts: [`Worth ${n(r.value)} gold`, 'Kept in the Resource Bag'],
       sources, uses, search: `${r.name} ${RESOURCE_KIND[r.kind] ?? ''} ${r.kind} material resource tier ${r.tier} ${tierName(r.tier)}`.toLowerCase(),
     });
   }

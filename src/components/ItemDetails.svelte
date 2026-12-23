@@ -13,7 +13,7 @@
   import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
   import {
-    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
+    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
     elWord, modsText, tierName, plainValue,
   } from '../lib/types';
 
@@ -106,7 +106,7 @@
       <span class="tag">{SLOT_LABEL[t.slot] ?? t.slot}</span>
       {#if wt}<span class="tag">{wt.name}</span>{/if}
       {#if t.armor_type}<span class="tag">{ARMOR_INFO[t.armor_type].name}</span>{/if}
-      <span class="tag">Item level {t.min_level}</span>
+      <span class="tag">Item level {t.min_level}</span>{#if t.min_level > MAX_LEVEL}<span class="tag">worn from level {MAX_LEVEL}</span>{/if}
       {#if entry && entry.quality && entry.quality !== 'normal'}<span class="tag">{entry.quality} make</span>{/if}
       {#if entry?.maker}<span class="tag maker">{__t('made by {0}', [entry.maker])}</span>{/if}
       {#if (entry?.upgrade ?? 0) > 0}<span class="tag">Upgraded +{entry!.upgrade}</span>{/if}
@@ -166,7 +166,7 @@
       <span class="tag">{RESOURCE_KIND[res.kind] ?? res.kind}</span>
       <span class="tag">Material</span>
     </div>
-    <div class="small">Found in lands of level {TIER_LEVELS[res.tier - 1] ?? '30+'} and used for gear of that level. Kept in the Resource Bag: you hold <strong>{held.toLocaleString()}</strong>.</div>
+    <div class="small">{res.tier > 15 ? __t('From under the guardians of the deepest dungeons, for gear of item level {0}.', [TIER_LEVELS[res.tier - 1]]) : __t('Found in lands of level {0} and used for gear of that level.', [TIER_LEVELS[res.tier - 1]])} Kept in the Resource Bag: you hold <strong>{held.toLocaleString()}</strong>.</div>
     <div class="small">The Junk Dealer pays {res.value.toLocaleString()} gold each{qty > 1 ? ` (${(qty * res.value).toLocaleString()} for ${qty.toLocaleString()})` : ''}. Materials can also be listed at the auction house.</div>
     {#if madeBy.length}<div class="small muted">Made by: {madeBy.slice(0, 3).map((r) => r.name).join(', ')}.</div>{/if}
     {#if usedIn.length}

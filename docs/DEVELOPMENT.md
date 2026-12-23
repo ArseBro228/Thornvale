@@ -300,6 +300,16 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
   the rules in `scripts/islegen-body.sql`.
 
+## Tiers of gear and materials (v0.36.8)
+
+There are 18 tiers. `tier` is always the rank by level: a new one every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100.
+
+- **The number at the end of an id is not the tier.** Tiers 8, 9 and 10 of the old ten are ranks 9, 11 and 13 now, but their ids stayed (`ingot_8` is Duskiron, tier 9). The new ones end in 11 to 18. Never cut a tier out of an id: read `resources.tier` or `level_tier(min_level)`. To build an id use `mat_no(tier)` (client: `matNo()`, `matId()`).
+- **Formulas use `tier_pow(tier)`** (client: `tierPow()`), the old scale of ten with halves in between. Times, yields and bonuses were tuned with it.
+- Other helpers, each with a mirror in `src/lib/types.ts` or `src/lib/profbonus.ts`: `tier_level()`, `tier_name()`, `prof_need()` (skill), `wear_level()` (never above 70), `food_tier()`, `material_worth()`, `tier_bulk()`. `tests/db/eighteen_tiers.test.mjs` compares both sides.
+- Item levels above 70 are sold nowhere. `deep_hoard()` leaves their raw materials under dungeon guardians of level 65 and more until the far lands open. Then move them there.
+- The names of the eight new tiers and their gear stand in `scripts/tiers18/words.mjs`; `node scripts/tiers18/gen.mjs` prints the second half of the migration.
+
 ## The first hours (v0.34.2)
 
 - `src/lib/nextstep.svelte.ts` works out the one thing a young hero should do next: rest, spend points, wear found gear

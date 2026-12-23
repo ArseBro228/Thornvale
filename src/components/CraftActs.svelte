@@ -25,7 +25,8 @@
   {/if}
   <label class="qty small" title="How many to make in one job">×
     <input type="number" inputmode="numeric" min="1" max={Math.max(1, cap)} value={q} disabled={working || cap < 1}
-      oninput={(e) => { const v = +(e.currentTarget as HTMLInputElement).value; want = Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1; }} aria-label="Quantity of {rName}" />
+      oninput={(e) => { const v = +(e.currentTarget as HTMLInputElement).value; want = Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1; }}
+      onchange={(e) => ((e.currentTarget as HTMLInputElement).value = String(q))} aria-label="Quantity of {rName}" />
   </label>
   <button class="primary" disabled={game.busy || cap < 1 || working} title={blocked ?? `${q} ${q === 1 ? 'piece' : 'pieces'} · about ${dur(secsOf(r) * q)}`} onclick={() => craft(r.id, q, aim || null, temper)}>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}</button>
   <button disabled={game.busy || cap < 1 || working} title={blocked ?? (cap < 1 ? (n > 0 ? 'No room for what this makes' : 'You lack the materials') : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r, aim) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${dur(secsOf(r) * cap)}`)} onclick={() => craft(r.id, cap, aim || null, temper)}>Craft max{cap > 0 ? ` (${cap.toLocaleString()})` : ''}</button>

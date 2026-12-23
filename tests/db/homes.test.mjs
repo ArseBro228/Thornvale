@@ -400,7 +400,7 @@ test('grades: patterns above the grade are refused, and the workshop works at it
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, $2, public.prof_xp_for(100)) on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId, r.prof]);
   await ownShop(p, 'melee');
   const s = await state(p);
-  assert.deepEqual(s.grades.map((g) => g.tier), [3, 5, 7, 9, 10]);
+  assert.deepEqual(s.grades.map((g) => g.tier), [3, 5, 7, 11, 18]);
   await give(p, s.shop_mats.melee[1]);
   const g0 = await gold(p);
   assert.equal((await p.call('shop_build', { p_station: 'melee' })).started, true);

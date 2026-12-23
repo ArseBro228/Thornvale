@@ -2,13 +2,27 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.36.7 — Walls of Your Own (2026-12-23)
+## v0.36.9 — Walls of Your Own (2026-12-23)
 
 - You can build a workshop of your own. On Craftsmen's Row, next to Home Street, there are six building plots in every city. Bring planks and other materials, in as many trips as you like, and the builders put the workshop up. It costs no gold, it stays yours, and you pay no fee for the work there, tempering included, however much you make.
 - Your own workshop has five grades, up to a masterwork workshop. Each grade takes more planks and materials, makes better patterns possible, gives the pieces more quality and lets you work faster. You can use the workshop while it is improved.
 - With a house in the same city, the builders take what is missing straight from its chest.
 - The city's own workshops stay as they are.
 - The guide has a new page under Cities: Your own workshop.
+
+## v0.36.8 — Eighteen Tiers (2026-12-23)
+
+- Gear and materials have eighteen tiers now instead of ten. Up to level 70 a new tier opens every five levels, so the next better sword is never ten levels away.
+- Five new tiers lie between the old ones and at the end of them: Rimesteel (level 35), Moonsteel (45), Sunbrass (55), Kingsgold (65) and Vaelsteel (70). Each one has its own ore, wood, hide, herb, gem and essence.
+- Lands give what fits their own level. A mine in a land of level 45 gave Duskiron, now it gives Moonsteel. Duskiron itself comes from lands of level 40 to 44.
+- Three more tiers are for masters: Godmarrow (item level 75), Gloomsilver (80) and Worldsteel (90). A hero of level 70 can wear them with a skill of 90, 95 and 100 in that kind of weapon or armor. A craftsman needs the same skill in the trade to make them.
+- No shop, no trade post and no Junk Dealer sells anything of the three highest tiers. Their raw materials lie under dungeon guardians of level 65 and more: Godmarrow on the first three floors, Gloomsilver from the fourth floor on, Worldsteel under the seventh.
+- 80 new materials and 776 new pieces of gear, tools, arrows and camp gear, each with a pattern in the workshops. Shops sell the ones up to level 70 too.
+- 24 new tempers. Rimesteel, Moonwillow, Griffin Leather and the others each have a nature of their own, and like every temper they work with a body of any tier.
+- What you have stays as it was. The old ten tiers keep their names, their strength, their price and the skill they ask for. The skill for the new ones lies in between: 55, 65, 75, 84 and 88.
+- A piece above item level 70 says so: its level is shown, and next to it that it is worn from level 70.
+- The guide has new tables with all eighteen tiers: level, skill, names of every material and what an hour of work brings.
+- Fixed: the box for how many pieces to make could show a bigger number than the workshop would really make.
 
 ## v0.36.6 — A Wider Sea (2026-12-23)
 
