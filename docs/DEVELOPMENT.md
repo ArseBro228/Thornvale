@@ -471,7 +471,7 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Lines: `strike:<element>` on weapons (`heart_strike()` in fights with monsters, `heart_strike_p()` in the ring), `res_<element>` and `dmg_<element>` on armor and shields. The strike is a part of the blow that has just landed, critical hits included, and goes through the foe's resistance.
 - `heart_luck()` puts hearts into gear of bosses and dungeon chests. A new source of boss gear should call it.
 
-## Shapes (v0.38.0 weapons and shields, v0.38.1 armor, v0.38.3 jewelry)
+## Shapes (v0.38.0 weapons and shields, v0.38.1 armor, v0.38.3 jewelry, v0.38.5 the rest)
 
 - A weapon or shield of the workshops is made after a pattern (its tier) in one of several shapes: an Iron Sword, an Iron Sabre, an Iron Falchion. `scripts/shapes/data.mjs` is the one place to change them: `node scripts/shapes/gen.mjs` writes the tables `shapes` and `shape_words` (into the migration) and `src/lib/shapesdata.ts`.
 - A shape becomes a template of its own the first time somebody makes it (`shape_template()`): id `<pattern>~<shape>`, `base_id` = the pattern, `shape` = the shape. Name and numbers come from `shape_numbers()`, on the client from `shaped()` in `src/lib/shapes.ts`; `tests/db/shapes.test.mjs` compares the lists. The rules for ids with a `~` are the same as for reforged pieces (see below). `recipes_price()` ends with `shapes_refresh()`, so the shapes follow when their patterns change.
@@ -481,7 +481,7 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Jewelry has a family for every pattern (`craft_might_*`, `craft_ward_*` ...), 8 in all. It has no attack, so `k` (0.8 for all) also counts for its attributes, in `shape_numbers()` and in `shaped()`. `JEWEL_WEIGHT` says how strong the lines of a family are: a fifth of a Band of Swiftness is worth more than a fifth of a Band of Might. Idols are named after their wood (`carved`), the rest after the stone (`gem`).
 - `craft_start(..., p_shape)` passes the shape on in `tv.shape`, the same way as the temper (`tv.temper`) and the heart; `craft_job.shape` keeps it until `craft_finish()`.
 - Names are not stored for the translators one by one: "Bronze {0}" and "Sabre" are two texts of the content, `lib/i18n` makes "Bronze Sabre" from them.
-- Drawings: `src/lib/shapeart.ts` (weapons, shields), `src/lib/armorart.ts` (armor) and `src/lib/jewelart.ts` (jewelry, the plain ones too), one for each shape, made with the tools of `artkit.ts`. After changing one run `scripts/shapes/fit.mjs`, it brings the big ones back onto the canvas.
+- Drawings: `src/lib/shapeart.ts` (weapons, shields), `src/lib/armorart.ts` (armor) `src/lib/jewelart.ts` (jewelry, the plain ones too) and `src/lib/toolart.ts` (tools, bags, camp gear, arrows), one for each shape, made with the tools of `artkit.ts`. After changing one run `scripts/shapes/fit.mjs`, it brings the big ones back onto the canvas.
 - A new shape: add it in data.mjs at the end of its family (the order says which skill it asks for), draw it, run gen and fit, add its Ukrainian name in data.mjs. The table is filled by a migration, so a later one has to insert it.
 
 ## Second stones and hearts in jewelry (v0.38.3)
@@ -491,6 +491,16 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - `temper_item()` and `heart_item()` take the station `jewelry` for jewelry only, and the three gear stations for everything else. `temper_noun()` makes "Clear stone" or "Pure temper" for the journal.
 - Drawings: `artColors()` gives body and wood. For jewelry the body is the stone (the wood of an idol) and "wood" is the metal of the setting, so both follow the tier.
 - The numbers `lo` and `hi` in `tempers` belong to tier 1 and to Heartstone (13). The last tier lies a third above `hi`; texts for players should name the real last tier (`TemperTable.svelte`).
+
+## Tools, bags, camp gear and arrows (v0.38.5)
+
+- They have shapes like everything else (`TOOLS`, `BAGS`, `CAMP`, `ARROWS` in `scripts/shapes/data.mjs`); `tests/db/kits.test.mjs` makes each of them once in every tier. Families: `tool_<kind>`, `belt`, `pack`, `camp_<kind>`, `arrows`. Tools and camp gear are for level 1, so their tier stands in `tool_tier`: ask `tpl_tier()`, never the level. Two arrow patterns share a tier, so their names go by `arrow_no()`.
+- Tools have no number to give up (`k` = 1), a shape trades one work line for another. `shape_work()` hands the lines to `tool_work()`: what a shape gives grows with the quality, what it takes does not. Work lines can therefore be below zero (`tool_stat()` stops at -50%); less yield means a find that is one smaller now and then.
+- Belts and backpacks have two numbers: `k` for the uses in a fight or the bag slots, `k2` for what a belt carries of each remedy or for the space for resources.
+- Camp gear: `k` is what is left of what the piece does, the `c_*` lines work at the whole camp. `camp_kit()` puts them beside the tiers, as `k_<kind>` and `c_*`, into the gear of a camp; `camp_num()` reads them. On the client only `CAMP_INFO` knows the kinds, so filter by it when you list the gear.
+- Arrows: the line of a shape is a line with a condition. `arrow_lines()` adds it to `when_map()` for the arrow on the string, with a bow in the hands.
+- Handles and linings are tempers: a tool takes a wood (`tempers.work`, parts of a rolled line of `work_base()`), a belt and a backpack a leather (0.35 of a chest). The General Workshop fits them (`temper_item()` with the station `general`). None of them takes a heart: ask `takes_heart()`, not `temper_family()`.
+- Drawings: `src/lib/toolart.ts`. The plain ones are there too, by `tool_<kind>`, `belt`, `pack`, `camp_<kind>` and `arrows`.
 
 ## Reforging (v0.37.8)
 

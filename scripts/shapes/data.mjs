@@ -1,5 +1,5 @@
-// v0.38.0: the shapes of gear. A pattern (Iron Sword) can be made in several shapes (Iron Sabre, Iron Falchion): another name, another look, a plus and a minus. v0.38.1: armor too. v0.38.3: rings, necklaces and artifacts.
-// gen.mjs turns this into the rows of the table shapes and into src/lib/shapesdata.ts. The drawings are in src/lib/shapeart.ts, armorart.ts and jewelart.ts.
+// v0.38.0: the shapes of gear. A pattern (Iron Sword) can be made in several shapes (Iron Sabre, Iron Falchion): another name, another look, a plus and a minus. v0.38.1: armor too. v0.38.3: rings, necklaces and artifacts. v0.38.5: tools, belts, backpacks, camp gear and arrows.
+// gen.mjs turns this into the rows of the table shapes and into src/lib/shapesdata.ts. The drawings are in src/lib/shapeart.ts, armorart.ts, jewelart.ts and toolart.ts.
 import { TIERS } from '../tiers18/words.mjs';
 
 /** What a shape is good at: k = what is left of attack, spell power and armor, speed = more or less of it, mods = its lines. For a one-handed weapon; a two-handed one gets TWO times as much. */
@@ -107,6 +107,49 @@ export const JEWELRY = {
   idol: ['carved', ['Carved Idol', 'Різьблений ідол'], [['motanka', 'Motanka Doll', 'Лялька-мотанка', 'hale'], ['turtleidol', 'Turtle Idol', 'Ідол-черепаха', 'lead'], ['warhorn', 'War Horn', 'Бойовий ріг', 'pack'], ['hedgehog', 'Hedgehog Idol', 'Ідол-їжак', 'thorns'], ['housespirit', 'Hearth Spirit', 'Домовик', 'rich']]],
   lens: ['gem', ['Ground Lens', 'Шліфована лінза'], [['compass', 'Compass', 'Компас', 'sure'], ['hourglass', 'Hourglass', 'Пісковий годинник', 'quick'], ['musicbox', 'Music Box', 'Музична скринька', 'kind'], ['crystalball', 'Crystal Ball', 'Кришталева куля', 'arcane'], ['lantern', 'Lantern', 'Ліхтар', 'clear']]],
 };
+/** v0.38.5: tools. A tool has no body to give up, so a shape has a line that helps and one that hurts. Gathering tools and crafting tools read them a little differently (tool_work). */
+export const TOOL_THEMES = {
+  g: { quick: { w_speed: 0.1, w_yield: -0.06 }, rich: { w_yield: 0.09, w_speed: -0.07 }, fine: { w_finesse: 0.06, w_speed: -0.06 }, careful: { w_steady: 0.14, w_speed: -0.04 } },
+  c: { quick: { w_speed: 0.14, w_finesse: -0.03 }, thrift: { w_thrift: 0.05, w_speed: -0.08 }, fine: { w_finesse: 0.05, w_speed: -0.08 }, careful: { w_steady: 0.1, w_speed: -0.06 } },
+};
+/** kind of tool: [g gathering or c crafting, [the plain shape], [[id, English, Ukrainian, theme], ...]]. Named after its metal, a fishing rod after its wood. */
+export const TOOLS = {
+  tool_pick: ['g', 'tool', ['Pickaxe', 'Кайло'], [['lightpick', 'Light Pick', 'Легке кайло', 'quick'], ['mattock', 'Mattock', 'Мотика', 'rich'], ['prospector', "Prospector's Hammer", 'Геологічний молоток', 'fine']]],
+  tool_axe: ['g', 'tool', ['Woodaxe', 'Сокира лісоруба'], [['hatchet', 'Hatchet', 'Топірець', 'quick'], ['splittingaxe', 'Splitting Axe', 'Колун', 'rich'], ['billhook', 'Billhook', 'Сікач', 'careful']]],
+  tool_sickle: ['g', 'tool', ['Sickle', 'Серп'], [['grasshook', 'Grass Hook', 'Мала коса', 'quick'], ['pruners', 'Pruning Shears', 'Секатор', 'careful'], ['herbknife', 'Herb Knife', 'Ніж травника', 'fine']]],
+  tool_skinknife: ['g', 'tool', ['Skinning Knife', 'Ніж для свіжування'], [['guthook', 'Gut Hook', 'Білувальний гак', 'quick'], ['flenser', 'Flensing Knife', 'Білувальний ніж', 'rich'], ['ulu', 'Ulu', 'Улу', 'fine']]],
+  tool_fishrod: ['g', 'carved', ['Fishing Rod', 'Вудка'], [['whiprod', 'Whip Rod', 'Махова вудка', 'quick'], ['handnet', 'Hand Net', 'Підсака', 'rich'], ['flyrod', 'Fly Rod', 'Нахлистова вудка', 'fine']]],
+  tool_hammer: ['c', 'tool', ['Smithing Hammer', 'Ковальський молот'], [['handhammer', 'Hand Hammer', 'Ручник', 'quick'], ['tongs', "Smith's Tongs", 'Ковальські кліщі', 'careful'], ['planisher', 'Planishing Hammer', 'Рихтувальний молоток', 'fine']]],
+  tool_saw: ['c', 'tool', ["Carpenter's Saw", 'Теслярська пилка'], [['twomansaw', 'Two-Man Saw', 'Дворучна пилка', 'quick'], ['handplane', 'Hand Plane', 'Рубанок', 'thrift'], ['fretsaw', 'Fretsaw', 'Лобзик', 'fine']]],
+  tool_needle: ['c', 'tool', ["Tailor's Needle", 'Кравецька голка'], [['shears', "Tailor's Shears", 'Кравецькі ножиці', 'quick'], ['thimble', 'Thimble', 'Наперсток', 'careful'], ['spindle', 'Spindle', 'Веретено', 'thrift']]],
+  tool_knife: ['c', 'tool', ["Tanner's Knife", 'Чинбарський ніж'], [['hidescraper', 'Hide Scraper', 'Скобель', 'quick'], ['roundknife', 'Round Knife', 'Півкруглий ніж', 'thrift'], ['awl', 'Awl', 'Шило', 'fine']]],
+  tool_chisel: ['c', 'tool', ['Gem Chisel', 'Різець ювеліра'], [['grindwheel', 'Grinding Wheel', 'Шліфувальне коло', 'quick'], ['tweezers', 'Tweezers', 'Пінцет', 'careful'], ['loupe', 'Loupe', 'Лупа', 'fine']]],
+  tool_mortar: ['c', 'tool', ['Mortar and Pestle', 'Ступка з товкачиком'], [['handmill', 'Hand Mill', 'Ручні жорна', 'quick'], ['scales', 'Scales', 'Терези', 'thrift'], ['alembic', 'Alembic', 'Перегінний куб', 'fine']]],
+  tool_cookpot: ['c', 'tool', ["Chef's Pot", 'Казан кухаря'], [['skillet', 'Skillet', 'Пательня', 'quick'], ['chefknife', "Chef's Knife", 'Кухарський ніж', 'thrift'], ['tastespoon', 'Tasting Spoon', 'Куштувальна ложка', 'fine']]],
+  tool_rod: ['c', 'tool', ["Enchanter's Rod", 'Жезл зачарувальника'], [['runeburin', 'Rune Burin', 'Рунний різець', 'quick'], ['tuningfork', 'Tuning Fork', 'Камертон', 'careful'], ['dowsing', 'Dowsing Fork', 'Лоза шукача', 'fine']]],
+};
+/** v0.38.5: belts and backpacks: [id, English, Ukrainian, k, k2, lines]. k: what is left of the uses of a fight or of the bag slots, k2: of what a belt carries of each remedy or of the space for resources. */
+export const BAGS = {
+  belt: ['hide', ['Belt', 'Пояс'], [['flaskbelt', 'Flask Belt', 'Пояс із флягами', 1.3, 0.65], ['sash', 'Sash', 'Крайка', 0.8, 0.8, { dodge: 0.012 }], ['moneybelt', 'Money Belt', 'Черес', 0.8, 0.8, { gold_pct: 0.06 }],
+    ['knifebelt', 'Knife Belt', 'Пояс із ножами', 0.8, 0.8, { first_strike: 0.06 }], ['toolbelt', 'Tool Belt', 'Пояс майстра', 0.8, 0.8, { wa_speed: 0.06 }]]],
+  pack: ['hide', ['Backpack', 'Наплічник'], [['doublebag', 'Double Bag', 'Бесаги', 1.2, 0.7], ['packbasket', 'Pack Basket', 'Кошіль', 0.7, 1.35], ['scoutpack', "Scout's Pack", 'Наплічник розвідника', 0.8, 0.8, { dodge: 0.012 }],
+    ['healerbag', "Healer's Bag", 'Торба знахаря', 0.8, 0.8, { heal_pow: 0.03 }], ['peddlerbox', "Peddler's Box", 'Короб коробейника', 0.8, 0.8, { gold_pct: 0.06 }]]],
+};
+/** v0.38.5: camp gear: k is what is left of what a piece of its kind does (healing, shelter, cooking, keeping beasts away); c_* works at the whole camp. */
+export const CAMP = {
+  camp_bedroll: ['hide', ['Bedroll', 'Спальник'], [['hammock', 'Hammock', 'Гамак', 0.8, { c_dark: 0.12 }], ['sheepskins', 'Sheepskins', 'Овчини', 1.25, { c_dark: -0.08 }]]],
+  camp_tent: ['hide', ['Tent', 'Намет'], [['yurt', 'Yurt', 'Юрта', 0.8, { c_rest: 0.1 }], ['leanto', 'Lean-To', 'Курінь', 0.75, { c_ward: 0.3 }]]],
+  camp_spit: ['tool', ['Roasting Spit', 'Рожен'], [['grill', 'Grill', 'Решітка для смаження', 0.8, { c_fire: 0.15 }], ['smoker', 'Smoker', 'Коптильня', 0.8, { c_ward: 0.2 }]]],
+  camp_cauldron: ['tool', ['Camp Cauldron', 'Табірний казан'], [['samovar', 'Samovar', 'Самовар', 0.8, { c_rest: 0.08 }], ['tripod', 'Tripod Kettle', 'Казанок на тринозі', 1.2, { c_fire: -0.12 }]]],
+  camp_oven: ['tool', ['Camp Oven', 'Табірна піч'], [['breadoven', 'Bread Oven', 'Хлібна піч', 1.2, { c_fire: -0.12 }], ['brazier', 'Brazier', 'Жаровня', 0.8, { c_dark: 0.1 }]]],
+  camp_wards: ['carved', ['Ward Stakes', 'Обережні кілки'], [['scarecrow', 'Scarecrow', 'Опудало', 1.2, { c_rest: -0.06 }], ['bellline', 'Bell Line', 'Мотузка з дзвіночками', 0.8, { c_rest: 0.08 }]]],
+};
+/** v0.38.5: arrows: what the other heads take from the arrow's attack (k), they give in one moment of a fight. */
+export const ARROW_K = 0.85;
+export const ARROWS = {
+  arrows: ['arrow', ['Arrows', 'Стріли'], [['flightarrows', 'Flight Arrows', 'Польотні стріли', { 'far:dmg': 0.04 }], ['whistlers', 'Whistling Arrows', 'Свистячі стріли', { 'early:dmg': 0.07 }], ['blunts', 'Blunt Arrows', 'Тупі стріли', { 'broke:dmg': 0.08 }],
+    ['forkheads', 'Forked Arrows', 'Вилчасті стріли', { 'lo:dmg': 0.07 }], ['hookheads', 'Hooked Arrows', 'Гачкуваті стріли', { 'dot:dmg': 0.05 }]]],
+};
 /** Which skill the first, second, ... shape of a family asks for. */
 export const NEED = [5, 15, 25, 40, 55];
 
@@ -132,7 +175,12 @@ export const WORDS = {
     9: ['Abyssal Opal', 'з безоднім опалом'], 11: ['Stormheart Ruby', 'з рубіном грозового серця'], 13: ['Heartstone', 'із серцекаменем'] }, (t) => [t.gem, t.uk.withGem]),
   carved: fill({ 1: ['Birch', 'з берези'], 2: ['Oak', 'з дуба'], 3: ['Ash', 'з ясена'], 4: ['Yew', 'з тиса'], 5: ['Ironwood', 'із залізного дерева'], 6: ['Emberpine', 'з жарососни'], 7: ['Elderthorn', 'зі старотерну'],
     9: ['Ghostbark', 'з примарної кори'], 11: ['Skyroot', 'з небесного кореня'], 13: ['Heartwood', 'із серцевини'] }, (t) => [t.wood, t.uk.ofWood]),
+  // v0.38.5: tools and the metal gear of a camp are named after their metal; arrows after what their heads are made of (one word for every pattern, arrow_no()).
+  tool: fill({ 1: ['Copper', 'з міді'], 2: ['Iron', 'із заліза'], 3: ['Silver', 'зі срібла'], 4: ['Blackiron', 'із чорного заліза'], 5: ['Starsilver', 'із зоресрібла'], 6: ['Emberite', 'з жариту'], 7: ['Thornheart', 'з терносерця'],
+    9: ['Duskiron', 'із сутінкового заліза'], 11: ['Skyforge', 'з небесної сталі'], 13: ['Heartstone', 'із серцекаменю'] }, (t) => [t.metal, t.uk.ofMetal]),
+  arrow: [['Rough', 'грубої роботи'], ['Iron', 'із заліза'], ['Pitch', 'зі смолою'], ['Steel', 'зі сталі'], ['Rime', 'з інеєм'], ['Hardened', 'з гартованої сталі'], ['Stormcrag', 'з грозової скелі'], ['Thornheart', 'з терносерця']],
 };
+WORDS.arrow.push(...[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((t) => WORDS.tool[t - 1]));
 
 /** Every shape as a row: id, family, name, Ukrainian, material of the name, number in the family, skill, k, speed, mods. */
 export function rows() {
@@ -161,6 +209,11 @@ export function rows() {
       out.push({ id, family, name, uk, mat, no: i + 1, need: NEED[i], k: JEWEL_K, speed: Math.round(speed * w * 200) / 200, mods: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, round(v)])) });
     });
   }
+  const add = (family, mat, list, make) => list.forEach(([id, name, uk, ...x], i) => out.push({ id, family, name, uk, mat, no: i + 1, need: NEED[i], k: 1, speed: 0, mods: {}, ...make(...x) }));
+  for (const [family, [side, mat, , list]] of Object.entries(TOOLS)) add(family, mat, list, (theme) => { if (!TOOL_THEMES[side][theme]) throw new Error(`${family}: no theme ${theme}`); return { mods: TOOL_THEMES[side][theme] }; });
+  for (const [family, [mat, , list]] of Object.entries(BAGS)) add(family, mat, list, (k, k2, mods = {}) => ({ k, k2, mods }));
+  for (const [family, [mat, , list]] of Object.entries(CAMP)) add(family, mat, list, (k, mods) => ({ k, mods }));
+  for (const [family, [mat, , list]] of Object.entries(ARROWS)) add(family, mat, list, (mods) => ({ k: ARROW_K, mods }));
   const ids = new Set();
   for (const r of out) { if (ids.has(r.id)) throw new Error(`twice: ${r.id}`); ids.add(r.id); }
   return out;

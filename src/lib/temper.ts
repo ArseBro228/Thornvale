@@ -1,13 +1,15 @@
 // v0.36.4: the temper of a piece. Its body says how strong it is (the tier), the temper what it is like: a metal, a wood, a leather or (v0.37.4) a cloth of any tier,
-// each with a nature of its own. For jewelry (v0.38.3) it is a second stone, a cut gem. Mirrors the table tempers and the functions temper_*() of 0273_temper.sql, 0277, 0282
-// and 0291; tests/db/temper.test.mjs compares them.
+// each with a nature of its own. For jewelry (v0.38.3) it is a second stone, a cut gem, for a tool (v0.38.5) the wood of its handle, for a belt or a backpack its lining. Mirrors the
+// table tempers and the functions temper_*() of 0273_temper.sql, 0277, 0282, 0291 and 0293; tests/db/temper.test.mjs compares them.
 import { __t, trObj } from './i18n/index.svelte';
-import { describeBonus, itemTier, METAL_COLOR, tierName, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
+import { BONUS_INFO, describeBonus, itemTier, METAL_COLOR, tierName, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType, type WORK_KEYS } from './types';
+
+type WorkKey = (typeof WORK_KEYS)[number];
 
 export type TemperFamily = 'ingot' | 'plank' | 'leather' | 'cloth' | 'cutgem';
 type Line = [BonusKey, number, number];
 /** w: what it gives a weapon (cloth goes into none), a: armor or jewelry, s: a shield (when it is not what armor gets). From a piece of the first tier to one of Heartstone (tier 13); the last tier gets a third more than that. */
-export interface Temper { id: string; family: TemperFamily; tier: number; word: string; w?: Line; a?: Line; s?: Line }
+export interface Temper { id: string; family: TemperFamily; tier: number; word: string; w?: Line; a?: Line; s?: Line; /** v0.38.5: a handle: how much of a rolled work line of that tier it gives. */ work?: Partial<Record<WorkKey, number>> }
 
 export const TEMPERS: Temper[] = [
   { id: 'ingot_1', family: 'ingot', tier: 1, word: 'Lively', w: ['speed', 0.04, 0.10], a: ['mregen', 0.0024, 0.006] },
@@ -28,24 +30,24 @@ export const TEMPERS: Temper[] = [
   { id: 'ingot_16', family: 'ingot', tier: 16, word: 'Primal', w: ['crit_dmg', 0.08, 0.2], a: ['hp_pct', 0.016, 0.04] },
   { id: 'ingot_17', family: 'ingot', tier: 17, word: 'Shrouded', w: ['stun:dmg', 0.1, 0.25], a: ['dodge', 0.009, 0.022] },
   { id: 'ingot_18', family: 'ingot', tier: 18, word: 'Titanic', w: ['ramp:dmg', 0.008, 0.02], a: ['near:taken', -0.018, -0.042] },
-  { id: 'plank_1', family: 'plank', tier: 1, word: 'Light', w: ['speed', 0.04, 0.10] },
-  { id: 'plank_2', family: 'plank', tier: 2, word: 'Stout', w: ['acc', 0.03, 0.08] },
-  { id: 'plank_3', family: 'plank', tier: 3, word: 'Springy', w: ['first_strike', 0.08, 0.20] },
-  { id: 'plank_4', family: 'plank', tier: 4, word: 'Patient', w: ['crit_dmg', 0.06, 0.18] },
-  { id: 'plank_5', family: 'plank', tier: 5, word: 'Stubborn', w: ['pen', 0.03, 0.08] },
-  { id: 'plank_6', family: 'plank', tier: 6, word: 'Warm', w: ['regen', 0.003, 0.008] },
-  { id: 'plank_7', family: 'plank', tier: 7, word: 'Wild', w: ['ally_dmg', 0.05, 0.14] },
-  { id: 'plank_11', family: 'plank', tier: 8, word: 'Crisp', w: ['crit', 0.02, 0.06] },
-  { id: 'plank_8', family: 'plank', tier: 9, word: 'Pale', w: ['spen', 0.03, 0.08] },
-  { id: 'plank_12', family: 'plank', tier: 10, word: 'Dreaming', w: ['mregen', 0.004, 0.012] },
-  { id: 'plank_9', family: 'plank', tier: 11, word: 'Deep', w: ['mana_pct', 0.05, 0.12] },
-  { id: 'plank_13', family: 'plank', tier: 12, word: 'Bright', w: ['hi:dmg', 0.05, 0.13] },
-  { id: 'plank_10', family: 'plank', tier: 13, word: 'Kind', w: ['heal_pow', 0.04, 0.12] },
-  { id: 'plank_14', family: 'plank', tier: 14, word: 'Noble', w: ['combo:dmg', 0.04, 0.12] },
-  { id: 'plank_15', family: 'plank', tier: 15, word: 'Thorny', w: ['broke:dmg', 0.08, 0.2] },
-  { id: 'plank_16', family: 'plank', tier: 16, word: 'Hollow', w: ['lifesteal', 0.02, 0.05] },
-  { id: 'plank_17', family: 'plank', tier: 17, word: 'Glowing', w: ['night:dmg', 0.06, 0.15] },
-  { id: 'plank_18', family: 'plank', tier: 18, word: 'Final', w: ['lo:dmg', 0.08, 0.2] },
+  { id: 'plank_1', family: 'plank', tier: 1, word: 'Light', w: ['speed', 0.04, 0.10], work: { w_speed: 0.8 } },
+  { id: 'plank_2', family: 'plank', tier: 2, word: 'Stout', w: ['acc', 0.03, 0.08], work: { w_steady: 0.8 } },
+  { id: 'plank_3', family: 'plank', tier: 3, word: 'Springy', w: ['first_strike', 0.08, 0.20], work: { w_speed: 0.5, w_steady: 0.5 } },
+  { id: 'plank_4', family: 'plank', tier: 4, word: 'Patient', w: ['crit_dmg', 0.06, 0.18], work: { w_finesse: 0.8 } },
+  { id: 'plank_5', family: 'plank', tier: 5, word: 'Stubborn', w: ['pen', 0.03, 0.08], work: { w_yield: 0.8 } },
+  { id: 'plank_6', family: 'plank', tier: 6, word: 'Warm', w: ['regen', 0.003, 0.008], work: { w_learn: 0.8 } },
+  { id: 'plank_7', family: 'plank', tier: 7, word: 'Wild', w: ['ally_dmg', 0.05, 0.14], work: { w_speed: 0.5, w_yield: 0.5 } },
+  { id: 'plank_11', family: 'plank', tier: 8, word: 'Crisp', w: ['crit', 0.02, 0.06], work: { w_speed: 0.5, w_finesse: 0.5 } },
+  { id: 'plank_8', family: 'plank', tier: 9, word: 'Pale', w: ['spen', 0.03, 0.08], work: { w_learn: 0.5, w_finesse: 0.5 } },
+  { id: 'plank_12', family: 'plank', tier: 10, word: 'Dreaming', w: ['mregen', 0.004, 0.012], work: { w_learn: 0.5, w_speed: 0.5 } },
+  { id: 'plank_9', family: 'plank', tier: 11, word: 'Deep', w: ['mana_pct', 0.05, 0.12], work: { w_yield: 0.5, w_finesse: 0.5 } },
+  { id: 'plank_13', family: 'plank', tier: 12, word: 'Bright', w: ['hi:dmg', 0.05, 0.13], work: { w_learn: 0.5, w_yield: 0.5 } },
+  { id: 'plank_10', family: 'plank', tier: 13, word: 'Kind', w: ['heal_pow', 0.04, 0.12], work: { w_learn: 0.5, w_steady: 0.5 } },
+  { id: 'plank_14', family: 'plank', tier: 14, word: 'Noble', w: ['combo:dmg', 0.04, 0.12], work: { w_steady: 0.5, w_finesse: 0.5 } },
+  { id: 'plank_15', family: 'plank', tier: 15, word: 'Thorny', w: ['broke:dmg', 0.08, 0.2], work: { w_yield: 0.5, w_steady: 0.5 } },
+  { id: 'plank_16', family: 'plank', tier: 16, word: 'Hollow', w: ['lifesteal', 0.02, 0.05], work: { w_speed: 0.37, w_yield: 0.37, w_finesse: 0.37 } },
+  { id: 'plank_17', family: 'plank', tier: 17, word: 'Glowing', w: ['night:dmg', 0.06, 0.15], work: { w_learn: 0.37, w_steady: 0.37, w_finesse: 0.37 } },
+  { id: 'plank_18', family: 'plank', tier: 18, word: 'Final', w: ['lo:dmg', 0.08, 0.2], work: { w_speed: 0.37, w_yield: 0.37, w_steady: 0.37 } },
   { id: 'leather_1', family: 'leather', tier: 1, word: 'Patched', w: ['gold_pct', 0.03, 0.08], a: ['gold_pct', 0.016, 0.04] },
   { id: 'leather_2', family: 'leather', tier: 2, word: 'Nimble', w: ['speed', 0.04, 0.10], a: ['dodge', 0.009, 0.022] },
   { id: 'leather_3', family: 'leather', tier: 3, word: 'Weathered', w: ['mregen', 0.004, 0.012], a: ['tenacity', 0.03, 0.075] },
@@ -148,35 +150,58 @@ const WOODEN = ['bow', 'crossbow', 'deck', 'lute', 'qstaff', 'quill', 'staff', '
 const BODY = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
 export const JEWELS = ['ring', 'necklace', 'artifact'];
 export const isJewel = (t: Pick<ItemTemplate, 'slot'>): boolean => JEWELS.includes(t.slot);
-type Piece = Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type' | 'min_level'>;
-/** What a piece takes its temper from; null when it takes none (tools, belts, backpacks). */
+type Piece = Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type' | 'min_level'> & { tool_tier?: number | null };
+/** v0.38.5: tools, belts and backpacks: a handle or a lining, no heart. The General Workshop does it. */
+export const isKit = (t: Pick<ItemTemplate, 'slot'>): boolean => ['tool', 'belt', 'backpack'].includes(t.slot);
+/** What a piece takes its temper from; null when it takes none (camp gear, arrows, mounts). */
 export function temperFamily(t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type'>): TemperFamily | null {
   if (t.slot === 'weapon') return !t.wtype ? null : WOODEN.includes(t.wtype) ? 'plank' : t.wtype === 'grimoire' ? 'leather' : 'ingot';
   if (t.slot === 'shield') return 'ingot';
+  if (t.slot === 'tool') return 'plank';
+  if (t.slot === 'belt' || t.slot === 'backpack') return 'leather';
   if (BODY.includes(t.slot)) return t.armor_type === 'heavy' ? 'ingot' : t.armor_type === 'light' || t.armor_type === 'medium' ? 'leather' : t.armor_type === 'robe' ? 'cloth' : null;
   return isJewel(t) ? 'cutgem' : null;
 }
-/** The colors of a drawing (ForgeArt): the body, and what the rest is made of: the shaft of an axe, the metal of a ring. An idol is carved from wood. */
-export function artColors(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor_type'>, tier: number): { body: string; wood: string } {
-  if (isJewel(t)) return { body: matColor(t.id.startsWith('craft_idol') ? 'plank' : 'cutgem', tier), wood: matColor('ingot', tier) };
-  return { body: matColor(temperFamily(t) ?? 'cloth', tier), wood: matColor('plank', tier) };
+/** What the body of a piece is made of. An idol is carved from wood, a fishing rod and the stakes of a camp too. */
+export function bodyFamily(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor_type' | 'tool_kind' | 'camp_kind'>): TemperFamily {
+  if (t.id.startsWith('craft_idol')) return 'plank';
+  if (t.slot === 'tool') return t.tool_kind === 'fishrod' ? 'plank' : 'ingot';
+  if (t.slot === 'camp') return t.camp_kind === 'wards' ? 'plank' : t.camp_kind === 'bedroll' || t.camp_kind === 'tent' ? 'leather' : 'ingot';
+  if (t.slot === 'arrows') return 'ingot';
+  return temperFamily(t) ?? 'cloth';
+}
+const FLETCHING: Record<string, string> = { fire: '#e0662e', frost: '#7fc4e8', lightning: '#e8d04a' };
+/** The colors of a drawing (ForgeArt): the body, what the rest is made of (the shaft of an axe, the metal of a ring) and the trim, which shows the temper. */
+export function artColors(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor_type' | 'tool_kind' | 'camp_kind' | 'atk_type'>, tier: number, m: Temper | null = null): { body: string; wood: string; trim: string | null } {
+  const body = matColor(bodyFamily(t), tier), trim = m ? matColor(m.family, m.tier) : null, wood = matColor('plank', tier);
+  if (isJewel(t)) return { body, wood: matColor('ingot', tier), trim };
+  // Of a tool the temper is the handle itself; its bands are brass with a touch of it, because some tools have no wooden part.
+  if (t.slot === 'tool') return { body, wood: trim ?? matColor('plank', 2), trim: trim ? `color-mix(in srgb, ${trim} 55%, #ffd27a)` : '#cf9b48' };
+  if (t.slot === 'camp') return { body, wood: matColor('plank', 2), trim: '#e0833a' };   // the fire of a camp
+  if (t.slot === 'arrows') return { body, wood, trim: FLETCHING[t.atk_type ?? ''] ?? '#c25b45' };
+  if (isKit(t)) return { body, wood, trim: trim ?? '#d2a856' };
+  return { body, wood, trim };
 }
 const big = (slot: string) => ['weapon', 'shield', 'chest', 'legs'].includes(slot);
-export const temperUnits = (t: Piece): number => Math.ceil(tierPow(itemTier(t as ItemTemplate)) * (big(t.slot) ? 2 : isJewel(t) ? 0.5 : 1));
+export const temperUnits = (t: Piece): number => Math.ceil(tierPow(itemTier(t as ItemTemplate)) * (big(t.slot) ? 2 : isJewel(t) || t.slot === 'tool' ? 0.5 : 1));
 const FEE = [4, 21, 52, 84, 117, 150, 186, 210, 243, 279, 310, 348, 382, 427, 464, 628, 797, 1115];
 export const temperFee = (t: Piece): number => Math.ceil(FEE[itemTier(t as ItemTemplate) - 1] * (big(t.slot) ? 1 : 0.5));
-/** The line a temper gives this piece, and how much. */
-export function temperLine(m: Temper | null, t: Piece, types: Record<string, WeaponType>): [BonusKey, number] | null {
-  if (!m || m.family !== temperFamily(t)) return null;
+/** A rolled work line of a tool. Mirrors work_base() of 0227. */
+const WORK_BASE: Record<WorkKey, [number, number]> = { w_speed: [0.03, 0.007], w_yield: [0.02, 0.005], w_finesse: [0.02, 0.004], w_steady: [0.04, 0.006], w_thrift: [0.02, 0.004], w_learn: [0.03, 0.006] };
+/** The lines a temper gives this piece, and how much: one, or up to three for the handle of a tool. */
+export function temperLines(m: Temper | null, t: Piece, types: Record<string, WeaponType>): [BonusKey, number][] {
+  if (!m || m.family !== temperFamily(t)) return [];
+  const pow = tierPow(itemTier(t as ItemTemplate));
+  if (t.slot === 'tool') return Object.entries(m.work ?? {}).map(([k, part]) => { const [a, b] = WORK_BASE[k as WorkKey]; return [k as BonusKey, Math.round((a + b * pow) * part * 1000 + 1e-6) / 1000]; });
   const line = t.slot === 'weapon' ? m.w : t.slot === 'shield' ? m.s ?? m.a : m.a;
-  if (!line) return null;
-  const x = t.slot === 'weapon' ? (types[t.wtype ?? '']?.hands === 2 ? 1 : 0.6) : big(t.slot) ? 1 : t.slot === 'ring' ? 0.4 : isJewel(t) ? 0.6 : 0.5;
-  return [line[0], Math.round((line[1] + ((line[2] - line[1]) * (tierPow(itemTier(t as ItemTemplate)) - 1)) / 9) * x * 10000) / 10000];
+  if (!line) return [];
+  const x = t.slot === 'weapon' ? (types[t.wtype ?? '']?.hands === 2 ? 1 : 0.6) : big(t.slot) ? 1 : t.slot === 'ring' ? 0.4 : isJewel(t) ? 0.6 : isKit(t) ? 0.35 : 0.5;
+  return [[line[0], Math.round((line[1] + ((line[2] - line[1]) * (pow - 1)) / 9) * x * 10000) / 10000]];
 }
-export const temperText = (m: Temper | null, t: Piece, types: Record<string, WeaponType>): string => {
-  const l = temperLine(m, t, types);
-  return l ? describeBonus(l[0], l[1]).replace(/\s*\([^()]*\)$/, '') : ''; // without the explanation in brackets
-};
+/** Work lines in few words, because a handle gives up to three of them: "Work speed +3.4%". */
+export const workLine = (k: BonusKey, v: number): string => `${BONUS_INFO[k]?.label ?? k} ${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 1000) / 10}%`;
+export const temperText = (m: Temper | null, t: Piece, types: Record<string, WeaponType>): string =>
+  temperLines(m, t, types).map(([k, v]) => (t.slot === 'tool' ? workLine(k, v) : describeBonus(k, v).replace(/\s*\([^()]*\)$/, ''))).join(', ');   // without the explanation in brackets
 /** Of an item the hero (or somebody else) has: its temper and what it gives, for the item cards. */
 export function temperOn(e: Pick<InventoryEntry, 'temper' | 'temper_bonus'>): { m: Temper; name: string; color: string; text: string } | null {
   const m = temperOf(e.temper);
