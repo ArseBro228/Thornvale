@@ -1736,4 +1736,18 @@ with t(k, uk, src) as (values
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- 8. The inner workings of a fight are for the server only
+-- ---------------------------------------------------------------------------------------------------------------
+/* A new function is open to every signed-in player until somebody closes it, and the wrappers around battle_act and pvp_do are new functions in every class since the Oathsworn.
+   Whoever could call them could send in a fight that never took place. Nothing on the screen calls one of them: the game itself does, with its own rights. tests/db/locked.test.mjs keeps watch. */
+do $$ declare f regprocedure; begin
+  for f in select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.prosecdef
+      and p.proargtypes::oid[] && array['public.battles'::regtype::oid, 'public.pvp_fights'::regtype::oid, 'public.party_fights'::regtype::oid] loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+  end loop;
+end $$;
+-- The book-keeping of a land's granary (v0.21.9) was closed to guests only.
+revoke all on function public.granary_sync(text, jsonb, numeric, numeric) from public, anon, authenticated;
+
 notify pgrst, 'reload schema';
