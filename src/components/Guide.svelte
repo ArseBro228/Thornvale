@@ -2020,16 +2020,37 @@
         <li><strong>The bed</strong> gives you full health and mana at once and makes you <strong>Rested</strong> for 12 hours: more XP from fights (Auto-Battle too), gathering and crafting, wherever you go. You can sleep as often as you like, the 12 hours just begin anew.</li>
         <li>A bigger house takes gold, materials and time. You can use the house while the builders are at work.
           <div class="scroll"><table class="grid">
-            <thead><tr><th>House</th><th class="n">Gold</th><th class="n">Building</th><th class="n">Items</th><th class="n">Materials</th><th class="n">Rested</th></tr></thead>
+            <thead><tr><th>House</th><th class="n">Gold</th><th class="n">Building</th><th class="n">Items</th><th class="n">Materials</th><th class="n">Rested</th><th class="n">Rooms</th></tr></thead>
             <tbody>
-              <tr><td>Cottage</td><td class="n">3,000</td><td class="n">at once</td><td class="n">30</td><td class="n">3,000</td><td class="n">+10% XP</td></tr>
-              <tr><td>Town house</td><td class="n">12,000</td><td class="n">10 min</td><td class="n">60</td><td class="n">8,000</td><td class="n">+12% XP</td></tr>
-              <tr><td>Stone house</td><td class="n">40,000</td><td class="n">30 min</td><td class="n">100</td><td class="n">20,000</td><td class="n">+14% XP</td></tr>
-              <tr><td>Manor</td><td class="n">120,000</td><td class="n">2 hours</td><td class="n">150</td><td class="n">40,000</td><td class="n">+17% XP</td></tr>
-              <tr><td>Great house</td><td class="n">350,000</td><td class="n">6 hours</td><td class="n">220</td><td class="n">80,000</td><td class="n">+20% XP</td></tr>
+              <tr><td>Cottage</td><td class="n">3,000</td><td class="n">at once</td><td class="n">30</td><td class="n">3,000</td><td class="n">+10% XP</td><td class="n">1</td></tr>
+              <tr><td>Town house</td><td class="n">12,000</td><td class="n">10 min</td><td class="n">60</td><td class="n">8,000</td><td class="n">+12% XP</td><td class="n">2</td></tr>
+              <tr><td>Stone house</td><td class="n">40,000</td><td class="n">30 min</td><td class="n">100</td><td class="n">20,000</td><td class="n">+14% XP</td><td class="n">3</td></tr>
+              <tr><td>Manor</td><td class="n">120,000</td><td class="n">2 hours</td><td class="n">150</td><td class="n">40,000</td><td class="n">+17% XP</td><td class="n">5</td></tr>
+              <tr><td>Great house</td><td class="n">350,000</td><td class="n">6 hours</td><td class="n">220</td><td class="n">80,000</td><td class="n">+20% XP</td><td class="n">5</td></tr>
             </tbody>
           </table></div></li>
-        <li>You can sell a house once its chest is empty. Half of the gold you put into it comes back, the materials do not.</li>
+        <li>You can sell a house once its chest is empty. Half of the gold you put into the house and its rooms comes back, the materials do not.</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🚪 The rooms of a house</h2>
+      <ul>
+        <li>A house has space for one to five rooms, by its size. There are five kinds, each with three levels. Level 2 needs a town house, level 3 a manor.
+          <div class="scroll"><table class="grid">
+            <thead><tr><th>Room</th><th>Level 1</th><th>Level 2</th><th>Level 3</th></tr></thead>
+            <tbody>
+              <tr><td>Cellar: a bigger chest</td><td>+20 items, +5,000 materials</td><td>+50 items, +15,000 materials</td><td>+100 items, +40,000 materials</td></tr>
+              <tr><td>Kitchen: quality bonus, fewer pots burn, faster</td><td>+8%, 30%, 15%</td><td>+15%, 55%, 30%</td><td>+25%, 80%, 50%</td></tr>
+              <tr><td>Garden: beds, plants up to, harvest of a bed</td><td>2, Silver, 8</td><td>4, Thornheart, 10</td><td>6, Vaelsteel, 12</td></tr>
+              <tr><td>Study: XP from gathering and crafting</td><td>+10%</td><td>+20%</td><td>+30%</td></tr>
+              <tr><td>Trophy hall: hooks on the wall</td><td>3</td><td>6</td><td>12</td></tr>
+            </tbody>
+          </table></div></li>
+        <li><strong>Garden:</strong> put one herb, vegetable or grain into a bed and come back when it is ripe: 5 hours for Copper, 15 hours for Vaelsteel. Herbs of tiers 16 to 18 do not grow in a garden. You need the same Herbalism skill as for picking the plant in the wild, and the harvest teaches half as much. A ripe plant waits for you as long as it takes.</li>
+        <li><strong>Kitchen:</strong> its bonus counts for every pot you start on Home Street in that city.</li>
+        <li><strong>Study</strong> and <strong>Trophy hall</strong> add to the bed: what they give counts while you are Rested, from your next sleep on. Every boss you have beaten can hang on the wall, and each one gives 1% more XP from fights.</li>
+        <li>The builders do one thing at a time, the house or one of its rooms. You can take a room out to make space for another one. Half of its gold comes back.</li>
       </ul>
     </section>
 

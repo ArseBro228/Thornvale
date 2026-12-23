@@ -326,6 +326,10 @@ There are 18 tiers. `tier` is always the rank by level: a new one every five lev
 - An item in a chest is not in `inventory`. The whole row lies in `home_items.item` (jsonb) under its old id and comes back with it. **A migration that rewrites rows of `inventory` has to rewrite `home_items.item` too.**
 - Material ids also live in `home_goods`, `home_shops.brought`, `home_sizes.mats` and `home_shop_mats.mats`.
 - `homes.size` is raised when the builders start; until `ready_at` the house still counts as one size smaller. Ask `home_size(h)`, not the column. The same goes for `home_shops.grade` and `shop_grade(s)`; grade 0 is a building site, and `brought` holds what waits there for the next grade.
+- Rooms (v0.37.0, 0279): `home_sizes.rooms` says how many fit, `home_room_kinds` and `home_room_levels` hold the kinds and what every level costs and does (`fx`), `home_rooms` what a house has. Ask `home_room(home, kind)` for the `fx` in force: while the builders are at work it is still the level below, and null without the room. `home_builders(h)` is true while they work on the house or on any room.
+- The chest's real size is `home_space(h)` (house plus Cellar), never `home_sizes` alone. `home_kitchen(hero, 'q' | 'burn' | 'speed')` is what the Kitchen adds while its owner stands on Home Street in that city, 0 anywhere else.
+- `home_plants` lists what a Garden can grow. The herbs of tiers 16 to 18 are left out on purpose: they take a party to find. A new plant needs a row there.
+- A sleep writes `characters.rested_work` (Study) and `rested_fight` (trophies) next to `rested_pct`. XP from fights goes through `rested_fight_x()`, XP from work through `rested_work_x()`.
 - `own_shop_grade(hero, station)` says whether the hero stands in a workshop of their own, and how good it is (0 = no). `craft_untaxed()` then takes the fee away, checks the grade's level limit and adds its quality; `craft()` adds its speed.
 - Rested: `characters.rested_since / rested_until / rested_pct`, read through `rested_x(hero, moment)`. New sources of XP should multiply by it. Time away is cut into pieces at its edges by `meal_edge()`.
 

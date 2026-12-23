@@ -13,7 +13,7 @@
   import { sideName } from '../lib/sides.svelte';
   import { wars } from '../lib/guildwar.svelte';
   import { guildView } from '../lib/guild.svelte';
-  import { pct, rested } from '../lib/homes.svelte';
+  import { rested, restText } from '../lib/homes.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
@@ -248,7 +248,7 @@
   // v0.22.28: the hero card under the name.
   let cardOpen = $state(false);
   // v0.36.5: a sleep in your own bed. Read when the card opens; the minute is close enough.
-  const rest = $derived(cardOpen ? rested() : { pct: 0, secs: 0 });
+  const rest = $derived(cardOpen ? rested() : { pct: 0, work: 0, fight: 0, secs: 0 });
   const xpPct = $derived(Math.max(0, Math.min(100, (c.xp / Math.max(1, me.xp_to_next)) * 100)));
   const ladderLine = $derived([game.roles.find((r) => r.id === c.role)?.name, game.subclasses.find((x) => x.id === c.subclass)?.name].filter(Boolean).join(' · '));
   function go(tab: 'hero' | 'perks') { cardOpen = false; onnav?.(tab); }
@@ -349,7 +349,7 @@
       <div class="facts">
         <span class="coin"><i aria-hidden="true"></i>{c.gold.toLocaleString()} gold</span>
         <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repN.toLocaleString()} {__t('Royal Reputation')}</span>
-        {#if rest.secs > 0}<span class="good small" title="From sleeping in your own bed: more XP from fights, gathering and crafting">🛏 Rested: +{pct(rest.pct)} XP, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{/if}
+        {#if rest.secs > 0}<span class="good small" title="From sleeping in your own bed: more XP from fights, gathering and crafting">🛏 Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{/if}
         {#each warns as w (w.text)}<span class="warn small">{w.icon} {w.text}</span>{/each}
       </div>
       <div class="go">

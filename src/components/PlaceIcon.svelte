@@ -63,6 +63,11 @@
     // v0.36.5: Home Street (a house with a door and a chimney), Craftsmen's Row (a shop sign over a bench)
     home: ['M4 15L16 5l12 10', 'M7 13v14h18V13', 'M13 27v-7h6v7', 'M22 9V5h3v7'],
     plots: ['M6 4v24', 'M6 7h18v9H6', 'M12 13.500l6-5M16.500 7.500l3 3', 'M12 27h16M15 27v-5h10v5'],
+    // v0.36.9: rooms of a house: the Cellar (steps under an arch), the Garden (a sprout on a bed), the Study (a book and a candle), the Trophy hall (a horned head on a shield)
+    cellar: ['M5 28V14a11 11 0 0122 0v14', 'M5 28h22', 'M10 28v-4h4v-4h4v-4h4'],
+    garden: ['M4 22h24l-2 6H6z', 'M16 22V11', 'M16 15c-5 0-7-3-7-7 5 0 7 3 7 7z', 'M16 13c4 0 7-3 7-8-4 0-7 3-7 8z'],
+    study: ['M4 25c4-2 7-2 10 0 3-2 6-2 10 0V14c-4-2-7-2-10 0-3-2-6-2-10 0z', 'M14 14v11', 'M26 12v8M24.500 12h3', 'M26 9c-1.500-1.500 0-3 0-4 0 1 1.500 2.500 0 4z'],
+    trophies: ['M9 11h14v7c0 5-4 8-7 10-3-2-7-5-7-10z', 'M10 11C6 11 4 8 4 4c2 3 4 3 7 4M22 11c4 0 6-3 6-7-2 3-4 3-7 4', 'M13 16h1.500M17.500 16H19M14 22h4'],
     court: ['M5 26h22', 'M6 26L4 10l7 6 5-10 5 10 7-6-2 16', 'M16 18a2 2 0 110 4 2 2 0 010-4z']
   };
   const BY_SPOT: Record<string, string> = {

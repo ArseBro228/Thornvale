@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.0',
+    date: '2026-12-23',
+    title: 'Room by Room',
+    changes: [
+      "A house has rooms now. A cottage has space for one, a town house for two, a stone house for three, and a manor or a great house for all five. Each room has three levels.",
+      "Cellar: the chest holds more, up to 100 more items and 40,000 more units of materials.",
+      "Kitchen: what you cook at home gets better, burns less often and is done sooner.",
+      "Garden: put one herb, vegetable or grain into a bed, come back hours later and pick up to twelve. It teaches Herbalism, and one button picks everything and plants again.",
+      "Study: while you are Rested you learn up to 30% more from gathering and crafting.",
+      "Trophy hall: hang up the bosses you have beaten. Each one gives 1% more XP from fights while you are Rested.",
+      "The guide has a new page under Cities: The rooms of a house.",
+    ],
+  },
+  {
     version: '0.36.9',
     date: '2026-12-23',
     title: "Walls of Your Own",

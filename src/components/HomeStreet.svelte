@@ -1,10 +1,11 @@
 <script lang="ts">
-  // v0.36.5: Home Street. Without a house: the cottage for sale and how a house grows. With one: the bed, the chest (items, materials), the next size, the sale.
+  // v0.36.5: Home Street. Without a house: the cottage for sale and how a house grows. With one: the bed, the chest (items, materials), the rooms (v0.37.0), the next size, the sale.
   import { onMount } from 'svelte';
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import Metal from './Metal.svelte';
+  import HomeRooms from './HomeRooms.svelte';
   import HouseArt from './HouseArt.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
@@ -12,7 +13,7 @@
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow, toast } from '../lib/game.svelte';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
-  import { buildHome, buyHome, homes, loadHomes, longTime, partMoved, pct, rested, secsTo, sellHome, sleepHome, storeHome, takeHome } from '../lib/homes.svelte';
+  import { buildHome, buyHome, homes, loadHomes, longTime, partMoved, pct, rested, restText, secsTo, sellHome, sleepHome, storeHome, takeHome } from '../lib/homes.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -26,16 +27,21 @@
   const zoneName = (id: string) => game.zones.find((z) => z.id === id)?.name ?? id;
   const now_ = $derived(home ? st!.sizes[home.size - 1] : null);
   const next = $derived(home ? (st!.sizes[home.size] ?? null) : null);
+  /** What the chest holds, with the Cellar. */
+  const chest = $derived(home?.more.space ?? { items: 0, goods: 0 });
   const gold = $derived(me.character.gold);
 
   let now = $state(serverNow());
   $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
   const buildLeft = $derived(home?.ready_at ? secsTo(home.ready_at, now) : 0);
+  /** The builders do one thing at a time: the house or a room. */
+  const roomLeft = $derived(Math.max(0, ...(home?.more.rooms ?? []).map((r) => secsTo(r.ready_at, now))));
+  const ripe = $derived((home?.more.beds ?? []).filter((b) => secsTo(b.ready_at, now) === 0).length);
   let asked = '';
   $effect(() => { if (home?.ready_at && buildLeft === 0 && asked !== home.ready_at) { asked = home.ready_at; setTimeout(() => void loadHomes(), 1200); } });
   const rest = $derived(rested(now));
 
-  type View = 'items' | 'goods' | 'grow';
+  type View = 'items' | 'goods' | 'rooms' | 'grow';
   let view = $state<View>((localStorage.getItem('tv-home-view') as View) || 'items');
   function show(v: string) { view = v as View; localStorage.setItem('tv-home-view', v); }
 
@@ -48,7 +54,7 @@
   const iview = $derived(side === 'chest' ? chestView : bagView);
   const groups = $derived(iview.apply(list, game.weaponTypes));
   const shown = $derived(groups.flatMap((g) => g.items));
-  const chestRoom = $derived((now_?.items ?? 0) - (home?.items.length ?? 0));
+  const chestRoom = $derived(chest.items - (home?.items.length ?? 0));
   const bagRoom = $derived(me.bag ? Math.max(0, me.bag.capacity - me.bag.used) : 0);
   const canMove = $derived(Math.min(shown.length, side === 'chest' ? bagRoom : chestRoom));
   let openItem = $state<number | null>(null);
@@ -85,7 +91,7 @@
 
   // ---- the next size ----
   const have = (id: string) => (me.resources?.[id] ?? 0) + (home?.goods[id] ?? 0);
-  const canBuild = $derived(!!next && !buildLeft && gold >= next.gold && Object.entries(next.mats).every(([id, n]) => have(id) >= n));
+  const canBuild = $derived(!!next && !buildLeft && !roomLeft && gold >= next.gold && Object.entries(next.mats).every(([id, n]) => have(id) >= n));
   async function build() {
     if (next && (await confirm(__t('Pay {0} gold and the materials, and let the builders start? It takes {1}.', [next.gold.toLocaleString(), fmtDur(next.secs)])))) void buildHome();
   }
@@ -95,7 +101,7 @@
   const back = $derived(Math.floor((home?.paid ?? 0) * (st?.refund ?? 0.5)));
   const empty = $derived(!!home && !home.items.length && !goodsUsed);
   async function sell() {
-    if (await confirm(__t('Sell your house in {0}? You get {1} gold back, half of what you paid for it.', [cityName, back.toLocaleString()]))) void sellHome();
+    if (await confirm(__t('Sell your house in {0} with all its rooms? You get {1} gold back, half of what you paid for it.', [cityName, back.toLocaleString()]))) void sellHome();
   }
 </script>
 
@@ -108,7 +114,7 @@
         <div class="sinfo">
           <span><strong>{z.name}</strong>{#if mine}{' '}<span class="good small">yours</span>{/if}</span>
           <span class="small">Chest: {z.items} items, {z.goods.toLocaleString()} materials</span>
-          <span class="small">Bed: +{pct(z.rested)} XP</span>
+          <span class="small">Bed: +{pct(z.rested)} XP. {plural(z.rooms, 'room', 'rooms')}</span>
           {#if z.size > 1}<span class="small muted">{z.gold.toLocaleString()} gold{#each Object.entries(z.mats) as [id, n] (id)}, {n} × {game.resources[id]?.name ?? id}{/each}</span>{/if}
         </div>
       </div>
@@ -150,18 +156,19 @@
         {/if}
         <div class="row bed">
           <button class:primary={rest.secs <= 0} disabled={game.busy || !!me.character.action} onclick={() => void sleepHome()}>🛏 Sleep</button>
-          <span class="small">{#if rest.secs > 0}<span class="good">Rested: +{pct(rest.pct)} XP, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{:else}Full health and mana, then +{pct(now_!.rested)} XP for {st.rested_hours} hours.{/if}<Info>Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {st.rested_hours} hours anew.</Info></span>
+          <span class="small">{#if rest.secs > 0}<span class="good">Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{:else}Full health and mana, then +{pct(now_!.rested)} XP for {st.rested_hours} hours.{/if}<Info>Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {st.rested_hours} hours anew.</Info></span>
         </div>
       </div>
     </div>
     <Tabs label="Your house" value={view} onpick={show} tabs={[
-      { id: 'items', label: __t('Items'), count: `${home.items.length}/${now_!.items}`, full: chestRoom <= 0 },
-      { id: 'goods', label: __t('Materials'), count: `${short(goodsUsed)}/${short(now_!.goods)}`, title: `${goodsUsed.toLocaleString()} / ${now_!.goods.toLocaleString()}`, full: goodsUsed >= now_!.goods },
+      { id: 'items', label: __t('Items'), count: `${home.items.length}/${chest.items}`, full: chestRoom <= 0 },
+      { id: 'goods', label: __t('Materials'), count: `${short(goodsUsed)}/${short(chest.goods)}`, title: `${goodsUsed.toLocaleString()} / ${chest.goods.toLocaleString()}`, full: goodsUsed >= chest.goods },
+      { id: 'rooms', label: __t('Rooms'), dot: ripe > 0 },
       { id: 'grow', label: __t('Upgrade') }]} />
 
     {#if view === 'items'}
       <div class="sides" role="group" aria-label="Chest or bag">
-        <button class="side" class:on={side === 'chest'} aria-pressed={side === 'chest'} onclick={() => { side = 'chest'; openItem = null; }}>In the chest <span class="muted small">{home.items.length}/{now_!.items}</span></button>
+        <button class="side" class:on={side === 'chest'} aria-pressed={side === 'chest'} onclick={() => { side = 'chest'; openItem = null; }}>In the chest <span class="muted small">{home.items.length}/{chest.items}</span></button>
         <button class="side" class:on={side === 'bag'} aria-pressed={side === 'bag'} onclick={() => { side = 'bag'; openItem = null; }}>In your bag <span class="muted small">{me.bag?.used ?? bag.length}/{me.bag?.capacity ?? '?'}</span></button>
       </div>
       {#if list.length}
@@ -196,9 +203,9 @@
           <label>Move <select bind:value={amount}><option value={0}>all of it</option>{#each [10, 50, 100, 500, 1000] as n (n)}<option value={n}>{n.toLocaleString()}</option>{/each}</select></label>
         </div>
         <div class="row small">
-          <button disabled={game.busy || !goodsShown.some((x) => x.bag) || goodsUsed >= now_!.goods} onclick={() => void put(goodsShown)}>Put all shown in</button>
+          <button disabled={game.busy || !goodsShown.some((x) => x.bag) || goodsUsed >= chest.goods} onclick={() => void put(goodsShown)}>Put all shown in</button>
           <button disabled={game.busy || !goodsShown.some((x) => x.box) || resUsed >= (me.res_cap ?? 0)} onclick={() => void get(goodsShown)}>Take all shown</button>
-          <span class="muted">Chest {goodsUsed.toLocaleString()}/{now_!.goods.toLocaleString()}</span>
+          <span class="muted">Chest {goodsUsed.toLocaleString()}/{chest.goods.toLocaleString()}</span>
           <span class="muted">Resource Bag {resUsed.toLocaleString()}/{(me.res_cap ?? 0).toLocaleString()}</span>
         </div>
         <div class="list">
@@ -207,12 +214,14 @@
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={24} />
               <span class="ln">{x.r.name} <Metal t={x.r.tier} coin /></span>
               <span class="small nums"><span class="muted">bag</span> {x.bag.toLocaleString()} · <span class="muted">chest</span> <strong>{x.box.toLocaleString()}</strong></span>
-              <button class="small" disabled={game.busy || !x.bag || goodsUsed >= now_!.goods} onclick={() => void put([x])}>Put in</button>
+              <button class="small" disabled={game.busy || !x.bag || goodsUsed >= chest.goods} onclick={() => void put([x])}>Put in</button>
               <button class="small" disabled={game.busy || !x.box || resUsed >= (me.res_cap ?? 0)} onclick={() => void get([x])}>Take</button>
             </div>
           {/each}
         </div>
       {:else}<p class="small muted">No materials in the chest or in your Resource Bag.</p>{/if}
+    {:else if view === 'rooms'}
+      <HomeRooms {st} />
     {:else}
       {#if buildLeft > 0}
         <p class="small">You can plan the next step when the builders are done.</p>
@@ -225,6 +234,7 @@
             <ul class="gets small">
               <li>Chest: {now_!.items} → {next.items} items, {now_!.goods.toLocaleString()} → {next.goods.toLocaleString()} materials</li>
               <li>Bed: +{pct(now_!.rested)} → +{pct(next.rested)} XP</li>
+              {#if next.rooms > now_!.rooms}<li>Rooms: {now_!.rooms} → {next.rooms}</li>{/if}
               <li>Building time: {fmtDur(next.secs)}. You can use the house meanwhile.</li>
             </ul>
             <div class="cost small">
@@ -232,7 +242,7 @@
               {#each Object.entries(next.mats) as [id, n] (id)}<span class:bad={have(id) < n} class:good={have(id) >= n}>{n} × {game.resources[id]?.name ?? id} <span class="muted">({have(id).toLocaleString()})</span></span>{/each}
               <Info>Materials are taken from your Resource Bag first, then from the chest.</Info>
             </div>
-            <div class="row"><button class="primary" disabled={game.busy || !canBuild} onclick={build}>Build</button></div>
+            <div class="row"><button class="primary" disabled={game.busy || !canBuild} onclick={build}>Build</button>{#if roomLeft > 0}<span class="small muted">The builders are busy with a room.</span>{/if}</div>
           </div>
         </div>
       {:else}
@@ -240,7 +250,7 @@
       {/if}
       <Fold id="home-sizes" plain title="All sizes">{@render growth()}</Fold>
       <Fold id="home-sell" plain title="Sell this house" note={`${back.toLocaleString()}g`}>
-        <div class="row small"><button disabled={game.busy || !empty || buildLeft > 0} onclick={sell}>Sell for {back.toLocaleString()} gold</button><span class="muted">{buildLeft > 0 ? 'Not while the builders are at work.' : empty ? 'Half of the gold you put into it.' : 'Empty the chest first.'}</span></div>
+        <div class="row small"><button disabled={game.busy || !empty || buildLeft > 0 || roomLeft > 0} onclick={sell}>Sell for {back.toLocaleString()} gold</button><span class="muted">{buildLeft > 0 || roomLeft > 0 ? 'Not while the builders are at work.' : empty ? 'Half of the gold you put into it and its rooms.' : 'Empty the chest first.'}</span></div>
       </Fold>
     {/if}
   </div>
