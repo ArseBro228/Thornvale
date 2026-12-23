@@ -37,6 +37,7 @@ export function skillPower(s: Skill, me: MyState | null | undefined): number | n
 
 export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   const out: SkillFact[] = [];
+  if (s.fx && 'ink' in s.fx) return out;   // v0.35.9: an ink says in its description what it changes
   const mult = Number(s.mult ?? 0);
   const hits = Math.max(1, Number(s.hits ?? 1));
   const p = skillPower(s, me);
@@ -116,7 +117,9 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('cmd') > 0) out.push({ k: 'Command', v: `+${n('cmd')}`, tone: 'buff' });
   const sands = classOf(s) === 'hourkeeper';   // v0.35.5
   const cards = classOf(s) === 'augur';   // v0.35.6
-  if (n('held') > 0) out.push({ k: cards ? 'Certainty' : sands ? 'Sand' : 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
+  const pen = classOf(s) === 'unwritten';   // v0.35.9
+  if (n('held') > 0 && pen) out.push({ k: 'Words', v: `each one adds ${pct(n('held'))} more damage`, tone: 'dmg' });
+  else if (n('held') > 0) out.push({ k: cards ? 'Certainty' : sands ? 'Sand' : 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
   if (n('flag') > 0) out.push({ k: 'Banner', v: `+${pct(n('flag'))} of attack for each turn it has stood`, tone: 'dmg' });
   if (Array.isArray(s.fx?.crew)) out.push({ k: 'Soldiers', v: `${s.fx.crew[0]} more blows of ${pct(Number(s.fx.crew[1]))} of attack`, tone: 'dmg' });
   if (n('root') > 0) out.push({ k: 'Banner', v: `counts as older (turns: ${n('root')}); if none stands, you plant one`, tone: 'buff' });
@@ -141,6 +144,16 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('await') > 0) out.push({ k: 'Omens', v: `+${pct(n('await'))} of attack for each one that waits`, tone: 'dmg' });
   if (n('omen') > 0) out.push({ k: 'As an omen', v: `hits ${pct(n('omen'))} harder when it comes true`, tone: 'dmg' });
   if (n('draw') > 0) out.push({ k: 'Hand', v: `cards more, now and in your next hand: ${n('draw')}`, tone: 'buff' });
+  // v0.35.9: the Unwritten
+  if (typeof fx.great === 'string') out.push({ k: 'Great Work', v: 'takes the whole sentence: 12% more damage for each Word', tone: 'dmg' });
+  if (Array.isArray(fx.luck)) out.push({ k: 'Luck', v: `anything from ${pct(Number(fx.luck[0]))} to ${pct(Number(fx.luck[1]))} of that damage`, tone: 'dmg' });
+  if (n('word') > 0) out.push({ k: 'Words', v: `+${n('word')} in your sentence`, tone: 'buff' });
+  if (n('thread') > 0) out.push({ k: 'Words', v: 'your sentence goes on even if there is nothing to read', tone: 'buff' });
+  if (n('rhymes') > 0) out.push({ k: 'Rhyme', v: 'always', tone: 'buff' });
+  if (n('stain') > 0) out.push({ k: 'Corrections', v: `+${n('stain')} on the foe`, tone: 'debuff' });
+  if (n('voids') > 0) out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' });
+  if (n('refrain') > 0) { out.push({ k: 'Again', v: `the last skill you used that you wrote, at ${pct(0.6)}`, tone: 'dmg' }); out.push({ k: 'Rhyme', v: 'always', tone: 'buff' }); }
+  if (n('strikes') > 0) { out.push({ k: 'Damage', v: `${pct(0.25)} of attack for each Correction, 3 at least`, tone: 'dmg' }); out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' }); }
   // v0.35.8: the Tidecaller
   if (n('low') > 0) out.push({ k: 'Low tide', v: `+${pct(n('low'))} of attack`, tone: 'dmg' });
   if (n('high') > 0) out.push({ k: 'High tide', v: `+${pct(n('high'))} of attack`, tone: 'dmg' });

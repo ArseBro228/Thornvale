@@ -36,15 +36,19 @@ export function opens(s: ComboSkill): ComboState | null {
   return null;
 }
 
+/** v0.35.9: the one state that a written skill cashes in ('*': whatever is there), or null. */
+export const reads = (s: ComboSkill): ComboState | '*' | null => ((s.fx?.reads as string | undefined) || null) as ComboState | '*' | null;
+
 /** A skill that only hits: it cashes in whatever is open. */
-export const cashes = (s: ComboSkill) => Number(s.mult ?? 0) > 0 && opens(s) === null;
+export const cashes = (s: ComboSkill) => Number(s.mult ?? 0) > 0 && (reads(s) === '*' || (opens(s) === null && !reads(s)));
 
 export type OpenStates = Partial<Record<ComboState, { t: number; by?: string }>>;
 
 /** What this skill would cash in now, or null. */
 export function closes(cs: OpenStates | null | undefined, s: ComboSkill, turn: number): ComboState | null {
   if (!cs || Number(s.mult ?? 0) <= 0) return null;
-  const op = opens(s);
+  // v0.35.9: a skill of the Unwritten says which state it reads ('*': any), whatever it leaves behind.
+  const rd = reads(s), op = rd === '*' ? null : rd ?? opens(s);
   if (op) return (cs[op]?.t ?? -1) >= turn ? op : null;
   const list = openStates(cs, turn);
   return list.length ? list[0].id : null;

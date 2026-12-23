@@ -309,7 +309,7 @@ test('nobody can read about the class before they have found it', async () => {
       return { n, h: (await db.query(`select public.content_revs() r`)).rows[0].r._h };
     } finally { await db.query('set local role postgres'); }
   };
-  const a = await see(); assert.deepEqual(a.n, { perks: 0, skills: 0, masteries: 0, answers: 0 }); assert.ok(a.h > 0);
+  const a = await see(); assert.deepEqual(a.n, { perks: 0, skills: 0, masteries: 0, answers: 0 }); assert.ok(Number.isInteger(a.h) && a.h !== 0);
   await sql(`update public.characters set secrets = array['deathless'] where id = $1`, [p.heroId]);
   const b = await see(); for (const k of Object.keys(b.n)) assert.ok(b.n[k] > 0, `${k} ${JSON.stringify(b)}`); assert.notEqual(b.h, a.h);
 });

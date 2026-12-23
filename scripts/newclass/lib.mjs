@@ -20,11 +20,47 @@ const forUk = (n) => `протягом ${n} ${n === 1 ? 'ходу' : 'ходів
 
 const ORDER = { strike: ['Strike!', 'Бий!'], shields: ['Shields up!', 'Щити вгору!'], focus: ['Focus!', 'На ціль!'] };
 
+const STATE = { burning: ['Burning', '«Горіння»'], chilled: ['Chilled', '«Обмороження»'], bleeding: ['Bleeding', '«Кровотеча»'], poisoned: ['Poisoned', '«Отрута»'], cursed: ['Cursed', '«Прокляття»'], offbalance: ['Off balance', '«Втрата рівноваги»'], marked: ['Marked', '«Мітка»'] };
+/** v0.35.9: what an ink does to the skill it is used in. */
+function inkText(i, res) {
+  const e = [], u = [], say = (a, b) => { e.push(a); u.push(b); };
+  if (i.dmg) say(`${pc(i.dmg)} more damage`, `на ${pc(i.dmg)} більше шкоди`);
+  if (i.luck) say(`chance decides how much of the damage lands, from ${pc(i.luck[0])} to ${pc(i.luck[1])}`, `скільки шкоди влучить, вирішує випадок: від ${pc(i.luck[0])} до ${pc(i.luck[1])}`);
+  if (i.held) say(`${pc(i.held)} more damage for each ${res[0]} of your sentence`, `на ${pc(i.held)} більше шкоди за кожне слово вашого речення`);
+  if (i.hits) say(`the blow comes in ${i.hits[0]} parts and is ${pc(i.hits[1])} stronger in all`, `удар розпадається на ${i.hits[0]} і загалом на ${pc(i.hits[1])} сильніший`);
+  if (i.exec) say(`${r3(i.exec[1])} times the damage on a foe under ${pc(i.exec[0])} HP`, `у ${String(r3(i.exec[1])).replace('.', ',')} раза більше шкоди ворогові, у якого менш ніж ${pc(i.exec[0])} ОЗ`);
+  if (i.crit) say('it is always a critical hit', 'це завжди критичний удар');
+  if (i.pierce) say('it ignores resistances', 'вміння ігнорує опори');
+  if (i.dot) say(`${pc(i.dot[0])} of your attack more every turn for ${turnsEn(i.dot[1])}`, `ще ${pc(i.dot[0])} вашої атаки щоходу ${forUk(i.dot[1])}`);
+  if (i.weak) say(`the foe hits ${pc(i.weak[0])} softer for ${turnsEn(i.weak[1])}`, `ворог б'є на ${pc(i.weak[0])} слабше ${forUk(i.weak[1])}`);
+  if (i.mark) say(`the foe takes ${pc(i.mark[0])} more damage for ${turnsEn(i.mark[1])}`, `ворог зазнає на ${pc(i.mark[0])} більше шкоди ${forUk(i.mark[1])}`);
+  if (i.stun) say('the foe misses its next attack', 'ворог пропускає наступну атаку');
+  if (i.voids) say('the foe forgets the move it has announced', 'ворог забуває прийом, який оголосив');
+  if (i.seal) say(`the foe cannot use special moves for ${turnsEn(i.seal)}`, `ворог не може вдаватися до особливих прийомів ${forUk(i.seal)}`);
+  if (i.drain) say(`you drain ${pc(i.drain)} of the damage as HP`, `ви поглинаєте ${pc(i.drain)} шкоди як ОЗ`);
+  if (i.heal) say(`you heal ${pc(i.heal)} of max HP`, `ви відновлюєте ${pc(i.heal)} макс. ОЗ`);
+  if (i.shield) say(`you gain a shield of ${pc(i.shield)} of max HP`, `ви отримуєте щит у ${pc(i.shield)} макс. ОЗ`);
+  if (i.mana) say(`you recover ${pc(i.mana)} of mana`, `ви відновлюєте ${pc(i.mana)} мани`);
+  if (i.cleanse) say('you shed your bleeding, burning and poison', 'з вас спадають кровотеча, горіння й отрута');
+  if (i.counter) say(`until your next turn you answer every blow for ${pc(i.counter)} of your attack`, `до вашого наступного ходу ви відповідаєте на кожен удар на ${pc(i.counter)} вашої атаки`);
+  if (i.any) say('the skill reads whatever state is on the foe', 'вміння читає будь-який стан, що є на ворогові');
+  if (i.opens) say(`it leaves ${STATE[i.opens][0]}, whatever the page says`, `вміння лишає стан ${STATE[i.opens][1]}, що б не казала сторінка`);
+  if (i.thread) say('your sentence goes on even if there is nothing to read', 'ваше речення триває, навіть коли читати нічого');
+  if (i.rhymes) say('it rhymes with everything', 'вміння римується з усім');
+  if (i.word) say(`${i.word} ${res[0]} more in your sentence`, `у вашому реченні на ${i.word} слово більше`);
+  if (i.stain) say(`${i.stain} Correction more on the foe`, `на ворогові на ${i.stain} правку більше`);
+  if (i.cd) say(i.cd < 0 ? `ready ${turnsEn(-i.cd)} sooner` : `ready ${turnsEn(i.cd)} later`, `готове на ${Math.abs(i.cd)} ${few(Math.abs(i.cd), 'хід', 'ходи', 'ходів')} ${i.cd < 0 ? 'раніше' : 'пізніше'}`);
+  if (i.cost) say(`${pc(i.cost)} more mana`, `на ${pc(i.cost)} більше мани`);
+  if (i.hp) say(`it costs you ${pc(i.hp)} of your max HP`, `це коштує вам ${pc(i.hp)} макс. ОЗ`);
+  return [`Ink: ${e.join('; ')}.`, `Чорнило: ${u.join('; ')}.`];
+}
+
 /** [English, Ukrainian] for one skill. `res` names what the class mechanic counts: [English, Ukrainian genitive]. */
 export function describe(sk, res) {
   const [, , , dt, fe, fu, f] = sk, fx = f.fx ?? {}, e = [], u = [];
   const say = (a, b) => { e.push(a); u.push(b); };
   if (f.text) { say(f.text[0], f.text[1]); return [`${fe} ${e.join(' ')}`.trim(), `${fu} ${u.join(' ')}`.trim()]; }
+  if (fx.ink) { say(...inkText(fx.ink, res)); return [`${fe} ${e.join(' ')}`.trim(), `${fu} ${u.join(' ')}`.trim()]; }
   if (fx.soul) say(fx.soul === 'd' ? 'Only the Day can do it.' : 'Only the Night can do it.', fx.soul === 'd' ? 'Це вміє лише День.' : 'Це вміє лише Ніч.');
   if (f.mult) {
     const of = dt === 'physical' ? '' : ` ${dt}`;

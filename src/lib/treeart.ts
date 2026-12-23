@@ -41,6 +41,8 @@ const ICON = {
   thorn: 'M3 19c5-1 13-4 18-14M8 17l-1.5-6 5 4M13.5 12.5L12.5 6l4.5 3.5',
   wave: 'M2 15c3 0 4-6 8-6 5 0 4 7 0 6M10 9c3-4 9-3 11 1M2 19c4 0 5-1.5 7.5-1.5S13 19 16 19s4-1.5 6-1.5',
   shell: 'M12 4c-5 0-8.500 4.500-8.500 9L9 18l-1 2.500h8L15 18l5.500-5C20.500 8.500 17 4 12 4zM12 4.500V18M7.500 6.500L10.500 18M16.500 6.500L13.500 18',
+  quill: 'M20 3C12 4 8 8 7 15l-3 6M7 15c6 0 11-4 13-12M7 15l6-6',
+  pencil: 'M4 20l1.500-5.500L16 4l4 4L9.500 18.500zM13.500 6.500l4 4M5.500 14.500l4 4',
   graft: 'M12 21v-9M12 12L6.5 4M12 12l5.5-8M8.5 14h7M8.5 17h7',
   palm: 'M8 12V6M11 11V4M14 11V5M17 12V8M8 12l-2-2-1.5 1.5L8 18c1 2 3 3 5 3 3 0 4-2 4-5v-4',
 };
@@ -70,6 +72,7 @@ const WHEN: Record<string, [Icon, string]> = {
   heal: ['leaf', '#7fc98f'], shield: ['shield', '#a9bdd6'], drain: ['drop', '#e06b7a'], state: ['links', '#f0b45c'], far: ['arrow', '#a9d08a'], near: ['sword', '#ff9a7a'], first: ['shield', '#9fc0e8'], save: ['heart', '#fff0b8'], fifth: ['star', '#f0b45c'],
   soul: ['moon', '#93a4f5'],
   sure: ['eye', '#4fc3c9'], omen: ['moon', '#7fd6d0'], hand: ['palm', '#9fd8c8'], deck: ['rune', '#9fd8c8'], row: ['links', '#e2bd4a'], dice: ['star', '#e8d9a8'], toss: ['coin', '#e2bd4a'],
+  words: ['quill', '#e9dfc6'], read: ['eye', '#e9dfc6'], blank: ['quill', '#a9b8c9'], rewrite: ['pencil', '#c9d8a8'], great: ['star', '#f0c860'], rhyme: ['lute', '#f2a0c4'], refrain: ['lute', '#f2a0c4'], red: ['pencil', '#ef6a5e'], strike: ['pencil', '#ef6a5e'],
   tide: ['wave', '#6ec3dd'], swell: ['drop', '#6ec3dd'], wave: ['wave', '#9be3dc'], ebb: ['drop', '#9be3dc'], beach: ['shell', '#e2c892'], pocket: ['shell', '#e2c892'], moon: ['moon', '#dfe6f7'],
   ghost: ['flame', '#ffd48a'], breath: ['wind', '#cfe3c4'], scar: ['heart', '#c96f6f'], tear: ['bolt', '#b7c9a2'], coin: ['coin', '#e0b93f'],
   sand: ['glass', '#dcb77f'], back: ['moon', '#b9a58a'], debt: ['thorn', '#e0884f'], later: ['wind', '#dcb77f'],
@@ -79,7 +82,7 @@ const WHEN: Record<string, [Icon, string]> = {
   echo: ['mask', '#d66aa8'], clash: ['bolt', '#d66aa8'],
   ally: ['flag', '#f0b4d0'], early: ['bolt', '#f0d461'], late: ['glass', '#dcb77f'], any: ['sword', '#ff6a55'], hurt: ['heart', '#e06b7a'], full: ['shield', '#7fc98f'],
 };
-const MECH = new Set(['grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick', 'hunger', 'likeness', 'press', 'mach', 'oath', 'forbid', 'soul', 'order', 'banner', 'plan', 'crew', 'sand', 'back', 'debt', 'later', 'sure', 'omen', 'hand', 'deck', 'row', 'dice', 'toss', 'tide', 'swell', 'wave', 'ebb', 'beach', 'pocket', 'moon', 'ghost', 'breath', 'scar', 'tear', 'coin']);
+const MECH = new Set(['words', 'read', 'blank', 'rewrite', 'great', 'rhyme', 'refrain', 'red', 'strike', 'grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick', 'hunger', 'likeness', 'press', 'mach', 'oath', 'forbid', 'soul', 'order', 'banner', 'plan', 'crew', 'sand', 'back', 'debt', 'later', 'sure', 'omen', 'hand', 'deck', 'row', 'dice', 'toss', 'tide', 'swell', 'wave', 'ebb', 'beach', 'pocket', 'moon', 'ghost', 'breath', 'scar', 'tear', 'coin']);
 function lookOf(p: Perk): [Icon, string] {
   const crown = p.class === 'branch' ? CROWNS[p.subclass_id ?? ''] : null;
   if (p.kind === 'graft') return ['graft', '#9fe07f'];

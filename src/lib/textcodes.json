@@ -1441,6 +1441,10 @@
    "kind": "err",
    "text": "{0} is in your party"
   },
+  "e_ink_equip": {
+   "kind": "err",
+   "text": "An ink goes into a skill that you write, not into a slot"
+  },
   "e_inscribing_costs_40_gold": {
    "kind": "err",
    "text": "Inscribing costs 40 gold"
@@ -2205,6 +2209,62 @@
    "kind": "err",
    "text": "{0} is out of reach. Advance first"
   },
+  "e_page_class": {
+   "kind": "err",
+   "text": "Only an Unwritten can write a skill"
+  },
+  "e_page_full": {
+   "kind": "err",
+   "text": "There is no empty page"
+  },
+  "e_page_great_first": {
+   "kind": "err",
+   "text": "A grand combo can only be the second page"
+  },
+  "e_page_great_full": {
+   "kind": "err",
+   "text": "You have no room for one more Great Work. The second one comes at level 45"
+  },
+  "e_page_great_level": {
+   "kind": "err",
+   "text": "You can write a Great Work from level 25"
+  },
+  "e_page_ink": {
+   "kind": "err",
+   "text": "You do not have this ink"
+  },
+  "e_page_level": {
+   "kind": "err",
+   "text": "This page opens at level {0}"
+  },
+  "e_page_name": {
+   "kind": "err",
+   "text": "A title has 3 to 24 letters and begins with one"
+  },
+  "e_page_name_twice": {
+   "kind": "err",
+   "text": "You have a skill with this title already"
+  },
+  "e_page_none": {
+   "kind": "err",
+   "text": "There is no such page"
+  },
+  "e_page_not_taught": {
+   "kind": "err",
+   "text": "Nobody can teach you this one. Write it at the desk"
+  },
+  "e_page_same": {
+   "kind": "err",
+   "text": "A page cannot be joined to itself"
+  },
+  "e_page_twice": {
+   "kind": "err",
+   "text": "You have written this one already, on another page"
+  },
+  "e_page_unknown": {
+   "kind": "err",
+   "text": "This page is not in your Combo book yet"
+  },
   "e_party_full_heroes": {
    "kind": "err",
    "text": "Your party is full ({0} heroes)"
@@ -2449,6 +2509,10 @@
    "kind": "err",
    "text": "Refining costs {0} gold"
   },
+  "e_refrain_none": {
+   "kind": "err",
+   "text": "First use a skill that you wrote. Then it can happen again"
+  },
   "e_refund_costs_gold": {
    "kind": "err",
    "text": "Refunding a node costs {0} gold"
@@ -2508,6 +2572,18 @@
   "e_resource_bag_has_room": {
    "kind": "err",
    "text": "Your Resource Bag has room for {0} more"
+  },
+  "e_rewrite_empty": {
+   "kind": "err",
+   "text": "There is nothing on the foe to rewrite"
+  },
+  "e_rewrite_same": {
+   "kind": "err",
+   "text": "That is what it says already"
+  },
+  "e_rewrite_wet": {
+   "kind": "err",
+   "text": "The ink on the last one is still wet"
   },
   "e_rob_not_loaded": {
    "kind": "err",
@@ -2784,6 +2860,10 @@
   "e_story_done": {
    "kind": "err",
    "text": "The story of Hearthmoor Isle is behind you"
+  },
+  "e_strike_few": {
+   "kind": "err",
+   "text": "You need 3 Corrections on the foe for that"
   },
   "e_subclasses_open_at_level": {
    "kind": "err",
@@ -4188,6 +4268,22 @@
   "l_order_strike_pet": {
    "kind": "log",
    "text": "Strike! Everybody who follows you goes at once."
+  },
+  "l_page_refrain": {
+   "kind": "log",
+   "text": "And all together now: {0}!"
+  },
+  "l_page_rewrite": {
+   "kind": "log",
+   "text": "You cross out {0} and write {1} over it."
+  },
+  "l_page_strike": {
+   "kind": "log",
+   "text": "You draw one long red line through {0}. Corrections: {1}. It forgets what it was about to do."
+  },
+  "l_page_voids": {
+   "kind": "log",
+   "text": "{0} stops in the middle of the line and cannot remember how it goes on."
   },
   "l_party_faces_lv": {
    "kind": "log",

@@ -98,7 +98,7 @@ export const game = $state({
   set regions(v: Region[]) { raw_regions = v; },
   get roads(): RegionRoad[] { return raw_roads; },
   set roads(v: RegionRoad[]) { raw_roads = v; },
-  get skills(): Skill[] { return raw_skills; },
+  get skills(): Skill[] { return skills_now; },
   set skills(v: Skill[]) { raw_skills = v; },
   subclasses: [] as Subclass[],
   roles: [] as ClassRole[],
@@ -190,6 +190,13 @@ export const game = $state({
   heroView: null as string | null,
   /** Which part of the Skills page is open: the loadout, the tree or the Combo book. */
   perksView: 'skills' as 'skills' | 'perks' | 'combos' | 'echoes',
+});
+// v0.35.9: the pages of an Unwritten are empty rows in the content; what this hero has written on them comes with the state. Everybody who asks for a skill gets the written one.
+const written_rows = $derived(game.me?.written?.rows?.length ? JSON.stringify(game.me.written.rows) : '');
+const skills_now = $derived.by(() => {
+  if (!written_rows) return raw_skills;
+  const mine = new Map((JSON.parse(written_rows) as Skill[]).map((s) => [s.id, s]));
+  return raw_skills.map((s) => mine.get(s.id) ?? s);
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1113,7 +1120,7 @@ export const equip = (id: number, slot?: string) => act('equip_item', slot ? { p
 export function skillOpen(sk: Skill): boolean {
   const c = game.me?.character;
   if (!c) return false;
-  return sk.scope === 'universal' || ((sk.scope === 'class' || sk.scope === 'echo') && sk.class === c.class) ||
+  return sk.scope === 'universal' || ((sk.scope === 'class' || sk.scope === 'echo' || sk.scope === 'page') && sk.class === c.class) ||
     (sk.scope === 'kit' && sk.class === c.class && (!sk.role || sk.role === c.role)) ||
     (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2)) ||
     (sk.scope === 'role' && !!c.class && !!sk.role && sk.role === c.role) ||
@@ -1164,6 +1171,15 @@ export const fieldUse = (id: string) => act<FieldResult>('field_use', { p_id: id
 export const fieldCast = (id: string) => act<FieldResult>('field_cast', { p_skill: id });
 
 export const learnSkill = (id: string) => act('learn_skill', { p_skill: id });
+/** v0.35.9: the desk of an Unwritten. */
+export const writeSkill = (slot: string, w: { a: string; b: string; ink: string | null; name: string }) => act('write_skill', { p_slot: slot, p_a: w.a, p_b: w.b, p_ink: w.ink, p_name: w.name });
+export const crossOut = (slot: string) => act('cross_out', { p_slot: slot });
+export const deskFill = () => act('desk_fill');
+/** What would come of two pages and an ink; `no`: why it cannot be written. */
+export async function deskPreview(slot: string, a: string, b: string, ink: string | null): Promise<{ no?: string; row?: Skill } | null> {
+  const { data, error } = await supabase.rpc('desk_preview', { p_slot: slot, p_a: a, p_b: b, p_ink: ink });
+  return error ? null : (data as { no?: string; row?: Skill } | null);
+}
 export const equipSkill = (id: string, on: boolean) => act('equip_skill', { p_skill: id, p_equip: on });
 /** v0.18.7: the whole list of Sigils in a skill's sockets. */
 export const setAnswer = (id: string) => act('set_answer', { p_answer: id });

@@ -224,6 +224,21 @@ export function describeWhen(key: string, v: number): string {
     case 'dice:low': return __t('the lowest your dice can show is {0} higher', [n]);
     case 'toss:odds': return __t('you win the toss {0} more often', [n]);
     case 'toss:dmg': return __t('a won toss adds {0} more to your blows', [n]);
+    // v0.35.9: the Unwritten
+    case 'words:dmg': return __t('each Word of your sentence adds {0} more damage', [n]);
+    case 'words:max': return __t('your sentence can be {0} Word longer', [w]);
+    case 'words:start': return __t('you start a fight with {0} Word', [w]);
+    case 'words:heal': return __t('a skill that finds what it reads heals {0} of your max HP', [n]);
+    case 'read:dmg': return __t('skills you wrote hit {0} harder when they find what they read', [n]);
+    case 'blank:dmg': return __t('skills you wrote hit {0} harder when there is nothing to read', [n]);
+    case 'rewrite:soon': return __t('you can Rewrite {0} turn sooner', [w]);
+    case 'great:dmg': return __t('each Word adds {0} more damage to a Great Work', [n]);
+    case 'rhyme:dmg': return __t('a rhyme hits {0} harder still', [n]);
+    case 'refrain:dmg': return __t('the Refrain is {0} stronger', [n]);
+    case 'red:dmg': return __t('each Correction adds {0} more damage', [n]);
+    case 'red:soft': return __t('each Correction makes the foe hit you {0} softer still', [n]);
+    case 'red:max': return __t('{0} Correction more fits on the foe', [w]);
+    case 'strike:dmg': return __t('Strike It Out hits for {0} of your attack more for each Correction', [n]);
     // v0.35.8: the Tidecaller
     case 'tide:low': return __t('at low tide your attacks and physical skills hit {0} harder still', [n]);
     case 'tide:high': return __t('at high tide your spells, healing and shields are {0} stronger still', [n]);

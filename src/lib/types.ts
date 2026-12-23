@@ -3,7 +3,7 @@ import { __t, trObj } from './i18n/index.svelte';
 import { opens, stateOf } from './combos';
 import { describeMagic, isMagic } from './magic';
 import { describeWhen, isWhen, whenBad, whenGlyph, type WhenEffect } from './whenfx';
-export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless' | 'tidecaller';
+export type ClassId = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless' | 'tidecaller' | 'unwritten';
 export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -444,6 +444,9 @@ export interface Relic {
   used_at: string | null;
 }
 
+/** v0.35.9: a skill of the Unwritten: its title, the two pages of the Combo book and the ink. */
+export interface Written { name: string; a: string; b: string; ink: string | null }
+
 export interface MyState {
   character: Character;
   /** v0.31.1: the server's state revision this answer belongs to (only when it came through play()). */
@@ -548,6 +551,8 @@ export interface MyState {
   skill_slots?: number;
   /** Learned skills: id -> equipped. */
   my_skills?: Record<string, boolean>;
+  /** v0.35.9 Unwritten: what is written on which page, the skills that come of it, the pages of the Combo book that can be used (id: name), how many Great Works there is room for */
+  written?: { pages: Record<string, Written>; rows: Skill[]; known: Record<string, string>; great: number } | null;
   /** v0.35.0: the hides a Mimic has: trait id -> worn. */
   hides?: Record<string, boolean> | null;
   log: LogEntry[];
@@ -683,7 +688,9 @@ export function trainingText(t: Training, rank: number): string {
     case 'mastery': return `all mastery bonuses +${tp(v)}`;
     case 'mastery_one': return `this mastery's bonuses +${tp(v)}`;
     case 'spell_dmg': return `spell damage +${tp(v)}`;
-    case 'skill_dmg': return `skill damage +${tp(v)}`;
+    case 'skill_dmg': case 'skill_pct': return `skill damage +${tp(v)}`;
+    case 'atk_pct': return `attack +${tp(v)}`;
+    case 'pet': return `damage of companions and machines +${tp(v)}`;
     case 'cdr': return `all cooldowns −${tp(v)}`;
     case 'cdr_magic': return `magic cooldowns −${tp(v)}`;
     case 'cdr_skill': return `skill cooldowns −${tp(v)}`;
@@ -740,7 +747,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
-  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands', decks: 'Decks of cards', gravespades: 'Grave spades', tridents: 'Tridents',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands', decks: 'Decks of cards', gravespades: 'Grave spades', tridents: 'Tridents', quills: 'Quills',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -1034,7 +1041,7 @@ export interface MonsterRecord {
   auto_style: AutoStyle;
 }
 
-export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | 'tick' | `skill:${string}` | `use:${string}` | `target:${number}` | `swear:${string}` | 'swap' | `order:${string}` | `plan:${string}` | `back:${number}` | `omen:${string}` | `take:${string}`;
+export type FightAction = 'attack' | 'advance' | 'retreat' | 'skill' | 'guard' | 'skip' | 'bandage' | 'potion' | 'flee' | 'tick' | `skill:${string}` | `use:${string}` | `target:${number}` | `swear:${string}` | 'swap' | `order:${string}` | `plan:${string}` | `back:${number}` | `omen:${string}` | `take:${string}` | `rewrite:${string}`;
 
 /** v0.7.0: a consumable you carry into a fight (battles.hero.kit). Mirrors battle_kit() in 0047. */
 export type ConsumableCategory = 'medical' | 'potion' | 'mana' | 'other';
@@ -1067,7 +1074,7 @@ export interface Skill {
   id: string;
   /** v0.35.0: 'echo' = a move a Mimic learned by living through it (fx.echo; a great one also says whose it was: fx.of).
    *  v0.35.1: 'kit' = in no slot, always there for the class (an Artificer's valve, a Flaskmaster's mixtures). */
-  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role' | 'echo' | 'kit';
+  scope: 'universal' | 'class' | 'subclass' | 'classless' | 'wanderer' | 'role' | 'echo' | 'kit' | 'page';
   /** v0.13.8: for scope 'role', the subclass it belongs to. */
   role?: string | null;
   class: ClassId | null;
@@ -1355,6 +1362,11 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
     blurb: 'Gave the sea a small fish back, and the sea has kept in touch. Agility and a trident; the water comes and goes by itself, and you fight with the one that is there: blows on the wet sand, spells when it is deep.',
     primary: 'agi',
   },
+  unwritten: {
+    name: 'Unwritten',
+    blurb: 'Found a pen in the middle of the Combo book, where the pages were empty. Intellect and a very long quill; you have no skills at all until you write them yourself, and then nobody else has them.',
+    primary: 'intellect',
+  },
   hourkeeper: {
     name: 'Hourkeeper',
     blurb: 'Has time, and spends it. Intellect and the hand of a tower clock; take back the turns that went badly, stop everything for a moment, or borrow a turn from later and hope that later never comes.',
@@ -1385,8 +1397,8 @@ export const STAT_BLURB: Record<StatId, string> = {
   str: 'Each point: +1.5 attack with swords, axes, maces, hammers, polearms and banner spears (half of that with a vowblade), +0.1% armor penetration, and +0.1% block with a shield in hand. Every 4 points: +1 armor. Every 5 points: +1 bag slot.',
   dex: "Each point: +1.5 attack with bows, crossbows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
   agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. With a chain blade or a trident in hand it is your attack too: +1.5 a point, with a twinblade half of that.',
-  intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes, totems and clock hands. An Hourkeeper also gets +0.3% attack speed for each point.',
-  spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger. With a twinblade or a deck of cards in hand it is your attack too: +1.5 a point.',
+  intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes, totems, clock hands and quills. An Hourkeeper also gets +0.3% attack speed for each point.',
+  spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger. With a twinblade or a deck of cards in hand it is your attack too: +1.5 a point, with a quill half of that.',
   vit: 'Each point: +10 health and a little more health back each turn of a fight. Every 2 points: +1 armor. It also raises poison resistance. With a grave spade in hand it is your attack too: +1.5 a point.',
   resolve: 'Raises your resistance to fire, frost, lightning, shadow and arcane damage, and your tenacity: bleeding, burning, poison and roars on you are weaker, and you shake off seals and dazes more often. With a vowblade in hand it is your attack too: +1.5 a point.',
 };
@@ -1560,7 +1572,7 @@ export const WEB_TAGS: Record<string, { color: string; family: 'Style' | 'Elemen
 /** v0.18.6: each class's colour on the web (crest ring, start label). */
 export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
-  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', twinsoul: '#93a4f5', marshal: '#d24a56', hourkeeper: '#dcb77f', augur: '#4fc3c9', deathless: '#b7c9a2', tidecaller: '#9be3dc', wanderer: '#cfc6ad',
+  ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', twinsoul: '#93a4f5', marshal: '#d24a56', hourkeeper: '#dcb77f', augur: '#4fc3c9', deathless: '#b7c9a2', tidecaller: '#9be3dc', unwritten: '#e9dfc6', wanderer: '#cfc6ad',
 };
 /** v0.34.7: the names of the classes that are still to come (none at the moment). Their crests on the tree are closed. */
 export const COMING_CLASSES: Record<string, string> = trObj({});

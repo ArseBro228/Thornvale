@@ -43,6 +43,7 @@
     twinsoul: ['M16 4a12 12 0 100 24 12 12 0 000-24z', 'M16 4c5 4 5 8 0 12s-5 8 0 12', 'M12 9a1.500 1.500 0 110 3 1.500 1.500 0 010-3zM20 20a1.500 1.500 0 110 3 1.500 1.500 0 010-3z'],
     hourkeeper: ['M9 4h14M9 28h14M11 4c0 8 5 8 5 12s-5 4-5 12M21 4c0 8-5 8-5 12s5 4 5 12', 'M13.500 25h5'],
     tidecaller: ['M4 22c3-12 21-12 24 0z', 'M4 22h24', 'M10 22v-3h5v3', 'M21 12V6h3v8', 'M3 27c3-2 5-2 8 0s5 2 8 0 5-2 9 0'],
+    unwritten: ['M4 17h24l-2 4H6z', 'M8 21v7M24 21v7', 'M10 17l1-3h9l1 3', 'M26 3c-6 1-9 4-10 10M16 13l-1.500 2.500', 'M5 4l-1 3M10 3l-1 3M7 9l-1 3'],
     deathless: ['M12 4h8', 'M16 4v13', 'M10 17h12v5q0 4-6 7-6-3-6-7z', 'M5 28h22'],
     augur: ['M9 5h12v20H9z', 'M21 8l5 2-5 15', 'M11.500 15q3.500-4 7 0-3.500 4-7 0z', 'M15 14.500v1'],
     marshal: ['M9 29V4', 'M9 5h17l-4.500 5.500 4.500 5.500H9z', 'M5 29h8'],
@@ -73,13 +74,13 @@
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
-    warden: 'warden', arcanist: 'arcanist', ranger: 'ranger', priest: 'priest', monk: 'monk', necromancer: 'necromancer', druid: 'druid', bard: 'bard', mimic: 'mimic', artificer: 'artificer', oathsworn: 'oathsworn', twinsoul: 'twinsoul', marshal: 'marshal', hourkeeper: 'hourkeeper', augur: 'augur', deathless: 'deathless', tidecaller: 'tidecaller'
+    warden: 'warden', arcanist: 'arcanist', ranger: 'ranger', priest: 'priest', monk: 'monk', necromancer: 'necromancer', druid: 'druid', bard: 'bard', mimic: 'mimic', artificer: 'artificer', oathsworn: 'oathsworn', twinsoul: 'twinsoul', marshal: 'marshal', hourkeeper: 'hourkeeper', augur: 'augur', deathless: 'deathless', tidecaller: 'tidecaller', unwritten: 'unwritten'
   };
   /** Colour family per district, so a place's tile says where it belongs. */
   const TINT: Record<string, string> = {
     workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
     weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', market: '#7fc8b8', embassy: '#e0c06a', kitchen: '#e0a35a',
-    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', mimic: '#a99cf0', artificer: '#a99cf0', oathsworn: '#a99cf0', twinsoul: '#a99cf0', marshal: '#a99cf0', hourkeeper: '#a99cf0', augur: '#a99cf0', deathless: '#a99cf0', tidecaller: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', court: '#f0c96a'
+    warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', mimic: '#a99cf0', artificer: '#a99cf0', oathsworn: '#a99cf0', twinsoul: '#a99cf0', marshal: '#a99cf0', hourkeeper: '#a99cf0', augur: '#a99cf0', deathless: '#a99cf0', tidecaller: '#a99cf0', unwritten: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', court: '#f0c96a'
   };
   /** The icon key of a city place (by id, then the person working there, then its kind). */
   export function placeKey(s: { id: string; kind?: string | null; npc?: string | null }): string {

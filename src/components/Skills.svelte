@@ -13,6 +13,8 @@
   import MixBook from './MixBook.svelte';
   import OathBook from './OathBook.svelte';
   import DeckBook from './DeckBook.svelte';
+  import Desk from './Desk.svelte';
+  import { isBlank, isInk } from '../lib/verses';
   import { echoGreatSlots, echoSlots, isEcho, isGreat, plainEcho } from '../lib/echoes';
 
   let { echoes = false }: { /** v0.35.0: the Echo book of a Mimic instead of the skills */ echoes?: boolean } = $props();
@@ -43,8 +45,13 @@
   const cost = (s: Skill) => s.skill_points ?? 1;
   const nextSlotAt = $derived(slots >= 10 ? null : (Math.floor(c.level / 5) + 1) * 5);
 
+  /** v0.35.9: an Unwritten learns inks and writes the skills at the desk. */
+  const inky = $derived(c.class === 'unwritten');
+  const inkIn = (id: string) => Object.values(me.written?.pages ?? {}).find((p) => p.ink === id)?.name;
   const groups = $derived([
-    c.class
+    c.class === 'unwritten'
+      ? { cat: 'class', title: 'Inks of the Unwritten', chooser: false, note: 'An ink is not a skill and needs no slot. Learn it once, then use it at the desk: it changes one skill that you write.', list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
+      : c.class
       ? { cat: 'class', title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
       : { cat: 'class', title: 'Classless skills', chooser: false,
           note: 'Tricks of the open road that only heroes without a class can use. Taking a class later clears them and gives their skill points back. A trainer in the Hearthmoor class hall can start you on a class.',
@@ -55,12 +62,12 @@
            list: game.skills.filter((s) => s.scope === 'wanderer') }]
       : []),
     ...(c.class && ladder && role ? [{
-      cat: 'role', title: `${role.name} skills (your subclass)`, chooser: false,
+      cat: 'role', title: inky ? `${role.name} inks (your subclass)` : `${role.name} skills (your subclass)`, chooser: false,
       note: `${role.role}. ${role.blurb} On your sheet: ${roleEffects(role).map((e) => e.text).join(', ')}.`,
       list: game.skills.filter((s) => s.scope === 'role' && s.role === c.role).sort((a, b) => a.min_level - b.min_level),
     }] : []),
     ...(c.class ? [{
-      cat: 'spec', title: sub ? `${__t(sub.name)} skills (your specialization)` : 'Specialist skills',
+      cat: 'spec', title: sub ? (inky ? `${__t(sub.name)} inks (your specialization)` : `${__t(sub.name)} skills (your specialization)`) : inky ? 'Specialist inks' : 'Specialist skills',
       note: sub ? null : 'Specializations open once you have a class.',
       chooser: !sub && !!c.class,
       list: game.skills.filter((s) => s.scope === 'subclass' && s.subclass === c.subclass),
@@ -81,7 +88,7 @@
   // v0.14.4: the loadout. One tile per slot, so the whole set of equipped skills is in view at once.
   const MAX_SLOTS = 10;
   const equipped = $derived(game.skills.filter((s) => learned[s.id] === true && skillOpen(s) && s.scope !== 'echo'));
-  const bench = $derived(game.skills.filter((s) => learned[s.id] === false && skillOpen(s) && s.scope !== 'echo'));
+  const bench = $derived(game.skills.filter((s) => learned[s.id] === false && skillOpen(s) && s.scope !== 'echo' && !isInk(s) && !isBlank(s)));
   /** Level at which slot n (counted from 1) opens: 2 to start, then one every 5 levels. */
   const slotLevel = (n: number) => (n <= 2 ? 1 : (n - 2) * 5);
   let picked = $state<string | null>(null);
@@ -283,6 +290,7 @@
     {#if c.class === 'artificer'}<MixBook />{/if}
     {#if c.class === 'oathsworn'}<OathBook />{/if}
     {#if c.class === 'augur'}<DeckBook />{/if}
+    {#if inky}<Desk sockets={socketRow} />{/if}
     <AnswerPick />
 
     <div class="panel filt">
@@ -320,7 +328,7 @@
                 <span class="st">
                   <strong>{__t(s.name)}</strong>
                   <span class="muted small">
-                    {kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}{#if s.party}{' · '}<span class="party">👥 whole party</span>{/if}
+                    {#if isInk(s)}ink · lv {s.min_level}{:else}{kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}{#if s.party}{' · '}<span class="party">👥 whole party</span>{/if}{/if}
                   </span>
                   {' '}<ComboTag skill={st === 'equipped' || st === 'learned' ? effSkill(s) : s} />
                 </span>
@@ -339,7 +347,9 @@
                 <span class="tag">equipped</span>
                 <button disabled={game.busy || c.action === 'fight'} onclick={() => equipSkill(s.id, false)}>Unequip</button>
               {:else if st === 'learned'}
-                {#if skillOpen(s)}
+                {#if isInk(s) && skillOpen(s)}
+                  <span class="small" class:muted={!inkIn(s.id)}>{inkIn(s.id) ? __t('in “{0}”', [inkIn(s.id)!]) : 'not in any skill yet'}</span>
+                {:else if skillOpen(s)}
                   <button disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
                 {:else}
                   <span class="muted small">{s.scope === 'classless' || s.scope === 'wanderer' ? 'classless only' : `needs ${specName(s.subclass)}`}</span>

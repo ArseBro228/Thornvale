@@ -34,6 +34,12 @@ export const SKILL_GLYPHS: Record<string, string> = {
   ghost: 'M16 3c6 0 10 4 10 10v16l-4-3-3 3-3-3-3 3-3-3-4 3V13C6 7 10 3 16 3zM12 11a2 2.600 0 1 0 .01 0zM20 11a2 2.600 0 1 0 .01 0z',
   coin: 'M16 3a13 13 0 1 0 .01 0zM16 7a9 9 0 1 1-.01 0zM14 11h4v2h3v3h-7v1h7v5h-3v2h-4v-2h-3v-3h7v-1h-7v-5h3z',
   spade: 'M12 2h8v3h-2.500v11H23v6c0 4-3 7-7 9-4-2-7-5-7-9v-6h5.500V5H12z',
+  // v0.35.9: an ink bottle, an empty page, an open book, a note and a red pencil.
+  book: 'M3 6c5-2 9-1 12 2v19c-3-3-7-4-12-2zM29 6c-5-2-9-1-12 2v19c3-3 7-4 12-2zM6 10v2c3-.700 5 0 7 1v-2c-2-1-4-1.700-7-1zM26 10v2c-3-.700-5 0-7 1v-2c2-1 4-1.700 7-1z',
+  note: 'M12 4l14-2v19a4.500 4.500 0 1 1-3-4.200V9l-8 1.200V25a4.500 4.500 0 1 1-3-4.200z',
+  inkwell: 'M12 3h8v4h-2v3c5 1 8 5 8 10v6a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-6c0-5 3-9 8-10V7h-2zM10 19c2-2 4 1 6 0s4-2 6 0v6H10z',
+  page: 'M7 3h12l6 6v20H7zM18 5v5h5zM10 14h12v2H10zM10 19h12v2H10zM10 24h7v2h-7z',
+  pencil: 'M23 3l6 6-3 3-6-6zM18.500 7.500l6 6L11 27l-6-6zM4 22.500L9.500 28 3 29.500z',
   // v0.35.8: a wave, a trident, a shell and a crescent.
   wave: 'M2 24c5 0 8-3 9-8 1-6 5-10 11-10 5 0 8 3 8 7 0 3-2 5-5 5 1-3-1-5-3-5-3 0-4 3-3 6 1 4 5 5 11 5v5H2zM2 11h5v3H2zM4 5h6v3H4z',
   trident: 'M14.500 2h3v11H21V5l-1.500 1L22.500 1l3 5L24 5v9c0 3-2 4-6.500 4V31h-3V18C10 18 8 17 8 14V5L6.500 6l3-5 3 5L11 5v8h3.500z',
@@ -95,6 +101,8 @@ const ECHO_GLYPH: Record<string, string> = {
   enfeeble: 'frost', barrier: 'shield', mana_burn: 'swirl', silence: 'horn', daze: 'fist', counter: 'sword', hex: 'skull', steal: 'star', guard: 'shield', rally: 'horn',
 };
 
+const OF_ELEMENT: Record<string, string> = { fire: 'flame', frost: 'frost', lightning: 'bolt', poison: 'drop', shadow: 'moon', arcane: 'swirl', physical: 'quill' };
+
 /** Pick a glyph for a skill from its name, then its flags, then its damage type. */
 export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill, 'dmg_type' | 'id'>> & Record<string, unknown>): string {
   const echo = s.id?.startsWith('ec_') ? ECHO_GLYPH[s.id.slice(3)] : undefined;
@@ -110,6 +118,11 @@ export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill,
   if (fx.swears) return 'quill';
   if (fx.sworn || (fx.weigh && s.kind === 'support')) return 'seal';
   if (fx.heavy) return 'weight';
+  // v0.35.9: what an Unwritten writes looks like the element it strikes with; an empty page and an ink look like what they are.
+  if (fx.ink) return 'inkwell';
+  if (fx.strikes) return 'pencil';
+  if (fx.refrain) return 'note';
+  if (fx.page) return fx.great ? 'book' : fx.reads ? OF_ELEMENT[s.dmg_type ?? ''] ?? 'quill' : 'page';
   // v0.35.8: what the sea brings a Tidecaller.
   if (fx.spring || fx.lune) return 'crescent';
   if (fx.shoal || fx.find) return 'shell';
@@ -148,6 +161,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
       case 'clockhand': return 'clockhand';
       case 'gravespade': return 'gravespade';
       case 'trident': return 'trident';
+      case 'quill': return 'quillpen';
       case 'deck': return 'deck';
       case 'wand': return 'wand';
       case 'grimoire': return 'grimoire';

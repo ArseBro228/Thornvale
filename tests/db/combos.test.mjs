@@ -48,6 +48,7 @@ test('49 named combos, and every subclass can both open and cash in', async () =
   const rows = await sql(`select u.id,
       count(*) filter (where public.combo_opens(s) is not null)::int o, count(*) filter (where public.combo_opens(s) is null and s.mult > 0)::int c
     from public.subclasses u join public.skills s on (s.scope = 'class' and s.class = u.class) or (s.scope = 'role' and s.role = u.role) or (s.scope = 'subclass' and s.subclass = u.id)
+    where u.class <> 'unwritten'   -- they write their own skills, and each one does both
     group by 1`);
   assert.deepEqual(rows.filter((r) => r.o < 2 || r.c < 2), []);
 });
