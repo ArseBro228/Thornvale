@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.36.6 — A Wider Sea (2026-12-23)
+
+- The world map is two and a half times as big. Every kingdom, capital, city and land stands where it was. All of the new room is sea, and what lies in it.
+- Seven groups of islands rise from the water, 53 islands for levels 20 to 70: the Candle Isles, the Cutpurse Keys, the Parrot Isles, the Giant's Steps, the Saltbones, the Long Floes and the Storm Teeth.
+- 265 new monsters live there. Every island has its own lord, its own loot, a mine, a wood or a herb patch, and a place to fish. Every group has a harbour village with a trade post and a hearth.
+- No ferry sails to the islands. You will need a ship of your own to get there, and that is what comes next: a shipyard licence, ships built from the materials you choose, and a sea you cross step by step.
+- Six new port cities: Kaldhavn in Kaldmark, Bellquay in Duskmere, Lionhaven in Sunreach, Cindermouth in Varnholt, Mosshithe in Sylvarran and Bannerhaven in Valdremar. You can walk there today. Each has everything a city has, a Merchant Embassy and Home Street included, and a wharf to fish from.
+- At the edge of the world three lands show through the mist: Whalefall (levels 71 to 80), the Sunless Coast (81 to 90) and Worldsend (91 to 100). Nobody can land there yet. They are meant for parties.
+- An anchor on the map marks a land with a port city. Seen from far away, the map has smaller dots and names, so the whole world fits on a screen.
+- The guide has the ports, the islands and the far lands.
+
 ## v0.36.5 — A Door of Your Own (2026-12-23)
 
 - You can buy a house. Every city of the world has a new section, Homes, and on Home Street Petra Lockett sells you a cottage for 3,000 gold. One house in each city, and every further one costs twice as much as the one before. A house has no upkeep.

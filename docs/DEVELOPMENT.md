@@ -288,6 +288,18 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - Admins move and lock places in the admin panel (Places tab).
 - Guild buildings keep world coordinates; a trigger moves them when their land moves.
 
+## The wide sea: islands, ports and far lands (v0.36.6)
+
+- **Islands** are ordinary lands with `regions.continent = 'isle_*'` and no side. No road or ferry leads to them. Rules that pick a place from the whole world
+  must leave them out with `public.isle_land(region)` (contracts, trade news and road bandits already do). Robbery there is a crime, as in the kingdoms.
+- **Port cities** stand inside a coast land. The land's `entry` is still its hunting place, so the land stays open to everybody, and the port is one more
+  walk away. Their buildings are copied from Varrow Landing: a new kind of city building must be added to the six ports too.
+- **Far lands** (71 to 100) are drawings only: `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database.
+- The migration is made in three steps, on a database that has every migration before it:
+  `node scripts/islegen.mjs > supabase/migrations/0276_islands.sql`; run it; `npx tsx scripts/placegen.ts --shore --rows > scripts/lib/islespots.txt`, then the
+  first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
+  the rules in `scripts/islegen-body.sql`.
+
 ## The first hours (v0.34.2)
 
 - `src/lib/nextstep.svelte.ts` works out the one thing a young hero should do next: rest, spend points, wear found gear

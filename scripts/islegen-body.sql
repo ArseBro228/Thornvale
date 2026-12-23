@@ -147,7 +147,7 @@ begin
     t := jsonb_populate_record(coalesce(base, null::public.item_templates),
       jsonb_build_object('id', r.id, 'name', r.name, 'slot', r.slot, 'rarity', r.rarity, 'min_level', r.lvl,
         'flavor', r.flavor, 'str', 0, 'dex', 0, 'agi', 0, 'intellect', 0, 'spirit', 0, 'vit', 0, 'resolve', 0,
-        'atk', coalesce(base.atk, 0), 'def', coalesce(base.def, 0), 'value', 1)
+        'atk', coalesce(base.atk, 0), 'def', coalesce(base.def, 0), 'value', 1, 'made_value', 0)
       || case when base.id is null then jsonb_build_object('speed', 0, 'capacity', 0, 'belt_uses', 0, 'belt_carry', 0,
              'mount_speed', 0, 'req_str', 0, 'req_agi', 0, 'req_int', 0, 'req_dex', 0, 'spell_power', 0, 'ammo', 0,
              'prof_level', 0, 'spikes', 0, 'res_capacity', 0, 'mods', '{}'::jsonb) else '{}'::jsonb end

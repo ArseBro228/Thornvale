@@ -163,6 +163,7 @@ export const MONS = {
 
 /** What a drop is, by its last words. */
 export const NOUNS = {
+  'Standing Stone Chip': 'Скалка стоячого каменя',
   Anchor: 'Якір', 'Ashen Ring': 'Попелястий перстень', Bandana: 'Бандана', 'Barrow Torc': 'Гривна з кургану', Bearskin: 'Ведмежа шкура', 'Belaying Pin': 'Кофель-нагель', 'Bell Rope': 'Мотузка дзвона',
   'Bog Amber': 'Болотний бурштин', 'Bottled Gale': 'Буря в пляшці', 'Canvas Breeches': 'Парусинові штани', Chip: 'Скалка', 'Cinder Robe': 'Жарова мантія', 'Claw Gloves': 'Рукавиці з кігтями',
   'Claw Necklace': 'Намисто з кігтів', Claymore: 'Клеймор', Cloudstriders: 'Хмароступи', 'Coral Ring': 'Кораловий перстень', 'Cracked Compass': 'Тріснутий компас', Cutlass: 'Абордажна шабля',
