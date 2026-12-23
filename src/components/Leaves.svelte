@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.37.3: what a monster leaves, in small: the marks of its materials, and the names of their kinds.
+  // v0.37.4: what a monster leaves, in small: the marks of its materials, and the names of their kinds.
   import SlotIcon from './SlotIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { spoilsOf } from '../lib/spoils';

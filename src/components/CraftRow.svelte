@@ -1,15 +1,18 @@
 <script lang="ts">
   // v0.36.5: Craftsmen's Row: six building plots. A finished workshop is the same bench as the city's, without a fee and with the bonuses of its grade.
+  // v0.37.3: it can be open to others for a part of the city's fee, and the hero can work in theirs.
   import { onMount } from 'svelte';
+  import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import Metal from './Metal.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
+  import Tabs from './Tabs.svelte';
   import Workshop from './Workshop.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
-  import { buildShop, homes, loadHomes, pct, secsTo, SHOP_KINDS, SHOP_ORDER, unbuildShop, type ShopGrade } from '../lib/homes.svelte';
+  import { buildShop, DOOR_ORDER, DOORS, emptyTill, enterShop, homes, loadHomes, loadOpenShops, openShop, pct, priceText, secsTo, SHOP_KINDS, SHOP_ORDER, unbuildShop, type Door, type OpenShop, type ShopGrade } from '../lib/homes.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import type { Station } from '../lib/types';
 
@@ -50,6 +53,21 @@
     if (all && next && !(await confirm(__t('Let the builders start? They use up the materials, and it takes {0}.', [fmtDur(next.secs)])))) return;
     void buildShop(cur);
   }
+
+  // ---- guests in the own workshops, and the workshops of others ----
+  const PRICES = [0, 0.25, 0.5, 0.75, 1, 1.5, 2];
+  const till = $derived((st?.shops ?? []).reduce((a, x) => a + x.till, 0));
+  const host = $derived(st?.host ?? null);
+  let side = $state<'own' | 'others'>('own');
+  let open = $state.raw<OpenShop[] | null>(null);
+  $effect(() => { if (st && !host) void loadOpenShops().then((x) => (open = x)); });
+  let want = $state<Station | 'all'>('all');
+  const kinds = $derived(SHOP_ORDER.filter((s) => open?.some((x) => x.station === s)));
+  const listed = $derived((open ?? []).filter((x) => want === 'all' || x.station === want));
+  async function goIn(x: OpenShop) { guest = x.station; await enterShop(x.owner); }
+  /** The bench the hero stands at as a guest. */
+  let guest = $state<Station | null>(null);
+  const bench = $derived(host?.shops.find((x) => x.station === guest) ?? host?.shops[0] ?? null);
 </script>
 
 {#snippet facts(g: ShopGrade)}
@@ -61,10 +79,42 @@
 <div class="row-of stack">
 {#if !st}
   <div class="panel"><p class="muted small">Jory looks for the drawings…</p></div>
+{:else if host}
+  <div class="panel stack">
+    <h3>{__t('The workshops of {0}', [host.name])}</h3>
+    {#if host.shops.length > 1}
+      <Tabs label="Workshops" value={bench?.station ?? ''} onpick={(v) => (guest = v as Station)} tabs={host.shops.map((x) => ({ id: x.station, label: SHOP_KINDS[x.station].short }))} />
+    {/if}
+    {#if bench}
+      {@const g = st.grades[bench.grade - 1]}
+      <div class="facts small"><strong>{SHOP_KINDS[bench.station].name}: {g.name}</strong><span>You pay: <strong class={bench.pct > 0 ? '' : 'good'}>{priceText(bench.pct)}</strong></span>{@render facts(g)}</div>
+    {:else}<p class="small muted">The door is closed now.</p>{/if}
+    <div class="row"><button disabled={busy} onclick={() => void enterShop(null)}>← Leave</button><span class="small muted">The price is fixed when you start the work. The gold goes to {host.name}.</span></div>
+  </div>
+  {#if bench}<Workshop npc={null} station={bench.station} />{/if}
 {:else}
+  <Tabs label="Craftsmen's Row" value={side} onpick={(v) => (side = v as typeof side)} tabs={[{ id: 'own', label: __t('Your workshops'), points: till > 0 ? till : undefined, title: till > 0 ? __t('Gold in the till') : undefined }, { id: 'others', label: __t('Of other heroes'), count: open?.length }]} />
+  {#if side === 'others'}
+  <div class="panel stack">
+    <h3>Workshops of other heroes<Info><p>Here you work at another hero's bench, with the bonuses of its grade. You bring your own materials and skill, and pay the owner's price in place of the city's fee.</p><p>You leave by walking away, or with the Leave button.</p></Info></h3>
+    {#if !open}<p class="small muted">Jory looks along the row…</p>
+    {:else if !open.length}<p class="small muted">No workshop in this city is open to you.</p>
+    {:else}
+      {#if kinds.length > 1}<div class="row small"><label>Workshop <select bind:value={want}><option value="all">Every kind</option>{#each kinds as k (k)}<option value={k}>{SHOP_KINDS[k].short}</option>{/each}</select></label></div>{/if}
+      <div class="list">
+        {#each listed as x (`${x.owner}:${x.station}`)}
+          <div class="line small other"><PlaceIcon name={SHOP_KINDS[x.station].icon} size={28} />
+            <span class="grow who"><strong>{x.name}</strong><span class="muted">{SHOP_KINDS[x.station].short}: {st.grades[x.grade - 1]?.name}</span><span>You pay: <span class={x.pct > 0 ? '' : 'good'}>{priceText(x.pct)}</span></span></span>
+            <button class="small" disabled={busy} onclick={() => void goIn(x)}>Go in</button></div>
+        {/each}
+      </div>
+    {/if}
+  </div>
+  {:else}
   <div class="panel stack">
     <h3>Your own workshops<Info><p>Bring planks and materials and the builders put a workshop up. It costs no gold, it stays yours, and nobody asks a fee for the work in it, however much you make. The city's own workshops stay as they are.</p><p>You can bring the materials in many trips. They wait on the building site, and you can take them back until the builders start.</p><p>Materials are taken from your Resource Bag first, then from the chest of your house in this city.</p></Info></h3>
     <p class="story">“Bring me boards and I give you walls. The plot costs nothing, the city has plenty.”</p>
+    {#if till > 0}<div class="row till small"><span>In the till: <strong class="good">{till.toLocaleString()} gold</strong></span><button class="small primary" disabled={game.busy} onclick={() => void emptyTill()}>Take it</button></div>{/if}
     <div class="shops" role="tablist" aria-label="Your own workshops">
       {#each SHOP_ORDER as s (s)}
         {@const x = shopOf(s)}
@@ -104,6 +154,16 @@
           </div>
         </div>
       {/if}
+      {#if grade && shop}
+        <Fold id="shop-open" plain title="Open to others" note={shop.open_to === 'nobody' ? DOORS.nobody : `${DOORS[shop.open_to]}, ${priceText(shop.pct)}`}>
+          <div class="row small terms">
+            <label>Who may work here <select value={shop.open_to} disabled={game.busy} onchange={(e) => void openShop(cur, e.currentTarget.value as Door, shop.pct)}>{#each DOOR_ORDER as d (d)}<option value={d}>{DOORS[d]}</option>{/each}</select></label>
+            <label>They pay <select value={shop.pct} disabled={game.busy || shop.open_to === 'nobody'} onchange={(e) => void openShop(cur, shop.open_to, Number(e.currentTarget.value))}>{#each PRICES as x (x)}<option value={x}>{priceText(x)}</option>{/each}</select></label>
+            <Info>Guests bring their own materials and work with the bonuses of your workshop. Their gold goes into your till here, and you can work at the same time.</Info>
+          </div>
+          {#if shop.earned > 0}<p class="small muted">Guests have paid {shop.earned.toLocaleString()} gold here so far.</p>{/if}
+        </Fold>
+      {/if}
     </div>
   </div>
   {#if grade}
@@ -113,9 +173,10 @@
     <div class="panel">
       <h3>Your workshops in other cities</h3>
       {#each st.elsewhere as x (`${x.city}:${x.station}`)}
-        <div class="line small"><span class="grow">{game.zones.find((z) => z.id === x.city)?.name ?? x.city} · {SHOP_KINDS[x.station].name}</span><span class="muted">{x.grade ? st.grades[x.grade - 1]?.name : 'building site'}</span></div>
+        <div class="line small"><span class="grow">{game.zones.find((z) => z.id === x.city)?.name ?? x.city} · {SHOP_KINDS[x.station].name}</span>{#if x.till > 0}<span class="good">{x.till.toLocaleString()} gold in the till</span>{/if}<span class="muted">{x.grade ? st.grades[x.grade - 1]?.name : 'building site'}</span></div>
       {/each}
     </div>
+  {/if}
   {/if}
 {/if}
 </div>
@@ -144,5 +205,11 @@
   .line { display: flex; gap: 0.6rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }
   .grow { flex: 1; min-width: 0; }
+  .list { border: 1px solid var(--line); border-radius: 8px; }
+  .other { align-items: center; padding: 0.4rem 0.55rem; }
+  .other button { min-height: 32px; padding: 0 0.7rem; }
+  .who { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+  .till { align-items: center; gap: 0.6rem; }
+  .terms { align-items: center; gap: 0.4rem 0.9rem; flex-wrap: wrap; }
   @container (max-width: 30rem) { .shops { grid-template-columns: 1fr 1fr; } .shop { gap: 0.4rem; padding: 0.45rem; } }
 </style>

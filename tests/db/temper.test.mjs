@@ -96,7 +96,7 @@ test('crafting refuses what cannot be tempered, and works as before without a te
   await sql(`insert into public.character_resources (character_id, resource_id, qty) select $1, id, 50 from public.resources where kind in ('herb', 'cutgem', 'essence', 'rag') on conflict (character_id, resource_id) do update set qty = 50`, [p.heroId]);
   await prof(p, 'enchanting', 100);
   await assert.rejects(p.call('craft_start', { p_recipe: 'r_cloth_1', p_times: 1, p_aim: null, p_temper: 'cloth_1' }), (e) => /takes no temper/.test(e.message) && /e_temper_none/.test(e.details));
-  // v0.37.3: a robe is cloth, so it takes a cloth and no leather.
+  // v0.37.4: a robe is cloth, so it takes a cloth and no leather.
   await assert.rejects(p.call('craft_start', { p_recipe: 'r_shop_robe_chest_1', p_times: 1, p_aim: null, p_temper: 'leather_1' }), (e) => /e_temper_other/.test(e.details));
   await assert.rejects(p.call('craft_start', { p_recipe: 'r_shop_wand_1', p_times: 1, p_aim: null, p_temper: 'ingot_1' }), (e) => /e_temper_other/.test(e.details));
   await p.call('craft', { p_recipe: 'r_shop_wand_1', p_times: 1 });

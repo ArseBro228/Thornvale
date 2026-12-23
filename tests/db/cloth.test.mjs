@@ -1,4 +1,4 @@
-// v0.37.3: what a monster leaves depends on what it is (kin_spoils), and rags are woven into cloth: robes, paper hats, tents and packs are made of it.
+// v0.37.4: what a monster leaves depends on what it is (kin_spoils), and rags are woven into cloth: robes, paper hats, tents and packs are made of it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

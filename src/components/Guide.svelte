@@ -2075,7 +2075,7 @@
     <section data-tab="city" class:off={tab !== 'city'}>
       <h2>🏠 Your own house</h2>
       <ul>
-        <li>Every city of the world has a section called <strong>Homes</strong>. On <strong>Home Street</strong> Petra Lockett sells you a house. Hearthmoor has none (nobody comes back to the isle), and guild cities have none yet.</li>
+        <li>Every city of the world has a section called <strong>Homes</strong>. On <strong>Home Street</strong> Petra Lockett sells you a house. Hearthmoor has none (nobody comes back to the isle). A guild city has it once its guild has built Home Street.</li>
         <li>You can own one house in each city. The first costs <strong>3,000 gold</strong>, and every further one twice as much as the one before. A house has no upkeep and never gets lost.</li>
         <li><strong>The chest</strong> keeps items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city: to use it you have to stand on Home Street there. Worn gear, gear with runes in it and caravan cargo cannot go in.</li>
         <li><strong>The bed</strong> gives you full health and mana at once and makes you <strong>Rested</strong> for 12 hours: more XP from fights (Auto-Battle too), gathering and crafting, wherever you go. You can sleep as often as you like, the 12 hours just begin anew.</li>
@@ -2097,7 +2097,7 @@
     <section data-tab="city" class:off={tab !== 'city'}>
       <h2>🚪 The rooms of a house</h2>
       <ul>
-        <li>A house has space for one to five rooms, by its size. There are five kinds, each with three levels. Level 2 needs a town house, level 3 a manor.
+        <li>A house has space for one to five rooms, by its size. There are six kinds, each with three levels. Level 2 needs a town house, level 3 a manor.
           <div class="scroll"><table class="grid">
             <thead><tr><th>Room</th><th>Level 1</th><th>Level 2</th><th>Level 3</th></tr></thead>
             <tbody>
@@ -2106,12 +2106,26 @@
               <tr><td>Garden: beds, plants up to, harvest of a bed</td><td>2, Silver, 8</td><td>4, Thornheart, 10</td><td>6, Vaelsteel, 12</td></tr>
               <tr><td>Study: XP from gathering and crafting</td><td>+10%</td><td>+20%</td><td>+30%</td></tr>
               <tr><td>Trophy hall: hooks on the wall</td><td>3</td><td>6</td><td>12</td></tr>
+              <tr><td>Guest room: guests a day, their XP while Rested</td><td>2, +8%</td><td>4, +12%</td><td>8, +16%</td></tr>
             </tbody>
           </table></div></li>
         <li><strong>Garden:</strong> put one herb, vegetable or grain into a bed and come back when it is ripe: 5 hours for Copper, 15 hours for Vaelsteel. Herbs of tiers 16 to 18 do not grow in a garden. You need the same Herbalism skill as for picking the plant in the wild, and the harvest teaches half as much. A ripe plant waits for you as long as it takes.</li>
         <li><strong>Kitchen:</strong> its bonus counts for every pot you start on Home Street in that city.</li>
         <li><strong>Study</strong> and <strong>Trophy hall</strong> add to the bed: what they give counts while you are Rested, from your next sleep on. Every boss you have beaten can hang on the wall, and each one gives 1% more XP from fights.</li>
         <li>The builders do one thing at a time, the house or one of its rooms. You can take a room out to make space for another one. Half of its gold comes back.</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>📖 Guests and other houses</h2>
+      <ul>
+        <li>You decide who may come into your house: nobody, your friends, your friends and your guild, or everybody (Home Street, Your house, <strong>Guests</strong>). A new house is open to your friends. Heroes you have blocked always stay outside.</li>
+        <li>Guests see your rooms, your trophies and your guest book. They never see your chest and cannot take anything.</li>
+        <li><strong>Other houses</strong> on Home Street lists the houses of your friends and your guild, and the ten finest houses of the city that are open to you. You need no house of your own to visit.</li>
+        <li><strong>The guest book:</strong> every guest can leave one line. The owner can take lines out, and anyone can report a bad one, as in the chats.</li>
+        <li><strong>The Guest room:</strong> a guest who sleeps there gets full health and mana and is Rested, a little less than in a bed of their own. It takes 2, 4 or 8 guests a day. If you are better rested already, that stays.</li>
+        <li><strong>✦ How fine a house is:</strong> 10 for each size, 5 for each level of a room, 1 for each trophy on the wall, 2 for each line in the guest book (up to 50) and 1 for each guest who slept there in the last 30 days (up to 30).</li>
+        <li><strong>In a guild city</strong> you can buy a house and build workshops too, once the guild has built Home Street. A fifth of the gold you pay for a house and its rooms there goes to the city. If the city falls, you lose nothing: your house and your workshops move to the nearest city of the world, with everything in them.</li>
       </ul>
     </section>
 
@@ -2133,6 +2147,8 @@
             </tbody>
           </table></div></li>
         <li>Besides the planks a Melee Workshop takes ingots and a Ranged Workshop leather. The others take two materials: Arcane leather and essences, Jewelry ingots and gems, General ingots and leather, Alchemy ingots and herbs. Jory shows you the exact numbers.</li>
+        <li><strong>Open to others:</strong> you can let friends, your guild or everybody work in your workshop, for free or for a part of the city's fee, up to twice as much. Guests bring their own materials and work with the bonuses of your grade. Their gold waits in your till on Craftsmen's Row. You can work there at the same time.</li>
+        <li><strong>Of other heroes</strong> on Craftsmen's Row lists the workshops that are open to you, with grade and price. The price is fixed when you start the work.</li>
         <li>The city's own workshops stay as they are: they make everything, for a fee.</li>
       </ul>
     </section>
@@ -2282,7 +2298,7 @@
             <li>Then <strong>any member</strong> standing in the city brings what it needs: <strong>Give</strong> takes gold from your purse or materials from your Resource Bag; officers can also pay <strong>From guild</strong> (the treasury and storehouse). Nobody can give more than is still missing. The bar shows how much is delivered.</li>
             <li>Once everything is in, the <strong>builders</strong> need time (10 to 45 minutes), shown as a green bar and a countdown. Then the building opens in the city by itself, even if nobody is there.</li>
             <li>Some buildings need another first: the Melee, Ranged, Arcane and Jewelry Workshops and the Enhancement Center need the <strong>General Workshop</strong>. An officer can call off a project before the builders start; what was delivered goes to the treasury and storehouse.</li>
-            <li>What things cost: Junk Dealer 1,500 gold + 30 Birch Planks (10 min); Apothecary 3,000 + planks and herbs; Herb Garden 3,000; Toolmaker 3,500; General Workshop 4,000 + planks, copper and leather (20 min); Fletcher 4,000; Tavern 4,000; Weaponsmith and Armorer 5,000; Curio shop 6,000; Guild hall 6,000; Stables 8,000; Melee and Ranged Workshops 8,000 with Iron materials (30 min); Arcane 9,000; Jewelry 10,000; Enhancement Center 12,000 (45 min); Auction house 15,000 + 120 Oak Planks, 60 Iron Ingots and 20 Cut Quartz (45 min). The panel lists the exact materials.</li>
+            <li>What things cost: Junk Dealer 1,500 gold + 30 Birch Planks (10 min); Apothecary 3,000 + planks and herbs; Herb Garden 3,000; Toolmaker 3,500; General Workshop 4,000 + planks, copper and leather (20 min); Fletcher 4,000; Tavern 4,000; Weaponsmith and Armorer 5,000; Curio shop 6,000; Guild hall 6,000; Stables 8,000; Home Street with Craftsmen's Row 10,000 + 120 Oak Planks, 40 Iron Ingots and 20 leather (45 min); Melee and Ranged Workshops 8,000 with Iron materials (30 min); Arcane 9,000; Jewelry 10,000; Enhancement Center 12,000 (45 min); Auction house 15,000 + 120 Oak Planks, 60 Iron Ingots and 20 Cut Quartz (45 min). The panel lists the exact materials.</li>
             <li>The <strong>class trainers</strong> are people, not buildings: hire each for 12,000 gold, or invite them for free once the land has 120 people and stability 60. Everything they offer works just as in Hearthmoor.</li>
             <li>Hearthmoor, the starting city, is already fully built.</li>
           </ul></li>

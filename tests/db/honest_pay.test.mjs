@@ -27,7 +27,7 @@ test('an hour of gathering is worth a little more than an hour of fights, at eve
 });
 
 test('an ordinary fight brings about the same as before, but in materials, whatever kind of monster it is', async () => {
-  // v0.37.3: what it leaves follows from its kind (kin_spoils). A trade without its tool; the skill counts at the level its tier asks for.
+  // v0.37.4: what it leaves follows from its kind (kin_spoils). A trade without its tool; the skill counts at the level its tier asks for.
   const rows = await sql(`
     select g tier, s.kin, public.fight_income(public.tier_level(g))::float e, 1.5 * public.tier_level(g) + 2 coins,
            sum((s.base + case when s.prof is null then 0 else 0.003 * public.prof_need(g) end) * s.mult * public.spoil_amount(s.res_kind, g, 'normal') * r.value)::float goods

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.37.3: what each kind of monster leaves, read from the table the server rolls with (kin_spoils).
+  // v0.37.4: what each kind of monster leaves, read from the table the server rolls with (kin_spoils).
   import SlotIcon from './SlotIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game } from '../lib/game.svelte';

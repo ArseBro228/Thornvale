@@ -95,7 +95,7 @@
       goldMin: Math.round((L + 1) * g), goldMax: Math.round((L * 2 + 3) * g),
     };
   });
-  // v0.37.3: the materials it leaves depend on what it is (kin_spoils).
+  // v0.37.4: the materials it leaves depend on what it is (kin_spoils).
   const spoils = $derived(spoilsOf(monster));
   const pct = (p: number) => (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2)) + '%';
   const item = (id: string) => game.itemBrief[id];

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v0.37.3: appends the missing Ukrainian texts
+// v0.37.4: appends the missing Ukrainian texts
 // to supabase/migrations/0282_cloth.sql. Ukrainian only (Arsen, Dec 14).
 // Interface keys are checked against the client catalog, codes against
 // src/lib/textcodes.json and content against the database, so a typo stops the script.
@@ -46,7 +46,7 @@ ${rows.map(([k, uk, src]) => `  (${q(k)}, ${q(uk)}, ${q(src)})`).join(',\n')}
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, '${section}', t.k, t.uk, t.src, 'v0.37.3 migration'
+  select l.code, '${section}', t.k, t.uk, t.src, 'v0.37.4 migration'
     from t cross join langs l
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()

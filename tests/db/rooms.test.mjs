@@ -36,7 +36,7 @@ const levels = async (p) => (await state(p)).rooms;
 test('every room has three levels that cost more each time, fit a house and use materials that exist', async () => {
   const p = await owner('Reader');
   const s = await state(p);
-  assert.deepEqual(s.rooms.map((r) => r.kind), ['cellar', 'kitchen', 'garden', 'study', 'trophies']);
+  assert.deepEqual(s.rooms.map((r) => r.kind), ['cellar', 'kitchen', 'garden', 'study', 'trophies', 'guests']);
   assert.deepEqual(s.sizes.map((z) => z.rooms), [1, 2, 3, 5, 6]);
   for (const r of s.rooms) {
     assert.equal(r.levels.length, 3);

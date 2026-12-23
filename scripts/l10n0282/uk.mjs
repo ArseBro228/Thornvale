@@ -1,4 +1,4 @@
-// v0.37.3: the Ukrainian texts of cloth and of what monsters leave. UI = [English key, Ukrainian], CODE = [code, Ukrainian, English].
+// v0.37.4: the Ukrainian texts of cloth and of what monsters leave. UI = [English key, Ukrainian], CODE = [code, Ukrainian, English].
 const CLOTHS = [
   ['Homespun', 'Домоткане', 'Домоткана'], ['Linen', 'Лляне', 'Лляна'], ['Woolen', 'Вовняне', 'Вовняна'], ['Silk', 'Шовкове', 'Шовкова'], ['Moonweave', 'Місячне', 'Місячна'],
   ['Starlit', 'Зоряне', 'Зоряна'], ['Thronewoven', 'Тронне', 'Тронна'], ['Rimewoven', 'Паморозеве', 'Паморозева'], ['Duskwoven', 'Сутінкове', 'Сутінкова'], ['Nightwoven', 'Нічне', 'Нічна'],

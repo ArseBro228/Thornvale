@@ -915,7 +915,7 @@ export interface Monster {
   pack?: string | null;
   pack_max?: number;
   pack_chance?: number;
-  /** v0.37.3: what it is, which says what it leaves (monster_kin() on the server). */
+  /** v0.37.4: what it is, which says what it leaves (monster_kin() on the server). */
   kin?: Kin;
 }
 export type Kin = 'beast' | 'folk' | 'undead' | 'spirit' | 'horror' | 'stone' | 'plant';

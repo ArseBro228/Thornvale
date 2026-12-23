@@ -10,9 +10,9 @@ import { ownAt } from './homes.svelte';
 const me = () => game.me!;
 /** v0.37.1: "Make it" on a town order: the workshop opens this pattern, with the temper, the rarity and the number that were asked for. */
 export const bench = $state<{ order: { recipe: string; n: number; rarity: string | null; temper: string | null; /** the forge has opened it: what is picked after that stays */ shown?: boolean } | null }>({ order: null });
-/** v0.36.5: in the hero's own workshop there is no fee, the work is better and faster, and it can do patterns up to its grade. */
+/** v0.36.5: in the hero's own workshop there is no fee, the work is better and faster, and it can do patterns up to its grade. v0.37.3: the same at a host's, for the host's price. */
 const own = (r: Recipe) => ownAt(r.station ?? 'general');
-/** A pattern the hero's own workshop is not good enough for yet. */
+/** A pattern this workshop is not good enough for yet. */
 export const above = (r: Recipe): boolean => r.tier > (own(r)?.tier ?? 99);
 export const have = (id: string): number => me().resources?.[id] ?? 0;
 export const pct = (v: number): string => `${Math.round(v * 100)}%`;
@@ -39,7 +39,7 @@ export const aimCost = (r: Recipe, aim: string): number => (aim ? craftAimCost(s
 /** The chance that one piece does not come out, with the aim counted in. */
 export const missP = (r: Recipe, aim: string): number => 1 - (1 - failP(r)) * (aim ? aimP(r, aim) : 1);
 
-export const goldOf = (r: Recipe, aim: string): number => (own(r) ? 0 : Math.ceil(r.gold * aimCost(r, aim)));
+export const goldOf = (r: Recipe, aim: string): number => Math.ceil(r.gold * aimCost(r, aim) * (own(r)?.pct ?? 1));
 /** Every material of one piece. A temper of the body's own material adds to it. */
 export function needs(r: Recipe, aim = '', temper: string | null = null): Record<string, number> {
   const out = Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, Math.ceil(v * aimCost(r, aim))]));
@@ -92,7 +92,7 @@ export function qTip(r: Recipe): string {
   const skill = Math.min(0.3, 0.01 * Math.max(0, p.level - (r.prof_level ?? 0))), mine = own(r)?.quality ?? 0;
   return __t('Quality bonus {0}: skill above the pattern +{1}, crafting tool ({2}) +{3}, its upgrades (+{4}) +{5}, Fine Finish +{6}. ',
     [pct(qOf(r)), pct(skill), p.tool_tier ? tierName(p.tool_tier) : '-', pct(p.tool), p.upgrade_lv, pct(p.upgrade), pct(p.train)])
-    + (mine ? __t('Your own workshop: +{0}. ', [pct(mine)]) : '')
+    + (!mine ? '' : own(r)?.host ? __t('The workshop of {0}: +{1}. ', [own(r)!.host!, pct(mine)]) : __t('Your own workshop: +{0}. ', [pct(mine)]))
     + __t('A piece that comes out: {0}. Exceptional work is at least Superior.', [QUALITIES.map((k, i) => `${QUALITY_LABEL[k]} ${pct(c[i])}`).join(', ')]);
 }
 

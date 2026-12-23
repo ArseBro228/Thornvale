@@ -44,6 +44,7 @@
     if (k === 'kitchen') return [__t('Cooking at home: +{0} quality bonus', [pct(fx.q)]), __t('{0} fewer pots burn', [pct(fx.burn)]), __t('Work {0} faster', [pct(fx.speed)])];
     if (k === 'garden') return [plural(fx.beds, 'bed', 'beds'), __t('Plants up to {0}', [tierName(fx.tier)]), __t('Each bed gives {0}', [fx.units])];
     if (k === 'study') return [__t('While you are Rested: +{0} XP from gathering and crafting', [pct(fx.work)])];
+    if (k === 'guests') return [plural(fx.guests, 'guest a day', 'guests a day'), __t('A night here gives them full health and mana, and +{0} XP while Rested', [pct(fx.rest)])];
     return [plural(fx.places, 'hook', 'hooks'), __t('Each trophy: +{0} XP from fights while you are Rested', [pct(st.trophy_xp)])];
   }
   const have = (id: string) => (me.resources?.[id] ?? 0) + (home.goods[id] ?? 0);
@@ -162,6 +163,8 @@
       {/if}
     {:else if has && cur.kind === 'study'}
       <p class="small muted note">It counts from your next sleep in this house.</p>
+    {:else if has && cur.kind === 'guests'}
+      <p class="small muted note">Who may come in is set under Guests. Every guest who slept here in the last 30 days makes the house finer.</p>
     {/if}
 
     {#if left > 0}

@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.37.3 — Cloth and Bone (2026-12-23)
+## v0.37.4 — Cloth and Bone (2026-12-23)
 
 - What a monster leaves depends on what it is now. Beasts leave hides, people leave rags and sometimes a gem, the dead and the spirits leave essence, golems and elementals ore and gems, plants herbs and wood. Before, only the damage a monster dealt decided it.
 - The list of monsters of a place shows small marks for what each of them leaves, and a monster's window tells you how often and how much. So you can choose your hunt by what you need.
@@ -12,6 +12,18 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - The trade that works with a material helps you find it: the better your Tailoring and your needle, the more often people leave rags. The same goes for Mining and Herbalism with golems and plants, and for Skinning with beasts, as before.
 - Taking a robe apart gives cloth or rags, and the towns order cloth as well.
 - The guide has a new page under Gathering & crafting: What monsters leave.
+
+## v0.37.3 — Open Doors (2026-12-23)
+
+- Your house can have guests. You decide who may come in: nobody, your friends, your guild or everybody. Guests see your rooms, your trophies and the guest book, never your chest.
+- Every guest can leave one line in the guest book.
+- Guest room, the sixth kind of room: a guest who sleeps there gets full health and mana and learns up to 16% more for 12 hours. It takes up to 8 guests a day.
+- Home Street has a second page, Other houses: the houses of your friends and your guild, and the ten finest houses of the city. Size, rooms, trophies and guests make a house fine.
+- Your workshop can be open to others, for free or for a part of the city's fee. They bring their own materials and work with the bonuses of your workshop, and the gold waits in your till.
+- Craftsmen's Row shows which workshops of other heroes are open to you, with grade and price. A masterwork workshop can now serve a whole guild.
+- Guilds can build Home Street in their own cities. A fifth of the gold paid for houses and rooms there goes to the city. If the city falls, houses and workshops move to the nearest city of the world and nobody loses anything.
+- Your items and materials are together under The chest now.
+- The guide has a new page under Cities: Guests and other houses.
 
 ## v0.37.2 — Ships of Your Own (2026-12-23)
 

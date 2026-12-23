@@ -329,7 +329,7 @@ with t(k, uk, src) as (values
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'ui', t.k, t.uk, t.src, 'v0.37.3 migration'
+  select l.code, 'ui', t.k, t.uk, t.src, 'v0.37.4 migration'
     from t cross join langs l
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
@@ -382,7 +382,7 @@ with t(k, uk, src) as (values
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'content', t.k, t.uk, t.src, 'v0.37.3 migration'
+  select l.code, 'content', t.k, t.uk, t.src, 'v0.37.4 migration'
     from t cross join langs l
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()

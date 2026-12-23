@@ -1,4 +1,4 @@
-// v0.36.4: the temper of a piece. Its body says how strong it is (the tier), the temper what it is like: a metal, a wood, a leather or (v0.37.3) a cloth of any tier,
+// v0.36.4: the temper of a piece. Its body says how strong it is (the tier), the temper what it is like: a metal, a wood, a leather or (v0.37.4) a cloth of any tier,
 // each with a nature of its own. Mirrors the table tempers and the functions temper_*() of 0273_temper.sql, 0277 and 0282; tests/db/temper.test.mjs compares them.
 import { __t, trObj } from './i18n/index.svelte';
 import { describeBonus, itemTier, METAL_COLOR, tierName, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';

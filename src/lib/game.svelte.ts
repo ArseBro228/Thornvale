@@ -115,7 +115,7 @@ export const game = $state({
   /** v0.35.0: hides (none on an older server). */
   get hides(): Hide[] { return raw_hides; },
   set hides(v: Hide[]) { raw_hides = v; },
-  /** v0.37.3: what each kind of monster leaves (none on an older server). */
+  /** v0.37.4: what each kind of monster leaves (none on an older server). */
   get kinSpoils(): KinSpoil[] { return raw_kinSpoils; },
   set kinSpoils(v: KinSpoil[]) { raw_kinSpoils = v; },
   /** v0.35.2: the oaths of an Oathsworn (none on an older server). */
@@ -619,7 +619,7 @@ async function loadContent() {
     content<Hide>('hides', ['sort']),
     // v0.35.2: oaths (none on an older server).
     content<Oath>('oaths', ['class', 'sort']),
-    // v0.37.3: what each kind of monster leaves (none on an older server).
+    // v0.37.4: what each kind of monster leaves (none on an older server).
     content<KinSpoil>('kin_spoils', ['kin', 'ord']),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));

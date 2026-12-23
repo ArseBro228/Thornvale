@@ -1,4 +1,4 @@
-// What a monster leaves (v0.37.3): it depends on what the monster is, monsters.kin. The table kin_spoils comes from the server, so the numbers
+// What a monster leaves (v0.37.4): it depends on what the monster is, monsters.kin. The table kin_spoils comes from the server, so the numbers
 // here are the ones it rolls with; the amounts mirror spoil_amount() and the chance spoil_chance() of 0282_cloth.sql.
 import { game } from './game.svelte';
 import { trObj } from './i18n/index.svelte';

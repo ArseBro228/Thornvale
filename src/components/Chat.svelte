@@ -6,7 +6,8 @@
   import { tick } from 'svelte';
   import { game, sendChat } from '../lib/game.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
-  import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, placeSay, reportLine, watchAdmin, watchParty, watchPlace, type Channel } from '../lib/chat.svelte';
+  import ReportLine from './ReportLine.svelte';
+  import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, placeSay, watchAdmin, watchParty, watchPlace, type Channel } from '../lib/chat.svelte';
   import type { ChatMessage } from '../lib/types';
 
   let { visible = true, onhide }: { visible?: boolean; onhide?: () => void } = $props();
@@ -104,28 +105,18 @@
 
   // v0.20.1: tap a player's line to report or block them; admins also get moderation buttons.
   let picked = $state<ChatMessage | null>(null);
-  let why = $state('');
-  let otherOpen = $state(false);
   let modReason = $state('');
   const pickable = (m: ChatMessage) => m.kind === 'player' && !!MOD_CHANNEL[ch] && !!m.character_id;
   const mine = (m: ChatMessage) => m.character_id === game.me?.character.id;
   function pick(m: ChatMessage) {
     if (!pickable(m)) return;
     picked = picked?.id === m.id ? null : m;
-    why = '';
-    otherOpen = false;
     modReason = '';
   }
   $effect(() => {
     void ch;
     picked = null;
   });
-  const REASONS = ['Spam', 'Insults', 'Scam or cheating', 'Hate or threats'];
-  async function report(reason: string) {
-    if (!picked || !reason.trim()) return;
-    const r = await reportLine(MOD_CHANNEL[ch]!, picked.id, reason.trim());
-    if (r.ok) picked = null;
-  }
   async function block() {
     if (!picked) return;
     await blockHero(picked.author);
@@ -238,17 +229,7 @@
         </span>
       </div>
       {#if !mine(picked)}
-        <div class="row wrap">
-          <span class="small muted">🚩 Report:</span>
-          {#each REASONS as r (r)}<button class="chip" onclick={() => void report(r)}>{r}</button>{/each}
-          <button class="chip" class:on={otherOpen} onclick={() => (otherOpen = !otherOpen)}>Other…</button>
-        </div>
-        {#if otherOpen}
-          <form class="row" onsubmit={(e) => { e.preventDefault(); void report(why); }}>
-            <input class="small" bind:value={why} maxlength="200" placeholder="Why do you report it?" aria-label="Other reason" style="flex:1;min-width:0" />
-            <button class="small" type="submit" disabled={!why.trim()}>Report</button>
-          </form>
-        {/if}
+        {#key picked.id}<ReportLine channel={MOD_CHANNEL[ch]!} id={picked.id} ondone={() => (picked = null)} />{/key}
       {/if}
       {#if game.isAdmin}
         <div class="mod stack">

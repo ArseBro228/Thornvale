@@ -388,7 +388,7 @@ function build(
         text: r.value === 0 ? 'Free from the Grocer\'s well in every city.' : `Sold by the Grocer in ${r.tier <= 3 ? 'every city' : r.tier <= 7 ? 'every kingdom city and port' : 'the port towns across the sea'} for ${r.value * 2} gold.`,
       });
     }
-    // v0.37.3: what a monster leaves depends on what it is (kin_spoils of 0282).
+    // v0.37.4: what a monster leaves depends on what it is (kin_spoils of 0282).
     for (const k of game.kinSpoils.filter((x) => x.res_kind === r.kind)) {
       const ms = huntable.filter((m) => levelTier(m.level) === r.tier && leaves(m).includes(k)).sort((a, b) => a.level - b.level);
       if (!ms.length) continue;
