@@ -18,6 +18,7 @@ export const CRESTS: Record<string, string> = {
   hourkeeper: '<path d="M28 14 H72 M28 86 H72 M34 14 C34 38 49 42 50 50 C51 42 66 38 66 14 M34 86 C34 62 49 58 50 50 C51 58 66 62 66 86"/><path d="M42 78 H58 M50 58 V68"/>',
   deathless: '<path d="M28 84 V42 C28 12 72 12 72 42 V84"/><path d="M16 86 H84"/><path d="M44 72 V56 H56 V72 Z"/><path d="M50 50 C42 43 47 36 50 27 C53 36 58 43 50 50 Z" fill="currentColor" fill-opacity=".45"/><path d="M36 36 l-5 -3 M64 36 l5 -3" stroke-width="2.5"/>',
   tidecaller: '<path d="M50 88 V34"/><path d="M50 14 V34 M30 18 V34 C30 46 70 46 70 34 V18"/><path d="M50 12 l-5 8 h10 z M30 14 l-5 8 h10 z M70 14 l-5 8 h10 z" fill="currentColor"/><path d="M8 66 C16 56 25 56 33 66 S50 76 58 66 S75 56 83 66 S92 72 95 68" /><path d="M14 80 C21 72 28 72 35 80 S50 88 57 80 S71 72 78 80 S86 85 90 82" stroke-width="3" opacity=".7"/>',
+  unwritten: '<path d="M84 10 C56 12 40 26 36 52 C62 50 78 36 84 10 Z"/><path d="M84 10 C64 24 48 42 26 80"/><path d="M26 80 l-4 8 8 -4" fill="currentColor"/><path d="M40 88 H52 M60 88 H66 M74 88 H76" stroke-dasharray="none" opacity=".75"/><path d="M14 22 H26 M14 34 H22" stroke-width="3" opacity=".45"/>',
   oathsworn: '<circle cx="50" cy="42" r="21"/><path d="M50 10 V90 M36 70 H64 M44 18 L50 10 L56 18"/>',
   marshal: '<path d="M32 10 V90 M32 16 H78 L67 32 L78 48 H32 M25 90 H39"/><path d="M52 23 l3 6 6 .6 -4.5 4.5 1.4 6 -5.9 -3.2 -5.9 3.2 1.4 -6 -4.5 -4.5 6 -.6z" stroke-width="2.5"/>',
 };

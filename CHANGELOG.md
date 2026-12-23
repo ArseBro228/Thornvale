@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.35.9 — An Empty Page (2026-12-23)
+
+- There is a third class in Thornvale that is on no list. It is the last of them for now, and we know the least about it. It has nothing to do with the first two, and a hero of any class can find it.
+- What we can say: close to the very middle of the Thornweb, a line has been left out. The next one has been rubbed out. Hold it up to the light.
+- A writing desk stands in the open air at the edge of the Class Masters district. It always rains there. Ann O'Nym sits at it, and she says that a combo is only a sentence with two words in it.
+- If you have already done what it takes, you do not have to do it again. The first hero of Thornvale to find the class is named to everybody. Taking it costs no gold: the points you have spent come back, and level and gear stay.
+- The Curio shop sells quills in all ten tiers: feathers as long as a spear. They hit with Intellect and with half of your Spirit, reach 4. The Armorer has paper hats for people in robes. Twelve quills with a name of their own lie about in the wild. One of them was torn out of the end of something.
+- A blot has come off its page and moved into the tavern. It is for hire. Hold it by the edges.
+- The figure on your Hero page now holds the weapon you really carry. Until today it held a sword for every chain blade, lute, trident and deck of cards.
+- The guide counts the classes that are on no list: there are three of them now.
+
 ## v0.35.8 — The Sea Keeps Accounts (2026-12-23)
 
 - There is a second class in Thornvale that is on no list. We say as much about it as we did about the first one. It is for you to find, with a hero of any class, and it has nothing to do with the first.

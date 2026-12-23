@@ -445,6 +445,10 @@
    "cm_refuse"
   ],
   [
+   "{0} crosses out {1} on {2} and writes {3} over it.",
+   "page_rewrite_p"
+  ],
+  [
    "{0} crown soldiers stand with the defenders.",
    "siege_battle"
   ],
@@ -470,6 +474,10 @@
    "{0} does not suffer a new crown on its border: a front opens between {1} and {2}.",
    "crown_fronts",
    "chat"
+  ],
+  [
+   "{0} draws one long red line through {1}. Corrections: {2}.",
+   "page_kit_p"
   ],
   [
    "{0} drops {1} gold, and {2} picks it up.",
@@ -1466,6 +1474,10 @@
    "siege_battle"
   ],
   [
+   "And all together now, with {0}: {1}!",
+   "page_kit_p"
+  ],
+  [
    "and breaks",
    "battle_hit_v0170"
   ],
@@ -1991,6 +2003,10 @@
   [
    "It made {0} extra.",
    "craft_now"
+  ],
+  [
+   "It rhymes: +{0}%.",
+   "cm_pre_skill"
   ],
   [
    "it takes {0}{1} every turn for {2} turns",
@@ -2713,8 +2729,16 @@
    "siege_tick"
   ],
   [
+   "The Great Work takes the whole sentence with it: {0} Words.",
+   "cm_pre_skill"
+  ],
+  [
    "The guards of {0} drove off {1}.",
    "battle_raid_result"
+  ],
+  [
+   "The ink runs where it likes: {0}% of the damage.",
+   "cm_pre_skill"
   ],
   [
    "the Junk Dealer",
@@ -2836,6 +2860,14 @@
   [
    "the realm fell to {0} lands",
    "kingdom_settle"
+  ],
+  [
+   "The red line hits",
+   "page_kit"
+  ],
+  [
+   "The red line of {0} hits",
+   "page_kit_p"
   ],
   [
    "the right person",
@@ -3348,6 +3380,10 @@
    "choose_subclass_core"
   ],
   [
+   "You close the Combo book. It opens again, in the middle, where the pages are empty. There is a pen in it. It is still warm.",
+   "combo_note"
+  ],
+  [
    "You collected a parcel from {0}: {1} item(s), {2} material stack(s) and {3} gold.",
    "mail_collect"
   ],
@@ -3553,6 +3589,10 @@
   ],
   [
    "You learned {0}. Equip it on the Skills tab.",
+   "learn_skill"
+  ],
+  [
+   "You learned to make {0}. Use it in a skill that you write.",
    "learn_skill"
   ],
   [

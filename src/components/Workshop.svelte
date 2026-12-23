@@ -33,7 +33,7 @@
     'ranged:weapon': 'Bows, crossbows and lutes of every tier, with a rolled quality and rarity.',
     'ranged:armor': 'Light armor for archers, skirmishers and bards, feathered hats included.',
     'ranged:ammo': 'Arrows, from planks and a little metal for the heads. They go straight to your quiver.',
-    'arcane:weapon': 'Staves, wands, grimoires, scythes, totems and decks of cards, with a rolled quality and rarity.',
+    'arcane:weapon': 'Staves, wands, grimoires, scythes, totems, quills and decks of cards, with a rolled quality and rarity.',
     'arcane:armor': 'Robes and the rest of a caster\'s wardrobe, bone circlets included.',
     'jewelry:jewelry': 'Rings and pendants (Gemcutting) and artifacts (Enchanting), with a rolled quality and rarity.',
     'arcane:material': 'Fuse three essences into one of the next tier, or split one into two of the tier below.',

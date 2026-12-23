@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck, ghost, breath, coins, tide, beach, moon (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck, ghost, breath, coins, tide, beach, moon, page, verse, proof (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -98,6 +98,12 @@ export interface ClassMech {
   bc?: string[];
   pk?: number;
   mo?: number;
+  /** v0.35.9 Unwritten: 1 = writes its own skills (`n`: Words of the sentence); the element that would rhyme; the last written skill; the turn of the last Rewrite; the Corrections on the foe */
+  uw?: number;
+  ut?: string;
+  us?: string;
+  ur?: number;
+  um?: number;
 }
 
 export interface MechInfo {
@@ -237,6 +243,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'Every low tide leaves two things on the beach. You take one, and it is never a shell.',
     long: 'When a fight begins and every time the water goes out, two things lie on the beach, and you may take one of them for no turn: an anchor (120% of your attack), a barrel of rum (15% of your max HP), the ship\'s bell (the foe forgets the move it has announced), an old net (it hits 30% softer for 2 turns), a locked chest (25% of your mana), one boot (50% of your attack and 2 Swell), a message in a bottle (your skills are ready 2 turns sooner) or wet gunpowder (burns for 40% of your attack every turn for 3 turns). What you leave there goes with the water. Everything you take adds 3% damage until the fight is over, for 5 things at most. The Sea Steps Back (level 10) takes no turn: the water goes out at once, three things lie there, and you may take two. It is ready again 7 turns later.',
   },
+  rhymester: {
+    name: 'Rhymes', icon: '🎵', max: 0,
+    short: 'Strike with the same element twice in a row, and the second one rhymes.',
+    long: 'A skill you wrote rhymes when it strikes with the same element as the skill you wrote and used before it: +25% damage. Then the pair is closed, and the next skill opens a new one. From level 10 you have the Refrain, for no turn and no mana: the last skill you used that you wrote happens again at 60%. It always rhymes, and it never breaks off a sentence. It does not sing Great Works.',
+  },
+  proofreader: {
+    name: 'Corrections', icon: '🖍', max: 6,
+    short: 'Every skill that finds what it reads leaves a Correction on the foe. The foe is mostly mistakes by then.',
+    long: 'Whenever a skill you wrote finds on the foe what it reads, it leaves 1 Correction there, up to 6. For each of them the foe takes 3% more damage from you and hits you 2% softer. From level 10 you have Strike It Out, for no turn, with 3 Corrections or more: 35% of your attack for each of them, and the foe forgets the move it has announced and does not strike this turn. If the foe falls, the Corrections go on to the next one. It has made the same mistakes.',
+  },
   moonherd: {
     name: 'The Moon', icon: '🌙', max: 6,
     short: 'The Moon grows every turn. When it is full, you open the gate, and it is high tide and low tide at once.',
@@ -298,6 +314,11 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
       if (cm.sc) out.push({ icon: '✚', text: `scars: ${cm.sc}`, title: 'Each scar adds 12% damage until the fight is over' });
     }
     if (cm.k === 'coins') out.push({ icon: '🪙', text: `Coins ${cm.n ?? 0}/${4 + (cm.x?.['coin:cap'] ?? 0)}`, title: ROLE_MECH.ferryman.long });
+  } else if (cm.c === 'unwritten') {
+    // v0.35.9: an Unwritten: the sentence, what would rhyme, the Corrections on the foe.
+    out.push({ icon: '✒️', text: `Words ${cm.n ?? 0}/${5 + (cm.x?.['words:max'] ?? 0)}`, title: CLASS_MECH.unwritten.long });
+    if (cm.k === 'verse' && cm.ut) out.push({ icon: '🎵', text: 'a rhyme is open', title: ROLE_MECH.rhymester.long });
+    if (cm.k === 'proof' && cm.um) out.push({ icon: '🖍', text: `Corrections ${cm.um}/${6 + (cm.x?.['red:max'] ?? 0)}`, title: ROLE_MECH.proofreader.long });
   } else if (cm.c === 'tidecaller') {
     // v0.35.8: a Tidecaller: how the water stands, the Swell, and what the subclass has.
     if (cm.st) out.push({ icon: '🌊', text: 'Spring Tide', title: 'It is high tide and low tide at once' });
@@ -398,6 +419,11 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Candles', icon: '🕯️', max: 3,
     short: 'Step out of your body and fight as a ghost for as long as your candles burn. A blow that kills you only fells your body.',
     long: 'You start a fight with 3 candles. Once a turn, and for no turn, you step out of your body or back into it. Outside you deal 20% more damage and blows go right through you, but you have no hands: no Defend and no belt. Your health stays in your body, and skills that heal you reach it there. Every turn that you end outside costs a candle, and when the last one goes out, you are back in your body. In your body a candle lights again every 4 turns. A blow that would kill you only fells your body while a candle burns: you fight on until the candles are gone, and a kill gets your body up again with 35% of your max HP. In the ring you have 2 candles, none of them lights again, and half of every blow still finds you outside.',
+  },
+  unwritten: {
+    name: 'The sentence', icon: '✒️', max: 5,
+    short: 'You have no skills. You join two pages of your Combo book into one, give it a title, and then it is a skill.',
+    long: 'At the desk on the Skills page you join two pages of your Combo book. The first page says which state on the foe the skill reads and cashes in, and how it strikes. The second page says with which element it strikes and what it leaves on the foe. So one skill can leave what the next one reads. Each time a skill finds what it reads, your sentence grows by a Word, up to 5, and each Word adds 5% to the damage of the next skill you wrote. A skill that finds nothing begins a new sentence. A grand combo as the second page makes a Great Work (one from level 25, two from level 45): it leaves nothing, takes the whole sentence, and hits 12% harder for each Word. Every 3 turns, and for no turn, you can Rewrite: the state on the foe becomes another one. Skill points buy inks, and an ink changes the skill you write with it.',
   },
   tidecaller: {
     name: 'The tide', icon: '🌊', max: 5,

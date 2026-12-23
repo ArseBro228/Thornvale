@@ -150,6 +150,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   mourner: ['#8f86b8', 'petal', 'eye'],
   candlemaker: ['#ffc46b', 'flame', 'star'],
   coffinmaker: ['#9a7b5b', 'leaf', 'shield'],
+  // v0.35.9: the Unwritten
+  epitaphist: ['#a9adb8', 'bone', 'skull'],
+  lullabist: ['#9fb4e8', 'note', 'moon'],
+  wallscribbler: ['#f28a4b', 'bolt', 'pencil'],
+  love_letterist: ['#f27fa5', 'petal', 'heart'],
+  nonsensist: ['#c7e05a', 'star', 'eye'],
+  footnoter: ['#8fd0c8', 'rune', 'links'],
+  censor: ['#8b84a0', 'eye', 'mask'],
+  lexicographer: ['#d8b25a', 'leaf', 'quill'],
+  formfiller: ['#c9c2a8', 'scale', 'shield'],
+  plagiarist: ['#b59be0', 'feather', 'mask'],
   // v0.35.8: the Tidecaller
   harpooner: ['#c9d3dc', 'blade', 'arrow'],
   castaway: ['#c9a46a', 'leaf', 'flag'],

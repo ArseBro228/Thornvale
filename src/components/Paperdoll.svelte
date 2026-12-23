@@ -134,7 +134,22 @@
     shield: ['M-13 -16 h26 v12 Q13 12 0 20 Q-13 12 -13 -4 Z'],
     bow: ['M2 -46 Q-14 0 2 46 L0 46 Q-17 0 0 -46 Z', 'M1 -45 L1 45 L0.4 45 L0.4 -45 Z'],
     arrows: ['M-5 -26 h10 v34 h-10 z', 'M-3 -34 l1 8 h2 l1 -8 z'],
+    // v0.35.9: the weapons of the newer classes; before, the figure held a sword for all of them.
+    scythe: ['M-1.4 32 L-1.4 -78 L1.4 -78 L1.4 32 Z', 'M-2 -80 Q-22 -86 -36 -66 Q-20 -74 1.4 -70 Z', 'M0 -22 h8 v3 h-8 z'],
+    totem: ['M-3 12 L-4 -46 L4 -46 L3 12 Z', 'M-8 -46 h16 v-16 h-16 z', 'M-8 -62 L-14 -72 L-4 -64 L0 -74 L4 -64 L14 -72 L8 -62 Z'],
+    lute: ['M-1.6 -14 L-1.6 -46 L1.6 -46 L1.6 -14 Z', 'M0 -16 Q11 -10 11 4 Q11 18 0 18 Q-11 18 -11 4 Q-11 -10 0 -16 Z', 'M-4 -46 h8 v-8 h-8 z'],
+    chain: ['M-1.5 9 h3 v-12 h-3 z', 'M0 -3 Q-10 -14 -2 -24 Q8 -34 -4 -46 L-1 -47 Q12 -34 1 -23 Q-6 -14 2 -4 Z', 'M-5 -46 L-8 -66 L2 -48 Z'],
+    crossbow: ['M-1.8 10 L-1.8 -42 L1.8 -42 L1.8 10 Z', 'M-24 -26 Q0 -48 24 -26 L22 -23 Q0 -42 -22 -23 Z', 'M-23 -25 L0 -12 L23 -25 L0 -14 Z'],
+    vowblade: ['M0 -2 L-4.5 -10 L-4 -66 L0 -78 L4 -66 L4.5 -10 Z', 'M-11 -4 h22 v4 h-22 z', 'M-1.8 0 h3.6 v12 h-3.6 z', 'M-4 12 h8 v4 h-8 z'],
+    twinblade: ['M-1.6 14 h3.2 v-28 h-3.2 z', 'M-3 -14 L-3.5 -58 L0 -66 L3.5 -58 L3 -14 Z', 'M-3 14 L-3.5 58 L0 66 L3.5 58 L3 14 Z'],
+    bannerspear: ['M-1.2 30 L-1.2 -86 L1.2 -86 L1.2 30 Z', 'M0 -102 L4 -88 L0 -84 L-4 -88 Z', 'M-1.2 -80 L-30 -76 L-22 -64 L-30 -52 L-1.2 -54 Z'],
+    clockhand: ['M-1.4 12 L-2.5 -44 L0 -50 L2.5 -44 L1.4 12 Z', 'M0 -50 a7 7 0 1 0 0.1 0 Z', 'M-6 -56 L0 -84 L6 -56 Z'],
+    gravespade: ['M-1.5 24 L-1.5 -54 L1.5 -54 L1.5 24 Z', 'M-9 -54 h18 v-16 Q8 -82 0 -88 Q-8 -82 -9 -70 Z', 'M-6 24 h12 v3 h-12 z'],
+    trident: ['M-1.3 32 L-1.3 -72 L1.3 -72 L1.3 32 Z', 'M-1.3 -72 L0 -96 L1.3 -72 Z', 'M-11 -92 L-8.5 -74 Q-8 -68 0 -68 Q8 -68 8.5 -74 L11 -92 L6 -76 Q5 -72 0 -72 Q-5 -72 -6 -76 Z'],
+    quill: ['M-0.8 14 L-1 -14 L1 -14 L0.8 14 L0 20 Z', 'M0 -12 Q-14 -28 -9 -52 Q-5 -70 8 -84 Q13 -58 9 -38 Q6 -22 0 -12 Z'],
+    deck: ['M-9 -2 L-13 -20 L-2 -23 L3 -5 Z', 'M-5 -4 L-4 -23 L7 -22 L6 -3 Z', 'M-1 -4 L6 -21 L16 -17 L9 0 Z'],
   };
+  const heldShape = (s: EquipSlot, e: InventoryEntry): string[] => HELD[game.weaponTypes[e.item.wtype ?? '']?.family ?? ''] ?? HELD[iconOf(s, e)] ?? HELD.weapon;
   const short = (e: InventoryEntry) => (e.name ?? e.item.name).replace(/^(Crude|Fine|Superior|Masterwork) /, '');
 </script>
 
@@ -208,7 +223,7 @@
             {@const e = worn[s]}
             {#if e}
               <g class="held {e.rarity ?? e.item.rarity}" class:hl={active === s} transform="translate({x} 140) scale({dir} 1)">
-                {#each HELD[iconOf(s, e)] ?? HELD.weapon as d (d)}<path {d} />{/each}
+                {#each heldShape(s, e) as d (d)}<path {d} />{/each}
               </g>
             {/if}
           {/each}

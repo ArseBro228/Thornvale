@@ -37,6 +37,7 @@ const KIT = {
   augur: ['deck', 'robe', 'spirit', 'vit'],
   deathless: ['gravespade', 'medium', 'vit', 'str'],
   tidecaller: ['trident', 'light', 'agi', 'intellect'],
+  unwritten: ['quill', 'robe', 'intellect', 'spirit'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 
@@ -176,6 +177,25 @@ async function build(cls, L) {
                , min_level desc, id limit $6) s
            on conflict do nothing`, [cid, cls, L, c.role, c.subclass, slots]);
   if (sk.error) console.error('skills:', sk.error);
+  // An Unwritten has a Combo book that is about half full and writes a skill for every slot: with the newest inks, and with Great Works where the level allows them.
+  if (cls === 'unwritten') {
+    const great = Math.min(L >= 45 ? 2 : L >= 25 ? 1 : 0, slots - 2);
+    const e = await tryq(`with a as (delete from public.character_skills where character_id = $1 returning 1),
+        b as (insert into public.hero_combos (character_id, combo_id) select $1, id from (select id from public.combos order by md5(id) limit $2) x union select $1, unnest(array['black_sun', 'mountainfall', 'the_unmaking']) on conflict do nothing returning 1)
+      select (select count(*) from a), (select count(*) from b)`, [cid, 10 + (L >> 1)]);
+    if (e.error) console.error('combos:', e.error);
+    const f = await tryq(`insert into public.character_skills (character_id, skill_id, equipped) select $1, id, false from (select id from public.skills where fx ? 'ink' and min_level <= $2
+        and ((scope = 'class' and class = 'unwritten') or role = $3 or subclass = $4) order by min_level desc, id limit $5) x`, [cid, L, c.role, c.subclass, slots]);
+    if (f.error) console.error('inks:', f.error);
+    const g = await tryq(`select public.page_drafts($1, $2, true)`, [cid, slots - great]);
+    if (g.error) console.error('drafts:', g.error);
+    for (let k = 0; k < great; k++) {
+      const [w] = await q(`select b from public.hero_pages h join public.skills s on s.id = h.skill_id where h.character_id = $1 and s.fx ->> 'page' is not null order by s.sort desc offset $2 limit 1`, [cid, k]);
+      const r = await as(uid, `public.write_skill($1, $2, $3, null, $4)`, [`wr_${slots - great + k + 1}`, w.b, ['mountainfall', 'black_sun'][k], `Great ${k + 1}`]);
+      if (r?.error) console.error('great work:', r.error);
+    }
+    await tryq(`update public.character_skills set equipped = true where character_id = $1 and skill_id like 'wr\\_%'`, [cid]);
+  }
   // A Mimic of this level has met the moves of everything up to it, and one last guardian. It wears the Echoes that hit hardest.
   if (cls === 'mimic') {
     const e = await tryq(`insert into public.character_skills (character_id, skill_id, equipped, points_paid)

@@ -59,6 +59,10 @@ for (const s of C.SPECS) s.skills.forEach((sk, i) => {
   skill(sk, { scope: 'subclass', sub: s.id, sort: 100 + lvl, lvl, mana, cd, tome, gold: skillCost(lvl), points: tome ? 2 : 1 }, C.RES[s.role]);
 });
 
+// ---- the empty pages of an Unwritten: what stands on them is the hero's own (table hero_pages)
+(C.PAGES ?? []).forEach((lvl, i) => skill([`Page ${i + 1}`, `Сторінка ${i + 1}`, 'magic', 'arcane', 'It is empty. It is waiting for you to begin.', 'Вона порожня. Вона чекає, коли ви почнете.', { fx: { page: i + 1 } }],
+  { id: `wr_${i + 1}`, cls: ID, scope: 'page', sort: 20 + i, lvl, mana: 0, cd: 5, gold: 0, points: 0 }, C.RES.class));
+
 // ---- Echoes
 if (C.ECHOES) {
   const dg = new Map((await all('select id, name, floors, min_level from public.dungeons')).map((d) => [d.id, d]));
@@ -87,6 +91,12 @@ if (C.KIT) {
   C.KIT.forEach((k, i) => skill(k.sk, { id: k.id, cls: ID, scope: 'kit', role: k.role ?? null, sort: 190 + i, lvl: k.level, mana: k.mana, cd: k.cd, gold: 0, points: 0 }, C.RES.class));
   (C.MIXES ?? []).forEach(([m, sk], i) => skill([...sk.slice(0, 6), { ...sk[6], fx: { ...sk[6].fx, mix: m } }],
     { id: `mix_${m}`, cls: ID, scope: 'kit', role: 'flaskmaster', sort: 200 + i, lvl: 10, mana: 0, cd: 0, gold: 0, points: 0 }, C.RES.class));
+}
+
+if (C.MANNERS) {
+  head('How a written skill is said, and what a draft is called', C.MANNERS.length + C.DRAFTS.length);
+  out.push(upsert('page_words', 'id, sort, words, m', [...C.MANNERS.map(([id, en, ua, m], i) => `(${[q(id), i + 1, q(T([en, ua])), js(m)].join(', ')})`),
+    ...C.DRAFTS.map((d, i) => `(${[q(`draft_${i + 1}`), 100 + i, q(T(d)), 'null'].join(', ')})`)], 'id'));
 }
 
 // ---- subclasses, specializations, masteries
@@ -265,6 +275,7 @@ const i = sql.indexOf(A0), j = sql.indexOf(A1);
 if (i < 0 || j < i) throw new Error('the migration has no data marks');
 sql = `${sql.slice(0, i)}${A0}\n${out.join('\n\n')}\n${sql.slice(j)}`;
 writeFileSync(file, sql);
+for (const [en, t] of C.WEB_UK ?? []) uk.set(en, t);   // the nodes around the crest are written by hand in the migration
 writeFileSync(new URL(`./${which}.uk.json`, import.meta.url), JSON.stringify([...uk], null, 0).replace(/\],\[/g, '],\n['));
 console.log(`${skills.length} skills, ${mastRows.length} masteries, ${nodes.length} tree nodes, ${uk.size} texts with Ukrainian, ${old.size} known before:`);
 console.log([...old].filter((s) => !uk.has(s)).join('\n'));

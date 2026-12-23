@@ -38,6 +38,8 @@
     <path d="M12.500 2h7M16 2v14" /><path d="M10 16h12v5.500q0 4.500-6 8.500-6-4-6-8.500z" fill="currentColor" fill-opacity="0.35" /><path d="M16 19v6" />
   {:else if kind === 'trident'}
     <path d="M5 30L19.500 13" /><path d="M12.500 13.500q-1.500-5 1.500-9.500M26.500 25q-6 1.500-11-2.500t-3-9M27.500 18q-4.500 2-8-1" opacity="0" /><path d="M13 12q2.500-3.500 3-8.500l-3 2.500M20.500 19q4-1.500 8.500-1.500l-3 2.500M19.500 13L28.500 3.500l-4.500.500M28.500 3.500l-.500 4.500" /><path d="M13 12q1.500 6 7.500 7" fill="none" />
+  {:else if kind === 'quillpen'}
+    <path d="M29 2.500C17 4 10.500 10 9 20.500 19 19.500 26.500 13.500 29 2.500z" fill="currentColor" fill-opacity="0.35" /><path d="M29 2.500C20 9 13 17 4 29.500" /><path d="M4 29.500l1-4.500 2.500 1.500z" /><path d="M15 13l-.500-3.500M19 9.500l-.500-3M14 16.500l5 .500M18 12.500l5 0" />
   {:else if kind === 'deck'}
     <path d="M13.500 6.500l-8.500 3 5.500 17 3-1" /><path d="M20.500 6.500l7 4-7.500 15-1-.500" /><rect x="11" y="4" width="11" height="22" rx="1.800" fill="currentColor" fill-opacity="0.35" /><path d="M13 15q3.500-4.500 7 0-3.500 4.500-7 0z" /><circle cx="16.500" cy="15" r="1" />
   {:else if kind === 'bannerspear'}

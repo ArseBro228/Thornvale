@@ -30,7 +30,7 @@ export interface Consumable {
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
   // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
   | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
-export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless' | 'tidecaller';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless' | 'tidecaller' | 'unwritten';
 
 export interface CitySpot {
   id: string;
@@ -172,6 +172,7 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   augur: { name: 'Madame Perhaps', blurb: 'She has already said good evening to you, some time last week. She is right about most things, and very calm about the others.' },
   deathless: { name: 'Old Tolliver', blurb: 'He digs. He does not ask for whom, and he does not look surprised when somebody asks him for a cup of tea afterwards.' },
   tidecaller: { name: 'Nan Saltmarrow', blurb: 'She lives in a boat that lies upside down, so that it cannot leave without her. There is always tea, and always a wet floor.' },
+  unwritten: { name: 'Ann O\'Nym', blurb: 'She writes at a desk in the open air, in the rain, and the paper stays dry. She says that she only borrows the place. She does not say from whom.' },
   artificer: { name: 'Odile Brasswick', blurb: 'She waves before you are close enough to be waved at. Something behind her is hissing. She says it is meant to do that.' },
 };
 

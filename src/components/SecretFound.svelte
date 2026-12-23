@@ -26,6 +26,7 @@
       </svg>
       <h2>Something new stands in your skill tree</h2>
       {#if id === 'tidecaller'}<p>The sea has written back. Wet footprints lead away from the last circle of your tree, and a crest stands where they end. The name on it is not on any list in Hearthmoor.</p>
+      {:else if id === 'unwritten'}<p>In the middle of your Combo book, where the pages are empty, there was a pen. And in the middle of your skill tree, where there was never anything, a crest stands. The ink on it is not dry yet.</p>
       {:else}<p>Two nodes out there have always led nowhere. Now somebody has put up a crest behind them, and the name on it is not on any list in Hearthmoor.</p>{/if}
       <p class="small muted">Nobody will teach you this class, and nobody will ask you for gold. Walk to the crest, and it is yours if you want it.</p>
       <div class="row">
