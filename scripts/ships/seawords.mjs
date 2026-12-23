@@ -1,0 +1,50 @@
+// The names of the waters: a word for a stretch of sea and a noun for each water in it ("Gull Reach", "Gull Bight"). [English, Ukrainian]
+export const NOUNS = {
+  1: [['Reach', 'Плесо'], ['Bight', 'Лука'], ['Channel', 'Протока'], ['Shallows', 'Мілини'], ['Race', 'Бистрина'], ['Banks', 'Обмілина'], ['Narrows', 'Вузина']],
+  2: [['Swell', 'Бриж'], ['Deep', 'Глибочінь'], ['Run', 'Розгін'], ['Fetch', 'Простір'], ['Rolls', 'Вали'], ['Expanse', 'Широчінь'], ['Heave', 'Хвилі']],
+  3: [['Dark', 'Темрява'], ['Hush', 'Тиша'], ['Gulf', 'Безодня'], ['Murk', 'Морок'], ['Gloaming', 'Сутінь']],
+  4: [['Brink', 'Край'], ['Fall', 'Обрив'], ['Maw', 'Паща'], ['Verge', 'Межа'], ['Plunge', 'Прірва']],
+};
+export const ROADS = ['Roads', 'Рейд'];
+export const WORDS = {
+  1: [['Gull', 'Чайка'], ['Herring', 'Оселедець'], ['Lantern', 'Ліхтар'], ['Cormorant', 'Баклан'], ['Old Rope', 'Стара Линва'], ['Widow\'s', 'Вдова'], ['Cooper\'s', 'Бондар'], ['Saltcellar', 'Сільничка'],
+    ['Nine Oars', 'Дев\'ять Весел'], ['Whistle', 'Свисток'], ['Tar Barrel', 'Діжка Смоли'], ['Oyster', 'Устриця'], ['Pilot\'s', 'Лоцман'], ['Mackerel', 'Скумбрія'], ['Blue Shawl', 'Синя Хустка'], ['Tern', 'Крячок'],
+    ['Limpet', 'Морське Блюдце'], ['Wet Sleeve', 'Мокрий Рукав'], ['Kettle', 'Казанок'], ['Sandpiper', 'Кулик'], ['Ferry Bell', 'Дзвін Порома'], ['Plaice', 'Камбала'], ['Net-Mender\'s', 'Латальник Сітей'],
+    ['Long Supper', 'Довга Вечеря'], ['Grey Goose', 'Сіра Гуска'], ['Dropped Ring', 'Загублений Перстень'], ['Cork', 'Корок'], ['Puffin', 'Іпатка'], ['Low Candle', 'Низька Свічка'], ['Eel', 'Вугор'],
+    ['Harbour Cat', 'Портовий Кіт'], ['Two Brothers', 'Два Брати'], ['Shrimp', 'Креветка'], ['Smoked Fish', 'Копчена Риба'], ['Button', 'Ґудзик'], ['Mermaid\'s Comb', 'Русалчин Гребінь'], ['Old Boot', 'Старий Чобіт'],
+    ['Barnacle', 'Морський Жолудь'], ['Driftwood', 'Топляк'], ['Heron', 'Чапля'], ['Starfish', 'Морська Зірка'], ['Fishwife\'s', 'Перекупка'], ['Seven Knots', 'Сім Вузлів'], ['Clam', 'Мушля'], ['Fiddler\'s', 'Скрипаль'],
+    ['Rowan', 'Горобина'], ['Fog Horn', 'Туманний Ріг'], ['Weathercock', 'Флюгер'], ['Anchor Stone', 'Якірний Камінь'], ['Penny', 'Мідяк'], ['Otter', 'Видра'], ['Thimble', 'Наперсток'], ['Market Day', 'Базарний День'],
+    ['First Catch', 'Перший Улов'], ['Curlew', 'Кроншнеп'], ['Goodwife\'s', 'Господиня'], ['Ship\'s Bread', 'Корабельний Хліб'], ['Red Buoy', 'Червоний Буй'], ['Landlubber\'s', 'Сухопутник'], ['Half Sail', 'Півпаруса']],
+  2: [['Albatross', 'Альбатрос'], ['Petrel', 'Буревісник'], ['Whalebone', 'Китова Кістка'], ['Sleepless', 'Безсоння'], ['Broken Mast', 'Зламана Щогла'], ['North Star', 'Полярна Зірка'], ['Blind Compass', 'Сліпий Компас'],
+    ['Last Biscuit', 'Останній Сухар'], ['Grey Mare', 'Сіра Кобила'], ['Drowned Drum', 'Втоплений Барабан'], ['Narwhal', 'Нарвал'], ['Thunderhead', 'Грозова Хмара'], ['Empty Cask', 'Порожня Бочка'], ['Homesick', 'Туга за Домом'],
+    ['Skua', 'Поморник'], ['Black Pearl', 'Чорна Перлина'], ['White Horses', 'Білі Коні'], ['Far Lantern', 'Далекий Ліхтар'], ['Storm Glass', 'Штормове Скло'], ['Cold Supper', 'Холодна Вечеря'], ['Kraken', 'Кракен'],
+    ['Lost Letter', 'Загублений Лист'], ['Silver Whale', 'Срібний Кит'], ['Old Captain', 'Старий Капітан'], ['Torn Flag', 'Порваний Прапор'], ['Moonpath', 'Місячна Стежка'], ['Green Flash', 'Зелений Промінь'],
+    ['Nine Days', 'Дев\'ять Днів'], ['Salt Prayer', 'Солона Молитва'], ['Dolphin', 'Дельфін'], ['Cracked Bell', 'Тріснутий Дзвін'], ['Halfway', 'Півдороги'], ['Swordfish', 'Меч-риба'], ['Rope\'s End', 'Кінець Линви'],
+    ['Sunken Crown', 'Затонула Корона'], ['Deep Breath', 'Глибокий Подих'], ['Weeping Sail', 'Заплакане Вітрило'], ['Cinnamon', 'Кориця'], ['Ambergris', 'Амбра'], ['Lonely Oar', 'Самотнє Весло'], ['Tortoise', 'Черепаха'],
+    ['Red Dawn', 'Червоний Світанок'], ['Turning Tide', 'Зворотний Приплив'], ['Marlin', 'Марлін'], ['Quiet Friday', 'Тиха П\'ятниця'], ['Bosun\'s', 'Боцман'], ['Amber', 'Бурштин'], ['Sea Cow', 'Морська Корова'],
+    ['Frozen Beard', 'Замерзла Борода'], ['Old Thunder', 'Старий Грім'], ['Comet', 'Комета'], ['Hammerhead', 'Молот-риба'], ['Sextant', 'Секстант'], ['Unpaid Debt', 'Несплачений Борг'], ['Seahorse', 'Морський Коник'],
+    ['Lost Anchor', 'Загублений Якір'], ['High Cloud', 'Висока Хмара'], ['Stowaway', 'Таємний Пасажир'], ['Dry Throat', 'Сухе Горло'], ['Wandering Isle', 'Мандрівний Острів'], ['Helmsman\'s', 'Стерновий'], ['Third Watch', 'Третя Вахта']],
+  3: [['Lampless', 'Без Ліхтаря'], ['Pale Eye', 'Бліде Око'], ['Drowned Sun', 'Втоплене Сонце'], ['Moth', 'Нічний Метелик'], ['Long Night', 'Довга Ніч'], ['Whisper', 'Шепіт'], ['Black Wick', 'Чорний Ґніт'],
+    ['Under-Choir', 'Підводний Хор'], ['No Echo', 'Без Відлуння'], ['Cold Lamp', 'Холодна Лампа'], ['Sleeping Eel', 'Сонний Вугор'], ['Blind Fish', 'Сліпа Риба'], ['Ink', 'Чорнило'], ['Velvet', 'Оксамит'], ['Closed Eyes', 'Заплющені Очі'], ['Nameless', 'Без Імені']],
+  4: [['Falling Star', 'Падуча Зірка'], ['Broken Chain', 'Порваний Ланцюг'], ['Loose Stone', 'Хиткий Камінь'], ['Old Map', 'Стара Мапа'], ['Nothing', 'Ніщо'], ['Titan\'s Step', 'Крок Титана'], ['Torn Sky', 'Порване Небо'],
+    ['Thunder Stair', 'Громові Сходи'], ['First Day', 'Перший День'], ['Last Gull', 'Остання Чайка'], ['Upside-Down', 'Догори Дриґом'], ['Long Drop', 'Довге Падіння'], ['Here Be Dragons', 'Тут Живуть Дракони'], ['Unfinished', 'Недороблене']],
+};
+/** What a hero reads about a water, by kind. */
+export const ABOUT = {
+  1: [['Short waves, gulls, and land somewhere behind you. Fishing boats wave as they pass.', 'Короткі хвилі, чайки, а десь позаду земля. Рибальські човни махають, пропливаючи повз.'],
+    ['Green water with a sandy bottom you can almost see. The crew argues about supper.', 'Зелена вода з піщаним дном, яке майже видно. Команда сперечається про вечерю.'],
+    ['Home water. The wind smells of smoke and drying nets when it comes from the land.', 'Домашня вода. Коли вітер віє з берега, він пахне димом і сітями, що сохнуть.'],
+    ['A busy stretch of sea. Two sails on the horizon, both minding their own business.', 'Жвавий шмат моря. На обрії два вітрила, і кожне зайняте своїм ділом.'],
+    ['Weed floats by, then a plank, then a hat. Nobody claims the hat.', 'Повз пливуть водорості, потім дошка, потім капелюх. Капелюха ніхто не визнає своїм.']],
+  2: [['No land in any direction. The waves are long, and each one takes its time.', 'Землі не видно ніде. Хвилі довгі, і кожна не поспішає.'],
+    ['The outer ocean. Even the gulls have turned back.', 'Зовнішній океан. Навіть чайки вже повернули назад.'],
+    ['Blue on blue, and a ship that suddenly feels small.', 'Синє на синьому, і корабель раптом здається маленьким.'],
+    ['Something large breathes out on the left side, looks at you, and goes under.', 'Щось велике видихає ліворуч, дивиться на вас і пірнає.'],
+    ['The horizon goes up and down. After an hour, so does breakfast.', 'Обрій ходить угору й униз. За годину те саме робить сніданок.']],
+  3: [['The light goes thin here. The lamps burn, but they do not reach the water.', 'Світло тут рідшає. Лампи горять, та до води не дістають.'],
+    ['Black water without a ripple. The crew speaks quietly, and nobody asked them to.', 'Чорна вода без жодної брижі. Команда говорить тихо, хоч ніхто про це не просив.'],
+    ['It is noon. The stars are out.', 'Полудень. На небі зірки.']],
+  4: [['The water runs downhill here, a little. You try not to think about it.', 'Вода тут трохи тече згори вниз. Ви намагаєтеся про це не думати.'],
+    ['Stones hang in the air above the waves, on chains too long to see the end of.', 'Над хвилями висить каміння на ланцюгах, яким не видно кінця.'],
+    ['Every map stops before this. Some with a drawing, some with an apology.', 'Усі мапи закінчуються раніше. Одні малюнком, інші вибаченням.']],
+};

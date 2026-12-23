@@ -62,6 +62,9 @@
     embassy: ['M4 26h24', 'M6 26V13h20v13', 'M4 13l12-7 12 7', 'M10 17v6M16 17v6M22 17v6'],
     // v0.36.5: Home Street (a house with a door and a chimney), Craftsmen's Row (a shop sign over a bench)
     home: ['M4 15L16 5l12 10', 'M7 13v14h18V13', 'M13 27v-7h6v7', 'M22 9V5h3v7'],
+    // v0.37.2: the Shipyard (a hull on the slip), the Harbour (an anchor)
+    shipyard: ['M4 15h24l-4 8H8z', 'M16 15V5l7 7h-7', 'M3 28h26', 'M10 23v5M22 23v5'],
+    harbour: ['M16 4a2.500 2.500 0 110 5 2.500 2.500 0 010-5z', 'M16 9v18', 'M11 13h10', 'M5 18c0 6 5 9 11 9s11-3 11-9', 'M3 20l2-3 3 2M29 20l-2-3-3 2'],
     plots: ['M6 4v24', 'M6 7h18v9H6', 'M12 13.500l6-5M16.500 7.500l3 3', 'M12 27h16M15 27v-5h10v5'],
     // v0.36.9: rooms of a house: the Cellar (steps under an arch), the Garden (a sprout on a bed), the Study (a book and a candle), the Trophy hall (a horned head on a shield)
     cellar: ['M5 28V14a11 11 0 0122 0v14', 'M5 28h22', 'M10 28v-4h4v-4h4v-4h4'],
@@ -78,7 +81,7 @@
   };
   const BY_KIND: Record<string, string> = {
     craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
-    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market', embassy: 'embassy', homes: 'home', plots: 'plots'
+    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market', embassy: 'embassy', homes: 'home', plots: 'plots', shipyard: 'shipyard', harbour: 'harbour'
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',

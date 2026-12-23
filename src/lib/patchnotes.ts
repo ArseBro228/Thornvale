@@ -10,6 +10,26 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.2',
+    date: '2026-12-23',
+    title: 'Ships of Your Own',
+    changes: [
+      "You can own a ship. Nine cities have a new Port section with a Shipyard and a Harbour: Kaldhavn, Bellquay, Lionhaven, Cindermouth, Mosshithe, Bannerhaven, Varrow Landing, Dustwater and Last Wharf.",
+      "First comes the shipwrights' licence. It costs 25,000 gold, once, and it is good in every port.",
+      "Then you build. Choose a hull, one of four builds, and the material of every part: planks, fittings, sails, the gem of the figurehead and the paint. Any tier will do. Each of the 90 materials gives the ship something of its own and changes how it looks.",
+      "The gold is paid when the keel is laid. Bring the materials bit by bit, from your bag or your house in the city, and let friends bring some too.",
+      "Two hulls to begin with: the Skiff for two heroes, and the Cutter for four, from Sailing 15. The Brig, the Frigate and the Galleon come later.",
+      "Hire sailors, buy rations, open the chart and set sail. The sea is made of 634 waters, and you sail from one to the next, wherever you like. Tap a water or choose a port, and the quickest way is drawn on the map. The voyage goes on while you are away.",
+      "The sea is not the land. The wind turns and helps or hinders you. The lookout sees storms, waters without wind, shoals full of fish and wrecks to search. Far out the water gets rougher, and only a well-built ship gets through.",
+      "Drop anchor anywhere: fish, go ashore on any land by the water, and row back to your ship later. This is the way to the seven groups of islands. No ferry goes there.",
+      "Friends can come along. The captain chooses the way.",
+      "The hold carries materials beside your Resource Bag: 500 in a Skiff, 1,500 in a Cutter.",
+      "A ship is never lost. When the hull is gone, it is towed to the nearest port, and a quarter of its cargo stays in the sea.",
+      "Sailing is a new skill. It grows with every mile, and faster in storms.",
+      "Two new pages in the guide, under World & travel: A ship of your own, and At sea.",
+    ],
+  },
+  {
     version: '0.37.1',
     date: '2026-12-23',
     title: 'Orders of the Town',

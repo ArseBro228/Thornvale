@@ -1,0 +1,178 @@
+<script lang="ts">
+  // v0.37.2: beside the sea chart: the ship, the weather, the voyage that is planned or under way, and what can be done at anchor (go ashore, into a harbour, search a wreck).
+  // In a harbour it plans the voyage of a ship that lies there.
+  import Fold from './Fold.svelte';
+  import Info from './Info.svelte';
+  import ShipHead from './ShipHead.svelte';
+  import ShipHold from './ShipHold.svelte';
+  import ShipStats from './ShipStats.svelte';
+  import { confirm } from '../lib/ask.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
+  import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { voyage } from '../lib/ships';
+  import {
+    atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, shipAt, ships, waterName, waterOf, wayTo, windTo,
+  } from '../lib/ships.svelte';
+  import { levelTier, tierName } from '../lib/types';
+
+  const c = $derived(game.me!.character);
+  const st = $derived(ships.state);
+  const ship = $derived(chartShip()), aboard = $derived(!!myShip() && ship?.id === myShip()?.id);
+  let now = $state(serverNow());
+  $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
+  // The wind turned: look again.
+  let turned = '';
+  $effect(() => { if (st && new Date(st.wind_until).getTime() <= now && turned !== st.wind_until) { turned = st.wind_until; setTimeout(() => void loadShips(), 800); } });
+
+  const place = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.name ?? '';
+  const land = (id: string) => game.regions.find((r) => r.id === id);
+  const secsTo = (iso: string | null | undefined) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 1000)) : 0);
+  const mins = (s: number) => fmtDur(Math.max(60, Math.round(s / 60) * 60));
+
+  const under = $derived(ship?.state === 'sailing');
+  const water = $derived(ship?.water != null ? ships.waters?.get(ship.water) : waterOf(c.location) != null ? ships.waters?.get(waterOf(c.location)!) : undefined);
+  const anchored = $derived(atSea() && !under && ship?.state === 'anchored');
+  const sight = $derived(water && anchored ? st?.sights[water.id] : undefined);
+  const ports = $derived(anchored ? portsAt(water) : []);
+  const shores = $derived(anchored && water ? water.shore.map(land).filter((r) => !!r && r.open && !!r.entry && !(ship?.mine && ports.includes(r.entry))) : []);
+  const fee = (region: string) => st?.writs?.[region] ?? 0;
+
+  // ---- the way that lies ahead of a ship under way ----
+  const ahead = $derived.by(() => {
+    if (!ship || !under || !ships.waters) return null;
+    const q = sailing(ship), w = ships.waters.get(ship.to_water ?? -1), left = secsTo(ship.arrives_at);
+    if (!q || !w) return null;
+    const v = voyage(ships.waters, w, ship.route, q);
+    return { n: ship.route.length + 1, secs: left + v.secs, food: v.food, last: ship.dock_at ? place(ship.dock_at) : waterName(ship.route.at(-1) ?? ship.to_water) };
+  });
+  const legPct = $derived(ship?.started_at && ship.arrives_at ? Math.min(100, (100 * (now - new Date(ship.started_at).getTime())) / Math.max(1, new Date(ship.arrives_at).getTime() - new Date(ship.started_at).getTime())) : 0);
+
+  // ---- the plan ----
+  const steer = $derived(!!ship?.mine && !under && (ship.state === 'docked' ? ship.city === c.location : aboard));
+  const picked = $derived(chart.pick != null ? ships.waters?.get(chart.pick) : undefined);
+  const pickPorts = $derived(portsAt(picked));
+  const way = $derived(!ship || !steer ? null : chart.dock ? wayTo(ship, { city: chart.dock }) : chart.pick != null && chart.pick !== ship.water ? wayTo(ship, { water: chart.pick }) : null);
+  const asked = $derived(!!chart.dock || (chart.pick != null && chart.pick !== ship?.water));
+  const stormy = $derived((way?.route ?? []).filter((id) => st?.sights[id]?.k === 'storm').length);
+  const allPorts = $derived((ships.catalog?.ports ?? []).map((p) => ({ ...p, name: place(p.city), land: land(p.region)?.name ?? '' })).filter((p) => p.city !== ship?.city).sort((a, b) => a.name.localeCompare(b.name)));
+  // A water picked on the map: its plan comes into view, on a phone it lies below the edge of the panel.
+  let planBox = $state<HTMLDivElement>();
+  $effect(() => { if ((chart.pick != null || chart.dock) && planBox) requestAnimationFrame(() => planBox?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); });
+  function choosePort(city: string) { chart.dock = city || null; chart.pick = null; }
+  async function go(dock: string | null) {
+    if (!ship || !way?.route.length) return;
+    if (ship.sailors > 0 && way.food > ship.rations && !(await confirm(__t('The crew will eat about {0} rations and you have {1}. When the food runs out the ship gets half as slow again. Set sail all the same?', [way.food, ship.rations])))) return;
+    await sailShip(ship.id, way.route, dock);
+  }
+  async function rescue() {
+    if (st?.stranded && (await confirm(__t('A fishing boat takes you to {0}. It takes 45 minutes and costs {1} gold.', [place(st.stranded.city), st.stranded.gold.toLocaleString()])))) void callRescue();
+  }
+  const near = $derived(Object.entries(st?.sights ?? {}).filter(([id]) => Number(id) !== water?.id).map(([id, v]) => ({ id: Number(id), ...v })));
+</script>
+
+<div class="sea stack">
+{#if !st || !ships.waters || !ships.catalog}
+  <p class="muted small">The lookout climbs the mast…</p>
+{:else if !ship}
+  <p class="small">You are at sea without a ship, in a boat that is mostly holes.</p>
+  {#if st.stranded}<div class="row"><button class="primary" disabled={game.busy || !!c.action} onclick={rescue}>🔥 Wave for a fishing boat</button></div>{/if}
+{:else}
+  <ShipHead {ship} {now} width={116}>
+    <div class="small nums"><span class:bad={ship.sailors < ship.spec.sailors / 2}>{ship.sailors}/{ship.spec.sailors} sailors</span> · <span class:bad={ship.sailors > 0 && ship.rations < ship.sailors}>{ship.rations.toLocaleString()} rations</span>{#if ship.hungry}{' '}<span class="bad">· the crew is hungry</span>{/if}</div>
+  </ShipHead>
+
+  <div class="wind small">
+    <svg viewBox="-12 -12 24 24" width="30" height="30" aria-hidden="true" style="transform:rotate({st.wind * 45}deg)"><circle r="11" /><path d="M-8 -2.500H2V-6.500L9 0L2 6.500V2.500H-8Z" /></svg>
+    <span>{#if st.wind === st.wind_next}The wind blows to the {windTo(st.wind)} and keeps to it for hours.{:else}The wind blows to the {windTo(st.wind)} for another {mins(secsTo(st.wind_until))}, then to the {windTo(st.wind_next)}.{/if}{#if st.night && !ship.spec.fx.night}{' '}<span class="muted">It is night: ships go slower.</span>{/if}<Info label="Wind"><p>With the wind a ship needs a fifth less time, against it a quarter more. It turns every hour and a half, and mostly keeps near the direction of the day.</p></Info></span>
+  </div>
+
+  {#if under && ahead}
+    <div class="box stack">
+      <div class="bar thin"><div style="width:{legPct}%;background:var(--accent)"></div></div>
+      {#if ahead.n > 1 || ship.dock_at}<p class="small">Then on to {ahead.last}: {plural(ahead.n, 'water', 'waters')} in about {mins(ahead.secs)}{#if ahead.food > ship.rations}, <span class="bad">and the food will not last</span>{/if}. The voyage goes on while you are away.</p>{/if}
+      {#if ship.mine && (ship.route.length || ship.dock_at)}<div class="row"><button disabled={game.busy} onclick={() => void haltShip(ship.id)}>⚓ Drop anchor at the next water</button></div>{/if}
+      {#if !ship.mine}<p class="small muted">{ship.owner} is the captain and chooses the way.</p>{/if}
+    </div>
+  {/if}
+
+  {#if anchored && water}
+    {#if sight}
+      <div class="box small sight"><span class="ic" aria-hidden="true">{SIGHT[sight.k].icon}</span><span><strong>{SIGHT[sight.k].name}.</strong> {SIGHT[sight.k].what} <span class="muted">For another {mins(secsTo(sight.until))}.</span></span>
+        {#if sight.k === 'wreck'}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void salvageWreck()}>Search the wreck</button>{/if}</div>
+    {/if}
+    {#if ports.length || shores.length}
+      <div class="lands">
+        {#each ports as p (p)}
+          {@const r = game.zones.find((z) => z.id === p)?.region ?? ''}
+          {#if ship.mine}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void dockShip(ship.id, p)}><strong>⚓ Into the harbour of {place(p)}</strong>{#if fee(r)}<span class="small">border writ {fee(r).toLocaleString()} gold</span>{/if}</button>{/if}
+        {/each}
+        {#each shores as r (r!.id)}
+          <button disabled={game.busy || !!c.action} onclick={() => void goAshore(r!.id)}><strong>🚣 Go ashore: {r!.name}</strong><span class="small muted">Lv {r!.min_level}+{#if fee(r!.id)}{' · '}border writ {fee(r!.id).toLocaleString()} gold{/if}</span></button>
+        {/each}
+      </div>
+    {/if}
+  {/if}
+
+  {#if steer}
+    <div class="box stack" bind:this={planBox}>
+      <div class="spread"><strong>Where to?</strong>
+        <select value={chart.dock ?? ''} onchange={(e) => choosePort(e.currentTarget.value)} aria-label="A port"><option value="">To a port…</option>{#each allPorts as p (p.city)}<option value={p.city}>{p.name} ({p.land})</option>{/each}</select></div>
+      {#if !asked}
+        <p class="small muted">Tap any water on the map, or choose a port. The quickest way goes from water to water and around the storms you can see.</p>
+      {:else}
+        {#if picked}
+          {@const s = st.sights[picked.id]}
+          <div class="small"><strong>{waterName(picked.id)}</strong> <span class="muted">{SEA_KIND[picked.kind]} · fish of the {tierName(levelTier(picked.level))} tier</span>
+            {#if s}<div>{SIGHT[s.k].icon} {SIGHT[s.k].name}. {SIGHT[s.k].what}</div>{/if}
+            {#if picked.shore.length}<div>Lands you can reach from it: {picked.shore.map((id) => land(id)?.name ?? '').filter(Boolean).join(', ')}.</div>{/if}</div>
+        {/if}
+        {#if way?.route.length}
+          <p class="small"><strong>{plural(way.route.length, 'water', 'waters')}, about {mins(way.secs)}</strong>{#if ship.sailors}, <span class:bad={way.food > ship.rations}>{plural(way.food, 'ration', 'rations')}</span>{/if}{#if way.route.length > 1}{' '}<span class="muted">(with the wind of this moment)</span>{/if}.{#if stormy}{' '}<span class="warn">⛈ {plural(stormy, 'storm', 'storms')} on the way.</span>{/if}</p>
+          <div class="row">
+            {#if chart.dock}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void go(chart.dock)}>⛵ Set sail for {place(chart.dock)}</button>
+            {:else}
+              <button class="primary" disabled={game.busy || !!c.action} onclick={() => void go(null)}>⛵ Set sail</button>
+              {#each pickPorts as p (p)}{#if p !== ship.city}<button disabled={game.busy || !!c.action} onclick={() => void go(p)}>…and into {place(p)}</button>{/if}{/each}
+            {/if}
+            <button class="link small" onclick={() => { chart.pick = null; chart.dock = null; }}>Clear</button>
+          </div>
+        {:else if way}<p class="small">You are already before {place(chart.dock)}.</p>
+        {:else}<p class="small warn">{picked && picked.kind > ship.spec.water ? __t('This water is too rough for {0}. A bigger hull, better planks or a deep build would do.', [ship.name]) : __t('No way leads there that {0} can take.', [ship.name])}</p>{/if}
+      {/if}
+      {#if ship.state === 'docked'}<p class="small muted">Setting sail takes everybody along who waits aboard{#if ship.aboard.length}: {ship.aboard.map((a) => a.name).join(', ')}{/if}.</p>{/if}
+    </div>
+  {:else if anchored && !ship.mine}
+    <p class="small muted">{ship.owner} is the captain and chooses the way. You can fish, or go ashore.</p>
+  {/if}
+
+  {#if near.length}
+    <Fold id="sea-sights" plain title="What the lookout sees" note={`${near.length}`} start>
+      <ul class="see small">{#each near as s (s.id)}<li><button class="link small" onclick={() => { chart.pick = s.id; chart.dock = null; }}>{SIGHT[s.k].icon} {SIGHT[s.k].name}</button> <span class="muted">{waterName(s.id)}, for {mins(secsTo(s.until))}</span></li>{/each}</ul>
+    </Fold>
+  {/if}
+  {#if atSea()}
+    {#if ship.aboard.length > 1}<p class="small">Aboard: {ship.aboard.map((a) => `${a.name} (${a.level})`).join(', ')}.</p>{/if}
+    <Fold id="sea-hold" plain title="The hold" note={`${(ship.spec.hold - ship.room).toLocaleString()}/${ship.spec.hold.toLocaleString()}`}><ShipHold {ship} /></Fold>
+  {/if}
+  <Fold id="sea-ship" plain title="What this ship can do" note={`${__t('Sailing')} ${st.sail.level}`}><ShipStats spec={ship.spec} /></Fold>
+{/if}
+</div>
+
+<style>
+  .sea { min-width: 0; }
+  .sea p { margin: 0; }
+  .box { padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); --gap: 0.45rem; }
+  .wind { display: flex; align-items: center; gap: 0.6rem; }
+  .wind svg { flex: none; }
+  .wind circle { fill: #24525b; stroke: #9fc3c0; stroke-width: 1; }
+  .wind path { fill: #eef6f1; }
+  .sight { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .sight > span:nth-child(2) { flex: 1 1 10rem; }
+  .ic { font-size: 1.4rem; }
+  .lands { display: grid; gap: 0.4rem; }
+  .lands button { display: flex; justify-content: space-between; align-items: center; gap: 0.2rem 0.6rem; flex-wrap: wrap; text-align: left; }
+  .see { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
+  .nums { font-variant-numeric: tabular-nums; }
+  .bar.thin { height: 6px; }
+  .spread select { max-width: 60%; }
+</style>

@@ -101,7 +101,7 @@ export interface Character {
   spirit: number;
   resolve: number;
   stat_points: number;
-  action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | 'pvp' | 'craft' | 'group' | null;
+  action: 'hunt' | 'fight' | 'travel' | 'walk' | 'gather' | 'pvp' | 'craft' | 'group' | 'sail' | null;
   /** v0.16.7: the Group Auto-Battle run this hero is on. */
   group_auto?: number | null;
   /** v0.6.2: gathering attempts still to go after this one. */

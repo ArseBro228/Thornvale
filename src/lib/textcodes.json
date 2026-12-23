@@ -2721,6 +2721,34 @@
    "kind": "err",
    "text": "Say something"
   },
+  "e_sea_no_landing": {
+   "kind": "err",
+   "text": "There is no landing from here"
+  },
+  "e_sea_no_rescue": {
+   "kind": "err",
+   "text": "Nobody has to rescue you here"
+  },
+  "e_sea_no_way": {
+   "kind": "err",
+   "text": "No way leads there from here"
+  },
+  "e_sea_no_wreck": {
+   "kind": "err",
+   "text": "There is no wreck here"
+  },
+  "e_sea_rescue_wanted": {
+   "kind": "err",
+   "text": "Fishermen do not take Wanted heroes"
+  },
+  "e_sea_rough": {
+   "kind": "err",
+   "text": "{0} is too rough for {1}"
+  },
+  "e_sea_wreck_done": {
+   "kind": "err",
+   "text": "You have searched this wreck"
+  },
   "e_sealed": {
    "kind": "err",
    "text": "{0} is sealed"
@@ -2741,9 +2769,129 @@
    "kind": "err",
    "text": "Set a price from 1 to 10,000,000 gold each"
   },
+  "e_ship_aboard": {
+   "kind": "err",
+   "text": "Somebody is still aboard {0}"
+  },
+  "e_ship_berths": {
+   "kind": "err",
+   "text": "There is no berth left on {0}"
+  },
+  "e_ship_cargo": {
+   "kind": "err",
+   "text": "Your pack animals do not go on ships. Leave the load first"
+  },
+  "e_ship_complete": {
+   "kind": "err",
+   "text": "Nothing is missing for {0}"
+  },
+  "e_ship_crewed": {
+   "kind": "err",
+   "text": "The crew is complete"
+  },
   "e_ship_fare": {
    "kind": "err",
    "text": "The passage to {0} costs {1} gold"
+  },
+  "e_ship_full": {
+   "kind": "err",
+   "text": "The hold is full"
+  },
+  "e_ship_go_aboard": {
+   "kind": "err",
+   "text": "Go aboard first"
+  },
+  "e_ship_licensed": {
+   "kind": "err",
+   "text": "You already have the licence"
+  },
+  "e_ship_max": {
+   "kind": "err",
+   "text": "You can own {0} ships. Break one up first"
+  },
+  "e_ship_name": {
+   "kind": "err",
+   "text": "A ship's name has 3 to 24 letters"
+  },
+  "e_ship_no_board": {
+   "kind": "err",
+   "text": "The captain does not take you aboard"
+  },
+  "e_ship_no_fetch": {
+   "kind": "err",
+   "text": "{0} cannot be sent for now"
+  },
+  "e_ship_no_licence": {
+   "kind": "err",
+   "text": "The shipyards work only for people with a licence"
+  },
+  "e_ship_no_port": {
+   "kind": "err",
+   "text": "There is no harbour here"
+  },
+  "e_ship_no_route": {
+   "kind": "err",
+   "text": "Choose where to sail"
+  },
+  "e_ship_not_aboard": {
+   "kind": "err",
+   "text": "You are not on a ship"
+  },
+  "e_ship_not_anchored": {
+   "kind": "err",
+   "text": "You are not at anchor"
+  },
+  "e_ship_not_empty": {
+   "kind": "err",
+   "text": "Empty the hold first"
+  },
+  "e_ship_not_here": {
+   "kind": "err",
+   "text": "{0} does not lie in this harbour"
+  },
+  "e_ship_not_ready": {
+   "kind": "err",
+   "text": "{0} is not ready to sail"
+  },
+  "e_ship_not_yours": {
+   "kind": "err",
+   "text": "That is not your ship"
+  },
+  "e_ship_nothing": {
+   "kind": "err",
+   "text": "You have none of the materials it needs"
+  },
+  "e_ship_reach": {
+   "kind": "err",
+   "text": "{0} is out of reach"
+  },
+  "e_ship_same": {
+   "kind": "err",
+   "text": "It is made of that already"
+  },
+  "e_ship_skill": {
+   "kind": "err",
+   "text": "It takes Sailing {0} to build a {1}"
+  },
+  "e_ship_under_way": {
+   "kind": "err",
+   "text": "The ship is under way"
+  },
+  "e_ship_unknown": {
+   "kind": "err",
+   "text": "The shipwrights do not build that"
+  },
+  "e_ship_wanted": {
+   "kind": "err",
+   "text": "The harbour guards turn the ship away: {0} is Wanted"
+  },
+  "e_ship_whole": {
+   "kind": "err",
+   "text": "The hull is whole"
+  },
+  "e_ship_wreck": {
+   "kind": "err",
+   "text": "The hull would not survive it. Repair it first"
   },
   "e_shop_best": {
    "kind": "err",

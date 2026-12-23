@@ -9,7 +9,7 @@ import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svel
 import { cityWards, plotPolys, plotRadius, wardSeats } from './plots';
 import { clearing, clearingPath, clearingR, landUnit, layoutLand, STEP, TOWN_R, type SpotItem } from './layout';
 
-export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon' | 'village';
+export type AreaType = 'hunt' | 'lair' | 'gather' | 'city' | 'settlement' | 'dungeon' | 'village' | /** v0.37.2: a water, in no land */ 'sea';
 export interface Area {
   /** Unique key: the zone id, or `<zone>:lair` for a boss lair. */
   key: string;
@@ -131,7 +131,7 @@ export function plotCells(
 }
 
 /** v0.34.3: the sections of a guild city in their order around the square (plots.ts, wardSeats). */
-const WARD_RING: District[] = ['market', 'hall', 'masters', 'homes', 'crafts'];
+const WARD_RING: District[] = ['market', 'hall', 'masters', 'homes', 'crafts', 'port'];
 export interface CityWard { d: (typeof DISTRICTS)[number]; seat: number; spots: CitySpot[] }
 /** The sections a guild city has (any number of them), each with its ward and its buildings. */
 export function wardsOf(zone: string | null | undefined, spots: CitySpot[]): { n: number; list: CityWard[] } {

@@ -15,6 +15,7 @@
   import { startPvpWatch } from './lib/pvp.svelte';
   import { loadWars } from './lib/guildwar.svelte';
   import { onPulse } from './lib/pulse';
+  import { resetShips, startShips } from './lib/ships.svelte';
   import { configured } from './lib/supabase';
   import { game, initAuth, onIsle, refresh, retryLogin, signOut, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
@@ -258,6 +259,12 @@
     const m = onPulse('mail', () => { if (game.me) void countMail(); });
     const w = onPulse('war', () => { if (game.me) void loadWars(); });   // v0.33.3: the war badge
     return () => { f(); m(); w(); };
+  });
+  // v0.37.2: a ship somebody else commands sets sail or comes into port while you are aboard.
+  $effect(() => {
+    if (!heroId) return;
+    const stop = startShips();
+    return () => { stop(); resetShips(); };
   });
   $effect(() => { noticeOnline([...game.online]); });
 </script>

@@ -360,10 +360,12 @@ function build(
     if (ing?.source === 'fishing') {
       const grp = (z: (typeof game.zones)[number]) => (z.water === 'lake' || z.water === 'river' ? 'fresh' : z.water ?? 'fresh');
       const places = game.zones.filter((z) => z.gather === 'water' && foodTier(z.gather_tier ?? 1) === r.tier && (ing.waters ?? []).includes(grp(z))).sort((a, b) => a.min_level - b.min_level);
+      // v0.37.2: the 634 waters of the open sea are one line, not 634.
+      const shore = places.filter((z) => !z.id.startsWith('sea_')), out = places.length - shore.length;
       sources.push({
-        icon: GATHER_INFO.water.icon, gather: true, head: `Fishing (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
+        icon: GATHER_INFO.water.icon, gather: true, head: `Fishing (${shore.length} ${shore.length === 1 ? 'place' : 'places'})`,
         text: `Fishing spots of the ${tierName(r.tier)} tier (lands of level ${lv}) with a fishing rod. Fish come three times as often as shellfish, roe and seaweed.`,
-        more: places.map((z) => `${where(z.id)}, lv ${z.min_level}+`),
+        more: [...shore.map((z) => `${where(z.id)}, lv ${z.min_level}+`), ...(out ? [__t('From a ship: {0} waters of the open sea', [out])] : [])],
       });
     } else if (ing && (ing.source === 'herbs' || ing.source === 'forest' || ing.source === 'mine')) {
       const gk2 = ing.source === 'herbs' ? 'herbs' : ing.source;

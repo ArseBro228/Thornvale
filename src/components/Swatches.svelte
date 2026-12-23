@@ -17,10 +17,10 @@
 
 <script lang="ts">
   // v0.36.4: materials to pick from, each with its color: round for the body of a piece, a diamond for its temper.
-  let { list, value, onpick, label, gem = false }: { list: Swatch[]; value: string; onpick: (id: string) => void; label: string; gem?: boolean } = $props();
+  let { list, value, onpick, label, gem = false, long = false }: { list: Swatch[]; value: string; onpick: (id: string) => void; label: string; gem?: boolean; long?: boolean } = $props();
 </script>
 
-<div class="sw" class:gem role="group" aria-label={label}>
+<div class="sw" class:gem class:long role="group" aria-label={label}>
   {#each list as s (s.id)}
     <button class:on={value === s.id} class:dim={s.dim} aria-pressed={value === s.id} title={s.title} onclick={() => onpick(s.id)} style:--c={s.color ?? '#4a4038'}>
       <i aria-hidden="true" class:none={!s.color}></i>
@@ -43,6 +43,11 @@
   i { width: 1.05rem; height: 1.05rem; border-radius: 50%; background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--c) 35%, #fff), var(--c) 48%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.24); }
   .gem i { width: 0.8rem; height: 0.8rem; margin: 0 0.15rem; border-radius: 2px; transform: rotate(45deg); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 45%, #fff), var(--c) 50%, color-mix(in srgb, var(--c) 62%, #000)); }
   i.none { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+  /* v0.37.2: long names over the whole width, the dot beside the line under them */
+  .long .n { grid-area: 1 / 1 / 2 / 3; }
+  .long button { column-gap: 0.3rem; padding-inline: 0.4rem; }
+  .long i { grid-area: 2 / 1; width: 0.65rem; height: 0.65rem; margin: 0; }
+  .long .s { grid-area: 2 / 2; }
   .n { font-weight: 600; font-size: 0.88em; overflow-wrap: break-word; hyphens: auto; }
   .gem .n { font-size: 0.95em; }
   .s, .k { grid-column: 1 / -1; font-size: 0.8em; color: var(--muted); overflow-wrap: anywhere; }

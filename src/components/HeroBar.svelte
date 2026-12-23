@@ -13,6 +13,7 @@
   import { sideName } from '../lib/sides.svelte';
   import { wars } from '../lib/guildwar.svelte';
   import { guildView } from '../lib/guild.svelte';
+  import { myShip, waterName } from '../lib/ships.svelte';
   import { rested, restText } from '../lib/homes.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
@@ -135,7 +136,7 @@
   const aEnd = $derived(c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
   const span = $derived(Math.max(1000, aEnd - aStart));
   const pctOf = (from: number, to: number) => Math.max(0, Math.min(100, ((snow - from) / Math.max(1, to - from)) * 100));
-  type Kind = 'fight' | 'pvp' | 'travel' | 'walk' | 'gather' | 'craft' | 'group' | 'auto';
+  type Kind = 'fight' | 'pvp' | 'travel' | 'walk' | 'gather' | 'craft' | 'group' | 'auto' | 'sail';
   type Status = { kind: Kind; icon: string; text: string; detail?: string; time?: string; pct?: number };
   const status = $derived.by<Status | null>(() => {
     if (me.battle?.status === 'active') return { kind: 'fight', icon: '⚔', text: `Fighting ${me.battle.monster_name}`, detail: `turn ${me.battle.turn}` };
@@ -159,6 +160,11 @@
             detail: more ? `then ${more} more ${more === 1 ? 'land' : 'lands'}` : undefined,
             time: fmt(left), pct: pctOf(aStart, aEnd) }
         : { kind: 'travel', icon: '🧭', text: `Arriving at ${destName}…`, pct: 100 };
+    }
+    // v0.37.2: at sea. The ship goes on from water to water; the detail says where the voyage ends.
+    if (c.action === 'sail') {
+      const s = myShip(), last = s?.dock_at ? zoneName(s.dock_at) : s?.route.length ? waterName(s.route.at(-1)) : '';
+      return { kind: 'sail', icon: '⛵', text: left > 0 ? `Sailing to ${destName}` : `Reaching ${destName}…`, detail: last && last !== destName ? `then on to ${last}` : undefined, time: left > 0 ? fmt(left) : undefined, pct: pctOf(aStart, aEnd) };
     }
     if (c.action === 'gather') {
       const run = c.gather_run;
@@ -237,13 +243,14 @@
     if (!status) return;
     if (status.kind === 'fight') { game.wantTab = 'adventure'; game.fightShow++; return; }
     if (status.kind === 'pvp') return;
+    if (status.kind === 'sail') { game.wantTab = 'adventure'; game.mapHere = 1; return; }
     winKind = status.kind;
     game.activityOpen = true;
   }
   function openReplay() { winKind = 'catchup'; game.activityOpen = true; }
   function closeWin() { game.activityOpen = false; }
   const statusTitle = $derived(
-    !status ? '' : status.kind === 'fight' ? 'Back to the fight' : status.kind === 'pvp' ? 'The fight is on screen' : 'Open: progress, details and what you can do',
+    !status ? '' : status.kind === 'fight' ? 'Back to the fight' : status.kind === 'pvp' ? 'The fight is on screen' : status.kind === 'sail' ? 'Open the sea chart' : 'Open: progress, details and what you can do',
   );
   // v0.22.28: the hero card under the name.
   let cardOpen = $state(false);

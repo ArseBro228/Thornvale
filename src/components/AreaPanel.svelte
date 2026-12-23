@@ -15,7 +15,7 @@
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
-    tierName, type Battle, type Monster,
+    tierName, type Battle, type Monster, type Zone,
   } from '../lib/types';
   import { sky, wardLeft } from '../lib/clime.svelte';
   import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
@@ -34,6 +34,9 @@
   import Party from './Party.svelte';
   import City from './City.svelte';
   import PeopleHere from './PeopleHere.svelte';
+  import { SEA_KIND, ships, waterOf } from '../lib/ships.svelte';
+  import SeaPanel from './SeaPanel.svelte';
+  import SeaShore from './SeaShore.svelte';
   import Safe from './Safe.svelte';
   import { peopleIn } from '../lib/townsfolk.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -108,7 +111,7 @@
   const viaNames = $derived(path ? path.zones.slice(0, -1).map((id) => game.zones.find((x) => x.id === id)?.name ?? id) : []);
   const walkingHere = $derived(c.action === 'travel' && (c.action_zone === z.id || (c.walk_route ?? []).at(-1) === z.id));
 
-  type Tab = 'main' | 'people' | 'here' | 'ground' | 'journal';
+  type Tab = 'main' | 'fish' | 'people' | 'here' | 'ground' | 'journal';
   // Quest givers out on the isle need the quest list even far from a town.
   let askedCity = false;
   $effect(() => {
@@ -228,7 +231,7 @@
     if (hadBattle && !fighting && area.type === 'gather') void loadSettlements();
     hadBattle = fighting;
   });
-  const mainLabel = $derived(area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : area.type === 'village' ? 'Trade' : 'Monsters');
+  const mainLabel = $derived(area.type === 'sea' ? 'Ship' : area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : area.type === 'village' ? 'Trade' : 'Monsters');
 </script>
 
 {#snippet monsterList(list: Monster[])}
@@ -262,6 +265,55 @@
 {/each}
 {/snippet}
 
+<!-- Gathering at this place (v0.37.2: also fishing at sea). -->
+{#snippet gatherCard(kind: NonNullable<Zone['gather']>)}
+        {@const gi = GATHER_INFO[kind]}
+        {@const g = me.gather}
+        {@const tier = z.gather_tier ?? 1}
+        <div class="row-card stack">
+          <div class="spread"><strong>{gi.icon} {gi.name} <Metal t={tier} /><Info>Gives {gi.gives} of the {tierName(tier)} tier (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of the same tier or better gives a fair chance; any tool, or none, may still be tried.</Info></strong>
+            <span class="small muted">Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></div>
+          {#if here && g}
+            <p class="small">With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
+              <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each{#if g.per_hour}, <strong>≈ {g.per_hour.toLocaleString()}</strong> an hour{/if}.
+              <span class="muted">{PROF_LABEL[GATHER_PROF[kind]]} {profLevel(me.profs?.[GATHER_PROF[kind]])}.</span></p>
+            {#if g.base_secs != null}
+              <Fold id="gather" title="Speed, haul and skill" plain>
+              <ul class="gfacts small">
+                <li><span class="muted">Speed</span> {g.base_secs} s ÷ {(1 + (g.speed_prof ?? 0) + (g.speed_tool ?? 0)).toFixed(2)}
+                  <span class="muted">(skill +{Math.round((g.speed_prof ?? 0) * 100)}%, tool +{Math.round((g.speed_tool ?? 0) * 100)}%)</span></li>
+                <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance}&nbsp;<span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance} <span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
+                {#if g.xp_find != null}<li><span class="muted">Skill</span> {g.xp_find} XP a find{#if g.xp_find <= 1 && (g.xp_cap ?? 100) < 100} <span class="muted">(this place teaches in full only up to {PROF_LABEL[GATHER_PROF[kind]]} {g.xp_cap}: move on to a higher tier)</span>{/if}</li>{/if}
+              </ul>
+              </Fold>
+            {/if}
+          {/if}
+          {#if here && c.action === 'gather'}
+            {@const secs = Math.max(1, (endsAt - startedAt) / 1000)}
+            <div class="spread"><span class="small">{c.gather_auto ? 'Auto-gathering' : 'Gathering'}{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
+            <div class="gbar"><i style:width="{Math.min(100, Math.max(0, 100 - (left / secs) * 100))}%"></i></div>
+            {#if run && run.tries > 0}<p class="small muted">So far: {runHaul(run) || 'nothing yet'} · {run.hits} of {run.tries} tries found something{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>{/if}
+            <ProfProgress prof={GATHER_PROF[kind]} gained={run?.xp ?? 0} />
+            <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
+            {#if c.gather_auto}<p class="small muted">Keeps going while you are away (the last 12 hours count) until the Resource Bag is full.</p>{/if}
+            {#if nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
+          {:else}
+            <div class="row">
+              <button class="primary" disabled={busy || !here} onclick={() => gather(1)}>{gi.icon} Gather</button>
+              <button disabled={busy || !here} onclick={() => gather(10)}>×10</button>
+              <button disabled={busy || !here} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
+              {#if !g || g.base_secs != null}
+                <button disabled={busy || !here} onclick={() => gather(0)} title="Gathers until you stop or the Resource Bag is full, offline too">∞ Auto-Gather</button>
+              {/if}
+            </div>
+            {#if here && nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
+            {#if here && run?.ended && run.zone === z.id && run.tries > 0}
+              <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : run.why === 'ambush' ? ' · stopped: ambushed' : run.why === 'beaten' ? ' · stopped: beaten by an ambusher' : run.why === 'dark' ? ' · stopped: the dark took your strength' : ''}{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>
+            {/if}
+          {/if}
+        </div>
+{/snippet}
+
 <div class="area-panel" class:phone>
   <!-- v0.34.0: name and one short line; the long description is under ⓘ. In a city the name is the building you stand
        in, not its district. The painting comes first under the tabs (City.svelte draws it in a city). -->
@@ -270,12 +322,12 @@
       <div class="tt">
         <h2>{#if building}{__t(building.name)}{:else}{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}{/if}{#if about}<Info>{about}</Info>{/if}</h2>
         <div class="small muted sub">
-          {#if inDistrict}<span class="good" title="You are here">●</span>{' '}{/if}{#if area.settlement != null && area.district && onpick}{#if building}{area.name}{' · '}{/if}<button class="link small" onclick={() => onpick(z.id)}>{building ? '' : '‹ '}{z.name}</button>{:else if building}{area.name} · {z.name}{:else}{[area.type === 'city' ? z.name : land?.name, dungeon ? DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon' : '', dungeon ? plural(dungeon.floors, 'floor', 'floors') : ''].filter(Boolean).join(' · ')}{#if area.type !== 'settlement' && area.type !== 'city'}{' '}· <span class:bad={danger}>Lv {area.level}+</span>{/if}{/if}
+          {#if inDistrict}<span class="good" title="You are here">●</span>{' '}{/if}{#if area.settlement != null && area.district && onpick}{#if building}{area.name}{' · '}{/if}<button class="link small" onclick={() => onpick(z.id)}>{building ? '' : '‹ '}{z.name}</button>{:else if building}{area.name} · {z.name}{:else if area.type === 'sea'}{SEA_KIND[ships.waters?.get(waterOf(z.id) ?? -1)?.kind ?? 1]}{:else}{[area.type === 'city' ? z.name : land?.name, dungeon ? DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon' : '', dungeon ? plural(dungeon.floors, 'floor', 'floors') : ''].filter(Boolean).join(' · ')}{#if area.type !== 'settlement' && area.type !== 'city'}{' '}· <span class:bad={danger}>Lv {area.level}+</span>{/if}{/if}
         </div>
       </div>
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
     </div>
-    {#if !inDistrict}
+    {#if !inDistrict && area.type !== 'sea'}
     <div class="where">
       {#if here}
         <span class="small muted">Pick a building below to walk over.</span>
@@ -298,10 +350,11 @@
     </div>
     {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
-    <NextStep />
+    {#if area.type !== 'sea'}<NextStep />{/if}
     <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
     <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
       { id: 'main', label: mainLabel, count: roaming.length || undefined },
+      ...(area.type === 'sea' && here && c.action !== 'sail' ? [{ id: 'fish', label: 'Fishing', dot: c.action === 'gather' }] : []),
       ...(people.length || tab === 'people' ? [{ id: 'people', label: 'People', count: people.length, dot: peopleWork, title: peopleWork ? 'Someone here has a quest for you' : 'People you can talk to here' }] : []),
       ...(here ? [{ id: 'here', label: helpOpen ? '🆘 Here now' : 'Here now', count: hereCount || undefined, title: helpOpen ? 'Someone here calls for help' : 'Heroes who stand here' }] : []),
       ...(here && (groundN || tab === 'ground') ? [{ id: 'ground', label: 'Ground', points: groundN, title: 'Items lying here: anyone in this place can pick them up' }] : []),
@@ -310,11 +363,13 @@
   </div>
 
   <div class="pb stack" bind:this={body}>
-    {#if !z.city}<ArtSlot slot={landArt} />{/if}
+    {#if !z.city && area.type !== 'sea'}<ArtSlot slot={landArt} />{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
       {#if here && !me.battle}<Party />{/if}
-      {#if area.type === 'settlement' && area.settlement != null}
+      {#if here && land && !z.city}<SeaShore />{/if}
+      {#if area.type === 'sea'}<SeaPanel />
+      {:else if area.type === 'settlement' && area.settlement != null}
         <SettlementInside id={area.settlement} {here} {onpick} />
         {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
         {#if !z.city && z.trade}
@@ -337,9 +392,6 @@
         {#if here}<TradePost />
         {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
       {:else if area.type === 'gather' && z.gather}
-        {@const gi = GATHER_INFO[z.gather]}
-        {@const g = me.gather}
-        {@const tier = z.gather_tier ?? 1}
         {#if site}
           <div class="row-card stack site {site}">
             <div class="spread"><strong>{SITE_LABEL[site].icon} {site === 'enterprise' && works ? `${works.name} · [${works.guild_tag}]` : SITE_LABEL[site].name}<Info>{#if site === 'wild'}Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.{#if !holdsLand} The guild that holds {land?.name ?? 'this land'} can clear the lair and found a {fits?.name.toLowerCase() ?? 'works'} here.{/if}{:else if site === 'safe'}Worked by the townsfolk and watched by the guard: no monsters, no ambushes, and no bonus for untouched ground.{:else if site === 'cleared'}{cleared?.by ?? 'Someone'} beat the brood: no monsters and no ambushes for now. If no works are founded here, they come back.{:else if works}{worksMine ? `Your guild's works: safe ground, and members keep the ${Math.round(rules.rich * 100)}% chance of one more unit a find.` : `Safe ground under the guard of ${works.guild_name}. You may gather here, but ${Math.round(rules.tithe * 100)}% of the ore, logs or herbs you find goes to their works.`}{/if}</Info></strong>
@@ -368,48 +420,7 @@
             {/if}
           </div>
         {/if}
-        <div class="row-card stack">
-          <div class="spread"><strong>{gi.icon} {gi.name} <Metal t={tier} /><Info>Gives {gi.gives} of the {tierName(tier)} tier (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of the same tier or better gives a fair chance; any tool, or none, may still be tried.</Info></strong>
-            <span class="small muted">Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></div>
-          {#if here && g}
-            <p class="small">With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:
-              <strong class:bad={g.chance < 0.3} class:good={g.chance >= 0.6}>{Math.round(g.chance * 100)}%</strong> a try, {g.secs} s each{#if g.per_hour}, <strong>≈ {g.per_hour.toLocaleString()}</strong> an hour{/if}.
-              <span class="muted">{PROF_LABEL[GATHER_PROF[z.gather]]} {profLevel(me.profs?.[GATHER_PROF[z.gather]])}.</span></p>
-            {#if g.base_secs != null}
-              <Fold id="gather" title="Speed, haul and skill" plain>
-              <ul class="gfacts small">
-                <li><span class="muted">Speed</span> {g.base_secs} s ÷ {(1 + (g.speed_prof ?? 0) + (g.speed_tool ?? 0)).toFixed(2)}
-                  <span class="muted">(skill +{Math.round((g.speed_prof ?? 0) * 100)}%, tool +{Math.round((g.speed_tool ?? 0) * 100)}%)</span></li>
-                <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance}&nbsp;<span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance} <span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
-                {#if g.xp_find != null}<li><span class="muted">Skill</span> {g.xp_find} XP a find{#if g.xp_find <= 1 && (g.xp_cap ?? 100) < 100} <span class="muted">(this place teaches in full only up to {PROF_LABEL[GATHER_PROF[z.gather]]} {g.xp_cap}: move on to a higher tier)</span>{/if}</li>{/if}
-              </ul>
-              </Fold>
-            {/if}
-          {/if}
-          {#if here && c.action === 'gather'}
-            {@const secs = Math.max(1, (endsAt - startedAt) / 1000)}
-            <div class="spread"><span class="small">{c.gather_auto ? 'Auto-gathering' : 'Gathering'}{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
-            <div class="gbar"><i style:width="{Math.min(100, Math.max(0, 100 - (left / secs) * 100))}%"></i></div>
-            {#if run && run.tries > 0}<p class="small muted">So far: {runHaul(run) || 'nothing yet'} · {run.hits} of {run.tries} tries found something{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>{/if}
-            <ProfProgress prof={GATHER_PROF[z.gather]} gained={run?.xp ?? 0} />
-            <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
-            {#if c.gather_auto}<p class="small muted">Keeps going while you are away (the last 12 hours count) until the Resource Bag is full.</p>{/if}
-            {#if nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
-          {:else}
-            <div class="row">
-              <button class="primary" disabled={busy || !here} onclick={() => gather(1)}>{gi.icon} Gather</button>
-              <button disabled={busy || !here} onclick={() => gather(10)}>×10</button>
-              <button disabled={busy || !here} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
-              {#if !g || g.base_secs != null}
-                <button disabled={busy || !here} onclick={() => gather(0)} title="Gathers until you stop or the Resource Bag is full, offline too">∞ Auto-Gather</button>
-              {/if}
-            </div>
-            {#if here && nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
-            {#if here && run?.ended && run.zone === z.id && run.tries > 0}
-              <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : run.why === 'ambush' ? ' · stopped: ambushed' : run.why === 'beaten' ? ' · stopped: beaten by an ambusher' : run.why === 'dark' ? ' · stopped: the dark took your strength' : ''}{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>
-            {/if}
-          {/if}
-        </div>
+        {@render gatherCard(z.gather)}
         {#if works && land}
           <SettlementInside id={works.id} {here} />
           <SettlementsPanel {land} only={works.id} />
@@ -437,6 +448,7 @@
         {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
         {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
+    {:else if tab === 'fish' && z.gather}{@render gatherCard(z.gather)}
     {:else if tab === 'people'}
       <PeopleHere {people} />
     {:else if tab === 'here'}
