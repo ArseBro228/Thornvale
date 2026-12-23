@@ -5,7 +5,7 @@
    */
   import { fullItem, game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
-  import { canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
+  import { above, canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
   import { pictureOf } from '../lib/forgeart';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
@@ -58,8 +58,8 @@
   const K = $derived(kinds.find((k) => k.key === p.key) ?? kinds[0]);
   const line = $derived(K && K.lines.includes(p.line?.[K.key] ?? '') ? p.line![K.key] : K?.lines[0]);
   const ofLine = $derived(mine.filter((r) => lineOf(r) === line).sort((a, b) => a.tier - b.tier));
-  /** The best tier the hero can wear, until one is picked. */
-  const start = $derived(Math.max(1, ...ofLine.filter((r) => (game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level).map((r) => r.tier)));
+  /** The best tier the hero can wear (and their own workshop can make), until one is picked. */
+  const start = $derived(Math.max(1, ...ofLine.filter((r) => (game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level && !above(r)).map((r) => r.tier)));
   const r = $derived(ofLine.find((x) => x.tier === (p.tier ?? start)) ?? ofLine[0]);
   const brief = $derived(r ? game.itemBrief[r.out_id] : undefined);
 
@@ -83,9 +83,12 @@
   const unskilled = $derived(temper && skill < TIER_NEED[temper.tier - 1]
     ? __t('To temper with {0} you need {1} {2} (you have {3})', [game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
 
+  /** v0.36.5: the hero's own workshop has to be good enough for the body. */
+  const blocked = $derived(r && above(r) ? __t('Your workshop is not good enough for this pattern yet') : unskilled);
+
   const bodies = $derived<Swatch[]>(ofLine.map((x) => {
     const n = canMake(x), lv = game.itemBrief[x.out_id]?.min_level ?? 1;
-    return { id: String(x.tier), color: matColor(bodyMat, x.tier), name: matName(bodyMat, x.tier), sub: __t('level {0}', [lv]), note: n > 0 ? __t('enough for {0}', [n.toLocaleString()]) : undefined, ok: true, dim: n < 1,
+    return { id: String(x.tier), color: matColor(bodyMat, x.tier), name: matName(bodyMat, x.tier), sub: __t('level {0}', [lv]), note: above(x) ? __t('needs a better workshop') : n > 0 ? __t('enough for {0}', [n.toLocaleString()]) : undefined, ok: !above(x), dim: n < 1,
       title: lacks(x) ? __t('{0} {1} for a sure hand, you have {2}. Below it most pieces fail.', [PROF_LABEL[x.prof!], x.prof_level ?? 0, skillOf(x)]) : undefined };
   }));
   const tempers = $derived<Swatch[]>(!temperFam || !brief ? [] : [
@@ -166,13 +169,13 @@
         <h5>It takes</h5>
         <div class="cost">
           {#each cost as [k, v] (k)}<span class:short={have(k) < v}><i style:background={resColor(k)}></i><strong>{v}</strong> {game.resources[k]?.name ?? k} <span class="muted">({have(k).toLocaleString()})</span></span>{/each}
-          {#if r.gold}<span class:short={me.character.gold < goldOf(r, aim)}><i style:background="#e0b34c"></i>{goldOf(r, aim).toLocaleString()} gold</span>{/if}
+          {#if goldOf(r, aim)}<span class:short={me.character.gold < goldOf(r, aim)}><i style:background="#e0b34c"></i>{goldOf(r, aim).toLocaleString()} gold</span>{/if}
           {#if r.prof}<span class:short={lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${skillOf(r)})` : ''}</span>{/if}
           {#if aimCost(r, aim) > 1}<span class="aimed" title="Aiming for {rarityName(aim)} takes more materials and a higher fee for every piece">×{aimCost(r, aim)} cost</span>{/if}
         </div>
         <CraftOdds {r} {aim} temper={temper?.id ?? null} />
-        {#if unskilled}<p class="small bad">{unskilled}</p>{/if}
-        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} {working} blocked={unskilled} />
+        {#if blocked}<p class="small bad">{blocked}</p>{/if}
+        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} {working} {blocked} />
       </div>
     </section>
     {#if open}<div class="full"><ItemDetails itemId={r.out_id} head={false} rarity={aim || null} /></div>{/if}

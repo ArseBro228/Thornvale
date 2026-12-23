@@ -12,12 +12,13 @@
   import ProfProgress from './ProfProgress.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
-  import { aimChoices, aimCost, canAim, canMake, dur, goldOf, have, lacks, loadQuality, needs } from '../lib/bench.svelte';
+  import { above, aimChoices, aimCost, canAim, canMake, dur, goldOf, have, lacks, loadQuality, needs } from '../lib/bench.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import Forge from './Forge.svelte';
   import TemperBench from './TemperBench.svelte';
   import TemperMark from './TemperMark.svelte';
+  import { ownAt } from '../lib/homes.svelte';
   import { temperOf } from '../lib/temper';
   import { rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type Recipe, type Station, tierName } from '../lib/types';
 
@@ -61,6 +62,8 @@
   const NPC_STATION: Record<string, Station> = { tilda: 'general', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'alchemy' };
   const station = $derived<Station>(at ?? NPC_STATION[npc ?? 'tilda'] ?? 'general');
   const S = $derived(STATIONS[station]);
+  /** v0.36.5: a workshop the hero rents: nobody's quote hangs there. */
+  const own = $derived(ownAt(station));
   const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station));
   const kinds = $derived(S.kinds.filter((k) => mine.some((r) => r.kind === k)));
 
@@ -191,7 +194,7 @@
       </select>
     </label>
     <label><input type="checkbox" bind:checked={onlyCan} /> Only what I can make</label>
-    <Info><p><em>"{S.quote}"</em> {station === 'alchemy' && npc === 'mag' ? 'Old Mag\'s bench' : S.who}</p>
+    <Info>{#if !own}<p><em>"{S.quote}"</em> {station === 'alchemy' && npc === 'mag' ? 'Old Mag\'s bench' : S.who}</p>{/if}
       <p>{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes: tier, stats and what you need to wear it.</p>
       <p>Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p></Info>
   </div>
@@ -213,7 +216,8 @@
           {#each Object.entries(needs(r, aimOf(r))) as [k, v] (k)}
             <span class:bad={have(k) < v} class:good={have(k) >= v}>{v} × {resName(k)} <span class="muted">({have(k)})</span></span>
           {/each}
-          {#if r.gold}<span class:bad={me.character.gold < goldOf(r, aimOf(r))}>{goldOf(r, aimOf(r)).toLocaleString()} gold</span>{/if}
+          {#if above(r)}<span class="bad">needs a better workshop</span>{/if}
+          {#if goldOf(r, aimOf(r))}<span class:bad={me.character.gold < goldOf(r, aimOf(r))}>{goldOf(r, aimOf(r)).toLocaleString()} gold</span>{/if}
           {#if aimCost(r, aimOf(r)) > 1}<span class="aimed" title="Aiming for {rarityName(aimOf(r))} takes more materials and a higher fee for every piece">×{aimCost(r, aimOf(r))} cost</span>{/if}
           {#if r.prof}<span class:bad={lacks(r)} class:muted={!lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${profLevel(me.profs?.[r.prof])})` : ''}</span>{/if}
         </div>

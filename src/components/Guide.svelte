@@ -39,7 +39,7 @@
     { id: 'gear', label: 'Gear', icon: '🛡', blurb: 'Your mannequin and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.' },
     { id: 'world', label: 'World & travel', icon: '🗺', blurb: 'The map, walking routes inside a land, long roads between lands, ambushes, night and weather, horses, dungeons, villages and trade.' },
     { id: 'craft', label: 'Gathering & crafting', icon: '⛏', blurb: 'The Resource Bag, gathering and Auto-Gathering, crafting at the workshops, dismantling, enchanting, runes and item quality.' },
-    { id: 'city', label: 'Cities', icon: '🏰', blurb: 'Hearthmoor and its districts: quests and bounties, shops and services, the Junk Dealer and the auction house.' },
+    { id: 'city', label: 'Cities', icon: '🏰', blurb: 'Hearthmoor and its districts: quests and bounties, shops and services, your own house and workshop, the Junk Dealer and the auction house.' },
     { id: 'guilds', label: 'Guilds & lands', icon: '⚑', blurb: 'Guilds, sieges and the battle for a land, buildings and their economy, and guild cities built from scratch.' },
     { id: 'tables', label: 'Tables & numbers', icon: '🔢', blurb: 'Every number in one place, read from the game\'s own data.' },
     { id: 'db', label: 'Item database', icon: '🔎', blurb: 'Where every item and material comes from, and what it is for.' },
@@ -275,6 +275,7 @@
           <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
           <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
           <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
+          <tr><th>A house, a chest, a workshop of your own</th><td>Home Street and Craftsmen's Row, in the Homes section of every city beyond the isle</td></tr>
           <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
           <tr><th>Quests</th><td>Townsfolk with 📜, the Steward's hall in a capital, the Bounty board by the gate of every city; your Quests tab lists them all</td></tr>
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
@@ -1795,7 +1796,7 @@
         <li><strong>Two materials</strong>: the <strong>body</strong> of a piece says how strong it is, that is its tier. Its <strong>temper</strong> says what it is like: a second material with a nature of its own. Any tier works with any body, so Copper and Silver stay useful at level 60.</li>
         <li><strong>What takes what</strong>: metal weapons, shields and heavy armor are tempered with metal; bows, crossbows, staves, wands, totems, quarterstaves, lutes, quills and decks of cards with wood; light and medium armor and grimoires with leather. Robes, jewelry and tools take no temper yet.</li>
         <li><strong>When</strong>: while the piece is made, in the forge window, or later in the <strong>Temper</strong> tab of the Melee, Ranged and Arcane Workshop. A piece from a shop or from a monster can be tempered too, and every one of the three benches takes every piece.</li>
-        <li><strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier's metal is worth.</li>
+        <li><strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier's metal is worth. In a workshop that you rent there is no fee.</li>
         <li><strong>Skill</strong>: Smithing for metal, Woodworking for wood, Leatherworking for leather, at the level the material's own tier asks for: 0, 5, 10, 20, 30, 40, 50, 60, 70, 80. It teaches a little of that trade.</li>
         <li>What a temper gives <strong>grows with the tier of the piece</strong>, not with its own. One-handed weapons get 60% of what two-handed ones do, small pieces of armor half of what chest and legs do.</li>
         <li>A piece has one temper. A new one takes the place of the old. Dismantling gives half of the temper's material back, and auto-dismantle never touches a tempered piece.</li>
@@ -1816,6 +1817,7 @@
             <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>
           </ul>
           Weapons and armor are made in the <strong>forge window</strong>: pick the piece, its body (the tier) and its temper, and see it before you make it. Everything else stands in a list with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
+        <li><strong>No fee:</strong> rent a workshop of your own on Craftsmen's Row (see Cities, Your own workshop). It is worth it when you craft a lot.</li>
         <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
         <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (slower past 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
       </ul>
@@ -1997,6 +1999,49 @@
         <li><strong>Enhancement Center</strong> (Crafts): everything that makes gear you already own better, in three tabs: <strong>Upgrades &amp; repairs</strong> (no limit but rising prices; repairs are only done here; lifting known curses), <strong>Enchanting</strong> and <strong>Runes</strong>.</li>
         <li><strong>Stables</strong> (Shops district): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33) and room to your Resource Bag (+900, +1,500, +2,200, +3,300). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
         <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Companions and summons).</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🏠 Your own house</h2>
+      <ul>
+        <li>Every city of the world has a section called <strong>Homes</strong>. On <strong>Home Street</strong> Petra Lockett sells you a house. Hearthmoor has none (nobody comes back to the isle), and guild cities have none yet.</li>
+        <li>You can own one house in each city. The first costs <strong>3,000 gold</strong>, and every further one twice as much as the one before. A house has no upkeep and never gets lost.</li>
+        <li><strong>The chest</strong> keeps items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city: to use it you have to stand on Home Street there. Worn gear, gear with runes in it and caravan cargo cannot go in.</li>
+        <li><strong>The bed</strong> gives you full health and mana at once and makes you <strong>Rested</strong> for 12 hours: more XP from fights (Auto-Battle too), gathering and crafting, wherever you go. You can sleep as often as you like, the 12 hours just begin anew.</li>
+        <li>A bigger house takes gold, materials and time. You can use the house while the builders are at work.
+          <div class="scroll"><table class="grid">
+            <thead><tr><th>House</th><th class="n">Gold</th><th class="n">Building</th><th class="n">Items</th><th class="n">Materials</th><th class="n">Rested</th></tr></thead>
+            <tbody>
+              <tr><td>Cottage</td><td class="n">3,000</td><td class="n">at once</td><td class="n">30</td><td class="n">3,000</td><td class="n">+10% XP</td></tr>
+              <tr><td>Town house</td><td class="n">12,000</td><td class="n">10 min</td><td class="n">60</td><td class="n">8,000</td><td class="n">+12% XP</td></tr>
+              <tr><td>Stone house</td><td class="n">40,000</td><td class="n">30 min</td><td class="n">100</td><td class="n">20,000</td><td class="n">+14% XP</td></tr>
+              <tr><td>Manor</td><td class="n">120,000</td><td class="n">2 hours</td><td class="n">150</td><td class="n">40,000</td><td class="n">+17% XP</td></tr>
+              <tr><td>Great house</td><td class="n">350,000</td><td class="n">6 hours</td><td class="n">220</td><td class="n">80,000</td><td class="n">+20% XP</td></tr>
+            </tbody>
+          </table></div></li>
+        <li>You can sell a house once its chest is empty. Half of the gold you put into it comes back, the materials do not.</li>
+      </ul>
+    </section>
+
+    <section data-tab="city" class:off={tab !== 'city'}>
+      <h2>🔑 Your own workshop</h2>
+      <ul>
+        <li>On <strong>Craftsmen's Row</strong>, next to Home Street, Jory Tenpenny rents out six workshops: Melee, Ranged, Arcane, Jewelry, General and Alchemy. While the rent is paid, <strong>you pay no fee for the work</strong> there, tempering included, however much you make. You still need the materials and the skill.</li>
+        <li>Pay for a day, a week (the price of 6 days) or 30 days (the price of 24), up to 60 days ahead. With a house in the same city the rent is <strong>half</strong>.</li>
+        <li>If the rent runs out, the workshop closes. It keeps its grade: pay again and it opens as you left it. Work you have begun is finished in any case.</li>
+        <li>A workshop starts bare. Each grade takes gold and materials once, raises the rent and makes the workshop better:
+          <div class="scroll"><table class="grid">
+            <thead><tr><th>Grade</th><th class="n">Rent a day</th><th class="n">To improve</th><th>Patterns up to</th><th class="n">Quality bonus</th><th class="n">Faster</th></tr></thead>
+            <tbody>
+              <tr><td>Bare workshop</td><td class="n">90</td><td class="n">free</td><td>Silver</td><td class="n">+4%</td><td class="n">5%</td></tr>
+              <tr><td>Good workshop</td><td class="n">180</td><td class="n">4,000</td><td>Starsilver</td><td class="n">+8%</td><td class="n">10%</td></tr>
+              <tr><td>Fine workshop</td><td class="n">300</td><td class="n">15,000</td><td>Thornheart</td><td class="n">+12%</td><td class="n">15%</td></tr>
+              <tr><td>Great workshop</td><td class="n">600</td><td class="n">50,000</td><td>Skyforge</td><td class="n">+16%</td><td class="n">20%</td></tr>
+              <tr><td>Masterwork workshop</td><td class="n">900</td><td class="n">150,000</td><td>Heartstone</td><td class="n">+20%</td><td class="n">25%</td></tr>
+            </tbody>
+          </table></div></li>
+        <li>The city's own workshops stay as they are: they make everything, for a fee.</li>
       </ul>
     </section>
 
