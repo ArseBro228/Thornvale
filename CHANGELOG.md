@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.38.9 — The Whole Night's Work (2026-12-23)
+
+- Fixed: a long night of gathering in a dark land is worked out to the end. Until today a hero whose player was away was carried to the hearth after the second ambush, paid gold for it, and nobody said what had been gathered. Now you get the finds of the whole night. If the dark does take your strength, the journal first tells you what you gathered, and it costs nothing while you are away.
+- Fixed: founding a settlement where there is no land, on open water or in a dungeon, tells you why it cannot be done.
+- Fixed: the line that says what a piece with a heart comes apart into is translated.
+
 ## v0.38.8 — Worldsend (2026-12-23)
 
 - Worldsend is open, the last of the far lands: 130 lands for levels 91 to 100. The world has broken to pieces there, and 42 chains hold them together. You get there with a ship that can take the edge of the world. Brink is its harbour city, and every house in it is tied to the next one.

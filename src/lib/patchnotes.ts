@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.38.9',
+    date: '2026-12-23',
+    title: "The Whole Night's Work",
+    changes: [
+      "Fixed: a long night of gathering in a dark land is worked out to the end. Until today a hero whose player was away was carried to the hearth after the second ambush, paid gold for it, and nobody said what had been gathered. Now you get the finds of the whole night. If the dark does take your strength, the journal first tells you what you gathered, and it costs nothing while you are away.",
+      "Fixed: founding a settlement where there is no land, on open water or in a dungeon, tells you why it cannot be done.",
+      "Fixed: the line that says what a piece with a heart comes apart into is translated.",
+    ],
+  },
+  {
     version: '0.38.8',
     date: '2026-12-23',
     title: 'Worldsend',

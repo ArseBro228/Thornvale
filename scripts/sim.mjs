@@ -87,7 +87,7 @@ async function build(cls, L) {
   }
   // Gear of the level's tier.
   const [w, armor, a1, a2] = KIT[cls];
-  const [{ t }] = await q(`select public.level_tier($1) t`, [L]);
+  const [{ t, tier }] = await q(`select public.mat_no(public.level_tier($1)) t, public.level_tier($1) tier`, [L]);   // v0.38.9: since the 18 tiers the number in an id is not the tier
   const ids = [`shop_${w}_${t}`, ...['chest', 'feet', 'hands', 'head', 'legs', 'shoulders'].map((s) => `shop_${armor}_${s}_${t}`)];
   const jewel = { str: 'might', dex: 'swift', agi: 'swift', intellect: 'sage', spirit: 'sage', resolve: 'might', vit: 'might' }[a1];
   // A belt, and a quiver for bows (the best arrows the fletcher sells at this level).
@@ -112,7 +112,7 @@ async function build(cls, L) {
   // A player who wears tier t gear has practised its proficiencies at least that far.
   await q(`insert into public.character_proficiencies (character_id, prof_id, xp)
            select $1, p.id, public.prof_xp_for(least(100, public.prof_need($2) + 5)) from public.proficiencies p
-           on conflict (character_id, prof_id) do update set xp = excluded.xp`, [cid, t]);
+           on conflict (character_id, prof_id) do update set xp = excluded.xp`, [cid, tier]);
   // The starter weapon goes first, so a one-handed class weapon lands in the main hand.
   await q(`delete from public.inventory where character_id = $1 and equip_slot in ('hand1', 'hand2')`, [cid]);
   for (const item of ids) {
