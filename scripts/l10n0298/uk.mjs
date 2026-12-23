@@ -9,11 +9,11 @@ export const UI = [
   ['is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.',
     'означає: краще за те, що на вас, і ні в чому не гірше. Число показує рівень, потрібний для речі; червоне означає, що вдягнути її ще не можна.'],
   ['Sell / dismantle many', 'Продати чи розібрати кілька'], ['Dismantle many', 'Розібрати кілька'],
-  ['Your bag is full: new loot is left behind. With auto-dismantle on, junk never needs a slot.', 'Сумка повна: нова здобич лишається лежати. З авторозбиранням мотлох не займатиме місця.'],
+  ['Your bag is full: new loot is left behind. With auto-dismantle on, junk never needs a slot.', 'Сумка повна: нова здобич залишається на місці. З увімкненим авторозбором мотлох не займатиме місця.'],
   ['Pick…', 'Вибрати…'], ['How the bag looks', 'Вигляд сумки'], ['Tiles', 'Плитки'], ['List', 'Список'],
   ['{0} and everything worn', '{0} і все вдягнене'],
   ['Tap a piece to see what it is.', 'Торкніться речі, щоб дізнатися, що це.'], ['Nothing worn at all.', 'Нічого не вдягнено.'],
-  ['Lift it at the Enhancement Center ({0}g).', 'Зняти його можна в Центрі посилення ({0} зол.).'],
+  ['Lift it at the Enhancement Center ({0}g).', 'Зняти його можна в Центрі покращення ({0} зол.).'],
   // the guide
   ['Your hero and bag, weapons and hands, belts and consumables, rarity, quality, wear and upgrades.', 'Ваш герой і сумка, зброя й руки, пояси й припаси, рідкість, якість, знос і покращення.'],
   ['<strong>⚙ Settings</strong> (in the menu; under More on a phone) has three pages. <strong>Display</strong>: language, text size, flavor text, a question before selling or dismantling a single item, and hiding the chat on wide screens. <strong>Account</strong>: save a guest hero with an email and password, change the password, log out. <strong>App</strong>: install the game on your phone or computer.',
@@ -27,7 +27,7 @@ export const UI = [
   ['<strong>How a piece looks</strong> tells you what it is. Its form comes from its shape or its name, its color from its tier, its trim from the temper, and a heart makes it glow. Without a temper the trim has the color of the rarity. From Emberite on gear is engraved, from Skyforge on it has a gilded edge, and from Vaelsteel on it shines. Legendary and mythical finds have this at every level.',
     '<strong>Вигляд речі</strong> каже, що це за річ. Обриси дає форма або назва, колір дає ранг, оздоблення дає гарт, а від серця річ світиться. Без гарту оздоблення має колір рідкості. Починаючи з рангу «Жарит» спорядження вкрите гравіюванням, з рангу «Небесна сталь» має позолочений край, а з рангу «Ваельська сталь» сяє. У легендарних і міфічних знахідок це є на будь-якому рівні.'],
   ['<strong>Trying on</strong>: tap a piece in the bag and your hero wears it at once, just to look. The card beside it compares it with what you wear and has the buttons: equip or swap in, first or second ring, main or off hand, lock, sell, dismantle, drop. Two quick taps on a piece put it on or take it off. With a mouse you can also drag it.',
-    '<strong>Приміряння</strong>: торкніться речі в сумці, і герой одразу постане в ній, лише для огляду. Картка поруч порівнює її з тим, що на вас, і має кнопки: вдягнути або замінити, перший чи другий перстень, основна чи друга рука, замкнути, продати, розібрати, викинути. Два швидкі дотики до речі вдягають її або знімають. Мишею її можна ще й перетягнути.'],
+    '<strong>Приміряння</strong>: торкніться речі в сумці, і герой одразу постане в ній, лише для огляду. Картка поруч порівнює її з тим, що на вас, і має кнопки: вдягнути або замінити, перший чи другий перстень, основна чи друга рука, заблокувати, продати, розібрати, викинути. Два швидкі дотики до речі вдягають її або знімають. Мишею її можна ще й перетягнути.'],
   ['<strong>Other heroes</strong>: <strong>See the hero</strong> shows any other hero in full gear, and a tap on a piece compares it with yours. You find it in the list of heroes in a place, on a friend and in the chat; in the party, in the guild and on the duel ladder tap the name. Nobody sees your bag, your gold or your tools.',
     "<strong>Інші герої</strong>: <strong>Оглянути героя</strong> показує будь-якого іншого героя в повному спорядженні, а дотик до речі порівнює її з вашою. Ця кнопка є в списку героїв у місцині, у друзів і в чаті; у загоні, в гільдії та в рейтингу дуелей торкніться імені. Вашої сумки, золота й інструментів не бачить ніхто."],
   ["<strong>The bag</strong> shows every piece as a tile; the two buttons on the right switch between tiles and a list. The number on a tile is the level it needs. ▲ is better than what you wear and worse in nothing, ✦ is enchanted, +3 is an upgrade, and a small light marks what is new since your last visit. Filter by category, search, or tick <strong>Usable now</strong> to hide what you can't equip yet. <strong>Dismantle many</strong> lets you tick several pieces at once; at the Junk Dealer you can sell them too.",
@@ -49,7 +49,7 @@ export const UI = [
   ['The same drawings are everywhere now: in shops, at the auction, in the trade window, in the mail, on the ground, in the summary of Auto-Battle and in the Item database.',
     'Ті самі малюнки тепер усюди: у крамницях, на аукціоні, у вікні обміну, у пошті, на землі, у підсумку автобою та в Базі предметів.'],
   ['The setting “Compact bag” is gone. The two buttons above the bag do its work.', 'Налаштування «Стисла сумка» більше немає. Його роботу роблять дві кнопки над сумкою.'],
-  ['The guide has it all under Gear, Your gear screen.', 'У довіднику все це є в розділі «Спорядження», «Ваше спорядження».'],
+  ['The guide has it all under Gear, Your gear screen.', 'У довіднику все це є в розділі «Спорядження», «Екран спорядження».'],
 ];
 export const CODE = [];
 export const CONTENT = [];

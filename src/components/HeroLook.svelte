@@ -26,6 +26,8 @@
   const pick = (s: EquipSlot) => { if (worn[s] ?? heldBy(worn, s)) place = place === s ? null : s; };
   let box = $state<HTMLElement | null>(null);
   $effect(() => { box?.focus(); });
+  // "Where it comes from" opens the guide: this window makes room for it.
+  $effect(() => { if (game.guideOpen) close(); });
 </script>
 
 {#snippet cell(s: EquipSlot)}

@@ -58,7 +58,7 @@
         <span class="hd">This</span>
         <span class="hd">
           {#if worn.length > 1}
-            <select bind:value={against} aria-label="Compare with">
+            <select value={vs?.id} onchange={(ev) => (against = Number(ev.currentTarget.value))} aria-label="Compare with">
               {#each worn as w (w.id)}<option value={w.id}>{w.name ?? w.item.name}</option>{/each}
             </select>
           {:else}

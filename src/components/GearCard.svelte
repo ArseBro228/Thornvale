@@ -134,7 +134,7 @@
 </aside>
 
 <style>
-  .gearcard { position: fixed; margin: 0; z-index: 35; width: 372px; max-width: calc(100vw - 20px); max-height: min(660px, calc(100dvh - 20px)); display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+  .gearcard { position: fixed; margin: 0; z-index: 24; width: 372px; max-width: calc(100vw - 20px); max-height: min(660px, calc(100dvh - 20px)); display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
     background: var(--panel); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 14px 44px #000c, 0 0 0 1px #0008; }
   header { display: flex; gap: 0.7rem; align-items: center; padding: 0.7rem 0.75rem 0.55rem; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel)); }
   .ti { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
@@ -150,9 +150,10 @@
   .t { width: 46px; flex: none; }
   .w { flex: 1; min-width: 0; min-height: 0; padding: 0; background: none; border: 0; text-align: left; display: flex; flex-direction: column; line-height: 1.25; }
   .w > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-  footer { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); background: var(--panel-2); }
+  footer { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); background: var(--panel-2); }
+  footer .primary { padding: 0 0.75rem; }
   .sp { flex: 1; }
-  .ic { min-width: 40px; padding: 0 0.5rem; display: grid; place-items: center; }
+  .ic { min-width: 36px; padding: 0 0.4rem; display: grid; place-items: center; }
   .ic.on { color: var(--accent); border-color: var(--accent); }
   .off { width: 100%; }
   .mini { display: none; }
