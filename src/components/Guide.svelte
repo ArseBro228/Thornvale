@@ -1880,20 +1880,6 @@
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
-      <h2>⚒ Reforging: a piece you love grows with you</h2>
-      <p>Reforging takes a piece <strong>one tier up</strong>. It never fails, and you can do it again and again, up to the last tier. You find it in the <strong>Reforge</strong> tab: weapons, shields and armor at the Melee, Ranged and Arcane Workshop, rings, necklaces and artifacts at the Jewelry Workshop.</p>
-      <ul>
-        <li><strong>What stays:</strong> rarity, quality, bonuses, enchantments, runes, the temper, the heart, the name of the maker and the +N of the smith. Attributes and armor on it grow with the new level, most percentages stay as they are. A temper and a heart grow with the tier, as always.</li>
-        <li><strong>What it becomes:</strong> a piece made after a pattern becomes the next pattern, so an Iron Sword turns into a Silver Sword. A piece with a name of its own keeps the name and becomes as strong as a piece of the new level.</li>
-        <li><strong>Price:</strong> twice the materials and twice the gold of the pattern it goes by, of the new tier. If the smith has improved the piece, you also pay what the same +N would cost more on the new tier. You can leave the +N behind and save that gold.</li>
-        <li><strong>Skill:</strong> the same trade and level as for making a piece of the new tier. It teaches twice as much as making one.</li>
-        <li><strong>To wear it</strong> you need the level and the attributes of the new tier. The table shows this before you pay. A worn piece has to come off first.</li>
-        <li><strong>Selling:</strong> the Junk Dealer pays for a reforged piece what he paid before. Other players decide for themselves.</li>
-        <li>Tools, belts, backpacks and mounts cannot be reforged. In your own workshop there is no fee for the work, but it takes a workshop good enough for the new tier.</li>
-      </ul>
-    </section>
-
-    <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>🏭 Workshops and alchemy</h2>
       <ul>
         <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:

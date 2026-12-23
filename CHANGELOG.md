@@ -2,17 +2,6 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.37.7 — Reforging (2026-12-23)
-
-- Reforging: take a piece you love one tier up. It keeps its rarity, quality, bonuses, enchantments, runes, temper, heart and the +N of the smith. It never fails, and you can do it again up to the last tier.
-- A piece made after a pattern becomes the next pattern: an Iron Sword turns into a Silver Sword. A piece with a name of its own keeps its name and becomes as strong as a piece of the new level.
-- You find it in the new Reforge tab. Weapons, shields and armor go to the Melee, Ranged or Arcane Workshop, rings, necklaces and artifacts to the Jewelry Workshop.
-- It costs twice the materials and twice the gold of making a piece of the new tier, and asks for the same skill. For a piece the smith has improved you also pay what the +N would cost more, or you leave the +N behind.
-- The page shows every number before and after, what stays as it is, and whether you can wear the new piece.
-- The Junk Dealer pays for a reforged piece what he paid before. It is made to be worn, not to be sold to him.
-- Comparing two pieces now shows every bonus, also Dexterity, Spirit, Resolve, resistances, tempers and hearts. Before, some lines were missing.
-- Item cards in your bag now show how far the smith has improved a piece.
-
 ## v0.37.6 — Six Hearts (2026-12-23)
 
 - Six new rare finds: Live Coal, Rime Shard, Storm Glass, Venom Rose, Night Pearl and Prism Splinter. They are hearts, and they have no tier. Set one into a weapon, a shield or a piece of armor, and the piece gets an element.

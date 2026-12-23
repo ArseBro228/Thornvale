@@ -17,7 +17,6 @@
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import Forge from './Forge.svelte';
-  import ReforgeBench from './ReforgeBench.svelte';
   import TemperBench from './TemperBench.svelte';
   import TemperMark from './TemperMark.svelte';
   import TownOrders from './TownOrders.svelte';
@@ -72,11 +71,9 @@
 
   // v0.36.4: weapons and armor are made in the forge window; the same three workshops temper gear you already have.
   const gearShop = $derived(['melee', 'ranged', 'arcane'].includes(station));
-  type View = Kind | 'temper' | 'reforge';
+  type View = Kind | 'temper';
   let picked = $state<View | null>(null);
-  /** v0.37.7: what else a workshop does with gear you already have. */
-  const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(gearShop || station === 'jewelry' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
-  const tab = $derived<View>(picked && (extra.some((x) => x.id === picked) || kinds.includes(picked as Kind)) ? picked : (kinds[0] ?? 'material'));
+  const tab = $derived<View>(picked && (picked === 'temper' ? gearShop : kinds.includes(picked)) ? picked : (kinds[0] ?? 'material'));
   $effect(() => {
     const saved = localStorage.getItem(`tv-workshop-${station}`) as View | null;
     picked = saved;
@@ -189,13 +186,11 @@
       {#if last.prof}<ProfProgress prof={last.prof} />{/if}
     </div>
   {/if}
-  {#if kinds.length + extra.length > 1}
-    <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={[...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], count: k === 'weapon' || k === 'armor' ? undefined : mine.filter((r) => r.kind === k).length })), ...extra]} />
+  {#if kinds.length > 1}
+    <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={[...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], count: k === 'weapon' || k === 'armor' ? undefined : mine.filter((r) => r.kind === k).length })), ...(gearShop ? [{ id: 'temper', label: 'Temper and heart', count: undefined }] : [])]} />
   {/if}
   {#if tab === 'temper'}
     <TemperBench {station} />
-  {:else if tab === 'reforge'}
-    <ReforgeBench {station} />
   {:else if tab === 'weapon' || tab === 'armor'}
     {#key tab + station}<Forge {station} kind={tab} working={!!job} />{/key}
   {:else}
