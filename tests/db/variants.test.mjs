@@ -67,7 +67,7 @@ test('a huge rare monster has the health, the blow and the pay of one', async ()
   assert.equal(big.status, 'won');
   // XP has no random part: 1.35 x 2 of a plain one's.
   assert.ok(Math.abs(big.xp / plain.xp - 2.7) < 0.05, `XP ${big.xp} against ${plain.xp}`);
-  assert.ok(big.gold >= Math.floor(m.level * 3 * 2.7), `gold ${big.gold}`);
+  assert.ok(big.gold >= Math.floor((m.level + 1) * 2.7) && big.gold <= Math.ceil((2 * m.level + 3) * 2.7), `gold ${big.gold}`);   // kill_coins(level) x 2.7
 });
 
 test('bosses are never rolled', async () => {

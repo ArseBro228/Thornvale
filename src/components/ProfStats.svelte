@@ -70,7 +70,12 @@
     {/each}
     <div class="rows small wide">
       <div title="Strength, Vitality, your backpack and your mount set it"><span>Resource Bag</span><b>{sheet.res_used.toLocaleString()} / {sheet.res_cap.toLocaleString()}</b></div>
-      <div title="Skinning level, your skinning knife and the Master Skinner raise it. Only beasts that deal physical or poison damage leave a hide."><span>Hide from a kill (Skinning {profLevel(xp('skinning'))})</span><b>{pct(sheet.skin_chance)}</b></div>
+      <div title="Skinning level, your skinning knife and the Master Skinner raise it."><span>Hide from a beast (Skinning {profLevel(xp('skinning'))})</span><b>{pct(sheet.spoils?.skinning ?? sheet.skin_chance)}</b></div>
+      {#if sheet.spoils}
+        <div title="Tailoring level and your needle raise it."><span>Rags from folk (Tailoring {profLevel(xp('tailoring'))})</span><b>{pct(sheet.spoils.tailoring)}</b></div>
+        <div title="Mining level and your pickaxe raise it."><span>Ore from a golem or elemental (Mining {profLevel(xp('mining'))})</span><b>{pct(sheet.spoils.mining)}</b></div>
+        <div title="Herbalism level and your sickle raise it."><span>Herbs from a plant (Herbalism {profLevel(xp('herbalism'))})</span><b>{pct(sheet.spoils.herbalism)}</b></div>
+      {/if}
     </div>
   {/if}
 </div>

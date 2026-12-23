@@ -5,6 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
+  import LeavesTable from './LeavesTable.svelte';
   import TemperTable from './TemperTable.svelte';
   import Metal from './Metal.svelte';
   import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
@@ -160,7 +161,7 @@
   const TIERS = Array.from({ length: ALL_TIERS }, (_, i) => i + 1);
   const PLACES = TIERS.slice(0, 15); // no land holds the three highest tiers yet
   const PROF_NEED = TIER_NEED;
-  const RES_KINDS: ResourceKind[] = ['wood', 'herb', 'hide', 'gem', 'essence'];
+  const RES_KINDS: ResourceKind[] = ['wood', 'herb', 'hide', 'rag', 'gem', 'essence'];
   const resName = (kind: string, tier: number) => game.resources[matId(kind, tier)]?.name ?? '';
   /** gather_chance() in 0277, before the skill bonus. */
   const gatherChance = (tool: number, tier: number) => Math.min(0.95, Math.max(0.05, 0.3 + 0.2 * (tierPow(tool) - tierPow(tier)) + (tool > 0 ? 0.25 : 0)));
@@ -305,7 +306,7 @@
         <li><strong>Choose a class</strong> early: the story sends you there right after you meet the townsfolk. Walk to the Class Masters district, take an initiation quest (it is done in Mossy Hollow) and hand it in. You get the class weapon, its first skill and the class's skill tree. The auction house opens at level 5.</li>
         <li><strong>Level 6: choose a banner.</strong> After the Hearth Moot, go to the Harbour in Hearthmoor, pick a kingdom or the Free City of Ashcross from the Harbourmaster and sail to its capital, one way. See <em>Kingdoms &amp; races</em> for what each side gives and takes, and report to the Steward's hall when you land.</li>
         <li><strong>Let the hero work for you.</strong> After {AUTO_COMBAT_KILLS} wins against one kind of monster, ⟳ Auto-Battle fights it for you, offline too. At a mine, timberwood or herb glade, ∞ Auto-Gather fills your Resource Bag the same way. Buy a Copper Pickaxe, Woodaxe or Sickle from the Toolmaker first.</li>
-        <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs and hides into ingots, planks, brews, weapons and armor. The benches ask only a small fee, and what you make sells for more than it cost.</li>
+        <li><strong>Make things.</strong> The workshops and the Herb Garden turn ore, logs, herbs, hides and rags into ingots, planks, cloth, brews, weapons and armor. The benches ask only a small fee, and what you make sells for more than it cost.</li>
         <li><strong>Later:</strong> a subclass at level 10 and a guild (founding one costs 500 gold), a specialization at level 20, a horse from the Stables when you can afford one, and the long roads to other lands whenever you dare.</li>
       </ol>
     </section>
@@ -438,7 +439,7 @@
           <tr><th>Proficiency</th><td>A skill from 0 to 100 that grows with use: weapons, armor, gathering and crafting trades.</td></tr>
           <tr><th>Rarity, quality</th><td>Two separate rolls on every drop. Rarity (Junk to Mythical) sets bonus attributes and sockets; quality (crude to masterwork) scales the base numbers.</td></tr>
           <tr><th>Thornblessed</th><td>A very rare blessing on a drop: better quality, one rarity higher and an extra doubled bonus.</td></tr>
-          <tr><th>Essence</th><td>Magical material left by magical monsters, used for enchanting, runes, arcane gear and some brews.</td></tr>
+          <tr><th>Essence</th><td>Magical material left by the undead, spirits and horrors, used for enchanting, runes, arcane gear and some brews.</td></tr>
           <tr><th>Ambusher</th><td>A rare monster that attacks you instead of waiting to be hunted.</td></tr>
           <tr><th>Trait, special attack</th><td>What makes a monster more than a bag of HP: standing traits and attacks that come on a fixed beat.</td></tr>
           <tr><th>Subclass, specialization, mastery</th><td>Your role at level 10, your family of skills at level 20, and the subclass branch where your masteries now grow.</td></tr>
@@ -1033,7 +1034,7 @@
       <ul>
         <li>Passive skills from 0 to 100 that grow with use (Hero tab; the full list is under Tables &amp; numbers). <strong>Weapons</strong> (blades, blunt, polearms, bows, quarterstaves, magic staves, wands, grimoires, scythes, totems, lutes and unarmed) grow when you win holding them; <strong>armor</strong> (robes, light, medium, heavy) when you win wearing it; <strong>gathering</strong> (mining, woodcutting, herbalism, skinning) when you gather or skin; <strong>crafting</strong> (smithing, woodworking, leatherworking, tailoring, alchemy, gemcutting) at the Workshop. Stronger monsters and higher tiers teach more.</li>
         <li>They are <strong>requirements</strong>: weapons, armor and tools of the Iron tier need 5, Silver 10, then 10 more for each tier up to 50 for Thornheart, 5 more for each up to 80 for Heartstone, and then 84, 88, 90, 95 and 100 for the last five. Workshop patterns need the same (materials a bit less). Accessories, shields and arrows need none. Gear you wore when this came in set your starting proficiency.</li>
-        <li>Gathering proficiency adds 0.4% to the chance of every try and 2% gathering speed per level, and 25 levels above a tier's need adds one more to each haul (see Gathering &amp; crafting, Gathering). Skinning makes monsters leave hides more often (+0.3% per level).</li>
+        <li>Gathering proficiency adds 0.4% to the chance of every try and 2% gathering speed per level, and 25 levels above a tier's need adds one more to each haul (see Gathering &amp; crafting, Gathering). Skinning makes beasts leave hides more often (+0.3% per level); Tailoring, Mining and Herbalism do the same for rags, ore and herbs from monsters.</li>
         <li>Tap any proficiency on the Hero tab to see what its level gives you <strong>now</strong>, what the next level adds, and the milestones ahead (new tiers, extra hauls, enchant lines and so on). Weapon and armor proficiencies also add a <strong>combat bonus</strong>: every weapon proficiency level gives +0.5% attack with that weapon (wands, staves and grimoires: +0.5% spell damage too; two weapons use the average), and every armor proficiency level gives +0.4% armor on the pieces of that kind (shields count as heavy). <strong>Unarmed</strong> covers fighting with bare fists, brass knuckles and spiked gauntlets.</li>
       </ul>
     </section>
@@ -1681,11 +1682,11 @@
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>📦 The Resource Bag</h2>
       <ul>
-        <li>Materials never go in your item bag. Ore, logs, herbs, hides, gems, ingots, planks, leather, cut gems and essence are kept in the <strong>Resource Bag</strong> (Hero tab, Materials), counted in units: 50 Copper Ore take 50 units.</li>
+        <li>Materials never go in your item bag. Ore, logs, herbs, hides, rags, gems, ingots, planks, leather, cloth, cut gems and essence are kept in the <strong>Resource Bag</strong> (Hero tab, Materials), counted in units: 50 Copper Ore take 50 units.</li>
         <li><strong>Its size</strong> = 3,000 + 30 per point of Strength + 10 per point of Vitality + your worn backpack + your mount. Strength and Vitality count as shown on the Hero tab, gear included. The panel shows where your room comes from.</li>
         <li><strong>Backpacks</strong> carry two numbers: bag slots and resource capacity, 200 units per bag slot. A Rope Satchel (4 slots) adds 800, a Buckled Haversack (12) adds 2,400, a Thornhide Trekker's Pack (30) adds 6,000. Quality and Smith upgrades raise both numbers together. The table of every backpack is under Tables &amp; numbers.</li>
         <li><strong>Mounts</strong> carry 100 units per saddlebag slot: Hill Pony +900, Vale Cob +1,500, Fen Courser +2,200, Thornbred Charger +3,300. Every Saddlebags training level adds 200 more (and 2 bag slots).</li>
-        <li><strong>What fills it:</strong> gathering, hides, gems and essence from monsters, dismantled gear, materials you craft, goods a guild officer hands you, and half the goods of a building you raid.</li>
+        <li><strong>What fills it:</strong> gathering, what monsters leave (hides, rags, essence, ore, gems, herbs), dismantled gear, materials you craft, goods a guild officer hands you, and half the goods of a building you raid.</li>
         <li><strong>When it is full:</strong> gathering stops, material drops from monsters are lost, and dismantling, Junk Dealer material lots and guild hand-outs are refused until there is room. Taking off a backpack never deletes anything: you keep what you hold and simply cannot add more.</li>
         <li><strong>Making room:</strong> craft with it, sell materials to the Junk Dealer (each has a fixed price), or give them to your guild's storehouse. Other heroes buy them too: the auction house has a <strong>Materials</strong> side (see Cities, The auction house). Materials cannot be traded hand to hand.</li>
       </ul>
@@ -1844,7 +1845,7 @@
         <li><strong>Exceptional work</strong>: at or above the asked level each piece has <strong>2% + 1% for every level above</strong> (at most 60%) to come out exceptional. Materials, brews and arrows: double the amount. Items: at least Superior quality, and five tries at a rarity above the pattern's own.</li>
         <li><strong>Aim for a rarity</strong>: every gear recipe (weapons, armor, shields, jewelry, backpacks, belts and tools; not arrows, materials or brews) has a <strong>Rarity</strong> picker. Left at <em>As it comes</em>, crafting works as before. Pick a rarity above the pattern's own and every piece that comes out is <strong>at least that rare</strong>, with the bonuses and the +10% stats per step that go with it, but fewer pieces come out: each step up multiplies the chance by <strong>45%</strong> (one step 45%, two 20%, three 9%, four 4%, five 2%), improved by 2% of itself for every profession level you are above the pattern, and never better than 85%. An aimed piece also <strong>costs more</strong>: the pattern's materials and fee are multiplied by 1.5 for one step up and by another 0.5 for every further step (×2, ×2.5, ×3, ×3.5, ×4), each material rounded up; the recipe row shows the raised amounts as soon as you pick a rarity. This comes on top of the fail chance for working above your skill. A piece that does not come out is an ordinary failure: the materials are spent and half the time Junk is left. A piece that does come out still rolls the usual upward steps from the aimed rarity (5% a step, 1.5% into Epic and Legendary, 8% into Mythical), so it can be <strong>rarer than you aimed</strong>; exceptional work tries five times for that. The picker shows the chance for every rarity, and the result line counts the pieces that beat the aim. Open the recipe's details (tap its name) and they follow the picker: the rarity tag, the base stats at that rarity, how many random bonuses it rolls, the comparison with what you wear and what the Junk Dealer would pay.</li>
         <li>The profession <strong>Masters</strong> sell perks for all of this (fewer failures, more exceptional work, materials kept, faster work): see Hero and build, Masters and training.</li>
-        <li><strong>Crafting tools</strong>: skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle, mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's crafting fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
+        <li><strong>Crafting tools</strong>: skinning knife (hides drop more often from beasts), smithing hammer, carpenter's saw, tanner's knife, tailor's needle (folk leave rags more often), mortar and pestle, gem chisel and enchanter's rod. Worn in their own slots, each makes its trade's crafting fee cheaper (4% per tier) and sometimes (3% per tier) gives one extra resource or brew. Plain ones are sold at the <strong>Toolmaker</strong> (Pell Cooper, Shops district); better ones are made at the General Workshop.</li>
       </ul>
     </section>
 
@@ -1852,7 +1853,7 @@
       <h2>◆ Temper: what a piece is like</h2>
       <ul>
         <li><strong>Two materials</strong>: the <strong>body</strong> of a piece says how strong it is, that is its tier. Its <strong>temper</strong> says what it is like: a second material with a nature of its own. Any tier works with any body, so Copper and Silver stay useful at level 60.</li>
-        <li><strong>What takes what</strong>: metal weapons, shields and heavy armor are tempered with metal; bows, crossbows, staves, wands, totems, quarterstaves, lutes, quills and decks of cards with wood; light and medium armor and grimoires with leather. Robes, jewelry and tools take no temper yet.</li>
+        <li><strong>What takes what</strong>: metal weapons, shields and heavy armor are tempered with metal; bows, crossbows, staves, wands, totems, quarterstaves, lutes, quills and decks of cards with wood; light and medium armor and grimoires with leather; robes with cloth. Jewelry and tools take no temper.</li>
         <li><strong>When</strong>: while the piece is made, in the forge window, or later in the <strong>Temper</strong> tab of the Melee, Ranged and Arcane Workshop. A piece from a shop or from a monster can be tempered too, and every one of the three benches takes every piece.</li>
         <li><strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier's metal is worth. In your own workshop there is no fee.</li>
         <li><strong>Skill</strong>: Smithing for metal, Woodworking for wood, Leatherworking for leather, at the level the material's own tier asks for: 0 for Copper, 50 for Thornheart, 80 for Heartstone, 100 for Worldsteel. It teaches a little of that trade.</li>
@@ -1870,7 +1871,7 @@
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
             <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears, clock hands, grave spades and tridents, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
-            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, quills, decks of cards, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
+            <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, quills, decks of cards, robes (bone circlets too), cloth from rags, and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
             <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>
           </ul>
@@ -1885,16 +1886,27 @@
       <h2>🔨 Dismantling and auto-dismantle</h2>
       <ul>
         <li><strong>Dismantle</strong> (🔨, from your bag, anywhere outside a fight): take apart gear you don't need into materials for your Resource Bag: metal, wood, leather or cloth by the kind of item, gems from jewelry, essence from artifacts, of the item's tier. Bigger, rarer, better and upgraded pieces give more, and enchanted ones also give essence. Tick several items to dismantle them at once. Worn and locked items are never touched. Dismantling gives materials only: it does not raise any proficiency.</li>
-        <li><strong>How much comes out</strong> grows with the tier: about a third of what it takes to make the piece. The smallest pieces of the low tiers give two raw units (ore, logs or hides) instead of an ingot, a plank or leather.</li>
+        <li><strong>How much comes out</strong> grows with the tier: about a third of what it takes to make the piece. The smallest pieces of the low tiers give two raw units (ore, logs, hides or rags) instead of an ingot, a plank, leather or cloth.</li>
         <li><strong>Auto-dismantle</strong> (Hero tab, the 🔨 strip at the top of your bag): loot that matches your settings is taken apart the moment it drops, even with a full bag, and the materials go to your Resource Bag. <strong>Simple</strong> mode is one choice, "dismantle new drops up to" Junk, Common, Uncommon or Rare, with two optional limits (only plain items with no bonus lines; only items 5+ levels below you). <strong>Rules</strong> mode lets you write up to 12 rules, each read as a sentence ("Dismantle Uncommon or worse that are 5+ levels below me"); a rule can look at rarity, quality, slot, weapon type, armor type, item level, levels below yours, bonus lines, gear you can't wear yet and the name. A drop goes if <em>any</em> rule matches. <strong>Never dismantle</strong> always wins: enchanted items, a rarity and better (Epic by default), possible upgrades (gear you can wear now that beats what you wear, only of the weapon kind you fight with, only the best copy), shields with Spikes, items with many bonus lines, and bonuses you pick. Locked and worn items are never touched. <strong>Your bag right now</strong> shows what your settings would take and why the rest stays, and can dismantle exactly those items at once. Every change saves at once with a short Undo; a rule you edit goes live when you press Save rule.</li>
-        <li><strong>Monsters</strong> leave materials too, of their level's tier: beasts and brutes (physical, poison) hides, elemental and magic ones gems and essence. The higher the tier, the more hides at once: two at Copper, four from Emberite on; twice as many from an ambusher and five times from a boss.</li>
+      </ul>
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>🐺 What monsters leave</h2>
+      <p>A monster leaves materials of its level's tier, and <strong>what</strong> depends on what it is, not on how it strikes. Its window, and the list of a place, show it before you fight.</p>
+      <LeavesTable />
+      <ul>
+        <li><strong>How much:</strong> hides, rags, ore, herbs and logs come two at a time at Copper and four at a time from Emberite on; essence one at a time, and two from Emberite on; gems one. An ambusher leaves twice as much, a boss four or five times.</li>
+        <li><strong>Skill:</strong> every level of the trade adds 0.3% to the chance and every tier of its tool (skinning knife, needle, pickaxe, sickle) 2%. Each time you take something, the trade learns: Skinning most, and essence teaches Enchanting.</li>
+        <li><strong>Rags</strong> are woven into <strong>cloth</strong> at the Arcane Workshop, three into one, by Tailoring. Robes, backpacks and tents are made of cloth, bedrolls and paper hats of rags, and a robe takes its temper from cloth.</li>
+        <li>Fights won while you are away count the same way.</li>
       </ul>
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>✧ Essence, enchanting and runes</h2>
       <ul>
-        <li><strong>Magical Essence</strong> (18 tiers, from Faint Mote to Endless Essence): every magical creature, one that deals ✦ arcane, 🔥 fire, ❄ frost, ⚡ lightning or ☾ shadow damage, always leaves essence of its tier: 1 from a normal one, 2 from an aggressive one, 5 from a boss, and twice that from Emberite on. Other creatures leave 1 now and then. Essence goes into your Resource Bag and raises <strong>Enchanting</strong>.</li>
+        <li><strong>Magical Essence</strong> (18 tiers, from Faint Mote to Endless Essence): the undead, spirits and horrors always leave essence of their tier: 1 from a normal one, 2 from an ambusher, 5 from a boss, and twice that from Emberite on. Anything else that strikes with ✦ arcane, 🔥 fire, ❄ frost, ⚡ lightning or ☾ shadow damage leaves some one time in four. Essence goes into your Resource Bag and raises <strong>Enchanting</strong>.</li>
         <li>At the <strong>Arcane Workshop</strong> (Materials) you can <strong>fuse</strong> 3 essence into 1 of the next tier, or <strong>split</strong> 1 into 2 of the tier below, so you are never stuck on one tier. Wands, staves and grimoires need 1 essence of their tier. Essence also feeds enchanting, runes and some alchemy.</li>
         <li><strong>Enchanting</strong> (Enhancement Center, ✧ Enchanting tab, in Hearthmoor or any guild city): pick a piece of gear (weapons, armour, shields, jewellery, artifacts, belts).
           <ul>
@@ -2319,7 +2331,7 @@
           </tbody>
         </table>
       </div>
-      <p class="small muted">Ore and ingots carry the name of the metal. Planks, leather and cut gems carry the name of the log, the hide or the gem they are made of.</p>
+      <p class="small muted">Ore and ingots carry the name of the metal. Planks, leather, cloth and cut gems carry the name of the log, the hide, the rags or the gem they are made of.</p>
       <div class="scroll">
         <table class="grid">
           <thead><tr><th>Tier</th>{#each RES_KINDS as k (k)}<th>{RESOURCE_KIND[k]}</th>{/each}</tr></thead>
@@ -2331,8 +2343,8 @@
         </table>
       </div>
       <ul>
-        <li>Ore, logs and herbs are gathered. Hides come from monsters that deal physical or poison damage (35%, more with Skinning; two to four at once). Gems come from mines and from monsters that deal elemental or magical damage (25%; two from an ambusher, four from a boss). Essence comes from magical monsters (always, two from Emberite on) and now and then from the rest (15%).</li>
-        <li>Ingots, planks, leather and cut gems are made at the General Workshop from ore, logs, hides and gems of the same tier. Essence is fused up a tier (3 into 1) or split down (1 into 2) at the Arcane Workshop, and 3 herbs can be turned into 1 of the next tier at the Herb Garden.</li>
+        <li>Ore, logs and herbs are gathered, gems come from mines, and monsters leave all of these and hides, rags and essence too: see What monsters leave under Gathering &amp; crafting.</li>
+        <li>Ingots, planks, leather and cut gems are made at the General Workshop from ore, logs, hides and gems of the same tier. Rags are woven into cloth and essence is fused up a tier (3 into 1) or split down (1 into 2) at the Arcane Workshop, and 3 herbs can be turned into 1 of the next tier at the Herb Garden.</li>
         <li>A monster's materials follow its own level, not the land's.</li>
       </ul>
     </section>

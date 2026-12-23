@@ -1,13 +1,14 @@
 // v0.14.7: the item database. One searchable index of every item, material and consumable, with
 // where each comes from and what it is for. Everything is worked out from the same public content
 // tables the server uses (loot tables, shop stock, recipes, quests, gathering places), so it stays
-// true when content changes. Rules that live in server functions (material drops by damage type,
-// dismantling, enchanting and rune costs) are mirrored here: keep them in step with the migrations
+// true when content changes. Rules that live in server functions (dismantling,
+// enchanting and rune costs) are mirrored here: keep them in step with the migrations
 // named beside each one.
 import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
+import { KIN_MANY, leaves } from './spoils';
 import {
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, plainValue, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
@@ -72,7 +73,7 @@ const TOOL_USE: Record<string, string> = {
   hammer: 'Worn in its tool slot: Smithing work at a workshop costs 4% less gold per tier, and materials have a 3% chance per tier to come out one extra.',
   saw: 'Worn in its tool slot: Woodworking costs 4% less gold per tier, with a 3% chance per tier of one extra material.',
   knife: 'Worn in its tool slot: Leatherworking costs 4% less gold per tier, with a 3% chance per tier of one extra material.',
-  needle: 'Worn in its tool slot: Tailoring costs 4% less gold per tier.',
+  needle: 'Worn in its tool slot: Tailoring costs 4% less gold per tier, with a 3% chance per tier of one extra cloth. +2% chance per tier that folk leave rags.',
   mortar: 'Worn in its tool slot: Alchemy costs 4% less gold per tier, with a 3% chance per tier of one extra brew.',
   chisel: 'Worn in its tool slot: Gemcutting costs 4% less gold per tier, with a 3% chance per tier of one extra cut gem.',
   rod: 'Worn in its tool slot: Enchanting work at the Arcane Workshop costs 4% less gold per tier, with a 3% chance per tier of one extra essence.',
@@ -81,7 +82,6 @@ const TOOL_USE: Record<string, string> = {
 };
 
 export { levelTier };
-const MAGICAL = new Set(['arcane', 'fire', 'frost', 'lightning', 'shadow']);
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d).replace(/\.0+$/, '')}%`;
 const n = (x: number) => Math.round(x).toLocaleString();
 
@@ -116,15 +116,16 @@ function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
   let mats: string[];
   if (t.slot === 'weapon') mats = ['bow', 'crossbow', 'qstaff', 'staff', 'wand', 'totem', 'lute'].includes(t.wtype ?? '') ? ['plank'] : t.wtype === 'grimoire' ? ['leather', 'herb'] : ['ingot'];
   else if (t.slot === 'shield' || t.slot === 'tool') mats = ['ingot'];
-  else if (t.slot === 'belt' || t.slot === 'backpack') mats = ['leather'];
+  else if (t.slot === 'backpack') mats = ['cloth', 'leather'];
+  else if (t.slot === 'belt') mats = ['leather'];
   else if (t.slot === 'ring' || t.slot === 'necklace') mats = ['gem'];
   else if (t.slot === 'artifact') mats = ['essence'];
   else if (t.armor_type === 'heavy') mats = ['ingot'];
   else if (t.armor_type === 'medium') mats = ['ingot', 'leather'];
-  else if (t.armor_type === 'robe') mats = ['herb', 'leather'];
+  else if (t.armor_type === 'robe') mats = ['cloth'];
   else mats = ['leather'];
   // A piece too small for a whole bar gives two raw units (0274).
-  const raw: Record<string, string> = { ingot: 'ore', plank: 'wood', leather: 'hide' };
+  const raw: Record<string, string> = { ingot: 'ore', plank: 'wood', leather: 'hide', cloth: 'rag' };
   if (x < 0.75 && raw[mats[0]]) return { mats: [raw[mats[0]]], n: 2 };
   return { mats, n: Math.max(1, Math.round(x)) };
 }
@@ -132,8 +133,9 @@ function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
 const SALVAGE_FROM: Record<string, string> = {
   ingot: 'metal weapons, shields, tools, heavy and medium armor',
   plank: 'bows, quarterstaves, staves and wands',
-  leather: 'light and medium armor, robes, belts, backpacks and grimoires',
-  herb: 'robes and grimoires',
+  leather: 'light and medium armor, belts, backpacks and grimoires',
+  cloth: 'robes and backpacks',
+  herb: 'grimoires',
   gem: 'rings and necklaces',
   essence: 'artifacts, and any piece that is rare or better or enchanted',
   cutgem: 'epic or better gear (1 for epic, 2 for legendary, 3 for mythical)',
@@ -348,7 +350,7 @@ function build(
       }
     }
     // v0.36.8: until the lands past level 70 are found, the three highest tiers lie under the dungeons (deep_hoard() in 0277).
-    if (r.tier > 15 && ['ore', 'wood', 'hide', 'herb', 'gem'].includes(r.kind)) {
+    if (r.tier > 15 && ['ore', 'wood', 'hide', 'herb', 'gem', 'rag'].includes(r.kind)) {
       sources.push({ icon: '⛓', head: 'Under the dungeons', text: r.tier === 16 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 1 to 3.'
         : r.tier === 17 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 4 to 6.'
         : 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floor 7.' });
@@ -386,15 +388,16 @@ function build(
         text: r.value === 0 ? 'Free from the Grocer\'s well in every city.' : `Sold by the Grocer in ${r.tier <= 3 ? 'every city' : r.tier <= 7 ? 'every kingdom city and port' : 'the port towns across the sea'} for ${r.value * 2} gold.`,
       });
     }
-    if (r.kind === 'hide' || r.kind === 'gem' || r.kind === 'essence') {
-      const ms = huntable.filter((m) => levelTier(m.level) === r.tier && (r.kind === 'hide' ? !MAGICAL.has(m.dmg_type ?? 'physical') : r.kind === 'gem' ? MAGICAL.has(m.dmg_type ?? 'physical') : true))
-        .sort((a, b) => a.level - b.level);
-      const text = r.kind === 'hide'
-        ? `Monsters of level ${lv} that deal physical or poison damage leave one 35% of the time (+0.3% per Skinning level, +2% per skinning knife tier).`
-        : r.kind === 'gem'
-          ? `Monsters of level ${lv} that deal fire, frost, lightning, shadow or arcane damage leave one 25% of the time.`
-          : `Every monster of level ${lv} that deals fire, frost, lightning, shadow or arcane damage always leaves essence: 1, 2 from an ambusher, 5 from a boss. Other monsters leave 1 about 15% of the time.`;
-      if (ms.length) sources.push({ icon: '⚔', head: `Monster drop (${ms.length} monsters)`, text, more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}${r.kind === 'essence' ? (MAGICAL.has(m.dmg_type ?? 'physical') ? ' (always)' : ' (15%)') : ''}`) });
+    // v0.37.3: what a monster leaves depends on what it is (kin_spoils of 0282).
+    for (const k of game.kinSpoils.filter((x) => x.res_kind === r.kind)) {
+      const ms = huntable.filter((m) => levelTier(m.level) === r.tier && leaves(m).includes(k)).sort((a, b) => a.level - b.level);
+      if (!ms.length) continue;
+      const often = Number(k.base) >= 1 ? 'Every one of them leaves some' : `One in ${Math.round(1 / Number(k.base))} leaves some (${Math.round(Number(k.base) * 100)}%)`;
+      sources.push({
+        icon: '⚔', head: `${KIN_MANY[k.kin]} (${ms.length})`,
+        text: k.prof ? `${often}, +0.3% per ${PROF_LABEL[k.prof]} level and +2% per tier of the tool. More from an ambusher, most from a boss.` : `${often}. More from an ambusher, most from a boss.`,
+        more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}`),
+      });
     }
     if (r.kind === 'oath') {
       const band = ({ 1: '1-14', 4: '15-29', 7: '30-39', 9: '40-54', 11: '55+' } as Record<number, string>)[r.tier] ?? lv;

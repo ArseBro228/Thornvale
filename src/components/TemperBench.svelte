@@ -5,7 +5,7 @@
   import { have } from '../lib/bench.svelte';
   import { ownAt } from '../lib/homes.svelte';
   import { pictureOf } from '../lib/forgeart';
-  import { familyName, matColor, matName, natureName, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
+  import { familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
   import { itemTier, PROF_LABEL, profLevel, type InventoryEntry, type Station } from '../lib/types';
   import ForgeArt from './ForgeArt.svelte';
@@ -26,14 +26,13 @@
   const fam = $derived(e ? temperFamily(e.item) : null);
   let choice = $state<Record<string, string>>({});
   const m = $derived.by(() => { const x = temperOf(choice[fam ?? '']); return x && x.family === fam && x.id !== e?.temper ? x : null; });
-  const TRADE = { ingot: 'smithing', plank: 'woodworking', leather: 'leatherworking' } as const;
-  const skill = $derived(fam ? profLevel(me.profs?.[TRADE[fam]]) : 0);
+  const skill = $derived(fam ? profLevel(me.profs?.[TEMPER_TRADE[fam]]) : 0);
   const color = (x: InventoryEntry) => matColor(temperFamily(x.item)!, itemTier(x.item));
   const trim = (x: InventoryEntry) => { const t = temperOf(x.temper); return t ? matColor(t.family, t.tier) : null; };
   const list = $derived<Swatch[]>(!e || !fam ? [] : TEMPERS.filter((x) => x.family === fam).map((x) => {
     const need = temperUnits(e.item), h = have(x.id), s = TIER_NEED[x.tier - 1], now = e.temper === x.id;
     return { id: x.id, color: matColor(x.family, x.tier), name: natureName(x.word), sub: temperText(x, e.item, game.weaponTypes), title: game.resources[x.id]?.name,
-      note: now ? __t('its temper now') : skill < s ? `${matName(x.family, x.tier)} · ${PROF_LABEL[TRADE[fam]]} ${s}` : `${matName(x.family, x.tier)} · ${h.toLocaleString()} / ${need}`,
+      note: now ? __t('its temper now') : skill < s ? `${matName(x.family, x.tier)} · ${PROF_LABEL[TEMPER_TRADE[fam]]} ${s}` : `${matName(x.family, x.tier)} · ${h.toLocaleString()} / ${need}`,
       ok: now ? undefined : skill < s ? false : h >= need ? true : undefined, dim: !now && (skill < s || h < need) };
   }));
   const units = $derived(e ? temperUnits(e.item) : 0);
@@ -50,7 +49,7 @@
 </script>
 
 {#if !pieces.length}
-  <p class="small muted">You have nothing that takes a temper. Weapons, shields and armor do; robes, jewelry and tools do not.</p>
+  <p class="small muted">You have nothing that takes a temper. Weapons, shields and armor do; jewelry and tools do not.</p>
 {:else}
   {#if wornN && wornN < pieces.length}
     <div class="row cats"><button class="chip" class:sel={onlyWorn} aria-pressed={onlyWorn} onclick={() => (worn = true)}>Worn ({wornN})</button><button class="chip" class:sel={!onlyWorn} aria-pressed={!onlyWorn} onclick={() => (worn = false)}>In the bag ({pieces.length - wornN})</button></div>
@@ -74,7 +73,7 @@
           {:else}<span class="muted">{units} units of the material you pick</span>{/if}
           {#if above}<span class="bad">needs a better workshop</span>{/if}
           {#if fee}<span class:bad={me.character.gold < fee}>{fee.toLocaleString()} gold</span>{/if}
-          {#if m && skill < TIER_NEED[m.tier - 1]}<span class="bad">{PROF_LABEL[TRADE[fam]]} {TIER_NEED[m.tier - 1]} (you: {skill})</span>{/if}
+          {#if m && skill < TIER_NEED[m.tier - 1]}<span class="bad">{PROF_LABEL[TEMPER_TRADE[fam]]} {TIER_NEED[m.tier - 1]} (you: {skill})</span>{/if}
         </div>
         {#if e.temper && m}<p class="small muted">The old temper goes; its material does not come back.</p>{/if}
         <button class="primary" disabled={game.busy || !able} onclick={go}>{m ? __t('Give it the {0}', [natureName(m.word)]) : __t('Pick a temper')}</button>

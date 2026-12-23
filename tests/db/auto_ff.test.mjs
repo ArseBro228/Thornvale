@@ -72,11 +72,11 @@ test('worked-out fights bring what real fights bring, at the same rates', async 
   const kinds = new Set(s.items.map((i) => i.id));
   assert.ok(kinds.size >= 5, `only ${[...kinds]} dropped: drops must be rolled per fight`);
   assert.ok(s.items.length === 300, 'the session list is full (300 at most)');
-  // Thornrat: gold 2-5 a fight (v0.36.4); two hides from 35% of kills (ambushers leave more, and the smallest dismantled pieces give two), meat from 30%, essence from 15% (dismantled gear adds a little more).
-  assert.ok(Math.abs(Number(s.gold) / s.won - 3.5) < 0.35, `gold per fight ${Number(s.gold) / s.won}`);
+  // Thornrat: gold 2-5 a fight (v0.36.4); two hides from 35% of kills (ambushers leave more, and the smallest dismantled pieces give two), meat from 30%. A thornrat is a beast, so its essence comes from dismantled gear alone (v0.37.3). How many ambushers (who pay more) the sample holds is up to chance.
+  assert.ok(Number(s.gold) / s.won > 3.15 && Number(s.gold) / s.won < 4.4, `gold per fight ${Number(s.gold) / s.won}`);
   const res = s.res;
   assert.ok(res.hide_1 / wins > 0.6 && res.hide_1 / wins < 1.05, `hides ${res.hide_1 / wins}`);
-  assert.ok(res.essence_1 / wins > 0.11 && res.essence_1 / wins < 0.35, `essence ${res.essence_1 / wins}`);
+  assert.ok((res.essence_1 ?? 0) / wins < 0.1, `essence ${res.essence_1 / wins}`);
   assert.ok(Math.abs(res.ing_stringy_meat / wins - 0.30) < 0.05, `meat ${res.ing_stringy_meat / wins}`);
   assert.ok(Number(p_any) > 0.3);
   const h = await p.hero();

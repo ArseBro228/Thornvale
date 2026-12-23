@@ -667,7 +667,7 @@ export interface GatherRun {
   /** v0.22.11: ambushes fought during the run (wild sites), how many were won, and what a guild's works kept. */
   fights?: number; won?: number; tithe?: number;
 }
-export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'essence' | 'food' | 'oath' | 'charter';
+export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'rag' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'cloth' | 'essence' | 'food' | 'oath' | 'charter';
 /** v0.21.7: a cooking ingredient (a resource of kind food) and its numbers for the Cooking formula. */
 export interface Ingredient {
   id: string; family: string; source: 'fishing' | 'monster' | 'herbs' | 'forest' | 'mine' | 'farm'; waters: string[] | null;
@@ -754,7 +754,7 @@ export interface GatherSheet {
   yield_avg: number; extra_chance: number; gem_chance?: number | null; per_hour: number; xp_find: number; xp_cap: number;
   speed_master?: number; extra_master?: number; xp_master?: number; tool?: { name?: string; tier?: number } | null;
 }
-export interface ProfSheet { gather: Record<GatherKind, GatherSheet>; res_cap: number; res_used: number; skin_chance: number; bonus: Record<string, Record<string, number>>; quality?: Record<string, QualityParts> }
+export interface ProfSheet { gather: Record<GatherKind, GatherSheet>; res_cap: number; res_used: number; skin_chance: number; spoils?: Record<string, number>; bonus: Record<string, Record<string, number>>; quality?: Record<string, QualityParts> }
 /** v0.16.5: what a hero brings to a profession's item quality (craft_quality_parts() in 0112). */
 export interface QualityParts { level: number; train: number; tool_tier: number; tool: number; upgrade_lv: number; upgrade: number; base: number }
 export const QUALITIES = ['crude', 'normal', 'fine', 'superior', 'masterwork'] as const;
@@ -793,7 +793,7 @@ export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool:
   water: { name: 'Fishing spot', icon: '🎣', tool: 'fishing rod', gives: 'fish, shellfish, roe and seaweed' },
 });
 export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
-  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials', charter: 'Charter relics',
+  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', rag: 'Rags', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', cloth: 'Cloth', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials', charter: 'Charter relics',
 });
 /** v0.36.8: 18 tiers. One every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100. */
 export const TIERS = 18;
@@ -915,7 +915,12 @@ export interface Monster {
   pack?: string | null;
   pack_max?: number;
   pack_chance?: number;
+  /** v0.37.3: what it is, which says what it leaves (monster_kin() on the server). */
+  kin?: Kin;
 }
+export type Kin = 'beast' | 'folk' | 'undead' | 'spirit' | 'horror' | 'stone' | 'plant';
+/** One row of kin_spoils: how often a kind of monster leaves a material, and whose skill helps. kin 'magic' = any that strikes with an element or with magic. */
+export interface KinSpoil { kin: Kin | 'magic'; ord: number; res_kind: ResourceKind; base: number; prof: string | null; mult: number }
 
 /** v0.22.24: mx = full health of one you turned away from, main = the monster you attacked, st = its wounds. */
 export interface PackMember { name: string; level: number; hp: number; mx?: number; atk: number; dtype?: DmgType; arrive?: number; in?: boolean; main?: boolean; st?: { stunned?: boolean; dt?: number; wt?: number } }

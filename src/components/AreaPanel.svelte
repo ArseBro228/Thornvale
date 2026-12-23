@@ -25,6 +25,7 @@
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
   import AutoSetup from './AutoSetup.svelte';
   import GroupAutoSetup from './GroupAutoSetup.svelte';
+  import Leaves from './Leaves.svelte';
   import MonsterInfo from './MonsterInfo.svelte';
   import HeroesHere from './HeroesHere.svelte';
   import NextStep from './NextStep.svelte';
@@ -250,6 +251,7 @@
           {#if m.kind === 'aggressive'}· <span title="It finds you, you can't hunt it">ambusher</span>
           {:else if m.kind === 'boss'}· {dungeon ? 'Floor guardian' : 'Boss'}{m.phase2 ? ' · two health bars' : ''}{wait > 0 ? ` · back in ${U(wait, 'm')}` : ''}
           {:else if r?.fights || r?.kills}· Kills {r.kills} · Lost {r.deaths}{/if}</span>
+        <Leaves monster={m} />
         {#each qs as q (q.id)}<span class="small qline">📜 {q.title} · {q.progress}/{q.need}</span>{/each}
       </span>
     </button>

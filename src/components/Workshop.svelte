@@ -45,7 +45,7 @@
     'arcane:weapon': 'Staves, wands, grimoires, scythes, totems, quills and decks of cards, with a rolled quality and rarity.',
     'arcane:armor': 'Robes and the rest of a caster\'s wardrobe, bone circlets included.',
     'jewelry:jewelry': 'Rings and pendants (Gemcutting) and artifacts (Enchanting), with a rolled quality and rarity.',
-    'arcane:material': 'Fuse three essences into one of the next tier, or split one into two of the tier below.',
+    'arcane:material': 'Weave rags into cloth. Fuse three essences into one of the next tier, or split one into two of the tier below.',
   };
   const STATIONS: Record<Station, { name: string; who: string; quote: string; kinds: Kind[] }> = {
     general: { name: 'General Workshop', who: 'Tilda Brandt', kinds: ['material', 'tool', 'gear'],
@@ -117,8 +117,8 @@
     if (r.out_kind === 'resource') {
       const res = game.resources[r.out_id];
       const k = res?.kind ?? 'other';
-      const label = r.id.includes('_down_') ? 'Split essence' : r.id.includes('_up_') ? 'Fuse essence' : (({ ingot: 'Ingots', plank: 'Planks', leather: 'Leather', cutgem: 'Cut gems' } as Record<string, string>)[k] ?? k);
-      return { key: label, label, order: ['Ingots', 'Planks', 'Leather', 'Cut gems', 'Fuse essence', 'Split essence'].indexOf(label) };
+      const label = r.id.includes('_down_') ? 'Split essence' : r.id.includes('_up_') ? 'Fuse essence' : (({ ingot: 'Ingots', plank: 'Planks', leather: 'Leather', cloth: 'Cloth', cutgem: 'Cut gems' } as Record<string, string>)[k] ?? k);
+      return { key: label, label, order: ['Ingots', 'Planks', 'Leather', 'Cut gems', 'Cloth', 'Fuse essence', 'Split essence'].indexOf(label) };
     }
     return { key: `t${r.tier}`, label: `${tierName(r.tier)} (lv ${TIER_LEVELS[r.tier - 1] ?? 1})`, order: r.tier };
   }

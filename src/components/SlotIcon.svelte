@@ -84,6 +84,10 @@
     <path d="M16 29V12" /><path d="M16 18c-6 0-9-4-9-9 5 0 9 3 9 9zM16 14c0-6 4-10 9-10 0 5-3 10-9 10zM16 23c4 0 7-2 8-6-4 0-7 2-8 6z" />
   {:else if kind === 'hide'}
     <path d="M9 5l3 4h8l3-4 3 6-3 4 2 9-5 3-4-2-4 2-5-3 2-9-3-4z" />
+  {:else if kind === 'rag'}
+    <path d="M7 6l6 2 5-3 7 3-1 6 2 5-4 1-1 6-4-4-3 5-3-5-5 2 1-7-3-4 3-3z" /><path d="M12 13l4 3M19 12l-2 6" />
+  {:else if kind === 'cloth'}
+    <ellipse cx="8" cy="9" rx="3" ry="4" /><path d="M8 5h16c2 0 3 2 3 4s-1 4-3 4H8M11 13v14l3-2 3 2 3-2 3 2 1-1V13" /><path d="M15 17v4M20 17v4" />
   {:else if kind === 'essence'}
     <path d="M16 3c3 6 9 9 9 16a9 9 0 01-18 0c0-7 6-10 9-16z" /><path d="M16 13l2 4 4 1-4 2-2 4-2-4-4-2 4-1z" />
   {:else if kind === 'rune'}
