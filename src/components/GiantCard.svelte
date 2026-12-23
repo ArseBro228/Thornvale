@@ -56,6 +56,24 @@
       {held ? __t('The light is sheltered by {0}. The others may strike.', [shelter.map((h) => (h.character_id === me ? __t('you') : h.name)).join(', ')])
         : __t('{0} of {1} heroes shelter the light. Defend to stand over the flame, or everybody strikes {2}% weaker for two turns.', [shelter.length, v.snuff.need, pct(GIANT.dark)])}</p></div>
   {/if}
+  {#each v.chains as pair (pair[0])}
+    {@const two = pair.map((id) => up.find((h) => h.character_id === id))}
+    {#if two[0] && two[1]}
+      {@const holds = two.filter((h) => h!.guarding).length}
+      {@const mine = pair.includes(me)}
+      {@const other = two.find((h) => h!.character_id !== me)!}
+      <div class="now" class:urgent={mine && holds !== 1}><p>⛓ <strong>{mine ? __t('You are chained to {0}.', [other.name]) : __t('{0} and {1} are chained together.', [two[0].name, two[1].name])}</strong>
+        {#if holds === 1}{mine ? (iGuard ? __t('You hold, so {0} must not Defend.', [other.name]) : __t('{0} holds: strike, and do not Defend.', [other.name])) : __t('{0} holds, the other one strikes.', [two.find((h) => h!.guarding)!.name])}
+        {:else if holds === 2}{__t('Both of them Defend: the chain drags both and takes {0}% of their health.', [pct(GIANT.chain)])}
+        {:else}{__t('One of the two must Defend, and the other must not. If both do the same, both lose {0}% of their health.', [pct(GIANT.chain)])}{/if}</p></div>
+    {/if}
+  {/each}
+  {#if v.ledge && v.ledge.need > 0}
+    {@const held = shelter.length >= v.ledge.need}
+    <div class="now" class:urgent={!held}><p>🪨 <strong>{__t('The ground is breaking.')}</strong>
+      {held ? __t('{0} of you hold it together. The others may strike.', [shelter.length])
+        : __t('{0} of {1} heroes hold it together. Defend to kneel down, or everybody on their feet loses {2}% of their health.', [shelter.length, v.ledge.need, pct(GIANT.ledge)])}</p></div>
+  {/if}
   {#if v.stare}
     {@const mine = v.stare.id === me}
     <div class="now urgent"><p>👁 <strong>{__t('Its hungry eye is open.')}</strong> {__t('At the end of this turn it strikes whoever has hurt it the most in it, and the harder, the bigger their share is. Strike it evenly.')}</p>

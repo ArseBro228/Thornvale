@@ -1,9 +1,9 @@
 // v0.38.2: giants, the monsters of the far lands that are fought by a party. The rules are giant_plan, giant_act and giant_free in
 // supabase/migrations/0288_whalefall.sql (docs/DEVELOPMENT.md "Giants"); here is only what the fight window
 // needs to know; its words are in giantwords.ts.
-export type Trick = 'grip' | 'blow' | 'sweep' | /** v0.38.6, the Sunless Coast */ 'snuff' | 'stare';
+export type Trick = 'grip' | 'blow' | 'sweep' | /** v0.38.6, the Sunless Coast */ 'snuff' | 'stare' | /** v0.38.8, Worldsend */ 'chain' | 'ledge';
 /** Mirrors combat_tune giant_* (tests/db/whalefall.test.mjs compares them). */
-export const GIANT = { min: 3, free: 0.03, crush: 0.12, blow: 2.2, sweep: 0.5, up: 0.15, pay: 2.5, dark: 0.35, stare: 1.3 };
+export const GIANT = { min: 3, free: 0.03, crush: 0.12, blow: 2.2, sweep: 0.5, up: 0.15, pay: 2.5, dark: 0.35, stare: 1.3, chain: 0.45, ledge: 0.5 };
 export const isGiant = (m: { tricks?: string[] | null } | null | undefined) => (m?.tricks?.length ?? 0) > 0;
 
 /** monster state "gi": see the comment above m_state_new in the migration. */
@@ -23,6 +23,11 @@ export interface GiantState {
   sn?: number;
   /** The turn its eye strikes whoever hurt it the most in it. */
   st?: number;
+  /** The turn of the chain, and who is chained to whom. */
+  cn?: number;
+  ch?: [string, string][];
+  /** The turn the ground breaks unless half of the heroes hold it. */
+  lg?: number;
   up?: boolean;
 }
 
@@ -36,6 +41,10 @@ export interface GiantView {
   snuff: { need: number } | null;
   /** The hungry eye is open: who has hurt it the most in this turn, and that hero's share of all damage. */
   stare: { id: string | null; share: number; hurt: number } | null;
+  /** Heroes who are chained together: of each pair exactly one has to Defend. */
+  chains: [string, string][];
+  /** The ground cracks: so many heroes must Defend. */
+  ledge: { need: number } | null;
   /** It is nearly down, and must be struck by two heroes in the turn it falls. */
   two: boolean;
 }
@@ -49,6 +58,8 @@ export function giantView(g: GiantState | null | undefined, turn: number, hp: nu
     held: g?.hold ? { id: g.hold, done: Math.round(hits), need: Math.ceil(max * GIANT.free), last: (g.hu ?? 0) <= turn } : null,
     blow: g?.blow && (g.bt ?? 0) >= turn ? { id: g.blow, now: g.bt === turn } : null,
     sweep: g?.sw === turn,
+    chains: g?.cn === turn ? g.ch ?? [] : [],
+    ledge: g?.lg === turn ? { need: Math.floor(heroes / 2) } : null,
     two: !!g && !g.up && last && hp <= max * 0.2,
   };
 }

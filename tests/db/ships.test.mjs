@@ -56,12 +56,12 @@ test('the sea: 634 waters that all hang together, each a place where a hero can 
   assert.equal((await one(`select count(*)::int n from public.sea_waters w, unnest(w.shore) s where not exists (select 1 from public.regions r where r.id = s and r.entry is not null)`)).n, 0);
 });
 
-test('eleven ports with a shipyard and a harbour, and home waters lead to an island of nearly every group', async () => {
+test('twelve ports with a shipyard and a harbour, and home waters lead to an island of nearly every group', async () => {
   const p = await sql(`select p.city, (select count(*)::int from public.city_spots s where s.city = p.city and s.kind in ('shipyard', 'harbour')) spots,
                               (select min(w.kind) from public.sea_waters w where p.region = any(w.shore)) kind from public.sea_ports p`);
-  assert.equal(p.length, 11);
-  for (const x of p) assert.deepEqual([x.spots, x.kind], [2, { ribharbour: 2, wickhaven: 3 }[x.city] ?? 1], x.city);
-  assert.equal((await one(`select count(*)::int n from public.city_spots where kind in ('shipyard', 'harbour')`)).n, 22);
+  assert.equal(p.length, 12);
+  for (const x of p) assert.deepEqual([x.spots, x.kind], [2, { ribharbour: 2, wickhaven: 3, brink: 4 }[x.city] ?? 1], x.city);
+  assert.equal((await one(`select count(*)::int n from public.city_spots where kind in ('shipyard', 'harbour')`)).n, 24);
 });
 
 test('no licence, no ship; the licence costs 25,000 gold once', async () => {
@@ -82,7 +82,8 @@ test('a ship is built bit by bit from the chosen materials, and friends can brin
   await p.call('ship_licence_buy');
   const parts = { plank: 'plank_3', ingot: 'ingot_2', leather: 'leather_4', cutgem: 'cutgem_5', herb: 'herb_7' };
   await fails(p.call('ship_begin', { p_name: 'Gull', p_hull: 'cutter', p_build: 'slim', p_parts: parts }), 'e_ship_skill');
-  await fails(p.call('ship_begin', { p_name: 'Gull', p_hull: 'galleon', p_build: 'slim', p_parts: parts }), 'e_ship_unknown');
+  await fails(p.call('ship_begin', { p_name: 'Gull', p_hull: 'galleon', p_build: 'slim', p_parts: parts }), 'e_ship_skill');
+  await fails(p.call('ship_begin', { p_name: 'Gull', p_hull: 'raft', p_build: 'slim', p_parts: parts }), 'e_ship_unknown');
   await fails(p.call('ship_begin', { p_name: 'Gull', p_hull: 'skiff', p_build: 'slim', p_parts: { ...parts, plank: 'ingot_2' } }), 'e_ship_unknown');
   await fails(p.call('ship_begin', { p_name: '!', p_hull: 'skiff', p_build: 'slim', p_parts: parts }), 'e_ship_name');
   const g0 = Number((await p.hero()).gold);
@@ -456,6 +457,6 @@ test('a hero who is taken off the ship some other way is not aboard any more', a
 
 test('helpers are closed to players', async () => {
   const open = await sql(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(ship|sea)_' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
-  assert.deepEqual(open.map((r) => r.proname), ['sea_attack', 'sea_battle', 'sea_order', 'sea_post', 'sea_rescue', 'sea_rob', 'sea_ships', 'ship_arm', 'ship_ashore', 'ship_begin', 'ship_board', 'ship_break', 'ship_catalog', 'ship_dock', 'ship_fetch', 'ship_give', 'ship_halt', 'ship_hire', 'ship_licence_buy',
-    'ship_load', 'ship_mood', 'ship_open', 'ship_refit', 'ship_rename', 'ship_repair', 'ship_sail', 'ship_salvage', 'ship_state', 'ship_stock', 'ship_unload']);
+  assert.deepEqual(open.map((r) => r.proname), ['sea_attack', 'sea_battle', 'sea_order', 'sea_post', 'sea_rescue', 'sea_rob', 'sea_ships', 'ship_arm', 'ship_ashore', 'ship_begin', 'ship_board', 'ship_break', 'ship_catalog', 'ship_dock', 'ship_fetch', 'ship_give', 'ship_halt', 'ship_helm', 'ship_hire', 'ship_licence_buy',
+    'ship_load', 'ship_mood', 'ship_open', 'ship_refit', 'ship_rename', 'ship_repair', 'ship_sail', 'ship_salvage', 'ship_state', 'ship_stock', 'ship_store', 'ship_unload']);
 });

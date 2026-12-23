@@ -910,6 +910,8 @@ export interface Region {
   continent?: string | null;
   /** v0.38.2: the number of a land on Whalefall; tells when its ground opens (lib/beat.ts). */
   beat?: number | null;
+  /** v0.38.8: a land at the edge of the world, and where nothing lies: 0 to 7 as the wind (lib/chains.ts). */
+  rim?: number | null;
   /** v0.27.1: lands beyond the nearest hearth barrier (0 = inside one), and that hearth's city (zone id). */
   gloom?: number;
   hearth?: string | null;
@@ -930,6 +932,8 @@ export interface RegionRoad {
   fare?: number;
   /** v0.38.2: a road of Whalefall that closes and opens with the heart (lib/beat.ts); null = always open. */
   beat?: number | null;
+  /** v0.38.8: a chain of Worldsend and the way it leads from a to b, 0 to 7 as the wind (lib/chains.ts); null = solid ground. */
+  chain?: number | null;
 }
 
 export interface Monster {

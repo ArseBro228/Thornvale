@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
+import { END_ART } from '../../src/lib/endart.ts';
 import { SUN_ART } from '../../src/lib/sunart.ts';
 import { WHALE_ART } from '../../src/lib/whaleart.ts';
 // @ts-expect-error a plain script without types
 import { DISTRICTS, FAMS } from '../../scripts/whalefall/fauna.mjs';
 // @ts-expect-error a plain script without types
 import * as sun from '../../scripts/sunless/fauna.mjs';
+// @ts-expect-error a plain script without types
+import * as end from '../../scripts/worldsend/fauna.mjs';
 
-const lands: [string, Record<string, string>, unknown, unknown][] = [['Whalefall', WHALE_ART, FAMS, DISTRICTS], ['the Sunless Coast', SUN_ART, sun.FAMS, sun.DISTRICTS]];
+const lands: [string, Record<string, string>, unknown, unknown][] = [['Whalefall', WHALE_ART, FAMS, DISTRICTS], ['the Sunless Coast', SUN_ART, sun.FAMS, sun.DISTRICTS], ['Worldsend', END_ART, end.FAMS, end.DISTRICTS]];
 for (const [where, art, fams, districts] of lands)
   test(`every beast and every lord of ${where} has a picture, and no name is misspelled`, () => {
     const names = new Set<string>();

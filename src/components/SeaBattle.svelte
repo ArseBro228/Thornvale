@@ -9,7 +9,7 @@
   import { logLine } from '../lib/logtext.svelte';
   import { answer, cannot, distanceAfter, mended, ORDERS, POSTS, shots, volley, type Orders, type Post } from '../lib/seabattle';
   import { duelCannot, duelHarm, duelMended, duelNext, duelVolley } from '../lib/seaduel';
-  import { closeSea, DIST, DIST_S, DUEL_END, DUEL_ORDER, DUEL_PLAN, END, giveOrders, loadSea, ORDER, PLAN, POST, seaFight, seaWin, secsLeft, startSea, takePost, WHY_NOT } from '../lib/seabattle.svelte';
+  import { closeSea, DIST, DIST_S, DUEL_END, DUEL_ORDER, DUEL_PLAN, END, giveOrders, loadSea, MAW_END, ORDER, PLAN, POST, seaFight, seaWin, secsLeft, startSea, takePost, WHY_NOT } from '../lib/seabattle.svelte';
   import { myShip, ships, waterName } from '../lib/ships.svelte';
   import type { BattleLine } from '../lib/types';
 
@@ -103,6 +103,8 @@
     return ([[h.hull, __t('hull')], [h.sails, __t('sails')], [h.crew, __t('crew')]] as [number, string][]).filter(([n]) => n >= 0.5).map(([n, t]) => `−${Math.round(n)} ${t}`).join(', ');
   });
   const dNext = $derived(!st ? 0 : duel ? duelNext(st, orders) : distanceAfter(st, orders));
+  /** Where they are at the end of the turn: the Maw draws everybody one step closer. */
+  const dThen = $derived(st?.plan === 'maw' ? Math.max(0, dNext - 1) : dNext);
   /** What goes out of the own guns this turn: they were loaded in the turn before. */
   const mineNow = $derived(duel && st?.load && dNext <= 3 ? `−${Math.round(duelVolley(st, orders.helm, st.load, dNext, sk))} ${part(st.load)}` : '');
   const faster = $derived(!duel || !st ? '' : st.pace >= 1.06 ? __t('Your ship is faster.') : st.pace <= 0.94 ? __t('Their ship is faster.') : __t('Both ships are equally fast.'));
@@ -113,7 +115,7 @@
   ]);
   const log = $derived([...(st?.log ?? [])].reverse());
   const show = $derived(seaFight.open && !seaWin.hidden && !onDeck);
-  const over = $derived(b?.status === 'over'), end = $derived(!b || !over || !st?.end ? null : duel ? DUEL_END[st.end as keyof typeof DUEL_END] : END[st.end as keyof typeof END]);
+  const over = $derived(b?.status === 'over'), end = $derived(!b || !over || !st?.end ? null : duel ? DUEL_END[st.end as keyof typeof DUEL_END] : (b.leviathan ? MAW_END[st.end] : null) ?? END[st.end as keyof typeof END]);
   const place = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.name ?? '';
   const goods = $derived(Object.entries(b?.loot.res ?? {}));
   function put() { if (over) closeSea(); else { seaWin.hidden = true; game.wantTab = 'adventure'; } }
@@ -146,7 +148,7 @@
       <div class="scene" class:short={over}><SeaScene {st} {ship} foe={duel && b.foe.hull ? { hull: b.foe.hull, build: b.foe.build!, parts: b.foe.parts! } : null} night={ships.state?.night} {fx} />
         <span class="gauge" title={DIST[st.d]}><span aria-hidden="true">{#each [0, 1, 2, 3] as d (d)}<i class:on={d <= st.d}></i>{/each}</span> {DIST[st.d]}</span></div>
 
-      <div class="vs">
+      <div class="vs" class:huge={!!b.leviathan}>
         {#each bars as x, i (i)}
           <div class="who">
             <strong class="small wn">{x.who}</strong>
@@ -157,11 +159,15 @@
         {/each}
       </div>
 
+      {#if b.leviathan?.ships.length}
+        <p class="small fleet"><strong>{__t('One beast, one body.')}</strong> {__t('All ships fight the same Leviathan:')} {#each b.leviathan.ships as s, i (s.id)}{i ? ', ' : ''}<span class:good={s.id === b.ship}>{s.name} <span class="muted">−{Math.round(s.hurt).toLocaleString()}{s.fights ? '' : ` ${__t('(gone)')}`}</span></span>{/each}.</p>
+      {/if}
+
       {#if end}
         <div class="end" class:win={end.good === true} class:loss={end.good === false}>
           {#if b.away}<p class="small muted">Nobody aboard was awake, so the mates saw to it.</p>{/if}
           {#if duel && b.gank && b.mine}<p class="small muted">Their captain was so far below you that there was nothing to win.</p>{/if}
-          <h3>{beast && st.end === 'fled' ? __t('You got away from it') : end.title}</h3>
+          <h3>{beast && !b.leviathan && st.end === 'fled' ? __t('You got away from it') : end.title}</h3>
           <p class="small">{end.text}</p>
           <ul class="loot">
             {#if b.loot.gold}<li>💰 {duel ? __t('Bounty: {0} gold', [b.loot.gold.toLocaleString()]) : __t('{0} gold', [b.loot.gold.toLocaleString()])}</li>{/if}
@@ -178,7 +184,7 @@
         <p class="plan"><span class="ic" aria-hidden="true">⚔</span><span>{duel ? __t('The heroes of both ships fight on the deck. The ships lie side by side until that is over.') : __t('Your friends fight on the enemy deck. The ships lie side by side until that is over.')}</span></p>
       {:else if plan}
         <p class="plan" aria-live="polite"><span class="ic" aria-hidden="true">{plan.icon}</span><span><strong>{plan.says}</strong> <span class="small muted help">{plan.help}</span>
-          <span class="small sum">{#if harm}With these orders: <span class="bad">{harm}</span>.{:else}With these orders nothing hurts you.{/if}{#if duel}{#if mineNow}{' '}Your guns: <span class="good">{mineNow}</span>.{/if}{' '}<span class="muted">{faster}{#if b.foe.awake === 0}{' '}Nobody over there is awake.{/if}{#if b.foe.ready && !b.ready}{' '}They have given their orders and wait for you.{/if}</span>{:else if dNext !== st.d}{' '}<span class="muted">Then: {DIST[dNext].toLowerCase()}.</span>{/if}</span></span><span class="helpi"><Info label="What to do about it"><p>{plan.help}</p></Info></span></p>
+          <span class="small sum">{#if harm}With these orders: <span class="bad">{harm}</span>.{:else}With these orders nothing hurts you.{/if}{#if duel}{#if mineNow}{' '}Your guns: <span class="good">{mineNow}</span>.{/if}{' '}<span class="muted">{faster}{#if b.foe.awake === 0}{' '}Nobody over there is awake.{/if}{#if b.foe.ready && !b.ready}{' '}They have given their orders and wait for you.{/if}</span>{:else if dThen !== st.d}{' '}<span class="muted">Then: {DIST[dThen].toLowerCase()}.</span>{/if}</span></span><span class="helpi"><Info label="What to do about it"><p>{plan.help}</p></Info></span></p>
 
         <div class="posts">
           {#each POSTS as p (p)}
@@ -241,6 +247,7 @@
   .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .m { display: grid; grid-template-columns: 5em 1fr 2.2em; align-items: center; gap: 0.4rem; line-height: 1.3; }
   .m > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .huge .m { grid-template-columns: 5em 1fr 2.7em; }
   .track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
   .track > span { display: block; height: 100%; background: var(--accent); transition: width 0.6s ease-out; }
   .m .track > span { background: var(--good); }
@@ -289,6 +296,7 @@
     .wn, .help { display: none; }
     .helpi { display: block; margin-left: auto; }
     .m { grid-template-columns: 5.4em 1fr 1.9em; gap: 0.3rem; line-height: 1.2; }
+    .huge .m { grid-template-columns: 4.6em 1fr 2.5em; }
     .ph { min-height: 0; height: 1.5rem; }
     .os button { padding: 0.15rem 0.1rem; }
     .os .o { font-size: max(0.8rem, var(--fs-min)); }

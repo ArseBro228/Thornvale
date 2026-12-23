@@ -8,4 +8,6 @@ export const TRICKS: Record<Trick, { name: string; text: string }> = trObj({
   sweep: { name: 'The sweep', text: 'It strikes everybody at once for half of their health. Defend to halve it.' },
   snuff: { name: 'The long breath', text: 'It draws every flame towards itself. If one hero of every five Defends in that turn, the light holds. If too few do, the whole party strikes at shadows for two turns: 35% less damage.' },
   stare: { name: 'The hungry eye', text: 'At the end of the turn it strikes whoever has hurt it the most in it. The bigger their share of the damage, the harder it strikes: strike it evenly, or let the strongest of you Defend.' },
+  chain: { name: 'The chain', text: 'It chains two heroes together and pulls. One of the two must Defend and the other must not. If both do the same, both lose 45% of their health. In a big party there is one pair for every five heroes.' },
+  ledge: { name: 'The breaking ground', text: 'It stamps, and the ground cracks. If at least half of the heroes Defend in that turn, it holds. If too few do, everybody who does not Defend falls and loses half of their health.' },
 });
