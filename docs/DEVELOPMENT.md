@@ -297,6 +297,16 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   places, monsters, loot, the steward's quests and their Ukrainian. Change the script, not the SQL. Once 0250 is on the
   hosted databases, a change needs a new migration.
 
+## Houses and rented workshops
+
+- Tables: `home_sizes` and `home_shop_grades` hold every number (prices, materials, chest, bed, rent, bonuses); `homes`, `home_items`, `home_goods` and `home_shops` hold what players own. Tuning is an `update` of the first two, no code.
+- `homes_state()` is the one read; `home_*` and `shop_*` are the acts. All of them only touch the caller's own things, so they are in `play_rules`.
+- An item in a chest is not in `inventory`. The whole row lies in `home_items.item` (jsonb) under its old id and comes back with it. **A migration that rewrites rows of `inventory` has to rewrite `home_items.item` too.**
+- Material ids also live in `home_goods`, `home_sizes.mats` and `home_shop_grades.mats`.
+- `homes.size` is raised when the builders start; until `ready_at` the house still counts as one size smaller. Ask `home_size(h)`, not the column.
+- `own_shop_grade(hero, station)` says whether the hero stands in an open workshop of their own. `craft_untaxed()` then takes the fee away, checks the grade's level limit and adds its quality; `craft()` adds its speed. A job keeps the grade it was begun with (`craft_job.shop`).
+- Rested: `characters.rested_since / rested_until / rested_pct`, read through `rested_x(hero, moment)`. New sources of XP should multiply by it. Time away is cut into pieces at its edges by `meal_edge()`.
+
 ## Translations
 
 English is the source text. At build time `scripts/i18n-preprocess.js` wraps the text in every component

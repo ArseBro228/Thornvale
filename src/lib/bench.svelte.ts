@@ -5,8 +5,13 @@ import { supabase } from './supabase';
 import { __t } from './i18n/index.svelte';
 import { craftAim, craftAimCost, craftExc, craftFail, craftQuality, craftSecs, profLevel, QUALITIES, QUALITY_LABEL, qualityChances, RARITY_ORDER, tierName, type ProfSheet, type Recipe } from './types';
 import { temperUnits } from './temper';
+import { ownAt } from './homes.svelte';
 
 const me = () => game.me!;
+/** v0.36.5: in a workshop the hero rents there is no fee, the work is better and faster, and it can do patterns up to its grade. */
+const own = (r: Recipe) => ownAt(r.station ?? 'general');
+/** A pattern the hero's own workshop is not good enough for yet. */
+export const above = (r: Recipe): boolean => r.tier > (own(r)?.tier ?? 99);
 export const have = (id: string): number => me().resources?.[id] ?? 0;
 export const pct = (v: number): string => `${Math.round(v * 100)}%`;
 export const dur = (s: number): string => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.round(s * 10) / 10}s`);
@@ -19,7 +24,7 @@ export const lacks = (r: Recipe): boolean => !!r.prof && skillOf(r) < (r.prof_le
 // v0.16.0: anything may be attempted; below the asked level the work mostly fails. Jobs take time.
 export const failP = (r: Recipe): number => (r.prof ? craftFail(skillOf(r), r.prof_level ?? 0, trained(r.prof, 'craft_safe')) : 0);
 export const excP = (r: Recipe): number => (r.prof ? craftExc(skillOf(r), r.prof_level ?? 0, trained(r.prof, 'craft_exc')) : 0);
-export const secsOf = (r: Recipe): number => craftSecs(r.kind, r.tier, skillOf(r), trained(r.prof, 'craft_speed'));
+export const secsOf = (r: Recipe): number => craftSecs(r.kind, r.tier, skillOf(r), trained(r.prof, 'craft_speed') + (own(r)?.speed ?? 0));
 
 export const baseRar = (r: Recipe): string => game.itemBrief[r.out_id]?.rarity ?? 'common';
 /** Arrows, tomes and everything that is not gear come as they are. */
@@ -32,7 +37,7 @@ export const aimCost = (r: Recipe, aim: string): number => (aim ? craftAimCost(s
 /** The chance that one piece does not come out, with the aim counted in. */
 export const missP = (r: Recipe, aim: string): number => 1 - (1 - failP(r)) * (aim ? aimP(r, aim) : 1);
 
-export const goldOf = (r: Recipe, aim: string): number => Math.ceil(r.gold * aimCost(r, aim));
+export const goldOf = (r: Recipe, aim: string): number => (own(r) ? 0 : Math.ceil(r.gold * aimCost(r, aim)));
 /** Every material of one piece. A temper of the body's own material adds to it. */
 export function needs(r: Recipe, aim = '', temper: string | null = null): Record<string, number> {
   const out = Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, Math.ceil(v * aimCost(r, aim))]));
@@ -42,9 +47,10 @@ export function needs(r: Recipe, aim = '', temper: string | null = null): Record
 }
 /** How many times it can be made from the Resource Bag and the purse. */
 export function canMake(r: Recipe, aim = '', temper: string | null = null): number {
+  if (above(r)) return 0;
   let n = Infinity;
   for (const [k, v] of Object.entries(needs(r, aim, temper))) n = Math.min(n, Math.floor(have(k) / v));
-  if (r.gold > 0) n = Math.min(n, Math.floor(me().character.gold / goldOf(r, aim)));
+  if (goldOf(r, aim) > 0) n = Math.min(n, Math.floor(me().character.gold / goldOf(r, aim)));
   return Number.isFinite(n) ? n : 0;
 }
 /**
@@ -74,13 +80,14 @@ export function loadQuality(): void {
   void supabase.rpc('profession_sheet').then(({ data }) => { qsheet = (data as ProfSheet | null)?.quality ?? null; });
 }
 export const hasQ = (r: Recipe): boolean => bagBound(r) && !!r.prof && !!qsheet?.[r.prof] && game.itemBrief[r.out_id]?.slot !== 'tome';
-export const qOf = (r: Recipe): number => craftQuality(qsheet?.[r.prof ?? ''], r.prof_level ?? 0);
+export const qOf = (r: Recipe): number => craftQuality(qsheet?.[r.prof ?? ''], r.prof_level ?? 0) + (own(r)?.quality ?? 0);
 export const fineP = (r: Recipe): number => { const c = qualityChances(qOf(r)); return c[2] + c[3] + c[4]; };
 export function qTip(r: Recipe): string {
   const p = qsheet![r.prof!], c = qualityChances(qOf(r));
-  const skill = Math.min(0.3, 0.01 * Math.max(0, p.level - (r.prof_level ?? 0)));
+  const skill = Math.min(0.3, 0.01 * Math.max(0, p.level - (r.prof_level ?? 0))), mine = own(r)?.quality ?? 0;
   return __t('Quality bonus {0}: skill above the pattern +{1}, crafting tool ({2}) +{3}, its upgrades (+{4}) +{5}, Fine Finish +{6}. ',
     [pct(qOf(r)), pct(skill), p.tool_tier ? tierName(p.tool_tier) : '-', pct(p.tool), p.upgrade_lv, pct(p.upgrade), pct(p.train)])
+    + (mine ? __t('Your own workshop: +{0}. ', [pct(mine)]) : '')
     + __t('A piece that comes out: {0}. Exceptional work is at least Superior.', [QUALITIES.map((k, i) => `${QUALITY_LABEL[k]} ${pct(c[i])}`).join(', ')]);
 }
 

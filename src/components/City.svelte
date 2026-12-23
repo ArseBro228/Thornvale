@@ -67,6 +67,8 @@
   import Kitchen from './Kitchen.svelte';
   import RoyalCourt from './RoyalCourt.svelte';
   import Embassy from './Embassy.svelte';
+  import HomeStreet from './HomeStreet.svelte';
+  import CraftRow from './CraftRow.svelte';
   import Charters from './Charters.svelte';
   import SiegeEngines from './SiegeEngines.svelte';
   import { baseStats, bonusList, curseList, grandLine } from '../lib/itemtext';
@@ -81,7 +83,7 @@
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
-  import { artSlug } from '../lib/art';
+  import { artSlug, artUrl } from '../lib/art';
   import { isSecret, knows } from '../lib/secrets.svelte';
   import { CLASSES, itemTier, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
@@ -117,7 +119,7 @@
   const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
   const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
   /** v0.13.1: line icons per district (PlaceIcon keys). */
-  const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master' };
+  const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master', homes: 'home' };
   let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
@@ -149,7 +151,7 @@
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
   $effect(() => localStorage.setItem('tv-ec-tab', cityView.ec));
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'rents';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
@@ -160,6 +162,8 @@
     : s.kind === 'market' ? __t('the market factor')
     : s.kind === 'embassy' ? __t('the envoy of the merchants\' league')
     : s.kind === 'kitchen' ? __t('Cook Ambrose Tallow')
+    : s.kind === 'homes' ? __t('Petra Lockett, who has all the keys')
+    : s.kind === 'rents' ? __t('Jory Tenpenny, who keeps the rent book')
     : s.kind === 'court' ? ((s.npc as string | null) === 'ashcross' ? __t('The Speaker of the Council') : __t('The Herald of the Crown'))
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
@@ -335,7 +339,7 @@
   {#if here && !area}<ArtSlot slot={`city-${artSlug(here.name)}`} />{/if}
   {#if area && town}
     {@const mineHere = spots.filter((s) => districtOf(s) === area)}
-    <ArtSlot slot={(!walking && spot && districtOf(spot) === area ? spotArt(spot) : null) ?? `district-${area}`} />
+    <ArtSlot slot={(!walking && spot && districtOf(spot) === area ? spotArt(spot) : null) ?? (artUrl(`district-${area}`) ? `district-${area}` : 'district-square')} />
     {#if walking}
       <div class="wk">
         <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
@@ -562,6 +566,10 @@
     <Embassy />
   {:else if shown === 'kitchen'}
     <Kitchen />
+  {:else if shown === 'homes'}
+    <HomeStreet />
+  {:else if shown === 'rents'}
+    <CraftRow />
   {:else if shown === 'court'}
     <RoyalCourt />
     <Fold id="charters" title="📜 Specialist Charters"><Charters /></Fold>
