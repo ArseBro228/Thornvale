@@ -57,13 +57,34 @@ export async function kept<T>(store: Store, key: string): Promise<T | null> {
   return row.v;
 }
 
-/** Keeps `value` under `key` (a Blob, or anything that can be copied: plain objects, arrays, strings). */
+/** Keeps `value` under `key` (a Blob, or anything that can be copied: plain objects, arrays, strings). Gives null when it could not. */
 export function keep<T>(store: Store, key: string, value: T): Promise<unknown> {
   return run(store, 'readwrite', (s) => s.put({ k: key, v: value, t: Date.now() } satisfies Row<T>));
 }
 
 export function forget(store: Store, key: string): Promise<unknown> {
   return run(store, 'readwrite', (s) => s.delete(key));
+}
+
+/**
+ * v0.36.3: for things that used to be in localStorage and outgrew it. What was kept under `key`; a copy that is still in localStorage
+ * moves over, and is only deleted there once it is safe here.
+ */
+export async function keptAnywhere<T>(store: Store, key: string): Promise<T | null> {
+  let old: T | null = null;
+  try { old = JSON.parse(localStorage.getItem(key) ?? 'null') as T | null; } catch { /* no storage, or half a text */ }
+  if (!old) return kept<T>(store, key);
+  if (await keep(store, key, old)) localStorage.removeItem(key);
+  return old;
+}
+
+/** Keeps `value` under `key`, in localStorage where the browser has no IndexedDB. When it fits nowhere, the older copy stays. */
+export async function keepAnywhere<T>(store: Store, key: string, value: T): Promise<void> {
+  const safe = await keep(store, key, value);
+  try {
+    if (safe) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* full, or no storage: the value is still used now */ }
 }
 
 /** Throws away what has not been used for `days` (pictures of an older world, another language's words). */

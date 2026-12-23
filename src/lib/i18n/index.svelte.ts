@@ -8,8 +8,9 @@
 //            applied to every server answer as it arrives (see translateData), and by trData
 //   code     fight log lines / errors by code, with the English template they were made from; turned into ui
 //            entries keyed by the template (textcodes.ts translates a template like any other text)
-// The chosen language's dictionary is cached in localStorage and refreshed in the background.
+// The chosen language's dictionary is kept on the device (IndexedDB) and asked for again at every start.
 import { supabase, setResponseHook } from '../supabase';
+import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
 import phrases from '../serverphrases.json';
 
@@ -22,7 +23,7 @@ interface Cached { rev: number; ui: Dict; content: Dict; code: Record<string, [s
 const ENGLISH: LangInfo = { code: 'en', name: 'English', native: 'English', published: true, rev: 0 };
 const LS_LANG = 'tv-lang';
 const LS_LANGS = 'tv-langs';
-const lsDict = (l: string) => `tv-dict-${l}`;
+const dictKey = (l: string) => `tv-dict-${l}`;
 
 function readJson<T>(key: string): T | null {
   try {
@@ -85,38 +86,44 @@ async function refreshLangs() {
   try { localStorage.setItem(LS_LANGS, JSON.stringify(list)); } catch { /* full storage */ }
 }
 
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 /**
- * Call once before the app mounts. Uses the cached dictionary at once (and refreshes it in the background),
- * or waits up to 5 s for the first download; on failure the game runs in English.
+ * Call once before the app mounts. Starts with the kept dictionary when the server says it is still the newest one. After an update
+ * (or on the first visit) it waits up to 5 s for the new words, because many labels are read only once; on failure the game runs with
+ * the words it has.
+ * v0.36.3: the words used to be kept in localStorage, which holds about 5 million letters for the whole site. The Ukrainian dictionary
+ * outgrew it: the new one was not saved, so every start began with the old words and new names stayed English. IndexedDB has room.
  */
 export async function initLang(): Promise<void> {
-  void refreshLangs();
+  const langs = refreshLangs();
   const lang = i18n.lang;
   if (lang === 'en') return;
-  const cached = readJson<Cached>(lsDict(lang));
+  const cached = await keptAnywhere<Cached>('data', dictKey(lang));
   if (cached) apply(cached);
+  let known = false; // the server has told whether there are newer words
+  void langs.then(() => { known = true; });
+  let ready = false;
   const load = fetchDict(lang, cached?.rev ?? null).then((d) => {
     if (d && d !== 'same') {
-      try { localStorage.setItem(lsDict(lang), JSON.stringify(d)); } catch { /* full storage: still used now */ }
-      // Text already on screen stays as it is until the next start; new text uses the new words.
+      void keepAnywhere('data', dictKey(lang), d);
       apply(d);
     }
-    return d;
-  });
-  if (!cached) {
-    i18n.loading = true;
-    await Promise.race([load.catch(() => null), new Promise((r) => setTimeout(r, 5000))]);
-    i18n.loading = false;
-  }
+  }).catch(() => {}).then(() => { ready = true; });
+  i18n.loading = true;
+  if (cached) await Promise.race([load, pause(700)]);
+  const newer = !cached || !known || LANGS.some((l) => l.code === lang && l.rev !== cached.rev);
+  if (!ready && newer) await Promise.race([load, pause(5000)]);
+  i18n.loading = false;
 }
 
 export function setLang(l: Lang) {
   i18n.lang = l;
   localStorage.setItem(LS_LANG, l);
-  // Admins editing a language want to see their newest words: drop the cached copy.
-  localStorage.removeItem(lsDict(l));
+  // Admins editing a language want to see their newest words: drop the kept copy.
+  localStorage.removeItem(dictKey(l));
   // Some text is read once when a screen is built, so a reload puts every label in the new language.
-  location.reload();
+  void Promise.race([forget('data', dictKey(l)), pause(1000)]).then(() => location.reload());
 }
 
 /** Translate an English text; {0}, {1}… are filled from args. */

@@ -281,7 +281,7 @@
   let openFind = $state(false);
   let big = $state(false);
   let canvas = $state<ReturnType<typeof TreeCanvas>>();
-  function go(id: string) { selected = id; canvas?.centreOn(id, 0.7); }
+  function go(id: string) { selected = id; canvas?.centreOn(id, view === 'web' ? 0.5 : 0.7); }
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
   const specChoice = $derived(!!c.class && !mine);
   const freeWeek = $derived(!!me.free_respec_until && new Date(me.free_respec_until).getTime() > Date.now());

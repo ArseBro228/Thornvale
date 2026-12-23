@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.36.3',
+    date: '2026-12-23',
+    title: 'Room to Breathe',
+    changes: [
+      "The shared skill tree is drawn much wider. Circles and perks stand well apart, and the perks are as big as before. Only the drawing changed: the same perks, the same roads, the same costs, and every point you spent is where it was.",
+      "Every name in the shared tree now looks for a free place beside its perk, so names no longer lie on top of each other.",
+      "From further away the perks are drawn a little larger. \"Whole tree\" leaves out the land you cannot see yet, so the rest is bigger.",
+      "The four perks of the Wanderer's Path stand a little further round the middle, where nothing covers them.",
+      "The tree of your subclass keeps its trunk and leaves when you look at the shared tree and come back. Until today only the perks came back.",
+      "In other languages than English: after an update the game starts with the new words and keeps them on your device. Until today the Ukrainian words had grown too big to be saved, so new names stayed English.",
+    ],
+  },
+  {
     version: '0.36.2',
     date: '2026-12-23',
     title: 'What the Work Is Worth',
