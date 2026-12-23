@@ -14,7 +14,7 @@
   import { wars } from '../lib/guildwar.svelte';
   import { guildView } from '../lib/guild.svelte';
   import { myShip, waterName } from '../lib/ships.svelte';
-  import { rested, restText } from '../lib/homes.svelte';
+  import { longTime, rested, restText } from '../lib/homes.svelte';
   import { climeData, gloomBite, seasonOf, sky, wardLeft, weatherOf } from '../lib/clime.svelte';
 
   // v0.22.17: on phones (`phone`) the bar is the name, purse and pouch on one line, one tall health and mana bar
@@ -227,9 +227,14 @@
 
   // Things that quietly block you, as small warnings beside your name.
   const resUsed = $derived(Object.values(me.resources ?? {}).reduce((x, y) => x + y, 0));
+  const loanLeft = $derived(me.bank?.due && !me.bank.late ? Math.max(0, (new Date(me.bank.due).getTime() - snow) / 1000) : null);
+  const openWarn = (view: string) => { if (!view) { cardOpen = true; return; } game.wantTab = 'hero'; game.heroView = view as typeof game.heroView; };
   const warns = $derived([
     ...(me.bag && me.bag.used >= me.bag.capacity ? [{ icon: '🎒', text: 'Bag full', title: 'Your bag is full: sell, dismantle or store something. Tap to open your bag.', view: 'gear' }] : []),
     ...(me.res_cap && resUsed >= me.res_cap ? [{ icon: '📦', text: 'Resources full', title: 'Your Resource Bag is full: gathering stops until you craft, sell or carry more. Tap to open it.', view: 'materials' }] : []),
+    // v0.37.5: a loan that is overdue, or due within a day. Tapping it opens the hero card, where the sum stands.
+    ...(me.bank?.late ? [{ icon: '🏦', text: 'Overdue debt', title: 'Your loan at the bank is overdue: the bank keeps half of all gold you get until it is paid.', view: '' }]
+      : loanLeft !== null && loanLeft < 86400 ? [{ icon: '🏦', text: 'Loan due today', title: 'Your loan at the bank is due within a day. On that day the bank takes the gold from your account.', view: '' }] : []),
   ]);
   // v0.14.9: offline auto-combat still being replayed in the background.
   const replayPct = $derived(game.catchup ? Math.max(1, Math.min(99, Math.round((1 - game.catchup.behind / Math.max(1, game.catchup.total)) * 100))) : 0);
@@ -315,7 +320,7 @@
       </span>
       <span class="tools">
         {#if warBadge}<button class="pwarn pwar" title={`${warBadge.text}. ${warBadge.title}`} aria-label={warBadge.text} onclick={openWar}>{warBadge.icon}<i></i></button>{/if}
-        {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon}<i></i></button>{/each}
+        {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
         {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcon}</button>{/if}
         <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={19} /></button>
       </span>
@@ -327,7 +332,7 @@
       <button class="dname" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero"><strong>{c.name}</strong></button>
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
       {#if warBadge}<button class="warn small" title={warBadge.title} onclick={openWar}>{warBadge.icon} {warBadge.text}</button>{/if}
-      {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => { game.wantTab = 'hero'; game.heroView = w.view; }}>{w.icon} {w.text}</button>{/each}
+      {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
       {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
     </span>
     <span class="right">
@@ -355,6 +360,7 @@
       </div>
       <div class="facts">
         <span class="coin"><i aria-hidden="true"></i>{c.gold.toLocaleString()} gold</span>
+        {#if me.bank}<span class="small">🏦 In the bank: {me.bank.gold.toLocaleString()} gold</span>{#if me.bank.owed}<span class="small" class:bad={me.bank.late}>{me.bank.late ? __t('Overdue debt at the bank: {0} gold', [me.bank.owed.toLocaleString()]) : __t('Loan to pay back: {0} gold, {1} left', [me.bank.owed.toLocaleString(), longTime(loanLeft ?? 0)])}</span>{/if}{/if}
         <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repN.toLocaleString()} {__t('Royal Reputation')}</span>
         {#if rest.secs > 0}<span class="good small" title="From sleeping in your own bed: more XP from fights, gathering and crafting">🛏 Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{/if}
         {#each warns as w (w.text)}<span class="warn small">{w.icon} {w.text}</span>{/each}

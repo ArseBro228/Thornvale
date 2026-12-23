@@ -285,6 +285,74 @@
    "kind": "err",
    "text": "{0}'s bag is too full"
   },
+  "e_bank_bad_items": {
+   "kind": "err",
+   "text": "These cannot go into the vault (worn, holding runes or gone): {0}"
+  },
+  "e_bank_biggest": {
+   "kind": "err",
+   "text": "The bank has no bigger vault"
+  },
+  "e_bank_cap": {
+   "kind": "err",
+   "text": "All your deposits together can hold {0} gold at your level"
+  },
+  "e_bank_choice": {
+   "kind": "err",
+   "text": "Unknown choice"
+  },
+  "e_bank_gone": {
+   "kind": "err",
+   "text": "This deposit is closed already"
+  },
+  "e_bank_house": {
+   "kind": "err",
+   "text": "Your houses stand behind your loan at the bank. Pay it back first"
+  },
+  "e_bank_level": {
+   "kind": "err",
+   "text": "The bank lends gold to heroes from level {0}"
+  },
+  "e_bank_limit": {
+   "kind": "err",
+   "text": "The bank lends you up to {0} gold"
+  },
+  "e_bank_loan": {
+   "kind": "err",
+   "text": "Pay back your loan first"
+  },
+  "e_bank_many": {
+   "kind": "err",
+   "text": "You can have {0} deposits at once"
+  },
+  "e_bank_no_loan": {
+   "kind": "err",
+   "text": "You have no loan"
+  },
+  "e_bank_no_vault": {
+   "kind": "err",
+   "text": "You have no vault yet"
+  },
+  "e_bank_none": {
+   "kind": "err",
+   "text": "There is no bank here"
+  },
+  "e_bank_nothing": {
+   "kind": "err",
+   "text": "There is no gold to move"
+  },
+  "e_bank_small": {
+   "kind": "err",
+   "text": "The bank does not write a paper for less than {0} gold"
+  },
+  "e_bank_vault_goods": {
+   "kind": "err",
+   "text": "Your vault holds {0} units of materials, and it is full"
+  },
+  "e_bank_vault_items": {
+   "kind": "err",
+   "text": "Your vault holds {0} items"
+  },
   "e_banned_forever": {
    "kind": "err",
    "text": "This hero is banned for good. Reason: {0}"

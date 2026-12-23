@@ -4,22 +4,15 @@
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
-  import Metal from './Metal.svelte';
   import GuestBook from './GuestBook.svelte';
   import HomeRooms from './HomeRooms.svelte';
   import HomeVisit from './HomeVisit.svelte';
   import HouseArt from './HouseArt.svelte';
-  import ItemIcon from './ItemIcon.svelte';
-  import ItemTools from './ItemTools.svelte';
-  import ItemDetails from './ItemDetails.svelte';
+  import Stash from './Stash.svelte';
   import { confirm } from '../lib/ask.svelte';
-  import { game, serverNow, toast } from '../lib/game.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
-  import { buildHome, buyHome, DOOR_ORDER, DOORS, homes, loadHomes, partMoved, pct, rested, restText, secsTo, sellHome, setDoor, sleepHome, storeHome, takeHome, type Door } from '../lib/homes.svelte';
-  import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
-  import { fromEntry } from '../lib/itemsort';
-  import { ItemView } from '../lib/itemview.svelte';
-  import { RESOURCE_KIND, SLOT_LABEL, itemTier, tierName, type InventoryEntry } from '../lib/types';
+  import { buildHome, buyHome, DOOR_ORDER, DOORS, homes, loadHomes, pct, rested, restText, secsTo, sellHome, setDoor, sleepHome, storeHome, takeHome, type Door } from '../lib/homes.svelte';
 
   onMount(() => { void loadHomes(); });
   const me = $derived(game.me!);
@@ -51,49 +44,8 @@
   let view = $state<View>(seen && ['rooms', 'guests', 'grow'].includes(seen) ? seen : 'chest');
   function show(v: string) { view = v as View; localStorage.setItem('tv-home-view', v); }
 
-  // ---- items ----
-  let side = $state<'chest' | 'bag' | 'goods'>('chest');
-  const bag = $derived(me.inventory.filter((e) => !e.equipped));
-  const chestView = new ItemView<InventoryEntry>('homechest', fromEntry);
-  const bagView = new ItemView<InventoryEntry>('homebag', fromEntry);
-  const list = $derived(side === 'chest' ? (home?.items ?? []) : bag);
-  const iview = $derived(side === 'chest' ? chestView : bagView);
-  const groups = $derived(iview.apply(list, game.weaponTypes));
-  const shown = $derived(groups.flatMap((g) => g.items));
-  const chestRoom = $derived(chest.items - (home?.items.length ?? 0));
-  const bagRoom = $derived(me.bag ? Math.max(0, me.bag.capacity - me.bag.used) : 0);
-  const canMove = $derived(Math.min(shown.length, side === 'chest' ? bagRoom : chestRoom));
-  let openItem = $state<number | null>(null);
-  async function move(ids: number[]) {
-    openItem = null;
-    await (side === 'chest' ? takeHome(ids) : storeHome(ids));
-  }
-
-  // ---- materials ----
   const goodsUsed = $derived(Object.values(home?.goods ?? {}).reduce((a, b) => a + b, 0));
-  /** 1.3k on the button, where every letter counts; the whole number stands in its title and beside the list. */
-  const short = (n: number) => (n < 1000 ? `${n}` : `${Math.floor(n / 100) / 10}k`);
-  const resUsed = $derived(Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0));
-  let kind = $state('all');
-  let q = $state('');
-  let amount = $state(0);   // 0 = everything
-  const goods = $derived([...new Set([...Object.keys(me.resources ?? {}), ...Object.keys(home?.goods ?? {})])]
-    .map((id) => ({ id, r: game.resources[id], bag: me.resources?.[id] ?? 0, box: home?.goods[id] ?? 0 }))
-    .filter((x) => x.r && (x.r.kind as string) !== 'cargo' && x.bag + x.box > 0)
-    .sort((a, b) => a.r.sort - b.r.sort || a.r.name.localeCompare(b.r.name)));
-  const kinds = $derived([...new Set(goods.map((x) => x.r.kind))]);
-  const goodsShown = $derived(goods.filter((x) => (kind === 'all' || x.r.kind === kind) && (!q || x.r.name.toLowerCase().includes(q.toLowerCase()))));
-  const take = (n: number) => (amount ? Math.min(amount, n) : n);
-  async function put(rows: typeof goods) {
-    const g = Object.fromEntries(rows.filter((x) => x.bag > 0).map((x) => [x.id, take(x.bag)]));
-    const r = await storeHome([], g);
-    if (r) { const t = partMoved(Object.values(g).reduce((a, b) => a + b, 0), r.goods); if (t) toast(t); }
-  }
-  async function get(rows: typeof goods) {
-    const g = Object.fromEntries(rows.filter((x) => x.box > 0).map((x) => [x.id, take(x.box)]));
-    const r = await takeHome([], g);
-    if (r) { const t = partMoved(Object.values(g).reduce((a, b) => a + b, 0), r.goods); if (t) toast(t); }
-  }
+  const chestFull = $derived(!!home && (home.items.length >= chest.items || goodsUsed >= chest.goods));
 
   // ---- the next size ----
   const have = (id: string) => (me.resources?.[id] ?? 0) + (home?.goods[id] ?? 0);
@@ -172,68 +124,13 @@
       </div>
     </div>
     <Tabs label="Your house" value={view} onpick={show} tabs={[
-      { id: 'chest', label: __t('The chest'), count: chestRoom <= 0 || goodsUsed >= chest.goods ? __t('full') : undefined, full: true },
+      { id: 'chest', label: __t('The chest'), count: chestFull ? __t('full') : undefined, full: true },
       { id: 'rooms', label: __t('Rooms'), dot: ripe > 0 },
       { id: 'guests', label: __t('Guests') },
       { id: 'grow', label: __t('Upgrade') }]} />
 
     {#if view === 'chest'}
-      <div class="sides" role="group" aria-label="Chest or bag">
-        <button class="side" class:on={side === 'chest'} aria-pressed={side === 'chest'} onclick={() => { side = 'chest'; openItem = null; }}>In the chest <span class="muted small">{home.items.length}/{chest.items}</span></button>
-        <button class="side" class:on={side === 'bag'} aria-pressed={side === 'bag'} onclick={() => { side = 'bag'; openItem = null; }}>In your bag <span class="muted small">{me.bag?.used ?? bag.length}/{me.bag?.capacity ?? '?'}</span></button>
-        <button class="side" class:on={side === 'goods'} aria-pressed={side === 'goods'} onclick={() => { side = 'goods'; openItem = null; }}>Materials <span class="muted small" title="{goodsUsed.toLocaleString()} / {chest.goods.toLocaleString()}">{short(goodsUsed)}/{short(chest.goods)}</span></button>
-      </div>
-    {/if}
-    {#if view === 'chest' && side !== 'goods'}
-      {#if list.length}
-        <ItemTools view={iview} items={list} placeholder={side === 'chest' ? 'Search the chest' : 'Search your bag'} />
-        <div class="row small">
-          <button disabled={game.busy || canMove < 1} onclick={() => void move(shown.slice(0, canMove).map((e) => e.id))}>{side === 'chest' ? `Take all shown (${canMove})` : `Put all shown in (${canMove})`}</button>
-          {#if canMove < shown.length}<span class="muted">{side === 'chest' ? `Your bag has room for ${bagRoom}.` : `The chest has room for ${Math.max(0, chestRoom)}.`}</span>{/if}
-          <Info>Worn gear and gear with runes in it cannot go into the chest. Locked items stay locked.</Info>
-        </div>
-        <div class="list">
-          {#each groups as g (g.key)}
-            {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
-            {#each g.items as e (e.id)}
-              <div class="line">
-                <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
-                <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openItem === e.id} onclick={() => (openItem = openItem === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name}{e.upgrade ? ` +${e.upgrade}` : ''} <span class="muted">{openItem === e.id ? '▴' : '▾'}</span></button>
-                <span class="small muted"><span class="slot">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span> <Metal t={itemTier(e.item)} coin /></span>
-                <button class="small" disabled={game.busy || (side === 'chest' ? bagRoom : chestRoom) < 1} onclick={() => void move([e.id])}>{side === 'chest' ? 'Take' : 'Put in'}</button>
-              </div>
-              {#if openItem === e.id}<div class="lined"><ItemDetails entry={e} head={false} /></div>{/if}
-            {/each}
-          {/each}
-        </div>
-      {:else}
-        <p class="small muted">{side === 'chest' ? 'No items in the chest yet. Open "In your bag" to put some in.' : 'Your bag is empty.'}</p>
-      {/if}
-    {:else if view === 'chest'}
-      {#if goods.length}
-        <div class="row small filters">
-          <select bind:value={kind} aria-label="Material kind"><option value="all">Every kind</option>{#each kinds as k (k)}<option value={k}>{RESOURCE_KIND[k] ?? k}</option>{/each}</select>
-          <input type="search" bind:value={q} placeholder="Search materials" aria-label="Search materials" />
-          <label>Move <select bind:value={amount}><option value={0}>all of it</option>{#each [10, 50, 100, 500, 1000] as n (n)}<option value={n}>{n.toLocaleString()}</option>{/each}</select></label>
-        </div>
-        <div class="row small">
-          <button disabled={game.busy || !goodsShown.some((x) => x.bag) || goodsUsed >= chest.goods} onclick={() => void put(goodsShown)}>Put all shown in</button>
-          <button disabled={game.busy || !goodsShown.some((x) => x.box) || resUsed >= (me.res_cap ?? 0)} onclick={() => void get(goodsShown)}>Take all shown</button>
-          <span class="muted">Chest {goodsUsed.toLocaleString()}/{chest.goods.toLocaleString()}</span>
-          <span class="muted">Resource Bag {resUsed.toLocaleString()}/{(me.res_cap ?? 0).toLocaleString()}</span>
-        </div>
-        <div class="list">
-          {#each goodsShown as x (x.id)}
-            <div class="line mat">
-              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={24} />
-              <span class="ln">{x.r.name} <Metal t={x.r.tier} coin /></span>
-              <span class="small nums"><span class="muted">bag</span> {x.bag.toLocaleString()} · <span class="muted">chest</span> <strong>{x.box.toLocaleString()}</strong></span>
-              <button class="small" disabled={game.busy || !x.bag || goodsUsed >= chest.goods} onclick={() => void put([x])}>Put in</button>
-              <button class="small" disabled={game.busy || !x.box || resUsed >= (me.res_cap ?? 0)} onclick={() => void get([x])}>Take</button>
-            </div>
-          {/each}
-        </div>
-      {:else}<p class="small muted">No materials in the chest or in your Resource Bag.</p>{/if}
+      <Stash kind="chest" items={home.items} goods={home.goods} space={chest} store={storeHome} take={takeHome} />
     {:else if view === 'rooms'}
       <HomeRooms {st} />
     {:else if view === 'guests'}
@@ -304,34 +201,17 @@
   .size { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0.55rem; border: 1px solid var(--line); border-radius: 10px; }
   .size.mine { border-color: var(--good); }
   .sinfo { display: flex; flex-direction: column; min-width: 0; }
-  .sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
-  .side { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; line-height: 1.25; padding: 0.4rem 0.3rem; border-radius: 10px; min-width: 0; }
-  .side.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
-  .list { max-height: 26rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
-  .ghead { margin: 0; padding: 0.35rem 0.5rem 0.15rem; }
   .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }
   .ln { flex: 1; min-width: 0; text-align: left; text-decoration: none; overflow-wrap: anywhere; }
-  .line button { min-height: 32px; padding: 0 0.7rem; }
-  .line button.ln { padding: 0; }
-  .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
-  .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }
-  .nums { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .door { align-items: center; gap: 0.4rem 0.9rem; flex-wrap: wrap; }
   .fine { color: var(--accent); }
   .note { margin: 0; }
-  .filters { gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-  .filters input { flex: 1; min-width: 8rem; }
   @container (max-width: 30rem) {
     .deed { gap: 0.7rem; }
     .deed:not(.own) { flex-direction: column; align-items: stretch; gap: 0.5rem; }
     .deed:not(.own) > :global(svg) { margin: 0 auto; }
     .bed { row-gap: 0.35rem; }
     .bed > span { flex: 1 1 100%; }
-    .line .slot { display: none; }
-    .mat { flex-wrap: wrap; row-gap: 0.1rem; }
-    .mat .ln { flex: 1 1 calc(100% - 3rem); }
-    .mat .nums { flex: 1; }
-    .filters label { flex: 1 1 100%; }
   }
 </style>

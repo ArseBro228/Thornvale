@@ -65,6 +65,8 @@
     // v0.37.2: the Shipyard (a hull on the slip), the Harbour (an anchor)
     shipyard: ['M4 15h24l-4 8H8z', 'M16 15V5l7 7h-7', 'M3 28h26', 'M10 23v5M22 23v5'],
     harbour: ['M16 4a2.500 2.500 0 110 5 2.500 2.500 0 010-5z', 'M16 9v18', 'M11 13h10', 'M5 18c0 6 5 9 11 9s11-3 11-9', 'M3 20l2-3 3 2M29 20l-2-3-3 2'],
+    // v0.37.5: the Bank (a vault door with its wheel)
+    bank: ['M5 5h22v22H5z', 'M16 9a7 7 0 100 14 7 7 0 000-14z', 'M16 11.500v9M11.500 16h9', 'M8 27v2M24 27v2'],
     plots: ['M6 4v24', 'M6 7h18v9H6', 'M12 13.500l6-5M16.500 7.500l3 3', 'M12 27h16M15 27v-5h10v5'],
     // v0.36.9: rooms of a house: the Cellar (steps under an arch), the Garden (a sprout on a bed), the Study (a book and a candle), the Trophy hall (a horned head on a shield)
     cellar: ['M5 28V14a11 11 0 0122 0v14', 'M5 28h22', 'M10 28v-4h4v-4h4v-4h4'],
@@ -83,7 +85,7 @@
   };
   const BY_KIND: Record<string, string> = {
     craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
-    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market', embassy: 'embassy', homes: 'home', plots: 'plots', shipyard: 'shipyard', harbour: 'harbour'
+    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market', embassy: 'embassy', homes: 'home', plots: 'plots', shipyard: 'shipyard', harbour: 'harbour', bank: 'bank'
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',
@@ -92,7 +94,7 @@
   /** Colour family per district, so a place's tile says where it belongs. */
   const TINT: Record<string, string> = {
     workshop: '#e0a35a', melee: '#e0a35a', ranged: '#e0a35a', arcane: '#e0a35a', jewelry: '#e0a35a', enhance: '#e0a35a', tools: '#7fc8b8', herbs: '#9cc96b',
-    weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', market: '#7fc8b8', embassy: '#e0c06a', kitchen: '#e0a35a',
+    weapons: '#7fc8b8', armor: '#7fc8b8', fletcher: '#7fc8b8', curios: '#7fc8b8', apothecary: '#7fc8b8', auction: '#7fc8b8', stable: '#7fc8b8', junk: '#7fc8b8', grocer: '#7fc8b8', market: '#7fc8b8', bank: '#7fc8b8', embassy: '#e0c06a', kitchen: '#e0a35a',
     warden: '#a99cf0', arcanist: '#a99cf0', ranger: '#a99cf0', priest: '#a99cf0', monk: '#a99cf0', necromancer: '#a99cf0', druid: '#a99cf0', bard: '#a99cf0', mimic: '#a99cf0', artificer: '#a99cf0', oathsworn: '#a99cf0', twinsoul: '#a99cf0', marshal: '#a99cf0', hourkeeper: '#a99cf0', augur: '#a99cf0', deathless: '#a99cf0', tidecaller: '#a99cf0', unwritten: '#a99cf0', trainer: '#a99cf0', master: '#e0b35a', home: '#d8a7a0', plots: '#d8a7a0', guests: '#d8a7a0', court: '#f0c96a'
   };
   /** The icon key of a city place (by id, then the person working there, then its kind). */

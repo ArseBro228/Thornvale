@@ -10,6 +10,20 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.5',
+    date: '2026-12-23',
+    title: 'The Bank',
+    changes: [
+      "Every city of the world has a bank now, among its Shops. It is one bank with many doors: what you leave in one city you can take out in any other.",
+      "The account keeps your gold safe. A monster that beats you takes 10% of the gold you carry and another hero 5%, but never what is in the bank. Putting gold in and taking it out is free.",
+      "The vault keeps items and materials and opens in every city. There are five sizes, from 15 items and 1,000 materials for 2,000 gold to 100 items and 20,000 materials.",
+      "Deposits: lock gold away for 3, 7 or 30 days and get 1%, 3% or 15% more back. All your deposits together can hold 5,000 gold for each of your levels.",
+      "Loans from level 20, for 7, 14 or 30 days. The first one is small. Every loan you pay back in time lets you borrow more, and the value of your houses counts too. If you pay early, you pay less.",
+      "If you do not pay in time, the bank adds 10% once and keeps half of all gold you get until the debt is paid. It never takes items or houses, and the debt never grows any further.",
+      "Your hero card shows the gold in the bank and when a loan is due. The guide has a new page under Cities: The bank.",
+    ],
+  },
+  {
     version: '0.37.4',
     date: '2026-12-23',
     title: 'Cloth and Bone',

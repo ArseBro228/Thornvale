@@ -349,6 +349,15 @@ There are 18 tiers. `tier` is always the rank by level: a new one every five lev
 - `own_shop_grade(hero, station)` says whether the hero stands in a workshop of their own, and how good it is (0 = no). `craft_untaxed()` then takes the fee away, checks the grade's level limit and adds its quality; `craft()` adds its speed.
 - Rested: `characters.rested_since / rested_until / rested_pct`, read through `rested_x(hero, moment)`. New sources of XP should multiply by it. Time away is cut into pieces at its edges by `meal_edge()`.
 
+## The bank
+
+- `bank_vaults`, `bank_terms` and `bank_credits` hold the numbers, `combat_tune` (`bank_*`) the rest; `bank_accounts`, `bank_deposits`, `bank_items` and `bank_goods` hold what heroes own. None of it is a column of `characters`, because every player can read that table. `bank_state()` is the one read, `bank_*` the acts; they only touch the caller's own things, so they are in `play_rules`.
+- A loan must always cost more than a deposit pays, for the same days and for one day of either; `bank.test.mjs` checks it. Interest on deposits is new gold in the world: that is why they have a limit per level.
+- What a loan takes to pay back is `bank_owed(account)`, never the columns. `bank_book(hero, gold)` books a payment, closes the loan and raises the credit; the gold has to be taken before.
+- The day a loan is due, `bank_tick()` (every minute, in `minute_tick()`) calls `bank_settle()`: it takes the account, writes the rest plus one fee into `bank_accounts.late`, and lowers the credit. From then on the trigger `bank_keep` on `characters` keeps half of every rise of `characters.gold`, wherever it comes from. A function that gives gold needs nothing for that, but it must not count on the whole sum staying in the purse.
+- Locks: the hero's row in `characters` first, then `bank_accounts`.
+- `bank_items.item` is a whole row of `inventory`, as in `home_items.item`, and `bank_goods` holds material ids: **a migration that rewrites items or renames materials has to cover them too.** The chest of a house and the vault are the same component, `Stash.svelte`.
+
 ## Translations
 
 English is the source text. At build time `scripts/i18n-preprocess.js` wraps the text in every component
