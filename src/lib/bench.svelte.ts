@@ -8,7 +8,7 @@ import { temperUnits } from './temper';
 import { ownAt } from './homes.svelte';
 
 const me = () => game.me!;
-/** v0.36.5: in a workshop the hero rents there is no fee, the work is better and faster, and it can do patterns up to its grade. */
+/** v0.36.5: in the hero's own workshop there is no fee, the work is better and faster, and it can do patterns up to its grade. */
 const own = (r: Recipe) => ownAt(r.station ?? 'general');
 /** A pattern the hero's own workshop is not good enough for yet. */
 export const above = (r: Recipe): boolean => r.tier > (own(r)?.tier ?? 99);

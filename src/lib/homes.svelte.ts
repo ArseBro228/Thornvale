@@ -1,4 +1,4 @@
-// v0.36.5: the hero's own house in a city (chest, bed, five sizes) and workshops for rent. Kept apart from city.svelte.ts: everything comes in one answer, homes_state().
+// v0.36.5: the hero's own house in a city (chest, bed, five sizes) and the workshops the hero has built. Kept apart from city.svelte.ts: everything comes in one answer, homes_state().
 import { supabase } from './supabase';
 import { act, game, serverNow } from './game.svelte';
 import { __t, fmtDur, plural, trObj } from './i18n/index.svelte';
@@ -10,14 +10,14 @@ export interface Home {
   items: InventoryEntry[]; goods: Record<string, number>;
 }
 export interface ShopGrade {
-  grade: number; name: string; /** the best tier it can work with */ tier: number; gold: number; mats: Record<string, number>; quality: number; speed: number;
-  /** what this hero pays in this city for a day, a week and a month */ rent: number; week: number; month: number;
+  grade: number; name: string; /** the best tier it can work with */ tier: number; /** how long the builders take */ secs: number; quality: number; speed: number;
 }
-export interface OwnShop { station: Station; grade: number; paid_until: string; open: boolean; /** the difference in rent for the days paid ahead, when the grade is raised */ up_rent: number }
+export interface OwnShop { station: Station; /** 0 = a building site */ grade: number; /** while the builders are at work on the next grade */ ready_at: string | null; /** materials that wait on the site for the next grade */ brought: Record<string, number> }
 export interface HomesState {
-  city: string; sold_here: boolean; at: 'homes' | 'rents' | null; price: number; refund: number; rested_hours: number;
+  city: string; sold_here: boolean; at: 'homes' | 'plots' | null; price: number; refund: number; rested_hours: number;
   sizes: HomeSize[]; home: Home | null; homes: { city: string; size: number; items: number; goods: number }[];
-  half: boolean; grades: ShopGrade[]; shops: OwnShop[]; elsewhere: { city: string; station: Station; grade: number; paid_until: string; open: boolean }[];
+  grades: ShopGrade[]; /** what each grade of each workshop takes */ shop_mats: Record<Station, Record<string, number>[]>;
+  shops: OwnShop[]; elsewhere: { city: string; station: Station; grade: number; ready_at: string | null }[];
 }
 
 let raw = $state.raw<HomesState | null>(null);
@@ -42,8 +42,9 @@ export const sellHome = () => run<number>('home_sell');
 export const sleepHome = () => run('home_sleep');
 export const storeHome = (items: number[], goods: Record<string, number> = {}) => run<{ items: number; goods: number }>('home_store', { p_items: items, p_goods: goods });
 export const takeHome = (items: number[], goods: Record<string, number> = {}) => run<{ items: number; goods: number }>('home_take', { p_items: items, p_goods: goods });
-export const rentShop = (station: Station, days: 1 | 7 | 30) => run<string>('shop_rent', { p_station: station, p_days: days });
-export const improveShop = (station: Station) => run<number>('shop_upgrade', { p_station: station });
+/** Brings what the hero has of the materials for the next grade; when everything is there the builders start. */
+export const buildShop = (station: Station) => run<{ brought: number; missing: number; started: boolean }>('shop_build', { p_station: station });
+export const unbuildShop = (station: Station) => run<number>('shop_unbuild', { p_station: station });
 
 /** The six kinds of workshop, with the icon of the city's own (PlaceIcon). */
 export const SHOP_KINDS: Record<Station, { name: string; short: string; makes: string; icon: string }> = trObj({
@@ -56,13 +57,11 @@ export const SHOP_KINDS: Record<Station, { name: string; short: string; makes: s
 });
 export const SHOP_ORDER: Station[] = ['melee', 'ranged', 'arcane', 'jewelry', 'general', 'alchemy'];
 
-/** Mirrors own_shop_grade(): the hero's own workshop of this kind, when they stand in Craftsmen's Row and it is open, or a job begun there still runs. */
+/** Mirrors own_shop_grade(): the hero's own workshop of this kind, when they stand in Craftsmen's Row and it is built. */
 export function ownAt(station: Station): ShopGrade | null {
   const c = game.me?.character;
-  if (!raw || !c || raw.city !== c.location || !c.city_spot?.endsWith('_rents')) return null;
-  const s = raw.shops.find((x) => x.station === station);
-  const works = c.action === 'craft' && !!c.craft_job?.shop;
-  return s && (works || secsTo(s.paid_until) > 0) ? raw.grades[s.grade - 1] ?? null : null;
+  if (!raw || !c || raw.city !== c.location || !c.city_spot?.endsWith('_plots')) return null;
+  return raw.grades[(raw.shops.find((x) => x.station === station)?.grade ?? 0) - 1] ?? null;
 }
 
 /** Seconds left until a moment on the server's clock. */

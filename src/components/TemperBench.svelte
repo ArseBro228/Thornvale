@@ -37,7 +37,7 @@
       ok: now ? undefined : skill < s ? false : h >= need ? true : undefined, dim: !now && (skill < s || h < need) };
   }));
   const units = $derived(e ? temperUnits(e.item) : 0);
-  /** v0.36.5: a workshop the hero rents asks no fee, and works with pieces up to its grade. */
+  /** v0.36.5: the hero's own workshop asks no fee, and works with pieces up to its grade. */
   const own = $derived(ownAt(station));
   const above = $derived(!!e && !!own && itemTier(e.item) > own.tier);
   const fee = $derived(e && !own ? temperFee(e.item) : 0);

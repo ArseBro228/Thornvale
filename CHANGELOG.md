@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.36.9 — Walls of Your Own (2026-12-23)
+
+- You can build a workshop of your own. On Craftsmen's Row, next to Home Street, there are six building plots in every city. Bring planks and other materials, in as many trips as you like, and the builders put the workshop up. It costs no gold, it stays yours, and you pay no fee for the work there, tempering included, however much you make.
+- Your own workshop has five grades, up to a masterwork workshop. Each grade takes more planks and materials, makes better patterns possible, gives the pieces more quality and lets you work faster. You can use the workshop while it is improved.
+- With a house in the same city, the builders take what is missing straight from its chest.
+- The city's own workshops stay as they are.
+- The guide has a new page under Cities: Your own workshop.
+
 ## v0.36.8 — Eighteen Tiers (2026-12-23)
 
 - Gear and materials have eighteen tiers now instead of ten. Up to level 70 a new tier opens every five levels, so the next better sword is never ten levels away.
@@ -33,11 +41,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Your house has a chest for items and materials. What lies in it takes no room in your bag and cannot be sold or dismantled by mistake. It stays in that city.
 - Your house has a bed. Sleep in it and you have full health and mana at once, and for 12 hours you are Rested: 10% to 20% more XP from fights (Auto-Battle too), gathering and crafting.
 - A house grows in five sizes, from the cottage to the great house. A bigger one takes gold, planks, ingots and some time, and gives you a bigger chest and a better bed.
-- You can rent a workshop of your own. On Craftsmen's Row, next to Home Street, six workshops are for rent by the day, the week or the month. While the rent is paid, you pay no fee for the work there, tempering included, however much you make.
-- Your own workshop has five grades, up to a masterwork workshop. Each grade makes better patterns possible, gives the pieces more quality and lets you work faster. With a house in the same city you pay half the rent.
-- If you forget the rent, the workshop closes, but nothing is lost: pay again and it opens as you left it.
-- The city's own workshops stay as they are.
-- The guide has two new pages under Cities: Your own house, and Your own workshop.
+- The guide has a new page under Cities: Your own house.
 
 ## v0.36.4 — Temper and Honest Pay (2026-12-23)
 

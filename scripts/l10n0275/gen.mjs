@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v0.36.5: appends the missing Ukrainian texts
+// v0.36.5, v0.36.9: appends the missing Ukrainian texts
 // to supabase/migrations/0275_homes.sql. Ukrainian only (Arsen, Dec 14).
 // Interface keys are checked against the client catalog, codes against
 // src/lib/textcodes.json and content against the database, so a typo stops the script.

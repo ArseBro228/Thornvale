@@ -62,7 +62,7 @@
     embassy: ['M4 26h24', 'M6 26V13h20v13', 'M4 13l12-7 12 7', 'M10 17v6M16 17v6M22 17v6'],
     // v0.36.5: Home Street (a house with a door and a chimney), Craftsmen's Row (a shop sign over a bench)
     home: ['M4 15L16 5l12 10', 'M7 13v14h18V13', 'M13 27v-7h6v7', 'M22 9V5h3v7'],
-    rents: ['M6 4v24', 'M6 7h18v9H6', 'M12 13.500l6-5M16.500 7.500l3 3', 'M12 27h16M15 27v-5h10v5'],
+    plots: ['M6 4v24', 'M6 7h18v9H6', 'M12 13.500l6-5M16.500 7.500l3 3', 'M12 27h16M15 27v-5h10v5'],
     court: ['M5 26h22', 'M6 26L4 10l7 6 5-10 5 10 7-6-2 16', 'M16 18a2 2 0 110 4 2 2 0 010-4z']
   };
   const BY_SPOT: Record<string, string> = {
@@ -73,7 +73,7 @@
   };
   const BY_KIND: Record<string, string> = {
     craft: 'workshop', smith: 'enhance', shop: 'weapons', apothecary: 'apothecary', auction: 'auction', stable: 'stable', junk: 'junk', gate: 'gate',
-    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market', embassy: 'embassy', homes: 'home', rents: 'rents'
+    quests: 'board', guild: 'guild', tavern: 'tavern', trainer: 'trainer', master: 'master', grocer: 'grocer', kitchen: 'kitchen', court: 'court', market: 'market', embassy: 'embassy', homes: 'home', plots: 'plots'
   };
   const BY_NPC: Record<string, string> = {
     tilda: 'workshop', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'herbs', weaponsmith: 'weapons', armorer: 'armor', fletcher: 'fletcher', curios: 'curios', toolmaker: 'tools',

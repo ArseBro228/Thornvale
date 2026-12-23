@@ -36,7 +36,7 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'rents';
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots';
   npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | null;
   /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
   station?: Station | null;
@@ -186,11 +186,11 @@ export const DISTRICTS: { id: District; name: string; icon: string; blurb: strin
   { id: 'hall', name: 'Class Masters', icon: '🏛', blurb: 'The class wing of the Hall of Masters: a Master for every class. Initiation, subclass and specialization, resets, and lasting class training.' },
   { id: 'masters', name: 'Profession Masters', icon: '🎓', blurb: 'The craft wing of the Hall of Masters: a Master for each of the 12 gathering and crafting professions, selling lasting perks.' },
   // v0.36.5: every city of the world has it, the isle and guild cities do not.
-  { id: 'homes', name: 'Homes', icon: '🏠', blurb: 'Home Street, where you can buy a house of your own (a chest and a bed), and Craftsmen\'s Row, where workshops are for rent: no fee for the work.' },
+  { id: 'homes', name: 'Homes', icon: '🏠', blurb: 'Home Street, where you can buy a house of your own (a chest and a bed), and Craftsmen\'s Row, where you build a workshop of your own: no fee for the work.' },
 ];
 export const districtOf = (s: CitySpot): District =>
   s.kind === 'master' ? 'masters'
-  : s.kind === 'homes' || s.kind === 'rents' ? 'homes'
+  : s.kind === 'homes' || s.kind === 'plots' ? 'homes'
   : s.area === 'class_hall' ? 'hall'
   : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'grocer' || s.kind === 'stable' ? 'market'
   : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'kitchen' || s.id === 'hm_herbs' ? 'crafts'
@@ -206,7 +206,7 @@ export const CHARTER_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tail
 const SPOT_ART: Record<string, string> = {
   guild: 'scene-guild', stable: 'scene-stable', tavern: 'scene-tavern', junk: 'scene-junk-dealer', grocer: 'scene-grocer',
   market: 'scene-trade-post', embassy: 'scene-embassy', kitchen: 'scene-kitchen', court: 'scene-royal-court',
-  trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction', homes: 'scene-home', rents: 'scene-rents',
+  trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction', homes: 'scene-home', plots: 'scene-plots',
 };
 /** The painting of a building, or null when it has none of its own (then its district's is shown). */
 export function spotArt(s: CitySpot): string | null {
