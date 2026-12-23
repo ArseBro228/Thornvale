@@ -1,8 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   /**
-   * v0.36.4: making weapons and armor. You say what it is, what its body is made of (how strong it is, the tier) and what it is
-   * tempered with (what it is like), and see the piece before you make it. Costs and chances come from lib/bench.svelte.ts.
+   * v0.36.4: making weapons and armor, v0.38.3: jewelry too. You say what it is, what its body is made of (how strong it is, the tier) and what it is
+   * tempered with (what it is like; for jewelry a second stone), and see the piece before you make it. Costs and chances come from lib/bench.svelte.ts.
    */
   import { fullItem, game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
@@ -11,7 +11,7 @@
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText } from '../lib/hearts';
-  import { familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type TemperFamily } from '../lib/temper';
+  import { artColors, familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type TemperFamily } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
   import { shapeFamily, shapeName, shapeOf, shaped, shapedId, shapesFor } from '../lib/shapes';
   import { MAX_LEVEL, PROF_LABEL, profLevel, modsText, rarityName, wearLevel, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
@@ -24,7 +24,7 @@
   import Shapes from './Shapes.svelte';
   import Swatches, { type Swatch } from './Swatches.svelte';
 
-  let { station, kind, working }: { station: Station; kind: 'weapon' | 'armor'; working: boolean } = $props();
+  let { station, kind, working }: { station: Station; kind: 'weapon' | 'armor' | 'jewelry'; working: boolean } = $props();
   const me = $derived(game.me!);
 
   const SLOTS = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
@@ -87,7 +87,9 @@
   const name = $derived(shape && brief ? brief.name : r?.name ?? '');
 
   /** The material the body is mostly made of. */
-  const bodyMat = $derived<TemperFamily>((K ? temperFamily(K.t) : null) ?? 'cloth');
+  const jewel = $derived(kind === 'jewelry');
+  const bodyMat = $derived<TemperFamily>(plain?.id.startsWith('craft_idol') ? 'plank' : (K ? temperFamily(K.t) : null) ?? 'cloth');
+  const art = $derived(plain && r ? artColors(plain, r.tier) : { body: '', wood: '' });
   const temperFam = $derived(brief ? temperFamily(brief) : null);
   const temper = $derived.by(() => { const m = temperOf(p.temper?.[temperFam ?? '']); return m && m.family === temperFam ? m : null; });
 
@@ -102,7 +104,7 @@
 
   const skill = $derived(temperFam ? profLevel(me.profs?.[TEMPER_TRADE[temperFam]]) : 0);
   const unskilled = $derived(temper && skill < TIER_NEED[temper.tier - 1]
-    ? __t('To temper with {0} you need {1} {2} (you have {3})', [game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TEMPER_TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
+    ? ((v) => (jewel ? __t('To set {0} you need {1} {2} (you have {3})', v) : __t('To temper with {0} you need {1} {2} (you have {3})', v)))([game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TEMPER_TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
 
   const closed = $derived(shape && r?.prof && skillOf(r) < shape.need ? __t('To make a {0} you need {1} {2} (you have {3})', [shapeName(shape), PROF_LABEL[r.prof], shape.need, skillOf(r)]) : null);
 
@@ -115,7 +117,7 @@
       title: lacks(x) ? __t('{0} {1} for a sure hand, you have {2}. Below it most pieces fail.', [PROF_LABEL[x.prof!], x.prof_level ?? 0, skillOf(x)]) : undefined };
   }));
   const tempers = $derived<Swatch[]>(!temperFam || !brief ? [] : [
-    { id: '', color: null, name: __t('No temper'), sub: __t('A plain piece. It can be tempered later.') },
+    jewel ? { id: '', color: null, name: __t('No second stone'), sub: __t('A plain piece. One can be set into it later.') } : { id: '', color: null, name: __t('No temper'), sub: __t('A plain piece. It can be tempered later.') },
     ...TEMPERS.filter((m) => m.family === temperFam).map((m) => {
       const need = temperUnits(brief), h = have(m.id), s = TIER_NEED[m.tier - 1];
       return { id: m.id, color: matColor(m.family, m.tier), name: natureName(m.word), sub: temperText(m, brief, game.weaponTypes), note: skill < s ? `${matName(m.family, m.tier)} · ${PROF_LABEL[TEMPER_TRADE[m.family]]} ${s}` : `${matName(m.family, m.tier)} · ${h.toLocaleString()} / ${need}`,
@@ -141,18 +143,18 @@
   const stats = $derived(made ? [...baseStatList({ item: made, quality_mult: 1, rarity: made.rarity, upgrade: 0 } as unknown as InventoryEntry), ...modsText(made.mods)] : []);
   const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null, heart?.id ?? null)) : []);
   let open = $state(false);
-  const resColor = (id: string) => { const hc = heartOf(id)?.color; if (hc) return hc; const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
+  const resColor = (id: string) => { const hc = heartOf(id)?.color; if (hc) return hc; const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth' || x.kind === 'cutgem') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
 </script>
 
 {#if K && r && brief}
   <div class="wrap"><div class="forge">
     <section class="stage" style:--c={matColor(bodyMat, r.tier)} style:--t={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
-      <ForgeArt picture={pictureOf(brief)} body={matColor(bodyMat, r.tier)} temper={temper ? matColor(temper.family, temper.tier) : null} heart={heart?.color} wood={matColor('plank', r.tier)} label={name} />
+      <ForgeArt picture={pictureOf(brief)} body={art.body} temper={temper ? matColor(temper.family, temper.tier) : null} heart={heart?.color} wood={art.wood} label={name} />
       <div class="about">
       <h4>{name}</h4>
       <div class="small"><Metal t={r.tier} /> <span class:bad={wearLevel(brief.min_level) > me.character.level} class:muted={wearLevel(brief.min_level) <= me.character.level}>lv {brief.min_level}</span> {#if brief.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} <span class="muted">· {rarityName(brief.rarity)}+</span></div>
       <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
-      <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, brief, game.weaponTypes)}{:else if temperFam}<span class="muted">Without a temper: as plain as a piece from a shop.</span>{/if}</p>
+      <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, brief, game.weaponTypes)}{:else if temperFam}<span class="muted">{jewel ? __t('Without a second stone: a plain piece.') : __t('Without a temper: as plain as a piece from a shop.')}</span>{/if}</p>
       {#if heart}<p class="nature small" style:--t={heart.color}><strong>{heartName(heart)}</strong> {heartText(heart, brief, game.weaponTypes)}</p>{/if}
       <button class="link small" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide details ▴' : 'All details ▾'}</button>
       </div>
@@ -168,11 +170,11 @@
         <div class="kinds">
           {#each kinds.filter((k) => k.cat === K.cat) as k (k.key)}
             <button class:on={k.key === K.key} aria-pressed={k.key === K.key} onclick={() => { set({ key: k.key }); choosing = false; }}>
-              <ForgeArt picture={pictureOf(k.t)} body={matColor(temperFamily(k.t) ?? 'cloth', r.tier)} wood={matColor('plank', r.tier)} size={42} anvil={false} /><span>{k.label}</span>
+              <ForgeArt picture={pictureOf(k.t)} body={artColors(k.t, r.tier).body} wood={artColors(k.t, r.tier).wood} size={42} anvil={false} /><span>{k.label}</span>
             </button>
           {/each}
         </div>
-        {:else}<p class="now"><ForgeArt picture={pictureOf(K.t)} body={matColor(bodyMat, r.tier)} wood={matColor('plank', r.tier)} size={34} anvil={false} /> {K.label}{#if cats.length > 1} <span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
+        {:else}<p class="now"><ForgeArt picture={pictureOf(plain ?? K.t)} body={art.body} wood={art.wood} size={34} anvil={false} /> {K.label}{#if cats.length > 1} <span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
         {#if K.lines.length > 1}
           <div class="row cats" role="group" aria-label="Pattern">
             {#each K.lines as l (l)}{@const x = mine.find((q) => lineOf(q) === l && q.tier === r.tier)}
@@ -186,30 +188,36 @@
         <div>
           <h5>Shape <span class="muted">its look, a plus and a minus</span> <Info label="Shape"><p>One pattern, several shapes. Each has a name and a look of its own, gives something and takes something: none is simply better than another.</p>
             <p>All shapes take the same materials and need the same strength to be used. More skill opens more of them.</p><p>Reforging keeps the shape, and a town order takes the piece in any shape.</p></Info></h5>
-          <Shapes t={plain} list={forms} value={shape?.id ?? ''} onpick={(id) => set({ shape: { ...p.shape, [shapeFamily(plain!) ?? '']: id } })} body={matColor(bodyMat, r.tier)} trim={temper ? matColor(temper.family, temper.tier) : null} wood={matColor('plank', r.tier)}
+          <Shapes t={plain} list={forms} value={shape?.id ?? ''} onpick={(id) => set({ shape: { ...p.shape, [shapeFamily(plain!) ?? '']: id } })} body={art.body} trim={temper ? matColor(temper.family, temper.tier) : null} wood={art.wood}
             skill={r.prof ? skillOf(r) : Infinity} prof={r.prof ? PROF_LABEL[r.prof] : ''} />
         </div>
       {/if}
 
       <div>
-        <h5>Body <span class="muted">how strong it is: the tier</span></h5>
-        <Swatches long={bodyMat === 'cloth' || bodyMat === 'leather'} label="Body" list={bodies} value={String(r.tier)} onpick={(id) => set({ tier: +id })} />
+        {#if jewel}<h5>{bodyMat === 'plank' ? __t('Wood') : __t('Stone')} <span class="muted">how strong it is: the tier</span></h5>{:else}<h5>Body <span class="muted">how strong it is: the tier</span></h5>{/if}
+        <Swatches long={bodyMat === 'cloth' || bodyMat === 'leather'} label={jewel ? (bodyMat === 'plank' ? __t('Wood') : __t('Stone')) : __t('Body')} list={bodies} value={String(r.tier)} onpick={(id) => set({ tier: +id })} />
       </div>
 
       {#if temperFam}
         <div>
-          <h5>Temper <span class="muted">what it is like</span> <Info label="Temper"><p>Every {familyName(temperFam)} has a nature of its own, and any tier works with any body: old materials stay useful. What it gives grows with the tier of the piece.</p>
-            <p>A big piece (weapon, shield, chest, legs) takes 2 units for every tier of its body, a small one takes 1. Only pieces that come out use the temper. To work a material you need the skill its tier asks for.</p>
-            <p>A finished piece can get a temper later, or another one: open "Temper" above.</p></Info></h5>
-          <Swatches gem label="Temper" list={tempers} value={temper?.id ?? ''} onpick={(id) => set({ temper: { ...p.temper, [temperFam!]: id } })} />
+          {#if jewel}
+            <h5>Second stone <span class="muted">what it is like</span> <Info label="Second stone"><p>Every cut gem has a nature of its own, and any tier goes into any piece: old gems stay useful. What it gives grows with the tier of the piece. A ring gets two thirds of what a necklace or an artifact gets.</p>
+              <p>A piece takes 1 to 7 stones, by its tier. Only pieces that come out use them. To set a gem you need the Gemcutting its tier asks for.</p>
+              <p>A finished piece can get a second stone later, or another one: open "Stone and heart" above.</p></Info></h5>
+          {:else}
+            <h5>Temper <span class="muted">what it is like</span> <Info label="Temper"><p>Every {familyName(temperFam)} has a nature of its own, and any tier works with any body: old materials stay useful. What it gives grows with the tier of the piece.</p>
+              <p>A big piece (weapon, shield, chest, legs) takes 2 units for every tier of its body, a small one takes 1. Only pieces that come out use the temper. To work a material you need the skill its tier asks for.</p>
+              <p>A finished piece can get a temper later, or another one: open "Temper" above.</p></Info></h5>
+          {/if}
+          <Swatches gem label={jewel ? __t('Second stone') : __t('Temper')} list={tempers} value={temper?.id ?? ''} onpick={(id) => set({ temper: { ...p.temper, [temperFam!]: id } })} />
         </div>
       {/if}
 
       {#if temperFam}
         <div>
-          <h5>Heart <span class="muted">its element</span> <Info label="Heart"><p>Hearts are rare finds without a tier: any of them goes into any weapon, shield or piece of armor. A weapon with a heart strikes again with its element now and then and leaves the foe open for a combo. Armor with a heart resists the element and makes your own blows of it a little stronger.</p>
+          <h5>Heart <span class="muted">its element</span> <Info label="Heart"><p>Hearts are rare finds without a tier: any of them goes into any weapon, shield, piece of armor or jewelry. A weapon with a heart strikes again with its element now and then and leaves the foe open for a combo. Armor with a heart resists the element and makes your own blows of it a little stronger. A ring does only the second, a necklace only the first, an artifact a little of both.</p>
             <p>You find them while you gather, about one in 40 finds, and on the monsters of the same lands. In its own weather a heart is found twice as often, and a weapon strikes with it twice as often.</p>
-            <p>One heart goes into one piece. A finished piece can get one later, or another one: open "Temper and heart" above.</p></Info></h5>
+            {#if jewel}<p>One heart goes into one piece. A finished piece can get one later, or another one: open "Stone and heart" above.</p>{:else}<p>One heart goes into one piece. A finished piece can get one later, or another one: open "Temper and heart" above.</p>{/if}</Info></h5>
           <Swatches gem glow label="Heart" list={hearts} value={heart?.id ?? ''} onpick={(id) => set({ heart: id })} />
         </div>
       {/if}

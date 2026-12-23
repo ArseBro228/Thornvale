@@ -1,5 +1,5 @@
-// v0.38.0: the shapes of gear. A pattern (Iron Sword) can be made in several shapes (Iron Sabre, Iron Falchion): another name, another look, a plus and a minus. v0.38.1: armor too.
-// gen.mjs turns this into the rows of the table shapes and into src/lib/shapesdata.ts. The drawings are in src/lib/shapeart.ts and src/lib/armorart.ts.
+// v0.38.0: the shapes of gear. A pattern (Iron Sword) can be made in several shapes (Iron Sabre, Iron Falchion): another name, another look, a plus and a minus. v0.38.1: armor too. v0.38.3: rings, necklaces and artifacts.
+// gen.mjs turns this into the rows of the table shapes and into src/lib/shapesdata.ts. The drawings are in src/lib/shapeart.ts, armorart.ts and jewelart.ts.
 import { TIERS } from '../tiers18/words.mjs';
 
 /** What a shape is good at: k = what is left of attack, spell power and armor, speed = more or less of it, mods = its lines. For a one-handed weapon; a two-handed one gets TWO times as much. */
@@ -87,6 +87,26 @@ export const ARMOR = {
   robe_feet: ['cloth', ['Slippers', 'Черевички'], [['footwraps', 'Foot Wraps', 'Онучі', 'quick'], ['feltboots', 'Felt Boots', 'Валянки', 'thick'], ['pointedshoes', 'Pointed Shoes', 'Гостроносі черевички', 'clear']]],
   robe_shoulders: ['cloth', ['Mantle', 'Накидка'], [['shawl', 'Shawl', 'Шаль', 'kind'], ['highcollar', 'High Collar', 'Високий комір', 'arcane'], ['starcloak', 'Star Cloak', 'Зоряний плащ', 'deep']]],
 };
+/** v0.38.3: the same for jewelry. A piece gives up a part of its attributes and armor (JEWEL_K is what is left) for something else. */
+export const JEWEL_K = 0.8;
+export const JEWEL_THEMES = {
+  quick: { speed: 0.016 }, keen: { crit: 0.015 }, cruel: { crit_dmg: 0.035 }, sure: { acc: 0.02 }, first: { first_strike: 0.05 }, end: { 'lo:dmg': 0.04 }, breaker: { 'broke:dmg': 0.045 }, hurt: { 'hurt:dmg': 0.035 },
+  wary: { dodge: 0.016 }, firm: { tenacity: 0.04 }, hale: { hp_pct: 0.018 }, thorns: { thorns: 0.012 }, block: { block: 0.015 }, lead: { 'first:taken': -0.035 }, far: { 'far:taken': -0.022 },
+  arcane: { spen: 0.02 }, deep: { mana_pct: 0.035 }, clear: { mregen: 0.002 }, kind: { heal_pow: 0.03 }, pack: { ally_dmg: 0.03 }, rich: { gold_pct: 0.05 },
+};
+/** What a family gives up is not the same: a fifth of a defensive ring or of an idol is more than a fifth of a Band of Might, so its lines are stronger too (measured with char_stats_calc). */
+export const JEWEL_WEIGHT = { might: 1, swift: 1.75, sage: 1.4, fang: 1, ward: 1.6, focus: 1.15, idol: 1.4, lens: 1.5 };
+/** family (the pattern: craft_might_1 to _18): [material its names begin with, [the plain shape], [[id, English, Ukrainian, theme], ...]]. */
+export const JEWELRY = {
+  might: ['gem', ['Band of Might', 'Каблучка сили'], [['signet', 'Signet', 'Печатка', 'firm'], ['bearring', 'Bear Ring', 'Каблучка-ведмідь', 'hale'], ['spikedring', 'Spiked Ring', 'Шипаста каблучка', 'cruel'], ['twistedring', 'Twisted Ring', 'Кручена каблучка', 'breaker']]],
+  swift: ['gem', ['Band of Swiftness', 'Каблучка спритності'], [['featherring', 'Feather Ring', 'Каблучка-перо', 'quick'], ['serpentring', 'Serpent Ring', 'Каблучка-змія', 'wary'], ['archerring', "Archer's Ring", 'Каблучка лучника', 'sure'], ['catseye', "Cat's-Eye Ring", 'Каблучка «Котяче око»', 'keen']]],
+  sage: ['gem', ['Band of Insight', 'Каблучка проникливості'], [['runering', 'Rune Ring', 'Рунна каблучка', 'clear'], ['starring', 'Star Ring', 'Зоряна каблучка', 'deep'], ['eyering', 'All-Seeing Ring', 'Всевидюча каблучка', 'arcane'], ['haloring', 'Halo Ring', 'Каблучка-німб', 'kind']]],
+  fang: ['gem', ['Fang Pendant', 'Кулон-ікло'], [['clawnecklace', 'Claw Necklace', 'Намисто з пазурів', 'keen'], ['torc', 'War Torc', 'Бойова гривна', 'first'], ['skullpendant', 'Skull Pendant', 'Кулон-череп', 'end'], ['tuskcollar', 'Tusk Collar', 'Нашийник з іклами', 'hurt']]],
+  ward: ['gem', ['Ward Amulet', 'Захисний амулет'], [['locket', 'Locket', 'Медальйон', 'hale'], ['beadnecklace', 'Bead Necklace', 'Разок намиста', 'firm'], ['gorget', 'Gorget', 'Горжет', 'lead'], ['shieldamulet', 'Shield Amulet', 'Амулет-щиток', 'block']]],
+  focus: ['gem', ['Focus Pendant', 'Кулон зосередження'], [['moonpendant', 'Moon Pendant', 'Кулон-місяць', 'deep'], ['prayerbeads', 'Prayer Beads', 'Чотки', 'kind'], ['teardrop', 'Teardrop Pendant', 'Кулон-крапля', 'arcane'], ['keypendant', 'Key Pendant', 'Кулон-ключ', 'keen']]],
+  idol: ['carved', ['Carved Idol', 'Різьблений ідол'], [['motanka', 'Motanka Doll', 'Лялька-мотанка', 'hale'], ['turtleidol', 'Turtle Idol', 'Ідол-черепаха', 'lead'], ['warhorn', 'War Horn', 'Бойовий ріг', 'pack'], ['hedgehog', 'Hedgehog Idol', 'Ідол-їжак', 'thorns'], ['housespirit', 'Hearth Spirit', 'Домовик', 'rich']]],
+  lens: ['gem', ['Ground Lens', 'Шліфована лінза'], [['compass', 'Compass', 'Компас', 'sure'], ['hourglass', 'Hourglass', 'Пісковий годинник', 'quick'], ['musicbox', 'Music Box', 'Музична скринька', 'kind'], ['crystalball', 'Crystal Ball', 'Кришталева куля', 'arcane'], ['lantern', 'Lantern', 'Ліхтар', 'clear']]],
+};
 /** Which skill the first, second, ... shape of a family asks for. */
 export const NEED = [5, 15, 25, 40, 55];
 
@@ -107,6 +127,11 @@ export const WORDS = {
     9: ['Duskscale', 'із сутінкового заліза'], 11: ['Skyscale', 'з небесної сталі'], 13: ['Heartscale', 'із серцекаменю'] }, (t) => [t.scale, t.uk.ofMetal]),
   cloth: fill({ 1: ['Homespun', 'з домотканого полотна'], 2: ['Linen', 'з льону'], 3: ['Woolwoven', 'з вовни'], 4: ['Silkthread', 'із шовку'], 5: ['Moonweave', 'з місячного полотна'], 6: ['Starlit', 'із зоряного полотна'], 7: ['Thronewoven', 'із тронної тканини'],
     9: ['Duskwoven', 'із сутінкової тканини'], 11: ['Skywoven', 'з небесної тканини'], 13: ['Heartwoven', 'із серцевої тканини'] }, (t) => [t.robe, t.uk.robe]),
+  // v0.38.3: jewelry. Idols are carved from planks, everything else is named after its stone.
+  gem: fill({ 1: ['Quartz', 'з кварцом'], 2: ['Amber', 'з бурштином'], 3: ['Jade', 'з нефритом'], 4: ['Garnet', 'з гранатом'], 5: ['Sapphire', 'із сапфіром'], 6: ['Moonstone', 'з місячним каменем'], 7: ['Briar Diamond', 'з терновим діамантом'],
+    9: ['Abyssal Opal', 'з безоднім опалом'], 11: ['Stormheart Ruby', 'з рубіном грозового серця'], 13: ['Heartstone', 'із серцекаменем'] }, (t) => [t.gem, t.uk.withGem]),
+  carved: fill({ 1: ['Birch', 'з берези'], 2: ['Oak', 'з дуба'], 3: ['Ash', 'з ясена'], 4: ['Yew', 'з тиса'], 5: ['Ironwood', 'із залізного дерева'], 6: ['Emberpine', 'з жарососни'], 7: ['Elderthorn', 'зі старотерну'],
+    9: ['Ghostbark', 'з примарної кори'], 11: ['Skyroot', 'з небесного кореня'], 13: ['Heartwood', 'із серцевини'] }, (t) => [t.wood, t.uk.ofWood]),
 };
 
 /** Every shape as a row: id, family, name, Ukrainian, material of the name, number in the family, skill, k, speed, mods. */
@@ -125,6 +150,15 @@ export function rows() {
       const { speed = 0, ...mods } = ARMOR_THEMES[theme] ?? {};
       if (!ARMOR_THEMES[theme]) throw new Error(`${id}: no theme ${theme}`);
       out.push({ id, family, name, uk, mat, no: i + 1, need: NEED[i], k: theme === 'thick' ? 1 + Math.round(cut * 1.25 * 20) / 20 : Math.round((1 - cut) * 100) / 100, speed: Math.round(speed * w * 200) / 200, mods: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, Math.round(v * w * 10000) / 10000])) });
+    });
+  }
+  for (const [family, [mat, , list]] of Object.entries(JEWELRY)) {
+    list.forEach(([id, name, uk, theme], i) => {
+      if (!JEWEL_THEMES[theme]) throw new Error(`${id}: no theme ${theme}`);
+      const { speed = 0, ...mods } = JEWEL_THEMES[theme], w = JEWEL_WEIGHT[family];
+      /** Numbers people can read: half percents, tenths for the small ones. */
+      const round = (v) => { const step = Math.abs(v) < 0.005 ? 2000 : Math.abs(v) < 0.02 ? 1000 : 200; return Math.round(v * w * step) / step; };
+      out.push({ id, family, name, uk, mat, no: i + 1, need: NEED[i], k: JEWEL_K, speed: Math.round(speed * w * 200) / 200, mods: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, round(v)])) });
     });
   }
   const ids = new Set();

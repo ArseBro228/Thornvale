@@ -70,12 +70,13 @@
   const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station));
   const kinds = $derived(S.kinds.filter((k) => mine.some((r) => r.kind === k)));
 
-  // v0.36.4: weapons and armor are made in the forge window; the same three workshops temper gear you already have.
+  // v0.36.4: weapons and armor are made in the forge window; the same three workshops temper gear you already have. v0.38.3: jewelry too, at its own workshop.
+  const FORGED = ['weapon', 'armor', 'jewelry'];
   const gearShop = $derived(['melee', 'ranged', 'arcane'].includes(station));
   type View = Kind | 'temper' | 'reforge';
   let picked = $state<View | null>(null);
   /** v0.37.8: what else a workshop does with gear you already have. */
-  const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(gearShop || station === 'jewelry' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
+  const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(station === 'jewelry' ? [{ id: 'temper', label: 'Stone and heart' }] : []), ...(gearShop || station === 'jewelry' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
   const tab = $derived<View>(picked && (extra.some((x) => x.id === picked) || kinds.includes(picked as Kind)) ? picked : (kinds[0] ?? 'material'));
   $effect(() => {
     const saved = localStorage.getItem(`tv-workshop-${station}`) as View | null;
@@ -133,7 +134,7 @@
     const r = mine.find((x) => x.id === recipe);
     if (!r) return;
     pick(r.kind);
-    if (r.kind !== 'weapon' && r.kind !== 'armor') {
+    if (!FORGED.includes(r.kind)) {
       group = groupOf(r).key; tier = r.tier; onlyCan = false;
       if (bench.order?.rarity) aims[r.id] = bench.order.rarity; else delete aims[r.id];
     }
@@ -190,13 +191,13 @@
     </div>
   {/if}
   {#if kinds.length + extra.length > 1}
-    <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={[...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], count: k === 'weapon' || k === 'armor' ? undefined : mine.filter((r) => r.kind === k).length })), ...extra]} />
+    <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={[...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], count: FORGED.includes(k) ? undefined : mine.filter((r) => r.kind === k).length })), ...extra]} />
   {/if}
   {#if tab === 'temper'}
     <TemperBench {station} />
   {:else if tab === 'reforge'}
     <ReforgeBench {station} />
-  {:else if tab === 'weapon' || tab === 'armor'}
+  {:else if tab === 'weapon' || tab === 'armor' || tab === 'jewelry'}
     {#key tab + station}<Forge {station} kind={tab} working={!!job} />{/key}
   {:else}
   <div class="row small filters">

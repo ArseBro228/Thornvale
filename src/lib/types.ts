@@ -835,7 +835,7 @@ export const matId = (kind: string, tier: number) => `${kind}_${matNo(tier)}`;
 /** What the pot gets from a place of the tier: the food of the new tiers is that of the one below. Mirrors food_tier() in 0277. */
 export const foodTier = (tier: number) => [1, 2, 3, 4, 5, 6, 7, 7, 9, 9, 11, 11, 13, 13, 13, 13, 13, 13][inTiers(tier) - 1];
 /** How strong a tier is on the old scale of ten, for every formula that counts with tiers. Mirrors tier_pow() in 0277. */
-const TIER_POW = [1, 2, 3, 4, 5, 6, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12, 13];
+export const TIER_POW = [1, 2, 3, 4, 5, 6, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12, 13];
 export const tierPow = (tier: number) => (tier >= 1 && tier <= TIERS ? TIER_POW[Math.round(tier) - 1] : tier || 0);
 /** The hero level a piece asks for: item level 75 and more asks for 70. Mirrors wear_level() in 0277. */
 export const wearLevel = (minLevel: number) => Math.min(MAX_LEVEL, minLevel);

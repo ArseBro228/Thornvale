@@ -1,5 +1,6 @@
 // v0.38.0: a drawing for every shape of a weapon or shield (lib/shapes.ts), so that each is known at a glance. Those of armor are in armorart.ts, the tools and the colors are explained in artkit.ts.
 import { ARMOR_PICTURES } from './armorart';
+import { JEWEL_PICTURES } from './jewelart';
 import { FIT } from './shapefit';
 import { along, axe, ball, band, blade, box, crescent, disc, f, flip, gem, guard, hilt, l, links, pole, pommel, put, spikeball, star, sweep, sym, through, wrap, type Picture, type Stroke } from './artkit';
 
@@ -33,6 +34,7 @@ const wedge = (w: number, h: number, m: 'b' | 't' = 'b'): Stroke[] => [f(`${m}+`
 
 export const SHAPE_PICTURES: Record<string, () => Picture> = {
   ...ARMOR_PICTURES,
+  ...JEWEL_PICTURES,
   // ---- swords
   sabre: pic(20, sweep([[190, 266, 14], [188, 200, 15], [196, 130, 16], [218, 70, 13], [258, 14, 0]]), [l('t', 5, through([[190, 250], [190, 196], [199, 130], [220, 76]]))], pole(196, 278, 338, 8), wrap(196, 284, 334), [l('b-', 9, 'M150 268Q136 332 194 350'), l('b+', 3, 'M147 270Q134 330 188 350')], bar(194, 46, 262, 14), pommel(198, 350, 12), gem(194, 269, 8)),
   axe: pic(22, pole(190, 40, 372, 9), wrap(190, 296, 362, 10), axe(190, 104, 1, 104, 176), [f('b-', 'M184 78L128 92L140 104L128 118L184 130Z'), f('b+', 'M184 78L128 92L134 98L184 90Z')], [f('b', box(174, 66, 32, 76, 6)), f('b-', box(192, 68, 12, 72, 4))], gem(190, 104, 10), band(190, 146, 13, 12), pommel(190, 376, 12)),

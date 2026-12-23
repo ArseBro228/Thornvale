@@ -1,12 +1,13 @@
 <script lang="ts">
   // v0.36.4: a temper for a piece you already have, worn or in the bag, at the three gear workshops. The new one takes the place of the old one.
+  // v0.38.3: the Jewelry Workshop does the same for rings, necklaces and artifacts, with a second stone.
   import { game, heartItem, temperItem, toast } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { have } from '../lib/bench.svelte';
   import { ownAt } from '../lib/homes.svelte';
   import { pictureOf } from '../lib/forgeart';
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText } from '../lib/hearts';
-  import { familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
+  import { artColors, familyName, isJewel, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
   import { itemTier, PROF_LABEL, profLevel, type InventoryEntry, type Station } from '../lib/types';
   import ForgeArt from './ForgeArt.svelte';
@@ -16,7 +17,8 @@
 
   let { station }: { station: Station } = $props();
   const me = $derived(game.me!);
-  const pieces = $derived(me.inventory.filter((e) => temperFamily(e.item))
+  const jewel = $derived(station === 'jewelry');
+  const pieces = $derived(me.inventory.filter((e) => temperFamily(e.item) && isJewel(e.item) === jewel)
     .sort((a, b) => Number(b.equipped) - Number(a.equipped) || b.item.min_level - a.item.min_level || a.id - b.id));
   let worn = $state(true);
   const wornN = $derived(pieces.filter((e) => e.equipped).length);
@@ -28,7 +30,7 @@
   let choice = $state<Record<string, string>>({});
   const m = $derived.by(() => { const x = temperOf(choice[fam ?? '']); return x && x.family === fam && x.id !== e?.temper ? x : null; });
   const skill = $derived(fam ? profLevel(me.profs?.[TEMPER_TRADE[fam]]) : 0);
-  const color = (x: InventoryEntry) => matColor(temperFamily(x.item)!, itemTier(x.item));
+  const art = (x: InventoryEntry) => artColors(x.item, itemTier(x.item));
   const trim = (x: InventoryEntry) => { const t = temperOf(x.temper); return t ? matColor(t.family, t.tier) : null; };
   const list = $derived<Swatch[]>(!e || !fam ? [] : TEMPERS.filter((x) => x.family === fam).map((x) => {
     const need = temperUnits(e.item), h = have(x.id), s = TIER_NEED[x.tier - 1], now = e.temper === x.id;
@@ -63,7 +65,8 @@
 </script>
 
 {#if !pieces.length}
-  <p class="small muted">You have nothing that takes a temper or a heart. Weapons, shields and armor do; jewelry and tools do not.</p>
+  {#if jewel}<p class="small muted">You have no ring, necklace or artifact to set a stone or a heart into.</p>
+  {:else}<p class="small muted">You have nothing that takes a temper or a heart. Weapons, shields and armor do; jewelry has its own workshop, tools take none.</p>{/if}
 {:else}
   {#if wornN && wornN < pieces.length}
     <div class="row cats"><button class="chip" class:sel={onlyWorn} aria-pressed={onlyWorn} onclick={() => (worn = true)}>Worn ({wornN})</button><button class="chip" class:sel={!onlyWorn} aria-pressed={!onlyWorn} onclick={() => (worn = false)}>In the bag ({pieces.length - wornN})</button></div>
@@ -71,17 +74,17 @@
   <div class="list">
     {#each shown as x (x.id)}
       <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => (pickedId = x.id)}>
-        <ForgeArt picture={pictureOf(x.item)} body={color(x)} temper={trim(x)} heart={heartOf(x.heart)?.color} wood={matColor('plank', itemTier(x.item))} size={44} anvil={false} />
-        <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted">{#if x.temper || x.heart}<TemperMark e={x} />{:else}no temper{/if}</span></span>
+        <ForgeArt picture={pictureOf(x.item)} body={art(x).body} temper={trim(x)} heart={heartOf(x.heart)?.color} wood={art(x).wood} size={44} anvil={false} />
+        <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted">{#if x.temper || x.heart}<TemperMark e={x} />{:else if jewel}no second stone{:else}no temper{/if}</span></span>
       </button>
     {/each}
   </div>
   {#if e && fam}
     <div class="wrap"><div class="bench">
-      <div class="art"><ForgeArt picture={pictureOf(e.item)} body={color(e)} temper={m ? matColor(m.family, m.tier) : trim(e)} heart={(h ?? heartOf(e.heart))?.color} wood={matColor('plank', itemTier(e.item))} label={e.name} /><div class="about"><strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}</div></div>
+      <div class="art"><ForgeArt picture={pictureOf(e.item)} body={art(e).body} temper={m ? matColor(m.family, m.tier) : trim(e)} heart={(h ?? heartOf(e.heart))?.color} wood={art(e).wood} label={e.name} /><div class="about"><strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}</div></div>
       <div class="side">
-        <h5>Temper it with {familyName(fam)}</h5>
-        <Swatches gem label="Temper" {list} value={m?.id ?? e.temper ?? ''} onpick={(id) => (choice[fam!] = id)} />
+        <h5>{jewel ? __t('Set a second stone into it') : __t('Temper it with {0}', [familyName(fam)])}</h5>
+        <Swatches gem label={jewel ? __t('Second stone') : __t('Temper')} {list} value={m?.id ?? e.temper ?? ''} onpick={(id) => (choice[fam!] = id)} />
         <div class="small cost">
           {#if m}<span class:bad={have(m.id) < units} class:good={have(m.id) >= units}>{units} × {game.resources[m.id]?.name ?? m.id} <span class="muted">({have(m.id).toLocaleString()})</span></span>
           {:else}<span class="muted">{units} units of the material you pick</span>{/if}
@@ -90,7 +93,7 @@
           {#if m && skill < TIER_NEED[m.tier - 1]}<span class="bad">{PROF_LABEL[TEMPER_TRADE[fam]]} {TIER_NEED[m.tier - 1]} (you: {skill})</span>{/if}
         </div>
         {#if e.temper && m}<p class="small muted">The old temper goes; its material does not come back.</p>{/if}
-        <button class="primary" disabled={game.busy || !able} onclick={go}>{m ? __t('Give it the {0}', [natureName(m.word)]) : __t('Pick a temper')}</button>
+        <button class="primary" disabled={game.busy || !able} onclick={go}>{m ? __t('Give it the {0}', [natureName(m.word)]) : jewel ? __t('Pick a stone') : __t('Pick a temper')}</button>
         <h5>Set a heart into it</h5>
         <Swatches gem glow label="Heart" list={hearts} value={h?.id ?? e.heart ?? ''} onpick={(id) => (hpick = id)} />
         <div class="small cost">
