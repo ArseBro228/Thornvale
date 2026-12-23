@@ -17,7 +17,9 @@
   import SoulCard from './SoulCard.svelte';
   import SoulMark from './SoulMark.svelte';
   import { bannerDmg, bannerGuard, bannerTurns, commandNote, focusNow, hasCommand, planFits } from '../lib/command';
+  import { hasHours, hourNote, owed } from '../lib/hours';
   import CommandCard from './CommandCard.svelte';
+  import HourCard from './HourCard.svelte';
   import PlanTick from './PlanTick.svelte';
   import {
     pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
@@ -122,6 +124,12 @@
   const ba = $derived(mine ? (f?.ba?.[mine.side] ?? null) : null);
   const baMine = $derived(!!ba && !!mine && ba.by === String(mine.i));
   const fits = (a: string, sk: Skill | null = null) => (cmd ? planFits(mine?.cm, a, inReach, sk, f?.round ?? 0) : null);
+  // v0.35.5: an Hourkeeper, and a rival who owes you a turn: the one you look at, or whoever has owed the longest.
+  const hours = $derived(hasHours(mine?.cm));
+  const debtor = $derived.by(() => {
+    const list = foes.filter((x) => !x.out && owed(x.cm) > 0);
+    return list.find((x) => x.i === target?.i) ?? list.sort((a, b) => (a.cm!.db![0] - b.cm!.db![0]) || a.i - b.i)[0] ?? null;
+  });
   const follow = $derived((mine?.pets ?? []).length > 1 ? __t('Everybody with you') : (mine?.pets?.[0]?.name ?? null));
   const hasForOne = $derived(skills.some((s) => forOne(s.sk)));
   /** A skill: support for one goes to the ally you picked, everything else to your target. */
@@ -333,6 +341,7 @@
               title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>
               {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} />
             </button>
+            {#if debtor}{@const wait = Math.max(0, f.round - debtor.cm!.db![0])}<button class="owed" disabled={pvp.acting || settling} onclick={() => act('call')} title="They have borrowed a turn, and it is yours to take: you act once more this turn. Every round you wait makes that turn 12% stronger. After 3 rounds it comes to you by itself.">⌛ Take their turn{wait > 0 ? ` (+${12 * wait}%)` : ''}</button>{/if}
             <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
             {#if f.duel}
               <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
@@ -353,6 +362,7 @@
           {#if oath}<OathCard cm={mine.cm!} oaths={game.oaths} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswear={(id) => act(`swear:${id}`)} />{/if}
           {#if souls}<SoulCard cm={mine.cm!} hp={mine.hp} max={mine.max} turn={f.round} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswap={() => act('swap')} />{/if}
           {#if cmd}<CommandCard cm={mine.cm!} turn={f.round} level={mine.level} banner={ba} mine={baMine} pets={follow} allies={f.fighters.filter((x) => x.side === mine.side && x.i !== mine.i && !x.out && !x.company && x.id).map((x) => ({ id: x.id!, name: x.name }))} focus={target?.fo ?? null} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
+          {#if hours}<HourCard cm={mine.cm!} turn={f.round} level={mine.level} hp={mine.hp} max={mine.max} healPow={game.me?.stats.heal_pow ?? 0} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
           {#if skills.length}
             <div class="skills">
               {#each skills as s, n (s.id)}
@@ -360,6 +370,7 @@
                 {@const cb = forOne(s.sk) || !target ? null : closes(target.cs, effSkill(s.sk), f.round)}
                 {@const nt = oath ? oathNote(mine?.cm, s.sk.fx) : null}
                 {@const cn = cmd ? commandNote(mine?.cm, s.sk.fx, bannerTurns(ba, f.round)) : null}
+                {@const hn = hours ? hourNote(mine?.cm, s.sk.fx) : null}
                 {@const sn = souls ? soulNote(mine?.cm, s.sk.fx) : null}
                 {@const meets = !!target?.last?.mv && target.last.r >= f.round - 1 && !!echoOf(s.sk) && (echoOf(s.sk) === target.last.mv || fullLikeness(mine?.cm))}
                 <button class="skill" class:lit={(!!cb || meets) && !why} style={meets ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
@@ -371,6 +382,7 @@
                     {#if nt && nt.k !== 'swears'}<span class="small cbl" style="--c:#d9c07a">⚖ {__t('+{0}% of attack', [nt.n])}</span>{/if}
                     {#if souls && !why && soulOther(mine?.cm, s.sk)}<span class="small cbl" style="--c:#c9b27c">{soulOf(s.sk) === 'n' ? '⇄ the Night comes out for it' : '⇄ the Day comes out for it'}</span>{/if}
                     {#if sn && sn.k !== 'change'}<span class="small cbl" style="--c:#c9b27c">{__t('+{0}% of attack', [sn.n])}</span>{/if}
+                    {#if hn}<span class="small cbl" style="--c:#dcb77f">⧗ {hn.k === 'again' ? __t('and {0} damage again', [hn.n.toLocaleString()]) : __t('+{0}% of attack', [hn.n])}</span>{/if}
                     {#if cn}<span class="small cbl" style="--c:#e08a92">⚑ {__t('+{0}% of attack', [cn.n])}</span>{/if}
                     {#if meets}<span class="small cbl" title="Meets their last skill: 35% stronger, that skill rests 2 turns longer, and their Poise cracks twice.">💥 clash</span>{/if}
                     {#if cb}<span class="small cbl" title={STATE_TEXT[cb].text}>🔗 {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{/if}
@@ -473,6 +485,7 @@
   .log .theirs { color: #e0a090; } .log .info { color: var(--muted); font-style: italic; }
   .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
   .actions .big { grid-column: 1 / -1; min-height: 50px; font-size: 1.1rem; }
+  .actions .owed { grid-column: 1 / -1; border-color: #dcb77f; background: color-mix(in srgb, #dcb77f 18%, var(--panel-2)); }
   .actions .drop.open { border-color: var(--accent); color: var(--accent); }
   .kit, .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.4rem; }
   .kit button { text-align: left; }

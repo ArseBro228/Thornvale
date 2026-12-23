@@ -353,6 +353,10 @@
    "pvp_use_skill_v0351"
   ],
   [
+   "{0} borrows a turn from later. Turns owed: {1}.",
+   "debt_take_p"
+  ],
+  [
    "{0} bought {1} × {2} from your listing. You get {3} gold ({4} auction cut).",
    "auction_buy_resource_untaxed"
   ],
@@ -787,6 +791,10 @@
    "pvp_hit"
   ],
   [
+   "{0} pays off a turn. Turns owed: {1}.",
+   "debt_drop_p"
+  ],
+  [
    "{0} picked up the {1} you dropped.",
    "pick_up"
   ],
@@ -938,7 +946,11 @@
   ],
   [
    "{0} steps back, and the banner goes down.",
-   "pvp_do"
+   "pvp_do_v0354"
+  ],
+  [
+   "{0} stops the clock. {1} has lost the thread.",
+   "hour_still_p"
   ],
   [
    "{0} swears an oath, {1}: \"{2}\"",
@@ -961,8 +973,12 @@
    "journey_leg"
   ],
   [
+   "{0} takes back the turn that {1} owes.",
+   "debt_call_p"
+  ],
+  [
    "{0} tears up a piece of paper.",
-   "pvp_do"
+   "pvp_do_v0354"
   ],
   [
    "{0} took {1} × {2} from the storehouse for {3}.",
@@ -999,6 +1015,10 @@
   [
    "{0} turned down your challenge.",
    "pvp_decline"
+  ],
+  [
+   "{0} turns the hand back (turns: {1}): +{2} HP.",
+   "hour_back_p"
   ],
   [
    "{0} uses a",
@@ -1057,6 +1077,10 @@
    "pvp_use_skill_v0344"
   ],
   [
+   "{0}: it all happens again, and {1} takes {2}.",
+   "hour_dmg_p"
+  ],
+  [
    "{0}: Shields up!",
    "order_do_p"
   ],
@@ -1099,6 +1123,10 @@
   [
    "{0}: the Night tears its way out.",
    "soul_change_p"
+  ],
+  [
+   "{0}: this time it does not miss, and {1} takes {2}.",
+   "hour_dmg_p"
   ],
   [
    "{0}'s {1} bursts on",
@@ -1221,6 +1249,10 @@
    "siege_engines_home"
   ],
   [
+   "A blow that {0} left for later hits",
+   "cm_apply_p"
+  ],
+  [
    "a city that has that workshop",
    "craft_require"
   ],
@@ -1295,6 +1327,10 @@
   [
    "All the poison in it strikes at once",
    "battle_use_skill_v0348"
+  ],
+  [
+   "All the Sand goes into the blow: {0}.",
+   "cm_pre_skill"
   ],
   [
    "Alpha Wolf",
@@ -2011,6 +2047,10 @@
   [
    "Nothing answers.",
    "battle_monster_turn_v0170"
+  ],
+  [
+   "Now it lands, as promised, and hits",
+   "cm_apply"
   ],
   [
    "Only the Day can do it: {0}",

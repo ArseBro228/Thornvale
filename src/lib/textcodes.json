@@ -861,6 +861,22 @@
    "kind": "err",
    "text": "Your current subclass cannot use {0}"
   },
+  "e_debt_full": {
+   "kind": "err",
+   "text": "Nobody lends you any more: you owe {0} turns"
+  },
+  "e_debt_nobody": {
+   "kind": "err",
+   "text": "Nobody here owes you a turn"
+  },
+  "e_debt_none": {
+   "kind": "err",
+   "text": "You do not owe anybody a turn"
+  },
+  "e_debt_once": {
+   "kind": "err",
+   "text": "You have borrowed a turn already"
+  },
   "e_declaring_siege_costs_gold": {
    "kind": "err",
    "text": "Declaring a siege costs {0} gold"
@@ -1352,6 +1368,18 @@
   "e_holds_no_magic_draw": {
    "kind": "err",
    "text": "{0} holds no magic to draw out"
+  },
+  "e_hour_level": {
+   "kind": "err",
+   "text": "You can go back that far from level {0}"
+  },
+  "e_hour_memory": {
+   "kind": "err",
+   "text": "You do not remember that far back"
+  },
+  "e_hour_sand": {
+   "kind": "err",
+   "text": "That needs {0} Sand"
   },
   "e_in_fight_try_again": {
    "kind": "err",
@@ -3681,6 +3709,26 @@
    "kind": "log",
    "text": "{0} cries out for help.{1}"
   },
+  "l_debt_due": {
+   "kind": "log",
+   "text": "{0} has come for an owed turn: it will act once more this turn."
+  },
+  "l_debt_paid": {
+   "kind": "log",
+   "text": "One turn is paid off. Turns owed: {0}."
+  },
+  "l_debt_relief": {
+   "kind": "log",
+   "text": "One less to think about (+{0} HP)."
+  },
+  "l_debt_strike": {
+   "kind": "log",
+   "text": "{0} takes its turn back."
+  },
+  "l_debt_take": {
+   "kind": "log",
+   "text": "A turn is borrowed from later. Turns owed: {0}."
+  },
   "l_defend": {
    "kind": "log",
    "text": "You defend."
@@ -3800,6 +3848,26 @@
   "l_holds_its_guard": {
    "kind": "log",
    "text": "{0} holds its guard."
+  },
+  "l_hour_back": {
+   "kind": "log",
+   "text": "The hand goes back (turns: {0}): +{1} HP."
+  },
+  "l_hour_echo": {
+   "kind": "log",
+   "text": "What happened then happens again: {0} damage."
+  },
+  "l_hour_land": {
+   "kind": "log",
+   "text": "This time it does not miss: {0} damage."
+  },
+  "l_hour_shield": {
+   "kind": "log",
+   "text": "{0} has not put that shield up yet."
+  },
+  "l_hour_stop": {
+   "kind": "log",
+   "text": "Everything stops. {0} forgets what it was about to do."
   },
   "l_in_harmony_40": {
    "kind": "log",

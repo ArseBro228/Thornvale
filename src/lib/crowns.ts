@@ -117,6 +117,17 @@ export const CROWNS: Record<string, [string, Leaf, string]> = {
   skirmisher: ['#9ecb63', 'blade', 'wind'],
   spymaster: ['#6f7fb8', 'moon', 'eye'],
   signaller: ['#f2d06b', 'flame', 'flame'],
+  // v0.35.5: the Hourkeeper
+  mainspring: ['#d9b26a', 'glass', 'gear'],
+  archivist: ['#b9a58a', 'rune', 'rune'],
+  bellringer: ['#e8c34a', 'note', 'bolt'],
+  nostalgist: ['#e59ab0', 'petal', 'heart'],
+  sandman: ['#8f9be0', 'moon', 'moon'],
+  early_bird: ['#f3b35a', 'feather', 'wind'],
+  procrastinator: ['#9bc2b0', 'leaf', 'glass'],
+  defaulter: ['#c96a5a', 'thorn', 'coin'],
+  time_thief: ['#7d74c9', 'eye', 'mask'],
+  centenarian: ['#a8c686', 'bone', 'shield'],
   // v0.35.3: the Twinsoul
   lamplighter: ['#f0b44a', 'flame', 'flame'],
   gardener: ['#8fc46a', 'petal', 'leaf'],

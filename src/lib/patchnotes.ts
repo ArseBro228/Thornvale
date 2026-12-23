@@ -10,6 +10,25 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.35.5',
+    date: '2026-12-23',
+    title: "The Hourkeeper",
+    changes: [
+      "A fourteenth class: the Hourkeeper. It fights with Intellect and the hand of a tower clock, in a robe and a nightcap, and it does not agree that what has happened has happened. Its trainer, Ottilie Late, waits in the Class Masters district among forty clocks, and in every city that has class trainers.",
+      "Sand: you gain one every turn. For 2, 3 or 4 of it you take back one, two or three turns. Most of the health you have lost since then comes back, bleeding, burning and poison are gone, and a blow of yours that missed lands after all. It takes no turn.",
+      "Remembrancers live in the past: what they did in the turns they take back happens again. They can also stop the clock, and then the foe forgets what it was about to do.",
+      "Spendthrifts live on borrowed time: they act once more now and owe that turn. The more they owe, the harder they hit. Then the foe comes and takes its turn back, unless they have paid in Sand or won.",
+      "Some skills land twice: once now, and once more two or three turns later.",
+      "In a fight you see an hourglass with your Sand and a strip of time. On the left are the last turns, with what each of them would give back. On the right you see when an owed turn is wanted and when a blow of yours is going to land.",
+      "In the ring anybody can take back the turn that a Spendthrift owes, whenever they like, and it is stronger the longer they wait. Auto-Battle knows what time it is.",
+      "Ten specializations: Mainspring, Archivist, Bellringer, Nostalgist and Sandman; Early Bird, Procrastinator, Defaulter, Time Thief and Centenarian. Each has skills, a crown and leaves of its own on two new subclass trees with 192 nodes.",
+      "Intellect makes an Hourkeeper faster as well: 0.3% attack speed for each point.",
+      "New gear: clock hands and nightcaps in all ten tiers, at the Weaponsmith, the Armorer and the Melee Workshop. Twelve clock hands with a name of their own wait in the wild.",
+      "Also new: three answers, a companion for hire at the tavern with a tree of its own, lessons at the trainer, and a chapter about Sand, turns taken back and turns owed in the guide.",
+      "The Hourkeeper's crest on the Thornweb is open. Its portraits are still being painted.",
+    ],
+  },
+  {
     version: '0.35.4',
     date: '2026-12-23',
     title: "The Marshal",
