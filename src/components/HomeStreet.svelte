@@ -59,6 +59,8 @@
 
   // ---- materials ----
   const goodsUsed = $derived(Object.values(home?.goods ?? {}).reduce((a, b) => a + b, 0));
+  /** 1.3k for the tab, where every letter counts; the whole number stands in its title and beside the list. */
+  const short = (n: number) => (n < 1000 ? `${n}` : `${Math.floor(n / 100) / 10}k`);
   const resUsed = $derived(Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0));
   let kind = $state('all');
   let q = $state('');
@@ -154,7 +156,7 @@
     </div>
     <Tabs label="Your house" value={view} onpick={show} tabs={[
       { id: 'items', label: __t('Items'), count: `${home.items.length}/${now_!.items}`, full: chestRoom <= 0 },
-      { id: 'goods', label: __t('Materials'), count: `${goodsUsed.toLocaleString()}/${now_!.goods.toLocaleString()}`, full: goodsUsed >= now_!.goods },
+      { id: 'goods', label: __t('Materials'), count: `${short(goodsUsed)}/${short(now_!.goods)}`, title: `${goodsUsed.toLocaleString()} / ${now_!.goods.toLocaleString()}`, full: goodsUsed >= now_!.goods },
       { id: 'grow', label: __t('Upgrade') }]} />
 
     {#if view === 'items'}
@@ -196,6 +198,7 @@
         <div class="row small">
           <button disabled={game.busy || !goodsShown.some((x) => x.bag) || goodsUsed >= now_!.goods} onclick={() => void put(goodsShown)}>Put all shown in</button>
           <button disabled={game.busy || !goodsShown.some((x) => x.box) || resUsed >= (me.res_cap ?? 0)} onclick={() => void get(goodsShown)}>Take all shown</button>
+          <span class="muted">Chest {goodsUsed.toLocaleString()}/{now_!.goods.toLocaleString()}</span>
           <span class="muted">Resource Bag {resUsed.toLocaleString()}/{(me.res_cap ?? 0).toLocaleString()}</span>
         </div>
         <div class="list">

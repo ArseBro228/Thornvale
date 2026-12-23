@@ -581,7 +581,7 @@ insert into public.play_rules (fn, kind) values
 on conflict (fn) do update set kind = excluded.kind;
 
 -- ---- Ukrainian (written by scripts/l10n0275/gen.mjs) ----
--- Interface, patch notes and journal lines (159)
+-- Interface, patch notes and journal lines (160)
 with t(k, uk, src) as (values
   ('Petra Lockett, who has all the keys', 'Петра Локетт, у якої всі ключі', 'Petra Lockett, who has all the keys'),
   ('Jory Tenpenny, who keeps the rent book', 'Джорі Тенпенні, що веде книгу оренди', 'Jory Tenpenny, who keeps the rent book'),
@@ -691,6 +691,7 @@ with t(k, uk, src) as (values
   ('all of it', 'усе', 'all of it'),
   ('Put all shown in', 'Покласти все показане', 'Put all shown in'),
   ('Take all shown', 'Забрати все показане', 'Take all shown'),
+  ('Chest {0}/{1}', 'Скриня {0}/{1}', 'Chest {0}/{1}'),
   ('Resource Bag {0}/{1}', 'Торба ресурсів {0}/{1}', 'Resource Bag {0}/{1}'),
   ('bag', 'торба', 'bag'),
   ('chest', 'скриня', 'chest'),
