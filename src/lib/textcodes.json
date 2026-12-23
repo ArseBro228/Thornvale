@@ -2905,6 +2905,22 @@
    "kind": "err",
    "text": "{0} is taught to the {1} subclass only"
   },
+  "e_temper_none": {
+   "kind": "err",
+   "text": "{0} takes no temper"
+  },
+  "e_temper_other": {
+   "kind": "err",
+   "text": "{0} cannot be tempered with {1}"
+  },
+  "e_temper_same": {
+   "kind": "err",
+   "text": "{0} has that temper already"
+  },
+  "e_temper_skill": {
+   "kind": "err",
+   "text": "To temper with {0} you need {1} {2} (you have {3})"
+  },
   "e_that_bounty_beneath_now": {
    "kind": "err",
    "text": "That bounty is beneath you now"

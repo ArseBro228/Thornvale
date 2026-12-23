@@ -110,10 +110,10 @@ export interface Character {
   gather_auto?: boolean;
   gather_run?: GatherRun | null;
   /** v0.16.0: the job at the bench, and how the last one came out. */
-  craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null;
+  craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null;
     /** v0.31.9: a cooking job: the pot, and the dish name in parts for other languages. */
     cook?: { items: Record<string, number>; method: string; kitchen?: boolean }; name_parts?: { adj: string; ing: string; noun: string } } | null;
-  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number } | null;
+  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null } | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -204,6 +204,8 @@ export interface ItemTemplate {
   resolve?: number;
   req_dex?: number;
   value: number;
+  /** v0.36.4: what the Junk Dealer pays for a usual one that a hero made (0: heroes do not make it). */
+  made_value?: number;
   speed: number;
   /** Extra bag slots (backpacks and horses). */
   capacity?: number;
@@ -253,7 +255,9 @@ export type BonusKey =
   | 'res_fire' | 'res_frost' | 'res_lightning' | 'res_poison' | 'res_shadow' | 'res_arcane' | 'res_magic'
   // v0.34.8: living lines, which work at their moment (keys and words of whenfx.ts)
   | 'combo:dmg' | 'hi:dmg' | 'lo:dmg' | 'broke:dmg' | 'night:dmg' | 'state:dmg' | 'day:taken' | 'hurt:taken' | 'full:taken'
-  | 'start:shield' | 'ans:pow' | 'combo:mana' | 'kill:heal' | 'broke:heal';
+  | 'start:shield' | 'ans:pow' | 'combo:mana' | 'kill:heal' | 'broke:heal'
+  // v0.36.4: lines only a temper gives (temper.ts)
+  | 'def_pct' | 'mana_pct' | 'living' | 'res_physical' | 'undead:dmg' | 'hurt:dmg' | 'first:taken' | 'combo:crack';
 
 export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Living' | 'Resistances' | 'Fortune' | 'Summons' | 'Work';
 /** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
@@ -275,9 +279,11 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   pen: { label: 'Armor penetration', group: 'Offence', text: 'ignore {0} more of a monster\'s physical resistance' },
   spen: { label: 'Spell penetration', group: 'Offence', text: 'ignore {0} more of a monster\'s magic resistances' },
   first_strike: { label: 'First strike', group: 'Offence', text: '+{0} damage on your first hit of a fight' },
+  living: { label: 'Attack that grows', group: 'Offence', text: '+{0} attack for every ten levels you have' },
   lifesteal: { label: 'Lifesteal', group: 'Offence', text: 'heal {0} of damage dealt' },
   boss_pct: { label: 'World boss damage', group: 'Offence', text: '+{0} damage to the world boss' },
   def: { label: 'Armor', group: 'Defence', text: '+{0} armor', int: true },
+  def_pct: { label: 'Armor (share)', group: 'Defence', text: '+{0} armor' },
   hp_pct: { label: 'Max HP', group: 'Defence', text: '+{0} max HP' },
   dodge: { label: 'Dodge', group: 'Defence', text: '+{0} dodge' },
   block: { label: 'Block', group: 'Defence', text: '+{0} block chance with a shield' },
@@ -286,6 +292,7 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   thorns: { label: 'Thorns', group: 'Defence', text: 'reflect {0} of damage taken' },
   spikes: { label: 'Spikes', group: 'Defence', text: 'Spikes: reflect +{0} of damage taken' },
   mana: { label: 'Max mana', group: 'Magic', text: '+{0} max mana', int: true },
+  mana_pct: { label: 'Max mana (share)', group: 'Magic', text: '+{0} max mana' },
   mregen: { label: 'Mana recovery', group: 'Magic', text: 'recover {0} more of your mana every turn in a fight' },
   heal_pow: { label: 'Healing power', group: 'Magic', text: '+{0} to your healing and shield skills' },
   // Their full sentences come from describeWhen().
@@ -303,6 +310,11 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   'combo:mana': { label: 'Mana for every combo', group: 'Living', text: '' },
   'kill:heal': { label: 'Health for every kill', group: 'Living', text: '' },
   'broke:heal': { label: 'Health for a broken Poise', group: 'Living', text: '' },
+  'undead:dmg': { label: 'Damage to undead', group: 'Living', text: '' },
+  'hurt:dmg': { label: 'Damage when hurt', group: 'Living', text: '' },
+  'first:taken': { label: 'Damage of the first blow', group: 'Living', text: '' },
+  'combo:crack': { label: 'Poise cracked by combos', group: 'Living', text: '' },
+  res_physical: { label: 'Physical res', group: 'Resistances', text: '+{0} physical resistance' },
   res_fire: { label: 'Fire res', group: 'Resistances', text: '+{0} fire resistance' },
   res_frost: { label: 'Frost res', group: 'Resistances', text: '+{0} frost resistance' },
   res_lightning: { label: 'Lightning res', group: 'Resistances', text: '+{0} lightning resistance' },
@@ -379,6 +391,9 @@ export interface InventoryEntry {
   quality_mult: number;
   rarity: Rarity;
   bonus: Partial<Record<BonusKey, number>>;
+  /** v0.36.4: the material it is tempered with, and what of `bonus` comes from it. */
+  temper?: string | null;
+  temper_bonus?: Partial<Record<BonusKey, number>> | null;
   durability: number | null;
   max_durability: number | null;
   enchanted: boolean;
@@ -400,7 +415,7 @@ export interface InventoryEntry {
 export function describeBonus(k: BonusKey, v: number): string {
   if (isMagic(k)) return describeMagic(k, v);
   if (isWhen(k)) return describeWhen(k, v);
-  const p = (x: number) => `${Math.round(x * 1000) / 10}%`;
+  const p = (x: number) => `${Math.abs(x) < 0.01 ? Math.round(x * 10000) / 100 : Math.round(x * 1000) / 10}%`;
   switch (k) {
     case 'str': return __t('+{0} Strength', [v]);
     case 'agi': return __t('+{0} Agility', [v]);
@@ -766,6 +781,7 @@ export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
 export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-39', '40-49', '50-59', '60+'];
 /** v0.36.2: every tier carries the name of its metal. Mirrors tier_name() in 0272. */
 export const TIER_NAME: Record<number, string> = trObj({ 1: 'Copper', 2: 'Iron', 3: 'Silver', 4: 'Blackiron', 5: 'Starsilver', 6: 'Emberite', 7: 'Thornheart', 8: 'Duskiron', 9: 'Skyforge', 10: 'Heartstone' });
+export const METAL_COLOR = ['#c97c49', '#9aa1a7', '#dbe3e8', '#565a68', '#a4c2ea', '#dc5430', '#6f9d59', '#8a70bd', '#67b4d6', '#da4a6c'];
 export const tierName = (tier: number) => TIER_NAME[Math.min(10, Math.max(1, Math.round(tier) || 1))];
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
  *  Mirrors battle_begin_turn() and party_round() in 0089. */
@@ -779,6 +795,12 @@ export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30, 40, 50, 60]
 /** v0.21.1: the level cap. Mirrors max_level() in 0147. */
 export const MAX_LEVEL = 70;
 /** An item's tier comes from its level. Tools carry their own tier. */
+/** v0.36.4: what the Junk Dealer pays for a plain one from a shop or a monster: half its value (junk_pay of 0274). */
+export const plainValue = (t: { value?: number; rarity?: string | null; slot?: string }): number =>
+  Math.max(1, Math.round((t.value ?? 0) * (t.rarity === 'trash' ? 0.5 : 1) * (['mount', 'tome', 'arrows'].includes(t.slot ?? '') ? 1 : 0.5)));
+/** v0.36.4: how many bars, planks or hides a sword of the tier takes, and how many hides a beast of the tier leaves on average (tier_bulk, spoil_units of 0274). */
+export const tierBulk = (tier: number): number => [2, 3, 3, 3, 4, 5, 6, 8, 10, 13][Math.min(10, Math.max(1, tier)) - 1];
+export const spoilUnits = (tier: number, kind?: string): number => Math.min(4, 1.6 + 0.4 * tier) * (kind === 'boss' ? 5 : kind === 'aggressive' ? 2 : 1);
 export const itemTier = (t: { min_level?: number | null; tool_tier?: number | null }) => t.tool_tier ?? levelTier(Math.max(1, t.min_level ?? 1));
 /** "Silver tier (lv 10-14)". */
 export const tierFull = (tier: number) => `${tierName(tier)} tier (lv ${TIER_LEVELS[tier - 1] ?? '60+'})`;

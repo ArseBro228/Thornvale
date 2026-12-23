@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
@@ -411,6 +412,7 @@
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#if e.item.tool_kind}{@const up = upLevel(e)}<div class="small" title="Power multiplies what the tool's tier gives: quality and Smith upgrades raise it. Rarity adds the work lines below."><span class="muted">Tool power</span> ×{toolPower(e.quality, up).toFixed(2)} <span class="muted">({e.quality ?? 'normal'} quality{#if up > 0}, +{up} upgrades +{Math.round(toolUpBonus(up) * 100)}%{/if})</span></div>{/if}
+      {#if e.temper}<div class="small"><TemperMark {e} /></div>{/if}
       {#each bonusList(e) as b (b)}<div class="small bonus" class:grand={grandLine(b)}>{b}</div>{/each}
       {#if e.curse}<div class="small cursed" class:bargain={e.curse.bargain} title={e.curse.blurb}>{e.curse.bargain ? '⚖' : '☠'} {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
       {#if e.max_durability && e.item.slot !== 'arrows'}

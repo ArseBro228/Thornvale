@@ -7,11 +7,12 @@
   import { supabase } from '../lib/supabase';
   import { mobArt, monsterIcon } from '../lib/areas';
   import { artUrl } from '../lib/art';
+  import { RESOURCE_TINT } from '../lib/icons';
   import ItemDetails from './ItemDetails.svelte';
   import VariantTag from './VariantTag.svelte';
   import { screen } from '../lib/screen.svelte';
   import { variants, loadVariants, variantOdds, variantLine, times } from '../lib/variants.svelte';
-  import { xpGap, dropGap, dungeonMult, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
+  import { xpGap, dropGap, dungeonMult, DMG_INFO, itemTier, levelTier, profLevel, rarityName, resistList, SLOT_LABEL, spoilUnits, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -76,7 +77,7 @@
   });
   // v0.18.5: what a win pays, by the server's battle_conclude: XP = (level x 12 + 6) x the kind's
   // multiplier (boss 6, ambusher 2.5) x 1.5 for a boss with two bars x your XP bonus x the level gap;
-  // gold = level x 3 + a random 0 to (level x 3 + 3), same multipliers, x3 for a hoarder, x your gold bonus.
+  // gold = level + 1 + a random 0 to (level + 2) (kill_coins, v0.36.4), same multipliers, x3 for a hoarder, x your gold bonus.
   // v0.27.0: gold gets the level gap too.
   // v0.22.10: a dungeon monster pays more with every floor (XP, gold and drop chances alike).
   const deep = $derived(dungeonMult(game.zones.find((z) => z.id === monster.zone_id)?.floor));
@@ -90,8 +91,21 @@
     return {
       xp: Math.max(1, Math.round((L * 12 + 6) * mult * (1 + xpPct) * gap)),
       baseXp: Math.round((L * 12 + 6) * mult), gap,
-      goldMin: Math.round(L * 3 * g), goldMax: Math.round((L * 6 + 3) * g),
+      goldMin: Math.round((L + 1) * g), goldMax: Math.round((L * 2 + 3) * g),
     };
+  });
+  // v0.36.4: the materials it leaves, by battle_material_drop and battle_essence_drop. Beasts leave hides; what strikes with an element or with magic leaves gems and essence.
+  const spoils = $derived.by(() => {
+    const t = levelTier(monster.level), k = monster.kind, beast = ['physical', 'poison'].includes(monster.dmg_type ?? 'physical');
+    const magical = ['arcane', 'fire', 'frost', 'lightning', 'shadow'].includes(monster.dmg_type ?? '');
+    const knife = Math.max(0, ...me.inventory.filter((e) => e.equip_slot === 'tool_skinknife').map((e) => e.item.tool_tier ?? 0));
+    const lessons = game.trainings.filter((x) => x.kind === 'prof' && x.master === 'skinning' && x.effect === 'gather_extra').reduce((a, x) => a + x.per_rank * (me.trainings?.[x.id] ?? 0), 0);
+    const u = spoilUnits(t, k), lo = Math.floor(u), hi = Math.ceil(u);
+    return [
+      beast ? { id: `hide_${t}`, n: lo === hi ? `${lo}` : `${lo}–${hi}`, p: Math.min(1, 0.35 + 0.003 * profLevel(me.profs?.skinning) + 0.02 * knife + lessons) }
+        : { id: `gem_${t}`, n: k === 'boss' ? '4' : k === 'aggressive' ? '2' : '1', p: 0.25 },
+      magical ? { id: `essence_${t}`, n: String((k === 'boss' ? 5 : k === 'aggressive' ? 2 : 1) * (t >= 6 ? 2 : 1)), p: 1 } : { id: `essence_${t}`, n: '1', p: 0.15 },
+    ].filter((x) => game.resources[x.id]);
   });
   const pct = (p: number) => (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2)) + '%';
   const item = (id: string) => game.itemBrief[id];
@@ -210,6 +224,10 @@
         <tr class="pay"><td>🪙 <b>{reward.goldMin.toLocaleString()}–{reward.goldMax.toLocaleString()} gold</b>
             <span class="muted small">{hoarder ? 'hoarder: x3 · ' : ''}{reward.gap !== 1 ? `${reward.gap > 1 ? '+' : '−'}${Math.round(Math.abs(reward.gap - 1) * 100)}% level gap · ` : ''}{goldPct ? `+${Math.round(goldPct * 100)}% from your bonuses` : 'random in this range'}</span></td>
           <td class="muted">—</td><td class="n">every win</td></tr>
+        {#each spoils as x (x.id)}
+          <tr><td><i class="dot" style:background={RESOURCE_TINT[game.resources[x.id].kind] ?? 'var(--muted)'}></i><b>{x.n} × {game.resources[x.id].name}</b> <span class="muted small">material</span></td>
+            <td class="muted">—</td><td class="n">{x.p >= 1 ? 'every win' : pct(x.p * 100)}</td></tr>
+        {/each}
         {#if drops === null}
           <tr><td colspan="3" class="muted small">Looking it up…</td></tr>
         {:else}
@@ -310,5 +328,6 @@
     .head { gap: 0.5rem; }
     .head .grow { min-width: 0; overflow-wrap: anywhere; }
   }
+  .dot { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.35em; }
   .pct { display: inline-block; height: 6px; border-radius: 3px; background: var(--accent); vertical-align: middle; margin-right: 6px; }
 </style>

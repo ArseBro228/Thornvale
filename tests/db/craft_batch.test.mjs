@@ -63,7 +63,7 @@ test('the guard still holds: a job never goes past craft_batch_max()', async () 
 });
 
 test('arrows are counted and reach the quiver in one go: no gear rows, no chat announcements', async () => {
-  const p = await crafter('Fletch', 'ranged', { ingot_1: 3000, plank_1: 6000 });
+  const p = await crafter('Fletch', 'ranged', { ore_1: 3000, wood_1: 6000 });
   const [{ ammo }] = await sql(`select ammo from public.item_templates where id = 'arrows_rough'`);
   const [{ n: chat0 }] = await sql(`select count(*)::int n from public.chat_messages`);
   const [{ n: inv0 }] = await sql(`select count(*)::int n from public.inventory where character_id = $1`, [p.heroId]);

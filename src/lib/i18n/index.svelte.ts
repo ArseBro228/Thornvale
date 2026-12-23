@@ -326,6 +326,9 @@ function buildMatcher(ui: Dict) {
 
 /** A sentence from the server in the player's language (exact text, then the templates); unknown text stays. */
 const ITEM_NAME = /^(Thornblessed )?((?:Crude|Fine|Superior|Masterwork) )?(.+?)( \+\d+)?$/;
+// v0.36.4: a tempered piece has the nature before its name ("Fine Pure Iron Sword"); temper_word() on the server. Some plain names start like that
+// too ("Heavy Crossbow"), so the whole name is looked up first.
+const TEMPERED = /^(Lively|Honest|Pure|Heavy|True|Angry|Barbed|Hungry|Swift|Living|Light|Stout|Springy|Patient|Stubborn|Warm|Wild|Pale|Deep|Kind|Patched|Nimble|Weathered|Padded|Scaly|Hot|Bristly|Sated|Towering|Faithful) (.+)$/;
 
 export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 6) return s;
@@ -368,9 +371,12 @@ export function trServer(s: string, depth = 0): string {
   }
   // An item's full name from the server (inv_name): "Thornblessed Fine Rusty Sword +3".
   const item = out === s ? ITEM_NAME.exec(s) : null;
-  if (item && (item[1] || item[2] || item[4]) && CONTENT?.[item[3]]) {
+  const nature = item && !CONTENT?.[item[3]] ? TEMPERED.exec(item[3]) : null;
+  const plain = nature ? nature[2] : item?.[3];
+  if (item && plain && (item[1] || item[2] || item[4] || nature) && CONTENT?.[plain]) {
     const w = (x?: string) => (x ? (UI?.[x.trim()] || x.trim()) : '');
-    out = [w(item[1]), w(item[2]), CONTENT[item[3]], item[4]?.trim() ?? ''].filter(Boolean).join(' ');
+    out = [w(item[1]), w(item[2]), CONTENT[plain], item[4]?.trim() ?? ''].filter(Boolean).join(' ');
+    if (nature) { const n = UI[`${nature[1]} temper`] || nature[1]; out += ` · ${n[0].toLowerCase()}${n.slice(1)}`; }
   }
   if (out === s) out = trPieces(s, depth);
   if (serverCache.size > 5000) serverCache.clear();
