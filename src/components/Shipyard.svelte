@@ -1,0 +1,230 @@
+<script lang="ts">
+  // v0.37.2: the shipyard of a port. First the licence, then a ship of any materials: its picture and its numbers change with every choice. Below: the ships that lie here
+  // (materials to bring, repairs, new parts, breaking up).
+  import { onMount } from 'svelte';
+  import Info from './Info.svelte';
+  import Fold from './Fold.svelte';
+  import ShipArt from './ShipArt.svelte';
+  import ShipHead from './ShipHead.svelte';
+  import ShipParts from './ShipParts.svelte';
+  import ShipStats from './ShipStats.svelte';
+  import { confirm, prompt } from '../lib/ask.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
+  import { __t, fmtDur, plural, trObj } from '../lib/i18n/index.svelte';
+  import { homes, loadHomes } from '../lib/homes.svelte';
+  import { PARTS, type Part, type Parts } from '../lib/ships';
+  import { beginShip, breakShip, buyLicence, giveShip, loadCatalog, loadShips, openShip, refitShip, renameShip, repairShip, ships, specOf, type Ship } from '../lib/ships.svelte';
+
+  onMount(() => { void loadShips(); void loadCatalog(); void loadHomes(); });
+  const me = $derived(game.me!);
+  const st = $derived(ships.state), cat = $derived(ships.catalog);
+  const city = $derived(me.character.location), cityName = $derived(game.zones.find((z) => z.id === city)?.name ?? '');
+  const gold = $derived(me.character.gold);
+  let now = $state(serverNow());
+  $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
+  // When the shipwrights are done, the ship slides down by itself.
+  let asked = '';
+  $effect(() => {
+    const due = st?.ships.find((s) => s.ready_at && new Date(s.ready_at).getTime() <= now)?.ready_at;
+    if (due && due !== asked) { asked = due; setTimeout(() => void loadShips(), 1200); }
+  });
+
+  const chestHere = $derived(homes.state?.city === city ? (homes.state.home?.goods ?? {}) : {});
+  const have = (id: string) => (me.resources?.[id] ?? 0) + (chestHere[id] ?? 0);
+  const nameOf = (id: string) => game.resources[id]?.name ?? id;
+
+  const mine = $derived((st?.ships ?? []).filter((s) => s.city === city && s.state !== 'coming'));
+  const friends = $derived((st?.here ?? []).filter((s) => s.state === 'building' && s.need));
+  const elsewhere = $derived((st?.ships ?? []).filter((s) => !mine.includes(s)));
+  const price = $derived(cat?.tune.ship_licence ?? 25000), max = $derived(cat?.tune.ship_max ?? 3);
+
+  // ---- a new ship ----
+  let hullId = $state('skiff'), buildId = $state('even'), part = $state<Part>('plank');
+  let parts = $state<Parts>({ plank: 'plank_1', ingot: 'ingot_1', leather: 'leather_1', cutgem: 'cutgem_1', herb: 'herb_1' });
+  const NAMES: string[] = trObj(['Second Breakfast', 'Not My Fault', 'Wet Socks', 'The Late Captain', 'Borrowed Time', 'Salt and Regret', 'Grandmother\'s Advice', 'The Leaky Promise', 'Almost There', 'Polite Threat',
+    'The Humble Brag', 'Fish Were Harmed', 'Herring Aid', 'The Unpaid Debt', 'Good Enough', 'Last Clean Shirt', 'Quiet Please', 'The Other Boat']);
+  let name = $state(NAMES[Math.floor(serverNow() / 1000) % NAMES.length]);
+  const suggest = () => (name = NAMES[(NAMES.indexOf(name) + 1) % NAMES.length]);
+  const hull = $derived(cat?.hulls.find((h) => h.id === hullId) ?? cat?.hulls[0]);
+  const spec = $derived(specOf(hullId, buildId, parts));
+  const skilled = $derived((st?.sail.level ?? 0) >= (hull?.skill ?? 0));
+  const owned = $derived(st?.ships.length ?? 0);
+  const why = $derived(
+    !st?.licence ? __t('You need the licence first.')
+    : !hull?.open ? __t('The shipwrights do not build these yet.')
+    : !skilled ? __t('It takes Sailing {0}, and yours is {1}.', [hull.skill, st.sail.level])
+    : owned >= max ? __t('You own {0} ships, and that is as many as one captain can. Break one up first.', [owned])
+    : gold < hull.gold ? __t('You have {0} gold.', [gold.toLocaleString()])
+    : name.trim().length < 3 ? __t('Give it a name first.') : null,
+  );
+  async function begin() {
+    if (!hull || !(await confirm(__t('Pay {0} gold and let the shipwrights lay the keel of {1}? The materials can follow bit by bit.', [hull.gold.toLocaleString(), name.trim()])))) return;
+    await beginShip(name.trim(), hullId, buildId, { ...parts });
+  }
+  async function licence() {
+    if (await confirm(__t('Pay {0} gold for the licence? You need it only once, and it is good in every port.', [price.toLocaleString()]))) void buyLicence();
+  }
+
+  // ---- the ships here ----
+  let refit = $state<{ ship: number; part: Part; res: string } | null>(null);
+  const refitting = (s: Ship) => (refit?.ship === s.id ? refit : null);
+  const hullOf = (s: Ship) => cat!.hulls.find((h) => h.id === s.hull)!;
+  const back = (s: Ship, p: Part) => Math.floor(hullOf(s)[p] / 2);
+  async function doRefit(s: Ship) {
+    if (!refit) return;
+    const r = refit;
+    if (await confirm(__t('Change this part of {0}? You get {1} × {2} back.', [s.name, back(s, r.part), nameOf(s.parts[r.part])]))) { await refitShip(s.id, r.part, r.res); refit = null; }
+  }
+  async function rename(s: Ship) {
+    const n = await prompt(__t('A new name for {0}?', [s.name]), s.name);
+    if (n && n.trim() !== s.name) void renameShip(s.id, n.trim());
+  }
+  async function scrap(s: Ship) {
+    const early = s.state === 'building';
+    if (await confirm(early ? __t('Give up {0}? You get back every material you brought and half of the gold.', [s.name]) : __t('Break up {0} for good? Half of its materials come back, the gold does not.', [s.name]))) void breakShip(s.id);
+  }
+  const OPEN: { id: Ship['open_to']; label: string }[] = $derived([{ id: 'none', label: __t('nobody') }, { id: 'friends', label: __t('friends, party and guild') }, { id: 'all', label: __t('everybody') }]);
+</script>
+
+{#snippet materials(s: Ship)}
+  {@const h = hullOf(s)}
+  <div class="mats">
+    {#each PARTS as p (p)}
+      {@const id = s.parts[p]}
+      {@const miss = s.need?.[id] ?? 0}
+      {@const got = s.have?.[id] ?? 0}
+      <div class="mat small">
+        <span>{nameOf(id)}</span>
+        <span class="bar thin"><span style="width:{((h[p] - miss) / h[p]) * 100}%"></span></span>
+        <span class="nums" class:good={!miss}>{h[p] - miss}/{h[p]}</span>
+        <span class="nums muted">{#if miss}you have <span class:good={got >= miss} class:bad={!got}>{got.toLocaleString()}</span>{:else}✓{/if}</span>
+      </div>
+    {/each}
+  </div>
+  <div class="row"><button class="primary" disabled={game.busy || !Object.keys(s.need ?? {}).some((k) => (s.have?.[k] ?? 0) > 0)} onclick={() => void giveShip(s)}>Bring what I have</button>
+    <span class="small muted">When the last piece is here, the work takes {fmtDur(h.secs)}.</span></div>
+{/snippet}
+
+<div class="yard stack">
+{#if !st || !cat || !hull || !spec}
+  <div class="panel"><p class="muted small">Bera puts down her hammer…</p></div>
+{:else}
+  {#if !st.licence}
+    <div class="panel stack">
+      <h3>The shipwright's licence<Info><p>No shipyard works for somebody without the licence. You buy it once, and it is good in every port of the world, for as many ships as you like (you can own {max} at a time).</p></Info></h3>
+      <p class="story">“Anybody can drown. To do it in a ship of your own, you need a paper.”</p>
+      <div class="row"><button class="primary" disabled={game.busy || gold < price} onclick={licence}>Buy the licence for {price.toLocaleString()} gold</button>{#if gold < price}<span class="small bad">You have {gold.toLocaleString()}.</span>{/if}</div>
+    </div>
+  {/if}
+
+  {#each mine as s (s.id)}
+    {@const r = refitting(s)}
+    <div class="panel stack">
+      <ShipHead ship={s} {now} />
+      {#if s.need}
+        {@render materials(s)}
+        <div class="row small"><span class="muted">Your house in this city counts too, and friends can bring some.</span><button class="link small" disabled={game.busy} onclick={() => void scrap(s)}>Give it up</button></div>
+      {:else if s.state === 'building' && s.ready_at}
+        <div class="bar thin"><div style="width:{Math.max(1, Math.min(100, 100 - ((new Date(s.ready_at).getTime() - now) / 10 / hullOf(s).secs)))}%;background:var(--good)"></div></div>
+      {:else}
+        <div class="row small">
+          {#if s.repair}
+            <button class="primary" disabled={game.busy || gold < s.repair.gold || Object.entries(s.repair.mats).some(([k, n]) => have(k) < n)} onclick={() => void repairShip(s.id)}>Repair the hull</button>
+            <span><span class:bad={gold < s.repair.gold}>{s.repair.gold.toLocaleString()} gold</span>{#each Object.entries(s.repair.mats) as [k, n] (k)}{#if n > 0}, <span class:bad={have(k) < n}>{n} × {nameOf(k)}</span> <span class="muted">({have(k).toLocaleString()})</span>{/if}{/each}</span>
+          {:else}<span class="good">The hull is whole.</span>{/if}
+        </div>
+        <Fold id="ship-refit" plain title="Change a part">
+          {@const pick = r ?? { ship: s.id, part: 'plank' as Part, res: s.parts.plank }}
+          {@const cost = Math.ceil(hullOf(s).gold * (cat.tune.ship_refit ?? 0.1))}
+          {@const n = hullOf(s)[pick.part]}
+          {@const next = specOf(s.hull, s.build, { ...s.parts, [pick.part]: pick.res })}
+          <div class="stack">
+            <ShipParts hull={hullOf(s)} parts={{ ...s.parts, [pick.part]: pick.res }} part={pick.part} {have} onpart={(p) => (refit = { ship: s.id, part: p, res: s.parts[p] })} onpick={(p, res) => (refit = { ship: s.id, part: p, res })} />
+            {#if pick.res !== s.parts[pick.part] && next}
+              <div class="pair"><ShipArt hull={s.hull} build={s.build} parts={{ ...s.parts, [pick.part]: pick.res }} width={132} /><ShipStats spec={next} was={s.spec} /></div>
+              <div class="row"><button class="primary" disabled={game.busy || gold < cost || have(pick.res) < n} onclick={() => void doRefit(s)}>Change it</button>
+                <span class="small"><span class:bad={gold < cost}>{cost.toLocaleString()} gold</span>, <span class:bad={have(pick.res) < n}>{n} × {nameOf(pick.res)}</span></span></div>
+            {/if}
+          </div>
+        </Fold>
+        <Fold id="ship-more" plain title="Everything about it">
+          <div class="stack">
+            <ShipStats spec={s.spec} />
+            <ul class="does small">{#each PARTS as p (p)}{@const t = cat.natures.find((q) => q.id === s.parts[p])}<li><strong>{t?.name}</strong> <span class="muted">{t?.word}{t?.does ? '.' : ''}</span> {t?.does}</li>{/each}</ul>
+            <label class="small">Who may come aboard and bring things: <select value={s.open_to} onchange={(e) => void openShip(s.id, e.currentTarget.value as Ship['open_to'])}>{#each OPEN as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></label>
+            <div class="row"><button disabled={game.busy} onclick={() => void rename(s)}>Rename</button><button disabled={game.busy} onclick={() => void scrap(s)}>Break it up</button></div>
+          </div>
+        </Fold>
+      {/if}
+    </div>
+  {/each}
+
+  {#each friends as s (s.id)}
+    <div class="panel stack"><ShipHead ship={s} {now} />{@render materials(s)}</div>
+  {/each}
+
+  <Fold id="ship-new" title="Build a new ship" note={__t('{0} of {1}', [owned, max])} start={!owned}>
+    <div class="stack">
+      <div class="scene"><ShipArt hull={hullId} build={buildId} {parts} width={300} /></div>
+      <div class="picks" role="group" aria-label="Hull">
+        {#each cat.hulls.filter((h) => h.open) as h (h.id)}
+          <button class:on={hullId === h.id} aria-pressed={hullId === h.id} onclick={() => (hullId = h.id)} class:dim={st.sail.level < h.skill}><strong>{h.name}</strong><span class="small muted">{h.skill ? `Sailing ${h.skill}` : 'for beginners'}</span></button>
+        {/each}
+      </div>
+      {#if cat.hulls.some((h) => !h.open)}<p class="small muted">Still on the drawing board: {cat.hulls.filter((h) => !h.open).map((h) => h.name).join(', ')}.</p>{/if}
+      <p class="small story">{hull.blurb}</p>
+      <div class="picks" role="group" aria-label="Build">
+        {#each cat.builds as b (b.id)}<button class:on={buildId === b.id} aria-pressed={buildId === b.id} onclick={() => (buildId = b.id)}><strong>{b.name}</strong></button>{/each}
+      </div>
+      <p class="small">{cat.builds.find((b) => b.id === buildId)?.blurb}</p>
+      <ShipParts {hull} {parts} {part} {have} onpart={(p) => (part = p)} onpick={(p, res) => (parts = { ...parts, [p]: res })} />
+      <h4>What it can do</h4>
+      <ShipStats {spec} />
+      <h4>What it costs</h4>
+      <div class="cost small">
+        <span class:bad={gold < hull.gold} class:good={gold >= hull.gold}>{hull.gold.toLocaleString()} gold</span>
+        {#each PARTS as p (p)}<span class:good={have(parts[p]) >= hull[p]}>{hull[p]} × {nameOf(parts[p])} <span class="muted">({have(parts[p]).toLocaleString()})</span></span>{/each}
+        <span class="muted">{fmtDur(hull.secs)} of work</span>
+        <Info>The gold is paid now. The materials can follow in as many trips as you like, also from your house in this city, and friends can bring some too. The work begins when the last piece is here.</Info>
+      </div>
+      <div class="row">
+        <input type="text" bind:value={name} maxlength="24" aria-label="Name of the ship" placeholder="Name of the ship" /><button class="link small" onclick={suggest} title="Another name">🎲</button>
+        <button class="primary" disabled={game.busy || !!why} onclick={() => void begin()}>Lay the keel in {cityName}</button>
+      </div>
+      {#if why}<p class="small warn">{why}</p>{/if}
+    </div>
+  </Fold>
+
+  {#if elsewhere.length}
+    <div class="panel stack"><h3>Your other ships</h3>{#each elsewhere as s (s.id)}<ShipHead ship={s} {now} width={76} />{/each}</div>
+  {/if}
+  <p class="small muted">Sailing {st.sail.level}{#if st.sail.miles}{' · '}{plural(Math.round(st.sail.miles), 'mile', 'miles')} at sea{/if}. It grows with every mile under sail and faster in rough water and storms.</p>
+{/if}
+</div>
+
+<style>
+  .yard { container-type: inline-size; min-width: 0; }
+  .scene { display: grid; place-items: center; border-radius: 12px; overflow: hidden; background: linear-gradient(#7f9f9e, #d9c296 86%, #24525b 86%); }
+  .picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .picks button { flex: 1 1 5rem; display: grid; justify-items: center; padding: 0.35rem 0.5rem; }
+  .picks button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .picks .dim { opacity: 0.6; }
+  .yard p { margin: 0; }
+  h4 { margin: 0.3rem 0 0; }
+  .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: center; }
+  .mats { display: grid; gap: 0.3rem; }
+  .mat { display: grid; grid-template-columns: minmax(6rem, 1.2fr) 1fr auto 6.5rem; gap: 0.6rem; align-items: center; }
+  .mat .nums:last-child { text-align: right; }
+  .bar.thin { height: 6px; display: block; }
+  .bar.thin span { display: block; height: 100%; background: var(--accent); }
+  .nums { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pair { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: center; }
+  .does { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.15rem; }
+  .row input[type='text'] { flex: 1 1 9rem; min-width: 0; }
+  @container (max-width: 26rem) {
+    .mat { grid-template-columns: 1fr auto 6rem; }
+    .mat .bar { display: none; }
+    .pair { grid-template-columns: 1fr; justify-items: center; }
+    .pair > :global(dl) { width: 100%; }
+  }
+</style>

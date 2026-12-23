@@ -300,6 +300,19 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
   the rules in `scripts/islegen-body.sql`.
 
+## Ships and the open sea (v0.37.2)
+
+- **A water is a zone.** `sea_waters` holds 634 of them (`id`, middle, outline, `kind` 1 to 4, neighbours `near`, lands on the shore), and each has a place `sea_<id>` with `region = null`.
+  So a hero at sea stands in a place like everybody else and can fish and chat there. Rules that need a land must take `region is null` into account.
+- **Where a ship is:** `ships.state` is `building`, `docked` (in `city`), `anchored` (in `water`), `sailing` (from `from_x/y` to `to_water`, then `route`, then `dock_at`) or `coming` (a pilot brings it).
+  `ship_settle()` moves it on; it is called by the sync of everybody aboard and by `ship_state()`. Lock the ship before the heroes.
+- **Who is on it:** `ship_aboard`. A hero under way has the action `sail`. Whoever leaves the ship in any other way (a defeat, an admin) is taken off by the trigger `ship_left`.
+- **What a ship can do** comes from the hull (`ship_hulls`), the build (`ship_builds`) and what each material does (`ship_natures.fx`, summed by `ship_fx()`). `ship_spec()` and `ship_secs()` have mirrors in
+  `src/lib/ships.ts`, and `tests/db/ships.test.mjs` compares both. Change them together. Tuning is in `combat_tune` (`ship_*`).
+- **Wind and sights** (`sea_wind`, `sea_sight`) are rolled from the server's own key by time block, so nothing about them is stored and nobody can work them out ahead.
+- **A new port:** add it to the lists in section 1 of `scripts/ships/body.sql`. The migration is written by `npx tsx scripts/seagen.ts --write`; the words of the sea are in `scripts/ships/seawords.mjs`.
+- The client draws the sea on the world map: `seadraw.ts` (canvas), `SeaMarks.svelte` (what can be tapped), `SeaPanel.svelte` (the panel), `shipart.ts` (the picture of a ship from its parts).
+
 ## Tiers of gear and materials (v0.36.8)
 
 There are 18 tiers. `tier` is always the rank by level: a new one every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100.

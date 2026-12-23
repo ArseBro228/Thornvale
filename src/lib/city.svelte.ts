@@ -36,8 +36,8 @@ export interface CitySpot {
   id: string;
   city: string;
   name: string;
-  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots';
-  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | null;
+  kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour';
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | 'bera' | 'ivo' | null;
   /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
   station?: Station | null;
   area: 'town' | 'class_hall' | 'market';
@@ -178,7 +178,7 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
 
 // v0.6.4 city redesign: four districts. v0.12.7: each one is its own area on the unified map.
 // v0.16.1: the Hall of Masters is two districts, Class Masters and Profession Masters.
-export type District = 'square' | 'market' | 'crafts' | 'hall' | 'masters' | 'homes';
+export type District = 'square' | 'market' | 'crafts' | 'hall' | 'masters' | 'homes' | 'port';
 export const DISTRICTS: { id: District; name: string; icon: string; blurb: string }[] = [
   { id: 'square', name: 'Central Square', icon: '⛲', blurb: 'The gate, quests, the guild hall, the tavern and the townsfolk.' },
   { id: 'market', name: 'Shops', icon: '🏪', blurb: 'Every shop: gear, arrows, medicine, horses at the Stables, the auction house and the Junk Dealer (the only one who buys your loot).' },
@@ -187,10 +187,13 @@ export const DISTRICTS: { id: District; name: string; icon: string; blurb: strin
   { id: 'masters', name: 'Profession Masters', icon: '🎓', blurb: 'The craft wing of the Hall of Masters: a Master for each of the 12 gathering and crafting professions, selling lasting perks.' },
   // v0.36.5: every city of the world has it, the isle and guild cities do not.
   { id: 'homes', name: 'Homes', icon: '🏠', blurb: 'Home Street, where you can buy a house of your own (a chest and a bed), and Craftsmen\'s Row, where you build a workshop of your own: no fee for the work.' },
+  // v0.37.2: only in the nine cities by the sea.
+  { id: 'port', name: 'Port', icon: '⚓️', blurb: 'The Shipyard, where you buy the licence and build a ship of your own, and the Harbour, where ships take on sailors and food and set sail.' },
 ];
 export const districtOf = (s: CitySpot): District =>
   s.kind === 'master' ? 'masters'
   : s.kind === 'homes' || s.kind === 'plots' ? 'homes'
+  : s.kind === 'shipyard' || s.kind === 'harbour' ? 'port'
   : s.area === 'class_hall' ? 'hall'
   : s.area === 'market' || s.kind === 'auction' || s.kind === 'apothecary' || s.kind === 'junk' || s.kind === 'grocer' || s.kind === 'stable' ? 'market'
   : s.kind === 'smith' || s.kind === 'craft' || s.kind === 'kitchen' || s.id === 'hm_herbs' ? 'crafts'
@@ -206,7 +209,7 @@ export const CHARTER_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tail
 const SPOT_ART: Record<string, string> = {
   guild: 'scene-guild', stable: 'scene-stable', tavern: 'scene-tavern', junk: 'scene-junk-dealer', grocer: 'scene-grocer',
   market: 'scene-trade-post', embassy: 'scene-embassy', kitchen: 'scene-kitchen', court: 'scene-royal-court',
-  trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction', homes: 'scene-home', plots: 'scene-plots',
+  trainer: 'scene-trainer', shop: 'scene-shop', auction: 'scene-auction', homes: 'scene-home', plots: 'scene-plots', shipyard: 'scene-harbour-departure', harbour: 'scene-harbour-departure',
 };
 /** The painting of a building, or null when it has none of its own (then its district's is shown). */
 export function spotArt(s: CitySpot): string | null {

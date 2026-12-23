@@ -34,7 +34,7 @@
     const i = name.length > 10 ? name.indexOf(' ') : -1;
     return i < 0 ? [name] : [name.slice(0, i), name.slice(i + 1)];
   };
-  const TINT: Partial<Record<District, string>> = { market: '#b98a2e', crafts: '#8b4a2b', hall: '#4c6072', masters: '#5b7048', homes: '#7a4f4a' };
+  const TINT: Partial<Record<District, string>> = { market: '#b98a2e', crafts: '#8b4a2b', hall: '#4c6072', masters: '#5b7048', homes: '#7a4f4a', port: '#2f6670' };
 </script>
 
 {#each list as x (x.key)}

@@ -11,7 +11,7 @@ const res = async (p) => Object.fromEntries((await sql(`select cr.resource_id, c
 test('every land with water has a fishing spot people can walk to, and every tier has a catch', async () => {
   const [{ spots, lost }] = await sql(`select count(*)::int spots,
       count(*) filter (where not exists (select 1 from public.zone_paths p where z.id in (p.a, p.b)))::int lost
-    from public.zones z where z.gather = 'water'`);
+    from public.zones z where z.gather = 'water' and z.region is not null`);
   assert.ok(spots > 200, `${spots} fishing spots`);
   assert.equal(lost, 0);
   const [{ isle }] = await sql(`select count(*)::int isle from public.zones where gather = 'water' and region = 'hearthmoor_vale'`);

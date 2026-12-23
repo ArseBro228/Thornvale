@@ -23,7 +23,7 @@ test('every place can be reached on foot from every other place of its land', as
         from reach r join public.zone_paths p on r.z in (p.a, p.b)
     )
     select z.id from public.zones z
-     where not exists (select 1 from reach r where r.region = z.region and r.z = z.id)
+     where z.region is not null and not exists (select 1 from reach r where r.region = z.region and r.z = z.id)
      order by z.id`);
   assert.deepEqual(cut.map((r) => r.id), []);
 });

@@ -38,9 +38,13 @@
   import { geoCached } from '../lib/geocache';
   import { hashOf } from '../lib/bake';
   import AreaPanel from './AreaPanel.svelte';
+  import SeaMarks from './SeaMarks.svelte';
+  import SeaPanel from './SeaPanel.svelte';
+  import { drawSea, seaCells, type SeaChart } from '../lib/seadraw';
+  import { atSea, chart, chartShip, firstWaters, loadCatalog, loadWaters, shipAt, ships, watchShips, waterOf, waterUnder, wayTo } from '../lib/ships.svelte';
   import CityWards from './CityWards.svelte';
   import { SITE_LABEL, siteState, siteWorks } from '../lib/sites.svelte';
-  import { areaLinks, areasOf, wardInfo, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type AreaCell } from '../lib/areas';
+  import { areaLinks, areasOf, wardInfo, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type Area, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
@@ -89,6 +93,7 @@
   /** Why the hero can't set out for this land now, or null. Mirrors journey() on the server. */
   function blocker(r: Region): string | null {
     if (r.id === hereRegion) return 'You are here';
+    if (atSea()) return 'You are at sea. Sail to a water by this land and go ashore';
     if (!r.open || !r.entry) return 'Sealed. Nobody can get through yet';
     if (fogged(r)) return 'Nobody you know has mapped the way there yet';
     if (hereRegion && ISLE_REGIONS.has(hereRegion) && !ISLE_REGIONS.has(r.id))
@@ -132,6 +137,8 @@
       if (seenSet.has(x.a) && !seenSet.has(x.b)) s.add(x.b);
       if (seenSet.has(x.b) && !seenSet.has(x.a)) s.add(x.a);
     }
+    // v0.37.2: a shore seen from the deck.
+    for (const id of ships.state?.sail.seen ?? []) for (const r of ships.waters?.get(id)?.shore ?? []) if (!seenSet.has(r)) s.add(r);
     return s;
   });
   const seen = (r: Region) => seenSet.has(r.id);
@@ -716,7 +723,8 @@
     if (!game.mapHere || !cam.w) return;
     game.mapHere = 0;
     untrack(() => {
-      if (hereRegion) openRegion(hereRegion);
+      if (seaOn) { focus = null; toShip(); }
+      else if (hereRegion) openRegion(hereRegion);
       areaKey = myAreaKey;
       panel = 'area';
       sheetOpen = true;
@@ -1030,6 +1038,86 @@
     e.stopPropagation();
   }
 
+  // --- The sea (v0.37.2) ----------------------------------------------------------------------------
+  // At sea, or while a voyage is planned from the harbour, the waters are drawn over the world map and the panel shows the ship.
+  const boat = $derived(chartShip());
+  const seaOn = $derived(atSea() || (chart.ship != null && !!boat));
+  /** The voyage is planned from the harbour: the hero stands in the city. */
+  const planning = $derived(seaOn && !atSea());
+  $effect(() => {
+    void [c.location, c.action, c.action_zone, c.city_spot];
+    untrack(watchShips);
+  });
+  $effect(() => { if (seaOn) { void loadWaters(); void loadCatalog(); } });
+  // A plan made in the harbour ends when the hero walks away from it.
+  $effect(() => { if (chart.ship != null && !atSea() && boat && boat.city !== c.location) chart.ship = null; });
+  const seaPaths = $derived(seaOn && ships.waters ? seaCells(ships.waters.values(), STEP) : null);
+  /** The water the hero lies in, or is on the way to. */
+  const seaNow = $derived(waterOf(c.location) ?? (c.action === 'sail' ? waterOf(c.action_zone) : null));
+  const seaArea = $derived.by((): Area | null => {
+    const z = atSea() ? game.zones.find((x) => x.id === `sea_${c.action === 'sail' ? (waterOf(c.action_zone) ?? seaNow) : seaNow}`) : null;
+    return z ? { key: z.id, zone: z, land: '', name: z.name, type: 'sea', level: z.min_level, monsters: [] } : null;
+  });
+  const seaWay = $derived.by((): [number, number][] | null => {
+    if (!boat || boat.state === 'sailing' || !boat.mine) return null;
+    const way = chart.dock ? wayTo(boat, { city: chart.dock }) : chart.pick != null && chart.pick !== boat.water ? wayTo(boat, { water: chart.pick }) : null;
+    return way?.route.length ? seaLine(way.route, chart.dock) : null;
+  });
+  /** A route as a line on the map, from the ship to the last water (or the port behind it). */
+  function seaLine(route: number[], dock: string | null): [number, number][] {
+    const out: [number, number][] = [], at = shipAt(boat, tick());
+    if (at) out.push([at.x * STEP, at.y * STEP]);
+    for (const id of route) { const w = ships.waters?.get(id); if (w) out.push([w.x * STEP, w.y * STEP]); }
+    const r = dock ? byId[zoneRegion(dock) ?? ''] : null;
+    if (r) out.push([r.x * STEP, r.y * STEP]);
+    return out;
+  }
+  // The ship moves while it sails: once a second is plenty for a voyage of minutes.
+  let seaClock = $state(serverNow());
+  const tick = () => seaClock;
+  $effect(() => {
+    if (boat?.state !== 'sailing') return;
+    seaClock = serverNow();
+    const t = setInterval(() => (seaClock = serverNow()), 1000);
+    return () => clearInterval(t);
+  });
+  const seaChart = $derived.by((): SeaChart | null => {
+    if (!seaPaths || !ships.waters || focus) return null;
+    const free = !!boat?.mine && boat.state !== 'sailing';
+    return { cells: seaPaths, waters: ships.waters, here: boat?.water ?? null, near: new Set(boat && free ? firstWaters(boat) : []), pick: chart.pick, max: boat?.spec.water ?? 1, plan: seaWay,
+      way: boat?.state === 'sailing' && boat.to_water != null ? seaLine([boat.to_water, ...boat.route], boat.dock_at) : null };
+  });
+  function toShip(z = Math.max(cam.zoom, narrow ? 0.25 : 0.42)) {
+    const at = shipAt(boat);
+    if (at) cam.goTo({ x: at.x * STEP, y: at.y * STEP - lift() / z, z });
+  }
+  // A port picked from the list: the map draws back until the whole way is in view.
+  $effect(() => {
+    if (!chart.dock || !cam.w) return;
+    untrack(() => {
+      if (!seaWay) return;
+      const xs = seaWay.map((q) => q[0]), ys = seaWay.map((q) => q[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const z = Math.min(narrow ? 0.25 : 0.42, cam.w / (x1 - x0 + 5 * STEP), visibleH() / (y1 - y0 + 5 * STEP));
+      cam.goTo({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 - lift() / z, z });
+    });
+  });
+  function pickWater(id: number) {
+    chart.pick = id === boat?.water ? null : id;
+    chart.dock = null;
+    panel = 'area';
+    sheetOpen = true;
+  }
+  // Going aboard, or opening the chart in the harbour, brings the map to the ship.
+  let wasSea = false, shown = 0;
+  $effect(() => {
+    const [on, show, ready] = [seaOn, chart.show, !!cam.w && !!boat && !!ships.waters];
+    if (on && !ready) return;
+    if (on && (!wasSea || show !== shown)) untrack(() => { focus = null; selected = null; panel = 'area'; sheetOpen = true; sheetFull = false; centred = true; toShip(narrow ? 0.25 : 0.42); });
+    if (!on && wasSea) untrack(() => { panel = 'area'; if (hereRegion) centreOn(hereRegion, narrow ? 0.8 : 1); });
+    wasSea = on;
+    shown = show;
+  });
+
   // --- What the map draws (v0.34.1) ------------------------------------------------------------------
   // The canvas gets finished tiles from a worker (lib/maptiles.ts) and a plain list of what stands on them. Only the
   // region view, guild buildings and the few pulsing rings are still part of the page.
@@ -1185,7 +1273,7 @@
   $effect(() => {
     const el = canvas;
     if (!el || !cam.w || !cam.h) return;
-    const [s, now, moving] = [scene, cam.at, cam.moving];
+    const [s, now, moving, chartNow] = [scene, cam.at, cam.moving, seaChart];
     // A device that cannot keep up draws fewer pixels while the map moves, and all of them once it rests.
     const t = performance.now(), gap = t - drawnAt;
     if (moving && moved && gap < 400) pace += (gap - pace) * 0.18;
@@ -1202,6 +1290,7 @@
       budget = moving ? 4 : 10;
       owed = false;
       drawMap(g, s, now, cam.w, cam.h, dpr, store, moving, q);
+      if (chartNow) drawSea(g, chartNow, now, cam.w, cam.h, q, STEP);
       if (owed) again();
       store.want(tilesWanted(s.box, cam.target, cam.w, cam.h, dpr, moving));
     });
@@ -1237,6 +1326,11 @@
       const cell = findArea(what.place.key);
       if (cell) pickArea(cell);
     } else {
+      // v0.37.2: a tap on the water picks it on the sea chart.
+      if (seaChart && !what) {
+        const [mx, my] = mapPoint(x, y), w = waterUnder(mx / STEP, my / STEP);
+        if (w) return pickWater(w.id);
+      }
       const r = what ? byId[what.land.id] : landAt(x, y);
       if (!r) return;
       if (what && selected === r.id && panel === 'land' && seen(r)) openRegion(r.id);
@@ -1315,6 +1409,7 @@
             <button class="sr" onclick={() => pickLand(l.id)}>{l.name}, {l.sub}</button>
           {/each}
         {/if}
+        {#if seaChart}<SeaMarks ship={boat} cam={cam.at} w={cam.w} h={cam.h} step={STEP} now={seaClock} onpick={pickWater} />{/if}
         {#if (shownBuildings.length || (settle.picking && settle.spot)) && !focus}
           <svg class="stage" class:moving={cam.moving} viewBox="{stage.x} {stage.y} {stage.w} {stage.h}" width={stage.w} height={stage.h}
             style="transform:translate({cam.w / 2 + (stage.x - cam.at.x) * cam.at.z}px,{cam.h / 2 + (stage.y - cam.at.y) * cam.at.z}px) scale({cam.at.z})">
@@ -1486,13 +1581,13 @@
         <button class="link" onclick={toWorld} disabled={!focus}>🌍 World</button>
         {#if focus}<span class="muted">›</span><button class="link" onclick={() => pickLand(focus!)}>{byId[focus]?.name}</button>{/if}
         {#if focus && pickedArea && pickedArea.area.land === focus}<span class="muted">›</span><span>{pickedArea.area.name}</span>{/if}
-        {#if !focus}<span class="muted small hint">{narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
+        {#if !focus}<span class="muted small hint">{seaOn ? (narrow ? 'tap a water to sail there' : 'click a water to plan the way there') : narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
       </div>
       <div class="ov tools">
         <button class="zoomb" onclick={() => cam.zoomBy(1.5)} aria-label="Zoom in" title="Zoom in">＋</button>
         <button class="zoomb" onclick={() => cam.zoomBy(1 / 1.5)} aria-label="Zoom out" title="Zoom out">－</button>
         <button onclick={fitAll} title="Show the whole map">⛶</button>
-        <button onclick={() => (focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
+        <button onclick={() => (seaOn ? (focus = null, panel = 'area', toShip()) : focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
         <button onclick={() => (news.open = true)} title="World news" aria-label="World news">📰</button>
       </div>
       {#if news.open}<WorldNews modal />{/if}
@@ -1567,7 +1662,14 @@
         {#if sheetOpen}<button class="link small grow-btn" onclick={() => (sheetFull = !sheetFull)} aria-label={sheetFull ? 'Make the panel smaller' : 'Make the panel full height'}>{sheetFull ? '▾' : '▴'}</button>{/if}
       </div>
     {/if}
-    {#if panel === 'area' && pickedArea}
+    {#if panel === 'area' && planning}
+      <div class="land-side sea-plan">
+        <div class="spread"><h2>The sea chart</h2><button class="small" onclick={() => { chart.ship = null; chart.pick = null; chart.dock = null; if (hereRegion) openRegion(hereRegion); sheetOpen = true; }}>← Back to the harbour</button></div>
+        <SeaPanel />
+      </div>
+    {:else if panel === 'area' && seaArea}
+      <AreaPanel area={seaArea} phone={narrow} onpick={pickKey} />
+    {:else if panel === 'area' && pickedArea}
       <AreaPanel area={pickedArea.area} phone={narrow} onpick={pickKey} />
     {:else if sel}
     {@const why = blocker(sel)}
@@ -1703,6 +1805,8 @@
   .side { width: 410px; flex: none; padding: 0; margin: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .land-side { overflow-y: auto; padding: 0.2rem; }
   .land-side .detail { border: none; border-left: 4px solid var(--c); box-shadow: none; margin: 0; }
+  .sea-plan { padding: 0.8rem 0.9rem; }
+  .sea-plan h2 { margin: 0; font-size: 1.25rem; }
   .open-region { width: 100%; margin: 0.5rem 0; }
   .area-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
   .area-chips .chip { font-size: max(0.78rem, var(--fs-min)); padding: 0.15rem 0.55rem; border-radius: 999px; }

@@ -377,6 +377,10 @@
    "oath_break_p"
   ],
   [
+   "{0} brings {1} units of materials for {2}.",
+   "ship_give"
+  ],
+  [
    "{0} broke the last of the garrison.",
    "siege_breach"
   ],
@@ -441,6 +445,10 @@
    "ghost_home_p"
   ],
   [
+   "{0} comes aboard {1}.",
+   "ship_board"
+  ],
+  [
    "{0} comes out of the body with both hands first and hits",
    "ghost_kit_p"
   ],
@@ -498,6 +506,14 @@
   [
    "{0} drops {1} gold, and {2} picks it up.",
    "pvp_finish"
+  ],
+  [
+   "{0} drops anchor at {1}.",
+   "ship_arrive"
+  ],
+  [
+   "{0} drops anchor in the harbour of {1}.",
+   "ship_in_port"
   ],
   [
    "{0} ends a song, and no song is playing",
@@ -585,6 +601,10 @@
    "siege_round"
   ],
   [
+   "{0} gets new parts: {1}.",
+   "ship_refit"
+  ],
+  [
    "{0} gold each is on the line.",
    "pvp_accept"
   ],
@@ -601,6 +621,10 @@
    "{0} has been disbanded.",
    "guild_disband",
    "chat"
+  ],
+  [
+   "{0} has come to {1}.",
+   "ship_settle"
   ],
   [
    "{0} has foretold it: {1} comes true.",
@@ -661,6 +685,10 @@
   [
    "{0} is {1} and will lose a turn.",
    "cm_apply_p"
+  ],
+  [
+   "{0} is broken up. You keep a splinter of her, for luck.",
+   "ship_break"
   ],
   [
    "{0} is built ({1} HP)",
@@ -1005,6 +1033,10 @@
    "cm_apply_p"
   ],
   [
+   "{0} sets sail for {1}.",
+   "ship_sail"
+  ],
+  [
    "{0} Shifting sheds their bleeding, burning and poison.",
    "cm_pre_skill"
   ],
@@ -1015,6 +1047,10 @@
   [
    "{0} should be down. Something they wear says no.",
    "pvp_hit_v0345"
+  ],
+  [
+   "{0} slides down the slipway in {1}. She floats, and she is yours.",
+   "ship_settle"
   ],
   [
    "{0} slips away",
@@ -1092,6 +1128,10 @@
   [
    "{0} takes command again.",
    "pvp_act"
+  ],
+  [
+   "{0} takes on water faster than you can bail. Fishermen tow it to {1}, and part of the cargo stays with the sea.",
+   "ship_arrive"
   ],
   [
    "{0} tears up a piece of paper.",
@@ -1470,6 +1510,10 @@
    "cm_pre_skill"
   ],
   [
+   "A fishing boat answers your signal fire and takes you to {0} for {1} gold.",
+   "sea_rescue"
+  ],
+  [
    "A kingdom founded by {0} [{1}], crowned in {2}.",
    "kingdom_crown"
   ],
@@ -1498,12 +1542,24 @@
    "pvp_use_skill_v0350"
   ],
   [
+   "A pilot sets out to bring {0} to {1}.",
+   "ship_fetch"
+  ],
+  [
    "A player kingdom",
    "kingdom_crown"
   ],
   [
    "a shield of {0} rises around you",
    "battle_use_skill_core"
+  ],
+  [
+   "A storm over {0}. {1} loses {2} hull.",
+   "ship_arrive"
+  ],
+  [
+   "A storm waits over {0}, and the mermaid of {1} sings it to sleep.",
+   "ship_arrive"
   ],
   [
    "A third element joins in: +{0}%.",
@@ -1934,6 +1990,10 @@
   [
    "Encore! {0} goes on.",
    "cm_after"
+  ],
+  [
+   "Every piece of {0} is there. The shipwrights roll up their sleeves.",
+   "ship_give"
   ],
   [
    "Everything for the {0} in {1} is delivered. The builders get to work.",
@@ -2606,6 +2666,10 @@
    "battle_monster_advance_v0345"
   ],
   [
+   "Sailing rises to {0}.",
+   "ship_arrive"
+  ],
+  [
    "scorches",
    "mercenaries"
   ],
@@ -2856,6 +2920,14 @@
    "pvp_hit"
   ],
   [
+   "The boat puts you ashore at {0}.",
+   "ship_ashore"
+  ],
+  [
+   "The boat puts you ashore. You discover {0}!",
+   "ship_ashore"
+  ],
+  [
    "The body of {0} falls. {1} does not.",
    "ghost_fall_p"
   ],
@@ -3025,6 +3097,10 @@
    "battle_raid_result"
   ],
   [
+   "The hull groans. {0} stops at {1} before it gets worse.",
+   "ship_arrive"
+  ],
+  [
    "The ink runs where it likes: {0}% of the damage.",
    "cm_pre_skill"
   ],
@@ -3180,6 +3256,14 @@
   [
    "The sand has run out after {0} rounds. The side in better shape takes it.",
    "pvp_time_up"
+  ],
+  [
+   "The shipwrights caulk and plank {0} until she is as good as new.",
+   "ship_repair"
+  ],
+  [
+   "The shipwrights of {0} lay the keel of {1} for {2} gold. Now they need the materials.",
+   "ship_begin"
   ],
   [
    "The siege of {0} has failed. {1}",
@@ -3600,6 +3684,10 @@
    "party_text"
   ],
   [
+   "You are at sea. You can do that when the ship drops anchor",
+   "busy_why"
+  ],
+  [
    "You are dragged back up the stairs and wake at the mouth of {0}.",
    "dungeon_carried_out"
   ],
@@ -4016,6 +4104,10 @@
    "journey_leg"
   ],
   [
+   "You pay {0} gold for the shipwright's licence. From now on every shipyard works for you.",
+   "ship_licence_buy"
+  ],
+  [
    "You pay {0} gold toll on the roads of {1}.",
    "journey_leg_v0211"
   ],
@@ -4110,6 +4202,10 @@
   [
    "You root yourself and bark closes over your skin.",
    "cm_pre_skill"
+  ],
+  [
+   "You search the wreck at {0} and bring up what the crabs left: {1} gold and some materials.",
+   "ship_salvage"
   ],
   [
    "You sell {0} × {1} for {2} gold.",

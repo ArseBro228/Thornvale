@@ -69,6 +69,8 @@
   import Embassy from './Embassy.svelte';
   import HomeStreet from './HomeStreet.svelte';
   import CraftRow from './CraftRow.svelte';
+  import Shipyard from './Shipyard.svelte';
+  import Harbour from './Harbour.svelte';
   import Charters from './Charters.svelte';
   import SiegeEngines from './SiegeEngines.svelte';
   import { baseStats, bonusList, curseList, grandLine } from '../lib/itemtext';
@@ -119,7 +121,7 @@
   const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
   const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
   /** v0.13.1: line icons per district (PlaceIcon keys). */
-  const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master', homes: 'home' };
+  const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master', homes: 'home', port: 'harbour' };
   let district = $state<District | null>(null);
   const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
@@ -151,7 +153,7 @@
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
   $effect(() => localStorage.setItem('tv-ec-tab', cityView.ec));
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
@@ -164,6 +166,8 @@
     : s.kind === 'kitchen' ? __t('Cook Ambrose Tallow')
     : s.kind === 'homes' ? __t('Petra Lockett, who has all the keys')
     : s.kind === 'plots' ? __t('Jory Tenpenny, the master builder')
+    : s.kind === 'shipyard' ? __t('Bera Holt, the shipwright')
+    : s.kind === 'harbour' ? __t('Ivo Marr, the harbour master')
     : s.kind === 'court' ? ((s.npc as string | null) === 'ashcross' ? __t('The Speaker of the Council') : __t('The Herald of the Crown'))
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
@@ -570,6 +574,10 @@
     <HomeStreet />
   {:else if shown === 'plots'}
     <CraftRow />
+  {:else if shown === 'shipyard'}
+    <Shipyard />
+  {:else if shown === 'harbour'}
+    <Harbour />
   {:else if shown === 'court'}
     <RoyalCourt />
     <Fold id="charters" title="📜 Specialist Charters"><Charters /></Fold>

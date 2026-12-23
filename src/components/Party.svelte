@@ -30,6 +30,7 @@
     if (m.action === 'group') return __t('on group auto');
     if (m.action === 'fight') return 'fighting';
     if (m.action === 'travel') return 'travelling';
+    if (m.action === 'sail') return 'at sea';
     if (m.action === 'walk') return __t('in town');
     if (m.auto || m.action === 'hunt') return 'on auto-combat';
     return 'here';

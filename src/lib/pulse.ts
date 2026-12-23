@@ -12,8 +12,8 @@ import { supabase } from './supabase';
 import { net } from './net';
 import { cosmetic, seedsDue, setSeeds, clearSeeds } from './rng';
 
-export type PulseKey = 'party' | 'trade' | 'pvp' | 'mail' | 'friends' | 'ground' | 'war';
-const KEYS: PulseKey[] = ['party', 'trade', 'pvp', 'mail', 'friends', 'ground', 'war'];   // v0.33.3: war
+export type PulseKey = 'party' | 'trade' | 'pvp' | 'mail' | 'friends' | 'ground' | 'war' | 'ship';
+const KEYS: PulseKey[] = ['party', 'trade', 'pvp', 'mail', 'friends', 'ground', 'war', 'ship'];   // v0.33.3: war; v0.37.2: ship (only nudges, it has no stamp)
 const CALM = 30;          // seconds between heartbeats when nothing is going on
 
 const subs = new Map<PulseKey, Set<() => void>>();
