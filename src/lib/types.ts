@@ -1550,10 +1550,8 @@ export const CLASS_COLORS: Record<string, string> = {
   warden: '#d0644f', druid: '#4fa08a', necromancer: '#a88bd6', arcanist: '#5b9bd5', priest: '#efdc9a', bard: '#e0c25a',
   ranger: '#7fb069', monk: '#e8973a', mimic: '#d66aa8', artificer: '#d1935c', oathsworn: '#d5dbe6', twinsoul: '#93a4f5', marshal: '#d24a56', hourkeeper: '#dcb77f', augur: '#4fc3c9', wanderer: '#cfc6ad',
 };
-/** v0.34.7: the names of the classes that are still to come. Their crests on the tree are closed. */
-export const COMING_CLASSES: Record<string, string> = trObj({
-  augur: 'Augur',
-});
+/** v0.34.7: the names of the classes that are still to come (none at the moment). Their crests on the tree are closed. */
+export const COMING_CLASSES: Record<string, string> = trObj({});
 
 export interface SkillPoints {
   total: number;
