@@ -6,17 +6,19 @@
 
   let newer = $state<string | null>(null);
   let hidden = $state(false);
+  let noticed = false;
 
   async function look() {
-    if (newer || !import.meta.env.PROD) return;
+    if (newer || noticed || !import.meta.env.PROD) return;
     try {
       const r = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!r.ok) return;
       const v = (await r.json()) as { version?: string };
       if (v.version && v.version !== __APP_VERSION__) {
-        newer = v.version;
+        noticed = true;
         // v0.25.9: the new release's files start downloading now, so the reload is quick.
-        fetchNewRelease();
+        // v0.39.1: a minute after it is out, because a release needs some seconds to reach every server.
+        setTimeout(() => { newer = v.version!; fetchNewRelease(); }, 60_000);
       }
     } catch {
       // Offline, or the file is not there yet: try again later.

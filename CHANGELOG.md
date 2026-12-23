@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.39.1 — Clear Waters (2026-12-24)
+
+- Fixed: the waters of the sea did not load on the map, so a captain sailed without a chart.
+- Fixed: the window of a monster tells you what materials it leaves.
+- Fixed: a black screen for players who opened the game in the seconds in which a new version came out. If a file of the game is missing at the start, the game fetches it again and starts by itself.
+- The bar that tells you about a new version comes a minute later, when the new version has reached every server.
+
 ## v0.39.0 — In Full Dress (2026-12-23)
 
 - Your hero wears what you made. The Hero tab shows your hero, of your race, in the real drawing of every piece: the wolf helm, the winged cuirass, the feather mantle, the belt with the flasks, the hammer in hand. A heart glows on the piece it sits in.

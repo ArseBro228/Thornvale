@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.39.1',
+    date: '2026-12-24',
+    title: 'Clear Waters',
+    changes: [
+      "Fixed: the waters of the sea did not load on the map, so a captain sailed without a chart.",
+      "Fixed: the window of a monster tells you what materials it leaves.",
+      "Fixed: a black screen for players who opened the game in the seconds in which a new version came out. If a file of the game is missing at the start, the game fetches it again and starts by itself.",
+      "The bar that tells you about a new version comes a minute later, when the new version has reached every server.",
+    ],
+  },
+  {
     version: '0.39.0',
     date: '2026-12-23',
     title: 'In Full Dress',

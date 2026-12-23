@@ -33,7 +33,7 @@ self.addEventListener('install', (e) => {
           if (await assets.match(f)) return;
           const old = await caches.match(f);
           if (old) return assets.put(f, old);
-          const res = await fetch(f, { cache: 'no-cache' });
+          const res = await real(f, () => fetch(f, { cache: 'no-cache' }), 5);
           if (res.ok && !isHtml(res)) await assets.put(f, res);
         }),
       );
@@ -74,6 +74,20 @@ self.addEventListener('message', (e) => {
 
 const isHtml = (res) => (res.headers.get('content-type') || '').includes('text/html');
 
+/**
+ * v0.39.1: a file as it really is. While a release spreads over the servers a file can be missing for some seconds, and
+ * the start page comes back under its name, which the browser itself would then keep for a year. So an answer like
+ * that is asked for again past the browser's own memory, up to `tries` times with a pause of 3 s between them.
+ */
+async function real(url, first, tries) {
+  let res = await first();
+  for (let i = 0; i < tries && isHtml(res); i++) {
+    if (i) await new Promise((go) => setTimeout(go, 3000));
+    res = await fetch(url, { cache: 'reload' });
+  }
+  return res;
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
@@ -86,7 +100,7 @@ self.addEventListener('fetch', (e) => {
       caches.open(ASSETS).then(async (c) => {
         const hit = await c.match(req, { ignoreSearch: true });
         if (hit) return hit;
-        const res = await fetch(req);
+        const res = await real(req.url, () => fetch(req), 1);
         // (A missing file can come back as the game's start page: that is never kept as a script.)
         if (res.ok && !isHtml(res)) void c.put(req, res.clone());
         return res;

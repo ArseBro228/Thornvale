@@ -61,6 +61,14 @@ if (started) {
 }
 const admin = started ? await connect(url) : db;
 
+// v0.39.1: the hosted projects no longer open new tables, sequences and functions to players by themselves, but this
+// image still does. Without this a forgotten "grant select" (0278, 0282) is only noticed on the real server.
+if (started) {
+  await admin.query(`alter default privileges for role postgres in schema public revoke select, insert, update, delete on tables from anon, authenticated, service_role;
+    alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated, service_role;
+    alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role;`);
+}
+
 // Applied migrations are remembered so a kept database only gets the new ones.
 await admin.query('create table if not exists public._test_migrations (name text primary key)');
 const done = new Set((await admin.query('select name from public._test_migrations')).rows.map((r) => r.name));

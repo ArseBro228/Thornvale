@@ -19,6 +19,74 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- v0.39.1: repairs a start that got stuck. In the seconds in which a new release spreads over Cloudflare's
+         servers, a file of it can be missing on one of them, and then the start page comes back under the file's name.
+         The browser keeps that wrong answer for a year (see public/_headers) and the game stays black. So when the
+         game did not start, every file of the release is looked at, wrong ones are fetched again past the browser's
+         memory, and the page reloads, at most three times (main.ts takes the count away once the game is there). -->
+    <script>
+      (function () {
+        var busy = false;
+        var app = document.getElementById('app');
+        var wrong = function (r) { return !r.ok || (r.headers.get('content-type') || '').indexOf('text/html') >= 0; };
+        var wait = function (ms) { return new Promise(function (go) { setTimeout(go, ms); }); };
+        async function good(url, tries) {
+          var r = await fetch(url);
+          if (!wrong(r)) return r.text();
+          for (var i = 0; i < tries; i++) {
+            if (i) await wait(3000);
+            r = await fetch(url, { cache: 'reload' });
+            if (!wrong(r)) return r.text();
+          }
+          throw new Error('missing ' + url);
+        }
+        async function repair() {
+          var seen = {};
+          async function walk(name) {
+            if (seen[name]) return;
+            seen[name] = 1;
+            var text = await good('/assets/' + name, 6);
+            // The files this one names, but not those for admins only, and not the old Russian guide.
+            var named = Array.from(text.matchAll(/["'`(](?:\.\/|\/?assets\/)([\w.-]+-[\w-]{8}\.(?:js|css))/g));
+            await Promise.all(named.map(function (m) { return m[1]; }).filter(function (n) { return !/^(Admin|GuideRu)/.test(n); }).map(walk));
+          }
+          var page = await (await fetch('/', { cache: 'no-store' })).text();
+          await Promise.all((page.match(/\/assets\/[\w.-]+\.(?:js|css)/g) || []).map(function (f) { return walk(f.slice(8)); }));
+        }
+        var ua = false;
+        try { ua = (localStorage.getItem('tv-lang') || (/^uk/i.test(navigator.language) ? 'ua' : '')) === 'ua'; } catch (e) {}
+        function sorry() {
+          if (app.childElementCount) return;
+          app.innerHTML = '<p style="max-width:26rem;margin:20vh auto 1rem;padding:0 1rem;text-align:center;color:#e8dfcc;font:16px/1.5 system-ui,sans-serif">' +
+            (ua ? 'Гра не завантажилася. Перевірте з’єднання та спробуйте ще раз.' : 'The game did not load. Check your connection and try again.') +
+            '</p><p style="text-align:center"><button onclick="location.reload()">' + (ua ? 'Спробувати ще раз' : 'Try again') + '</button></p>';
+        }
+        // A style that came back as a page is dropped without an error: the game would stand there without its looks.
+        function bare() {
+          return Array.from(document.querySelectorAll('link[rel=stylesheet][href*="/assets/"]')).some(function (l) {
+            try { return !l.sheet || !l.sheet.cssRules.length; } catch (e) { return false; }
+          });
+        }
+        async function stuck() {
+          if (busy || (app.childElementCount && !bare())) return;
+          busy = true;
+          try {
+            var n = +(sessionStorage.getItem('tv-mend') || 0);
+            if (n >= 3) return sorry();
+            if (!app.childElementCount) app.textContent = ua ? 'Завантаження нової версії…' : 'Loading the new version…';
+            sessionStorage.setItem('tv-mend', String(n + 1));
+            await repair();
+            location.reload();
+          } catch (e) { sorry(); }
+        }
+        addEventListener('vite:preloadError', stuck);
+        addEventListener('load', function () { setTimeout(function () { if (bare()) stuck(); }, 4000); });
+        addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window && /^(SCRIPT|LINK)$/.test(t.tagName) && /\/assets\//.test(t.src || t.href || '')) stuck();
+        }, true);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

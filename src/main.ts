@@ -12,7 +12,10 @@ void preloadGeo();
 // load (city districts, NPCs, chat channels...): loaded earlier, those labels would stay in English.
 void initLang().finally(async () => {
   const [{ mount }, { default: App }] = await Promise.all([import('svelte'), import('./App.svelte')]);
+  document.getElementById('app')!.textContent = '';
   mount(App, { target: document.getElementById('app')! });
+  // v0.39.1: the game is there, so the repair in index.html may start counting afresh next time.
+  setTimeout(() => { try { sessionStorage.removeItem('tv-mend'); } catch { /* no storage */ } }, 10_000);
 });
 
 startServiceWorker();
