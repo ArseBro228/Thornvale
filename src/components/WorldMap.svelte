@@ -48,7 +48,7 @@
   import { areaLinks, areasOf, wardInfo, inArea, zonesByRegion, cityQuarters, insidePoly, placeLand, plotCells, routeThrough, townLook, type Area, type AreaCell } from '../lib/areas';
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
-  import { loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
+  import { lampOf, loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
   import WorldNews from './WorldNews.svelte';
   import { mountMul } from '../lib/types';
   import { onMount, untrack, type Snippet } from 'svelte';
@@ -1220,7 +1220,7 @@
         pic: landPic(r), quest: st !== 'sealed' && hasQuest(r), stop: stops.includes(r.id), selected: selected === r.id,
         owner: held ? ownerColor(r) : null, ownerGlyph: r.owner_kind === 'guild' ? '⚔' : '★',
         war: rel === 'war' || rel === 'allied' ? rel : null, claimed: claimed.has(r.id), banner: flag ?? null,
-        event: evs.has(r.id) ? eventsIn(r.id)[0].icon : beatOpen(r.beat, beatAt) ? '🫀' : null, siege: activeSiege(r.id)?.attacker_color ?? null,
+        event: evs.has(r.id) ? eventsIn(r.id)[0].icon : beatOpen(r.beat, beatAt) ? '🫀' : lampOf(r.id, beatAt) ? '🏮' : null, siege: activeSiege(r.id)?.attacker_color ?? null,
         built: (plots.get(r.id) ?? []).some((p) => Math.abs(p.c[0] - r.x * STEP) < 62 && p.c[1] > r.y * STEP && p.c[1] < r.y * STEP + 85),
       };
     });
@@ -1716,6 +1716,12 @@
         <p class="small">🦴 {__t('Giants live here. Each of them counts as a fight against three heroes, however few you are: come as a party.')}</p>
         {#if beatOpen(sel.beat, beatAt)}<p class="small rich">🫀 {__t('The ground has opened: twice as much is found here for {0}.', [fmt(nextBeat)])}</p>
         {:else}<p class="small muted">🫀 {__t('Next beat of the heart in {0}: then other roads close and the ground opens elsewhere.', [fmt(nextBeat)])}</p>{/if}
+      {/if}
+      {#if sel.continent === 'sunless'}
+        {@const lit = lampOf(sel.id, beatAt)}
+        <p class="small">🌑 {__t('Giants live here, and it is always night. Each of them counts as a fight against three heroes, however few you are: come as a party.')}</p>
+        {#if lit}<p class="small rich">🏮 {__t('Its lamp burns for {0} more: until then it is day here, and the dark takes nothing.', [fmt(Math.round((Date.parse(lit) - beatAt) / 1000))])}</p>
+        {:else}<p class="small muted">🏮 {__t('Its lamp is out. Wood from the Resource Bag lights it, for everybody in the land.')}</p>{/if}
       {/if}
       {#if sel.id !== hereRegion && sel.open}
         {@const path = pathBetween(hereRegion, sel.id)}

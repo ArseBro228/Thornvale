@@ -39,6 +39,8 @@ export interface Clime {
   /** night dangers count here */
   wild?: boolean;
   underground?: boolean;
+  /** v0.38.6: only on the Sunless Coast, where it is always night: the lamp of the land. No `until` = it is out. */
+  lamp?: { until?: string; by?: string } | null;
   hearth?: string | null;
   hearth_name?: string | null;
   camp?: boolean;
@@ -148,6 +150,7 @@ export function gloomWords(c: Clime): string {
   if (c.underground) return __t('Underground: no day, no night and no weather down here.');
   if (c.safe) return __t('By a hearth. The dark does not come here.');
   const where = __t('Gloom {0}, nearest Great Hearth: {1}.', [c.land_gloom ?? 0, h]);
+  if (c.lamp) return where + ' ' + (c.night ? __t('There is no dawn here: the dark takes HP until somebody lights the lamp of this land.') : __t('The lamp of this land burns, and while it does the dark takes nothing.'));
   return where + ' ' + (c.night ? __t('Until dawn the dark takes HP out here.') : __t('By day the dark takes nothing.'));
 }
 
@@ -160,7 +163,7 @@ export interface Almanac {
   today: number;
   days: { d: number; season: SeasonId; hours: number }[];
 }
-export interface SkyMap { at: string; night: boolean; season: SeasonId; weather: Record<string, string> }
+export interface SkyMap { at: string; night: boolean; season: SeasonId; weather: Record<string, string>; /** v0.38.6: the lamps that burn on the Sunless Coast, land -> until */ lamps?: Record<string, string> }
 
 export const climeData = $state<{ open: boolean; almanac: Almanac | null; map: SkyMap | null; mapAt: number }>({
   open: false, almanac: null, map: null, mapAt: 0,
@@ -181,6 +184,19 @@ export async function loadSkyMap(force = false) {
   if (!error && data) climeData.map = data as SkyMap;
 }
 export const weatherIn = (region: string | null | undefined): string => (region && climeData.map?.weather?.[region]) || 'clear';
+
+/** v0.38.6: when the lamp of a land goes out, or null when it is dark there now. */
+export const lampOf = (region: string | null | undefined, now = serverNow()): string | null => {
+  const c = sky();
+  const until = (region && c?.region === region && c.lamp ? c.lamp.until : region ? climeData.map?.lamps?.[region] : null) ?? null;
+  return until && Date.parse(until) > now ? until : null;
+};
+/** Seconds of light in one log, and the most hours of light a lamp can hold (server: lamp_secs, lamp_hours). */
+export const LAMP_LOG_SECS = 360, LAMP_MAX_H = 12;
+export async function lampFeed(logs: number) {
+  const done = await act('lamp_feed', { p_logs: logs });
+  if (done) void loadSkyMap(true);
+}
 
 /** "20:00 to 06:00" from night hours (night is centred on 01:00). */
 export function nightSpan(hours: number): string {

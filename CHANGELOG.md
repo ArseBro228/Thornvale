@@ -2,6 +2,19 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.38.6 — The Sunless Coast (2026-12-23)
+
+- The Sunless Coast is open: 94 lands in the far south for levels 81 to 90, where it is always night. You get there with a ship that can take the dark water. Wickhaven at the end of the bay is its harbour city, and its lamps have never gone out.
+- Every land there has a lamp. Put wood into it, and it is day in the whole land for everybody: the dark takes nothing, and the beasts stop hunting. The map shows which lamps burn.
+- Light is safe, but dark is rich: where no lamp burns, every beast leaves about half as much again in materials.
+- 44 new kinds of giants, and a lord in every land. They know two new tricks. When one of them draws a long breath, somebody has to Defend to shelter the light, or the whole party hits weaker for two turns. And its hungry eye strikes whoever has hurt it the most in that turn. Group Auto-Battle knows both.
+- The materials for gear of item level 80 lie there and nowhere else. They no longer lie under the dungeons, where floors 4 to 6 now hide those of level 70 instead.
+- 71 new pieces of item level 80: one for every kind of beast, one for every part of the coast, and six that She Who Ate the Sun keeps, a lord of level 90.
+- The shipwrights build the Frigate now, from Sailing 60: 24 guns, 5,000 in the hold, and faster than anything else on the water.
+- The boards of Ribharbour and Wickhaven show other giants every day, and now also ask for the lords. In Wickhaven you are paid for feeding the lamps, too.
+- Fixed: eleven lords on Whalefall had as much health as the Undying Heart and left its pieces. Now they have pieces of their own part of the body, and only the Heart is that strong.
+- New page in the guide: The Sunless Coast, under World & travel.
+
 ## v0.38.2 — Whalefall (2026-12-23)
 
 - Whalefall is open: the body of a dead god in the sea in the south-west, 121 lands for levels 71 to 80. You get there with your own ship, or with a friend's, across the outer ocean. Ribharbour at the tip of the first rib is its harbour city.

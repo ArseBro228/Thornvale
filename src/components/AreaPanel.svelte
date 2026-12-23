@@ -19,7 +19,7 @@
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     tierName, type Battle, type Monster, type Zone,
   } from '../lib/types';
-  import { sky, wardLeft, weatherIn } from '../lib/clime.svelte';
+  import { lampOf, sky, wardLeft, weatherIn } from '../lib/clime.svelte';
   import { HEART_WEATHER, heartName, heartOfLand } from '../lib/hearts';
   import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
@@ -40,6 +40,7 @@
   import PeopleHere from './PeopleHere.svelte';
   import { SEA_KIND, ships, waterOf } from '../lib/ships.svelte';
   import SeaPanel from './SeaPanel.svelte';
+  import LampCard from './LampCard.svelte';
   import SeaShore from './SeaShore.svelte';
   import Safe from './Safe.svelte';
   import { peopleIn } from '../lib/townsfolk.svelte';
@@ -153,6 +154,7 @@
   const nightNote = $derived.by(() => {
     const k = sky();
     if (!k || k.underground || !(k.gloom ?? 0)) return null;
+    if (!k.night && k.lamp) return k.pitched ? null : { now: false, text: __t('While the lamp of this land burns, the dark takes nothing. When it goes out, the dark wears you down here, also while you are away: you keep what you gathered and wake up by the nearest hearth.') };
     if (!k.night) return k.pitched ? null : { now: false, text: __t('After nightfall the dark wears you down here, also while you are away. When it takes the last of your strength, the work ends: you keep what you gathered and wake up by the nearest hearth.') };
     // k.tick already counts the half that work and a camp fire take off. For an idle hero away from a fire it is the full bite, so the half is taken here to show what working costs.
     // Only a pitched camp also heals (guide: "Camp fire and torch").
@@ -379,9 +381,10 @@
   </div>
 
   <div class="pb stack" bind:this={body}>
-    {#if !z.city && area.type !== 'sea'}<ArtSlot slot={landArt} />{/if}
+    {#if !z.city && area.type !== 'sea'}<div class:sunless={land?.continent === 'sunless' && !z.dungeon && !lampOf(z.region, now)}><ArtSlot slot={landArt} /></div>{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
+      {#if here && land?.continent === 'sunless' && !z.city && !z.dungeon}<LampCard />{/if}
       {#if here && !me.battle}<Party />{/if}
       {#if here && land && !z.city}<SeaShore />{/if}
       {#if area.type === 'sea'}<SeaPanel />
@@ -586,4 +589,6 @@
   .call .grow { flex: 1; min-width: 0; }
   .hpbar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; margin-top: 0.3rem; overflow: hidden; }
   .hpbar span { display: block; height: 100%; background: #b8433a; }
+  /* v0.38.6: where no lamp burns on the Sunless Coast, the picture of the land lies in the dark too. */
+  .sunless { filter: brightness(0.5) saturate(0.55) hue-rotate(12deg); }
 </style>
