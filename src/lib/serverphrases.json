@@ -3950,6 +3950,10 @@
    "choose_subclass_core"
   ],
   [
+   "You climb the post and light the lamp of {0}. For a while there is a day here.",
+   "lamp_feed"
+  ],
+  [
    "You close the Combo book. It opens again, in the middle, where the pages are empty. There is a pen in it. It is still warm.",
    "combo_note"
   ],
@@ -4056,6 +4060,10 @@
   [
    "You fall on {0}'s caravan. Robbery in the kingdom lands is a crime: you are Wanted, a bounty of {1} gold is on your head, and no city will let you in.",
    "pvp_rob"
+  ],
+  [
+   "You feed the lamp of {0} with {1} logs.",
+   "lamp_feed"
   ],
   [
    "You fell back.",

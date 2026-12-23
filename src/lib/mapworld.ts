@@ -16,6 +16,8 @@ const TINT: Record<Terrain, string> = {
   meadow: '#6f7a4c', fen: '#4f6a60', highland: '#76744a', ash: '#7c5a3e', wither: '#5c4d5a', mountain: '#6e6456', fog: '#8a8780',
   fungal: '#4b5440', coast: '#4b6670', volcano: '#6a2e1e', desert: '#9c8250', ice: '#93a3a6', cavern: '#5d5246', storm: '#4c5062', crystal: '#655a78',
 };
+/** The colour of a land. v0.38.6: there is no sun on the Sunless Coast, so its colours lie under a night-blue shade (and a second one is washed over them below). */
+const tintOf = (r: Land['r']) => (r.continent === 'sunless' ? mix(TINT[terrainOf(r)], 0.6, '#141a3c') : TINT[terrainOf(r)]);
 /** The vellum, a warm umber-grey: darker than fresh parchment so the gold and the painted icons stand out on it. */
 const PAPER = '#a8916a';
 /** Open water under the tiles' own water (seen only where a coast's edge is soft). */
@@ -75,8 +77,9 @@ export function bakedAssets(shapes: Map<string, string>, lands: Land[], outlineP
   const dry = lands.filter((l) => !l.r.water);
   const wash =
     `<defs><filter id="w"><feGaussianBlur stdDeviation="8"/></filter><filter id="v"><feGaussianBlur stdDeviation="13"/></filter>${clip}</defs><g clip-path="url(#c)">` +
-    `<g filter="url(#w)" opacity="0.52">${lands.map((l) => `<path d="${l.d}" fill="${l.r.water ? SEA : TINT[terrainOf(l.r)]}"/>`).join('')}</g>` +
-    `<g filter="url(#v)" opacity="0.5" fill="none" stroke-width="30" stroke-linejoin="round">${dry.map((l) => `<path d="${l.d}" stroke="${mix(TINT[terrainOf(l.r)], 0.72, '#1a120a')}"/>`).join('')}</g></g>`;
+    `<g filter="url(#w)" opacity="0.52">${lands.map((l) => `<path d="${l.d}" fill="${l.r.water ? SEA : tintOf(l.r)}"/>`).join('')}</g>` +
+    `<g filter="url(#w)" opacity="0.46" fill="#0b1236">${dry.filter((l) => l.r.continent === 'sunless').map((l) => `<path d="${l.d}"/>`).join('')}</g>` +
+    `<g filter="url(#v)" opacity="0.5" fill="none" stroke-width="30" stroke-linejoin="round">${dry.map((l) => `<path d="${l.d}" stroke="${mix(tintOf(l.r), 0.72, '#1a120a')}"/>`).join('')}</g></g>`;
   const grain =
     `<filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" stitchTiles="stitch"/>` +
     `<feColorMatrix values="0 0 0 0 0.16  0 0 0 0 0.11  0 0 0 0 0.06  0 0 0 0.3 0"/></filter><rect width="${GRAIN}" height="${GRAIN}" filter="url(#g)"/>`;

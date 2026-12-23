@@ -10,6 +10,24 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.38.6',
+    date: '2026-12-23',
+    title: 'The Sunless Coast',
+    changes: [
+      "The Sunless Coast is open: 94 lands in the far south for levels 81 to 90, where it is always night. You get there with a ship that can take the dark water. Wickhaven at the end of the bay is its harbour city, and its lamps have never gone out.",
+      "Every land there has a lamp. Put wood into it, and it is day in the whole land for everybody: the dark takes nothing, and the beasts stop hunting. The map shows which lamps burn.",
+      "Light is safe, but dark is rich: where no lamp burns, every beast leaves about half as much again in materials.",
+      "44 new kinds of giants, and a lord in every land. They know two new tricks. When one of them draws a long breath, somebody has to Defend to shelter the light, or the whole party hits weaker for two turns. And its hungry eye strikes whoever has hurt it the most in that turn. Group Auto-Battle knows both.",
+      "The materials for gear of item level 80 lie there and nowhere else. They no longer lie under the dungeons, where floors 4 to 6 now hide those of level 70 instead.",
+      "71 new pieces of item level 80: one for every kind of beast, one for every part of the coast, and six that She Who Ate the Sun keeps, a lord of level 90.",
+      "The shipwrights build the Frigate now, from Sailing 60: 24 guns, 5,000 in the hold, and faster than anything else on the water.",
+      "The boards of Ribharbour and Wickhaven show other giants every day, and now also ask for the lords. In Wickhaven you are paid for feeding the lamps, too.",
+      "Fixed: eleven lords on Whalefall had as much health as the Undying Heart and left its pieces. Now they have pieces of their own part of the body, and only the Heart is that strong.",
+      "Monsters stay longer for big parties: 5 turns more for every hero past the fourth. Until now a party of twelve could run out of turns before a lord fell.",
+      "New page in the guide: The Sunless Coast, under World & travel.",
+    ],
+  },
+  {
     version: '0.38.5',
     date: '2026-12-23',
     title: 'Mattocks, Money Belts and a Samovar',

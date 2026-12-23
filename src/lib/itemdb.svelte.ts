@@ -352,10 +352,9 @@ function build(
         });
       }
     }
-    // v0.36.8: until the lands past level 80 are found, the two highest tiers lie under the dungeons (deep_hoard() in 0277).
-    if (r.tier > 16 && ['ore', 'wood', 'hide', 'herb', 'gem', 'rag'].includes(r.kind)) {
-      sources.push({ icon: '⛓', head: 'Under the dungeons', text: r.tier === 17 ? 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floors 4 to 6.'
-        : 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floor 7.' });
+    // v0.36.8: until Worldsend is found, the highest tier lies under the dungeons (deep_hoard(), last changed in 0294).
+    if (r.tier > 17 && ['ore', 'wood', 'hide', 'herb', 'gem', 'rag'].includes(r.kind)) {
+      sources.push({ icon: '⛓', head: 'Under the dungeons', text: 'Floor guardians of level 65 and up lie on one kind of raw material each time you beat them. This tier is under floor 7.' });
     }
     // v0.21.7: ingredients for the pot.
     const ing = r.kind === 'food' ? game.ingredients[r.id] : undefined;

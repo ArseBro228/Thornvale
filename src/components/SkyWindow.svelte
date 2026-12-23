@@ -65,7 +65,7 @@
         <span class="big" aria-hidden="true">{c.night ? '🌙' : '☀'}</span>
         <div class="grow">
           <div class="spread"><span><strong>{c.night ? 'Night' : 'Day'}</strong><Info>{#if c.night}Until dawn every monster outside a hearth place hunts on its own: ambushes on arrival, on the road, while gathering and on Auto-Battle, and a hero standing idle is found. Fights won out there pay more XP.{:else}By day only the aggressive monsters ambush. At dusk that changes.{/if}</Info></span><span class="small muted">World time {worldClock(now)}</span></div>
-          <div class="small">{#if c.night}Dawn in {fmtDur(left(c.until))}.{:else}Dusk in {fmtDur(left(c.until))}.{/if}{" "}Tonight: dusk {c.dusk}, dawn {c.dawn}.</div>
+          <div class="small">{#if c.lamp}{c.night ? __t('There is no sun on the Sunless Coast. It is night until somebody lights the lamp of this land.') : __t('The lamp of this land burns for {0} more. Then it is night again.', [fmtDur(left(c.lamp.until))])}{:else}{#if c.night}Dawn in {fmtDur(left(c.until))}.{:else}Dusk in {fmtDur(left(c.until))}.{/if}{" "}Tonight: dusk {c.dusk}, dawn {c.dawn}.{/if}</div>
         </div>
       </div>
       <div class="card">

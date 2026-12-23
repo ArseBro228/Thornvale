@@ -619,6 +619,7 @@ export function doGoal(target: string, need: number): string {
     case 'sell': return 'Sell something to the Junk Dealer or a shop';
     case 'buy': return 'Buy something at a shop';
     case 'gather': return need === 1 ? 'Gather once at a gathering place' : `Gather ${need} times at gathering places`;
+    case 'lamp': return `Feed the lamps of the Sunless Coast with ${need} logs`;
     case 'craft': return 'Craft something at a bench or a workshop';
     case 'mail': return 'Send a letter or a parcel';
     case 'duel': return 'Fight a duel';

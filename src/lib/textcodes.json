@@ -1685,6 +1685,18 @@
    "kind": "err",
    "text": "Skip between 1 second and 30 days"
   },
+  "e_lamp_busy": {
+   "kind": "err",
+   "text": "You are busy"
+  },
+  "e_lamp_full": {
+   "kind": "err",
+   "text": "The lamp has wood for {0} hours already"
+  },
+  "e_lamp_none": {
+   "kind": "err",
+   "text": "There is no lamp here"
+  },
   "e_land_holds_at_most": {
    "kind": "err",
    "text": "A land holds at most {0} settlements"
@@ -4545,17 +4557,37 @@
    "kind": "log",
    "text": "The great blow of {0} falls, and {1} stands under it alone."
   },
+  "l_gi_blind": {
+   "kind": "log",
+   "text": "The eye of {0} goes round and finds nobody."
+  },
+  "l_gi_breath": {
+   "kind": "log",
+   "text": "{0} draws a long breath, and every flame leans towards it. Heroes who must Defend this turn to shelter the light: {1}."
+  },
   "l_gi_crush": {
    "kind": "log",
    "text": "{0} tightens its grip on {1}: {2} damage."
+  },
+  "l_gi_dark": {
+   "kind": "log",
+   "text": "{0} swallows the light. For two turns you strike at shadows: {1}% less damage."
   },
   "l_gi_drop": {
    "kind": "log",
    "text": "{0} throws {1} aside."
   },
+  "l_gi_eye": {
+   "kind": "log",
+   "text": "{0} opens its hungry eye. At the end of this turn it strikes whoever has hurt it the most in it. Strike it evenly!"
+  },
   "l_gi_faces": {
    "kind": "log",
    "text": "A giant: {0} (lv {1}). It fights as if at least three heroes had come, and you are {2}{3}."
+  },
+  "l_gi_flame": {
+   "kind": "log",
+   "text": "The light holds. Over the flame: {0}."
   },
   "l_gi_free": {
    "kind": "log",
@@ -4576,6 +4608,10 @@
   "l_gi_share": {
    "kind": "log",
    "text": "The great blow of {0} falls, and {1} of you stand under it together."
+  },
+  "l_gi_stare": {
+   "kind": "log",
+   "text": "The eye of {0} finds {1}: {2}% of what it took this turn."
   },
   "l_gi_sweep": {
    "kind": "log",

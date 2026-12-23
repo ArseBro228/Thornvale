@@ -8,10 +8,13 @@
 
   let { gi, turn, hp, max, last, heroes, me }: { gi: GiantState; turn: number; hp: number; max: number; last: boolean; heroes: PartyHero[]; me: string } = $props();
 
-  const v = $derived(giantView(gi, turn, hp, max, last));
   const up = $derived(heroes.filter((h) => h.status === 'active'));
+  const v = $derived(giantView(gi, turn, hp, max, last, up.length));
   const nameOf = (id: string) => (id === me ? __t('you') : heroes.find((h) => h.character_id === id)?.name ?? '');
   const under = $derived(v.blow ? up.filter((h) => h.guarding || h.character_id === v.blow!.id).length : 0);
+  /** v0.38.6: who shelters the light in this turn. */
+  const shelter = $derived(up.filter((h) => h.guarding));
+  const pct = (x: number) => Math.round(x * 100);
   const iGuard = $derived(!!heroes.find((h) => h.character_id === me)?.guarding);
 </script>
 
@@ -47,6 +50,19 @@
     </div>
   {/if}
   {#if v.sweep}<div class="now urgent"><p>🌊 <strong>{__t('It sweeps the whole field at the end of this turn.')}</strong> {__t('Everybody loses about {0}% of their health. Defend to halve it.', [Math.round(GIANT.sweep * 100)])}</p></div>{/if}
+  {#if v.snuff}
+    {@const held = shelter.length >= v.snuff.need}
+    <div class="now" class:urgent={!held}><p>🏮 <strong>{__t('It draws the light in.')}</strong>
+      {held ? __t('The light is sheltered by {0}. The others may strike.', [shelter.map((h) => (h.character_id === me ? __t('you') : h.name)).join(', ')])
+        : __t('{0} of {1} heroes shelter the light. Defend to stand over the flame, or everybody strikes {2}% weaker for two turns.', [shelter.length, v.snuff.need, pct(GIANT.dark)])}</p></div>
+  {/if}
+  {#if v.stare}
+    {@const mine = v.stare.id === me}
+    <div class="now urgent"><p>👁 <strong>{__t('Its hungry eye is open.')}</strong> {__t('At the end of this turn it strikes whoever has hurt it the most in it, and the harder, the bigger their share is. Strike it evenly.')}</p>
+      {#if v.stare.id}<p>{mine ? __t('Now it looks at you: {0}% of the damage is yours. That costs {1}% of your health, half of it if you Defend.', [pct(v.stare.share), pct(v.stare.hurt)])
+        : __t('Now it looks at {0}: {1}% of the damage. That costs {2}% of their health, half of it if they Defend.', [nameOf(v.stare.id), pct(v.stare.share), pct(v.stare.hurt)])}</p>{/if}
+    </div>
+  {/if}
   {#if v.two}<div class="now"><p>⚔ <strong>{__t('Two must finish it.')}</strong> {__t('Strike it together in the turn it falls, or it gets up once more.')}</p></div>{/if}
 </div>
 
