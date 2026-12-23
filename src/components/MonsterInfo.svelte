@@ -8,11 +8,12 @@
   import { mobArt, monsterIcon } from '../lib/areas';
   import { artUrl } from '../lib/art';
   import { RESOURCE_TINT } from '../lib/icons';
+  import { KIN_NAME, spoilsOf } from '../lib/spoils';
   import ItemDetails from './ItemDetails.svelte';
   import VariantTag from './VariantTag.svelte';
   import { screen } from '../lib/screen.svelte';
   import { variants, loadVariants, variantOdds, variantLine, times } from '../lib/variants.svelte';
-  import { xpGap, dropGap, dungeonMult, DMG_INFO, itemTier, levelTier, matId, tierPow, profLevel, rarityName, resistList, SLOT_LABEL, spoilUnits, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
+  import { xpGap, dropGap, dungeonMult, DMG_INFO, itemTier, rarityName, resistList, SLOT_LABEL, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -94,19 +95,8 @@
       goldMin: Math.round((L + 1) * g), goldMax: Math.round((L * 2 + 3) * g),
     };
   });
-  // v0.36.4: the materials it leaves, by battle_material_drop and battle_essence_drop. Beasts leave hides; what strikes with an element or with magic leaves gems and essence.
-  const spoils = $derived.by(() => {
-    const t = levelTier(monster.level), k = monster.kind, beast = ['physical', 'poison'].includes(monster.dmg_type ?? 'physical');
-    const magical = ['arcane', 'fire', 'frost', 'lightning', 'shadow'].includes(monster.dmg_type ?? '');
-    const knife = Math.max(0, ...me.inventory.filter((e) => e.equip_slot === 'tool_skinknife').map((e) => e.item.tool_tier ?? 0));
-    const lessons = game.trainings.filter((x) => x.kind === 'prof' && x.master === 'skinning' && x.effect === 'gather_extra').reduce((a, x) => a + x.per_rank * (me.trainings?.[x.id] ?? 0), 0);
-    const u = spoilUnits(t, k), lo = Math.floor(u), hi = Math.ceil(u);
-    return [
-      beast ? { id: matId('hide', t), n: lo === hi ? `${lo}` : `${lo}–${hi}`, p: Math.min(1, 0.35 + 0.003 * profLevel(me.profs?.skinning) + 0.02 * tierPow(knife) + lessons) }
-        : { id: matId('gem', t), n: k === 'boss' ? '4' : k === 'aggressive' ? '2' : '1', p: 0.25 },
-      magical ? { id: matId('essence', t), n: String((k === 'boss' ? 5 : k === 'aggressive' ? 2 : 1) * (t >= 6 ? 2 : 1)), p: 1 } : { id: matId('essence', t), n: '1', p: 0.15 },
-    ].filter((x) => game.resources[x.id]);
-  });
+  // v0.37.4: the materials it leaves depend on what it is (kin_spoils).
+  const spoils = $derived(spoilsOf(monster));
   const pct = (p: number) => (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2)) + '%';
   const item = (id: string) => game.itemBrief[id];
   // v0.13.5: traits, special attacks and the second bar.
@@ -137,7 +127,7 @@
       {#if mobArt(monster.name)}<span class="av pic"><img src={artUrl(mobArt(monster.name)!)} alt="" /></span>{:else}<span class="av">{monsterIcon(monster)}</span>{/if}
       <div class="grow">
         <h2>{monster.name} <span class="muted lv">lv {monster.level}</span>
-          {#if monster.kind === 'boss'}<span class="tag boss">boss</span>{:else if monster.kind === 'aggressive'}<span class="tag ag">ambusher</span>{/if}<Info>⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 120 turns, not 80.' : ''}</span></Info></h2>
+          {#if monster.kind === 'boss'}<span class="tag boss">boss</span>{:else if monster.kind === 'aggressive'}<span class="tag ag">ambusher</span>{/if}{#if monster.kin}<span class="tag kin" title="What it is says what it leaves behind">{KIN_NAME[monster.kin]}</span>{/if}<Info>⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 120 turns, not 80.' : ''}</span></Info></h2>
         <div class="small muted">{zone?.name}{monster.flavor ? ` · ${monster.flavor}` : ''}</div>
       </div>
       <button onclick={onclose} aria-label="Close">✕</button>
@@ -275,6 +265,7 @@
   .grow { flex: 1; }
   .tag { font-size: max(0.7rem, var(--fs-min)); padding: 1px 7px; border-radius: 999px; border: 1px solid; margin-left: 6px; font-weight: 400; vertical-align: middle; }
   .tag.ag { color: #f0a090; border-color: #7a3d31; }
+  .tag.kin { color: var(--muted); border-color: #555; }
   .tag.boss { color: #e8973a; border-color: #8a5a20; }
   .tag.own { color: #9fd38a; border-color: #3f6a32; }
   .tag.here { color: #8fc1e8; border-color: #34587a; }

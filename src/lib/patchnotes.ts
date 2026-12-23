@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.4',
+    date: '2026-12-23',
+    title: 'Cloth and Bone',
+    changes: [
+      "What a monster leaves depends on what it is now. Beasts leave hides, people leave rags and sometimes a gem, the dead and the spirits leave essence, golems and elementals ore and gems, plants herbs and wood. Before, only the damage a monster dealt decided it.",
+      "The list of monsters of a place shows small marks for what each of them leaves, and a monster's window tells you how often and how much. So you can choose your hunt by what you need.",
+      "New material: cloth. Weave three rags into one cloth at the Arcane Workshop. There are 18 kinds, from Homespun to Worldwoven, and Tailoring makes them.",
+      "Robes are made of cloth now, with a few herbs for the dye. Before, each of them took cut gems. Backpacks and tents need some cloth too, and paper hats are made of rags.",
+      "Robes can be tempered, like all other armor. The 18 cloths give 18 new tempers made for casters: more health or mana, a shield at the start of a fight, stronger spells, better healing, and more.",
+      "The trade that works with a material helps you find it: the better your Tailoring and your needle, the more often people leave rags. The same goes for Mining and Herbalism with golems and plants, and for Skinning with beasts, as before.",
+      "Taking a robe apart gives cloth or rags, and the towns order cloth as well.",
+      "The guide has a new page under Gathering & crafting: What monsters leave.",
+    ],
+  },
+  {
     version: '0.37.3',
     date: '2026-12-23',
     title: 'Open Doors',

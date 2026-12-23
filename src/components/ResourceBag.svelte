@@ -49,7 +49,7 @@
   </div>
     {#if full}<p class="small bad">Full: nothing more fits until you use or sell some.</p>{/if}
     {#if !held.length}
-      <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides and gems from monsters, or dismantle gear from your bag (🔨).</p>
+      <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).</p>
     {/if}
     {#if Object.keys(me.resources ?? {}).length}
       <div class="row small tools">

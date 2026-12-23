@@ -15,8 +15,8 @@ async function smith(name, { station = 'melee', level = 60, skill = 100 } = {}) 
   const p = await Player.create(name);
   const spot = await one(`select id from public.city_spots where station = $1 and city = 'hearthmoor' limit 1`, [station]);
   await sql(`update public.characters set level = $2, class = 'warden', role = (select role from public.subclasses where class = 'warden' order by role limit 1), gold = 1000000, str = 400, dex = 400, agi = 400, vit = 60, city_spot = $3 where id = $1`, [p.heroId, level, spot]);
-  for (const t of ['smithing', 'woodworking', 'leatherworking']) await prof(p, t, skill);
-  for (const { id } of await sql(`select id from public.resources where kind in ('ingot', 'plank', 'leather')`)) await stock(p, id, 100);
+  for (const t of ['smithing', 'woodworking', 'leatherworking', 'tailoring']) await prof(p, t, skill);
+  for (const { id } of await sql(`select id from public.resources where kind in ('ingot', 'plank', 'leather', 'cloth')`)) await stock(p, id, 100);
   return p;
 }
 async function piece(p, item, { bonus = {}, worn = null } = {}) {
@@ -46,7 +46,7 @@ test('the client has the same natures, families, units, fees and numbers', async
   assert.ok(rows.length > 2000, `${rows.length}`);
   const by = Object.fromEntries(client.map((c) => [c.id, c]));
   for (const r of rows) {
-    const fam = r.slot === 'weapon' ? (!r.wtype ? null : wooden.includes(r.wtype) ? 'plank' : r.wtype === 'grimoire' ? 'leather' : 'ingot') : r.slot === 'shield' ? 'ingot' : r.armor_type === 'heavy' ? 'ingot' : ['light', 'medium'].includes(r.armor_type) ? 'leather' : null;
+    const fam = r.slot === 'weapon' ? (!r.wtype ? null : wooden.includes(r.wtype) ? 'plank' : r.wtype === 'grimoire' ? 'leather' : 'ingot') : r.slot === 'shield' ? 'ingot' : r.armor_type === 'heavy' ? 'ingot' : ['light', 'medium'].includes(r.armor_type) ? 'leather' : r.armor_type === 'robe' ? 'cloth' : null;
     const tier = 1 + starts.filter((x) => r.min_level >= x).length;
     assert.equal(r.fam, fam, r.id);
     assert.equal(r.units, Math.ceil(pows[tier - 1] * (big(r.slot) ? 2 : 1)), r.id);
@@ -93,9 +93,11 @@ test('a temper of the metal the body is made of is added to what the body takes'
 
 test('crafting refuses what cannot be tempered, and works as before without a temper', async () => {
   const p = await smith('Refused', { station: 'arcane' });
-  await sql(`insert into public.character_resources (character_id, resource_id, qty) select $1, id, 50 from public.resources where kind in ('herb', 'cutgem', 'essence') on conflict (character_id, resource_id) do update set qty = 50`, [p.heroId]);
-  await prof(p, 'tailoring', 100); await prof(p, 'enchanting', 100);
-  await assert.rejects(p.call('craft_start', { p_recipe: 'r_shop_robe_chest_1', p_times: 1, p_aim: null, p_temper: 'leather_1' }), (e) => /takes no temper/.test(e.message) && /e_temper_none/.test(e.details));
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) select $1, id, 50 from public.resources where kind in ('herb', 'cutgem', 'essence', 'rag') on conflict (character_id, resource_id) do update set qty = 50`, [p.heroId]);
+  await prof(p, 'enchanting', 100);
+  await assert.rejects(p.call('craft_start', { p_recipe: 'r_cloth_1', p_times: 1, p_aim: null, p_temper: 'cloth_1' }), (e) => /takes no temper/.test(e.message) && /e_temper_none/.test(e.details));
+  // v0.37.4: a robe is cloth, so it takes a cloth and no leather.
+  await assert.rejects(p.call('craft_start', { p_recipe: 'r_shop_robe_chest_1', p_times: 1, p_aim: null, p_temper: 'leather_1' }), (e) => /e_temper_other/.test(e.details));
   await assert.rejects(p.call('craft_start', { p_recipe: 'r_shop_wand_1', p_times: 1, p_aim: null, p_temper: 'ingot_1' }), (e) => /e_temper_other/.test(e.details));
   await p.call('craft', { p_recipe: 'r_shop_wand_1', p_times: 1 });
   const h = await finish(p);

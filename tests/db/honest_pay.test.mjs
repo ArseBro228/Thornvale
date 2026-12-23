@@ -26,24 +26,27 @@ test('an hour of gathering is worth a little more than an hour of fights, at eve
   }
 });
 
-test('an ordinary fight brings about the same as before, but in materials', async () => {
+test('an ordinary fight brings about the same as before, but in materials, whatever kind of monster it is', async () => {
+  // v0.37.4: what it leaves follows from its kind (kin_spoils). A trade without its tool; the skill counts at the level its tier asks for.
   const rows = await sql(`
-    select g tier, public.fight_income(public.tier_level(g)) e, 1.5 * public.tier_level(g) + 2 coins,
-           (0.35 * public.spoil_units(g, 'normal') * h.value)::float hide, (0.25 * m.value + case when g >= 6 then 2 else 1 end * s.value)::float magic
-      from generate_series(1, 18) g join public.resources h on h.id = 'hide_' || public.mat_no(g) join public.resources m on m.id = 'gem_' || public.mat_no(g) join public.resources s on s.id = 'essence_' || public.mat_no(g) order by 1`);
+    select g tier, s.kin, public.fight_income(public.tier_level(g))::float e, 1.5 * public.tier_level(g) + 2 coins,
+           sum((s.base + case when s.prof is null then 0 else 0.003 * public.prof_need(g) end) * s.mult * public.spoil_amount(s.res_kind, g, 'normal') * r.value)::float goods
+      from generate_series(1, 18) g cross join public.kin_spoils s join public.resources r on r.id = s.res_kind || '_' || public.mat_no(g)
+     where s.kin <> 'magic' group by 1, 2 order by 1, 2`);
+  assert.equal(rows.length, 18 * 7);
   for (const r of rows) {
     assert.ok(r.coins / r.e < 0.33, `tier ${r.tier}: ${r.coins} coins`);
-    assert.ok(r.hide / r.e > 0.15 && r.hide / r.e < 0.45 && r.magic / r.e > 0.35 && r.magic / r.e < 0.8, `tier ${r.tier}: hides ${r.hide}, magic ${r.magic} of ${r.e}`);
+    assert.ok(r.goods / r.e > 0.15 && r.goods / r.e < 0.85, `tier ${r.tier}, ${r.kin}: ${r.goods} of ${r.e}`);
   }
   const m = Number(await one(`select avg(public.kill_coins(40)) from generate_series(1, 4000)`));
   assert.ok(Math.abs(m - 62) < 1.5, `${m}`);
 });
 
-test('every ingot, plank, leather and cut gem sells for a fifth more than it costs; no essence is worth splitting for gold', async () => {
+test('every ingot, plank, leather, cloth and cut gem sells for a fifth more than it costs; no essence is worth splitting for gold', async () => {
   const rows = await sql(`select r.id, (o.value * r.out_qty / ${COST})::float gain from public.recipes r join public.resources o on o.id = r.out_id where r.kind = 'material'`);
   assert.ok(rows.length > 60);
   for (const r of rows) {
-    if (/^r_(ingot|plank|leather|cutgem)_/.test(r.id)) assert.ok(r.gain > 1.13 && r.gain < 1.28, `${r.id}: ${r.gain}`);
+    if (/^r_(ingot|plank|leather|cloth|cutgem)_/.test(r.id)) assert.ok(r.gain > 1.13 && r.gain < 1.28, `${r.id}: ${r.gain}`);
     else assert.ok(r.gain <= 1, `${r.id}: ${r.gain}`);
   }
 });
@@ -101,11 +104,11 @@ test('a beast leaves several hides and a boss many', async () => {
     }
     return { hits, each: n / hits };
   };
-  const mid = await one(`select id from public.monsters where kind = 'normal' and level between 30 and 39 and coalesce(dmg_type, 'physical') = 'physical' order by level, id limit 1`);
+  const mid = await one(`select id from public.monsters where kind = 'normal' and kin = 'beast' and level between 30 and 39 and coalesce(dmg_type, 'physical') = 'physical' order by level, id limit 1`);
   const beast = await win(mid);
   assert.ok(beast.hits >= 10, `${beast.hits} of 30`);
   assert.ok(beast.each >= 4 && beast.each <= 4.5, `${beast.each} hides each time`);
-  const boss = await win(await one(`select id from public.monsters where kind = 'boss' and level between 30 and 39 and coalesce(dmg_type, 'physical') = 'physical' order by level, id limit 1`));
+  const boss = await win(await one(`select id from public.monsters where kind = 'boss' and kin = 'beast' and level between 30 and 39 and coalesce(dmg_type, 'physical') = 'physical' order by level, id limit 1`));
   assert.ok(boss.each >= 18 && boss.each <= 22, `${boss.each} hides from a boss`);
 });
 

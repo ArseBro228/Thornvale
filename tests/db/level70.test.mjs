@@ -32,7 +32,7 @@ test('the highest tiers: level tiers, materials, refining and tools', async () =
   const [t] = await sql('select public.level_tier(39) a, public.level_tier(40) b, public.level_tier(50) c, public.level_tier(70) d, public.level_tier(75) e, public.level_tier(80) f, public.level_tier(90) g');
   assert.deepEqual(t, { a: 8, b: 9, c: 11, d: 15, e: 16, f: 17, g: 18 });
   const kinds = await sql("select kind, count(*)::int n from public.resources where tier between 8 and 18 and kind not in ('food', 'oath', 'charter') group by 1");
-  assert.equal(kinds.length, 10);
+  assert.equal(kinds.length, 12);   // v0.37.4: rags and cloth too
   assert.ok(kinds.every((k) => k.n === 11));
   // every raw-to-refined chain reaches tier 18, and each recipe's inputs exist
   const bad = await sql(`select r.id from public.recipes r, jsonb_each(r.inputs) e(k, v)

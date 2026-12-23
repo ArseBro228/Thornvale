@@ -390,3 +390,11 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - `town_order_goods(station, special)` says what can be asked for: no arrows, tomes or raw materials, and nothing above tier 15 (its materials come from the deepest guardians only). New finished materials must be added to its list of kinds.
 - Pay = `town_order_worth()` (what the Junk Dealer pays) + 8 / 12 / 18 x `fight_income()` of the tier's level. Ranks: `town_rank()` in SQL and `RANKS` in `src/lib/townorders.svelte.ts` must agree.
 - `town_order_pick()` chooses the pieces. A new way to make a piece dear to its owner (like runes or enchantments) must be left out there too.
+
+## What monsters leave, and cloth (v0.37.4)
+
+- What a monster leaves follows from what it is (`monsters.kin`), not from the damage it deals. The table `kin_spoils` holds it: kind of material, base chance, the trade whose skill and tool raise the chance, and a factor on the amount. A row `magic` holds for every other monster that strikes with an element or with magic. A new `kin` needs a row there and a name in `src/lib/spoils.ts`.
+- One function takes it all: `spoils_take(hero, monster, damage type, tier, kind, n)`. A won fight calls it with n = 1 (`battle_material_drop`), fights won while the hero was away with the whole number (`auto_ff_wins`). A new material from kills belongs into the table, not into either of them.
+- `spoil_chance()` and `spoil_amount()` have mirrors in `src/lib/spoils.ts`; `tests/db/cloth.test.mjs` compares them.
+- Rags (`rag_N`) and cloth (`cloth_N`) are materials of all 18 tiers. Three rags make one cloth (Tailoring, Arcane Workshop). Robes, packs and tents are made of cloth, paper hats and bedrolls of rags.
+- Robes belong to the temper family `cloth` (`temper_family()`), and the 18 cloths give an armor line only, because no weapon and no shield is made of cloth.

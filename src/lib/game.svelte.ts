@@ -23,6 +23,7 @@ import type {
   Sigil,
   Answer,
   Hide,
+  KinSpoil,
   AutoStyle,
   Proficiency,
   Recipe,
@@ -68,6 +69,7 @@ let raw_masteries = $state.raw<Mastery[]>([]);
 let raw_sigils = $state.raw<Sigil[]>([]);
 let raw_answers = $state.raw<Answer[]>([]);
 let raw_hides = $state.raw<Hide[]>([]);
+let raw_kinSpoils = $state.raw<KinSpoil[]>([]);
 let raw_oaths = $state.raw<Oath[]>([]);
 let raw_grands = $state.raw<Grand[]>([]);
 let raw_words = $state.raw<RuneWord[]>([]);
@@ -113,6 +115,9 @@ export const game = $state({
   /** v0.35.0: hides (none on an older server). */
   get hides(): Hide[] { return raw_hides; },
   set hides(v: Hide[]) { raw_hides = v; },
+  /** v0.37.4: what each kind of monster leaves (none on an older server). */
+  get kinSpoils(): KinSpoil[] { return raw_kinSpoils; },
+  set kinSpoils(v: KinSpoil[]) { raw_kinSpoils = v; },
   /** v0.35.2: the oaths of an Oathsworn (none on an older server). */
   get oaths(): Oath[] { return raw_oaths; },
   set oaths(v: Oath[]) { raw_oaths = v; },
@@ -570,7 +575,7 @@ async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
   // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
   void contentRevs(true);
-  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an, gr, rw, hd, oa] = await Promise.all([
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an, gr, rw, hd, oa, ks] = await Promise.all([
     content<Zone>('zones'),
     content<Monster>('monsters', ['level', 'id']),
     content<Subclass>('subclasses', ['sort']),
@@ -614,6 +619,8 @@ async function loadContent() {
     content<Hide>('hides', ['sort']),
     // v0.35.2: oaths (none on an older server).
     content<Oath>('oaths', ['class', 'sort']),
+    // v0.37.4: what each kind of monster leaves (none on an older server).
+    content<KinSpoil>('kin_spoils', ['kin', 'ord']),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
@@ -643,6 +650,7 @@ async function loadContent() {
   game.answers = (an.data ?? []) as Answer[];
   game.hides = (hd.data ?? []) as Hide[];
   game.oaths = (oa.data ?? []) as Oath[];
+  game.kinSpoils = (ks.data ?? []) as KinSpoil[];
   game.grands = (gr.data ?? []) as Grand[];
   game.runeWords = (rw.data ?? []) as RuneWord[];
   setMagic(game.grands, game.runeWords);

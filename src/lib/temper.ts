@@ -1,12 +1,12 @@
-// v0.36.4: the temper of a piece. Its body says how strong it is (the tier), the temper what it is like: a metal, a wood or a leather of any tier,
-// each with a nature of its own. Mirrors the table tempers and the functions temper_*() of 0273_temper.sql and 0277; tests/db/temper.test.mjs compares them.
+// v0.36.4: the temper of a piece. Its body says how strong it is (the tier), the temper what it is like: a metal, a wood, a leather or (v0.37.4) a cloth of any tier,
+// each with a nature of its own. Mirrors the table tempers and the functions temper_*() of 0273_temper.sql, 0277 and 0282; tests/db/temper.test.mjs compares them.
 import { __t, trObj } from './i18n/index.svelte';
 import { describeBonus, itemTier, METAL_COLOR, tierName, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
 
-export type TemperFamily = 'ingot' | 'plank' | 'leather';
+export type TemperFamily = 'ingot' | 'plank' | 'leather' | 'cloth';
 type Line = [BonusKey, number, number];
-/** w: what it gives a weapon, a: armor, s: a shield (when it is not what armor gets). From a piece of the first tier to one of the last. */
-export interface Temper { id: string; family: TemperFamily; tier: number; word: string; w: Line; a?: Line; s?: Line }
+/** w: what it gives a weapon (cloth goes into none), a: armor, s: a shield (when it is not what armor gets). From a piece of the first tier to one of the last. */
+export interface Temper { id: string; family: TemperFamily; tier: number; word: string; w?: Line; a?: Line; s?: Line }
 
 export const TEMPERS: Temper[] = [
   { id: 'ingot_1', family: 'ingot', tier: 1, word: 'Lively', w: ['speed', 0.04, 0.10], a: ['mregen', 0.0024, 0.006] },
@@ -63,6 +63,24 @@ export const TEMPERS: Temper[] = [
   { id: 'leather_16', family: 'leather', tier: 16, word: 'Tidal', w: ['regen', 0.003, 0.008], a: ['regen', 0.001, 0.0025] },
   { id: 'leather_17', family: 'leather', tier: 17, word: 'Ghostly', w: ['spen', 0.03, 0.08], a: ['dodge', 0.009, 0.022] },
   { id: 'leather_18', family: 'leather', tier: 18, word: 'Unbroken', w: ['tenacity', 0.08, 0.2], a: ['near:taken', -0.018, -0.042] },
+  { id: 'cloth_1', family: 'cloth', tier: 1, word: 'Homely', a: ['mregen', 0.0024, 0.006] },
+  { id: 'cloth_2', family: 'cloth', tier: 2, word: 'Airy', a: ['speed', 0.012, 0.03] },
+  { id: 'cloth_3', family: 'cloth', tier: 3, word: 'Snug', a: ['hp_pct', 0.016, 0.04] },
+  { id: 'cloth_4', family: 'cloth', tier: 4, word: 'Smooth', a: ['dodge', 0.009, 0.022] },
+  { id: 'cloth_5', family: 'cloth', tier: 5, word: 'Restful', a: ['mana_pct', 0.02, 0.048] },
+  { id: 'cloth_6', family: 'cloth', tier: 6, word: 'Starry', a: ['night:dmg', 0.024, 0.06] },
+  { id: 'cloth_7', family: 'cloth', tier: 7, word: 'Stately', a: ['start:shield', 0.012, 0.03] },
+  { id: 'cloth_11', family: 'cloth', tier: 8, word: 'Chilly', a: ['state:dmg', 0.02, 0.05] },
+  { id: 'cloth_8', family: 'cloth', tier: 9, word: 'Dusky', a: ['spen', 0.012, 0.03] },
+  { id: 'cloth_12', family: 'cloth', tier: 10, word: 'Silent', a: ['first_strike', 0.03, 0.075] },
+  { id: 'cloth_9', family: 'cloth', tier: 11, word: 'Lofty', a: ['far:taken', -0.02, -0.05] },
+  { id: 'cloth_13', family: 'cloth', tier: 12, word: 'Sunny', a: ['hi:dmg', 0.02, 0.05] },
+  { id: 'cloth_10', family: 'cloth', tier: 13, word: 'Devoted', a: ['heal_pow', 0.016, 0.045] },
+  { id: 'cloth_14', family: 'cloth', tier: 14, word: 'Kingly', a: ['ally_dmg', 0.018, 0.045] },
+  { id: 'cloth_15', family: 'cloth', tier: 15, word: 'Ancient', a: ['combo:dmg', 0.015, 0.035] },
+  { id: 'cloth_16', family: 'cloth', tier: 16, word: 'Flowing', a: ['ramp:dmg', 0.003, 0.0075] },
+  { id: 'cloth_17', family: 'cloth', tier: 17, word: 'Shaded', a: ['lo:taken', -0.03, -0.075] },
+  { id: 'cloth_18', family: 'cloth', tier: 18, word: 'Endless', a: ['late:dmg', 0.024, 0.06] },
 ];
 const BY_ID = Object.fromEntries(TEMPERS.map((t) => [t.id, t]));
 export const temperOf = (id: string | null | undefined): Temper | null => (id ? BY_ID[id] ?? null : null);
@@ -75,6 +93,7 @@ const NATURE: Record<string, string> = trObj({
   Merciless: 'Merciless temper', Moonlit: 'Moonlit temper', Radiant: 'Radiant temper', Proud: 'Proud temper', Steadfast: 'Steadfast temper', Primal: 'Primal temper', Shrouded: 'Shrouded temper', Titanic: 'Titanic temper',
   Crisp: 'Crisp temper', Dreaming: 'Dreaming temper', Bright: 'Bright temper', Noble: 'Noble temper', Thorny: 'Thorny temper', Hollow: 'Hollow temper', Glowing: 'Glowing temper', Final: 'Final temper',
   Shaggy: 'Shaggy temper', Stealthy: 'Stealthy temper', Soaring: 'Soaring temper', Massive: 'Massive temper', Fiery: 'Fiery temper', Tidal: 'Tidal temper', Ghostly: 'Ghostly temper', Unbroken: 'Unbroken temper',
+  Homely: 'Homely temper', Airy: 'Airy temper', Snug: 'Snug temper', Smooth: 'Smooth temper', Restful: 'Restful temper', Starry: 'Starry temper', Stately: 'Stately temper', Chilly: 'Chilly temper', Dusky: 'Dusky temper', Silent: 'Silent temper', Lofty: 'Lofty temper', Sunny: 'Sunny temper', Devoted: 'Devoted temper', Kingly: 'Kingly temper', Ancient: 'Ancient temper', Flowing: 'Flowing temper', Shaded: 'Shaded temper', Endless: 'Endless temper',
 });
 export const natureName = (word: string): string => NATURE[word] ?? word;
 
@@ -87,21 +106,27 @@ const HIDE: Record<number, string> = trObj({
   1: 'Scrap Leather', 2: 'Light Leather', 3: 'Tough Leather', 4: 'Heavy Leather', 5: 'Scaled Leather', 6: 'Drake Leather', 7: 'Thornbeast Leather', 8: 'Frostmane Leather', 9: 'Wyrm Leather', 10: 'Nightstalker Leather',
   11: 'Titan Leather', 12: 'Griffin Leather', 13: 'Heartbeast Leather', 14: 'Mammoth Leather', 15: 'Elder Dragon Leather', 16: 'Leviathan Leather', 17: 'Gloamwing Leather', 18: 'Chainbeast Leather',
 });
+const CLOTH: Record<number, string> = trObj({
+  1: 'Homespun Cloth', 2: 'Linen Cloth', 3: 'Woolen Cloth', 4: 'Silk Cloth', 5: 'Moonweave Cloth', 6: 'Starlit Cloth', 7: 'Thronewoven Cloth', 8: 'Rimewoven Cloth', 9: 'Duskwoven Cloth', 10: 'Nightwoven Cloth',
+  11: 'Skywoven Cloth', 12: 'Sunwoven Cloth', 13: 'Heartwoven Cloth', 14: 'Kingswoven Cloth', 15: 'Vaelwoven Cloth', 16: 'Tidewoven Cloth', 17: 'Gloomwoven Cloth', 18: 'Worldwoven Cloth',
+});
 export const WOOD_COLOR = ['#dccca8', '#a8743c', '#c4aa79', '#b7632f', '#7a736b', '#c6552d', '#71803f', '#a5bcae', '#cdd2cf', '#8f98c0', '#5e94aa', '#d8993a', '#ab3c4b', '#8c3f2c', '#4c7d5e', '#e4d6b4', '#59658c', '#834a99'];
 export const LEATHER_COLOR = ['#b39872', '#cf9f63', '#8d6440', '#5f4634', '#5b8a78', '#b8472f', '#69793b', '#bcd3da', '#59509a', '#444a70', '#8fa3ab', '#d3a94f', '#b1405c', '#7b5b46', '#3c806b', '#4b909c', '#4c5779', '#8c5a9e'];
-export type BodyFamily = TemperFamily | 'herb';
-export const matColor = (family: BodyFamily, tier: number): string => (family === 'plank' ? WOOD_COLOR : family === 'leather' ? LEATHER_COLOR : METAL_COLOR)[Math.min(18, Math.max(1, tier)) - 1];
-export const matName = (family: BodyFamily, tier: number): string => (family === 'plank' ? WOOD[tier] : family === 'leather' ? HIDE[tier] : tierName(tier));
-export const familyName = (f: TemperFamily) => (f === 'ingot' ? __t('metal') : f === 'plank' ? __t('wood') : __t('leather'));
+export const CLOTH_COLOR = ['#b8a88c', '#ddd6c0', '#8f7f72', '#e6c9d2', '#9fb2e2', '#5c62b4', '#8b3d5e', '#b4d9e6', '#5d4a7c', '#343c68', '#7dbde4', '#eec15a', '#cf5570', '#7a3fa8', '#3f9b86', '#4c8fb0', '#4a4a5e', '#a86fd0'];
+export const matColor = (family: TemperFamily, tier: number): string => (family === 'plank' ? WOOD_COLOR : family === 'leather' ? LEATHER_COLOR : family === 'cloth' ? CLOTH_COLOR : METAL_COLOR)[Math.min(18, Math.max(1, tier)) - 1];
+export const matName = (family: TemperFamily, tier: number): string => (family === 'plank' ? WOOD[tier] : family === 'leather' ? HIDE[tier] : family === 'cloth' ? CLOTH[tier] : tierName(tier));
+export const familyName = (f: TemperFamily) => (f === 'ingot' ? __t('metal') : f === 'plank' ? __t('wood') : f === 'cloth' ? __t('cloth') : __t('leather'));
+/** Whose skill works it. Mirrors temper_trade(). */
+export const TEMPER_TRADE: Record<TemperFamily, string> = { ingot: 'smithing', plank: 'woodworking', leather: 'leatherworking', cloth: 'tailoring' };
 
 const WOODEN = ['bow', 'crossbow', 'deck', 'lute', 'qstaff', 'quill', 'staff', 'totem', 'wand'];
 const BODY = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
 type Piece = Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type' | 'min_level'>;
-/** What a piece takes its temper from; null when it takes none (robes, jewelry, tools). */
+/** What a piece takes its temper from; null when it takes none (jewelry, tools). */
 export function temperFamily(t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type'>): TemperFamily | null {
   if (t.slot === 'weapon') return !t.wtype ? null : WOODEN.includes(t.wtype) ? 'plank' : t.wtype === 'grimoire' ? 'leather' : 'ingot';
   if (t.slot === 'shield') return 'ingot';
-  if (BODY.includes(t.slot)) return t.armor_type === 'heavy' ? 'ingot' : t.armor_type === 'light' || t.armor_type === 'medium' ? 'leather' : null;
+  if (BODY.includes(t.slot)) return t.armor_type === 'heavy' ? 'ingot' : t.armor_type === 'light' || t.armor_type === 'medium' ? 'leather' : t.armor_type === 'robe' ? 'cloth' : null;
   return null;
 }
 const big = (slot: string) => ['weapon', 'shield', 'chest', 'legs'].includes(slot);

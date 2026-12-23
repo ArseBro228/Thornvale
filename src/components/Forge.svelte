@@ -10,7 +10,7 @@
   import { pictureOf } from '../lib/forgeart';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
-  import { familyName, matColor, matName, natureName, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type BodyFamily } from '../lib/temper';
+  import { familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type TemperFamily } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
   import { MAX_LEVEL, PROF_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
   import CraftActs from './CraftActs.svelte';
@@ -79,11 +79,7 @@
   const brief = $derived(r ? game.itemBrief[r.out_id] : undefined);
 
   /** The material the body is mostly made of. */
-  const bodyMat = $derived.by<BodyFamily>(() => {
-    const fam = K ? temperFamily(K.t) : null;
-    if (fam) return fam;
-    return 'herb';
-  });
+  const bodyMat = $derived<TemperFamily>((K ? temperFamily(K.t) : null) ?? 'cloth');
   const temperFam = $derived(brief ? temperFamily(brief) : null);
   const temper = $derived.by(() => { const m = temperOf(p.temper?.[temperFam ?? '']); return m && m.family === temperFam ? m : null; });
 
@@ -93,10 +89,9 @@
   let aims = $state<Record<string, string>>({});
   const aim = $derived(r && canAim(r) && aimChoices(r).includes(aims[r.id] ?? '') ? aims[r.id] : '');
 
-  const TRADE = { ingot: 'smithing', plank: 'woodworking', leather: 'leatherworking' } as const;
-  const skill = $derived(temperFam ? profLevel(me.profs?.[TRADE[temperFam]]) : 0);
+  const skill = $derived(temperFam ? profLevel(me.profs?.[TEMPER_TRADE[temperFam]]) : 0);
   const unskilled = $derived(temper && skill < TIER_NEED[temper.tier - 1]
-    ? __t('To temper with {0} you need {1} {2} (you have {3})', [game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
+    ? __t('To temper with {0} you need {1} {2} (you have {3})', [game.resources[temper.id]?.name ?? temper.id, PROF_LABEL[TEMPER_TRADE[temper.family]], TIER_NEED[temper.tier - 1], skill]) : null);
 
   /** v0.36.5: the hero's own workshop has to be good enough for the body. */
   const blocked = $derived(r && above(r) ? __t('Your workshop is not good enough for this pattern yet') : unskilled);
@@ -110,7 +105,7 @@
     { id: '', color: null, name: __t('No temper'), sub: __t('A plain piece. It can be tempered later.') },
     ...TEMPERS.filter((m) => m.family === temperFam).map((m) => {
       const need = temperUnits(brief), h = have(m.id), s = TIER_NEED[m.tier - 1];
-      return { id: m.id, color: matColor(m.family, m.tier), name: natureName(m.word), sub: temperText(m, brief, game.weaponTypes), note: skill < s ? `${matName(m.family, m.tier)} · ${PROF_LABEL[TRADE[m.family]]} ${s}` : `${matName(m.family, m.tier)} · ${h.toLocaleString()} / ${need}`,
+      return { id: m.id, color: matColor(m.family, m.tier), name: natureName(m.word), sub: temperText(m, brief, game.weaponTypes), note: skill < s ? `${matName(m.family, m.tier)} · ${PROF_LABEL[TEMPER_TRADE[m.family]]} ${s}` : `${matName(m.family, m.tier)} · ${h.toLocaleString()} / ${need}`,
         ok: skill < s ? false : h >= need ? true : undefined, dim: skill < s || h < need, title: game.resources[m.id]?.name };
     }),
   ]);
@@ -124,7 +119,7 @@
   const stats = $derived(full && full.id === r?.out_id ? baseStatList({ item: full, quality_mult: 1, rarity: full.rarity, upgrade: 0 } as unknown as InventoryEntry) : []);
   const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null)) : []);
   let open = $state(false);
-  const resColor = (id: string) => { const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
+  const resColor = (id: string) => { const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
 </script>
 
 {#if K && r && brief}
@@ -150,7 +145,7 @@
         <div class="kinds">
           {#each kinds.filter((k) => k.cat === K.cat) as k (k.key)}
             <button class:on={k.key === K.key} aria-pressed={k.key === K.key} onclick={() => { set({ key: k.key }); choosing = false; }}>
-              <ForgeArt picture={pictureOf(k.t)} body={matColor(temperFamily(k.t) ?? 'herb', r.tier)} wood={matColor('plank', r.tier)} size={42} anvil={false} /><span>{k.label}</span>
+              <ForgeArt picture={pictureOf(k.t)} body={matColor(temperFamily(k.t) ?? 'cloth', r.tier)} wood={matColor('plank', r.tier)} size={42} anvil={false} /><span>{k.label}</span>
             </button>
           {/each}
         </div>
@@ -166,7 +161,7 @@
 
       <div>
         <h5>Body <span class="muted">how strong it is: the tier</span></h5>
-        <Swatches label="Body" list={bodies} value={String(r.tier)} onpick={(id) => set({ tier: +id })} />
+        <Swatches long={bodyMat === 'cloth' || bodyMat === 'leather'} label="Body" list={bodies} value={String(r.tier)} onpick={(id) => set({ tier: +id })} />
       </div>
 
       {#if temperFam}
@@ -176,8 +171,6 @@
             <p>A finished piece can get a temper later, or another one: open "Temper" above.</p></Info></h5>
           <Swatches gem label="Temper" list={tempers} value={temper?.id ?? ''} onpick={(id) => set({ temper: { ...p.temper, [temperFam!]: id } })} />
         </div>
-      {:else}
-        <p class="small muted">Robes take no temper yet.</p>
       {/if}
 
       <div class="make">
