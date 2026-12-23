@@ -3,6 +3,7 @@
   // every requirement (ticked or crossed for your hero), what the weapon or armor type does, value,
   // durability, known curses and the flavor line. Used wherever a shop row has no room for it all:
   // the Junk Dealer's cart and sell list, every workshop bench, the auction house.
+  import Metal from './Metal.svelte';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { city } from '../lib/city.svelte';
@@ -11,9 +12,8 @@
   import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
   import {
-    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, tierFull,
-    type InventoryEntry, type ItemTemplate,
-    elWord, modsText,
+    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
+    elWord, modsText, tierName,
   } from '../lib/types';
 
   let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, head = true, rarity = null }: {
@@ -100,7 +100,7 @@
       </div>
     {/if}
     <div class="tags small">
-      <span class="tag tier" title="An item's tier comes from its level">{t.tool_tier ? `Tier ${t.tool_tier}` : tierFull(itemTier(t))}</span>
+      <Metal t={itemTier(t)} />{#if !t.tool_tier}<span class="tag">lv {TIER_LEVELS[itemTier(t) - 1]}</span>{/if}
       <span class="tag {rar}">{rarityName(rar)}</span>
       <span class="tag">{SLOT_LABEL[t.slot] ?? t.slot}</span>
       {#if wt}<span class="tag">{wt.name}</span>{/if}
@@ -128,7 +128,7 @@
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
     {/if}
     {#if t.armor_type}<div class="small"><span class="muted">{ARMOR_INFO[t.armor_type].name}:</span> {ARMOR_INFO[t.armor_type].perk}.</div>{/if}
-    {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({tool.prof}). A tool of tier {t.tool_tier ?? 1} is made for tier {t.tool_tier ?? 1} work (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
+    {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({tool.prof}). This one is made for places of the {tierName(t.tool_tier ?? 1)} tier (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
     {#if tool && entry}
       <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {entry.quality} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
     {/if}
@@ -160,7 +160,7 @@
       </div>
     {/if}
     <div class="tags small">
-      <span class="tag tier">{tierFull(res.tier)}</span>
+      <Metal t={res.tier} />
       <span class="tag">{RESOURCE_KIND[res.kind] ?? res.kind}</span>
       <span class="tag">Material</span>
     </div>
@@ -180,7 +180,7 @@
     {/if}
     {#if con}
       <div class="tags small">
-        <span class="tag tier">{tierFull(levelTier(Math.max(1, con.min_level)))}</span>
+        <Metal t={levelTier(Math.max(1, con.min_level))} />
         <span class="tag">Consumable</span>
         <span class="tag">Level {con.min_level}</span>
       </div>
@@ -197,7 +197,6 @@
   .hd { display: flex; gap: 0.5rem; align-items: center; }
   .tags, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .tag { padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; white-space: nowrap; }
-  .tag.tier { border-color: var(--accent); color: var(--accent); font-weight: 600; text-transform: none; }
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
   .st.neg { color: var(--bad); }
   .st.bonus { color: var(--accent); }

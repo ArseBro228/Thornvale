@@ -11,7 +11,7 @@ import { itemGlyph } from './icons';
 import {
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
-  elWord, modsText,
+  elWord, modsText, tierName
 } from './types';
 
 export type DbKind = 'item' | 'resource' | 'consumable';
@@ -315,7 +315,7 @@ function build(
     }
     if (t.slot !== 'tome') uses.push({ icon: '💰', head: 'Sell it', text: `Base value ${n(t.value)} gold at the Junk Dealer (a drop's rarity, quality and upgrades change it), or list it at the auction house.` });
 
-    const sub = [wt ? wt.name : t.slot === 'tool' ? 'Tool' : (SLOT_LABEL[t.slot] ?? t.slot), t.armor_type ? { robe: 'robe', light: 'light armor', medium: 'medium armor', heavy: 'heavy armor' }[t.armor_type] : '', t.tool_tier ? `Tier ${t.tool_tier}` : `Tier ${levelTier(t.min_level)} · lv ${t.min_level}`, rarityName(t.rarity)].filter(Boolean).join(' · ');
+    const sub = [wt ? wt.name : t.slot === 'tool' ? 'Tool' : (SLOT_LABEL[t.slot] ?? t.slot), t.armor_type ? { robe: 'robe', light: 'light armor', medium: 'medium armor', heavy: 'heavy armor' }[t.armor_type] : '', t.tool_tier ? tierName(t.tool_tier) : `${tierName(levelTier(t.min_level))} · lv ${t.min_level}`, rarityName(t.rarity)].filter(Boolean).join(' · ');
     entries.push({
       key: 'item:' + t.id, kind: 'item', group: groupOf(t), id: t.id, name: t.name, sub, level: t.min_level, tier: t.tool_tier ?? levelTier(t.min_level),
       rarity: t.rarity, glyph: glyphOf(t), facts: req.length && t.slot !== 'tool' ? [...facts, `Needs ${req.join(', ')}`] : facts, flavor: t.flavor, sources, uses,
@@ -336,8 +336,8 @@ function build(
         sources.push({
           icon: GATHER_INFO[gk].icon, gather: true, head: `Gathering (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
           text: r.kind === 'gem'
-            ? `Tier ${r.tier} mines (lands of level ${lv}): a find has a 15% chance of a gem as well, +1% per pickaxe tier.`
-            : `Tier ${r.tier} ${gk === 'mine' ? 'mines' : gk === 'forest' ? 'timberwoods' : 'herb glades'} (lands of level ${lv}) with a ${GATHER_INFO[gk].tool}. Gather, ×10, ×50 or Auto-Gather.`,
+            ? `Mines of the ${tierName(r.tier)} tier (lands of level ${lv}): a find has a 15% chance of a gem as well, +1% per pickaxe tier.`
+            : `${gk === 'mine' ? 'Mines' : gk === 'forest' ? 'Timberwoods' : 'Herb glades'} of the ${tierName(r.tier)} tier (lands of level ${lv}) with a ${GATHER_INFO[gk].tool}. Gather, ×10, ×50 or Auto-Gather.`,
           more: places.map((z) => `${where(z.id)}, lv ${z.min_level}+`),
         });
       }
@@ -351,14 +351,14 @@ function build(
       const places = game.zones.filter((z) => z.gather === 'water' && z.gather_tier === r.tier && (ing.waters ?? []).includes(grp(z))).sort((a, b) => a.min_level - b.min_level);
       sources.push({
         icon: GATHER_INFO.water.icon, gather: true, head: `Fishing (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
-        text: `Tier ${r.tier} fishing spots (lands of level ${lv}) with a fishing rod. Fish come three times as often as shellfish, roe and seaweed.`,
+        text: `Fishing spots of the ${tierName(r.tier)} tier (lands of level ${lv}) with a fishing rod. Fish come three times as often as shellfish, roe and seaweed.`,
         more: places.map((z) => `${where(z.id)}, lv ${z.min_level}+`),
       });
     } else if (ing && (ing.source === 'herbs' || ing.source === 'forest' || ing.source === 'mine')) {
       const gk2 = ing.source === 'herbs' ? 'herbs' : ing.source;
       sources.push({
         icon: GATHER_INFO[gk2].icon, gather: true, head: 'Gathering, now and then',
-        text: `A find at a ${GATHER_INFO[gk2].name.toLowerCase()} of tier ${r.tier} or higher sometimes brings one as well (${ing.source === 'mine' ? '6' : '12'}% a find). Higher places give the better kind.`,
+        text: `A find at a ${GATHER_INFO[gk2].name.toLowerCase()} of the ${tierName(r.tier)} tier or better sometimes brings one as well (${ing.source === 'mine' ? '6' : '12'}% a find). Higher places give the better kind.`,
       });
     } else if (ing?.source === 'monster') {
       sources.push({
@@ -384,7 +384,7 @@ function build(
       sources.push({ icon: '⚔', head: `Monster drop (${ms.length} monsters)`, text, more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}${r.kind === 'essence' ? (MAGICAL.has(m.dmg_type ?? 'physical') ? ' (always)' : ' (15%)') : ''}`) });
     }
     if (r.kind === 'oath') {
-      const band = ({ 1: '1-14', 4: '15-29', 7: '30-41', 8: '42-54', 9: '55+' } as Record<number, string>)[r.tier] ?? lv;
+      const band = ({ 1: '1-14', 4: '15-29', 7: '30-39', 8: '40-54', 9: '55+' } as Record<number, string>)[r.tier] ?? lv;
       sources.push({ icon: '⛓', head: 'Dungeons', text: `Only in dungeons, from monsters of level ${band}: a floor's guardian always leaves 1-2 (and often one of the band below), other dungeon monsters now and then (5%, +1% per floor).` });
     }
     if (r.kind === 'charter') {
@@ -426,9 +426,9 @@ function build(
     uses.push({ icon: '💰', head: 'Sell or share', text: `The Junk Dealer pays ${n(r.value)} gold each. Other heroes may pay more: list a stack on the Materials side of the auction house. You can also give it to your guild's storehouse.` });
 
     entries.push({
-      key: 'resource:' + r.id, kind: 'resource', group: 'material', id: r.id, name: r.name, sub: `${RESOURCE_KIND[r.kind] ?? r.kind} · Tier ${r.tier} · lands of level ${lv}`,
-      level: [1, 5, 10, 15, 20, 25, 30][r.tier - 1] ?? 1, tier: r.tier, rarity: 'common', glyph: 'res:' + r.kind, facts: [`Worth ${n(r.value)} gold`, 'Kept in the Resource Bag'],
-      sources, uses, search: `${r.name} ${RESOURCE_KIND[r.kind] ?? ''} ${r.kind} material resource tier ${r.tier}`.toLowerCase(),
+      key: 'resource:' + r.id, kind: 'resource', group: 'material', id: r.id, name: r.name, sub: `${RESOURCE_KIND[r.kind] ?? r.kind} · ${tierName(r.tier)} · lands of level ${lv}`,
+      level: [1, 5, 10, 15, 20, 25, 30, 40, 50, 60][r.tier - 1] ?? 1, tier: r.tier, rarity: 'common', glyph: 'res:' + r.kind, facts: [`Worth ${n(r.value)} gold`, 'Kept in the Resource Bag'],
+      sources, uses, search: `${r.name} ${RESOURCE_KIND[r.kind] ?? ''} ${r.kind} material resource tier ${r.tier} ${tierName(r.tier)}`.toLowerCase(),
     });
   }
 
@@ -451,7 +451,7 @@ function build(
         + (c.slot === 'other' ? '' : ` Put it in your belt's ${c.slot === 'heal' ? 'medicine' : 'mana'} quick slot and key ${c.slot === 'heal' ? 'B' : 'M'} and Auto-Battle use it.`),
     }];
     entries.push({
-      key: 'consumable:' + c.id, kind: 'consumable', group: 'consumable', id: c.id, name: c.name, sub: `${CAT[c.category] ?? 'Consumable'} · Tier ${levelTier(c.min_level)} · lv ${c.min_level}`,
+      key: 'consumable:' + c.id, kind: 'consumable', group: 'consumable', id: c.id, name: c.name, sub: `${CAT[c.category] ?? 'Consumable'} · ${tierName(levelTier(c.min_level))} · lv ${c.min_level}`,
       level: c.min_level, tier: levelTier(c.min_level), rarity: 'common', glyph: 'con:' + (c.bomb_mult ? 'bomb' : c.category), facts: [effect, 'Kept in the consumables pouch (no bag space)'],
       flavor: c.flavor, sources, uses, search: `${c.name} ${CAT[c.category] ?? ''} consumable potion`.toLowerCase(),
     });

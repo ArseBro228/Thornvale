@@ -1,5 +1,6 @@
 import { __t } from './i18n/index.svelte';
 import { softUp } from './softcap';
+import { TIER_LEVELS, tierName } from './types';
 // v0.9.6: what each proficiency level gives, in numbers. Mirrors the server formulas:
 // 0045 (gathering, skinning, tier needs), 0051 (enchanting), 0052 (alchemy), 0053 (runes).
 // Keep in step with those functions when they change.
@@ -8,7 +9,6 @@ import { softUp } from './softcap';
 export const TIER_NEED = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80];
 /** Material patterns (ingots, planks, leather, cut gems) need less (0045). */
 export const MATERIAL_NEED = [0, 3, 6, 12, 18, 24, 30, 36, 42, 48];
-const TIER_LV = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-41', '42-51', '52-61', '62+'];
 
 export interface ProfBonus {
   /** Every bonus at this level, worded. */
@@ -41,7 +41,7 @@ const ARMOR_WHAT: Record<string, string> = {
 
 /** Tiers 2-10 open at TIER_NEED levels: one milestone each. */
 function tierMilestones(what: string, needs = TIER_NEED): { level: number; text: string }[] {
-  return needs.slice(1).map((lv, i) => ({ level: lv, text: `Tier ${i + 2} ${what} (item level ${TIER_LV[i + 1]})` }));
+  return needs.slice(1).map((lv, i) => ({ level: lv, text: `${tierName(i + 2)}: ${what} (item level ${TIER_LEVELS[i + 1]})` }));
 }
 function tierNow(lv: number, needs = TIER_NEED) {
   let t = 1;
@@ -61,27 +61,27 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
     const g = GATHER[id];
     now.push(`+${pct(0.004 * lv)} chance of success when ${g.what}`);
     next.push('+0.4% gathering chance');
-    now.push(`Tier ${tierNow(lv)} ${g.tool} usable`);
-    const extraTiers = TIER_NEED.map((n, i) => (lv >= n + 25 ? i + 1 : 0)).filter(Boolean);
-    now.push(extraTiers.length ? `+1 to every haul in tier ${extraTiers.join(', ')} places (25 levels above their need)` : 'No extra haul yet (comes 25 levels above a tier\'s need)');
+    now.push(`Usable up to the ${tierName(tierNow(lv))} tier: ${g.tool}`);
+    const extra = TIER_NEED.filter((n) => lv >= n + 25).length;
+    now.push(extra ? `+1 to every haul in places up to the ${tierName(extra)} tier (25 levels above their need)` : 'No extra haul yet (comes 25 levels above a tier\'s need)');
     if (id === 'herbalism') {
       now.push(`+${pct(0.005 * lv)} extra-brew chance at the Herb Garden (with Alchemy, up to 60%)`);
       next.push('+0.5% extra-brew chance');
     }
     milestones = [
       ...tierMilestones(g.tool),
-      ...TIER_NEED.map((n, i) => ({ level: n + 25, text: `+1 haul in tier ${i + 1} places` })).filter((m) => m.level <= 100),
+      ...TIER_NEED.map((n, i) => ({ level: n + 25, text: `+1 haul in places of the ${tierName(i + 1)} tier` })).filter((m) => m.level <= 100),
     ];
   } else if (id === 'skinning') {
     now.push(`${pct(0.35 + 0.003 * lv)} chance to take a hide from a beast (35% base +0.3% a level)`);
     next.push('+0.3% hide chance');
   } else if (kind === 'crafting') {
     if (id in CRAFT_MATERIAL) {
-      now.push(`Tier ${tierNow(lv, MATERIAL_NEED)} ${CRAFT_MATERIAL[id]} patterns`);
+      now.push(`Patterns up to the ${tierName(tierNow(lv, MATERIAL_NEED))} tier: ${CRAFT_MATERIAL[id]}`);
       milestones.push(...tierMilestones(`${CRAFT_MATERIAL[id]} patterns`, MATERIAL_NEED));
     }
     if (!['enchanting', 'runecrafting', 'gemcutting'].includes(id)) {
-      now.push(`Tier ${tierNow(lv)} gear and item patterns`);
+      now.push(`Gear and item patterns up to the ${tierName(tierNow(lv))} tier`);
       milestones.push(...tierMilestones('patterns'));
     }
     if (id === 'alchemy') {
@@ -116,13 +116,13 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
       now.push(`+${pct(0.005 * lv)} spell damage while you hold them`);
       next.push('+0.5% spell damage');
     }
-    now.push(`Tier ${tierNow(lv)} ${WEAPON_WHAT[id] ?? id} can be held`);
+    now.push(`Can be held up to the ${tierName(tierNow(lv))} tier: ${WEAPON_WHAT[id] ?? id}`);
     milestones = tierMilestones(WEAPON_WHAT[id] ?? id);
   } else if (kind === 'armor') {
     // v0.11.9 (0078): +0.4% armor per level, weighted by how much armor each worn piece gives.
     now.push(`+${pct(0.004 * lv)} armor from your ${ARMOR_WHAT[id] ?? id}${id === 'heavy_armor' ? __t(' and shields') : ''} (counted by how much of your armor they give)`);
     next.push('+0.4% armor');
-    now.push(`Tier ${tierNow(lv)} ${ARMOR_WHAT[id] ?? id} can be worn`);
+    now.push(`Can be worn up to the ${tierName(tierNow(lv))} tier: ${ARMOR_WHAT[id] ?? id}`);
     milestones = tierMilestones(ARMOR_WHAT[id] ?? id);
   }
 

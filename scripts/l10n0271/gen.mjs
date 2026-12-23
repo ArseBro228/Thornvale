@@ -8,10 +8,11 @@
 //   node scripts/l10n0271/gen.mjs
 import pg from 'pg';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { buildCatalog } from '../i18n-catalog.mjs';
 import { UI, CODE, CONTENT } from './uk.mjs';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const OUT = ROOT + 'supabase/migrations/0271_night_work.sql';
 const MARK = '-- ---- Ukrainian (written by scripts/l10n0271/gen.mjs) ----';
 const url = process.env.TEST_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54329/postgres';

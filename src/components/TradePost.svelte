@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.26.6: a trade post (a village's, or a city's Market): goods at this place's own prices, and the price ledger.
+  import Metal from './Metal.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -150,7 +151,7 @@
           <ItemIcon kind={RESOURCE_GLYPH[g.kind] ?? 'herb'} tint={RESOURCE_TINT[g.kind]} size={28} />
           <div class="grow">
             <strong>{g.name}</strong>
-            <span class="muted small">tier {g.tier} · {TRADE_GROUP[g.grp] ?? g.grp}{note === 'glutted' ? ' · glutted' : note === 'scarce' ? ' · scarce' : ''}{g.have ? ` · you have ${g.have}` : ''}</span>
+            <span class="muted small"><Metal t={g.tier} /> · {TRADE_GROUP[g.grp] ?? g.grp}{note === 'glutted' ? ' · glutted' : note === 'scarce' ? ' · scarce' : ''}{g.have ? ` · you have ${g.have}` : ''}</span>
             {#if (g.ev ?? 1) >= 1.05}<span class="evtag up small" title="World events here make this dearer">▲ events</span>{:else if (g.ev ?? 1) <= 0.95}<span class="evtag small" title="World events here make this cheaper">▼ events</span>{/if}
             <div class="small"><span title="What you pay here">buy {g.ask}g</span> · <span class="good" title="What you get here">sell {g.bid}g</span></div>
           </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
@@ -18,7 +19,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
   import { baseStatList, bonusList, grandLine } from '../lib/itemtext';
-  import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, tierFull, rarityName, type InventoryEntry, type Slot } from '../lib/types';
+  import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type Slot } from '../lib/types';
   import type { AhFilters, AhScope } from '../lib/city.svelte';
   import { sideOf } from '../lib/sides.svelte';
 
@@ -171,7 +172,7 @@
       <span class="meta">
         <span class="rtag {r}">{rarityName(r)}</span>
         {SLOT_LABEL[e.item.slot] ?? e.item.slot}
-        · <span class="tier" title={tierFull(itemTier(e.item))}>Tier {itemTier(e.item)}</span>
+        · <Metal t={itemTier(e.item)} />
         {#if e.item.min_level > 1 && e.item.min_level <= c.level}<span> · lv {e.item.min_level}</span>{/if}
         <ReqTag item={e.item} short />
       </span>

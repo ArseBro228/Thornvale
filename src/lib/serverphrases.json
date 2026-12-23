@@ -848,10 +848,6 @@
    "pvp_use_skill_v0349"
   ],
   [
-   "{0} of tier {1}+",
-   "charter_mats_label"
-  ],
-  [
    "{0} of your pots burnt.",
    "cook_core"
   ],
@@ -1220,6 +1216,10 @@
   [
    "{0} yields.",
    "pvp_act"
+  ],
+  [
+   "{0}, {1} or better",
+   "charter_mats_label"
   ],
   [
    "{0}, but {1} dodges.",

@@ -2,6 +2,19 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.36.2 — What the Work Is Worth (2026-12-23)
+
+- Materials are worth the work they take. An hour of gathering, sold to the Junk Dealer, now brings about 60% of what an hour of fights does, at every level. Before, it was half at level 1 and twenty times as much at level 62.
+- Copper, Iron and Silver materials sell for more than before, Blackiron for about the same, everything above for less: raw materials go from 3 gold (Copper) to 29 (Heartstone), and refined materials, gems, essence, fish and ingredients follow them. Oath materials, charter relics and caravan cargo keep their price.
+- Gear that needs them costs the same fee as before, so the best materials are now for crafting, not for selling.
+- The last three tiers of gear, tools and materials open at level 40, 50 and 60 instead of 42, 52 and 62. The gear is as strong as before and asks for a little less Strength, Dexterity, Agility or Intellect. Lands of level 40-41, 50-51 and 60-61 give the materials of the next tier.
+- Every tier has the name and the color of a metal: Copper, Iron, Silver, Blackiron, Starsilver, Emberite, Thornheart, Duskiron, Skyforge, Heartstone. You see it as a badge or a coin beside items, materials, recipes and gathering places. No more "tier 3" and "T7".
+- Filters by tier in the Resource Bag and the Item database know all ten tiers.
+- The word tier is no longer used for rarity, for guild upgrades or for the lands of a guild war.
+- Belts, backpacks, rings and other crafted jewelry sell for less at the Junk Dealer, like crafted weapons and armor do. Eighteen of the cheapest shop pieces cost 3 to 11 gold more.
+- At night the gathering panel tells you before you start what working there would cost you, and a second helping of the same meal no longer resets the first one for a night away.
+- The guide has the new numbers and all ten tiers.
+
 ## v0.36.1 — A Night's Work (2026-12-23)
 
 - Auto-Battle, Group Auto-Battle and Auto-Gathering were taken apart and checked with all eighteen classes. The time you are away is now worked out hour by hour, each hour as it really was.

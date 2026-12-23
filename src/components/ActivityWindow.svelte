@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import AutoDrops from './AutoDrops.svelte';
   // v0.18.2: tap the status line and this window opens on what your hero is doing right now: the journey
@@ -200,7 +201,7 @@
         <div class="row"><button class="primary" onclick={showOnMap}>🏰 Show the city</button></div>
       {:else if kind === 'gather'}
         <dl class="facts">
-          <dt>Place</dt><dd>{gi?.icon ?? '⛏'} {gz?.name ?? '?'}{gz?.gather_tier ? ` · tier ${gz.gather_tier}` : ''}</dd>
+          <dt>Place</dt><dd>{gi?.icon ?? '⛏'} {gz?.name ?? '?'}{#if gz?.gather_tier}{' '}<Metal t={gz.gather_tier} />{/if}</dd>
           <dt>Mode</dt><dd>{c.gather_auto ? '∞ Auto-Gather: until you stop or the Resource Bag is full, offline too' : c.gather_left ? `${c.gather_left} more tries after this one` : 'Last try'}</dd>
           {#if run}<dt>This run</dt><dd>{run.tries.toLocaleString()} tries, {run.hits.toLocaleString()} found something</dd>{/if}
           {#if me.res_cap}<dt>Resource Bag</dt><dd>{Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()} / {me.res_cap.toLocaleString()} units</dd>{/if}

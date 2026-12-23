@@ -1,12 +1,13 @@
 <script lang="ts">
   // v0.15.9: the profession side of the Stats panel: Auto-Gathering efficiency and what the Masters taught you.
+  import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { game } from '../lib/game.svelte';
-  import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, qualityAvg, qualityChances, QUALITIES, QUALITY_LABEL, QUALITY_MULT, type GatherKind, type ProfSheet } from '../lib/types';
+  import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, qualityAvg, qualityChances, QUALITIES, QUALITY_LABEL, QUALITY_MULT, type GatherKind, type ProfSheet, tierName } from '../lib/types';
 
   const me = $derived(game.me!);
   let sheet = $state<ProfSheet | null>(null);
@@ -55,7 +56,7 @@
       {#if on}
         <div class="open">
           <div class="rows small">
-            <div><span>Best places</span><b>{__t('tier {0}', [g.tier])}</b></div>
+            <div><span>Best places</span><b><Metal t={g.tier} /></b></div>
             <div><span>Time per attempt</span><b>{g.secs}s</b></div>
             <div><span>Chance to find</span><b>{pct(g.chance)}</b></div>
             <div><span>Units per find</span><b>{g.yield_avg}</b></div>
@@ -103,7 +104,7 @@
           {@const one = qualityChances(top)}
           <div class="rows small">
             <div title="Fine Finish, taught by this craft's Master: +6% a rank, 5 ranks"><span>Master: Fine Finish</span><b>+{pct(q.train)}</b></div>
-            <div title="+4% for each tier of the {TOOL[p]} you carry in its tool slot"><span>Tool ({q.tool_tier ? `tier ${q.tool_tier} ${TOOL[p]}` : `no ${TOOL[p]}`})</span><b>+{pct(q.tool)}</b></div>
+            <div title="+4% for each tier of the {TOOL[p]} you carry in its tool slot"><span>Tool ({q.tool_tier ? `${tierName(q.tool_tier)} ${TOOL[p]}` : `no ${TOOL[p]}`})</span><b>+{pct(q.tool)}</b></div>
             <div title="+2% for each upgrade level of that tool at the Enhancement Center, at most +20%"><span>Tool upgrades (+{q.upgrade_lv})</span><b>+{pct(q.upgrade)}</b></div>
             <div title="+1% for every profession level you are above the pattern you work, at most +30%. A pattern 30 levels below your skill gets all of it."><span>Skill above the pattern</span><b>+0% to +30%</b></div>
           </div>

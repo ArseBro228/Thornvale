@@ -19,7 +19,7 @@ test('arrows exist for tiers 8-10 with a recipe and a shop', async () => {
   const rows = await sql(`select t.id, t.min_level, (select count(*) from public.recipes r where r.out_id = t.id)::int rc,
     (select count(*) from public.shop_stock s where s.item_id = t.id)::int sc
     from public.item_templates t where t.id in ('arrows_dusk', 'arrows_sky', 'arrows_heart') order by t.min_level`);
-  assert.deepEqual(rows.map((r) => r.min_level), [42, 52, 62]);
+  assert.deepEqual(rows.map((r) => r.min_level), [40, 50, 60]);
   for (const r of rows) { assert.equal(r.rc, 1); assert.ok(r.sc >= 1); }
 });
 

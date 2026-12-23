@@ -14,7 +14,7 @@
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopRoute, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
-  import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type Terrain } from '../lib/types';
+  import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type Terrain, tierName } from '../lib/types';
   import SiegePanel from './SiegePanel.svelte';
   import SettlementsPanel from './SettlementsPanel.svelte';
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -1415,7 +1415,7 @@
                 {#if !mutedNames.has(x.area.key)}<text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>{/if}
                 {#if !narrow}
                   <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · tier ${x.area.zone.gather_tier ?? 1}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? __t(' · wild') : st === 'safe' ? __t(' · safe') : st === 'cleared' ? __t(' · cleared') : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : x.area.type === 'village' ? `${TRADE_SIZE[x.area.zone.trade ?? ''] ?? ''} · trade post` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
+                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · ${tierName(x.area.zone.gather_tier ?? 1)}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? __t(' · wild') : st === 'safe' ? __t(' · safe') : st === 'cleared' ? __t(' · cleared') : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : x.area.type === 'village' ? `${TRADE_SIZE[x.area.zone.trade ?? ''] ?? ''} · trade post` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
                   </text>
                 {/if}
               </g>
@@ -1612,7 +1612,7 @@
           </div>
           {#if all.length > known.length}<p class="small muted">{all.length - known.length} more {all.length - known.length === 1 ? 'place lies' : 'places lie'} unexplored.</p>{/if}
           {#if all.some((z) => z.gather)}
-            <p class="small muted">Gathering: {all.filter((z) => z.gather).map((z) => `${GATHER_INFO[z.gather!].icon} ${z.name} (tier ${z.gather_tier})`).join(', ')}.</p>
+            <p class="small muted">Gathering: {all.filter((z) => z.gather).map((z) => `${GATHER_INFO[z.gather!].icon} ${z.name} (${tierName(z.gather_tier ?? 1)})`).join(', ')}.</p>
           {/if}
         </Fold>
       {/if}

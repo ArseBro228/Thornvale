@@ -1,12 +1,13 @@
 <script lang="ts">
   // v0.21.7: the Grocer: farm goods for the pot by the sack, and well water for nothing.
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  import { TIER_LEVELS } from '../lib/types';
+  import { TIER_LEVELS, tierName } from '../lib/types';
   import QtyInput from './QtyInput.svelte';
 
   interface Good { id: string; name: string; tier: number; family: string; price: number; have: number }
@@ -36,14 +37,14 @@
 </script>
 
 <div class="panel">
-  <p class="small">Your Resource Bag has room for <strong>{free.toLocaleString()}</strong>.<Info>Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to tier {tier} here (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.</Info></p>
+  <p class="small">Your Resource Bag has room for <strong>{free.toLocaleString()}</strong>.<Info>Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to the {tierName(tier)} tier here (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.</Info></p>
   {#each goods as g (g.id)}
     {@const n = qty[g.id] ?? 10}
     <div class="item">
       {#if g.family === 'firewood'}<ItemIcon kind={RESOURCE_GLYPH.wood ?? 'ore'} tint={RESOURCE_TINT.wood} size={28} />{:else}<ItemIcon kind={RESOURCE_GLYPH.food} tint={RESOURCE_TINT.food} size={28} />{/if}
       <div class="grow">
         <strong>{g.name}</strong>{#if g.family === 'firewood'}{" "}<span class="small muted">firewood for a camp</span>{/if}
-        <span class="muted small">tier {g.tier} · {g.price ? `${g.price}g each` : 'free'}{g.have ? ` · you have ${g.have}` : ''}</span>
+        <span class="muted small"><Metal t={g.tier} /> · {g.price ? `${g.price}g each` : 'free'}{g.have ? ` · you have ${g.have}` : ''}</span>
       </div>
       <div class="row">
         <QtyInput value={n} max={500} label="How many {g.name}" onchange={(v) => (qty[g.id] = v)} />

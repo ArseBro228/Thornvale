@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.12.6: a monster's card on the unified map: stats, your record and what it can drop, with chances
   // worked out from the same loot tables the server rolls on.
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
@@ -217,7 +218,7 @@
             <tr class="drop" class:on={open === d.id} onclick={() => (open = open === d.id ? null : d.id)}>
               <td><button class="link dn" aria-expanded={open === d.id} onclick={(e) => { e.stopPropagation(); open = open === d.id ? null : d.id; }}>{it?.name ?? d.id}</button>
                 {#if d.own}<span class="tag own" title="Only this monster drops it">its own</span>{:else if d.here}<span class="tag here" title="Only monsters of this place drop it">this place</span>{:else if d.land}<span class="tag land" title="Only places in {landName} drop it">{landName}</span>{:else if d.places}<span class="tag wide" title="Monsters in {d.places} places drop it">{d.places} places</span>{/if}
-                <span class="muted small">{it ? `${SLOT_LABEL[it.slot] ?? it.slot} · Tier ${itemTier(it)}` : ''}</span> <span class="muted small caret">{open === d.id ? '▴' : '▾'}</span></td>
+                <span class="muted small">{#if it}{SLOT_LABEL[it.slot] ?? it.slot} · <Metal t={itemTier(it)} />{/if}</span> <span class="muted small caret">{open === d.id ? '▴' : '▾'}</span></td>
               <td class={it?.rarity ?? ''}>{rarityName(it?.rarity)}</td>
               <td class="n"><span class="pct" style="width:{Math.max(3, Math.min(60, d.pct * 2))}px"></span>{pct(d.pct)}</td>
             </tr>

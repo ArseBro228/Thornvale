@@ -120,7 +120,7 @@
   {/if}
   <div class="small">
     Claims:
-    {#each war.claims as c, i (c.id)}{i ? ', ' : ''}<span class:muted={!c.held}>{c.name} (tier {c.tier}){c.held ? '' : ` · held by ${c.owner ?? 'no one'}`}</span>{/each}
+    {#each war.claims as c, i (c.id)}{i ? ', ' : ''}<span class:muted={!c.held}>{c.name} (grade {c.tier}){c.held ? '' : ` · held by ${c.owner ?? 'no one'}`}</span>{/each}
   </div>
   {#if war.status === 'open' && side === 'd' && war.my_joined && war.claims.some((c) => !c.held)}
     <p class="small muted">A claimed land the attackers took can be besieged back 12 hours after it fell. Won back, it returns to {war.sides.find((x) => x.guild === war.defender)?.name ?? '?'}, whoever leads the siege.</p>

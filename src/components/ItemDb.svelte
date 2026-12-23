@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.14.7: the item database inside the guide. Search every item, material and consumable; each
   // entry says where it comes from and what it is for, with links to the things it mentions.
+  import { tierName, TIER_LEVELS } from '../lib/types';
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -125,7 +126,7 @@
       <input type="search" placeholder="Search: iron ore, pickaxe, salve, bow…" bind:value={q} aria-label="Search the item database" /><Info>Every item, material and consumable in the game: {itemdb.entries.length.toLocaleString()} entries. Search by name, or narrow the list down, then tap an entry to see every way to get it and everything it is used for.</Info>
       <select bind:value={tier} aria-label="Tier">
         <option value={0}>Any level</option>
-        {#each ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30+'] as lv, i (lv)}<option value={i + 1}>Tier {i + 1} (lv {lv})</option>{/each}
+        {#each TIER_LEVELS as lv, i (lv)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}
       </select>
       <select bind:value={source} aria-label="Source">{#each SOURCES as s (s.id)}<option value={s.id}>{s.label}</option>{/each}</select>
     </div>

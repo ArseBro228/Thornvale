@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import { plural } from '../lib/i18n/index.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
@@ -16,7 +17,7 @@
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { prefs } from '../lib/prefs.svelte';
-  import { SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate } from '../lib/types';
+  import { SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
   const me = $derived(game.me!);
@@ -194,9 +195,9 @@
             <div class="ttl">
               <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
               {#if o.item}
-                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot} · Tier {itemTier(o.item)}{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
+                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot} · <Metal t={itemTier(o.item)} />{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
               {:else if o.kind === 'resource' && game.resources[o.ref]}
-                <span class="meta">Material · Tier {game.resources[o.ref].tier}</span>
+                <span class="meta">Material · <Metal t={game.resources[o.ref].tier} /></span>
               {/if}
             </div>
           </div>
@@ -260,7 +261,7 @@
             <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
             <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
             <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name} <span class="muted">{openSell === e.id ? '▴' : '▾'}</span></button>
-            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot} · T{itemTier(e.item)}</span>
+            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot} <Metal t={itemTier(e.item)} coin /></span>
             <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>
           </div>
           {#if openSell === e.id}<div class="lined"><ItemDetails entry={e} head={false} /></div>{/if}
@@ -278,7 +279,7 @@
       {#if showMats}
         <div class="row small matf">
           <select bind:value={matKind} aria-label="Material kind"><option value="all">Every kind</option>{#each matKinds as k (k)}<option value={k}>{k[0].toUpperCase() + k.slice(1)}</option>{/each}</select>
-          <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>Tier {t}</option>{/each}</select>
+          <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>{tierName(t)}</option>{/each}</select>
           <input type="search" bind:value={matQ} placeholder="Search materials" aria-label="Search materials" />
           <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>
           <button class="small" title="Put every material shown into the sale, all of each" onclick={() => { for (const x of matsShown) resPick[x.id] = x.n; }}>Pick all shown</button><Info>Type how many of each to sell (any amount), then use the Sell button above to sell them with everything else you picked, or sell one kind at once.</Info>
@@ -287,7 +288,7 @@
           {#each matsShown as x (x.id)}
             <span class="mat">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
-              {x.r.name} <span class="muted small">T{x.r.tier}</span> <strong>{x.n}</strong>
+              {x.r.name} <span class="small"><Metal t={x.r.tier} coin /></span> <strong>{x.n}</strong>
               <input type="number" class="qty" min="0" max={x.n} placeholder="0" value={resPick[x.id] ?? ''} aria-label="How many {x.r.name} to sell"
                 oninput={(e) => (resPick[x.id] = clampQty(Number(e.currentTarget.value), x.n))} />
               <button class="link small" onclick={() => (resPick[x.id] = x.n)}>all</button>

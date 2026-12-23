@@ -13,7 +13,7 @@
     loadCampInfo, loadCampsHere, OPEN_TO, type CampRung, type MyCamp,
   } from '../lib/clime.svelte';
   import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { CAMP_INFO, PROF_LABEL, type CampKind } from '../lib/types';
+  import { CAMP_INFO, PROF_LABEL, type CampKind, tierName } from '../lib/types';
 
   let now = $state(Date.now());
   onMount(() => {
@@ -101,13 +101,13 @@
         {/if}
       {/if}
       {#if gearHere.length}
-        <div class="small">Gear at this fire: {gearHere.map(([k, t]) => `${CAMP_INFO[k].icon} ${CAMP_INFO[k].name}${k === 'hearth' ? '' : ` ${__t('tier {0}', [t])}`}`).join(' · ')}</div>
+        <div class="small">Gear at this fire: {gearHere.map(([k, t]) => `${CAMP_INFO[k].icon} ${CAMP_INFO[k].name}${k === 'hearth' ? '' : ` (${tierName(t)})`}`).join(' · ')}</div>
       {/if}
     </div>
   </div>
 
   <!-- Upgrades: every kind of gear -->
-  <h4>Camp upgrades<Info>Each kind of gear has tiers 1 to 10. The Toolmaker in every city sells tier 1; the General Workshop makes every tier (one tier above your best). Pack the best one: it leaves your bag and works at your camp. Only the tier counts.</Info></h4>
+  <h4>Camp upgrades<Info>Each kind of gear comes in all ten tiers, from Copper to Heartstone. The Toolmaker in every city sells the Copper one; the General Workshop makes every tier (one tier above your best). Pack the best one: it leaves your bag and works at your camp. Only the tier counts.</Info></h4>
   {#each info?.ladder ?? [] as r (r.kind)}
     {@const ci = CAMP_INFO[r.kind as CampKind]}
     {@const packed = packedOf(r.kind)}
@@ -115,7 +115,7 @@
     <div class="rung">
       <button class="rh" aria-expanded={opened} onclick={() => (openRung = opened ? null : r.kind)}><span class="ic" aria-hidden="true">{ci.icon}</span>
         <strong class="grow">{ci.name}</strong>
-        {#if packed}<span class="good small">{__t('Packed: tier {0}', [packed.tier])}</span>{:else if r.have}<span class="warn small">Not packed</span>{:else}<span class="muted small">None yet</span>{/if}<span class="muted" aria-hidden="true">{opened ? '▴' : '▾'}</span>
+        {#if packed}<span class="good small">{__t('Packed: {0}', [tierName(packed.tier)])}</span>{:else if r.have}<span class="warn small">Not packed</span>{:else}<span class="muted small">None yet</span>{/if}<span class="muted" aria-hidden="true">{opened ? '▴' : '▾'}</span>
       </button>
       {#if opened || (!packed && r.have)}
       <div class="small">{#if packed}{ci.does(packed.tier)}{:else}<span class="muted">{ci.does(r.next)}</span>{/if}</div>
@@ -126,19 +126,19 @@
         {/each}
       </div>
       {#if r.have === 0 && r.shop}
-        <div class="small how">🛒 {__t('Buy tier 1 from the Toolmaker for {0} gold.', [r.shop])}
+        <div class="small how">🛒 {__t('Buy the Copper one from the Toolmaker for {0} gold.', [r.shop])}
           {#if toolmaker && at === toolmaker.id}<button class="small primary" disabled={game.busy || (game.me?.character.gold ?? 0) < r.shop} onclick={() => buyFirst(r.kind)}>Buy</button>
           {:else if toolmaker}<button class="small" disabled={game.busy} onclick={() => walkTo(toolmaker)}>Walk to the Toolmaker</button>{/if}
         </div>
       {/if}
       {#if r.recipe}
         {@const rc = r.recipe}
-        <div class="small how">🔨 {__t('Tier {0}: {1} at the General Workshop, {2} level {3} (yours: {4}), {5} gold.', [r.next, trData(rc.name), PROF_LABEL[rc.prof] ?? rc.prof, rc.prof_level, rc.my_level, rc.gold])}
+        <div class="small how">🔨 {__t('{0}: {1} at the General Workshop, {2} level {3} (yours: {4}), {5} gold.', [tierName(r.next), trData(rc.name), PROF_LABEL[rc.prof] ?? rc.prof, rc.prof_level, rc.my_level, rc.gold])}
           <span class="mats">{#each Object.entries(rc.inputs) as [k, n] (k)}<span class:bad={(rc.held[k] ?? 0) < n}>{matName(k)} {rc.held[k] ?? 0}/{n}</span>{/each}</span>
           {#if workshop && at === workshop.id}<button class="small primary" disabled={game.busy || !enough(rc) || rc.my_level < rc.prof_level} onclick={() => craftNext(rc)}>Craft</button>
           {:else if workshop}<button class="small" disabled={game.busy} onclick={() => walkTo(workshop)}>Walk to the General Workshop</button>{/if}
         </div>
-      {:else if r.have >= 10}<div class="small good how">Tier 10: the best there is.</div>{/if}
+      {:else if r.have >= 10}<div class="small good how">Heartstone: the best there is.</div>{/if}
       {/if}
     </div>
   {/each}
