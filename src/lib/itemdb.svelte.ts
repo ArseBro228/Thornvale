@@ -297,7 +297,7 @@ function build(
       uses.push({ icon: '🛠', head: 'Tool', text: (TOOL_USE[t.tool_kind ?? ''] ?? 'Worn in its own tool slot.') + (req.length ? ` Needs ${req.join(', ')}.` : '') });
     } else if (t.slot === 'camp' && t.camp_kind) {
       const ci = CAMP_INFO[t.camp_kind as CampKind];
-      uses.push({ icon: ci?.icon ?? '⛺', head: 'Camp kit', text: `${ci ? ci.does(t.tool_tier ?? 1) + ' ' : ''}Pack it into your Camp kit from the sky window (one of each kind): it leaves your bag and works at your own camp, for every guest at your fire too. Only the tier counts.` });
+      uses.push({ icon: ci?.icon ?? '⛺', head: 'Camp kit', text: `${ci ? ci.does(t.tool_tier ?? 1) + ' ' : ''}Pack it into your Camp kit from the sky window (one of each kind): it leaves your bag and works at your own camp, for every guest at your fire too. Its tier and its shape count, not its quality.` });
     } else if (t.slot === 'tome') {
       uses.push({ icon: '📖', head: 'Learn a tome skill', text: `Spent when you learn one of the strongest skills (it also costs 2 skill points and gold). ${tomeSkills.length} skills need one.`, more: tomeSkills.map((s) => `${s.name} (level ${s.min_level})`) });
     } else if (t.slot === 'arrows') {

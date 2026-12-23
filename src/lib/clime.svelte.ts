@@ -5,6 +5,7 @@
 import { act, game, serverNow } from './game.svelte';
 import { supabase } from './supabase';
 import { __t } from './i18n/index.svelte';
+import { shapeIn } from './shapes';
 
 export type SeasonId = 'winter' | 'spring' | 'summer' | 'autumn';
 export type FxKey = 'travel' | 'gloom' | 'ambush' | 'hunt' | 'xp' | 'y_herbs' | 'y_forest' | 'y_mine' | 'y_water' | 'y_food';
@@ -211,6 +212,8 @@ export async function loadCampsHere() {
 }
 /** Logs it takes to make camp, minutes one log burns, most hours of fire (same as the server's dials). */
 export const CAMP_WOOD = 10, CAMP_LOG_MIN = 12, CAMP_MAX_H = 12;
+/** v0.38.5: minutes one log burns with this Camp kit: a Grill makes them last, a Bread Oven eats them. */
+export const logMinutes = (kit: CampKitItem[]): number => CAMP_LOG_MIN * (1 + kit.filter((x) => x.packed).reduce((a, x) => a + Number(shapeIn(x.item_id)?.mods.c_fire ?? 0), 0));
 /** Logs of any wood in the Resource Bag. */
 export const logsHeld = () => Object.entries(game.me?.resources ?? {})
   .filter(([id, n]) => n > 0 && game.resources[id]?.kind === 'wood').reduce((a, [, n]) => a + n, 0);
