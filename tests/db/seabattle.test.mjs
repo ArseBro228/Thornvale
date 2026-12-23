@@ -66,7 +66,7 @@ test('guns: ingots and gold, more for a bigger ship, and half of the old metal c
 
 test('the Brig can be built, and the Sly build hides most of the cargo from whoever wins', async () => {
   const h = Object.fromEntries((await sql(`select id, open, guns from public.ship_hulls`)).map((x) => [x.id, x]));
-  assert.deepEqual([h.brig.open, h.frigate.open, h.skiff.guns, h.cutter.guns, h.brig.guns], [true, false, 2, 4, 10]);
+  assert.deepEqual([h.brig.open, h.frigate.open, h.galleon.open, h.skiff.guns, h.cutter.guns, h.brig.guns, h.frigate.guns], [true, true, false, 2, 4, 10, 24]);
   await always(null);
   for (const [build, left] of [['even', 750], ['sly', 900]]) {
     const p = await captain(build === 'sly' ? 'Slyboots' : 'Honesta', { build, goods: { ore_6: 1000 } });

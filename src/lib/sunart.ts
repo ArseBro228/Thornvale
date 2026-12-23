@@ -1,0 +1,30 @@
+// v0.38.6: which picture the beasts of the Sunless Coast have. Like whaleart.ts: every one of them is listed, because "The Smile" says too little.
+// tests/unit/whaleart.test.ts checks the list against scripts/sunless/fauna.mjs.
+const BY_PICTURE: Record<string, string> = {
+  moth: "Lamp-Eater|Dustwing Matron|Candle Hawkmoth|Old Four-Hundred|The Grey Aunt|The White Emperor|The Lamp Inside It|The Wind Itself|The Glutton|The Tailor of Crescents|The Dust That Got Up|The Tenant|The Crumb-Eater",
+  swarm: 'Wick Weevil|Bobbin Spider|Shaft Louse|Cinder Gnat|Silk-Coffin Grub|The Nurse',
+  spider: "Night Weaver|Loom Mother|Thread-Cutter|Ceiling Widow|Grandmother Bobbin|The Ropemaker's Wife|The Seamstress|The One That Outgrew It|The Knot-Tier|The One Who Holds the Ends|The Shuttle|The Spinner Who Is Nearly Done",
+  bird: "Gleam-Thief|Parliament of Rooks|Gibbet Raven|Soot Condor|Button Jackdaw|Hollow Owl|The Keeper's Bird|The Tapping|Mister Speaker|The Sweep|The Bird at the Top|The One Who Pays the Bird|The Crow That Pecked It|The Bird That Got a Piece|The Held One|She Who Turns Her Head|The Eyes on the Water|The Heron|The Rooster",
+  bat: 'Barn-Wide Bat|Ear-Bat|His Leather Majesty',
+  cat: 'Velvet Panther|The Roof Cat',
+  wolf: "The Shepherd's Mistake",
+  beast: 'Mole King|Daybreak Bull',
+  bear: 'Night-Sky Bear|The Thirteenth Sign',
+  undead: 'Unlit Watchman|Lampless Host|Blind Bailiff|Unlit Child|The Girl with One Match|The Man Who Stayed for One More|The Lamplighter of the West|The Mayor of Nobody|The Tax Collector|The Gatekeeper in the Dark|Alderman Thrift|The Weigher|The Ferryman without a Lantern|The Harbourmaster Below|The First Pilgrim|Sunsick Pilgrim',
+  ghost: 'Widow Without a Window|The Face Behind the Glass|Burnt Shadow|The Shadow of the Dial|The Shadow without a Man|The Reflection|The Mirror|The Evening',
+  giant: 'Tallow Giant|The Plough|The Smith Who Hammers Dark|The Hand on the Handle|The Man on the Rope|The Foreman of the Dark Shift',
+  fire: "Wax Bride|Snuffling|The First Candle|The Long Drip|The One They Did Not Trim|The Candle That Walked into the Sea|The Choir of Small Flames|The Wish That Came Down|The Seventy-Year Guest|Stray Spark",
+  caster: 'Chandler of Small Hours|Comet Hag|The Bishop of Wax|The Collector|Pale Gardener|The Under-Gardener',
+  ooze: 'Drip Hound|Glass Jelly|The Thing That Drank the Stone|The Taste',
+  fish: 'Shore Angler|The Smile|Uncle Lantern|The Friendly Light|The Light at the End',
+  crab: 'Beacon Whelk|Spark Shrimp|The Other Lighthouse',
+  serpent: 'Wreck-Bell Eel|The Harbour That Is Not|The Pen',
+  elemental: "Fallen Star|The Seven Sisters' Brother|The Moon That Watched|The One Everything Turns Round|Noon-Eater",
+  soldier: 'Constellation Hunter|The Scythe in the Wheat',
+  plant: "Moonless Rose|Nightlily Choir|Mandrake Bailey|Creeping Bulb|The Sleeper under the Quilt|The Judge in the Hedge|The Undertaker's Flower|The Second Verse|The Pricked Finger|The Bouquet",
+  construct: 'Gloomsilver Golem|Cave-In|The Clock from the Sky|The Block They Did Not Cut|The Roof|The Weight of It All',
+  crystal: 'Eclipse Stone',
+  rat: 'Lightless Digger',
+  horror: 'What the Owl Is Afraid Of|The One Who Saw It|She Who Ate the Sun',
+};
+export const SUN_ART: Record<string, string> = Object.fromEntries(Object.entries(BY_PICTURE).flatMap(([art, names]) => names.split('|').map((n) => [n, art])));

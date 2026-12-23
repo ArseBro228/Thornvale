@@ -51,7 +51,7 @@
   import { STATE_TEXT, planWords } from '../lib/combotext';
   import { comboBook, loadComboBook } from '../lib/combobook.svelte';
   import { answerChip, answerWhen } from '../lib/answers';
-  import { CROWD, harderBlows, partyShare, strikesNow } from '../lib/bigparty';
+  import { CROWD, harderBlows, moreTurns, partyShare, strikesNow } from '../lib/bigparty';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -210,7 +210,7 @@
   const pack = $derived(active ? (ms.pack ?? []) : []);
   const coming = $derived(pack.filter((p) => !p.in).sort((a, b) => (a.arrive ?? 99) - (b.arrive ?? 99)));
   const packLed = $derived((ms.traits ?? []).includes('pack_leader'));
-  const turnMax = $derived(turnLimit(phases, ms.pack_n ?? 0, !pf && (ms.traits ?? []).includes('hoarder')));
+  const turnMax = $derived(turnLimit(phases, ms.pack_n ?? 0, !pf && (ms.traits ?? []).includes('hoarder')) + moreTurns(pf?.heroes.length ?? 1));
   const turnsLeft = $derived(Math.max(0, turnMax - turnNow));
   const phase = $derived(ms.phase ?? 1);
   const every = $derived(ms.every ?? 0);
@@ -257,7 +257,7 @@
   const copies = (sk: (typeof skills)[number]) => (sk.fx && 'borrow' in sk.fx ? (game.monsterMoves[foeNext ?? ms.lm ?? '']?.name ?? null) : null);
   const comboReady = $derived(open.length > 0 && skills.some((s) => usable(s) && skillReach(s.kind) && !!combo(s)));
   // What the monster does this turn: a move, or a plain attack (v0.22.6 intents).
-  const intent = $derived(!active || ms.rising ? '' : ms.gi && ms.gi.bt === turnNow ? __t('The great blow') : ms.gi && ms.gi.sw === turnNow ? __t('The sweep') : met ? 'Nothing: your Echo met its move' : reeling ? 'Broken' : battle.stunned ? 'Stunned' : nextMove ? nextMove.name : heavyNext ? 'Crushing blow' : 'Attack');
+  const intent = $derived(!active || ms.rising ? '' : ms.gi && ms.gi.bt === turnNow ? __t('The great blow') : ms.gi && ms.gi.sw === turnNow ? __t('The sweep') : ms.gi && ms.gi.sn === turnNow ? __t('The long breath') : ms.gi && ms.gi.st === turnNow ? __t('The hungry eye') : met ? 'Nothing: your Echo met its move' : reeling ? 'Broken' : battle.stunned ? 'Stunned' : nextMove ? nextMove.name : heavyNext ? 'Crushing blow' : 'Attack');
   const warning = $derived(nextMove?.warned ? (WARN[nextMove.id] ?? `${nextMove.name} is coming this turn.`) : heavyNext ? WARN.heavy : '');
   const dazed = $derived(active && (hs.daze ?? 0) > 0);
   const silenced = $derived(active && (hs.silence ?? 0) > 0);
