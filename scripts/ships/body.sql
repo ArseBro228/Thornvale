@@ -1178,7 +1178,9 @@ begin
     'eyes', coalesce(eyes, '{}'),
     'sights', case when eyes is not null then public.sea_watch(eyes, 1 + coalesce((fx ->> 'sight')::int, 0), coalesce((fx ->> 'wreck')::numeric, 0), c.id) else '{}'::jsonb end,
     'stranded', (select json_build_object('city', q.p, 'gold', least(c.gold, 20 * c.level)) from (select public.sea_stranded(c) p) q where q.p is not null),
-    'writs', case when on_ship.id is not null and on_ship.water is not null then (select json_object_agg(r, public.sea_border(c.id, r)) from public.sea_waters x, unnest(x.shore) r where x.id = on_ship.water) end);
+    -- What a border writ costs in the ports, and on the lands beside the water where the ship lies.
+    'writs', (select json_object_agg(q.r, public.sea_border(c.id, q.r)) from (
+        select p.region r from public.sea_ports p union select unnest(x.shore) from public.sea_waters x where x.id = on_ship.water) q));
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------

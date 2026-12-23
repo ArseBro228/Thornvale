@@ -373,6 +373,12 @@ test('a foreign port asks the captain for a border writ, and guards turn a Wante
   await still();
   const p = await captain('Bordera', { city: 'varrow_landing' });
   await sql(`update public.characters set side = 'sylvarran' where id = $1`, [p.heroId]);
+  // The chart says what the writ costs before anybody sets sail.
+  const region = (city) => one(`select region from public.sea_ports where city = $1`, [city]).then((r) => r.region);
+  const fee = Number((await one(`select public.border_fee(level) n from public.characters where id = $1`, [p.heroId])).n);
+  const { writs } = await state(p);
+  assert.equal(writs[await region('lionhaven')], fee);
+  assert.equal(writs[await region('mosshithe')], 0);
   const w = await portWater('lionhaven');
   await sql(`update public.ships set state = 'anchored', city = null, water = $2 where id = $1`, [p.ship, w]);
   await sql(`insert into public.ship_aboard (character_id, ship_id) values ($1, $2)`, [p.heroId, p.ship]);
@@ -383,7 +389,8 @@ test('a foreign port asks the captain for a border writ, and guards turn a Wante
   await sql(`update public.characters set gold = 5000 where id = $1`, [p.heroId]);
   await fails(p.call('ship_dock', { p_ship: p.ship, p_city: 'kaldhavn' }), 'e_ship_no_port');
   await p.call('ship_dock', { p_ship: p.ship, p_city: 'lionhaven' });
-  assert.ok(Number((await p.hero()).gold) < 5000);
+  assert.equal(Number((await p.hero()).gold), 5000 - fee);
+  assert.equal((await state(p)).writs[await region('lionhaven')], 0);
   assert.equal((await p.hero()).location, 'lionhaven');
 });
 

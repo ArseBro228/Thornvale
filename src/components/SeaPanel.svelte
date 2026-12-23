@@ -36,6 +36,7 @@
   const ports = $derived(anchored ? portsAt(water) : []);
   const shores = $derived(anchored && water ? water.shore.map(land).filter((r) => !!r && r.open && !!r.entry && !(ship?.mine && ports.includes(r.entry))) : []);
   const fee = (region: string) => st?.writs?.[region] ?? 0;
+  const portFee = (city: string | null) => fee(game.zones.find((z) => z.id === city)?.region ?? '');
 
   // ---- the way that lies ahead of a ship under way ----
   const ahead = $derived.by(() => {
@@ -103,8 +104,7 @@
     {#if ports.length || shores.length}
       <div class="lands">
         {#each ports as p (p)}
-          {@const r = game.zones.find((z) => z.id === p)?.region ?? ''}
-          {#if ship.mine}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void dockShip(ship.id, p)}><strong>⚓ Into the harbour of {place(p)}</strong>{#if fee(r)}<span class="small">border writ {fee(r).toLocaleString()} gold</span>{/if}</button>{/if}
+          {#if ship.mine}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void dockShip(ship.id, p)}><strong>⚓ Into the harbour of {place(p)}</strong>{#if portFee(p)}<span class="small">border writ {portFee(p).toLocaleString()} gold</span>{/if}</button>{/if}
         {/each}
         {#each shores as r (r!.id)}
           <button disabled={game.busy || !!c.action} onclick={() => void goAshore(r!.id)}><strong>🚣 Go ashore: {r!.name}</strong><span class="small muted">Lv {r!.min_level}+{#if fee(r!.id)}{' · '}border writ {fee(r!.id).toLocaleString()} gold{/if}</span></button>
@@ -129,10 +129,10 @@
         {#if way?.route.length}
           <p class="small"><strong>{plural(way.route.length, 'water', 'waters')}, about {mins(way.secs)}</strong>{#if ship.sailors}, <span class:bad={way.food > ship.rations}>{plural(way.food, 'ration', 'rations')}</span>{/if}{#if way.route.length > 1}{' '}<span class="muted">(with the wind of this moment)</span>{/if}.{#if stormy}{' '}<span class="warn">⛈ {plural(stormy, 'storm', 'storms')} on the way.</span>{/if}</p>
           <div class="row">
-            {#if chart.dock}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void go(chart.dock)}>⛵ Set sail for {place(chart.dock)}</button>
+            {#if chart.dock}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void go(chart.dock)}><strong>⛵ Set sail for {place(chart.dock)}</strong>{#if portFee(chart.dock)}<span class="small">border writ {portFee(chart.dock).toLocaleString()} gold</span>{/if}</button>
             {:else}
               <button class="primary" disabled={game.busy || !!c.action} onclick={() => void go(null)}>⛵ Set sail</button>
-              {#each pickPorts as p (p)}{#if p !== ship.city}<button disabled={game.busy || !!c.action} onclick={() => void go(p)}>…and into {place(p)}</button>{/if}{/each}
+              {#each pickPorts as p (p)}{#if p !== ship.city}<button disabled={game.busy || !!c.action} onclick={() => void go(p)}><span>…and into {place(p)}</span>{#if portFee(p)}<span class="small muted">border writ {portFee(p).toLocaleString()} gold</span>{/if}</button>{/if}{/each}
             {/if}
             <button class="link small" onclick={() => { chart.pick = null; chart.dock = null; }}>Clear</button>
           </div>
@@ -169,6 +169,7 @@
   .sight { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
   .sight > span:nth-child(2) { flex: 1 1 10rem; }
   .ic { font-size: 1.4rem; }
+  .row button span.small { margin-left: 0.5rem; }
   .lands { display: grid; gap: 0.4rem; }
   .lands button { display: flex; justify-content: space-between; align-items: center; gap: 0.2rem 0.6rem; flex-wrap: wrap; text-align: left; }
   .see { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
