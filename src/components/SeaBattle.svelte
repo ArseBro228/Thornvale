@@ -38,7 +38,9 @@
   let sent = 0;
   $effect(() => { if (b?.status === 'boarding' && b.fighting && b.fight && sent !== b.fight) { sent = b.fight; game.wantTab = 'adventure'; game.fightShow++; } });
   const fightOn = $derived(!!game.me?.battle);
-  $effect(() => { if (b?.status === 'boarding' && !fightOn) void loadSea(); });
+  // Whoever only watches looks every few seconds how it goes. (Two plain yes-or-no values: asking on every new answer would never stop asking.)
+  const boarding = $derived(b?.status === 'boarding');
+  $effect(() => { if (!boarding || fightOn) return; void loadSea(); const t = setInterval(() => void loadSea(), 4000); return () => clearInterval(t); });
 
   // ---- what the last turn took ----
   let was: { id: number; turn: number; end: unknown; mh: number; ms: number; mc: number; fh: number; fs: number; fc: number } | null = null;
