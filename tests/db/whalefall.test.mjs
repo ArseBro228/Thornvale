@@ -51,7 +51,7 @@ test('a giant is only fought the party way, and always counts for three heroes a
   await b.call('party_start_fight', { p_monster: m.id });
   g = await group(b);
   assert.equal(g.monster_max_hp, Math.round(m.hp * 2.5), 'two heroes meet the same giant');
-  assert.equal(await one(`select public.group_hp(m, 5) from public.monsters m where id = $1`, [m.id]), m.hp * 4);
+  assert.equal(await one(`select public.group_hp(m, 5) from public.monsters m where id = $1`, [m.id]), Math.round(m.hp * 4.75), 'a fifth hero counts double (v0.38.4)');
   // A usual monster is counted as before, and still needs somebody else for a party fight.
   assert.equal(await one(`select public.group_hp(m, 2)::float8 / m.hp from public.monsters m where id = 'bramble_wolf'`) > 1.7, true);
   const d = await hero('Wolfalone', 'mossy_hollow');

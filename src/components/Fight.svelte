@@ -36,7 +36,7 @@
   import { itemGlyph } from '../lib/icons';
   import GiantCard from './GiantCard.svelte';
   import { equippedSkills, fightAction, game, heroHp, kitSkills, partyFight, serverNow, startFight } from '../lib/game.svelte';
-  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState, type Skill } from '../lib/types';
+  import { CONSUMABLE_CATS, DMG_INFO, className, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState, type PartyHero, type Skill } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -50,6 +50,7 @@
   import { STATE_TEXT, planWords } from '../lib/combotext';
   import { comboBook, loadComboBook } from '../lib/combobook.svelte';
   import { answerChip, answerWhen } from '../lib/answers';
+  import { CROWD, harderBlows, partyShare, strikesNow } from '../lib/bigparty';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -114,6 +115,15 @@
   const names = $derived(Object.fromEntries((pf?.heroes ?? []).map((h) => [h.character_id, h.name])));
   const myTurnDone = $derived(party && active && battle.swings_left <= 0);
   const waitingFor = $derived((pf?.heroes ?? []).filter((h) => h.status === 'active' && !h.done).map((h) => h.name));
+  // --- v0.38.4: big parties. My card stays as it is, the others become small tiles; a tap on one aims my help at it.
+  const crowd = $derived((pf?.heroes.length ?? 0) >= CROWD);
+  const bigCards = $derived(crowd ? pf!.heroes.filter((h) => h.character_id === me.character.id) : pf?.heroes ?? []);
+  const tiles = $derived(crowd ? pf!.heroes.filter((h) => h.character_id !== me.character.id) : []);
+  const standing = $derived((pf?.heroes ?? []).filter((h) => h.status === 'active').length);
+  const share = $derived(partyShare(pf?.heroes.length ?? 1));
+  let crowdOpen = $state(false);
+  const tileSays = (h: PartyHero) =>
+    h.status === 'lost' ? __t('fallen') : h.status === 'fled' ? __t('left') : h.guarding ? __t('defending') : h.done ? __t('ready') : __t('choosing…');
   const isLeader = $derived(!!game.party?.party && game.party.party.leader_id === me.character.id);
   let now = $state(serverNow());
   $effect(() => {
@@ -463,7 +473,7 @@
       <!-- v0.34.5: Poise, and what is open on it for a combo. -->
       <div class="combo small">
         <span class="poise" class:broken title={broken ? 'Its Poise is broken: it takes 30% more damage until the end of this turn.' : 'Every combo cracks its Poise. When it breaks, the foe drops its next move, cannot strike that turn and takes 30% more damage until the end of your next turn.'}>
-          {#if broken}💥 Broken: +30% damage{:else}<span class="muted">Poise</span>{#each { length: pois.max } as _, i}<i class:gone={i >= pois.left}></i>{/each}{/if}
+          {#if broken}💥 Broken: +30% damage{:else}<span class="muted">Poise</span>{#if pois.max > 10}<strong>{pois.left} / {pois.max}</strong>{:else}{#each { length: pois.max } as _, i}<i class:gone={i >= pois.left}></i>{/each}{/if}{/if}
         </span>
         {#each open as o (o.id)}
           {@const look = stateLook(o.id)}
@@ -502,7 +512,7 @@
       {#if (pf && active ? pf.stunned : battle.stunned)}<span class="chip state">stunned</span>{/if}
       {#if (pf && active ? pf.m_weak_turns : battle.m_weak_turns) > 0}<span class="chip state">weakened {pf && active ? pf.m_weak_turns : battle.m_weak_turns}</span>{/if}
       {#if (pf && active ? pf.dot_turns : battle.dot_turns)}<span class="chip state">lingering {pf && active ? pf.dot_dmg : battle.dot_dmg}/turn · {pf && active ? pf.dot_turns : battle.dot_turns}</span>{/if}
-      {#if pf && pf.strikes > 1}<span class="chip state" title="With 3 or more heroes it strikes twice a turn">2 strikes a turn</span>{/if}
+      {#if pf && pf.strikes > 1}<span class="chip state" title={__t('Twice with 3 or more heroes. In a party of 6 or more once for every two heroes who stand, and every hero past the fourth makes its blows harder.')}>{__t('{0} strikes a turn', [strikesNow(pf.strikes, active ? standing : pf.heroes.length)])}{active && harderBlows(standing) > 0 ? ` · +${harderBlows(standing)}%` : ''}</span>{/if}
       {#if active && ms.mk && ms.mk.u >= turnNow}<span class="chip state" title="It takes more damage from everything">🎯 open +{pct(ms.mk.p)}% · {ms.mk.u - turnNow + 1}</span>{/if}
       {#if active && ms.fb && ms.fb.u >= turnNow}<span class="chip state" title="If it makes a special move all the same, it takes this much arcane damage">✋ {__t('forbidden: {0} damage', [Math.round(ms.fb.d).toLocaleString()])} · {ms.fb.u - turnNow + 1}</span>{/if}
       {#if hands}<span class="chip state" title="Every new hand that strikes it makes all blows on it stronger, 5 hands at most">📣 {__t('Focus: {0}', [plural(hands.hands, 'hand', 'hands')])} +{hands.pct}% · {hands.left}</span>{/if}
@@ -538,8 +548,8 @@
   </div>
 
   {#if pf && active}
-    <div class="heroes">
-      {#each pf.heroes as h (h.character_id)}
+    <div class="heroes" class:solo={crowd}>
+      {#each bigCards as h (h.character_id)}
         {@const mine = h.character_id === me.character.id}
         <div class="hero-card" class:mine class:out={h.status !== 'active'}>
           <div class="spread small">
@@ -553,6 +563,28 @@
         </div>
       {/each}
     </div>
+    {#if crowd}
+      <!-- On a phone the tiles are folded into one line of small upright health bars. -->
+      <button class="strip small" aria-expanded={crowdOpen} onclick={() => (crowdOpen = !crowdOpen)} title={crowdOpen ? __t('Hide the others') : __t('Show the others')}>
+        <span>👥 {standing}/{pf.heroes.length}</span>
+        <span class="bars" aria-hidden="true">{#each tiles as h (h.character_id)}<i class:done={h.done} class:out={h.status !== 'active'} class:low={h.hp / Math.max(1, h.max_hp) <= 0.35} style:--hp="{h.status === 'active' ? Math.round((h.hp / Math.max(1, h.max_hp)) * 100) : 0}%"></i>{/each}</span>
+        <span class="caret">{crowdOpen ? '▴' : '▾'}</span>
+      </button>
+      <div class="crowd" class:shut={!crowdOpen} role="group" aria-label={__t('Your party')}>
+        {#each tiles as h (h.character_id)}
+          {@const hp = Math.max(0, Math.min(100, Math.round((h.hp / Math.max(1, h.max_hp)) * 100)))}
+          {@const aimed = helpAim?.k === 'a' && helpAim.id === h.character_id}
+          <button class="tile" class:out={h.status !== 'active'} class:done={h.done} class:low={hp <= 35} class:aimed disabled={h.status !== 'active' || !hasForOne}
+            aria-pressed={aimed} title={`${h.name} · ${className(h.class)} ${h.level} · ${h.hp.toLocaleString()} / ${h.max_hp.toLocaleString()} · ${tileSays(h)}`}
+            onclick={() => (helpAim = aimed ? null : { k: 'a', id: h.character_id, name: h.name })}>
+            <span class="tn">{h.name}</span>
+            <span class="ts" aria-hidden="true">{h.gh ? '👻' : h.status === 'lost' ? '✖' : h.status === 'fled' ? '↩' : aimed ? '💚' : h.guarding ? '🛡' : h.done ? '✓' : ''}</span>
+            <span class="tb"><i style:width="{hp}%"></i>{#if h.shield > 0}<b style:width="{Math.min(100, Math.round((h.shield / Math.max(1, h.max_hp)) * 100))}%"></b>{/if}</span>
+          </button>
+        {/each}
+      </div>
+      <p class="muted small crowdline" class:shut={!crowdOpen}>{__t('{0} of {1} heroes stand', [standing, pf.heroes.length])} · {__t('each gets {0}% of the usual share', [Math.round(share * 100)])}</p>
+    {/if}
   {:else}
     <div class="you">
       {#key hs.cm?.a}<DualMeter hp={ghost ? bodyHp(hs.cm, youHp.hp) : youHp.hp} maxHp={youHp.max} {mana} maxMana={battle.max_mana ?? 0} size="lg" label={me.character.name} shield={battle.shield ?? 0} />{/key}
@@ -609,7 +641,7 @@
   {#if active}
     {#if myTurnDone}
       <p class="small banner wait">
-        {waitingFor.length ? `Waiting for ${waitingFor.join(', ')}.` : 'The monster is about to act.'}
+        {waitingFor.length > 4 ? __t('Waiting for {0} heroes.', [waitingFor.length]) : waitingFor.length ? `Waiting for ${waitingFor.join(', ')}.` : 'The monster is about to act.'}
       </p>
     {:else}
       <div class="spread small turnline">
@@ -696,7 +728,9 @@
       <div class="help small" role="group" aria-label="Whom your support skills help">
         <span class="muted" title="Heals, shields, mana and blessings for one go to whoever you pick here. Companions and summons only take healing. Party skills always reach everyone.">💚 Help:</span>
         <button class="hchip" class:on={!helpAim} onclick={() => (helpAim = null)}>You</button>
-        {#each allies as a (a.k === 'a' ? a.id : `p${a.i}`)}
+        {#if crowd && helpAim?.k === 'a'}<button class="hchip on" onclick={() => (helpAim = null)}>{helpAim.name}</button>
+        {:else if crowd}<button class="hchip" onclick={() => (crowdOpen = true)}>{__t('tap a hero above')}</button>{/if}
+        {#each crowd ? allies.filter((a) => a.k === 'p') : allies as a (a.k === 'a' ? a.id : `p${a.i}`)}
           <button class="hchip" class:on={sameAim(a, helpAim)} onclick={() => (helpAim = a)}>{a.k === 'p' ? '🐾 ' : ''}{a.name}</button>
         {/each}
       </div>
@@ -749,7 +783,7 @@
       {/if}
       <div class="muted small">
         Dealt {battle.dmg_dealt} · Taken {battle.dmg_taken} · Best hit {battle.best_hit} · Crits {battle.crits}
-        {#if party} · Party fight: full XP, 75% gold{/if}
+        {#if party && Number(battle.xp_share ?? 1) < 1} · {__t('Big party: {0}% of the XP and spoils, {1}% of the gold', [Math.round(Number(battle.xp_share) * 100), Math.round(Number(battle.gold_share ?? 0.75) * 100)])}{:else if party} · Party fight: full XP, 75% gold{/if}
         {#if battle.status === 'won' && phases > 1} · Two bars beaten: +50% XP and gold{/if}
       </div>
       {#if slainList.length}
@@ -821,6 +855,21 @@
   .hero-card { min-width: 0; display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
   .hero-card.mine { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 1px rgba(201, 161, 74, 0.15); }
   .hero-card.out { opacity: 0.55; }
+  .crowd { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.3rem; }
+  .strip { display: none; }
+  .tile { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.25rem; align-items: center; padding: 0.25rem 0.4rem 0.3rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); text-align: left; font-size: max(0.78rem, var(--fs-min)); line-height: 1.25; }
+  .tile:disabled { opacity: 1; cursor: default; }
+  .tile.done { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+  .tile.aimed { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+  .tile.out, .tile.out:disabled { opacity: 0.45; }
+  .tn { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ts { color: var(--good); }
+  .tile.out .ts { color: var(--bad); }
+  .tb { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(0, 0, 0, 0.4); }
+  .tb i { position: absolute; inset: 0 auto 0 0; background: var(--good); transition: width 0.3s; }
+  .tb b { position: absolute; top: 0; left: 0; height: 2px; background: #9cc4ee; }
+  .tile.low .tb i { background: var(--bad); }
+  .crowdline { margin: 0.15rem 0 0; }
   .hname { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .state { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); white-space: nowrap; }
   .state.done { color: var(--good); }
@@ -876,6 +925,10 @@
     /* "(recovering)" and the like go on a line of their own, smaller, instead of breaking mid-word. */
     .actions .drop .st { display: block; font-size: max(0.72rem, var(--fs-min)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .heroes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .heroes.solo { grid-template-columns: minmax(0, 1fr); }
+    /* 19 others in five columns: four short rows, so the log and the buttons keep their place. */
+    .crowd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.2rem; }
+    .tile { padding: 0.15rem 0.3rem 0.25rem; }
   }
   /* v0.22.17: phones. The fight fills the screen (see Adventure.svelte): the log sits between the foe and your own
      bars and takes the room that is left, so the buttons stay at the bottom of the screen. */
@@ -883,7 +936,14 @@
     .fight { display: flex; flex-direction: column; }
     .fight > :global(*) { flex: none; }
     .fight > :global(.blog) { order: 1; flex: 1 1 6.5rem; min-height: 6.5rem; max-height: none; font-size: 0.95rem; }
-    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.ghosts), .fight > :global(.tides), .fight > :global(.verses), .fight > :global(.command), .fight > :global(.hours), .fight > :global(.omens), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
+    .fight > .strip { display: flex; align-items: center; gap: 0.5rem; min-height: 2.1rem; padding: 0.2rem 0.55rem; background: transparent; border-color: var(--line); color: var(--muted); white-space: nowrap; }
+    .strip .bars { flex: 1; min-width: 0; display: flex; gap: 2px; height: 1.35rem; }
+    .strip .bars i { flex: 1; min-width: 3px; border-radius: 2px; background: linear-gradient(to top, var(--good) var(--hp), rgba(0, 0, 0, 0.45) var(--hp)); opacity: 0.6; }
+    .strip .bars i.done { opacity: 1; }
+    .strip .bars i.low { background: linear-gradient(to top, var(--bad) var(--hp), rgba(0, 0, 0, 0.45) var(--hp)); opacity: 1; }
+    .strip .bars i.out { background: var(--line); opacity: 0.35; }
+    .crowd.shut, .crowdline.shut { display: none; }
+    .fight > .strip, .fight > .heroes, .fight > .crowd, .fight > .crowdline, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.ghosts), .fight > :global(.tides), .fight > :global(.verses), .fight > :global(.command), .fight > :global(.hours), .fight > :global(.omens), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
     .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
     .fight > .hint { order: 3; }
     .fight h2 { font-size: 1.2rem; margin: 0; }
