@@ -80,6 +80,26 @@ select pg_temp.patch('public.battle_deed_of(public.battles, timestamptz)', 'publ
 select pg_temp.patch('public.secret_deed(public.battles, public.monster_records)', 'public.world_night(b.started_at) or public.world_night(now())', 'public.hero_night(b.character_id, b.started_at) or public.hero_night(b.character_id, now())');
 select pg_temp.patch('public.auto_ff(uuid, timestamptz)', 'public.world_night(t)', 'public.hero_night(cid, t)');
 select pg_temp.patch('public.play_at(uuid[], timestamptz)', 'public.world_night(t), (select', '(select string_agg(public.hero_night(i, t)::text, '','' order by i) from unnest(ids) i), (select');
+-- Skills that are stronger at night, and the souls of the ring, look at the sky the hero stands under.
+create or replace function public.skill_moment(sk public.skills, tn int, last int, p_night boolean) returns public.skills language plpgsql stable set search_path to 'public' as $$
+declare x numeric := 1;
+begin
+  if sk.fx ? 'wait' then x := x * (1 + (sk.fx ->> 'wait')::numeric * least(8, greatest(0, tn - coalesce(last, 0)))); end if;
+  if sk.fx ? 'moon' then x := x * case when p_night then 1 + (sk.fx ->> 'moon')::numeric else 0.95 end; end if;
+  if x <> 1 then
+    sk.mult := round(sk.mult * x, 4); sk.exec_mult := round(sk.exec_mult * x, 4);
+    sk.heal_pct := round(sk.heal_pct * x, 4); sk.shield_pct := round(sk.shield_pct * x, 4);
+  end if;
+  return sk;
+end $$;
+create or replace function public.skill_moment(sk public.skills, tn int, last int) returns public.skills language plpgsql stable set search_path to 'public' as $$
+begin
+  return public.skill_moment(sk, tn, last, public.world_night(public.play_now()));
+end $$;
+revoke all on function public.skill_moment(public.skills, int, int, boolean) from public, anon, authenticated;
+select pg_temp.patch('public.battle_use_skill_v0348(public.battles, public.skills)', $a$public.skill_moment(sk, tn, (b.h_state -> 'lu' ->> sk.id)::int)$a$, $b$public.skill_moment(sk, tn, (b.h_state -> 'lu' ->> sk.id)::int, public.hero_night(b.character_id, public.play_now()))$b$);
+select pg_temp.patch('public.pvp_use_skill_v0348(public.pvp_fights, integer, integer, public.skills)', $a$public.skill_moment(sk, rnd, (a -> 'lu' ->> sk.id)::int)$a$, $b$public.skill_moment(sk, rnd, (a -> 'lu' ->> sk.id)::int, public.hero_night(case when a ->> 'id' ~ '^[0-9a-f-]{36}$' then (a ->> 'id')::uuid end, public.play_now()))$b$);
+select pg_temp.patch('public.pvp_fighter_live_v0345(uuid, text)', 'public.world_night(now())', 'public.hero_night(cid, now())');
 select pg_temp.patch('public.clime_state(uuid)', 'ph := public.clime_phase(now());', 'ph := public.sun_phase(z.region, now());');
 select pg_temp.patch('public.clime_state(uuid)', '''underground'', z.dungeon is not null,', '''underground'', z.dungeon is not null,
     ''lamp'', case when public.sunless(z.region) and z.dungeon is null then public.lamp_json(z.region) end,');

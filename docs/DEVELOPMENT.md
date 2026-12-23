@@ -338,8 +338,8 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 
 ## Giants (v0.38.2)
 
-- **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes (see "Big parties" for more than four).
-- **State** is `m_state.gi` (the letters are explained above `gi_set()` in 0288). `giant_plan()` at the start of a turn says what comes (`turn % 6`: 2 grip, 4 the blow is announced, 5 it falls, 1 the sweep, not in turn 1), `giant_act()` at the end of the turn does it, `giant_free()` after every blow looks whether the held hero is torn loose, `gi_rises()` whether it gets up again. A held hero has `h_state.grip` and `daze`.
+- **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`; on the Sunless Coast also `snuff` and `stare`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes (see "Big parties" for more than four).
+- **State** is `m_state.gi` (the letters are explained above `gi_set()` in 0288). `giant_plan()` at the start of a turn says what comes (`turn % 6`: 2 grip, 3 the long breath, 4 the blow is announced, 5 it falls, 0 the hungry eye, 1 the sweep, not in turn 1), `giant_act()` at the end of the turn does it, `giant_free()` after every blow looks whether the held hero is torn loose, `gi_rises()` whether it gets up again. A held hero has `h_state.grip` and `daze`.
 - A new way to hurt a monster must pass the damage to `gi_hit()`, or it does not count for tearing loose and for "two must finish it".
 - **Numbers** are in `combat_tune` (`giant_*`) with a mirror in `src/lib/giants.ts`; `tests/db/whalefall.test.mjs` compares them. Tuned with simulated Group Auto-Battle of level-70 heroes in plain shop gear: alone 4 of 64 won, pairs about 60%, three heroes 65 to 100%, four nearly always; the Undying Heart needs four with a healer. No player has tried them yet.
 - Rules that pick a monster for a hero who is alone (ambushes, night, lairs) must leave giants out: `cardinality(tricks) = 0`.
@@ -367,6 +367,19 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **The migration** is written by `scripts/whalefall/gen.mjs` (see its head for the steps) from `engine.sql`, `body.sql`, `fauna.mjs` (names) and `items.mjs`; `node scripts/l10n0288/gen.mjs` appends the Ukrainian. Edit these, not the file.
 - **Landings** are the lands in `sea_waters.shore`; the list is `LANDINGS` in `gen.mjs`.
 
+## The Sunless Coast (v0.38.6)
+
+- **94 lands** with `continent = 'sunless'` and ids `sl_*` (hunting grounds `sp_*`), built like Whalefall: no side, not contestable, ruled by the lord who lives there. The waters around it are dark water (kind 3, level 70).
+- **It is always night there, except where a lamp burns.** `sun_phase(region, t)` and `sun_night(region, t)` are the only places that know it: whatever asks "is it night?" for a place or a hero must ask them (or `hero_night(hero, t)`), never `clime_phase()` or `world_night()`. Those two still give the sky of the rest of the world.
+- **Lamps** are rows of `lamp_lights` with a start and an end. `lamp_feed(logs)` makes the last row longer or starts a new one: `lamp_secs` for a log, `lamp_hours` at most. Old rows stay for some days, because the hours of a hero who was away are worked out later and must find the light that was there.
+- **Dark is rich:** `dark_tries()` raises the rolls for materials by `dark_rich` where no lamp burns. It stands inside `loot_rolls()`, so the share of a big party comes on top.
+- **Two more tricks of giants:** `snuff` (one of five heroes must Defend, else everybody strikes 35% weaker for two turns: `gi_flame()`, `gi_keeps()` for Group Auto-Battle) and `stare` (it strikes whoever did the most damage in the turn, by their share of it). Both are done in `giant_light()`; the mirror is `flamesNeed()` and `starePart()` in `src/lib/giants.ts`.
+- **What is found:** tier 17 (`foe_tier()`), named pieces `sl_*`. All monsters of one name share a piece.
+- **Boards:** on the far lands `board_posts()` shows twelve hunts and twelve lords a day, picked by the date.
+- **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 64 won, pairs 10 of 48, three heroes about half, four with a healer nearly always. She Who Ate the Sun is meant for more than four. No player has tried it yet.
+- **The migration** is written by `scripts/sunless/gen.mjs` (its head has the steps) from `engine.sql`, `body.sql`, `fauna.mjs` and `items.mjs` through `scripts/lib/farland.mjs`, which the next far land can use too; `node scripts/l10n0294/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- `tests/db/sunless.test.mjs` covers all of it, and the numbers the client has.
+
 ## Tiers of gear and materials (v0.36.8)
 
 There are 18 tiers. `tier` is always the rank by level: a new one every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100.
@@ -374,7 +387,7 @@ There are 18 tiers. `tier` is always the rank by level: a new one every five lev
 - **The number at the end of an id is not the tier.** Tiers 8, 9 and 10 of the old ten are ranks 9, 11 and 13 now, but their ids stayed (`ingot_8` is Duskiron, tier 9). The new ones end in 11 to 18. Never cut a tier out of an id: read `resources.tier` or `level_tier(min_level)`. To build an id use `mat_no(tier)` (client: `matNo()`, `matId()`).
 - **Formulas use `tier_pow(tier)`** (client: `tierPow()`), the old scale of ten with halves in between. Times, yields and bonuses were tuned with it.
 - Other helpers, each with a mirror in `src/lib/types.ts` or `src/lib/profbonus.ts`: `tier_level()`, `tier_name()`, `prof_need()` (skill), `wear_level()` (never above 70), `food_tier()`, `material_worth()`, `tier_bulk()`. `tests/db/eighteen_tiers.test.mjs` compares both sides.
-- Item levels above 70 are sold nowhere. Those of level 75 lie on Whalefall. `deep_hoard()` leaves the raw materials of 80 and 90 under dungeon guardians of level 65 and more until their lands open. Then move them there.
+- Item levels above 70 are sold nowhere. Those of level 75 lie on Whalefall, those of 80 on the Sunless Coast. `deep_hoard()` leaves the raw materials of 90 on the seventh floor of dungeons of level 65 and more until their land opens. Then move them there.
 - The names of the eight new tiers and their gear stand in `scripts/tiers18/words.mjs`; `node scripts/tiers18/gen.mjs` prints the second half of the migration.
 
 ## The first hours (v0.34.2)

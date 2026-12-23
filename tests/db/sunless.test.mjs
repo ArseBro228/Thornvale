@@ -53,6 +53,12 @@ test('it is always night on the Sunless Coast, and as ever elsewhere', async () 
   }
 });
 
+test('nothing that asks for the night of a hero or a place asks the sky of the whole world', async () => {
+  const left = await sql(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'world_night|clime_phase'
+    and p.proname not in ('world_night', 'clime_phase', 'sun_phase', 'clime_map', 'ship_leg', 'ship_state', 'skill_moment')`);   // the map as a whole, ships at sea, and the old short form
+  assert.deepEqual(left, []);
+});
+
 test('wood in the lamp makes day for everybody in the land, and for nobody else', async () => {
   await dark();
   const a = await hero('Lampbearer'), b = await hero('Lampguest', 'g_mine_sl_wicks_end'), c = await hero('Farguest', 'sp_oil_quay');
