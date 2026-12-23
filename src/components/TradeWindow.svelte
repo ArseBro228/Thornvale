@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.13.1: trading with a hero standing in the same place. Both sides put in items and gold;
   // the swap happens when both accept the same offer (any change clears both accepts).
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { itemGlyph } from '../lib/icons';
@@ -150,7 +151,7 @@
               {#if mats.length || larder.length}
                 <ul class="mats">
                   {#each mats as r (r.key)}
-                    <li><span>{r.name} <span class="muted small">T{r.tier} · {r.n.toLocaleString()}</span></span>
+                    <li><span>{r.name} <span class="muted small"><Metal t={r.tier} coin /> {r.n.toLocaleString()}</span></span>
                       <input type="number" min="0" max={r.n} value={goods[r.key] ?? 0} aria-label="How many {r.name}"
                         oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
                   {/each}
@@ -185,7 +186,7 @@
               <ul class="items">
                 {#each t.their_goods ?? [] as g (g.key)}
                   <li><span>{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}</span><span>{goodName(g)}</span>
-                    <span class="muted small">×{g.qty.toLocaleString()}{g.kind === 'res' ? ` · T${g.tier}` : ' · to your Larder'}</span></li>
+                    <span class="muted small">×{g.qty.toLocaleString()}{#if g.kind === 'res'}{' '}<Metal t={g.tier} coin />{:else}{' '}· to your Larder{/if}</span></li>
                 {/each}
               </ul>
             {/if}

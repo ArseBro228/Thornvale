@@ -37,7 +37,7 @@
     </button>
     {#if open}
       <p class="small muted">
-        Each guild star opens one tier. Stars are never spent: an upgrade costs gold from the treasury and materials,
+        Each guild star opens one row of upgrades. Stars are never spent: an upgrade costs gold from the treasury and materials,
         taken from the guild storehouse first, then from your bag. If Glory fades and the guild loses stars, upgrades
         above its stars switch off until it earns them back.
       </p>

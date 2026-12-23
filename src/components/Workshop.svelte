@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import ItemDetails from './ItemDetails.svelte';
@@ -11,7 +12,7 @@
   import ProfProgress from './ProfProgress.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
-  import { craftAim, craftAimCost, craftExc, craftFail, craftQuality, craftSecs, qualityChances, QUALITIES, QUALITY_LABEL, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type ProfSheet, type Recipe, type Station } from '../lib/types';
+  import { craftAim, craftAimCost, craftExc, craftFail, craftQuality, craftSecs, qualityChances, QUALITIES, QUALITY_LABEL, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type ProfSheet, type Recipe, type Station, tierName } from '../lib/types';
   import { supabase } from '../lib/supabase';
 
   let { npc = 'tilda', station: at = null, head = false }: { npc?: string | null; station?: Station | null; /** its own heading: it stands under something else */ head?: boolean } = $props();
@@ -143,7 +144,7 @@
   const qTip = (r: Recipe) => {
     const p = qsheet![r.prof!], c = qualityChances(qOf(r));
     const skill = Math.min(0.3, 0.01 * Math.max(0, p.level - (r.prof_level ?? 0)));
-    return `Quality bonus ${pc(qOf(r))}: skill above the pattern +${pc(skill)}, crafting tool (tier ${p.tool_tier}) +${pc(p.tool)}, its upgrades (+${p.upgrade_lv}) +${pc(p.upgrade)}, Fine Finish +${pc(p.train)}. `
+    return `Quality bonus ${pc(qOf(r))}: skill above the pattern +${pc(skill)}, crafting tool (${p.tool_tier ? tierName(p.tool_tier) : '-'}) +${pc(p.tool)}, its upgrades (+${p.upgrade_lv}) +${pc(p.upgrade)}, Fine Finish +${pc(p.train)}. `
       + `A piece that comes out: ${QUALITIES.map((k, i) => `${QUALITY_LABEL[k]} ${pc(c[i])}`).join(', ')}. Exceptional work is at least Superior.`;
   };
   const missP = (r: Recipe) => 1 - (1 - failP(r)) * (aimOf(r) ? aimP(r, aimOf(r)) : 1);
@@ -168,7 +169,7 @@
       const label = r.id.includes('_down_') ? 'Split essence' : r.id.includes('_up_') ? 'Fuse essence' : (({ ingot: 'Ingots', plank: 'Planks', leather: 'Leather', cutgem: 'Cut gems' } as Record<string, string>)[k] ?? k);
       return { key: label, label, order: ['Ingots', 'Planks', 'Leather', 'Cut gems', 'Fuse essence', 'Split essence'].indexOf(label) };
     }
-    return { key: `t${r.tier}`, label: `Tier ${r.tier} (lv ${TIER_LEVELS[r.tier - 1] ?? 1})`, order: r.tier };
+    return { key: `t${r.tier}`, label: `${tierName(r.tier)} (lv ${TIER_LEVELS[r.tier - 1] ?? 1})`, order: r.tier };
   }
   const inTab = $derived(mine.filter((r) => r.kind === tab));
   const groupsAll = $derived.by(() => {
@@ -235,7 +236,7 @@
     <label>Tier
       <select bind:value={tier}>
         <option value={0}>All</option>
-        {#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{i + 1} (lv {lv})</option>{/each}
+        {#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}
       </select>
     </label>
     <label><input type="checkbox" bind:checked={onlyCan} /> Only what I can make</label>
@@ -257,7 +258,7 @@
       <ItemIcon kind={oi.kind} tint={oi.tint} size={32} />
       <div class="grow">
         <button class="link name" title="Show all details" aria-expanded={openRecipe === r.id} onclick={() => (openRecipe = openRecipe === r.id ? null : r.id)}><strong>{outName(r)}</strong> <span class="muted">{openRecipe === r.id ? '▴' : '▾'}</span></button>
-        <span class="small tier" title="Tier {r.tier}: level {TIER_LEVELS[r.tier - 1] ?? '30+'}">Tier {r.tier}</span>{#if r.out_kind === 'item' && (game.itemBrief[r.out_id]?.min_level ?? 1) > 1}<span class="small muted">{' '}· lv {game.itemBrief[r.out_id].min_level}</span>{/if}
+        <span class="small"><Metal t={r.tier} /></span>{#if r.out_kind === 'item' && (game.itemBrief[r.out_id]?.min_level ?? 1) > 1}<span class="small muted">{' '}· lv {game.itemBrief[r.out_id].min_level}</span>{/if}
         <div class="small inputs">
           {#each Object.entries(r.inputs) as [k, v] (k)}
             <span class:bad={have(k) < needOf(r, v)} class:good={have(k) >= needOf(r, v)}>{needOf(r, v)} × {resName(k)} <span class="muted">({have(k)})</span></span>
@@ -328,7 +329,6 @@
   .qual { color: #6fb7d9; cursor: help; }
   .qty input { width: 4.2rem; padding: 0.3rem 0.35rem; text-align: right; }
   .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }
-  .tier { color: var(--accent); }
   .full { flex-basis: 100%; }
   .job { border: 1px solid var(--accent, #c9a14a); border-radius: 8px; padding: 0.55rem 0.7rem; background: var(--panel-2); }
   .job.failed { border-color: var(--danger, #c0564b); }

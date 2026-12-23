@@ -293,7 +293,7 @@
             {:else}
               <div>Claim 1 to {quote.max_claims ?? w?.max_claims ?? 3} of their lands. Only claimed lands can be besieged in this war.</div>
               {#each quote.lands as l (l.id)}
-                <label><input type="checkbox" checked={claims.includes(l.id)} onchange={() => toggleClaim(l.id)} /> {l.name} <span class="muted">· level {l.min_level} · tier {l.tier} · {l.cost} gold</span></label>
+                <label><input type="checkbox" checked={claims.includes(l.id)} onchange={() => toggleClaim(l.id)} /> {l.name} <span class="muted">· level {l.min_level} · grade {l.tier} · {l.cost} gold</span></label>
               {/each}
               <label>Opens in
                 <input type="number" min={w?.min_hours ?? 3} max={w?.max_hours ?? 48} bind:value={hours} style="width:4.5rem" /> hours

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
@@ -111,7 +112,7 @@
       <div class="ings">
       {#each have as x (x.id)}
         <button class="ing" class:on={!!pot[x.id]} onclick={() => add(x.id)} title={`${virtues(x.id)} · ${tastes(x.id)}`}>
-          {x.r.name} <span class="muted small">t{x.r.tier} × {x.qty}</span>
+          {x.r.name} <span class="muted small"><Metal t={x.r.tier} coin /> × {x.qty}</span>
         </button>
       {:else}
         <p class="small muted">No ingredients in your Resource Bag. Fish, hunt beasts, gather, or visit the Grocer.</p>
@@ -164,7 +165,7 @@
   <Fold id="water" title="💧 Water here" note={waters.length ? '' : __t('none')} plain>
     {#if waters.length}
       {#each waters as w (w.id)}
-        <div class="row small"><span class="grow"><strong>{w.name}</strong> <span class="muted">· tier {w.tier} · {WATER_FROM[w.from]} · free{(game.me?.resources ?? {})[w.id] ? ` · you have ${(game.me?.resources ?? {})[w.id]}` : ''}</span></span>
+        <div class="row small"><span class="grow"><strong>{w.name}</strong> <span class="muted">· <Metal t={w.tier} /> · {WATER_FROM[w.from]} · free{(game.me?.resources ?? {})[w.id] ? ` · you have ${(game.me?.resources ?? {})[w.id]}` : ''}</span></span>
           <QtyInput value={wantWater} max={500} label="How much {w.name}" onchange={(v) => (wantWater = v)} />
           <button class="small" disabled={game.busy} onclick={() => draw(w, wantWater)}>Draw</button>
         </div>

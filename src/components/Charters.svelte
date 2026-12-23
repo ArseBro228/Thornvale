@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.25.3: Specialist Charters. Without `prof`: the list at the Royal Court, where charters are unlocked.
   // With `prof`: that profession's charter tree at its Master, where perks are raised.
+  import { tierName } from '../lib/types';
   import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
@@ -22,7 +23,7 @@
   const relicName = (id: string) => trData(game.resources[id]?.name ?? id);
   const have = (id: string) => s?.relics[id] ?? 0;
   const g = (n: number) => n.toLocaleString();
-  const mats = (kind: string, tier: number, n: number) => __t('{0} × {1} of tier {2}+', [n, __t(MAT_LABEL[kind] ?? kind), tier]);
+  const mats = (kind: string, tier: number, n: number) => __t('{0} × {1}, {2} or better', [n, __t(MAT_LABEL[kind] ?? kind), tierName(tier)]);
 
   const BRANCHES: CharterBranch[] = ['mastery', 'guild', 'workshop'];
   const byBranch = (c: Charter, b: CharterBranch) => c.nodes.filter((n) => n.branch === b).sort((a, z) => a.slot - z.slot);
@@ -40,7 +41,7 @@
   }
   function trialText(c: Charter): string {
     return c.trial === 'item'
-      ? __t('Hand in one exceptional (superior or better) piece of tier 7 or higher that you made yourself.')
+      ? __t('Hand in one exceptional (superior or better) piece of the Thornheart tier or better that you made yourself.')
       : __t('Bring {0}.', [mats(c.mat_kind, 7, c.trial_n)]);
   }
   function trialOk(c: Charter): boolean {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   import TradePost from './TradePost.svelte';
   import { TRADE_SIZE } from '../lib/trade';
@@ -14,7 +15,7 @@
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
-    type Battle, type Monster,
+    tierName, type Battle, type Monster,
   } from '../lib/types';
   import { sky, wardLeft } from '../lib/clime.svelte';
   import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
@@ -146,12 +147,16 @@
     const k = sky();
     if (!k || k.underground || !(k.gloom ?? 0)) return null;
     if (!k.night) return k.pitched ? null : { now: false, text: __t('After nightfall the dark wears you down here, also while you are away. When it takes the last of your strength, the work ends: you keep what you gathered and wake up by the nearest hearth.') };
-    // At work a camp fire halves what the dark takes, but only a pitched camp also heals (guide: "Camp fire and torch").
-    const hp = heroHp(now), burns = k.camp || k.pitched || c.action === 'gather';
+    // k.tick already counts the half that work and a camp fire take off. For an idle hero away from a fire it is the full bite, so the half is taken here to show what working costs.
+    // Only a pitched camp also heals (guide: "Camp fire and torch").
+    const working = c.action === 'gather', hp = heroHp(now), burns = k.camp || k.pitched || working;
     const bite = (k.tick ?? 0) * (burns ? 1 : 0.5) * hp.max, net = bite / 5 - ((k.regen ?? 0) * hp.max) / 120;
     if (bite <= 0 || net <= 0) return null;
     const lasts = wardLeft(now) + hp.hp / net;
-    return { now: true, text: __t('The dark takes {0} HP every 5 seconds here while you work. In about {1} it takes the last of your strength and the work ends: you keep what you gathered and wake up by the nearest hearth. A town\'s own works are safe at any hour.', [Math.max(1, Math.round(bite)).toLocaleString(), fmtDur(Math.max(60, Math.round(lasts / 60) * 60))]) };
+    const args = [Math.max(1, Math.round(bite)).toLocaleString(), fmtDur(Math.max(60, Math.round(lasts / 60) * 60))];
+    return { now: true, text: working
+      ? __t('The dark takes {0} HP every 5 seconds here while you work. In about {1} it takes the last of your strength and the work ends: you keep what you gathered and wake up by the nearest hearth. A town\'s own works are safe at any hour.', args)
+      : __t('If you work here now, the dark takes {0} HP every 5 seconds. After about {1} it takes the last of your strength and the work ends: you keep what you gathered and wake up by the nearest hearth. A town\'s own works are safe at any hour.', args) };
   });
   function runHaul(r: GatherRun): string {
     return Object.entries(r.res ?? {}).map(([id, n]) => `${n.toLocaleString()} × ${game.resources[id]?.name ?? id}`).join(', ');
@@ -364,7 +369,7 @@
           </div>
         {/if}
         <div class="row-card stack">
-          <div class="spread"><strong>{gi.icon} {gi.name} · tier {tier}<Info>Gives {gi.gives} of tier {tier} (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of tier {tier} or better gives a fair chance; any tool, or none, may still be tried.</Info></strong>
+          <div class="spread"><strong>{gi.icon} {gi.name} <Metal t={tier} /><Info>Gives {gi.gives} of the {tierName(tier)} tier (lands of level {TIER_LEVELS[tier - 1]}). A {gi.tool} of the same tier or better gives a fair chance; any tool, or none, may still be tried.</Info></strong>
             <span class="small muted">Bag {Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0).toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span></div>
           {#if here && g}
             <p class="small">With <strong>{g.tool.name}</strong>{g.tool.tier > 0 && !g.tool.right ? ' (the wrong tool)' : ''}:

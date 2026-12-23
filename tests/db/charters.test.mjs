@@ -48,8 +48,8 @@ test('unlocking needs the level, the gold, the reputation and the Master\'s Tria
   await assert.rejects(low.call('charter_unlock', { p_prof: 'smithing' }), /needs Smithing level 50/);
 
   const p = await specialist('Trialsmith', { prof: 'mining' });
-  // Mining's trial: 500 tier 7+ ore.
-  await assert.rejects(p.call('charter_unlock', { p_prof: 'mining' }), /You need 500 × ore of tier 7\+/);
+  // Mining's trial: 500 ore, Thornheart or better.
+  await assert.rejects(p.call('charter_unlock', { p_prof: 'mining' }), /You need 500 × ore, Thornheart or better/);
   await give(p, 'ore_7', 300);
   await give(p, 'ore_9', 250);
   const before = await p.hero();
@@ -65,9 +65,9 @@ test('unlocking needs the level, the gold, the reputation and the Master\'s Tria
   assert.deepEqual([left7, left9], [0, 50]);   // lowest tiers go first
   await assert.rejects(p.call('charter_unlock', { p_prof: 'mining' }), /already hold/);
 
-  // Smithing's trial: an exceptional tier 7+ piece the hero made.
+  // Smithing's trial: an exceptional Thornheart piece the hero made.
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'smithing', public.prof_xp_for(60))`, [p.heroId]);
-  await assert.rejects(p.call('charter_unlock', { p_prof: 'smithing' }), /exceptional piece of tier 7/);
+  await assert.rejects(p.call('charter_unlock', { p_prof: 'smithing' }), /exceptional piece of the Thornheart tier/);
   const [{ id: item }] = await sql(`insert into public.inventory (character_id, item_id, quality, maker_id)
       values ($1, (select out_id from public.recipes where prof = 'smithing' and out_kind = 'item' and tier = 7 limit 1), 'superior', $1)
       returning id`, [p.heroId]);
@@ -99,7 +99,7 @@ test('perks are raised one rank at a time at the Master, in order, and feed trai
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_w1' }), /perk before it/);
   await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /Guild Cipher/);
   await give(p, 'charter_1', 3);
-  await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /ingots of tier 6\+/);
+  await assert.rejects(p.call('charter_rank_up', { p_node: 'smithing_m0' }), /ingots, Emberite or better/);
   await give(p, 'ingot_6', 20);
 
   const [{ v: b0 }] = await sql(`select public.train_bonus($1, 'craft_safe', 'smithing') v`, [p.heroId]);

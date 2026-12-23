@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -8,7 +9,7 @@
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
-  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, tierFull, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
+  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
   let { npc, title }: { npc: ShopNpc; title: string } = $props();
   onMount(() => void loadShops());
@@ -74,7 +75,7 @@
         <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={t.rarity} size={34} locked={low || miss.length > 0} />
         <div class="grow">
           <span class={t.rarity}>{t.name}</span>
-          <span class="muted small"><span class="tier" title={tierFull(itemTier(t))}>Tier {itemTier(t)}</span> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
+          <span class="muted small"><Metal t={itemTier(t)} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
           <div class="small cat">{categoryText(t, game.weaponTypes)}</div>
           <div class="small muted">{stats(t)}</div>
           <div><ReqTag item={t} /></div>

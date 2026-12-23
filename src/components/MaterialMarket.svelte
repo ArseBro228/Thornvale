@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.15.4: materials at the auction house. Stacks are listed at a price per unit and buyers take
@@ -11,7 +12,7 @@
   import { sideOf } from '../lib/sides.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  import { RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind } from '../lib/types';
+  import { RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind, tierName } from '../lib/types';
 
   let { tab }: { tab: 'buy' | 'sell' | 'mine' } = $props();
 
@@ -124,7 +125,7 @@
     <span class="dicon" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>
     <div class="ttl">
       <span class="nm">{n.toLocaleString()} × {dishName(l)}{#if l.quality}<span class="q q{l.quality}">{QUALITY[l.quality]}</span>{/if}</span>
-      <span class="meta">{l.drink ? 'Drink' : 'Meal'}{#if l.method && METHOD_INFO[l.method as Method]} · {METHOD_INFO[l.method as Method].name}{/if} · <span class="tier">Tier {Math.max(1, Math.round(l.tier))}</span>{#if l.minutes} · {l.minutes} min{/if}</span>
+      <span class="meta">{l.drink ? 'Drink' : 'Meal'}{#if l.method && METHOD_INFO[l.method as Method]} · {METHOD_INFO[l.method as Method].name}{/if} · <Metal t={l.tier} />{#if l.minutes} · {l.minutes} min{/if}</span>
       {#if l.bonus}<span class="meta good">{bonusText(l.bonus)}</span>{/if}
     </div>
   </div>
@@ -136,7 +137,7 @@
     <ItemIcon kind={RESOURCE_GLYPH[l.kind] ?? 'ore'} tint={RESOURCE_TINT[l.kind]} size={40} />
     <div class="ttl">
       <span class="nm">{n.toLocaleString()} × {l.name}</span>
-      <span class="meta"><span class="tier" title={tierFull(l.tier)}>Tier {l.tier}</span> · {RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind} · lv {TIER_LEVELS[l.tier - 1] ?? '30+'}</span>
+      <span class="meta"><Metal t={l.tier} /> · {RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind} · lv {TIER_LEVELS[l.tier - 1] ?? '60+'}</span>
     </div>
   </div>
   {/if}
@@ -155,7 +156,7 @@
       </select>
       <select bind:value={tier} aria-label="Tier" onchange={() => doBrowse(0)}>
         <option value={0}>Every tier</option>
-        {#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>Tier {i + 1} (lv {lv})</option>{/each}
+        {#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}
       </select>
       <select bind:value={sort} aria-label="Sort" onchange={() => doBrowse(0)}>
         <option value="cheap">Cheapest each</option>
@@ -305,7 +306,7 @@
     {:else}
       <div class="row small">
         <input type="search" bind:value={q} placeholder="Search your materials" aria-label="Search your materials" style="flex:1;min-width:8rem" />
-        <select bind:value={heldTier} aria-label="Tier"><option value={0}>Every tier</option>{#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>Tier {i + 1} (lv {lv})</option>{/each}</select>
+        <select bind:value={heldTier} aria-label="Tier"><option value={0}>Every tier</option>{#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}</select>
       </div>
       {#each heldKinds as k (k)}
         <h5 class="ghead">{RESOURCE_KIND[k]} <span class="muted">{heldShown.filter((x) => x.r.kind === k).length}</span></h5>
@@ -314,7 +315,7 @@
             <button class="bagitem" class:on={x.id === sellId} onclick={() => pick(x)} title="{x.r.name} · {tierFull(x.r.tier)}">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={34} />
               <span class="bn">{x.r.name}</span>
-              <span class="small muted">T{x.r.tier} · {x.n.toLocaleString()}</span>
+              <span class="small muted"><Metal t={x.r.tier} coin /> {x.n.toLocaleString()}</span>
             </button>
           {/each}
         </div>
@@ -365,7 +366,6 @@
   .ttl { display: flex; flex-direction: column; min-width: 0; }
   .nm { font-weight: 600; }
   .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); }
-  .tier { color: var(--accent); font-weight: 600; }
   .more { align-self: flex-start; }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); flex-wrap: wrap; }
   .price { display: flex; flex-direction: column; min-width: 0; }

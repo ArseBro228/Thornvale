@@ -61,7 +61,7 @@ test('woodworkers build rams for the guild armoury at their Master; Quick Assemb
   await sql(`update public.characters set gold = 100000 where id = $1`, [p.heroId]);
   await assert.rejects(p.call('engine_build', { p_kind: 'ram' }), /needs its perk/);
   await perk(p, 'woodworking_g0', 1);
-  await assert.rejects(p.call('engine_build', { p_kind: 'ram' }), /planks of tier 5\+/);
+  await assert.rejects(p.call('engine_build', { p_kind: 'ram' }), /planks, Starsilver or better/);
   await give(p, 'plank_5', 40);
   await give(p, 'ingot_5', 10);
   const st = await p.call('engine_build', { p_kind: 'ram' });

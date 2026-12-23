@@ -56,7 +56,7 @@ test('heroes deliver food for gold, hungry lands pay more, full granaries and em
   const [{ g0 }] = await sql(`select gold g0 from public.characters where id = $1`, [p.heroId]);
   const a = await p.call('food_deliver', { p_res: 'ing_bluefin_tunny', p_qty: 10 });
   assert.equal(a.given, 10);
-  assert.equal(a.gold, Math.round(32 * 10 * 1.5));
+  assert.equal(a.gold, Math.round(18 * 10 * 1.5));
   const [{ g1 }] = await sql(`select gold g1 from public.characters where id = $1`, [p.heroId]);
   assert.equal(g1 - g0, a.gold);
   const e = await eco(r);
@@ -65,7 +65,7 @@ test('heroes deliver food for gold, hungry lands pay more, full granaries and em
   // well fed: pays less
   await sql(`update public.land_economy set food = 1000, food_make = 100, eats = 10, updated_at = now() where region = $1`, [r]);
   const b = await p.call('food_deliver', { p_res: 'ing_bluefin_tunny', p_qty: 10 });
-  assert.equal(b.gold, Math.round(32 * 10 * 0.5));
+  assert.equal(b.gold, Math.round(18 * 10 * 0.5));
   // full
   await sql(`update public.land_economy set food = public.land_granary_cap(region), updated_at = now() where region = $1`, [r]);
   await assert.rejects(p.call('food_deliver', { p_res: 'ing_bluefin_tunny', p_qty: 5 }), /granary here is full/);

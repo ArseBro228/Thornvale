@@ -3,7 +3,7 @@
   import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
-  import { PROF_LABEL } from '../lib/types';
+  import { PROF_LABEL, tierName } from '../lib/types';
   import {
     cancelOrder, fillOrder, loadOrders, orderCatalog, orders, ORDER_PROFS, postOrder, type OrderChoice,
   } from '../lib/orders.svelte';
@@ -55,7 +55,7 @@
           <label class="small">Find <input type="text" bind:value={filter} placeholder={__t('name')} /></label>
         </div>
         <select bind:value={what} size="6" aria-label="What to order">
-          {#each shown as c (c.what)}<option value={c.what}>{trData(c.name)} · {__t('tier {0}', [c.tier])}</option>{/each}
+          {#each shown as c (c.what)}<option value={c.what}>{trData(c.name)} · {tierName(c.tier)}</option>{/each}
         </select>
         {#if !choices.length}<p class="small muted">Nothing to order from this profession yet.</p>{/if}
         <div class="row">

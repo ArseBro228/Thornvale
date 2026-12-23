@@ -1,11 +1,12 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold to the Junk Dealer (v0.9.2).
   import { atJunk, game, openItemDb, sellResource, throwBack } from '../lib/game.svelte';
-  import { RESOURCE_KIND, tierFull, type ResourceKind } from '../lib/types';
+  import { RESOURCE_KIND, tierFull, type ResourceKind, tierName, TIER_LEVELS } from '../lib/types';
 
   const me = $derived(game.me!);
   // v0.9.9: grouped by resource type, with sorting, a tier filter and search.
@@ -43,7 +44,7 @@
 
 <div class="panel stack">
   <div class="spread">
-    <h3>Resource Bag <span class="muted small">· {total.toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span><Info>{#if parts}<p>Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.{#if parts.charter} Charters add {parts.charter.toLocaleString()}.{/if}</p>{/if}<p>T1 to T7 is a material's tier: tier 1 comes from lands of level 1-4, tier 7 from level 30 and up, and gear of a tier is made from materials of that tier.</p><p>The Junk Dealer at any city's market buys materials, and the auction house sells them to other heroes. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p></Info></h3>
+    <h3>Resource Bag <span class="muted small">· {total.toLocaleString()}/{(me.res_cap ?? 10000).toLocaleString()}</span><Info>{#if parts}<p>Room: {parts.base.toLocaleString()} to start, +{parts.str.toLocaleString()} from Strength (30 each), +{parts.vit.toLocaleString()} from Vitality (10 each){parts.pack ? `, +${parts.pack.toLocaleString()} from your backpack` : ', and a backpack adds more'}{parts.mount ? `, +${parts.mount.toLocaleString()} from your mount` : ', and a mount adds more'}.{#if parts.charter} Charters add {parts.charter.toLocaleString()}.{/if}</p>{/if}<p>The coin beside a material is the metal of its tier: Copper comes from lands of level 1-4, Thornheart from level 30, Heartstone from level 60. Gear of a tier is made from materials of that tier.</p><p>The Junk Dealer at any city's market buys materials, and the auction house sells them to other heroes. The workshops turn them into tools, medicine and gear: General for materials and tools, Melee, Ranged and Arcane for gear, the Jewelry Workshop for rings, pendants and artifacts, and the Herb Garden for alchemy.</p></Info></h3>
     <span class="row"><button class="link small" onclick={() => openItemDb()} title="Where every material comes from and what it is for">🔎 Item database</button></span>
   </div>
     {#if full}<p class="small bad">Full: nothing more fits until you use or sell some.</p>{/if}
@@ -53,7 +54,7 @@
     {#if Object.keys(me.resources ?? {}).length}
       <div class="row small tools">
         <input type="search" placeholder="Search materials" bind:value={q} aria-label="Search materials" />
-        <select bind:value={tier} aria-label="Tier"><option value={0}>Every tier</option>{#each [1, 2, 3, 4, 5, 6, 7] as t (t)}<option value={t}>Tier {t}</option>{/each}</select>
+        <select bind:value={tier} aria-label="Tier"><option value={0}>Every tier</option>{#each TIER_LEVELS as lv, i (lv)}<option value={i + 1}>{tierName(i + 1)}</option>{/each}</select>
         <select bind:value={rsort} aria-label="Sort">
           <option value="type">By type</option><option value="tier">Tier</option><option value="amount">Amount</option><option value="value">Total value</option><option value="name">Name</option>
         </select>
@@ -66,7 +67,7 @@
           {#each held.filter((x) => x.r.kind === k) as x (x.id)}
             <span class="res" title="{tierFull(x.r.tier)} · {x.r.value} gold each at the Junk Dealer">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
-              {x.r.name} <span class="muted small t">T{x.r.tier}</span> <strong>{x.n}</strong>
+              {x.r.name} <span class="small t"><Metal t={x.r.tier} coin /></span> <strong>{x.n}</strong>
               {#if atCurios}
                 <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1</button>
                 {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={async () => { if (await confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}

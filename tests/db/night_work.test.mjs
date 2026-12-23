@@ -117,6 +117,15 @@ test('a meal works for the hours it lasted, not for the hour of the return', asy
   assert.equal(await num(`extract(epoch from public.meal_edge($1, now() - interval '4 hours') - now()) / 3600`, [p.heroId]), -3);
   assert.equal(await num(`extract(epoch from public.meal_edge($1, now() - interval '150 minutes') - now()) / 3600`, [p.heroId]), -2);
   assert.equal((await one(`select current_setting('tv.at', true) v`)).v, '', 'the clock is back');
+  // v0.36.2: a second helping while the first still works makes the meal longer, it does not move its start
+  const since = () => num(`select extract(epoch from now() - since) / 60 from public.character_meals where character_id = $1`, [p.heroId]);
+  await sql(`update public.character_meals set until = now() + interval '20 minutes' where character_id = $1`, [p.heroId]);
+  assert.ok(await since() < 1, 'the old meal was over: this one is new');
+  await sql(`alter table public.character_meals disable trigger meal_since`);
+  await sql(`update public.character_meals set since = now() - interval '40 minutes' where character_id = $1`, [p.heroId]);
+  await sql(`alter table public.character_meals enable trigger meal_since`);
+  await sql(`update public.character_meals set until = now() + interval '80 minutes' where character_id = $1`, [p.heroId]);
+  assert.ok(Math.abs(await since() - 40) < 1, 'the same dish again: it has worked for 40 minutes');
 });
 
 test('in the wild the night ends the work when it takes the last health; the haul stays and the way home is free', async () => {

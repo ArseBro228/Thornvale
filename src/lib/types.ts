@@ -763,7 +763,10 @@ export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool:
 export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
   ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials', charter: 'Charter relics',
 });
-export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-41', '42-51', '52-61', '62+'];
+export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-39', '40-49', '50-59', '60+'];
+/** v0.36.2: every tier carries the name of its metal. Mirrors tier_name() in 0272. */
+export const TIER_NAME: Record<number, string> = trObj({ 1: 'Copper', 2: 'Iron', 3: 'Silver', 4: 'Blackiron', 5: 'Starsilver', 6: 'Emberite', 7: 'Thornheart', 8: 'Duskiron', 9: 'Skyforge', 10: 'Heartstone' });
+export const tierName = (tier: number) => TIER_NAME[Math.min(10, Math.max(1, Math.round(tier) || 1))];
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
  *  Mirrors battle_begin_turn() and party_round() in 0089. */
 export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) => (hoarder ? 20 : (phases ?? 1) > 1 ? 120 : 80) + PACK_TURNS * packN;
@@ -771,14 +774,14 @@ export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) =>
 export const PACK_TURNS = 10;
 export const PACK = { flank: 0.35, flankLed: 0.6, hp: 0.6, pay: 0.6, minLevel: 4 };
 export const PACK_NAME: Record<string, string> = trObj({ canine: 'hunting pack', vermin: 'swarm', outlaw: 'gang', undead: 'risen host', flock: 'flock', band: 'band' });
-/** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0147 (tiers 8-10 from 42, 52, 62). */
-export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30, 42, 52, 62].filter((x) => lv >= x).length;
+/** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0272 (tiers 8-10 from 40, 50, 60). */
+export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30, 40, 50, 60].filter((x) => lv >= x).length;
 /** v0.21.1: the level cap. Mirrors max_level() in 0147. */
 export const MAX_LEVEL = 70;
-/** An item's tier comes from its level (tier 1 = lv 1-4, tier 7 = lv 30+). Tools carry their own tier. */
+/** An item's tier comes from its level. Tools carry their own tier. */
 export const itemTier = (t: { min_level?: number | null; tool_tier?: number | null }) => t.tool_tier ?? levelTier(Math.max(1, t.min_level ?? 1));
-/** "Tier 3 (lv 10-14)". */
-export const tierFull = (tier: number) => `Tier ${tier} (lv ${TIER_LEVELS[tier - 1] ?? '62+'})`;
+/** "Silver tier (lv 10-14)". */
+export const tierFull = (tier: number) => `${tierName(tier)} tier (lv ${TIER_LEVELS[tier - 1] ?? '60+'})`;
 
 /** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */
 export interface Region {

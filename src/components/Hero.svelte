@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
@@ -34,7 +35,7 @@
   import WarBoard from './WarBoard.svelte';
   import SidePicker from './SidePicker.svelte';
   import { trData } from '../lib/i18n/index.svelte';
-  import { modsText, CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, tierFull, categoryText, missingReqs, toolPower, toolUpBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { modsText, CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, categoryText, missingReqs, toolPower, toolUpBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -405,7 +406,7 @@
   {#snippet itemInfo(e: InventoryEntry)}
     <div class="grow">
       <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · <span class="tier" title="An item's tier comes from its level: {tierFull(itemTier(e.item))}">Tier {itemTier(e.item)}</span> · lv {e.item.min_level}</span>
+      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · <Metal t={itemTier(e.item)} /> · lv {e.item.min_level}</span>
       {#if !e.equipped && e.item.slot !== 'tome'}<ReqTag item={e.item} />{/if}
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>

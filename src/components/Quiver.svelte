@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.9.8: the quiver. Arrows live here, not in a hand: buy quivers at the Fletcher or craft them
   // at the Workshop, then pick which kind to shoot.
+  import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { game, setArrows } from '../lib/game.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -40,7 +41,7 @@
         <ItemIcon kind="arrows" rarity={a.t.rarity} size={26} />
         <div class="grow">
           <span class={a.t.rarity}>{a.t.name.replace(/^Quiver of /, '')}</span>
-          <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · Tier {itemTier(a.t)} · lv {a.t.min_level}</span>
+          <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · <Metal t={itemTier(a.t)} /> · lv {a.t.min_level}</span>
           {#if low}<span class="small bad"> · needs level {a.t.min_level}</span>{/if}
         </div>
         <strong class="qty">{a.qty.toLocaleString()}</strong>
