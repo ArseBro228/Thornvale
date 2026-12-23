@@ -54,7 +54,7 @@ select pg_temp.patch('public.clime_until(text, timestamptz)', '(public.clime_pha
 select pg_temp.patch('public.clime_sig(text, timestamptz)', 'public.world_night(t)', 'public.sun_night(z.region, t)');
 select pg_temp.patch('public.clime_xp(public.battles)', 'public.world_night(t)', 'public.sun_night(z.region, t)');
 select pg_temp.patch('public.clime_road_ambush(text, text, timestamptz)', 'public.world_night(t)', 'public.sun_night(p_to, t)');
-select pg_temp.patch('public.ambush_pick_at(uuid, text, numeric, timestamptz)', 'public.world_night(t)', 'public.sun_night(z.region, t)');
+select pg_temp.patch('public.ambush_pick_at(uuid, text, numeric, timestamptz)', 'public.world_night(t)', 'public.sun_night((select zz.region from public.zones zz where zz.id = z), t)');
 select pg_temp.patch('public.gather_finish_v0206(uuid)', 'public.world_night(public.play_now())', 'public.sun_night(z.region, public.play_now())');
 select pg_temp.patch('public.night_watch(uuid)', 'public.world_night(now())', 'public.hero_night(cid, now())');
 select pg_temp.patch('public.night_watch(uuid)', 'public.world_night(at)', 'public.hero_night(cid, at)');
