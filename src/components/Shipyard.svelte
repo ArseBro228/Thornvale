@@ -6,6 +6,7 @@
   import Fold from './Fold.svelte';
   import ShipArt from './ShipArt.svelte';
   import ShipHead from './ShipHead.svelte';
+  import ShipGuns from './ShipGuns.svelte';
   import ShipParts from './ShipParts.svelte';
   import ShipStats from './ShipStats.svelte';
   import { confirm, prompt } from '../lib/ask.svelte';
@@ -69,12 +70,14 @@
   let refit = $state<{ ship: number; part: Part; res: string } | null>(null);
   const refitting = (s: Ship) => (refit?.ship === s.id ? refit : null);
   const hullOf = (s: Ship) => cat!.hulls.find((h) => h.id === s.hull)!;
+  const hiddenOf = (b: string) => cat?.builds.find((x) => x.id === b)?.hidden ?? 0;
   const back = (s: Ship, p: Part) => Math.floor(hullOf(s)[p] / 2);
   async function doRefit(s: Ship) {
     if (!refit) return;
     const r = refit;
     if (await confirm(__t('Change this part of {0}? You get {1} × {2} back.', [s.name, back(s, r.part), nameOf(s.parts[r.part])]))) { await refitShip(s.id, r.part, r.res); refit = null; }
   }
+  const gunsText = (s: Ship) => (s.guns ? `${s.guns.n} × ${cat?.guns.find((g) => g.id === s.guns!.kind)?.name ?? ''}, ${nameOf(s.guns.metal)}` : __t('none yet'));
   async function rename(s: Ship) {
     const n = await prompt(__t('A new name for {0}?', [s.name]), s.name);
     if (n && n.trim() !== s.name) void renameShip(s.id, n.trim());
@@ -133,6 +136,7 @@
             <span><span class:bad={gold < s.repair.gold}>{s.repair.gold.toLocaleString()} gold</span>{#each Object.entries(s.repair.mats) as [k, n] (k)}{#if n > 0}, <span class:bad={have(k) < n}>{n} × {nameOf(k)}</span> <span class="muted">({have(k).toLocaleString()})</span>{/if}{/each}</span>
           {:else}<span class="good">The hull is whole.</span>{/if}
         </div>
+        <Fold id="ship-guns" plain title="Guns" note={gunsText(s)} start={!s.guns}><ShipGuns ship={s} hull={hullOf(s)} {have} {gold} /></Fold>
         <Fold id="ship-refit" plain title="Change a part">
           {@const pick = r ?? { ship: s.id, part: 'plank' as Part, res: s.parts.plank }}
           {@const cost = Math.ceil(hullOf(s).gold * (cat.tune.ship_refit ?? 0.1))}
@@ -149,7 +153,7 @@
         </Fold>
         <Fold id="ship-more" plain title="Everything about it">
           <div class="stack">
-            <ShipStats spec={s.spec} />
+            <ShipStats spec={s.spec} guns={gunsText(s)} hidden={hiddenOf(s.build)} />
             <ul class="does small">{#each PARTS as p (p)}{@const t = cat.natures.find((q) => q.id === s.parts[p])}<li><strong>{t?.name}</strong> <span class="muted">{t?.word}{t?.does ? '.' : ''}</span> {t?.does}</li>{/each}</ul>
             <label class="small">Who may come aboard and bring things: <select value={s.open_to} onchange={(e) => void openShip(s.id, e.currentTarget.value as Ship['open_to'])}>{#each OPEN as o (o.id)}<option value={o.id}>{o.label}</option>{/each}</select></label>
             <div class="row"><button disabled={game.busy} onclick={() => void rename(s)}>Rename</button><button disabled={game.busy} onclick={() => void scrap(s)}>Break it up</button></div>
@@ -173,13 +177,13 @@
       </div>
       {#if cat.hulls.some((h) => !h.open)}<p class="small muted">Still on the drawing board: {cat.hulls.filter((h) => !h.open).map((h) => h.name).join(', ')}.</p>{/if}
       <p class="small story">{hull.blurb}</p>
-      <div class="picks" role="group" aria-label="Build">
+      <div class="picks builds" role="group" aria-label="Build">
         {#each cat.builds as b (b.id)}<button class:on={buildId === b.id} aria-pressed={buildId === b.id} onclick={() => (buildId = b.id)}><strong>{b.name}</strong></button>{/each}
       </div>
       <p class="small">{cat.builds.find((b) => b.id === buildId)?.blurb}</p>
       <ShipParts {hull} {parts} {part} {have} onpart={(p) => (part = p)} onpick={(p, res) => (parts = { ...parts, [p]: res })} />
       <h4>What it can do</h4>
-      <ShipStats {spec} />
+      <ShipStats {spec} guns={hull.guns ? __t('room for {0}', [hull.guns]) : null} hidden={hiddenOf(buildId)} />
       <h4>What it costs</h4>
       <div class="cost small">
         <span class:bad={gold < hull.gold} class:good={gold >= hull.gold}>{hull.gold.toLocaleString()} gold</span>
@@ -198,7 +202,7 @@
   {#if elsewhere.length}
     <div class="panel stack"><h3>Your other ships</h3>{#each elsewhere as s (s.id)}<ShipHead ship={s} {now} width={76} />{/each}</div>
   {/if}
-  <p class="small muted">Sailing {st.sail.level}{#if st.sail.miles}{' · '}{plural(Math.round(st.sail.miles), 'mile', 'miles')} at sea{/if}. It grows with every mile under sail and faster in rough water and storms.</p>
+  <p class="small muted">Sailing {st.sail.level}{#if st.sail.miles}{' · '}{plural(Math.round(st.sail.miles), 'mile', 'miles')} at sea{/if}{#if st.sail.fights}{' · '}{plural(st.sail.wins, 'battle', 'battles')} won of {st.sail.fights}{/if}. It grows with every mile under sail, faster in rough water and storms, and with every battle.</p>
 {/if}
 </div>
 
@@ -207,6 +211,7 @@
   .scene { display: grid; place-items: center; border-radius: 12px; overflow: hidden; background: linear-gradient(#7f9f9e, #d9c296 86%, #24525b 86%); }
   .picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .picks button { flex: 1 1 5rem; display: grid; justify-items: center; padding: 0.35rem 0.5rem; }
+  .builds button { flex-basis: 3.7rem; padding-inline: 0.2rem; }
   .picks button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
   .picks .dim { opacity: 0.6; }
   .yard p { margin: 0; }

@@ -11,8 +11,9 @@
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { voyage } from '../lib/ships';
   import {
-    atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, shipAt, ships, waterName, waterOf, wayTo, windTo,
+    atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, setMood, ships, waterName, waterOf, wayTo, willAttack, windTo, type Seen, type Ship,
   } from '../lib/ships.svelte';
+  import { attackSea, chance, seaWin } from '../lib/seabattle.svelte';
   import { levelTier, tierName } from '../lib/types';
 
   const c = $derived(game.me!.character);
@@ -49,12 +50,14 @@
   const legPct = $derived(ship?.started_at && ship.arrives_at ? Math.min(100, (100 * (now - new Date(ship.started_at).getTime())) / Math.max(1, new Date(ship.arrives_at).getTime() - new Date(ship.started_at).getTime())) : 0);
 
   // ---- the plan ----
-  const steer = $derived(!!ship?.mine && !under && (ship.state === 'docked' ? ship.city === c.location : aboard));
+  const steer = $derived(!!ship?.mine && !under && ship.state !== 'battle' && (ship.state === 'docked' ? ship.city === c.location : aboard));
   const picked = $derived(chart.pick != null ? ships.waters?.get(chart.pick) : undefined);
   const pickPorts = $derived(portsAt(picked));
   const way = $derived(!ship || !steer ? null : chart.dock ? wayTo(ship, { city: chart.dock }) : chart.pick != null && chart.pick !== ship.water ? wayTo(ship, { water: chart.pick }) : null);
   const asked = $derived(!!chart.dock || (chart.pick != null && chart.pick !== ship?.water));
   const stormy = $derived((way?.route ?? []).filter((id) => st?.sights[id]?.k === 'storm').length);
+  const foesAhead = $derived((way?.route ?? []).map((id) => ({ id, s: st?.sights[id] })).filter((x) => willAttack(x.id, x.s)).map((x) => x.s!));
+  const foeKind = (v: Seen) => ships.catalog?.foes.find((f) => f.id === v.foe);
   const allPorts = $derived((ships.catalog?.ports ?? []).map((p) => ({ ...p, name: place(p.city), land: land(p.region)?.name ?? '' })).filter((p) => p.city !== ship?.city).sort((a, b) => a.name.localeCompare(b.name)));
   // A water picked on the map: its plan comes into view, on a phone it lies below the edge of the panel.
   let planBox = $state<HTMLDivElement>();
@@ -65,11 +68,26 @@
     if (ship.sailors > 0 && way.food > ship.rations && !(await confirm(__t('The crew will eat about {0} rations and you have {1}. When the food runs out the ship gets half as slow again. Set sail all the same?', [way.food, ship.rations])))) return;
     await sailShip(ship.id, way.route, dock);
   }
+  async function attack(v: Seen) {
+    if ((v.worth ?? 1) < 0.65 && !(await confirm(__t('{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack all the same?', [v.name ?? ''])))) return;
+    await attackSea();
+  }
   async function rescue() {
     if (st?.stranded && (await confirm(__t('A fishing boat takes you to {0}. It takes 45 minutes and costs {1} gold.', [place(st.stranded.city), st.stranded.gold.toLocaleString()])))) void callRescue();
   }
   const near = $derived(Object.entries(st?.sights ?? {}).filter(([id]) => Number(id) !== water?.id).map(([id, v]) => ({ id: Number(id), ...v })));
+  const gunsText = (s: Ship) => (s.guns ? `${s.guns.n} × ${ships.catalog?.guns.find((g) => g.id === s.guns!.kind)?.name ?? ''} (${game.resources[s.guns.metal]?.name ?? ''})` : __t('none'));
 </script>
+
+{#snippet foe(v: Seen, water: number)}
+  {@const k = foeKind(v)}
+  {@const ch = chance(v.worth)}
+  <div class="small">
+    <div><span class="ic" aria-hidden="true">{SIGHT[v.k].icon}</span> <strong>{v.name}</strong> <span class="muted">{k && k.name !== v.name ? `${k.name}, ` : ''}lv {v.lv}</span>{#if ch}{' · '}<span class={ch.tone}>{ch.text}</span>{/if}</div>
+    <div class="muted">{k?.blurb}</div>
+    <div>{#if willAttack(water, v)}<span class="bad">Attacks every ship that comes into this water.</span>{:else}Leaves you alone as long as you leave it alone.{/if}{' '}<span class="muted">For another {mins(secsTo(v.until))}.</span></div>
+  </div>
+{/snippet}
 
 <div class="sea stack">
 {#if !st || !ships.waters || !ships.catalog}
@@ -87,6 +105,10 @@
     <span>{#if st.wind === st.wind_next}The wind blows to the {windTo(st.wind)} and keeps to it for hours.{:else}The wind blows to the {windTo(st.wind)} for another {mins(secsTo(st.wind_until))}, then to the {windTo(st.wind_next)}.{/if}{#if st.night && !ship.spec.fx.night}{' '}<span class="muted">It is night: ships go slower.</span>{/if}<Info label="Wind"><p>With the wind a ship needs a fifth less time, against it a quarter more. It turns every hour and a half, and mostly keeps near the direction of the day.</p></Info></span>
   </div>
 
+  {#if ship.state === 'battle'}
+    <div class="box stack"><p><strong>The ship is in a battle.</strong></p>{#if aboard}<div class="row"><button class="primary" onclick={() => (seaWin.hidden = false)}>⚔ Back to the battle</button></div>{/if}</div>
+  {/if}
+
   {#if under && ahead}
     <div class="box stack">
       <div class="bar thin"><div style="width:{legPct}%;background:var(--accent)"></div></div>
@@ -97,7 +119,12 @@
   {/if}
 
   {#if anchored && water}
-    {#if sight}
+    {#if sight?.foe}
+      <div class="box stack">
+        {@render foe(sight, water.id)}
+        {#if ship.mine}<div class="row"><button class="primary" disabled={game.busy || !!c.action} onclick={() => void attack(sight)}>⚔ Attack</button>{#if !ship.guns}<span class="small warn">This ship has no guns.</span>{/if}</div>{:else}<p class="small muted">{ship.owner} is the captain and decides whether to attack.</p>{/if}
+      </div>
+    {:else if sight}
       <div class="box small sight"><span class="ic" aria-hidden="true">{SIGHT[sight.k].icon}</span><span><strong>{SIGHT[sight.k].name}.</strong> {SIGHT[sight.k].what} <span class="muted">For another {mins(secsTo(sight.until))}.</span></span>
         {#if sight.k === 'wreck'}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void salvageWreck()}>Search the wreck</button>{/if}</div>
     {/if}
@@ -123,11 +150,11 @@
         {#if picked}
           {@const s = st.sights[picked.id]}
           <div class="small"><strong>{waterName(picked.id)}</strong> <span class="muted">{SEA_KIND[picked.kind]} · fish of the {tierName(levelTier(picked.level))} tier</span>
-            {#if s}<div>{SIGHT[s.k].icon} {SIGHT[s.k].name}. {SIGHT[s.k].what}</div>{/if}
+            {#if s?.foe}{@render foe(s, picked.id)}{:else if s}<div>{SIGHT[s.k].icon} {SIGHT[s.k].name}. {SIGHT[s.k].what}</div>{/if}
             {#if picked.shore.length}<div>Lands you can reach from it: {picked.shore.map((id) => land(id)?.name ?? '').filter(Boolean).join(', ')}.</div>{/if}</div>
         {/if}
         {#if way?.route.length}
-          <p class="small"><strong>{plural(way.route.length, 'water', 'waters')}, about {mins(way.secs)}</strong>{#if ship.sailors}, <span class:bad={way.food > ship.rations}>{plural(way.food, 'ration', 'rations')}</span>{/if}{#if way.route.length > 1}{' '}<span class="muted">(with the wind of this moment)</span>{/if}.{#if stormy}{' '}<span class="warn">⛈ {plural(stormy, 'storm', 'storms')} on the way.</span>{/if}</p>
+          <p class="small"><strong>{plural(way.route.length, 'water', 'waters')}, about {mins(way.secs)}</strong>{#if ship.sailors}, <span class:bad={way.food > ship.rations}>{plural(way.food, 'ration', 'rations')}</span>{/if}{#if way.route.length > 1}{' '}<span class="muted">(with the wind of this moment)</span>{/if}.{#if stormy}{' '}<span class="warn">⛈ {plural(stormy, 'storm', 'storms')} on the way.</span>{/if}{#if foesAhead.length}{' '}<span class="bad">⚔ {foesAhead.map((v) => `${v.name} (${v.lv})`).join(', ')} will attack you on the way.</span>{/if}</p>
           <div class="row">
             {#if chart.dock}<button class="primary" disabled={game.busy || !!c.action} onclick={() => void go(chart.dock)}><span>⛵ Set sail for {place(chart.dock)}</span>{#if portFee(chart.dock)}<span class="small">border writ {portFee(chart.dock).toLocaleString()} gold</span>{/if}</button>
             {:else}
@@ -147,14 +174,17 @@
 
   {#if near.length}
     <Fold id="sea-sights" plain title="What the lookout sees" note={`${near.length}`} start>
-      <ul class="see small">{#each near as s (s.id)}<li><button class="link small" onclick={() => { chart.pick = s.id; chart.dock = null; }}>{SIGHT[s.k].icon} {SIGHT[s.k].name}</button> <span class="muted">{waterName(s.id)}, for {mins(secsTo(s.until))}</span></li>{/each}</ul>
+      <ul class="see small">{#each near as s (s.id)}<li><button class="link small" onclick={() => { chart.pick = s.id; chart.dock = null; }}>{SIGHT[s.k].icon} {#if s.foe}{s.name}{:else}{SIGHT[s.k].name}{/if}</button> <span class="muted">{#if s.foe}{foeKind(s)?.name}, lv {s.lv}{' · '}{/if}{waterName(s.id)}, for {mins(secsTo(s.until))}</span></li>{/each}</ul>
     </Fold>
   {/if}
   {#if atSea()}
     {#if ship.aboard.length > 1}<p class="small">Aboard: {ship.aboard.map((a) => `${a.name} (${a.level})`).join(', ')}.</p>{/if}
     <Fold id="sea-hold" plain title="The hold" note={`${(ship.spec.hold - ship.room).toLocaleString()}/${ship.spec.hold.toLocaleString()}`}><ShipHold {ship} /></Fold>
   {/if}
-  <Fold id="sea-ship" plain title="What this ship can do" note={`${__t('Sailing')} ${st.sail.level}`}><ShipStats spec={ship.spec} /></Fold>
+  {#if ship.mine && atSea()}
+    <label class="small mood">When somebody attacks and nobody aboard is awake, the mates <select value={ship.mood} disabled={game.busy} onchange={(e) => void setMood(ship.id, e.currentTarget.value as Ship['mood'])}><option value="run">try to get away</option><option value="fight">fight</option></select></label>
+  {/if}
+  <Fold id="sea-ship" plain title="What this ship can do" note={`${__t('Sailing')} ${st.sail.level}`}><ShipStats spec={ship.spec} guns={gunsText(ship)} /></Fold>
 {/if}
 </div>
 
@@ -172,6 +202,7 @@
   .row button span.small { display: inline-block; margin-left: 0.5rem; white-space: nowrap; }
   .lands { display: grid; gap: 0.4rem; }
   .lands button { display: flex; justify-content: space-between; align-items: center; gap: 0.2rem 0.6rem; flex-wrap: wrap; text-align: left; }
+  .mood select { max-width: 100%; }
   .see { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
   .nums { font-variant-numeric: tabular-nums; }
   .bar.thin { height: 6px; }

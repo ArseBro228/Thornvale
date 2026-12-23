@@ -10,6 +10,25 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.7',
+    date: '2026-12-23',
+    title: 'Battles at Sea',
+    changes: [
+      "The lookout has more to report. Corsairs and sea beasts are on the chart now, with their level and how strong they are beside your ship.",
+      "In home waters they leave you alone, and you choose whether to attack. Further out the corsairs come after you, and in the dark water the beasts do too.",
+      "A battle is fought in turns, and you always see what the other side is about to do. Hull, sails and crew can break, and there are four posts to answer from: the helm, the guns, the deck and the boarders.",
+      "Sail with friends and everybody takes a post. A hero at a post does better than the mates.",
+      "Sink a ship and half of its cargo floats. Storm its deck and fight the captain there, and all of it is yours. Seven corsair captains each have a piece that nobody else drops.",
+      "Four beasts wait in the deep: the Saltback Turtle, the Long Serpent, the Kraken and the Lantern Whale.",
+      "The Shipyard casts guns now: cannons, long guns and smashers, from any of the 18 metals. Each metal does something of its own.",
+      "New hull: the Brig, from Sailing 35. Four heroes, ten guns, and room for 4,000 materials.",
+      "New build: Sly. It has a hidden hold, and whoever beats you finds only a tenth of the cargo.",
+      "While you are away the mates look after the ship. Tell them on the Ship tab whether to run or to fight.",
+      "A beaten ship is still never lost. It is towed to the nearest port, and a quarter of its cargo is gone.",
+      "New page in the guide, under World & travel: Battles at sea.",
+    ],
+  },
+  {
     version: '0.37.6',
     date: '2026-12-23',
     title: 'Six Hearts',

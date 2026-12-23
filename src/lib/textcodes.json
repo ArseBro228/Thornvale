@@ -2817,6 +2817,10 @@
    "kind": "err",
    "text": "Say something"
   },
+  "e_sea_busy": {
+   "kind": "err",
+   "text": "Somebody aboard is in a fight"
+  },
   "e_sea_no_landing": {
    "kind": "err",
    "text": "There is no landing from here"
@@ -2832,6 +2836,22 @@
   "e_sea_no_wreck": {
    "kind": "err",
    "text": "There is no wreck here"
+  },
+  "e_sea_nobody": {
+   "kind": "err",
+   "text": "There is nobody here to fight"
+  },
+  "e_sea_order": {
+   "kind": "err",
+   "text": "That order cannot be given now"
+  },
+  "e_sea_over": {
+   "kind": "err",
+   "text": "The battle is over"
+  },
+  "e_sea_post": {
+   "kind": "err",
+   "text": "Somebody else stands at that post"
   },
   "e_sea_rescue_wanted": {
    "kind": "err",
@@ -4780,6 +4800,250 @@
   "l_roots_drink_deep_hp": {
    "kind": "log",
    "text": "Your roots drink deep (+{0} HP)."
+  },
+  "l_sea_away": {
+   "kind": "log",
+   "text": "You pull away."
+  },
+  "l_sea_beaten": {
+   "kind": "log",
+   "text": "The ship is beaten. She lies on her side, and they take what they like."
+  },
+  "l_sea_burn": {
+   "kind": "log",
+   "text": "The fire in their hull eats on: {0}."
+  },
+  "l_sea_burn_b": {
+   "kind": "log",
+   "text": "The shot in its side still burns: {0}."
+  },
+  "l_sea_calmed": {
+   "kind": "log",
+   "text": "{0} has had enough and sinks into the deep. It leaves half of what it carried."
+  },
+  "l_sea_chain": {
+   "kind": "log",
+   "text": "Chain shot: {0} off their sails."
+  },
+  "l_sea_chain_b": {
+   "kind": "log",
+   "text": "Chain shot: {0} off what it swims and grabs with."
+  },
+  "l_sea_close": {
+   "kind": "log",
+   "text": "You close in."
+  },
+  "l_sea_dead": {
+   "kind": "log",
+   "text": "{0} is dead. What it has swallowed floats up."
+  },
+  "l_sea_f_bite": {
+   "kind": "log",
+   "text": "It bites a piece out of the rail, and somebody with it."
+  },
+  "l_sea_f_board": {
+   "kind": "log",
+   "text": "They swing over to your deck!"
+  },
+  "l_sea_f_breach": {
+   "kind": "log",
+   "text": "It leaps out of the water and comes down beside you."
+  },
+  "l_sea_f_chain": {
+   "kind": "log",
+   "text": "Chain shot howls through your sails."
+  },
+  "l_sea_f_chase": {
+   "kind": "log",
+   "text": "They set every sail and fire from the bow."
+  },
+  "l_sea_f_crush": {
+   "kind": "log",
+   "text": "It squeezes, and the planks scream."
+  },
+  "l_sea_f_dive": {
+   "kind": "log",
+   "text": "It dives. Your next volley will hit mostly water."
+  },
+  "l_sea_f_empty": {
+   "kind": "log",
+   "text": "It closes on empty water."
+  },
+  "l_sea_f_flee": {
+   "kind": "log",
+   "text": "They turn away and run."
+  },
+  "l_sea_f_gone": {
+   "kind": "log",
+   "text": "{0} runs, and gets away."
+  },
+  "l_sea_f_grab": {
+   "kind": "log",
+   "text": "It wraps itself round the ship."
+  },
+  "l_sea_f_grape": {
+   "kind": "log",
+   "text": "Grapeshot sweeps your deck."
+  },
+  "l_sea_f_ink": {
+   "kind": "log",
+   "text": "Ink everywhere. Your next volley will go wide."
+  },
+  "l_sea_f_missed": {
+   "kind": "log",
+   "text": "Their hooks fall into the water."
+  },
+  "l_sea_f_patch": {
+   "kind": "log",
+   "text": "They patch their hull: +{0}."
+  },
+  "l_sea_f_ram": {
+   "kind": "log",
+   "text": "It rams the ship."
+  },
+  "l_sea_f_rise": {
+   "kind": "log",
+   "text": "A shadow under the water comes closer."
+  },
+  "l_sea_f_round": {
+   "kind": "log",
+   "text": "Their whole side goes off at your hull."
+  },
+  "l_sea_f_shell": {
+   "kind": "log",
+   "text": "It pulls everything into its shell. Your next volley will mostly make noise."
+  },
+  "l_sea_f_sing": {
+   "kind": "log",
+   "text": "It sings. Half of your sailors stand at the rail and listen."
+  },
+  "l_sea_f_snap": {
+   "kind": "log",
+   "text": "A beak the size of a door snaps at your deck."
+  },
+  "l_sea_f_spit": {
+   "kind": "log",
+   "text": "It spits something that eats canvas."
+  },
+  "l_sea_f_stuck": {
+   "kind": "log",
+   "text": "They want to run, but your ropes hold."
+  },
+  "l_sea_f_wave": {
+   "kind": "log",
+   "text": "It beats the water into a wall."
+  },
+  "l_sea_fix": {
+   "kind": "log",
+   "text": "Planks and tar: +{0} hull."
+  },
+  "l_sea_fled": {
+   "kind": "log",
+   "text": "You slip over the horizon. No loot, and nothing worse either."
+  },
+  "l_sea_grape": {
+   "kind": "log",
+   "text": "Grapeshot: they lose {0} sailors."
+  },
+  "l_sea_grape_b": {
+   "kind": "log",
+   "text": "Grapeshot stings: its rage drops by {0}."
+  },
+  "l_sea_harpoon": {
+   "kind": "log",
+   "text": "Harpoons fly: its rage drops by {0}."
+  },
+  "l_sea_held": {
+   "kind": "log",
+   "text": "It holds the ship. The rudder bends and nothing moves."
+  },
+  "l_sea_hook": {
+   "kind": "log",
+   "text": "Hooks fly, ropes creak: they are not going anywhere."
+  },
+  "l_sea_keep_up": {
+   "kind": "log",
+   "text": "They have more sail than you, and they keep up."
+  },
+  "l_sea_letgo": {
+   "kind": "log",
+   "text": "It lets go of the ship."
+  },
+  "l_sea_lost_crew": {
+   "kind": "log",
+   "text": "You lose {0} crew."
+  },
+  "l_sea_lost_hull": {
+   "kind": "log",
+   "text": "You lose {0} hull."
+  },
+  "l_sea_lost_sails": {
+   "kind": "log",
+   "text": "You lose {0} sails."
+  },
+  "l_sea_mend": {
+   "kind": "log",
+   "text": "Needles and canvas: +{0} sails."
+  },
+  "l_sea_muskets": {
+   "kind": "log",
+   "text": "Muskets from the rigging: they lose {0} sailors."
+  },
+  "l_sea_nobody": {
+   "kind": "log",
+   "text": "Nobody is left to hold a rope. They take what they like."
+  },
+  "l_sea_rags": {
+   "kind": "log",
+   "text": "Your sails are in rags. The ship does not answer the helm."
+  },
+  "l_sea_repel": {
+   "kind": "log",
+   "text": "They swing over, and your boarders are waiting: they lose {0} sailors."
+  },
+  "l_sea_round": {
+   "kind": "log",
+   "text": "Round shot: {0} off their hull."
+  },
+  "l_sea_round_b": {
+   "kind": "log",
+   "text": "Round shot: {0} off its body."
+  },
+  "l_sea_save": {
+   "kind": "log",
+   "text": "The last plank holds. The figurehead looks pleased with itself."
+  },
+  "l_sea_side": {
+   "kind": "log",
+   "text": "You turn the side to them."
+  },
+  "l_sea_storm": {
+   "kind": "log",
+   "text": "You swing over to {0}. {1} (lv {2}) is waiting for you."
+  },
+  "l_sea_struck": {
+   "kind": "log",
+   "text": "{0} strikes her flag. The whole cargo is yours, and the ship too."
+  },
+  "l_sea_sunk": {
+   "kind": "log",
+   "text": "{0} goes down. You fish half of her cargo out of the water."
+  },
+  "l_sea_taken": {
+   "kind": "log",
+   "text": "Your boarders take the deck, and with it the ship and the whole cargo."
+  },
+  "l_sea_thrown": {
+   "kind": "log",
+   "text": "Thrown back! The ropes are cut, and the ships drift apart."
+  },
+  "l_sea_twice": {
+   "kind": "log",
+   "text": "The gunners are quick today: that was two volleys."
+  },
+  "l_sea_weave": {
+   "kind": "log",
+   "text": "You weave through the waves."
   },
   "l_sealed": {
    "kind": "log",

@@ -313,6 +313,18 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **A new port:** add it to the lists in section 1 of `scripts/ships/body.sql`. The migration is written by `npx tsx scripts/seagen.ts --write`; the words of the sea are in `scripts/ships/seawords.mjs`.
 - The client draws the sea on the world map: `seadraw.ts` (canvas), `SeaMarks.svelte` (what can be tapped), `SeaPanel.svelte` (the panel), `shipart.ts` (the picture of a ship from its parts).
 
+## Battles at sea (v0.37.7)
+
+- **One row of `sea_battles` per battle**, with everything about how it stands in `st` (jsonb; the letters are explained above `sea_odds()` in 0283). `sea_play(st, orders)` turns one state into the next and touches no table,
+  so a rule can be tried out by calling it in a loop. `sea_plan()` picks what the other side does next, `sea_mates()` what the mates would do.
+- **Status:** `active` (turns), `boarding` (an ordinary `party_fights` row with `party_id` null; `sea_stormed()` picks it up when it is over) or `over` (kept two days for the result window). The ship has the state `battle`, its heroes the action `sail` without an end.
+- **Nothing runs in the background.** `ship_settle()` calls `sea_settle()`, which plays the turns whose time is up. After two turns without any order, or when nobody aboard is awake (`sea_awake()`: seen within 3 minutes), `sea_alone()` plays the rest at once.
+- **Fairness:** `sea_match()` compares a ship with what is usual for that level: `give` (its guns), `take` (its hull) and `worth` (1 = equal). A foe has the same numbers at every level (`sea_foes`), so tune the foe, not the level.
+- `sea_cannot()` and the sums of `sea_play()` have mirrors in `src/lib/seabattle.ts` (what the buttons say); `tests/db/seabattle.test.mjs` compares them. Change them together.
+- A new foe needs a row in `sea_foes`, a drawing in `shipart.ts` (`BEASTS`, `corsairLook()`), and, for a new plan, a branch in `sea_play()` and in `answer()` and a line in `PLAN` (`seabattle.svelte.ts`).
+- The corsair captains are monsters of the place `corsair_deck`, which has no land and is not on the map. `sea_storm()` takes the one nearest to the level of the ship.
+- Client: `SeaBattle.svelte` (the window, open on every page), `SeaScene.svelte` (the picture), `ShipGuns.svelte` (the shipyard).
+
 ## Tiers of gear and materials (v0.36.8)
 
 There are 18 tiers. `tier` is always the rank by level: a new one every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100.

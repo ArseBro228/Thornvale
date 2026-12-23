@@ -751,7 +751,7 @@
       {/if}
     </div>
     {#if battle.mode === 'manual'}
-      <NextStep after />
+      {#if !me.character.location.startsWith('sea_')}<NextStep after />{/if}
       <div class="row again">
         {#if party && isLeader && canAgain}
           <button class:primary={!onward} disabled={game.busy || !!me.character.action} onclick={() => partyFight(battle.monster_id)}>

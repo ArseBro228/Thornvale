@@ -1,11 +1,11 @@
 <script lang="ts">
   // v0.37.2: a ship as it is built, on a strip of water. `slip`: still on the slipway (scaffold, no water); `bare`: the ship alone, for the map.
-  import { shipLook, shipSvg } from '../lib/shipart';
-  let { hull, build, parts, width = 200, whole = 1, slip = false, bare = false, crew }: {
-    hull: string; build: string; parts: Record<string, string>; width?: number; /** 0 to 1: how whole the hull is */ whole?: number; slip?: boolean; bare?: boolean; crew?: number;
+  import { gunsDrawn, shipLook, shipSvg } from '../lib/shipart';
+  let { hull, build, parts, width = 200, whole = 1, slip = false, bare = false, crew, guns = 0 }: {
+    hull: string; build: string; parts: Record<string, string>; width?: number; /** 0 to 1: how whole the hull is */ whole?: number; slip?: boolean; bare?: boolean; crew?: number; /** how many guns it has */ guns?: number;
   } = $props();
   const id = $props.id();
-  const drawing = $derived(shipSvg(shipLook({ hull, build, parts }, { id: `${id}`, hp: whole, ...(crew == null ? {} : { crew }) })));
+  const drawing = $derived(shipSvg(shipLook({ hull, build, parts }, { id: `${id}`, hp: whole, guns: guns ? gunsDrawn(hull, guns) : 0, ...(crew == null ? {} : { crew }) })));
   // Every hull fills the picture its own way, so that a skiff stays small beside a cutter.
   const H = $derived(({ skiff: 128, cutter: 160, brig: 178, frigate: 212, galleon: 236 } as Record<string, number>)[hull] ?? 160);
   const W = $derived(H * 1.25);

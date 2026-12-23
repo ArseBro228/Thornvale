@@ -349,6 +349,10 @@
    "pvp_finish"
   ],
   [
+   "{0} beats you ({1} turns).",
+   "sea_finish"
+  ],
+  [
    "{0} binds their wounds",
    "party_text"
   ],
@@ -509,7 +513,7 @@
   ],
   [
    "{0} drops anchor at {1}.",
-   "ship_arrive"
+   "sea_finish"
   ],
   [
    "{0} drops anchor in the harbour of {1}.",
@@ -601,8 +605,16 @@
    "siege_round"
   ],
   [
+   "{0} gets away from you.",
+   "sea_finish"
+  ],
+  [
    "{0} gets new parts: {1}.",
    "ship_refit"
+  ],
+  [
+   "{0} goes after {1} ({2}, lv {3}) at {4}.",
+   "sea_begin"
   ],
   [
    "{0} gold each is on the line.",
@@ -629,6 +641,14 @@
   [
    "{0} has foretold it: {1} comes true.",
    "omen_true_p"
+  ],
+  [
+   "{0} has guns now: {1} × {2}, cast from {3}.",
+   "ship_arm"
+  ],
+  [
+   "{0} has had enough of you ({1} turns). +{2} XP, +{3} gold each.",
+   "sea_finish"
   ],
   [
    "{0} has just shaken off a stun and cannot be stunned yet",
@@ -685,6 +705,10 @@
   [
    "{0} is {1} and will lose a turn.",
    "cm_apply_p"
+  ],
+  [
+   "{0} is beaten. Fishermen tow what is left of her to {1}, and {2} of the cargo are gone.",
+   "ship_towed"
   ],
   [
    "{0} is broken up. You keep a splinter of her, for luck.",
@@ -1053,6 +1077,10 @@
    "pvp_hit_v0345"
   ],
   [
+   "{0} sinks ({1} turns). +{2} XP, +{3} gold each, and half of her cargo floats.",
+   "sea_finish"
+  ],
+  [
    "{0} slept in the Guest room of your house in {1}.",
    "home_guest_sleep"
   ],
@@ -1102,6 +1130,10 @@
    "pvp_use_skill_v0348"
   ],
   [
+   "{0} strikes her flag ({1} turns). +{2} XP, +{3} gold each, and her cargo goes into your hold.",
+   "sea_finish"
+  ],
+  [
    "{0} swears an oath, {1}: \"{2}\"",
    "oath_say_p"
   ],
@@ -1139,7 +1171,7 @@
   ],
   [
    "{0} takes on water faster than you can bail. Fishermen tow it to {1}, and part of the cargo stays with the sea.",
-   "ship_arrive"
+   "ship_towed"
   ],
   [
    "{0} tears up a piece of paper.",
@@ -1898,6 +1930,10 @@
   [
    "Contract done on {0}: Ashcross pays you {1} gold.",
    "war_kill"
+  ],
+  [
+   "Corsairs! {0} ({1}, lv {2}) comes straight at {3} near {4}.",
+   "sea_begin"
   ],
   [
    "could not dismantle: {0}",
@@ -2675,7 +2711,7 @@
   ],
   [
    "Sailing rises to {0}.",
-   "ship_arrive"
+   "sea_finish"
   ],
   [
    "scorches",
@@ -2748,6 +2784,10 @@
   [
    "Something answers.",
    "battle_monster_turn_v0170"
+  ],
+  [
+   "Something big rises beside {0} at {1}: {2} (lv {3})!",
+   "sea_begin"
   ],
   [
    "Something comes at you from the roadside!",
@@ -3011,6 +3051,11 @@
   [
    "The craftsmen of the towns know you better now: {0} orders filled.",
    "town_order_fill"
+  ],
+  [
+   "The crew of {0} has killed a sea monster: {1} (lv {2})!",
+   "sea_finish",
+   "chat"
   ],
   [
    "the crown",
@@ -4020,6 +4065,10 @@
    "refund_perk"
   ],
   [
+   "You get away from {0}.",
+   "sea_finish"
+  ],
+  [
    "You have lost too much blood.",
    "oath_why"
   ],
@@ -4070,6 +4119,10 @@
   [
    "You joined {0}.",
    "guild_join_now"
+  ],
+  [
+   "You kill it: {0} ({1} turns). +{2} XP, +{3} gold each, and what it swallowed goes into your hold.",
+   "sea_finish"
   ],
   [
    "You learned {0} and equipped it.",
@@ -4346,6 +4399,10 @@
   [
    "You take {0} apart: {1}.",
    "dismantle_core"
+  ],
+  [
+   "You take {0} by storm ({1} turns). +{2} XP, +{3} gold each, and her cargo goes into your hold.",
+   "sea_finish"
   ],
   [
    "You take {0} from the {1}.",

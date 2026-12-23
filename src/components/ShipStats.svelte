@@ -5,7 +5,7 @@
   import { ROUGH_NEED, type ShipSpec } from '../lib/ships';
   import { SEA_KIND } from '../lib/ships.svelte';
 
-  let { spec, was = null }: { spec: ShipSpec; was?: ShipSpec | null } = $props();
+  let { spec, was = null, guns = null, hidden = 0 }: { spec: ShipSpec; was?: ShipSpec | null; /** null: nothing is said about them */ guns?: string | null; /** of the build: what the second hold saves */ hidden?: number } = $props();
   /** From the middle of one water to the middle of the next. */
   const STEP = 4.2;
   const mins = (s: ShipSpec) => Math.max(1, Math.round(STEP * s.pace));
@@ -23,6 +23,8 @@
     <dt>{r.t}</dt>
     <dd>{r.v}{#if r.d}{' '}<span class={r.d > 0 ? 'good' : 'bad'}>{(r.less ? r.d < 0 : r.d > 0) ? '+' : '−'}{Math.abs(r.d).toLocaleString()}</span>{/if}</dd>
   {/each}
+  {#if guns}<dt>Guns</dt><dd>{guns}</dd>{/if}
+  {#if hidden}<dt>Lost when beaten</dt><dd>{Math.round(25 * (1 - hidden))}% <span class="muted">(25%)</span></dd>{/if}
   <dt>Goes as far as<Info label="Rough water">
     <p>Near the coast the water is calm. The outer ocean, the dark water and the edge of the world get rougher and rougher, and a ship that cannot take a water does not sail there.</p>
     <p>A bigger hull, better planks and a deep build take rougher water: home waters any ship, the outer ocean from {ROUGH_NEED[1]}, the dark water from {ROUGH_NEED[2]}, the edge of the world from {ROUGH_NEED[3]}.</p>
