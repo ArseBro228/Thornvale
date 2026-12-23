@@ -230,7 +230,11 @@ test('a player reads the shapes but cannot make templates or change them', async
   // sql() always asks as the server, so this asks by itself
   await db.query('set local role authenticated');
   assert.ok((await db.query(`select id from public.shapes`)).rows.length >= 100);
-  assert.equal((await db.query(`update public.shapes set k = 2 where id = 'sabre'`)).rowCount, 0);
+  // The real server refuses it outright; where a player has the grant, the row rules leave nothing to change.
+  await db.query('savepoint try_it');
+  const changed = await db.query(`update public.shapes set k = 2 where id = 'sabre'`).then((r) => r.rowCount, (e) => { assert.equal(e.code, '42501'); return 0; });
+  await db.query('rollback to savepoint try_it');
+  assert.equal(changed, 0);
   await db.query('set local role postgres');
   for (const [fn, args] of [['shape_template', { p_item: 'shop_slash1_1', p_shape: 'sabre' }], ['shapes_refresh', {}]]) await assert.rejects(p.call(fn, args));
 });
