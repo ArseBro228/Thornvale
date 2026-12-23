@@ -16,6 +16,9 @@
   import { hasSouls, isAlone, isProvoke, isSide, soulLocked, soulNote, soulOf, soulOther, soulRefuse } from '../lib/soul';
   import SoulCard from './SoulCard.svelte';
   import SoulMark from './SoulMark.svelte';
+  import { bannerDmg, bannerGuard, bannerTurns, commandNote, focusNow, hasCommand, planFits } from '../lib/command';
+  import CommandCard from './CommandCard.svelte';
+  import PlanTick from './PlanTick.svelte';
   import {
     pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
@@ -114,6 +117,12 @@
   const oath = $derived(hasOaths(mine?.cm));
   const breaks = (a: string, sk: Skill | null = null, heals = false) => oath && !!oathWould(mine?.cm, a === 'attack' && !inReach ? 'advance' : a, sk, heals);
   const souls = $derived(hasSouls(mine?.cm));   // v0.35.3: a Twinsoul
+  // v0.35.4: a Marshal, and the banner each side stands by.
+  const cmd = $derived(hasCommand(mine?.cm));
+  const ba = $derived(mine ? (f?.ba?.[mine.side] ?? null) : null);
+  const baMine = $derived(!!ba && !!mine && ba.by === String(mine.i));
+  const fits = (a: string, sk: Skill | null = null) => (cmd ? planFits(mine?.cm, a, inReach, sk, f?.round ?? 0) : null);
+  const follow = $derived((mine?.pets ?? []).length > 1 ? __t('Everybody with you') : (mine?.pets?.[0]?.name ?? null));
   const hasForOne = $derived(skills.some((s) => forOne(s.sk)));
   /** A skill: support for one goes to the ally you picked, everything else to your target. */
   const useSkill = (s: (typeof skills)[number]) => {
@@ -189,6 +198,10 @@
     for (const m of mechChips(x.cm, x.role, f?.round ?? 0)) out.push({ t: `${m.icon} ${m.text}`, c: 'state', tip: m.title });
     const an = x.i === meI ? f?.me?.an : null, ad = an ? game.answers.find((a) => a.id === an.id) : null;
     if (an && ad) { const ac = answerChip(ad, an, f?.round ?? 0); out.push({ t: ac.text, c: ac.ready ? 'good' : '', tip: `${answerWhen(ad)}: ${ad.what}` }); }
+    // v0.35.4: whoever carries the banner of their side, and the hands turned to this one.
+    const b = f?.ba?.[x.side], rd = f?.round ?? 0, fo = focusNow(x.fo, rd);
+    if (b && b.by === String(x.i)) { const k = bannerTurns(b, rd); out.push({ t: k > 0 ? `⚑ ${__t('banner: +{0}% damage, −{1}% taken', [bannerDmg(b, k), bannerGuard(b, k)])}` : `⚑ ${__t('banner, from the next turn')}`, c: 'state', tip: 'Their whole side fights better by it, and better every turn. It falls when its bearer steps back, or when a heavy blow gets through' }); }
+    if (fo) out.push({ t: `📣 ${__t('Focus')} +${fo.pct}% · ${fo.left}`, c: 'danger', tip: 'Every new hand that strikes makes all blows on them stronger, 5 hands at most' });
     if (x.guard) out.push({ t: '🛡 defending', c: 'good', tip: 'Takes half damage until their next turn' });
     if (x.stun > 0) out.push({ t: '💫 stunned', c: 'danger', tip: 'Loses the next turn' });
     else if (x.steady > 0) out.push({ t: '✊ steady', c: 'state', tip: `Has just shaken off a stun and cannot be stunned for ${x.steady} more turn${x.steady === 1 ? '' : 's'}` });
@@ -318,9 +331,9 @@
           <div class="actions">
             <button class="primary big" disabled={pvp.acting || settling} onclick={() => act('attack')}
               title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>
-              {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}{#if breaks('attack')}<OathCrack />{/if}
+              {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} />
             </button>
-            <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}</button>
+            <button disabled={pvp.acting || settling} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
             {#if f.duel}
               <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
             {/if}
@@ -339,23 +352,26 @@
           {#if bench.length && hasBoiler(mine.cm)}<Boiler cm={mine.cm!} kit={bench.map((s) => effSkill(s.sk))} known={game.me?.character.mixes ?? []} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} />{/if}
           {#if oath}<OathCard cm={mine.cm!} oaths={game.oaths} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswear={(id) => act(`swear:${id}`)} />{/if}
           {#if souls}<SoulCard cm={mine.cm!} hp={mine.hp} max={mine.max} turn={f.round} kit={bench.map((s) => effSkill(s.sk))} why={benchWhy} busy={pvp.acting || settling} ondo={(k) => { const s = bench.find((x) => x.id === k.id); if (s) useSkill(s); }} onswap={() => act('swap')} />{/if}
+          {#if cmd}<CommandCard cm={mine.cm!} turn={f.round} level={mine.level} banner={ba} mine={baMine} pets={follow} allies={f.fighters.filter((x) => x.side === mine.side && x.i !== mine.i && !x.out && !x.company && x.id).map((x) => ({ id: x.id!, name: x.name }))} focus={target?.fo ?? null} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
           {#if skills.length}
             <div class="skills">
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
                 {@const cb = forOne(s.sk) || !target ? null : closes(target.cs, effSkill(s.sk), f.round)}
                 {@const nt = oath ? oathNote(mine?.cm, s.sk.fx) : null}
+                {@const cn = cmd ? commandNote(mine?.cm, s.sk.fx, bannerTurns(ba, f.round)) : null}
                 {@const sn = souls ? soulNote(mine?.cm, s.sk.fx) : null}
                 {@const meets = !!target?.last?.mv && target.last.r >= f.round - 1 && !!echoOf(s.sk) && (echoOf(s.sk) === target.last.mv || fullLikeness(mine?.cm))}
                 <button class="skill" class:lit={(!!cb || meets) && !why} style={meets ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
-                    <span class="t">{#if souls && soulOf(s.sk)}<SoulMark soul={soulOf(s.sk)!} size={15} />{' '}{/if}{isEcho(s.sk) && !isGreat(s.sk) ? `👥 ${plainEcho(s.sk.name)}` : s.sk.name}{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
+                    <span class="t">{#if souls && soulOf(s.sk)}<SoulMark soul={soulOf(s.sk)!} size={15} />{' '}{/if}{isEcho(s.sk) && !isGreat(s.sk) ? `👥 ${plainEcho(s.sk.name)}` : s.sk.name}<PlanTick fits={fits(`skill:${s.id}`, s.sk)} />{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
                     <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb && !meets}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
                     {#if breaks(`skill:${s.id}`, effSkill(s.sk))}<span class="small cbl" style="--c:#d0544a">✗ Breaks your oath</span>{/if}
                     {#if nt && nt.k !== 'swears'}<span class="small cbl" style="--c:#d9c07a">⚖ {__t('+{0}% of attack', [nt.n])}</span>{/if}
                     {#if souls && !why && soulOther(mine?.cm, s.sk)}<span class="small cbl" style="--c:#c9b27c">{soulOf(s.sk) === 'n' ? '⇄ the Night comes out for it' : '⇄ the Day comes out for it'}</span>{/if}
                     {#if sn && sn.k !== 'change'}<span class="small cbl" style="--c:#c9b27c">{__t('+{0}% of attack', [sn.n])}</span>{/if}
+                    {#if cn}<span class="small cbl" style="--c:#e08a92">⚑ {__t('+{0}% of attack', [cn.n])}</span>{/if}
                     {#if meets}<span class="small cbl" title="Meets their last skill: 35% stronger, that skill rests 2 turns longer, and their Poise cracks twice.">💥 clash</span>{/if}
                     {#if cb}<span class="small cbl" title={STATE_TEXT[cb].text}>🔗 {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{/if}
                   </span>

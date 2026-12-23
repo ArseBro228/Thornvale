@@ -44,6 +44,8 @@ export interface LiveFighter {
   mk?: { p: number; u: number } | null;
   /** v0.35.2: skills are forbidden: what one costs (times the attack of whoever forbade it), and until which round. */
   fb?: { by: number; x: number; u: number } | null;
+  /** v0.35.4: the mark of Focus!. */
+  fo?: import('./command').Focus | null;
   /** v0.16.8 battle for the land: played by the server (a garrison company, or a hero on instinct). */
   ai?: boolean;
   /** A hero who was away when the battle began or missed three turns. */
@@ -99,6 +101,8 @@ export interface LiveFight {
   side_a: string;
   side_b: string;
   fighters: LiveFighter[];
+  /** v0.35.4: the banner each side stands by. */
+  ba?: Partial<Record<'a' | 'b', import('./command').Banner>> | null;
   /** Missing when you are only watching. */
   me: {
     i: number;

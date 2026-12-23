@@ -105,6 +105,16 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('change') > 0) out.push({ k: 'After it', v: 'you change places, and it does not count as the change of this turn', tone: 'buff' });
   if (n('side') > 0) out.push({ k: 'Both', v: `are out for ${n('side')} turns: every skill is open and the damage is shared`, tone: 'buff' });
   if (n('provoke') > 0) out.push({ k: 'Grudge', v: `+${n('provoke')} at once`, tone: 'buff' });
+  // v0.35.4: the Marshal
+  if (n('cmd') > 0) out.push({ k: 'Command', v: `+${n('cmd')}`, tone: 'buff' });
+  if (n('held') > 0) out.push({ k: 'Command', v: `+${pct(n('held'))} of attack for each one you hold, and none is spent`, tone: 'dmg' });
+  if (n('flag') > 0) out.push({ k: 'Banner', v: `+${pct(n('flag'))} of attack for each turn it has stood`, tone: 'dmg' });
+  if (Array.isArray(s.fx?.crew)) out.push({ k: 'Soldiers', v: `${s.fx.crew[0]} more blows of ${pct(Number(s.fx.crew[1]))} of attack`, tone: 'dmg' });
+  if (n('root') > 0) out.push({ k: 'Banner', v: `counts as older (turns: ${n('root')}); if none stands, you plant one`, tone: 'buff' });
+  if (n('charge') > 0) out.push({ k: 'Damage', v: `${pct(n('charge'))} of attack for each turn the banner has stood`, tone: 'dmg' });
+  if (typeof s.fx?.bid === 'string') out.push({ k: 'Order', v: `${{ strike: 'Strike!', shields: 'Shields up!', focus: 'Focus!' }[s.fx.bid] ?? ''} for no Command`, tone: 'buff' });
+  if (n('void') > 0) out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' });
+  if (n('fits') > 0) out.push({ k: 'Plan', v: 'fits any step', tone: 'buff' });
   if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });

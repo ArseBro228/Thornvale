@@ -413,6 +413,10 @@
    "pvp_challenge"
   ],
   [
+   "{0} charges with the banner and hits",
+   "order_act_p"
+  ],
+  [
    "{0} claims the {1} gold bounty on {2}.",
    "pvp_finish"
   ],
@@ -787,6 +791,10 @@
    "pick_up"
   ],
   [
+   "{0} plants a banner.",
+   "banner_root_p"
+  ],
+  [
    "{0} plundered {1} and took {2} gold{3}.",
    "battle_raid_result"
   ],
@@ -929,6 +937,10 @@
    "party_auto_start_v0215"
   ],
   [
+   "{0} steps back, and the banner goes down.",
+   "pvp_do"
+  ],
+  [
    "{0} swears an oath, {1}: \"{2}\"",
    "oath_say_p"
   ],
@@ -947,6 +959,10 @@
   [
    "{0} takes a caravan toll of {1} gold ({2}% of your load) on the roads of {3}.",
    "journey_leg"
+  ],
+  [
+   "{0} tears up a piece of paper.",
+   "pvp_do"
   ],
   [
    "{0} took {1} × {2} from the storehouse for {3}.",
@@ -1013,16 +1029,52 @@
    "site_clear"
   ],
   [
+   "{0} writes something down and folds the paper.",
+   "order_act_p"
+  ],
+  [
    "{0}: {1} of {2} came out.",
    "craft_untaxed"
+  ],
+  [
+   "{0}: all of it went as planned.",
+   "plan_done_p"
   ],
   [
    "{0}: both of them step out. For a moment there are two.",
    "soul_kit_p"
   ],
   [
+   "{0}: Countermand! {1} is not so sure any more.",
+   "void_do_p"
+  ],
+  [
+   "{0}: Focus! Every hand turns to {1}.",
+   "order_do_p"
+  ],
+  [
    "{0}: Grace turns the spare healing into a shield of {1}.",
    "pvp_use_skill_v0344"
+  ],
+  [
+   "{0}: Shields up!",
+   "order_do_p"
+  ],
+  [
+   "{0}: Strike! And goes again.",
+   "order_do_p"
+  ],
+  [
+   "{0}: Strike! Everybody who follows them goes at once.",
+   "order_do_p"
+  ],
+  [
+   "{0}: Strike! That was for {1}.",
+   "order_do_p"
+  ],
+  [
+   "{0}: Strike! The whole line goes at once.",
+   "order_do_p"
   ],
   [
    "{0}: the Day falls. The Night stands up in its place, alone.",
@@ -2274,6 +2326,10 @@
    "city_require"
   ],
   [
+   "The banner of {0} stands firmer.",
+   "banner_root_p"
+  ],
+  [
    "The Bastion Crystal flares: the garrison holds for two minutes.",
    "siege_bastion"
   ],
@@ -2305,6 +2361,10 @@
   [
    "The blow stuns {0}: a turn lost.",
    "pvp_do_v0170"
+  ],
+  [
+   "The blow takes the banner of {0} down with it.",
+   "pvp_hit"
   ],
   [
    "The boiler",
@@ -2505,6 +2565,14 @@
    "battle_site_result"
   ],
   [
+   "The last line of {0}'s plan strikes",
+   "plan_done_p"
+  ],
+  [
+   "The last line of the plan strikes",
+   "plan_done"
+  ],
+  [
    "The Monarch granted {0} gold from the crown treasury to {1} [{2}].",
    "kingdom_grant"
   ],
@@ -2573,6 +2641,10 @@
   [
    "The smith hammers your gear into {0} for {1} gold.",
    "upgrade_item_core"
+  ],
+  [
+   "The soldiers of {0} run past and hit",
+   "cm_apply_p"
   ],
   [
    "The thief got away with {0} of your gold.",
@@ -2997,6 +3069,10 @@
   [
    "You changed form a moment ago: you can shift again in {0} turn{1}",
    "cm_refuse"
+  ],
+  [
+   "You charge with the banner and hit",
+   "order_act"
   ],
   [
    "You chose to specialize in {0} skills.",
@@ -3637,6 +3713,10 @@
   [
    "Your ship leaves Hearthmoor on the evening tide and lands you at the docks of {0}.",
    "choose_side"
+  ],
+  [
+   "Your soldiers run past you and hit",
+   "cm_apply"
   ],
   [
    "Your thorns",

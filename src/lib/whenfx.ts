@@ -169,6 +169,20 @@ export function describeWhen(key: string, v: number): string {
     case 'soul:side': return __t('Side by Side: +{0} turn', [w]);
     case 'soul:twin': return __t('when both of you strike, the other one hits {0} harder', [n]);
     case 'soul:last': return __t('when one falls, the other stands up with {0} of max HP more', [n]);
+    // v0.35.4: the Marshal
+    case 'order:start': return __t('you start a fight with {0} more Command', [w]);
+    case 'order:strike': return __t('what Strike! calls for hits {0} harder', [n]);
+    case 'order:shield': return __t('Shields up! gives a shield of {0} of max HP more', [n]);
+    case 'order:focus': return __t('every hand under Focus! adds {0} more', [n]);
+    case 'order:free': return __t('{0} chance that an order costs no Command', [n]);
+    case 'order:held': return __t('{0} more damage for each Command you hold', [n]);
+    case 'banner:dmg': return __t('your banner adds {0} more damage for each turn it has stood', [n]);
+    case 'banner:guard': return __t('your banner takes {0} more off the blows for each turn it has stood', [n]);
+    case 'banner:charge': return __t('Charge! hits {0} harder', [n]);
+    case 'plan:step': return __t('a step that comes true hits {0} harder still', [n]);
+    case 'plan:end': return __t('the end of a plan is worth {0} more', [n]);
+    case 'plan:command': return __t('a plan that comes true brings {0} more Command', [w]);
+    case 'crew:dmg': return __t('soldiers who come with a skill hit {0} harder', [n]);
     // v0.35.1: the Artificer
     case 'press:cap': return __t('the boiler holds {0} more Pressure before it bursts', [w]);
     case 'press:keep': return __t('after you let the steam out, {0} Pressure stays', [w]);
@@ -211,5 +225,5 @@ export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' |
 
 const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
   stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
-  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐' };
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋', soul: '◐', order: '⚑', banner: '⚑', plan: '✎', crew: '⚔' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

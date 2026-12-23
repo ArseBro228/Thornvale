@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -56,6 +56,11 @@ export interface ClassMech {
   al?: number;
   sd?: number;
   tm?: 'd' | 'n';
+  /** v0.35.4 Marshal: the turn of the last order; the turn in which the plan was judged last; the plan ('sga': a skill, Defend, an attack; '???' to a rival) and how many of its steps have come true */
+  og?: number;
+  la?: number;
+  pl?: string;
+  ps?: number;
 }
 
 export interface MechInfo {
@@ -160,6 +165,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'The one inside counts every insult and comes out swinging.',
     long: 'The soul inside gains 1 Grudge every turn, and 1 more in a turn when you are hit (max 6). When you change places, it strikes at once: 18% of your attack for each Grudge, fire from the Day, shadow from the Night. At 6 it does not wait to be asked: at the end of the turn it breaks out by itself, half again as hard, and the one it pushes in loses 5% of your max HP. Say That Again (level 10) adds 3 Grudge at once for 6% of your max HP, and takes no turn. The one inside heals 3% of your max HP a turn.',
   },
+  linebreaker: {
+    name: 'The banner', icon: '🚩', max: 5,
+    short: 'Plant a banner. Everybody by it fights better, and better every turn. Then pull it out and charge.',
+    long: 'Plant the Banner (level 10) costs 1 Command and no turn. For every turn the banner has stood, 5 at most, you and your party deal 4% more damage and take 3% less, and by it an order reaches everybody: Strike! for 4 Command, Shields up! for 1. It falls when you fall back, and when an announced blow wounds you while you are not defending. Charge! takes it up again: 40% of your attack for every turn it has stood, and no turn spent. You can plant another 3 turns later.',
+  },
+  tactician: {
+    name: 'The plan', icon: '🗺', max: 5,
+    short: 'Write down three turns. Every step that comes true pays, and the last one pays most.',
+    long: 'A plan (level 10) is three steps, one for each turn: Attack, a skill or Defend. The first thing you do in a turn is the step. When it comes true, it hits 20% harder, or a Defend gives a shield of 6% of your max HP. After the third step the plan ends the way its last step says: a blow of up to 150% of your attack, mana and quicker skills, or a shield and health; three different steps are worth two and a half times as much as the same one three times. You gain 1 Command. A Defend that was planned for the turn of an announced blow takes 60% off what is left of it, the foe loses its footing, and you gain 2 Command. Do something else, and the plan is torn up. Countermand (3 Command, no turn) makes the foe forget what it was about to do.',
+  },
 };
 
 const FORM_NAME: Record<string, string> = { human: 'own shape', bear: 'Bear form', wolf: 'Wolf form', tree: 'Tree form' };
@@ -188,6 +203,10 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
       out.push({ icon: night ? '☀' : '🌙', text: `inside: ${Math.round((100 * (cm.oh ?? 0)) / Math.max(1, cm.om ?? 1))}% HP`, title: 'Health of the soul inside. When the one who is out falls, this one stands up' });
       out.push(riven ? { icon: '💢', text: `Grudge ${cm.n ?? 0}/${top}`, title: long } : { icon: '💤', text: `Rest ${cm.n ?? 0}/${top}`, title: long });
     }
+  } else if (cm.c === 'marshal') {
+    // v0.35.4: a Marshal: Command, and whether a plan is under way.
+    out.push({ icon: '🚩', text: `Command ${cm.n ?? 0}/5`, title: (role && ROLE_MECH[role] ? ROLE_MECH[role] : CLASS_MECH.marshal).long });
+    if (cm.pl) out.push({ icon: '🗺', text: `a plan · ${cm.ps ?? 0}/3`, title: 'Three steps on paper. When all three have come true, something happens' });
   } else if (info && info.max) {
     const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
@@ -261,5 +280,10 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Two souls', icon: '🌗', max: 5,
     short: 'The Day and the Night share your body, each with a health bar of its own. Once a turn they change places.',
     long: 'Two people live in you. The Day hits 10% harder, the Night takes 10% less damage, and in its own hour of the world each of them is twice as good at it. Each has a health bar as long as yours. Once a turn they can change places, and it takes no turn; the one inside heals 3% of your max HP a turn, gains 1 Rest (max 5), and its bleeding, burning and poison wait with it. The first blow after a change is 10% stronger for each Rest. Some skills belong to the Day, some to the Night: press one and they change places for it. When one of them falls, the other stands up at once and fights alone, 15% harder, with no more changes. You fall when both have fallen.',
+  },
+  marshal: {
+    name: 'Command', icon: '🚩', max: 5,
+    short: 'Shout an order between two blows: act once more, guard, or turn every hand to one foe.',
+    long: 'You start a fight with 2 Command and gain 1 every turn, 5 at most. Once a turn you can give an order; it takes no turn. Strike! makes somebody act once more: you for 3 Command, your companion or a hero of your party for 2. Shields up! (level 4) costs 1: you guard this turn and get a shield of 5% of your max HP. Focus! (level 8) costs 1: this turn and the next two, every new hand that strikes this foe, yours, a companion\'s or a friend\'s, makes all blows on it 8% stronger, 5 hands at most.',
   },
 };
