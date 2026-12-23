@@ -256,6 +256,12 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
    the file in the SQL Editor before merging.
 4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
 
+## Time away (v0.38.9)
+
+- Auto-Battle and Auto-Gathering of a hero whose player was away are worked out over several requests: each one stops after about 1.5 to 4 seconds, `characters.action_ends_at` then still lies in the past, and `sync()` answers `catching_up`.
+- Between two such requests the hero is only half way through the night. **Nothing may judge the hero by `now()` while `action_ends_at <= now()`**: `hp_at(hero, now())` counts hours that have not been worked out yet. `night_watch()` once did and carried nearly every gatherer in a dark land home after two ambushes, for 5% of their gold. The replay finds the right moment itself (`dark_at`) and calls `gloom_fall(hero, true)`, which is free.
+- `npm run sim` plays every class at every level with shop gear of its tier. To see what an update does to heroes that exist already, run the new migrations on a database of the old version with heroes in it and compare the tables row by row: new databases never show what old rows do.
+
 ## The world map (v0.34.1)
 
 The map is one canvas the size of its window, drawn once per frame while something moves (`src/lib/mapdraw.ts`).
