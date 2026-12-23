@@ -18,10 +18,11 @@ function files(dir) {
 }
 const ROOT = new URL('../../', import.meta.url).pathname;
 const tables = new Set();
-for (const f of files(join(ROOT, 'src'))) for (const m of readFileSync(f, 'utf8').matchAll(/\.from\('([a-z_]+)'\)/g)) tables.add(m[1]);
+// v0.39.1: content<KinSpoil>('kin_spoils') and allRows('zones') read a table too.
+for (const f of files(join(ROOT, 'src'))) for (const m of readFileSync(f, 'utf8').matchAll(/(?:\.from|\b(?:content|allRows|all|fetchRows)(?:<[^>()]*>)?)\('([a-z_]+)'/g)) tables.add(m[1]);
 
 test('tables the client reads are granted to players', async () => {
-  assert.ok(tables.has('combat_tune'));
+  for (const t of ['combat_tune', 'kin_spoils', 'sea_waters', 'zones']) assert.ok(tables.has(t), t);
   const bad = [];
   for (const t of tables) {
     const [r] = await sql(`select to_regclass('public.' || $1) is not null as ok, has_table_privilege('authenticated', 'public.' || $1, 'select') as granted

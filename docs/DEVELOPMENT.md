@@ -557,6 +557,15 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Food: `cook_core()` and `cook_preview()` take the herb, `herb_dish()` says what it adds (`dishes.herb`, `herb_v`, `herb_x`). A dish with a herb is a row of `dishes` with a `base_id` and a stack of its own in the larder, but the discovery and the cookbook belong to the pot without it.
 - Shops, town orders and the shelf of the Junk Dealer know only plain brews.
 
+## Starting the game while a release spreads (v0.39.1)
+
+- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through every file of the release, asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
+- After `git push origin main:release` do not open the players' site before a minute has passed.
+
+## Tables that the client reads (v0.39.1)
+
+- A new table on the hosted projects is closed to players until a migration says `grant select on public.x to anon, authenticated;`. A policy alone is not enough. `scripts/test-db.mjs` takes the image's own default grants away, so `tests/db/client_tables.test.mjs` notices a forgotten grant (every table named in `.from()`, `content()`, `allRows()`, `all()`).
+
 ## How a piece looks, the mannequin and the bag (v0.39.0)
 
 - One answer for every item: `dressed(entry)` in `src/lib/gearlook.ts`. `lookKey(t)` picks the drawing: the shape in the id (`~`), else the plain drawing of its kind, and for found pieces a word of the English name (`SAYS`), else a stable choice by id. New shapes need no work here; a new kind of item needs a plain drawing in `forgeart.ts` and, if finds of it exist, its words in `SAYS`.
