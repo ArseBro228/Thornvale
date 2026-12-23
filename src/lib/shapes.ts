@@ -1,5 +1,5 @@
 // v0.38.0: the shapes of gear. A pattern of the workshops (its tier) is made in one of several shapes: an Iron Sword, an Iron Sabre, an Iron Falchion. A shape has a name, a look
-// (lib/forgeart.ts), a plus and a minus. Mirrors the table shapes and shape_numbers() of 0289_shapes.sql; tests/db/shapes.test.mjs compares them.
+// (lib/shapeart.ts), a plus and a minus. Mirrors the table shapes and shape_numbers() of 0289_shapes.sql; tests/db/shapes.test.mjs compares them. v0.38.1: armor too (0290).
 import { __t, trData, trObj } from './i18n/index.svelte';
 import { describeBonus, itemTier, type BonusKey, type ItemTemplate } from './types';
 import { SHAPES, WORDS } from './shapesdata';
@@ -7,18 +7,27 @@ import { SHAPES, WORDS } from './shapesdata';
 /** k: what is left of attack, spell power and armor; speed and mods come on top; need: the skill it asks for. */
 export interface Shape { id: string; family: string; no: number; name: string; mat: string; need: number; k: number; speed?: number; mods: Partial<Record<BonusKey, number>> }
 
-/** What the plain shape of each family is called. */
+/** What the plain shape of each family is called. Armor: category and place. */
 export const PLAIN: Record<string, string> = trObj({
   slash1: 'Sword', slash2: 'Greatsword', blunt1: 'Mace', blunt2: 'Maul', pierce1: 'Dagger', pierce2: 'Warpick', pole1: 'Spear', pole2: 'Halberd', knuckles: 'Knuckles', gauntlet: 'Spiked Gauntlets', chain: 'Chain Blade',
   scythe: 'Scythe', clockhand: 'Clock Hand', gravespade: 'Grave Spade', trident: 'Trident', twinblade: 'Twinblade', vowblade: 'Vowblade', bannerspear: 'Banner Spear', quill: 'Quill', bow: 'Bow', crossbow: 'Crossbow', qstaff: 'Quarterstaff',
   staff: 'Staff', wand: 'Wand', totem: 'Totem', lute: 'Lute', deck: 'Deck of Cards', grimoire: 'Codex', shield: 'Shield', spiked: 'Spiked Shield',
+  heavy_chest: 'Breastplate', heavy_head: 'Helmet', heavy_legs: 'Greaves', heavy_hands: 'Gauntlets', heavy_feet: 'Sabatons', heavy_shoulders: 'Pauldrons',
+  medium_chest: 'Hauberk', medium_head: 'Coif', medium_legs: 'Chausses', medium_hands: 'Scale Gauntlets', medium_feet: 'Scale Boots', medium_shoulders: 'Shoulderguards',
+  light_chest: 'Jerkin', light_head: 'Cap', light_legs: 'Breeches', light_hands: 'Gloves', light_feet: 'Boots', light_shoulders: 'Spaulders',
+  robe_chest: 'Robe', robe_head: 'Hood', robe_legs: 'Leggings', robe_hands: 'Wraps', robe_feet: 'Slippers', robe_shoulders: 'Mantle',
 });
 
 const BY_ID = Object.fromEntries(SHAPES.map((s) => [s.id, s]));
 export const shapeOf = (id: string | null | undefined): Shape | null => (id ? BY_ID[id] ?? null : null);
-type Piece = Pick<ItemTemplate, 'slot' | 'wtype'> & { spikes?: number };
-/** Mirrors shape_family(). */
-export const shapeFamily = (t: Piece): string | null => (t.slot === 'weapon' ? t.wtype ?? null : t.slot === 'shield' ? (Number(t.spikes ?? 0) > 0 ? 'spiked' : 'shield') : null);
+type Piece = Pick<ItemTemplate, 'id' | 'slot' | 'wtype'> & { spikes?: number; armor_type?: string | null };
+/** Mirrors shape_family(). Masks, plumed helms, circlets and so on are patterns of their own and come in one shape. */
+export const shapeFamily = (t: Piece): string | null => {
+  if (t.slot === 'weapon') return t.wtype ?? null;
+  if (t.slot === 'shield') return Number(t.spikes ?? 0) > 0 ? 'spiked' : 'shield';
+  const f = `${t.armor_type}_${t.slot}`;
+  return t.armor_type && PLAIN[f] && (t.slot !== 'head' || t.id.startsWith(`shop_${f}_`)) ? f : null;
+};
 export const shapesFor = (t: Piece): Shape[] => { const f = shapeFamily(t); return f ? SHAPES.filter((s) => s.family === f) : []; };
 export const plainName = (t: Piece): string => PLAIN[shapeFamily(t) ?? ''] ?? '';
 
@@ -52,7 +61,7 @@ const BODY: Record<string, (p: number, more: boolean) => string> = {
 const SPELLS: Record<string, string> = { staff: 'spell', wand: 'spell', totem: 'spell', scythe: 'spell', grimoire: 'only' };
 /** What a shape gives and what it takes: "+4% critical hit chance", "7% less attack". */
 export function shapeLines(s: Shape, t: Piece): { plus: string[]; minus: string[] } {
-  const body = BODY[t.slot === 'shield' ? 'def' : SPELLS[t.wtype ?? ''] ?? 'atk'], p = Math.round(Math.abs(s.k - 1) * 100), v = s.speed ?? 0;
+  const body = BODY[t.slot !== 'weapon' ? 'def' : SPELLS[t.wtype ?? ''] ?? 'atk'], p = Math.round(Math.abs(s.k - 1) * 100), v = s.speed ?? 0;
   const line = (k: string, x: number) => describeBonus(k as BonusKey, x).replace('+-', '−');
   return {
     plus: [...(s.k > 1 ? [body(p, true)] : []), ...(v > 0 ? [line('speed', v)] : []), ...Object.entries(s.mods).map(([k, x]) => line(k, Number(x)))],

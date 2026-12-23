@@ -212,6 +212,12 @@ select pg_temp.patch('public.char_stats_calc(uuid)', format($a$coalesce(sum(coal
   format($b$coalesce(sum(coalesce((i.bonus->>'%s')::numeric, 0) + coalesce((tp.mods->>'%s')::numeric * i.quality_mult, 0)), 0)$b$, k, k))
   from unnest(array['hp_pct', 'crit', 'dodge', 'double', 'acc', 'pen', 'spen', 'block', 'tenacity', 'regen', 'mregen', 'heal_pow']) k;
 
+-- Lines with a condition ("lo:dmg", "first:taken") were read from what was rolled on the piece only as well.
+select pg_temp.patch('public.when_map(uuid)', $a$e.key not like 'word:%' /* v0348 */) x$a$, $b$e.key not like 'word:%' /* v0348 */
+      union all
+      select e.key, (e.value #>> '{}')::numeric * i.quality_mult from public.inventory i join public.item_templates t on t.id = i.item_id cross join lateral jsonb_each(t.mods) e
+       where i.character_id = cid and i.equipped and coalesce(i.durability, 1) > 0 and t.shape is not null and position(':' in e.key) > 0 /* v0380 */) x$b$);
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- 3. Making one
 -- ---------------------------------------------------------------------------------------------------------------
