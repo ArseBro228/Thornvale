@@ -17,7 +17,8 @@
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
     tierName, type Battle, type Monster, type Zone,
   } from '../lib/types';
-  import { sky, wardLeft } from '../lib/clime.svelte';
+  import { sky, wardLeft, weatherIn } from '../lib/clime.svelte';
+  import { HEART_WEATHER, heartName, heartOfLand } from '../lib/hearts';
   import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
@@ -212,6 +213,9 @@
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
     return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
   };
+  // v0.37.6: the heart of this land, and whether its weather is here.
+  const heart = $derived(z.gather ? heartOfLand(game.regions.find((r) => r.id === z.region)?.terrain) : null);
+  const heartHot = $derived(!!heart && !!z.region && !z.dungeon && heart.weather.includes((z.id === c.location ? sky()?.weather : null) ?? weatherIn(z.region)));
   // v0.22.11: a gathering place is a resource site (wild lair, safe town works, cleared, or a guild's works).
   const site = $derived(area.type === 'gather' ? siteState(z) : null);
   const works = $derived(area.type === 'gather' ? siteWorks(z) : null);
@@ -290,6 +294,7 @@
               </Fold>
             {/if}
           {/if}
+          {#if heart}<p class="small ht" style:--c={heart.color}><i aria-hidden="true"></i><span><strong>{heartName(heart)}</strong> <span class="muted">{heartHot ? __t('now and then, and twice as often in this weather') : __t('now and then, twice as often {0}', [HEART_WEATHER[heart.element]])}</span></span></p>{/if}
           {#if here && c.action === 'gather'}
             {@const secs = Math.max(1, (endsAt - startedAt) / 1000)}
             <div class="spread"><span class="small">{c.gather_auto ? 'Auto-gathering' : 'Gathering'}{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
@@ -517,6 +522,9 @@
   .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
   .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
   .gfacts li > .muted:first-child { display: inline-block; min-width: 3.4rem; }
+  .ht { display: flex; align-items: baseline; gap: 0.45rem; margin: 0; }
+  .ht strong { color: color-mix(in srgb, var(--c) 45%, #fff); }
+  .ht i { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 0 0.5em 0.1em color-mix(in srgb, var(--c) 65%, transparent); }
   .gbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .gbar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
   .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.4rem 0.5rem; flex-wrap: wrap; }

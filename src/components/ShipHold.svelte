@@ -1,10 +1,12 @@
 <script lang="ts">
   // v0.37.2: the hold of a ship: materials in from the Resource Bag and out again, in the harbour, on the beach where it lies, or aboard. Friends can bring, only the captain takes.
+  import MatMark from './MatMark.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import Metal from './Metal.svelte';
   import { game, toast } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { partMoved } from '../lib/homes.svelte';
+  import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { loadHold, unloadHold, type Ship } from '../lib/ships.svelte';
   import { RESOURCE_KIND } from '../lib/types';
@@ -45,8 +47,8 @@
     <div class="list">
       {#each shown as x (x.id)}
         <div class="line">
-          <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={24} />
-          <span class="ln">{x.r.name} <Metal t={x.r.tier} coin /></span>
+          <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={24} />
+          <span class="ln">{x.r.name} <MatMark r={x.r} /></span>
           <span class="small nums"><span class="muted">bag</span> {x.bag.toLocaleString()} · <span class="muted">hold</span> <strong>{x.hold.toLocaleString()}</strong></span>
           <span class="acts"><button class="small" disabled={game.busy || !x.bag || ship.room < 1} onclick={() => void move([x], true)}>Load</button>
           {#if ship.mine}<button class="small" disabled={game.busy || !x.hold || bagRoom < 1} onclick={() => void move([x], false)}>Unload</button>{/if}</span>

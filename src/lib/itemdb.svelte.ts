@@ -8,6 +8,7 @@ import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
+import { HEART_LANDS, HEART_WEATHER, heartOf } from './hearts';
 import { KIN_MANY, leaves } from './spoils';
 import {
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, plainValue, rarityName,
@@ -399,6 +400,13 @@ function build(
         more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}`),
       });
     }
+    // v0.37.6: the six hearts belong to lands, not to tiers.
+    const hrt = heartOf(r.id);
+    if (hrt) {
+      const lands = game.regions.filter((x) => x.open && hrt.lands.includes(x.terrain ?? '')).sort((a, b) => a.min_level - b.min_level).map((x) => __t('{0}, from level {1}', [x.name, x.min_level]));
+      sources.push({ icon: '⛏', gather: true, head: __t('Gathering in its lands ({0})', [lands.length]), text: __t('In {0}: about one find in 40 brings one as well, and twice as many {1}. Any place to gather will do, whatever its tier.', [HEART_LANDS[hrt.element], HEART_WEATHER[hrt.element]]), more: lands });
+      sources.push({ icon: '⚔', head: __t('Monsters of its lands'), text: __t('One in 100 carries one, an ambusher one in 50, a boss one in 4. Monsters far below your level hardly ever do.') });
+    }
     if (r.kind === 'oath') {
       const band = ({ 1: '1-14', 4: '15-29', 7: '30-39', 9: '40-54', 11: '55+' } as Record<number, string>)[r.tier] ?? lv;
       sources.push({ icon: '⛓', head: 'Dungeons', text: `Only in dungeons, from monsters of level ${band}: a floor's guardian always leaves 1-2 (and often one of the band below), other dungeon monsters now and then (5%, +1% per floor).` });
@@ -428,6 +436,10 @@ function build(
         refs: list.slice(0, 40).map(outRef).filter((x): x is { key: string; label: string } => !!x),
       });
     }
+    if (hrt) {
+      uses.push({ icon: '⚔', head: __t('Weapons'), text: __t('Set it into a weapon at the Melee, Ranged or Arcane Workshop: one blow in five strikes again with the element and leaves the foe open for a combo. Twice as often {0}.', [HEART_WEATHER[hrt.element]]) });
+      uses.push({ icon: '⛨', head: __t('Shields and armor'), text: __t('They resist the element, and your own blows of it get a little stronger.') });
+    }
     if (r.kind === 'charter') uses.push({ icon: '📜', head: 'Specialist Charters', text: 'Coming next: ranks in the profession Specialist Charters, unlocked at the Royal Court.' });
     if (r.kind === 'oath') uses.push({ icon: '🍺', head: 'Companion Ascension', text: 'At a tavern, a companion at the top level of its rarity ascends one rarity for gold and Oath materials.' });
     if (r.kind === 'essence') {
@@ -444,9 +456,9 @@ function build(
     uses.push({ icon: '💰', head: 'Sell or share', text: `The Junk Dealer pays ${n(r.value)} gold each. Other heroes may pay more: list a stack on the Materials side of the auction house. You can also give it to your guild's storehouse.` });
 
     entries.push({
-      key: 'resource:' + r.id, kind: 'resource', group: 'material', id: r.id, name: r.name, sub: `${RESOURCE_KIND[r.kind] ?? r.kind} · ${tierName(r.tier)} · lands of level ${lv}`,
-      level: TIER_LEVEL[r.tier - 1] ?? 1, tier: r.tier, rarity: 'common', glyph: 'res:' + r.kind, facts: [`Worth ${n(r.value)} gold`, 'Kept in the Resource Bag'],
-      sources, uses, search: `${r.name} ${RESOURCE_KIND[r.kind] ?? ''} ${r.kind} material resource tier ${r.tier} ${tierName(r.tier)}`.toLowerCase(),
+      key: 'resource:' + r.id, kind: 'resource', group: 'material', id: r.id, name: r.name, sub: hrt ? __t('Heart · no tier') : `${RESOURCE_KIND[r.kind] ?? r.kind} · ${tierName(r.tier)} · lands of level ${lv}`,
+      level: TIER_LEVEL[r.tier - 1] ?? 1, tier: hrt ? 0 : r.tier, rarity: 'common', glyph: 'res:' + r.kind, facts: [`Worth ${n(r.value)} gold`, 'Kept in the Resource Bag'],
+      sources, uses, search: `${r.name} ${RESOURCE_KIND[r.kind] ?? ''} ${r.kind} material resource ${hrt ? hrt.element : `tier ${r.tier} ${tierName(r.tier)}`}`.toLowerCase(),
     });
   }
 

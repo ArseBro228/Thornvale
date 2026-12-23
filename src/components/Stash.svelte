@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.37.5: a place that keeps items and materials: the chest of a house (HomeStreet), the vault at the bank (Bank). Three views: what lies in it, the bag, the materials of both.
   import Info from './Info.svelte';
+  import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
@@ -8,6 +9,7 @@
   import { game, toast } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { partMoved } from '../lib/homes.svelte';
+  import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -115,8 +117,8 @@
     <div class="list">
       {#each goodsShown as x (x.id)}
         <div class="line mat">
-          <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={24} />
-          <span class="ln">{x.r.name} <Metal t={x.r.tier} coin /></span>
+          <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={24} />
+          <span class="ln">{x.r.name} <MatMark r={x.r} /></span>
           <span class="small nums"><span class="muted">bag</span> {x.bag.toLocaleString()} · <span class="muted">{vault ? __t('vault') : __t('chest')}</span> <strong>{x.box.toLocaleString()}</strong></span>
           <button class="small" disabled={game.busy || !x.bag || goodsUsed >= space.goods} onclick={() => void put([x])}>Put in</button>
           <button class="small" disabled={game.busy || !x.box || resUsed >= (me.res_cap ?? 0)} onclick={() => void get([x])}>Take</button>

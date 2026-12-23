@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.13.1: trading with a hero standing in the same place. Both sides put in items and gold;
   // the swap happens when both accept the same offer (any change clears both accepts).
+  import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
@@ -151,7 +152,7 @@
               {#if mats.length || larder.length}
                 <ul class="mats">
                   {#each mats as r (r.key)}
-                    <li><span>{r.name} <span class="muted small"><Metal t={r.tier} coin /> {r.n.toLocaleString()}</span></span>
+                    <li><span>{r.name} <span class="muted small"><MatMark r={{ id: r.key, tier: r.tier }} /> {r.n.toLocaleString()}</span></span>
                       <input type="number" min="0" max={r.n} value={goods[r.key] ?? 0} aria-label="How many {r.name}"
                         oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
                   {/each}

@@ -40,18 +40,19 @@ export const aimCost = (r: Recipe, aim: string): number => (aim ? craftAimCost(s
 export const missP = (r: Recipe, aim: string): number => 1 - (1 - failP(r)) * (aim ? aimP(r, aim) : 1);
 
 export const goldOf = (r: Recipe, aim: string): number => Math.ceil(r.gold * aimCost(r, aim) * (own(r)?.pct ?? 1));
-/** Every material of one piece. A temper of the body's own material adds to it. */
-export function needs(r: Recipe, aim = '', temper: string | null = null): Record<string, number> {
+/** Every material of one piece. A temper of the body's own material adds to it. v0.37.6: and one heart. */
+export function needs(r: Recipe, aim = '', temper: string | null = null, heart: string | null = null): Record<string, number> {
   const out = Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, Math.ceil(v * aimCost(r, aim))]));
   const t = temper ? game.itemBrief[r.out_id] : null;
   if (temper && t) out[temper] = (out[temper] ?? 0) + temperUnits(t);
+  if (heart) out[heart] = 1;
   return out;
 }
 /** How many times it can be made from the Resource Bag and the purse. */
-export function canMake(r: Recipe, aim = '', temper: string | null = null): number {
+export function canMake(r: Recipe, aim = '', temper: string | null = null, heart: string | null = null): number {
   if (above(r)) return 0;
   let n = Infinity;
-  for (const [k, v] of Object.entries(needs(r, aim, temper))) n = Math.min(n, Math.floor(have(k) / v));
+  for (const [k, v] of Object.entries(needs(r, aim, temper, heart))) n = Math.min(n, Math.floor(have(k) / v));
   if (goldOf(r, aim) > 0) n = Math.min(n, Math.floor(me().character.gold / goldOf(r, aim)));
   return Number.isFinite(n) ? n : 0;
 }
@@ -68,8 +69,8 @@ const resFree = () => Math.max(0, (me().res_cap ?? 10000) - Object.values(me().r
 const resGrow = (r: Recipe, aim: string) => (r.out_kind === 'resource' ? r.out_qty - Object.values(needs(r, aim)).reduce((a, v) => a + v, 0) : 0);
 export const resBound = (r: Recipe, aim = ''): boolean => resGrow(r, aim) > 0;
 /** Everything that materials, gold and room allow. */
-export const maxOf = (r: Recipe, aim = '', temper: string | null = null): number =>
-  Math.max(0, Math.min(BATCH_MAX, canMake(r, aim, temper), bagBound(r) ? bagFree() : Infinity, resBound(r, aim) ? Math.floor(resFree() / resGrow(r, aim)) : Infinity));
+export const maxOf = (r: Recipe, aim = '', temper: string | null = null, heart: string | null = null): number =>
+  Math.max(0, Math.min(BATCH_MAX, canMake(r, aim, temper, heart), bagBound(r) ? bagFree() : Infinity, resBound(r, aim) ? Math.floor(resFree() / resGrow(r, aim)) : Infinity));
 
 // v0.16.5: the quality bonus of a piece, from the profession sheet (skill, crafting tool, its upgrades, Fine Finish).
 let qsheet = $state<ProfSheet['quality'] | null>(null);
@@ -97,8 +98,8 @@ export function qTip(r: Recipe): string {
 }
 
 /** v0.36.4: what one job costs in gold (materials at the Junk Dealer's prices, and the fee) and what the dealer pays for what usually comes of it. Null where he does not buy it. A temper costs its material and brings nothing at the dealer's. */
-export function worthOf(r: Recipe, aim = '', temper: string | null = null): { cost: number; pays: number } | null {
-  const mats = Object.entries(needs(r, aim, temper)).reduce((a, [k, v]) => a + v * (game.resources[k]?.value ?? 0), 0);
+export function worthOf(r: Recipe, aim = '', temper: string | null = null, heart: string | null = null): { cost: number; pays: number } | null {
+  const mats = Object.entries(needs(r, aim, temper, heart)).reduce((a, [k, v]) => a + v * (game.resources[k]?.value ?? 0), 0);
   const pays = r.out_kind === 'resource' ? (game.resources[r.out_id]?.value ?? 0) * r.out_qty : bagBound(r) && !aim ? game.itemBrief[r.out_id]?.made_value ?? 0 : 0;
   return pays > 0 && mats > 0 ? { cost: mats + goldOf(r, aim), pays } : null;
 }

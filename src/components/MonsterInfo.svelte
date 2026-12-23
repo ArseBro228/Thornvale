@@ -8,6 +8,7 @@
   import { mobArt, monsterIcon } from '../lib/areas';
   import { artUrl } from '../lib/art';
   import { RESOURCE_TINT } from '../lib/icons';
+  import { heartKill, heartName, heartOfLand } from '../lib/hearts';
   import { KIN_NAME, spoilsOf } from '../lib/spoils';
   import ItemDetails from './ItemDetails.svelte';
   import VariantTag from './VariantTag.svelte';
@@ -97,6 +98,8 @@
   });
   // v0.37.4: the materials it leaves depend on what it is (kin_spoils).
   const spoils = $derived(spoilsOf(monster));
+  // v0.37.6: and now and then the heart of its land.
+  const heart = $derived(heartOfLand(game.regions.find((r) => r.id === game.zones.find((z) => z.id === monster.zone_id)?.region)?.terrain));
   const pct = (p: number) => (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2)) + '%';
   const item = (id: string) => game.itemBrief[id];
   // v0.13.5: traits, special attacks and the second bar.
@@ -218,6 +221,10 @@
           <tr><td><i class="dot" style:background={RESOURCE_TINT[game.resources[x.id].kind] ?? 'var(--muted)'}></i><b>{x.n} × {game.resources[x.id].name}</b> <span class="muted small">material</span></td>
             <td class="muted">—</td><td class="n">{x.p >= 1 ? 'every win' : pct(x.p * 100)}</td></tr>
         {/each}
+        {#if heart && game.resources[heart.id]}
+          <tr><td><i class="dot" style:background={heart.color}></i><b>1 × {heartName(heart)}</b> <span class="muted small">heart of the land</span></td>
+            <td class="muted">—</td><td class="n">{pct(heartKill(monster.kind) * dropGap(me.character.level, monster.level) * 100)}</td></tr>
+        {/if}
         {#if drops === null}
           <tr><td colspan="3" class="muted small">Looking it up…</td></tr>
         {:else}

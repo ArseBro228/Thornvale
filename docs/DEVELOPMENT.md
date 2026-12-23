@@ -407,3 +407,12 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - `spoil_chance()` and `spoil_amount()` have mirrors in `src/lib/spoils.ts`; `tests/db/cloth.test.mjs` compares them.
 - Rags (`rag_N`) and cloth (`cloth_N`) are materials of all 18 tiers. Three rags make one cloth (Tailoring, Arcane Workshop). Robes, packs and tents are made of cloth, paper hats and bedrolls of rags.
 - Robes belong to the temper family `cloth` (`temper_family()`), and the 18 cloths give an armor line only, because no weapon and no shield is made of cloth.
+
+## The six hearts (v0.37.6)
+
+- A heart (`resources.kind = 'heart'`, table `hearts`) has no tier: its `tier` column says 1 because the column wants a number, and no screen may show it. Use `MatMark.svelte` instead of `Metal.svelte` wherever a list can hold materials of every kind, and `resTint()` for its color.
+- `heart_of(zones)` says which heart a place has, from `regions.terrain` (a zone without a region is open sea and counts as coast). A new terrain needs a row in `hearts.lands` and in `src/lib/hearts.ts`; `tests/db/hearts.test.mjs` compares the two.
+- Finds: `heart_gather()` (one find in 40, scaled by the time a find takes, so speed does not raise it per hour) and `heart_kill_chance()` for monsters. Both are called from the places that also serve time away, with the whole number of finds or kills. Weather doubles them, `heart_sky()`.
+- A piece keeps `inventory.heart` and, in `heart_bonus`, what the heart added to `bonus`. Never write `heart` alone: call `heart_sync()` after it, as `temper_sync()` for tempers. It takes the old lines out and puts the new ones in, so it can be called again after the item level of a piece changed.
+- Lines: `strike:<element>` on weapons (`heart_strike()` in fights with monsters, `heart_strike_p()` in the ring), `res_<element>` and `dmg_<element>` on armor and shields. The strike is a part of the blow that has just landed, critical hits included, and goes through the foe's resistance.
+- `heart_luck()` puts hearts into gear of bosses and dungeon chests. A new source of boss gear should call it.

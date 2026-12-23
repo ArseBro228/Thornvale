@@ -10,6 +10,7 @@
   import { pictureOf } from '../lib/forgeart';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
+  import { heartName, heartOf, HEART_LANDS, HEARTS, heartText } from '../lib/hearts';
   import { familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type TemperFamily } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
   import { MAX_LEVEL, PROF_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
@@ -44,7 +45,7 @@
   const cats = $derived([...new Map(kinds.map((k) => [k.cat, k.catLabel])).entries()]);
 
   // What was picked last at this bench is picked again.
-  interface Pick { key?: string; line?: Record<string, string>; tier?: number; temper?: Record<string, string> }
+  interface Pick { key?: string; line?: Record<string, string>; tier?: number; temper?: Record<string, string>; heart?: string }
   const slotId = $derived(`tv-forge-${station}-${kind}`);
   let picks = $state<Record<string, Pick>>({});
   const p = $derived.by<Pick>(() => {
@@ -64,7 +65,7 @@
       const x = mine.find((q) => q.id === o.recipe), k = x && kinds.find((q) => q.lines.includes(lineOf(x)));
       if (!x || !k) return;
       const fam = temperFamily(game.itemBrief[x.out_id]);
-      set({ key: k.key, line: { ...p.line, [k.key]: lineOf(x) }, tier: x.tier, ...(fam ? { temper: { ...p.temper, [fam]: o.temper ?? '' } } : {}) });
+      set({ key: k.key, line: { ...p.line, [k.key]: lineOf(x) }, tier: x.tier, heart: '', ...(fam ? { temper: { ...p.temper, [fam]: o.temper ?? '' } } : {}) });
       if (o.rarity) aims[x.id] = o.rarity; else delete aims[x.id];
       choosing = false; o.shown = true;
     });
@@ -82,6 +83,9 @@
   const bodyMat = $derived<TemperFamily>((K ? temperFamily(K.t) : null) ?? 'cloth');
   const temperFam = $derived(brief ? temperFamily(brief) : null);
   const temper = $derived.by(() => { const m = temperOf(p.temper?.[temperFam ?? '']); return m && m.family === temperFam ? m : null; });
+
+  /** v0.37.6: its heart, the element. Everything that takes a temper takes one. */
+  const heart = $derived(temperFam ? heartOf(p.heart) : null);
 
   /** The list of pieces closes once something is picked: the materials are what you come back for. */
   let choosing = $state(false);
@@ -110,6 +114,14 @@
     }),
   ]);
 
+  const hearts = $derived<Swatch[]>(!temperFam || !brief ? [] : [
+    { id: '', color: null, name: __t('No heart'), sub: __t('One can be set into it later.') },
+    ...HEARTS.map((h) => {
+      const n = have(h.id);
+      return { id: h.id, color: h.color, name: heartName(h), sub: heartText(h, brief, game.weaponTypes), note: n > 0 ? __t('you have {0}', [n.toLocaleString()]) : __t('found in {0}', [HEART_LANDS[h.element]]), ok: n > 0 ? true : undefined, dim: n < 1 };
+    }),
+  ]);
+
   let full = $state<ItemTemplate | null>(null);
   $effect(() => {
     const id = r?.out_id;
@@ -117,20 +129,21 @@
     void fullItem(id).then((x) => { if (r?.out_id === id) full = x; });
   });
   const stats = $derived(full && full.id === r?.out_id ? baseStatList({ item: full, quality_mult: 1, rarity: full.rarity, upgrade: 0 } as unknown as InventoryEntry) : []);
-  const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null)) : []);
+  const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null, heart?.id ?? null)) : []);
   let open = $state(false);
-  const resColor = (id: string) => { const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
+  const resColor = (id: string) => { const hc = heartOf(id)?.color; if (hc) return hc; const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
 </script>
 
 {#if K && r && brief}
   <div class="wrap"><div class="forge">
     <section class="stage" style:--c={matColor(bodyMat, r.tier)} style:--t={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
-      <ForgeArt picture={pictureOf(brief)} body={matColor(bodyMat, r.tier)} temper={temper ? matColor(temper.family, temper.tier) : null} wood={matColor('plank', r.tier)} label={r.name} />
+      <ForgeArt picture={pictureOf(brief)} body={matColor(bodyMat, r.tier)} temper={temper ? matColor(temper.family, temper.tier) : null} heart={heart?.color} wood={matColor('plank', r.tier)} label={r.name} />
       <div class="about">
       <h4>{r.name}</h4>
       <div class="small"><Metal t={r.tier} /> <span class:bad={wearLevel(brief.min_level) > me.character.level} class:muted={wearLevel(brief.min_level) <= me.character.level}>lv {brief.min_level}</span> {#if brief.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} <span class="muted">· {rarityName(brief.rarity)}+</span></div>
       <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, brief, game.weaponTypes)}{:else if temperFam}<span class="muted">Without a temper: as plain as a piece from a shop.</span>{/if}</p>
+      {#if heart}<p class="nature small" style:--t={heart.color}><strong>{heartName(heart)}</strong> {heartText(heart, brief, game.weaponTypes)}</p>{/if}
       <button class="link small" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide details ▴' : 'All details ▾'}</button>
       </div>
     </section>
@@ -173,6 +186,15 @@
         </div>
       {/if}
 
+      {#if temperFam}
+        <div>
+          <h5>Heart <span class="muted">its element</span> <Info label="Heart"><p>Hearts are rare finds without a tier: any of them goes into any weapon, shield or piece of armor. A weapon with a heart strikes again with its element now and then and leaves the foe open for a combo. Armor with a heart resists the element and makes your own blows of it a little stronger.</p>
+            <p>You find them while you gather, about one in 40 finds, and on the monsters of the same lands. In its own weather a heart is found twice as often, and a weapon strikes with it twice as often.</p>
+            <p>One heart goes into one piece. A finished piece can get one later, or another one: open "Temper and heart" above.</p></Info></h5>
+          <Swatches gem glow label="Heart" list={hearts} value={heart?.id ?? ''} onpick={(id) => set({ heart: id })} />
+        </div>
+      {/if}
+
       <div class="make">
         <h5>It takes</h5>
         <div class="cost">
@@ -181,9 +203,9 @@
           {#if r.prof}<span class:short={lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${skillOf(r)})` : ''}</span>{/if}
           {#if aimCost(r, aim) > 1}<span class="aimed" title="Aiming for {rarityName(aim)} takes more materials and a higher fee for every piece">×{aimCost(r, aim)} cost</span>{/if}
         </div>
-        <CraftOdds {r} {aim} temper={temper?.id ?? null} />
+        <CraftOdds {r} {aim} temper={temper?.id ?? null} heart={heart?.id ?? null} />
         {#if blocked}<p class="small bad">{blocked}</p>{/if}
-        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} {working} {blocked} />
+        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} {working} {blocked} />
       </div>
     </section>
     {#if open}<div class="full"><ItemDetails itemId={r.out_id} head={false} rarity={aim || null} /></div>{/if}

@@ -26,10 +26,11 @@ export function baseStatList(e: InventoryEntry): string[] {
   return parts;
 }
 export const baseStats = (e: InventoryEntry) => baseStatList(e).join(', ');
-/** v0.36.4: the bonuses without what the temper gives; the temper has a line of its own (TemperMark). */
+/** v0.36.4: the bonuses without what the temper and the heart (v0.37.6) give; those have a line of their own (TemperMark). */
 function ownBonus(e: InventoryEntry): Record<string, number> {
-  const all = (e.bonus ?? {}) as Record<string, number>, t = (e.temper_bonus ?? {}) as Record<string, number>;
-  if (!e.temper || !Object.keys(t).length) return all;
+  const all = (e.bonus ?? {}) as Record<string, number>, t: Record<string, number> = {};
+  for (const x of [e.temper ? e.temper_bonus : null, e.heart ? e.heart_bonus : null]) for (const [k, v] of Object.entries(x ?? {})) t[k] = (t[k] ?? 0) + Number(v);
+  if (!Object.keys(t).length) return all;
   return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Math.round((Number(v) - Number(t[k] ?? 0)) * 10000) / 10000] as const).filter(([, v]) => v !== 0));
 }
 /** The magic with a name of its own (v0.34.8) comes last. */

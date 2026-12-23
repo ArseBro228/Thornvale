@@ -4,6 +4,7 @@
   import { tierName, TIER_LEVELS } from '../lib/types';
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game } from '../lib/game.svelte';
   import { itemdb, loadItemDb, type DbEntry, type DbGroup, type DbLine } from '../lib/itemdb.svelte';
@@ -60,7 +61,7 @@
     open = {};
   }
   const icon = (e: DbEntry): { kind: string; tint?: string } => {
-    if (e.glyph.startsWith('res:')) { const k = e.glyph.slice(4); return { kind: RESOURCE_GLYPH[k] ?? 'ore', tint: RESOURCE_TINT[k] }; }
+    if (e.glyph.startsWith('res:')) { const k = e.glyph.slice(4); return { kind: RESOURCE_GLYPH[k] ?? 'ore', tint: resTint({ id: e.id, kind: k }, RESOURCE_TINT) }; }
     if (e.glyph.startsWith('con:')) {
       const k = e.glyph.slice(4);
       return k === 'bomb' ? { kind: 'essence', tint: '#e8814a' } : k === 'mana' ? { kind: 'potion', tint: '#6aa8e8' } : k === 'potion' ? { kind: 'potion', tint: '#e05a5a' } : k === 'other' ? { kind: 'scroll', tint: '#d8c870' } : { kind: 'bandage', tint: '#e07a6a' };

@@ -1,6 +1,6 @@
 // v0.34.7: effects that need a moment. Their keys have two halves, "condition:effect" (night:dmg, combo:mana ...), and they
 // stand beside the plain effects of a node, a full circle, a curse or an item. The server adds them up in when_map().
-import { __t } from './i18n/index.svelte';
+import { __t, trObj } from './i18n/index.svelte';
 
 export type WhenEffect = `${string}:${string}`;
 export const isWhen = (k: string): k is WhenEffect => k.includes(':');
@@ -58,6 +58,8 @@ function taken(c: string): string {
 }
 
 /** "+15% damage to foes above 70% health" for hi:dmg 0.15. */
+const EL_WITH: Record<string, string> = trObj({ fire: 'with fire', frost: 'with frost', lightning: 'with lightning', poison: 'with poison', shadow: 'with shadow', arcane: 'with arcane power' });
+const elWith = (e: string) => EL_WITH[e] ?? e;
 export function describeWhen(key: string, v: number): string {
   const [c, e] = key.split(':');
   const n = pct(Math.abs(v));
@@ -70,6 +72,7 @@ export function describeWhen(key: string, v: number): string {
     if (c === 'any') return v < 0 ? __t('you take {0} less damage', [n]) : __t('you take {0} more damage', [n]);
     return v < 0 ? __t('you take {0} less damage {1}', [n, taken(c)]) : __t('you take {0} more damage {1}', [n, taken(c)]);
   }
+  if (c === 'strike') return __t('one blow in five strikes again {1} for {0} of it', [n, elWith(e)]);   // v0.37.6: hearts
   const w = Math.round(v), x = Math.round(v * 100) / 100;
   switch (key) {
     // v0.34.9: moments

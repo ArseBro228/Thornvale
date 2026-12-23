@@ -150,7 +150,7 @@
                       {#if String(r.id).startsWith('dish:')}
                         <div class="it">🍲 {r.qty} × {dishName(r)}{#if r.quality}{" "}<span class="muted small">{QUALITY[r.quality]}</span>{/if} <span class="muted small">T{r.tier}</span></div>
                       {:else}
-                        <div class="it">🪨 {r.qty} × {trData(r.name)} <span class="muted small">T{r.tier}</span></div>
+                        <div class="it">🪨 {r.qty} × {trData(r.name)}{#if !r.id?.startsWith('heart_')} <span class="muted small">T{r.tier}</span>{/if}</div>
                       {/if}
                     {/each}
                   </div>
@@ -213,7 +213,7 @@
           {#if mats.length}
             <ul class="mats">
               {#each mats as r (r.id)}
-                <li><span>{trData(r.name)} <span class="muted small">T{r.tier} · {r.n}</span></span>
+                <li><span>{trData(r.name)} <span class="muted small">{r.id?.startsWith('heart_') ? '' : `T${r.tier} · `}{r.n}</span></span>
                   <input type="number" min="0" max={r.n} value={res[r.id] ?? 0} aria-label="How many {r.name}"
                     oninput={(ev) => setRes(r.id, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
               {/each}

@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.6',
+    date: '2026-12-23',
+    title: 'Six Hearts',
+    changes: [
+      "Six new rare finds: Live Coal, Rime Shard, Storm Glass, Venom Rose, Night Pearl and Prism Splinter. They are hearts, and they have no tier. Set one into a weapon, a shield or a piece of armor, and the piece gets an element.",
+      "A weapon with a heart strikes a second time with its element, about one blow in five. The second strike can also open a combo state, so a hero without any fire skill can now set a foe alight.",
+      "Armor and shields with a heart resist the element, up to 14% for the big pieces of the last tier, and make your own blows of that element a little stronger.",
+      "Every heart has its lands. You find it there while you gather, about one find in 40, and on the monsters of that land: rarely on common ones, one time in four on bosses. The card of a place tells you which heart it has.",
+      "Weather matters. In a thunderstorm Storm Glass strikes twice as often, and you find twice as much of it. Each heart has weather of its own.",
+      "Choose a heart in the forge window while you craft a piece, or set it later in the Temper and heart tab of the Melee, Ranged and Arcane Workshop. Any old piece can get one.",
+      "Gear from bosses and from dungeon chests comes with a heart one time in four. You see it in the name, as in Iron Sword of Rime. Shops sell only plain pieces.",
+      "Hearts can be sold, traded and auctioned like any other material. Dismantling a piece saves its heart one time in two, and auto-dismantle never touches a piece that has one.",
+      "The guide has a new page under Gathering & crafting: The six hearts.",
+    ],
+  },
+  {
     version: '0.37.5',
     date: '2026-12-23',
     title: 'The Bank',

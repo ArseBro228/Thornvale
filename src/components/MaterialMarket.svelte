@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -11,6 +12,7 @@
   import AuctionScope from './AuctionScope.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind, tierName } from '../lib/types';
 
@@ -134,10 +136,10 @@
 {#snippet matHead(l: MatListing | { name: string; kind: string; tier: number }, n: number)}
   {#if 'dish_id' in l && l.dish_id}{@render dishHead(l, n)}{:else}
   <div class="top">
-    <ItemIcon kind={RESOURCE_GLYPH[l.kind] ?? 'ore'} tint={RESOURCE_TINT[l.kind]} size={40} />
+    <ItemIcon kind={RESOURCE_GLYPH[l.kind] ?? 'ore'} tint={resTint({ id: 'resource_id' in l ? String(l.resource_id) : '', kind: l.kind }, RESOURCE_TINT)} size={40} />
     <div class="ttl">
       <span class="nm">{n.toLocaleString()} × {l.name}</span>
-      <span class="meta"><Metal t={l.tier} /> · {RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind} · lv {TIER_LEVELS[l.tier - 1] ?? '90+'}</span>
+      <span class="meta">{#if l.kind === 'heart'}{RESOURCE_KIND.heart}{:else}<Metal t={l.tier} /> · {RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind} · lv {TIER_LEVELS[l.tier - 1] ?? '90+'}{/if}</span>
     </div>
   </div>
   {/if}
@@ -313,9 +315,9 @@
         <div class="bag">
           {#each heldShown.filter((x) => x.r.kind === k) as x (x.id)}
             <button class="bagitem" class:on={x.id === sellId} onclick={() => pick(x)} title="{x.r.name} · {tierFull(x.r.tier)}">
-              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={34} />
+              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={34} />
               <span class="bn">{x.r.name}</span>
-              <span class="small muted"><Metal t={x.r.tier} coin /> {x.n.toLocaleString()}</span>
+              <span class="small muted"><MatMark r={x.r} /> {x.n.toLocaleString()}</span>
             </button>
           {/each}
         </div>

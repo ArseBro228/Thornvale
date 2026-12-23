@@ -110,10 +110,10 @@ export interface Character {
   gather_auto?: boolean;
   gather_run?: GatherRun | null;
   /** v0.16.0: the job at the bench, and how the last one came out. */
-  craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null; /** v0.36.5: the grade of the hero's own workshop it is made in */ shop?: number;
+  craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null; /** v0.37.6 */ heart?: string | null; /** v0.36.5: the grade of the hero's own workshop it is made in */ shop?: number;
     /** v0.31.9: a cooking job: the pot, and the dish name in parts for other languages. */
     cook?: { items: Record<string, number>; method: string; kitchen?: boolean }; name_parts?: { adj: string; ing: string; noun: string } } | null;
-  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null } | null;
+  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null; heart?: string | null } | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -265,7 +265,9 @@ export type BonusKey =
   // v0.36.4: lines only a temper gives (temper.ts)
   | 'def_pct' | 'mana_pct' | 'living' | 'res_physical' | 'undead:dmg' | 'hurt:dmg' | 'first:taken' | 'combo:crack'
   // v0.36.8: the natures of the eight new tiers
-  | 'lo:taken' | 'night:taken' | 'late:dmg' | 'late:taken' | 'stun:dmg' | 'ramp:dmg' | 'near:taken' | 'far:dmg' | 'far:taken';
+  | 'lo:taken' | 'night:taken' | 'late:dmg' | 'late:taken' | 'stun:dmg' | 'ramp:dmg' | 'near:taken' | 'far:dmg' | 'far:taken'
+  // v0.37.6: what a heart gives (hearts.ts): a weapon strikes with it, armor feeds it
+  | `strike:${'fire' | 'frost' | 'lightning' | 'poison' | 'shadow' | 'arcane'}` | `dmg_${'fire' | 'frost' | 'lightning' | 'poison' | 'shadow' | 'arcane'}`;
 
 export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Living' | 'Resistances' | 'Fortune' | 'Summons' | 'Work';
 /** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
@@ -331,6 +333,18 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   'hurt:dmg': { label: 'Damage when hurt', group: 'Living', text: '' },
   'first:taken': { label: 'Damage of the first blow', group: 'Living', text: '' },
   'combo:crack': { label: 'Poise cracked by combos', group: 'Living', text: '' },
+  'strike:fire': { label: 'Strikes of fire', group: 'Living', text: '' },
+  'strike:frost': { label: 'Strikes of frost', group: 'Living', text: '' },
+  'strike:lightning': { label: 'Strikes of lightning', group: 'Living', text: '' },
+  'strike:poison': { label: 'Strikes of poison', group: 'Living', text: '' },
+  'strike:shadow': { label: 'Strikes of shadow', group: 'Living', text: '' },
+  'strike:arcane': { label: 'Strikes of arcane', group: 'Living', text: '' },
+  dmg_fire: { label: 'Fire damage', group: 'Offence', text: '+{0} fire damage' },
+  dmg_frost: { label: 'Frost damage', group: 'Offence', text: '+{0} frost damage' },
+  dmg_lightning: { label: 'Lightning damage', group: 'Offence', text: '+{0} lightning damage' },
+  dmg_poison: { label: 'Poison damage', group: 'Offence', text: '+{0} poison damage' },
+  dmg_shadow: { label: 'Shadow damage', group: 'Offence', text: '+{0} shadow damage' },
+  dmg_arcane: { label: 'Arcane damage', group: 'Offence', text: '+{0} arcane damage' },
   res_physical: { label: 'Physical res', group: 'Resistances', text: '+{0} physical resistance' },
   res_fire: { label: 'Fire res', group: 'Resistances', text: '+{0} fire resistance' },
   res_frost: { label: 'Frost res', group: 'Resistances', text: '+{0} frost resistance' },
@@ -411,6 +425,9 @@ export interface InventoryEntry {
   /** v0.36.4: the material it is tempered with, and what of `bonus` comes from it. */
   temper?: string | null;
   temper_bonus?: Partial<Record<BonusKey, number>> | null;
+  /** v0.37.6: the heart in it (hearts.ts), and what of `bonus` comes from it. */
+  heart?: string | null;
+  heart_bonus?: Partial<Record<BonusKey, number>> | null;
   durability: number | null;
   max_durability: number | null;
   enchanted: boolean;
@@ -669,7 +686,7 @@ export interface GatherRun {
   /** v0.22.11: ambushes fought during the run (wild sites), how many were won, and what a guild's works kept. */
   fights?: number; won?: number; tithe?: number;
 }
-export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'rag' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'cloth' | 'essence' | 'food' | 'oath' | 'charter';
+export type ResourceKind = 'ore' | 'gem' | 'wood' | 'herb' | 'hide' | 'rag' | 'ingot' | 'cutgem' | 'plank' | 'leather' | 'cloth' | 'essence' | 'food' | 'oath' | 'charter' | 'heart';
 /** v0.21.7: a cooking ingredient (a resource of kind food) and its numbers for the Cooking formula. */
 export interface Ingredient {
   id: string; family: string; source: 'fishing' | 'monster' | 'herbs' | 'forest' | 'mine' | 'farm'; waters: string[] | null;
@@ -795,7 +812,7 @@ export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool:
   water: { name: 'Fishing spot', icon: '🎣', tool: 'fishing rod', gives: 'fish, shellfish, roe and seaweed' },
 });
 export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
-  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', rag: 'Rags', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', cloth: 'Cloth', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials', charter: 'Charter relics',
+  ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', rag: 'Rags', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', cloth: 'Cloth', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials', charter: 'Charter relics', heart: 'Hearts',
 });
 /** v0.36.8: 18 tiers. One every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100. */
 export const TIERS = 18;
