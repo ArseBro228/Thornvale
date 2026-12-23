@@ -19,6 +19,7 @@ import type {
   Mastery,
   Sigil,
   Answer,
+  Hide,
   AutoStyle,
   Proficiency,
   Recipe,
@@ -63,6 +64,7 @@ let raw_perks = $state.raw<Perk[]>([]);
 let raw_masteries = $state.raw<Mastery[]>([]);
 let raw_sigils = $state.raw<Sigil[]>([]);
 let raw_answers = $state.raw<Answer[]>([]);
+let raw_hides = $state.raw<Hide[]>([]);
 let raw_grands = $state.raw<Grand[]>([]);
 let raw_words = $state.raw<RuneWord[]>([]);
 let raw_recipes = $state.raw<Recipe[]>([]);
@@ -104,6 +106,9 @@ export const game = $state({
   set sigils(v: Sigil[]) { raw_sigils = v; },
   get answers(): Answer[] { return raw_answers; },
   set answers(v: Answer[]) { raw_answers = v; },
+  /** v0.35.0: hides (none on an older server). */
+  get hides(): Hide[] { return raw_hides; },
+  set hides(v: Hide[]) { raw_hides = v; },
   /** v0.34.8: grand enchantments and rune words (none on an older server). */
   get grands(): Grand[] { return raw_grands; },
   set grands(v: Grand[]) { raw_grands = v; },
@@ -177,7 +182,7 @@ export const game = $state({
   /** v0.18.2: set to open the Hero tab on a view ('gear', 'materials'...); Hero clears it. */
   heroView: null as string | null,
   /** Which part of the Skills page is open: the loadout, the tree or the Combo book. */
-  perksView: 'skills' as 'skills' | 'perks' | 'combos',
+  perksView: 'skills' as 'skills' | 'perks' | 'combos' | 'echoes',
 });
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -551,7 +556,7 @@ async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
   // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
   void contentRevs(true);
-  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an, gr, rw] = await Promise.all([
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an, gr, rw, hd] = await Promise.all([
     content<Zone>('zones'),
     content<Monster>('monsters', ['level', 'id']),
     content<Subclass>('subclasses', ['sort']),
@@ -591,6 +596,8 @@ async function loadContent() {
     // v0.34.8: grand enchantments and rune words (none on an older server).
     content<Grand>('grand_enchants', ['sort', 'id']),
     content<RuneWord>('rune_words', ['sort', 'id']),
+    // v0.35.0: hides (none on an older server).
+    content<Hide>('hides', ['sort']),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
@@ -617,6 +624,7 @@ async function loadContent() {
   game.masteries = (ms.data ?? []) as Mastery[];
   game.sigils = (sg.data ?? []) as Sigil[];
   game.answers = (an.data ?? []) as Answer[];
+  game.hides = (hd.data ?? []) as Hide[];
   game.grands = (gr.data ?? []) as Grand[];
   game.runeWords = (rw.data ?? []) as RuneWord[];
   setMagic(game.grands, game.runeWords);
@@ -665,6 +673,8 @@ function applyState(s: MyState | null) {
   if (!replaying) noticeChanges(before, s, {
     zone: (id) => game.zones.find((z) => z.id === id)?.name ?? '',
     resource: (id) => game.resources[id]?.name ?? id,
+    skill: (id) => __t(game.skills.find((s) => s.id === id)?.name ?? id),
+    hide: (id) => game.monsterTraits[id]?.name ?? id,
   }, hold > 0);
   // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
   if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer' || p.req_start === 'wanderer')) void reloadSkillContent();
@@ -1081,7 +1091,7 @@ export const equip = (id: number, slot?: string) => act('equip_item', slot ? { p
 export function skillOpen(sk: Skill): boolean {
   const c = game.me?.character;
   if (!c) return false;
-  return sk.scope === 'universal' || (sk.scope === 'class' && sk.class === c.class) ||
+  return sk.scope === 'universal' || ((sk.scope === 'class' || sk.scope === 'echo') && sk.class === c.class) ||
     (sk.scope === 'subclass' && !!sk.subclass && (sk.subclass === c.subclass || sk.subclass === c.subclass2)) ||
     (sk.scope === 'role' && !!c.class && !!sk.role && sk.role === c.role) ||
     (sk.scope === 'classless' && !c.class) ||
@@ -1109,7 +1119,8 @@ export function equippedSkills(level = game.me?.character.level ?? 1): Skill[] {
   const list = game.skills.filter((s) =>
     mine ? mine[s.id] === true && skillOpen(s) && s.min_level <= level
          : s.class === me.character.class && s.min_level <= level && (s.scope ?? 'class') === 'class');
-  const rank = (s: Skill) => (s.scope === 'universal' ? 1 : 0);
+  // v0.35.0: Echoes stand in front, a clash has to be found quickly.
+  const rank = (s: Skill) => (s.scope === 'universal' ? 1 : s.scope === 'echo' ? -1 : 0);
   // v0.18.7: as fights see them, with their Sigils (mana, cooldown and damage type can change).
   return list.sort((a, b) => rank(a) - rank(b) || a.min_level - b.min_level || a.sort - b.sort).map(effSkill);
 }
@@ -1129,6 +1140,8 @@ export const learnSkill = (id: string) => act('learn_skill', { p_skill: id });
 export const equipSkill = (id: string, on: boolean) => act('equip_skill', { p_skill: id, p_equip: on });
 /** v0.18.7: the whole list of Sigils in a skill's sockets. */
 export const setAnswer = (id: string) => act('set_answer', { p_answer: id });
+/** v0.35.0: put a hide on or take it off (Ravener). */
+export const wearHide = (trait: string, on: boolean) => act('hide_wear', { p_trait: trait, p_worn: on });
 export const setSkillSigils = (id: string, sigils: string[]) => act('set_skill_sigils', { p_skill: id, p_sigils: sigils });
 /** v0.18.7: the skill as your fights see it, with the Sigils in its sockets (v0.34.9: and what the skill trees change on it). */
 export function effSkill(s: Skill): Skill {

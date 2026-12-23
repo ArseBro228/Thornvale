@@ -5,6 +5,7 @@
   import { mobArt } from '../lib/areas';
   import { artUrl } from '../lib/art';
   import { mechChips } from '../lib/classmech';
+  import { foeMove, wouldClash } from '../lib/echoes';
   import SkillFacts from './SkillFacts.svelte';
   import VariantTag from './VariantTag.svelte';
   import { times } from '../lib/variants.svelte';
@@ -140,10 +141,12 @@
   const loot = $derived(battle.loot_item ? game.lootNames[battle.loot_item] : null);
   const used = $derived(battle.swings_total - battle.swings_left);
   const turnNow = $derived(pf && active ? pf.turn : battle.turn);
-  const heavyNext = $derived(!!battle.monster_heavy && battle.turn % battle.monster_heavy === 0);
-
   // --- v0.13.5: traits, special attacks and the second bar ----------------------
   const ms = $derived(((pf && active ? pf.m_state : battle.m_state) ?? {}) as MState);
+  // v0.35.0: an Echo that met the move of this turn took it away, and a sealed foe makes none.
+  const met = $derived(active && ms.cl === battle.turn);
+  const sealed = $derived(active ? Math.max(0, (ms.seal ?? 0) - turnNow + 1) : 0);
+  const heavyNext = $derived(!!battle.monster_heavy && battle.turn % battle.monster_heavy === 0 && !met && !sealed);
   // v0.22.20: the size and rarity belong to the monster you attacked, not to a pack helper that stepped up.
   const foeVariant = $derived(!party && !ms.main ? (battle.variant ?? null) : null);
   const hs = $derived((battle.h_state ?? {}) as HState);
@@ -204,9 +207,15 @@
     const duet = !!pf && !!by && by !== me.character.id && !!names[by];
     return { st, duet, with: duet ? names[by!] : null, p: plan(st, sk.dmg_type, { hp: monHp / Math.max(1, monMax), alone: !(ms.pack ?? []).some((x) => x.in), venom, chain: chained, duet, mastery: comboBook.book?.mastery ?? 0 }) };
   }
+  /** v0.35.0: the special move it is about to make, and the Echoes that would meet it. */
+  const foeNext = $derived(active ? foeMove(battle, ms) : null);
+  const clash = (sk: (typeof skills)[number]) => active && wouldClash(sk, foeNext, !!(pf ? pf.stunned : battle.stunned), hs.cm);
+  const clashReady = $derived(!!foeNext && skills.some((s) => usable(s) && skillReach(s.kind) && clash(s)));
+  /** What Borrowed Face would do now. */
+  const copies = (sk: (typeof skills)[number]) => (sk.fx && 'borrow' in sk.fx ? (game.monsterMoves[foeNext ?? ms.lm ?? '']?.name ?? null) : null);
   const comboReady = $derived(open.length > 0 && skills.some((s) => usable(s) && skillReach(s.kind) && !!combo(s)));
   // What the monster does this turn: a move, or a plain attack (v0.22.6 intents).
-  const intent = $derived(!active || ms.rising ? '' : reeling ? 'Broken' : battle.stunned ? 'Stunned' : nextMove ? nextMove.name : heavyNext ? 'Crushing blow' : 'Attack');
+  const intent = $derived(!active || ms.rising ? '' : met ? 'Nothing: your Echo met its move' : reeling ? 'Broken' : battle.stunned ? 'Stunned' : nextMove ? nextMove.name : heavyNext ? 'Crushing blow' : 'Attack');
   const warning = $derived(nextMove?.warned ? (WARN[nextMove.id] ?? `${nextMove.name} is coming this turn.`) : heavyNext ? WARN.heavy : '');
   const dazed = $derived(active && (hs.daze ?? 0) > 0);
   const silenced = $derived(active && (hs.silence ?? 0) > 0);
@@ -329,6 +338,8 @@
       {#if (pf && active ? pf.m_weak_turns : battle.m_weak_turns) > 0}<span class="chip state">weakened {pf && active ? pf.m_weak_turns : battle.m_weak_turns}</span>{/if}
       {#if (pf && active ? pf.dot_turns : battle.dot_turns)}<span class="chip state">lingering {pf && active ? pf.dot_dmg : battle.dot_dmg}/turn · {pf && active ? pf.dot_turns : battle.dot_turns}</span>{/if}
       {#if pf && pf.strikes > 1}<span class="chip state" title="With 3 or more heroes it strikes twice a turn">2 strikes a turn</span>{/if}
+      {#if active && ms.mk && ms.mk.u >= turnNow}<span class="chip state" title="It takes more damage from everything">🎯 open +{pct(ms.mk.p)}% · {ms.mk.u - turnNow + 1}</span>{/if}
+      {#if sealed}<span class="chip state" title="It cannot use its special moves">🤐 sealed · {sealed}</span>{/if}
       {#if active && (ms.barrier ?? 0) > 0}<span class="chip state" title="Soaks your hits until it breaks">🛡 barrier {Math.round(ms.barrier ?? 0).toLocaleString()}</span>{/if}
       {#if active && ms.counter}<span class="chip danger" title="Every blow landed within its reach is answered at 150% this turn">↩ counter stance</span>{/if}
       {#if active && (ms.rage ?? 0) > 0}<span class="chip danger" title="It hits harder every turn">🔥 enraged +{pct(ms.rage)}%</span>{/if}
@@ -447,8 +458,8 @@
       {:else}
         <button class="primary big" disabled={hold || dazed} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? 'Dazed' : 'Attack'}</button>
       {/if}
-      <button class="drop" class:open={skillsOpen} class:lit={comboReady && !skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
-        <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : comboReady ? '\u00a0🔗' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
+      <button class="drop" class:open={skillsOpen} class:lit={(comboReady || clashReady) && !skillsOpen} aria-expanded={skillsOpen} disabled={hold || skills.length === 0 || silenced || dazed} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }} title="Show or hide your skills (key S). Opening the list does not use your turn.">
+        <span>Skills<span class="st">{skills.length === 0 ? ' (none)' : silenced ? ' (sealed)' : dazed ? ' (dazed)' : clashReady ? '\u00a0💥' : comboReady ? '\u00a0🔗' : anyReady ? '' : ' (recovering)'}</span></span><span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span>
       </button>
       <button disabled={hold} onclick={() => act('guard')} title={party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend</button>
       {#if kit}
@@ -520,10 +531,14 @@
           {@const far = !skillReach(sk.kind)}
           {@const to = forOne(sk) ? helpName(sk) : null}
           {@const cb = combo(sk)}
-          <button class="skill" class:lit={!!cb && !(wait > 0 || short || far)} style={cb ? `--c:${stateLook(cb.st).color}` : ''} disabled={hold || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`)}>
+          {@const hit = clash(sk)}
+          {@const copy = copies(sk)}
+          <button class="skill" class:lit={(!!cb || hit) && !(wait > 0 || short || far)} style={hit ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb.st).color}` : ''} disabled={hold || wait > 0 || short || far} onclick={() => act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`)}>
             <SkillIcon skill={sk} size={38} dim={wait > 0 || short || far} />
             <span class="skt">
-            <span class="spread"><strong>{(i + 1) % 10}. {__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            <span class="spread"><strong>{i < 10 ? `${(i + 1) % 10}. ` : ''}{__t(sk.name)}{#if to}{' '}<span class="good small">→ {to}</span>{/if}{#if sk.kind !== 'support'}{' '}<span class="dt" style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}{#if sk.kind !== 'support' && r < 0}{' '}<span class="good small">weak spot</span>{:else if sk.kind !== 'support' && r >= 0.3}{' '}<span class="bad small">resisted</span>{/if}</strong><span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{far ? 'out of reach' : wait > 0 ? `ready in ${wait}` : short ? 'not enough mana' : `cooldown ${sk.cooldown - 1}`}</span></span>
+            {#if copy}<span class="small cbl">🎭 {__t('copies {0}', [copy])}</span>{/if}
+            {#if hit}<span class="small cbl">💥 Clash: 50% stronger, and it loses this move and its strike</span>{/if}
             {#if cb}<span class="small cbl">🔗 {STATE_TEXT[cb.st].name}: {planWords(cb.p)}{#if cb.with}{' '}<span class="muted">· a duet with {cb.with}</span>{/if}</span>
             {:else}<ComboTag skill={sk} />{/if}
             <span class="small muted">{__t(sk.description)}</span>

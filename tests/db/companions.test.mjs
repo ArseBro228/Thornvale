@@ -20,10 +20,11 @@ async function hireOne(p, rarity = 'rare', merc = 'hedge_witch') {
 
 test('every class has two branches of 7 nodes; rarities grow the tree', async () => {
   const br = await sql(`select cls, branch, count(*)::int n from public.companion_nodes where cls is not null group by 1, 2`);
-  assert.equal(br.length, 16);
+  const classes = (await sql(`select count(distinct class)::int n from public.subclasses`))[0].n;
+  assert.equal(br.length, 2 * classes);
   assert.ok(br.every((b) => b.n === 7));
   const mercs = await sql(`select distinct cls from public.mercenaries`);
-  assert.equal(mercs.length, 8);
+  assert.equal(mercs.length, classes);
   const r = await sql(`select id, cap, array_length(branches, 1) nb, depth from public.companion_rarities order by sort`);
   assert.deepEqual(r.map((x) => x.cap), [20, 30, 40, 50, 60, 70]);
   assert.deepEqual(r.map((x) => x.nb), [2, 3, 4, 5, 6, 7]);

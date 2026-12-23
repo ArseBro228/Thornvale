@@ -1,0 +1,154 @@
+// v0.35.0: what every new class is made of. A class is one content file (mimic.mjs); this turns it into SQL rows and into
+// the Ukrainian for them. Texts are written in pairs, [English, Ukrainian], so nothing ships untranslated.
+//
+// A skill is [English name, Ukrainian name, kind, damage type, English flavour, Ukrainian flavour, numbers].
+// The plain summary behind the flavour is built from the numbers in both languages, so text and rules never disagree.
+export const P = 'physical', M = 'magic', S = 'support';
+
+export const slug = (s) => s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+export const q = (s) => (s === null || s === undefined ? 'null' : `'${String(s).replace(/'/g, "''")}'`);
+export const js = (o) => (o === null || o === undefined ? 'null' : q(JSON.stringify(o)));
+export const arr = (l) => (l && l.length ? q(`{${l.join(',')}}`) : `'{}'`);
+export const r3 = (v) => Math.round(v * 1000) / 1000;
+const pc = (v) => `${Math.round(v * 1000) / 10}%`;
+export const skillCost = (lvl) => (lvl <= 1 ? 0 : Math.round(15 * Math.pow(lvl, 1.6)));
+
+const DT_UK = { physical: '', arcane: ' таємною магією', fire: ' вогнем', frost: ' холодом', lightning: ' блискавкою', poison: ' отрутою', shadow: ' темрявою' };
+const few = (n, one, two, five) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? two : five);
+const turnsEn = (n) => `${n} turn${n === 1 ? '' : 's'}`;
+const forUk = (n) => `протягом ${n} ${n === 1 ? 'ходу' : 'ходів'}`;
+
+/** [English, Ukrainian] for one skill. `res` names what the class mechanic counts: [English, Ukrainian genitive]. */
+export function describe(sk, res) {
+  const [, , , dt, fe, fu, f] = sk, fx = f.fx ?? {}, e = [], u = [];
+  const say = (a, b) => { e.push(a); u.push(b); };
+  if (f.text) { say(f.text[0], f.text[1]); return [`${fe} ${e.join(' ')}`.trim(), `${fu} ${u.join(' ')}`.trim()]; }
+  if (f.mult) {
+    const of = dt === 'physical' ? '' : ` ${dt}`;
+    if (f.hits > 1) say(`${f.hits} hits of ${pc(f.mult)}${of}.`, `${f.hits} ${few(f.hits, 'удар', 'удари', 'ударів')} по ${pc(f.mult)}${DT_UK[dt]}.`);
+    else say(`${pc(f.mult)}${of} damage.`, `${pc(f.mult)} шкоди${DT_UK[dt]}.`);
+    if (f.exec) say(`${pc(f.emult)} on a foe under ${pc(f.exec)} HP.`, `${pc(f.emult)} по ворогові, у якого менш ніж ${pc(f.exec)} ОЗ.`);
+  }
+  if (fx.pierce) say('Ignores resistances.', 'Ігнорує опори.');
+  if (fx.detonate) say(`+${pc(fx.detonate)} if a creature you called is with you; it is used up.`, `+${pc(fx.detonate)}, якщо поруч є викликана вами істота; вона зникає.`);
+  if (f.crit) say('Always a critical hit.', 'Завжди критичний удар.');
+  if (f.stun) say('The foe misses its next attack.', 'Ворог пропускає наступну атаку.');
+  if (f.weak) say(`The foe hits ${pc(f.weak[0])} softer for ${turnsEn(f.weak[1])}.`, `Ворог б'є на ${pc(f.weak[0])} слабше ${forUk(f.weak[1])}.`);
+  if (fx.mark) say(`The foe takes ${pc(fx.mark[0])} more damage for ${turnsEn(fx.mark[1])}.`, `Ворог зазнає на ${pc(fx.mark[0])} більше шкоди ${forUk(fx.mark[1])}.`);
+  if (fx.seal) say(`The foe cannot use special moves for ${turnsEn(fx.seal)}.`, `Ворог не може вдаватися до особливих прийомів ${forUk(fx.seal)}.`);
+  if (f.summon) {
+    const many = f.many;
+    say(`${f.summon[0]} ${many ? 'fight' : 'fights'} for you: ${pc(f.dot[0])} of your attack${dt === 'physical' ? '' : ` as ${dt}`} every turn for ${turnsEn(f.dot[1])}.`,
+      `${f.summon[1]} ${many ? "б'ються" : "б'ється"} за вас: ${pc(f.dot[0])} вашої атаки${DT_UK[dt]} щоходу ${forUk(f.dot[1])}.`);
+  } else if (f.dot) say(`Then ${pc(f.dot[0])} more every turn for ${turnsEn(f.dot[1])}.`, `Потім ще ${pc(f.dot[0])} щоходу ${forUk(f.dot[1])}.`);
+  if (f.drain) say(`You drain ${pc(f.drain)} of the damage as HP.`, `Ви поглинаєте ${pc(f.drain)} шкоди як ОЗ.`);
+  if (f.guard) say('You defend this turn.', 'Цього ходу ви захищаєтеся.');
+  const we = f.party ? 'You and your party' : 'You', wu = f.party ? 'Ви й ваш загін' : 'Ви';
+  if (f.heal) say(`${we} heal ${pc(f.heal)} of max HP.`, `${wu} відновлюєте ${pc(f.heal)} макс. ОЗ.`);
+  if (f.shield) say(`${we} gain a shield of ${pc(f.shield)} of max HP.`, `${wu} отримуєте щит у ${pc(f.shield)} макс. ОЗ.`);
+  if (f.mana) say(`${we} recover ${pc(f.mana)} of mana.`, `${wu} відновлюєте ${pc(f.mana)} мани.`);
+  if (f.buff) {
+    const [k, add, t] = f.buff;
+    say(`${we} ${k === 'atk' ? `hit ${pc(add)} harder` : k === 'crit' ? `get +${pc(add)} critical hit chance` : `get +${pc(add)} to every resistance`} for ${turnsEn(t)}.`,
+      `${wu} ${k === 'atk' ? `б'єте на ${pc(add)} сильніше` : k === 'crit' ? `отримуєте +${pc(add)} до шансу критичного удару` : `отримуєте +${pc(add)} до кожного опору`} ${forUk(t)}.`);
+  }
+  if (fx.counter) say(`Until your next turn you answer every blow that lands on you for ${pc(fx.counter)} of your attack.`, `До вашого наступного ходу ви відповідаєте на кожен удар, що влучає у вас, на ${pc(fx.counter)} вашої атаки.`);
+  if (fx.cleanse) say('It sheds your bleeding, burning and poison.', 'Знімає з вас кровотечу, горіння й отруту.');
+  if (fx.rewind) say(`Your Echoes are ready ${turnsEn(fx.rewind)} sooner.`, `Ваші Відлуння готові на ${fx.rewind} ${few(fx.rewind, 'хід', 'ходи', 'ходів')} раніше.`);
+  if (fx.feed) say(`+${fx.feed} ${res[0]}.`, `+${fx.feed} ${res[1]}.`);
+  if (fx.hold) say('It ends your turn.', 'Це завершує ваш хід.');
+  return [`${fe} ${e.join(' ')}`.trim(), `${fu} ${u.join(' ')}`.trim()];
+}
+
+const COLS = ['id', 'class', 'name', 'description', 'min_level', 'cooldown', 'sort', 'scope', 'subclass', 'kind', 'mana', 'unlock_gold', 'tome', 'mult', 'hits', 'crit', 'stun', 'heal_pct', 'mana_pct',
+  'weak_pct', 'weak_turns', 'exec_below', 'exec_mult', 'dot_pct', 'dot_turns', 'guard', 'drain_pct', 'shield_pct', 'skill_points', 'dmg_type', 'summon', 'party', 'buff_k', 'buff_add', 'buff_turns', 'role', 'fx'];
+export const SKILL_COLS = COLS.join(', ');
+/** One row of `skills`. o: { id, cls, scope, sub, role, sort, lvl, mana, cd, gold, points, tome } */
+export function skillRow(sk, o, res) {
+  const [name, , kind, dt, , , f] = sk, b = f.buff ?? [null, 0, 0], w = f.weak ?? [0, 0], d = f.dot ?? [0, 0];
+  const v = [q(o.id), q(o.cls), q(name), q(describe(sk, res)[0]), o.lvl, o.cd, o.sort, q(o.scope), q(o.sub ?? null), q(kind), o.mana, o.gold, !!o.tome, f.mult ?? 0, f.hits ?? 1, !!f.crit, !!f.stun,
+    f.heal ?? 0, f.mana ?? 0, w[0], w[1], f.exec ?? 0, f.emult ?? 0, d[0], d[1], !!f.guard, f.drain ?? 0, f.shield ?? 0, o.points, q(dt), q(f.summon?.[0] ?? null), !!f.party, q(b[0]), b[1], b[2], q(o.role ?? null), js(f.fx ?? {})];
+  return `(${v.join(', ')})`;
+}
+export const upsert = (table, cols, rows, key, keep = []) => {
+  const c = cols.split(', ');
+  return `insert into public.${table} (${cols}) values\n${rows.join(',\n')}\non conflict (${key}) do update set ${c.filter((x) => !key.split(', ').includes(x) && !keep.includes(x)).map((x) => `${x} = excluded.${x}`).join(', ')};`;
+};
+
+// ---- the tree of a subclass (the same shape as the sixteen of v0.34.9, scripts/branchtrees/build.mjs)
+export const CROWN_AT = [[-1010, -40], [-590, -640], [0, -850], [590, -640], [1010, -40]];
+const R = 150;
+const bough = (i) => {
+  const [x, y] = CROWN_AT[i];
+  return [[Math.sign(x) * 34, 400], [x * 0.18, 180 + Math.abs(i - 2) * 60], [x * 0.8, y + 205 + 330 - (Math.abs(i - 2) === 2 ? 120 : 0)], [x, y + 154]];
+};
+const on = (p, t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]); };
+const scaled = (fx, k) => Object.fromEntries(Object.entries(fx).map(([e, v]) => [e, r3(v * k)]));
+const plus = (...l) => l.reduce((o, fx) => { for (const [k, v] of Object.entries(fx)) o[k] = r3((o[k] ?? 0) + v); return o; }, {});
+// what a crown gives for its two leading effects: [the named node of level 20, a small node, the named node of level 50, the keystone]
+const V = {
+  atk_pct: [0.10, 0.04, 0.06, 0.15], skill_pct: [0.15, 0.06, 0.08, 0.20], hp_pct: [0.20, 0.06, 0.08, 0.20], def_pct: [0.14, 0.05, 0.08, 0.15], res_all: [0.12, 0.048, 0.08, 0.12],
+  lifesteal: [0.05, 0.02, 0.04, 0.09], pet: [0.30, 0.09, 0.12, 0.35], crit: [0.06, 0.024, 0.04, 0.08], crit_dmg: [0.35, 0.12, 0.14, 0.35], weaken: [0.12, 0.048, 0.08, 0.16],
+  heal_power: [0.20, 0.08, 0.16, 0.30], thorns: [0.35, 0.13, 0.28, 0.5], pen: [0.10, 0.035, 0.06, 0.10], spen: [0.08, 0.03, 0.05, 0.09], dodge: [0.06, 0.024, 0.04, 0.08], double_strike: [0.12, 0.045, 0.08, 0.15],
+};
+const DEFAULT_LESSON = 'The first things you learned are still the truest.', DEFAULT_LEGACY = 'Your name is said in the halls where you trained.';
+
+/** Every node of a subclass tree. T = { role, name, first: general mastery id at the trunk, lead: effect, fork, combo, curse, m10, m15, m25 }. */
+export function buildTree(T, specs, mast, graft) {
+  const out = [], b = (s) => `b_${T.role}_${s}`;
+  let sort = 0;
+  const put = (id, kind, name, fx, flavor, lvl, x, y, links, o = {}) => {
+    out.push({ id, sort: sort++, tier: 1, class: 'branch', kind, name, fx, flavor: flavor ?? null, req_level: lvl, x: Math.round(x), y: Math.round(y), links, branch: T.name, req_role: T.role, ...o });
+    return id;
+  };
+  const main = scaled(mast[T.first].effects, 0.5), small = { hp_pct: 0.04, [T.lead]: 0.03 };
+  const masteryNode = (id, x, y, links, lvl) => put(b(id), T.dark === id ? 'curse' : 'notable', mast[id].name, scaled(mast[id].effects, 0.5), null, lvl, x, y, links, { mastery: id });
+  put(b('root'), 'start', T.name, {}, T.blurb, 10, 0, 905, []);
+  put(b('t1'), 'minor', T.name, small, null, 10, 0, 745, [b('root')]);
+  put(b('t2'), 'notable', mast[T.first].name, main, null, 10, 0, 625, [b('t1')], { mastery: T.first });
+  const [n1, f1, w1, n2, f2, w2] = T.fork;
+  put(b('fork_a'), 'fork', n1[0], f1, w1[0], 12, -33, 475, [b('t2')], { fork: b('fork') });
+  put(b('fork_b'), 'fork', n2[0], f2, w2[0], 12, 33, 475, [b('t2')], { fork: b('fork') });
+  const top = put(b('fork'), 'minor', T.name, { res_all: 0.02, [T.lead]: 0.04 }, null, 10, 0, 335, [b('t2'), b('fork_a'), b('fork_b')]);
+  masteryNode(T.m10, -350, 635, [b('t1')], 10);
+  masteryNode(T.m15, 355, 530, [b('t2')], 15);
+  masteryNode(T.m25, -355, 390, [b('t2')], 25);
+  put(b('graft'), 'graft', graft[0], {}, graft[2], 45, 350, 370, [b('t2')], { rule: graft[1] });
+  put(b('d1'), 'minor', 'Deep Root', small, null, 40, 0, 1090, [b('root')]);
+  put(b('d2'), 'notable', 'Old Lessons', scaled(main, 0.8), DEFAULT_LESSON, 44, -270, 1190, [b('d1')]);
+  put(b('d3'), 'minor', "Veteran's Way", small, null, 48, -450, 1262, [b('d2')]);
+  put(b('d4'), 'notable', "Master's Legacy", main, DEFAULT_LEGACY, 55, -640, 1300, [b('d3')]);
+  put(b('combo'), 'combo', T.combo[0][0], T.combo[1], T.combo[2][0], 40, 270, 1190, [b('d1')]);
+  put(b('curse'), 'curse', T.curse[0][0], T.curse[1], T.curse[2][0], 50, 620, 1290, [b('combo')]);
+  specs.forEach((s, i) => {
+    const C = s.crown, [x, y] = CROWN_AT[i], bo = bough(i), [m, n] = s.lead, id = s.id, cap = `${id}_cap`;
+    for (const e of [m, n]) if (!V[e]) throw new Error(`${id}: no crown values for ${e}`);
+    const own = { branch: s.name[0], subclass_id: id, req_subclass: id };
+    const say = (k, kind, name, fx, flavor, lvl, [px, py], links, o = {}) => put(k, kind, name, fx, flavor, lvl, px, py, links, { ...own, ...o });
+    const pt = (j) => { const a = ((90 + j * 45) * Math.PI) / 180; return [x + Math.cos(a) * R, y + Math.sin(a) * R]; };
+    const F = on(bo, 0.48), N = on(bo, 0.77), ring = { ring: cap }, [ma, mb] = s.masteries.map((z) => `m_${slug(z[0])}`);
+    say(`${id}_fork_a`, 'fork', C.fork[0][0], C.fork[1], null, 20, [F[0] - 33, F[1]], [top], { fork: `${id}_fork` });
+    say(`${id}_fork_b`, 'fork', C.fork[2][0], C.fork[3], null, 20, [F[0] + 33, F[1]], [top], { fork: `${id}_fork` });
+    say(`${id}_n0`, 'minor', s.name[0], { hp_pct: 0.03, res_all: 0.01 }, null, 20, N, [top, `${id}_fork_a`, `${id}_fork_b`]);
+    say(`${id}_k0`, 'notable', s.name[0], { [m]: V[m][0] }, null, 20, pt(0), [`${id}_n0`], ring);
+    say(`${id}_n1`, 'minor', s.name[0], { [m]: r3(V[m][0] / 4) }, null, 22, pt(1), [`${id}_k0`], ring);
+    say(`${id}_m1`, 'notable', mast[ma].name, scaled(mast[ma].effects, 0.5), null, 20, pt(2), [`${id}_n1`], { ...ring, mastery: ma });
+    say(`${id}_x1`, 'minor', 'Seasoned', { [m]: V[m][1] }, null, 28, pt(3), [`${id}_m1`], ring);
+    say(`${id}_grow`, 'grow', C.grow[0][0], C.grow[1], C.grow[5][0], 30, pt(4), [`${id}_x1`], { ...ring, grow: { deed: C.grow[2], goal: C.grow[3], steps: C.grow[4] } });
+    say(`${id}_x2`, 'minor', 'Tempered', { [n]: V[n][1] }, null, 32, pt(5), [`${id}_grow`], ring);
+    say(`${id}_m2`, 'notable', mast[mb].name, scaled(mast[mb].effects, 0.5), null, 25, pt(6), [`${id}_x2`], { ...ring, mastery: mb });
+    say(`${id}_n2`, 'minor', s.name[0], { [n]: r3(V[n][3] / 4) }, null, 25, pt(7), [`${id}_m2`, `${id}_k0`], ring);
+    say(cap, 'keystone', C.cap[0], { [n]: V[n][3] }, null, 35, [x, y], [`${id}_k0`, `${id}_grow`], { ring_fx: C.ring, ring_n: 8 });
+    say(`${id}_x3`, 'notable', C.high[0][0], plus({ [m]: V[m][2] }, { [n]: V[n][2] }), C.high[1][0], 50, [x, y - 268], [`${id}_grow`]);
+    say(`${id}_x4`, 'minor', 'Honed', { [m]: V[m][1] }, null, 55, [x - 66, y - 352], [`${id}_x3`]);
+    say(`${id}_x5`, 'minor', 'Unyielding', { [n]: V[n][1] }, null, 60, [x + 66, y - 352], [`${id}_x3`]);
+    say(`${id}_x6`, 'keystone', C.last[0][0], plus({ [n]: r3(V[n][3] * 0.75) }, C.last[1]), C.last[2][0], 65, [x, y - 442], [`${id}_x4`, `${id}_x5`]);
+  });
+  const ids = new Set(out.map((p) => p.id));
+  if (ids.size !== out.length) throw new Error(`${T.role}: two nodes share an id`);
+  for (const p of out) for (const l of p.links) if (!ids.has(l)) throw new Error(`${p.id} -> ${l}`);
+  return out;
+}
+export const perkRow = (p) => `(${[q(p.id), q(p.subclass_id ?? null), p.tier, p.sort, q(p.name), q(p.flavor), q('multi'), 0, 1, q('branch'), q(p.branch), q(p.kind), p.x, p.y, arr(p.links), q(p.req_subclass ?? null), p.req_level,
+  q(p.rule ?? null), q(p.req_role), js(p.fx), q(p.mastery ?? null), q(p.ring ?? null), js(p.ring_fx), p.ring_n ?? 'null', q(p.fork ?? null), js(p.grow)].join(', ')})`;
+export const PERK_COLS = 'id, subclass_id, tier, sort, name, flavor, effect, per_rank, max_rank, class, branch, kind, x, y, links, req_subclass, req_level, rule, req_role, fx, mastery, ring, ring_fx, ring_n, fork, grow';

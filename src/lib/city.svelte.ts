@@ -30,7 +30,7 @@ export interface Consumable {
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
   // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
   | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
-export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic';
 
 export interface CitySpot {
   id: string;
@@ -164,6 +164,7 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   necromancer: { name: 'Vesna Hollowmere', blurb: 'Keeps the coldest room in the class hall and a jar of teeth on the windowsill. Polite to the living; fond of the dead.' },
   druid: { name: 'Old Briar', blurb: 'Nobody remembers Briar arriving. One spring there was an oak in the yard, and then there was a Druid under it.' },
   bard: { name: 'Lark Fennimore', blurb: 'Has a song about every hero in the valley and is always looking for the next one. Plays the tavern most nights, badly on purpose.' },
+  mimic: { name: 'Tamsin Twice', blurb: 'Brother Tamsin across the yard says there is only one Tamsin here. So does this one. The lessons are good either way.' },
 };
 
 // v0.6.4 city redesign: four districts. v0.12.7: each one is its own area on the unified map.

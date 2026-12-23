@@ -68,6 +68,15 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (n('moon') > 0) out.push({ k: 'Moon', v: `${pct(n('moon'))} stronger at night, 5% weaker by day`, tone: 'buff' });
   if (n('crack') > 0) out.push({ k: 'Poise', v: `a combo with it takes ${n('crack')} more Poise`, tone: 'dmg' });
   if (n('bell') > 0) out.push({ k: 'Answer', v: 'ready again one turn sooner after this skill', tone: 'buff' });
+  // v0.35.0: what a Mimic's skills do besides their numbers.
+  if (n('borrow') > 0) out.push({ k: 'Copy', v: 'the special move of the foe, as your own Echo', tone: 'dmg' });
+  if (n('pierce') > 0) out.push({ k: 'Pierce', v: 'ignores resistances', tone: 'dmg' });
+  if (n('seal') > 0) out.push({ k: 'Seal', v: `no special moves for ${n('seal')} turn${n('seal') === 1 ? '' : 's'}`, tone: 'stun' });
+  if (Array.isArray(fx.mark)) out.push({ k: 'Exposed', v: `the foe takes ${pct(Number(fx.mark[0]))} more damage for ${fx.mark[1]} turns`, tone: 'debuff' });
+  if (n('counter') > 0) out.push({ k: 'Counter', v: `answers every blow that lands on you for ${pct(n('counter'))} of your attack, until your next turn`, tone: 'buff' });
+  if (n('rewind') > 0) out.push({ k: 'Echoes', v: `ready ${n('rewind')} turn${n('rewind') === 1 ? '' : 's'} sooner`, tone: 'buff' });
+  if (n('cleanse') > 0) out.push({ k: 'Cleanse', v: 'sheds your bleeding, burning and poison', tone: 'heal' });
+  if (n('hold') > 0) out.push({ k: 'Slow', v: 'ends your turn', tone: 'debuff' });
   if (s.party) out.push({ k: 'Party', v: 'heals, shields, mana and buffs reach your whole party', tone: 'buff' });
   out.push({ k: 'Cooldown', v: s.cooldown > 1 ? `${s.cooldown - 1} turn${s.cooldown - 1 === 1 ? '' : 's'} before it is ready again` : 'none, every turn', tone: 'cd' });
   out.push({ k: 'Mana', v: s.mana ? `${s.mana}` : __t('free'), tone: 'mana' });

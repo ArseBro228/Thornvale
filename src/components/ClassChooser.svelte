@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.34.2: the eight classes side by side, with your own hero in each one's gear, before you walk to a trainer.
+  // v0.34.2: the classes side by side, with your own hero in each one's gear, before you walk to a trainer.
   // Until now a new hero had to walk from trainer to trainer to compare them. Choosing here only leads to the
   // trainer; the class itself still comes with the initiation.
   import { act, game } from '../lib/game.svelte';

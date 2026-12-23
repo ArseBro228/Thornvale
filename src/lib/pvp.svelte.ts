@@ -39,6 +39,9 @@ export interface LiveFighter {
   /** v0.34.5: combo states open on them, and their Poise. */
   cs?: import('./combos').OpenStates | null;
   po?: import('./combos').Poise | null;
+  /** v0.35.0: the last skill used: what kind of move it was, in which round, and the last attack skill (Borrowed Face repeats it); how open they are to damage. */
+  last?: { id: string; mv?: string; r: number; a?: string } | null;
+  mk?: { p: number; u: number } | null;
   /** v0.16.8 battle for the land: played by the server (a garrison company, or a hero on instinct). */
   ai?: boolean;
   /** A hero who was away when the battle began or missed three turns. */

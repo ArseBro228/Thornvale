@@ -33,11 +33,11 @@ const codes = (b, k) => b.log.map((l) => l.k).filter((x) => x === k).length;
 const wait = (p) => p.call('fight_action', { p_action: 'skip' });
 const heavy = '{"next": "heavy"}';
 
-test('24 answers: three for every class, at levels 12, 18 and 24, each with something to do', async () => {
+test('three answers for every class, at levels 12, 18 and 24, each with something to do', async () => {
   const rows = await sql(`select * from public.answers order by class, sort`);
-  assert.equal(rows.length, 24);
-  assert.equal(new Set(rows.map((r) => r.name)).size, 24);
   const classes = [...new Set(rows.map((r) => r.class))];
+  assert.equal(rows.length, 3 * classes.length);
+  assert.equal(new Set(rows.map((r) => r.name)).size, rows.length);
   assert.deepEqual(classes, (await sql(`select distinct class c from public.subclasses order by 1`)).map((r) => r.c));
   for (const c of classes) assert.deepEqual(rows.filter((r) => r.class === c).map((r) => r.min_level), [12, 18, 24], c);
   const states = (await sql(`select id from public.combo_states`)).map((r) => r.id);

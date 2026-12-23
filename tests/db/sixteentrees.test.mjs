@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { db, useDb, Player, sql } from './helpers.mjs';
 import { tuneSkill } from '../../src/lib/skilltune.ts';
 import { CROWNS as LOOKS, CROWN_AT, bough, on } from '../../src/lib/crowns.ts';
-import { CROWNS as BUILD } from '../../scripts/branchtrees/crowns.mjs';
+import { CROWNS as OLD } from '../../scripts/branchtrees/crowns.mjs';
+import { SPECS as MIMIC } from '../../scripts/newclass/mimic.mjs';
+
+const BUILD = { ...Object.fromEntries(Object.entries(OLD).map(([k, v]) => [k, v.look])), ...Object.fromEntries(MIMIC.map((s) => [s.id, s.look])) };
 
 useDb();
 
@@ -19,9 +22,9 @@ async function hero(name, role, level = 60) {
 }
 const own = (p, ...ids) => sql(`insert into public.character_perks (character_id, perk_id, rank) select $1, x, 1 from unnest($2::text[]) x on conflict do nothing`, [p.heroId, ids]);
 const owned = async (p) => (await sql(`select perk_id from public.character_perks where character_id = $1 order by 1`, [p.heroId])).map((r) => r.perk_id);
-const ROLES = ['guardian', 'warlord', 'elementalist', 'occultist', 'marksman', 'stalker', 'shepherd', 'purifier', 'striker', 'sage', 'bonelord', 'plaguebringer', 'wildshaper', 'grovewarden', 'skald', 'trickster'];
+const ROLES = ['guardian', 'warlord', 'elementalist', 'occultist', 'marksman', 'stalker', 'shepherd', 'purifier', 'striker', 'sage', 'bonelord', 'plaguebringer', 'wildshaper', 'grovewarden', 'skald', 'trickster', 'ravener', 'doppelganger'];
 
-test('sixteen trees, each with a trunk, five crowns, roots and a graft, all of it joined up', async () => {
+test('a tree for every subclass, each with a trunk, five crowns, roots and a graft, all of it joined up', async () => {
   const rows = await sql(`select req_role role, kind, count(*)::int n from public.perks where class = 'branch' group by 1, 2`);
   assert.deepEqual([...new Set(rows.map((r) => r.role))].sort(), [...ROLES].sort());
   for (const role of ROLES) {
@@ -36,7 +39,7 @@ test('sixteen trees, each with a trunk, five crowns, roots and a graft, all of i
     select count(*)::int from public.perks where class = 'branch' and id not in (select id from r)`), 0);
   assert.equal(await one(`select count(*)::int from public.perks a join public.perks b on a.id < b.id and a.req_role = b.req_role where a.class = 'branch' and b.class = 'branch' and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 < 1600`), 0);
   const crowns = await sql(`select m.id, m.ring_n, m.ring_fx, (select count(*)::int from public.perks r where r.ring = m.id) n from public.perks m where m.class = 'branch' and m.ring_n is not null`);
-  assert.equal(crowns.length, 80);
+  assert.equal(crowns.length, 5 * ROLES.length);
   for (const c of crowns) { assert.equal(c.ring_n, 8, c.id); assert.equal(c.n, 8, c.id); assert.ok(Object.keys(c.ring_fx).length, c.id); }
   // Names of their own.
   assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and name in ('Ascension', 'Pinnacle')`), 0);
@@ -332,7 +335,7 @@ test('the client shows a skill as the server uses it', async () => {
 });
 
 test('crowns.ts and crowns.mjs name the same colours, leaves and signs, and stand where the nodes are', async () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(LOOKS)), Object.fromEntries(Object.entries(BUILD).map(([k, v]) => [k, v.look])));
+  assert.deepEqual(Object.fromEntries(Object.entries(LOOKS)), BUILD);
   const caps = await sql(`select req_role role, req_subclass spec, x::int x, y::int y from public.perks where class = 'branch' and ring_n is not null order by req_role, x`);
   for (const role of ROLES) assert.deepEqual(caps.filter((c) => c.role === role).map((c) => [c.x, c.y]), CROWN_AT);
   // The small node on each bough lies on the curve the client draws.

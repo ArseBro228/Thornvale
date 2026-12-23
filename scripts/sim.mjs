@@ -28,7 +28,7 @@ const KIT = {
   warden: ['slash2', 'heavy', 'str', 'resolve'], arcanist: ['staff', 'robe', 'intellect', 'spirit'],
   ranger: ['bow', 'light', 'dex', 'agi'], priest: ['staff', 'robe', 'spirit', 'intellect'],
   monk: ['knuckles', 'light', 'dex', 'agi'], necromancer: ['scythe', 'robe', 'intellect', 'resolve'],
-  druid: ['totem', 'medium', 'intellect', 'spirit'], bard: ['lute', 'light', 'dex', 'spirit'],
+  druid: ['totem', 'medium', 'intellect', 'spirit'], bard: ['lute', 'light', 'dex', 'spirit'], mimic: ['chain', 'light', 'agi', 'resolve'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 
@@ -167,6 +167,18 @@ async function build(cls, L) {
              order by min_level desc, id limit $6) s
            on conflict do nothing`, [cid, cls, L, c.role, c.subclass, slots]);
   if (sk.error) console.error('skills:', sk.error);
+  // A Mimic of this level has met the moves of everything up to it, and one last guardian. It wears the Echoes that hit hardest.
+  if (cls === 'mimic') {
+    const e = await tryq(`insert into public.character_skills (character_id, skill_id, equipped, points_paid)
+      select $1, k.id, row_number() over (partition by k.fx ? 'of' order by (case when k.fx ? 'of' then k.min_level else 0 end) desc, k.mult * k.hits + k.dot_pct * k.dot_turns * 0.5 desc)
+             <= case when k.fx ? 'of' then public.echo_great_slots($2) else public.echo_slots($2) end, 0
+        from public.skills k where k.scope = 'echo' and k.min_level <= $2
+         and (case when k.fx ? 'of' then k.min_level <= $2 - 3 else exists (select 1 from public.monsters m where m.level <= $2 and k.fx ->> 'echo' = any (m.moves)) end)
+      on conflict do nothing`, [cid, L]);
+    if (e.error) console.error('echoes:', e.error);
+    if (c.role === 'ravener')
+      await tryq(`insert into public.character_hides (character_id, trait, worn) select $1, trait, row_number() over (order by trait in ('devour', 'unbreakable') desc, sort) <= public.hide_slots($2) from public.hides`, [cid, L]);
+  }
   const err = await tryq(`select public.set_hp($1, 1000000000)`, [cid]);
   if (err.error) console.error('set_hp:', err.error);
   if (process.argv.includes('--debug')) {

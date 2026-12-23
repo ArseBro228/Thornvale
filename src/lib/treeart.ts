@@ -66,9 +66,10 @@ const WHEN: Record<string, [Icon, string]> = {
   swing: ['sword', '#d8a27f'], evade: ['wind', '#a8dce8'], crit: ['eye', '#ff9a7a'], low: ['heart', '#e06b7a'], turn: ['shield', '#a9bdd6'], dot: ['drop', '#9fd06a'], weak: ['skull', '#b79bff'],
   skill: ['rune', '#8fc8f0'], cost: ['drop', '#6fb0ec'], long: ['glass', '#dcb77f'], short: ['bolt', '#f0d461'], multi: ['sword', '#ffb27a'], single: ['arrow', '#ffb27a'], exec: ['skull', '#ff6a55'],
   heal: ['leaf', '#7fc98f'], shield: ['shield', '#a9bdd6'], drain: ['drop', '#e06b7a'], state: ['links', '#f0b45c'], far: ['arrow', '#a9d08a'], near: ['sword', '#ff9a7a'], first: ['shield', '#9fc0e8'], save: ['heart', '#fff0b8'], fifth: ['star', '#f0b45c'],
+  echo: ['mask', '#d66aa8'], clash: ['bolt', '#d66aa8'],
   ally: ['flag', '#f0b4d0'], early: ['bolt', '#f0d461'], late: ['glass', '#dcb77f'], any: ['sword', '#ff6a55'], hurt: ['heart', '#e06b7a'], full: ['shield', '#7fc98f'],
 };
-const MECH = new Set(['grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick']);
+const MECH = new Set(['grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick', 'hunger', 'likeness']);
 function lookOf(p: Perk): [Icon, string] {
   const crown = p.class === 'branch' ? CROWNS[p.subclass_id ?? ''] : null;
   if (p.kind === 'graft') return ['graft', '#9fe07f'];

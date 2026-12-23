@@ -136,6 +136,15 @@ export function describeWhen(key: string, v: number): string {
     case 'song:encore': return __t('a finale no longer ends your song, it only starts the crescendo again');
     case 'trick:charm': return __t('your songs charm the foe with a {0} higher chance', [n]);
     case 'trick:pulse': return __t('your songs are {0} stronger', [n]);
+    // v0.35.0: the Mimic
+    case 'echo:dmg': return __t('your Echoes are {0} stronger', [n]);
+    case 'clash:heal': return __t('every clash heals you for {0} of your max HP', [n]);
+    case 'clash:mana': return __t('every clash gives back {0} of your mana', [n]);
+    case 'clash:shield': return __t('every clash shields you for {0} of your max HP', [n]);
+    case 'hunger:cap': return __t('you can hold {0} more Hunger', [w]);
+    case 'hunger:keep': return __t('when an Echo eats your Hunger, {0} of it stays', [w]);
+    case 'likeness:need': return __t('full Likeness comes {0} sooner', [w]);
+    case 'likeness:copy': return __t('a perfect copy is {0} stronger still', [n]);
     case 'start:shield': return __t('you start every fight behind a shield of {0} of your max HP', [n]);
     case 'start:mana': return __t('you start every fight with {0} more of your mana', [n]);
     case 'start:mark': return __t('your foe starts every fight Off balance, ready for a combo');
@@ -166,5 +175,5 @@ export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' |
 
 const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
   stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
-  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯' };
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');

@@ -31,9 +31,9 @@
     <p class="small">
       Every hero starts as a <strong>castaway</strong> on Hearthmoor Isle. Its story teaches you the game step by step, up
       to level 6; then a ship takes you to the banner you choose, one way. Next you choose your race. Your class comes in
-      the town, from one of its eight trainers.
+      the town, from one of its nine trainers.
     </p>
-    <Fold id="create-classes" title="The eight classes" plain>
+    <Fold id="create-classes" title="The nine classes" plain>
       <div class="classes">
         {#each Object.values(CLASSES) as c (c.name)}
           <div class="cls">
