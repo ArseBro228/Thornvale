@@ -38,7 +38,7 @@ test('a line is heard by those who stand in the place, and by nobody else', asyn
   assert.equal(await c.call('rt_can_listen', { p_topic: 'tv:place:hearthmoor' }), false);
   assert.equal(await c.call('rt_can_listen', { p_topic: 'tv:place:mossy_hollow' }), true);
   // Global chat does not get it
-  assert.equal((await sql(`select count(*)::int as n from public.chat_messages where body like '%gate%'`))[0].n, 0);
+  assert.equal((await sql(`select count(*)::int as n from public.chat_messages where body like '%anyone at the gate%'`))[0].n, 0);
   // a hero who walks in reads what was said there; one who leaves reads the new place
   await c.moveTo('hearthmoor');
   assert.equal((await reads(c)).length, 1);

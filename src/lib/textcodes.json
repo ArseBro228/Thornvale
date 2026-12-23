@@ -1125,6 +1125,26 @@
    "kind": "err",
    "text": "Your friends list is full ({0} heroes)"
   },
+  "e_garden_full": {
+   "kind": "err",
+   "text": "Something grows on every bed"
+  },
+  "e_garden_plant": {
+   "kind": "err",
+   "text": "This does not grow in a garden"
+  },
+  "e_garden_skill": {
+   "kind": "err",
+   "text": "You need Herbalism {0} to grow this"
+  },
+  "e_garden_tier": {
+   "kind": "err",
+   "text": "This needs a better garden"
+  },
+  "e_garden_unripe": {
+   "kind": "err",
+   "text": "Nothing is ripe yet"
+  },
   "e_gate_costs": {
    "kind": "err",
    "text": "Opening a pair of gates costs 3 passive points"
@@ -2637,6 +2657,30 @@
    "kind": "err",
    "text": "The village watch is looking. Wait until {0} is out on the road"
   },
+  "e_room_best": {
+   "kind": "err",
+   "text": "This room does not get better than this"
+  },
+  "e_room_cellar_full": {
+   "kind": "err",
+   "text": "Without the cellar the chest holds only {0} items and {1} units of materials. Take some out first"
+  },
+  "e_room_full": {
+   "kind": "err",
+   "text": "There is no space for another room in this house"
+  },
+  "e_room_house": {
+   "kind": "err",
+   "text": "This needs a bigger house: {0}"
+  },
+  "e_room_none": {
+   "kind": "err",
+   "text": "There is no such room in this house"
+  },
+  "e_room_unknown": {
+   "kind": "err",
+   "text": "No such room"
+  },
   "e_route_breaks_at_no": {
    "kind": "err",
    "text": "The route breaks at {0}: no road leads there"
@@ -3372,6 +3416,14 @@
   "e_treb_used": {
    "kind": "err",
    "text": "A trebuchet has already struck in this siege"
+  },
+  "e_trophy_full": {
+   "kind": "err",
+   "text": "Every hook on the wall is taken"
+  },
+  "e_trophy_none": {
+   "kind": "err",
+   "text": "You have no other boss to hang here"
   },
   "e_turn_too_soon": {
    "kind": "err",

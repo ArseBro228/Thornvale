@@ -142,6 +142,9 @@ export interface Character {
   /** v0.36.5: a sleep at home: more XP until then, and how much (0.1 = +10%). */
   rested_until?: string | null;
   rested_pct?: number | null;
+  /** v0.36.9: what a Study adds for work and the trophies for fights */
+  rested_work?: number | null;
+  rested_fight?: number | null;
   /** v0.35.2: the oaths an Oathsworn has readied, in order, and what the oath book says about each. */
   oaths?: string[] | null;
   oath_book?: import('./oath').OathBook | null;

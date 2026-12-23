@@ -2778,6 +2778,10 @@
    "battle_rune_drop"
   ],
   [
+   "The {0} of your house in {1} is gone. You get {2} gold back.",
+   "home_room_remove"
+  ],
+  [
    "The anchor comes down",
    "beach_take"
   ],
@@ -2878,6 +2882,10 @@
   [
    "The builders finished the {0} in {1}. It is open.",
    "city_build_finish"
+  ],
+  [
+   "The builders start in your house in {0}: {1}, level {2}.",
+   "home_room_build"
   ],
   [
    "The builders start on your {0} in {1}. It is going to be a {2}.",
@@ -4016,6 +4024,10 @@
    "echo_counter"
   ],
   [
+   "You pick {0} × {1} in your garden.",
+   "home_harvest"
+  ],
+  [
    "You pick {0} back up.",
    "pick_up"
   ],
@@ -4134,6 +4146,10 @@
   [
    "You sit down at {0}'s fire.",
    "camp_sit"
+  ],
+  [
+   "You sleep in your own bed. For {0} hours you learn {1}% more from fights and {2}% more from work.",
+   "home_sleep"
   ],
   [
    "You sleep in your own bed. For {0} hours you learn {1}% more from fights and work.",
