@@ -181,7 +181,7 @@
   </div>
   <div class="chips">
     {#each baseStatList(e) as s (s)}<span class="st">{s}</span>{/each}
-    {#if e.temper}<span class="st"><TemperMark {e} /></span>{/if}
+    {#if e.temper || e.heart}<span class="st"><TemperMark {e} /></span>{/if}
     {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
   </div>
   {#each versus(e) as v (v.text)}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}

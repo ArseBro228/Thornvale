@@ -5,6 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
+  import HeartTable from './HeartTable.svelte';
   import LeavesTable from './LeavesTable.svelte';
   import TemperTable from './TemperTable.svelte';
   import Metal from './Metal.svelte';
@@ -1854,13 +1855,28 @@
       <ul>
         <li><strong>Two materials</strong>: the <strong>body</strong> of a piece says how strong it is, that is its tier. Its <strong>temper</strong> says what it is like: a second material with a nature of its own. Any tier works with any body, so Copper and Silver stay useful at level 60.</li>
         <li><strong>What takes what</strong>: metal weapons, shields and heavy armor are tempered with metal; bows, crossbows, staves, wands, totems, quarterstaves, lutes, quills and decks of cards with wood; light and medium armor and grimoires with leather; robes with cloth. Jewelry and tools take no temper.</li>
-        <li><strong>When</strong>: while the piece is made, in the forge window, or later in the <strong>Temper</strong> tab of the Melee, Ranged and Arcane Workshop. A piece from a shop or from a monster can be tempered too, and every one of the three benches takes every piece.</li>
+        <li><strong>When</strong>: while the piece is made, in the forge window, or later in the <strong>Temper and heart</strong> tab of the Melee, Ranged and Arcane Workshop. A piece from a shop or from a monster can be tempered too, and every one of the three benches takes every piece.</li>
         <li><strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier's metal is worth. In your own workshop there is no fee.</li>
         <li><strong>Skill</strong>: Smithing for metal, Woodworking for wood, Leatherworking for leather, at the level the material's own tier asks for: 0 for Copper, 50 for Thornheart, 80 for Heartstone, 100 for Worldsteel. It teaches a little of that trade.</li>
         <li>What a temper gives <strong>grows with the tier of the piece</strong>, not with its own. One-handed weapons get 60% of what two-handed ones do, small pieces of armor half of what chest and legs do.</li>
         <li>A piece has one temper. A new one takes the place of the old. Dismantling gives half of the temper's material back, and auto-dismantle never touches a tempered piece.</li>
       </ul>
       <TemperTable />
+    </section>
+
+    <section data-tab="craft" class:off={tab !== 'craft'}>
+      <h2>✺ The six hearts: a piece with an element</h2>
+      <p>A <strong>heart</strong> is a rare find of the lands. It has no tier: the same heart is good in a piece of level 5 and in one of level 90. One heart goes into one weapon, shield or piece of armor and gives it an element.</p>
+      <HeartTable />
+      <ul>
+        <li><strong>In a weapon:</strong> about one blow in five strikes a second time with the element, for 20% of the blow with a two-handed weapon of the first tier and 40% with one of the last (one-handed weapons 60% of that). The resistance or the weak spot of the foe counts for the second strike. If no state is open on the foe, it opens one that your next skill can cash in: see Combat, Skill combos.</li>
+        <li><strong>In armor or a shield:</strong> resistance to the element, 5% at the first tier and 14% at the last, and 0.6% to 1.5% more damage with your own blows of that element. Small pieces give half.</li>
+        <li><strong>Weather:</strong> in its own weather a heart in a weapon strikes twice as often, and you find that heart twice as often. Underground and in dungeons there is no weather.</li>
+        <li><strong>Finding them:</strong> while you gather, about one find in 40 has a heart with it (faster hands do not find more of them in an hour). A monster carries the heart of its land one time in 100, an ambusher one in 50, a boss one in 4. Meadows have none. You can also buy and sell them at the Auction House.</li>
+        <li><strong>Setting it:</strong> while you craft a piece, in the forge window, it costs nothing extra. Later you do it in the <strong>Temper and heart</strong> tab of the Melee, Ranged and Arcane Workshop, for the same fee as a temper. It asks for no skill and teaches a little Enchanting.</li>
+        <li><strong>One piece, one heart.</strong> A new one takes the place of the old, and the old one is lost. Dismantling a piece saves its heart one time in two. Auto-dismantle and the orders of the town leave such pieces alone.</li>
+        <li><strong>Pieces that already have one:</strong> shops never sell them, but gear from bosses and from dungeon chests has a heart one time in four. You see it in the name: <em>Iron Sword of Rime</em>.</li>
+      </ul>
     </section>
 
     <section data-tab="craft" class:off={tab !== 'craft'}>

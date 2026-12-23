@@ -1,8 +1,10 @@
 <script lang="ts">
   // v0.36.4: the piece on the anvil in the colors of its two materials (lib/forgeart.ts holds the drawings).
   import type { Picture } from '../lib/forgeart';
-  interface Props { picture: Picture; body: string; temper?: string | null; wood?: string; size?: number | null; anvil?: boolean; label?: string }
-  let { picture, body, temper = null, wood = '#7a5232', size = null, anvil = true, label }: Props = $props();
+  interface Props { picture: Picture; body: string; temper?: string | null; /** v0.37.6: the color of its heart */ heart?: string | null; wood?: string; size?: number | null; anvil?: boolean; label?: string }
+  let { picture, body, temper = null, heart = null, wood = '#7a5232', size = null, anvil = true, label }: Props = $props();
+  const uid = $props.id();
+  const SPARKS = [[62, 96, 15], [334, 72, 18], [352, 214, 12], [44, 236, 13], [286, 318, 10], [118, 34, 11]];
   /** Without a temper the trim is the body's own metal, a little darker. */
   const trim = $derived(temper ?? `color-mix(in srgb, ${body} 72%, #1a1410)`);
 </script>
@@ -11,6 +13,12 @@
   {#if anvil}
     <ellipse cx="200" cy="388" rx="150" ry="10" class="shade" />
     <path d="M92 346H318Q300 362 262 364L254 388H152L146 364Q104 362 92 346Z" fill="#2b2623" /><path d="M92 346H318L314 352H98Z" fill="#5c524b" />
+  {/if}
+  {#if heart}
+    <!-- v0.37.6: the heart glows behind the piece, and throws a few sparks. -->
+    <defs><radialGradient id="{uid}-h"><stop offset="0" stop-color={heart} stop-opacity="0.75" /><stop offset="0.45" stop-color={heart} stop-opacity="0.3" /><stop offset="1" stop-color={heart} stop-opacity="0" /></radialGradient></defs>
+    <circle cx="200" cy={anvil ? 180 : 200} r="195" fill="url(#{uid}-h)" />
+    {#if anvil}<g fill={heart}>{#each SPARKS as [x, y, s], i (i)}<path d="M{x} {y - s}L{x + s * 0.4} {y}L{x} {y + s}L{x - s * 0.4} {y}Z" class="spark" style:animation-delay="{i * 0.45}s" />{/each}</g>{/if}
   {/if}
   <g transform={anvil ? 'translate(24 -8) scale(.88)' : undefined}>
     <g transform="rotate({picture.tilt} 200 200)">
@@ -25,6 +33,8 @@
   .fa { display: block; }
   .shade { fill: rgb(0 0 0 / 0.42); }
   path { transition: fill 0.25s, stroke 0.25s; }
+  .spark { animation: spark 2.7s ease-in-out infinite; }
+  @keyframes spark { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
   .f-b { fill: var(--b); } .f-bl { fill: color-mix(in srgb, var(--b) 58%, #fff); } .f-bd { fill: color-mix(in srgb, var(--b) 70%, #000); } .f-bdd { fill: color-mix(in srgb, var(--b) 46%, #0b0807); }
   .f-t { fill: var(--t); } .f-tl { fill: color-mix(in srgb, var(--t) 50%, #fff); } .f-td { fill: color-mix(in srgb, var(--t) 74%, #000); }
   .f-w { fill: var(--w); } .f-wl { fill: color-mix(in srgb, var(--w) 72%, #fff); } .f-wd { fill: color-mix(in srgb, var(--w) 62%, #000); }
@@ -34,5 +44,5 @@
   .l-t { stroke: var(--t); } .l-tl { stroke: color-mix(in srgb, var(--t) 50%, #fff); } .l-td { stroke: color-mix(in srgb, var(--t) 74%, #000); }
   .l-w { stroke: var(--w); } .l-wl { stroke: var(--w); } .l-wd { stroke: color-mix(in srgb, var(--w) 62%, #000); }
   .l-k { stroke: #120d0a; } .l-c { stroke: #e9dcc0; } .l-cd { stroke: #b8a988; }
-  @media (prefers-reduced-motion: reduce) { path { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { path { transition: none; } .spark { animation: none; } }
 </style>

@@ -9,6 +9,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import { city } from '../lib/city.svelte';
   import { fullItem, game, openItemDb } from '../lib/game.svelte';
+  import { HEART_LANDS, heartOf, heartSaved, resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
   import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
@@ -85,6 +86,7 @@
   const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'tool', 'camp'].includes(t.slot) && !entry?.equipped);
 
   const res = $derived(resource ? game.resources[resource] : null);
+  const hrt = $derived(heartOf(resource));
   const held = $derived(resource ? (me.resources?.[resource] ?? 0) : 0);
   const usedIn = $derived(resource ? game.recipes.filter((r) => r.inputs[resource!]) : []);
   const madeBy = $derived(resource ? game.recipes.filter((r) => r.out_kind === 'resource' && r.out_id === resource) : []);
@@ -111,10 +113,10 @@
       {#if entry?.maker}<span class="tag maker">{__t('made by {0}', [entry.maker])}</span>{/if}
       {#if (entry?.upgrade ?? 0) > 0}<span class="tag">Upgraded +{entry!.upgrade}</span>{/if}
     </div>
-    {#if baseStatList(e).length || bonusList(e).length || e.temper}
+    {#if baseStatList(e).length || bonusList(e).length || e.temper || e.heart}
       <div class="chips">
         {#each baseStatList(e) as s (s)}<span class="st" class:neg={s.startsWith('−') || s.startsWith('-')}>{s}</span>{/each}
-        {#if e.temper}<span class="st"><TemperMark {e} /></span>{/if}
+        {#if e.temper || e.heart}<span class="st"><TemperMark {e} /></span>{/if}
         {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
       </div>
     {/if}
@@ -145,7 +147,7 @@
       <div class="small" class:bad={(entry.durability ?? 1) <= 0}>Durability {entry.durability}/{entry.max_durability}{(entry.durability ?? 1) <= 0 ? ' · broken, gives nothing until repaired' : ''}</div>
     {/if}
     {#if entry && Object.keys(entry.salvage ?? {}).length}
-      <div class="small muted">🔨 Dismantles into {Object.entries(entry.salvage!).map(([k, v]) => `${v} × ${game.resources[k]?.name ?? k}`).join(', ')}.</div>
+      <div class="small muted">🔨 Dismantles into {Object.entries(entry.salvage!).map(([k, v]) => `${v} × ${game.resources[k]?.name ?? k}`).join(', ')}{heartSaved(entry)}.</div>
     {/if}
     <div class="small muted">
       {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a usual one: {(t.made_value || plainValue(t)).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}{#if entry}The Junk Dealer pays {(e.value ?? 0).toLocaleString()} gold.{' '}{:else if t.made_value}The Junk Dealer pays about {t.made_value.toLocaleString()} gold for one that a hero made, and {plainValue(t).toLocaleString()} for one from a shop or a monster.{' '}{:else}The Junk Dealer pays {plainValue(t).toLocaleString()} gold for a plain one.{' '}{/if}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
@@ -157,16 +159,16 @@
   {:else if res}
     {#if head}
       <div class="hd">
-        <ItemIcon kind={RESOURCE_GLYPH[res.kind] ?? 'ore'} tint={RESOURCE_TINT[res.kind]} size={36} />
+        <ItemIcon kind={RESOURCE_GLYPH[res.kind] ?? 'ore'} tint={resTint(res, RESOURCE_TINT)} size={36} />
         <div><strong>{qty > 1 ? `${qty.toLocaleString()} × ` : ''}{res.name}</strong></div>
       </div>
     {/if}
     <div class="tags small">
-      <Metal t={res.tier} />
+      {#if !hrt}<Metal t={res.tier} />{/if}
       <span class="tag">{RESOURCE_KIND[res.kind] ?? res.kind}</span>
       <span class="tag">Material</span>
     </div>
-    <div class="small">{res.tier > 15 ? __t('From under the guardians of the deepest dungeons, for gear of item level {0}.', [TIER_LEVELS[res.tier - 1]]) : __t('Found in lands of level {0} and used for gear of that level.', [TIER_LEVELS[res.tier - 1]])} Kept in the Resource Bag: you hold <strong>{held.toLocaleString()}</strong>.</div>
+    <div class="small">{hrt ? __t('Found in {0}, while gathering and on monsters. It has no tier: set it into any weapon, shield or piece of armor at the Melee, Ranged or Arcane Workshop, and the piece gets its element.', [HEART_LANDS[hrt.element]]) : res.tier > 15 ? __t('From under the guardians of the deepest dungeons, for gear of item level {0}.', [TIER_LEVELS[res.tier - 1]]) : __t('Found in lands of level {0} and used for gear of that level.', [TIER_LEVELS[res.tier - 1]])} Kept in the Resource Bag: you hold <strong>{held.toLocaleString()}</strong>.</div>
     <div class="small">The Junk Dealer pays {res.value.toLocaleString()} gold each{qty > 1 ? ` (${(qty * res.value).toLocaleString()} for ${qty.toLocaleString()})` : ''}. Materials can also be listed at the auction house.</div>
     {#if madeBy.length}<div class="small muted">Made by: {madeBy.slice(0, 3).map((r) => r.name).join(', ')}.</div>{/if}
     {#if usedIn.length}

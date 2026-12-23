@@ -3696,6 +3696,10 @@
    "chat"
   ],
   [
+   "With a heart: {0}.",
+   "craft_untaxed"
+  ],
+  [
    "withers",
    "mercenaries"
   ],
@@ -4250,6 +4254,10 @@
   [
    "You sell your house in {0} and get {1} gold back.",
    "home_sell"
+  ],
+  [
+   "You set a {0} into your gear: {1}.",
+   "heart_item"
   ],
   [
    "You set off: {0} (about {1} min).",

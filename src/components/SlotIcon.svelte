@@ -46,6 +46,8 @@
     <path d="M6 30L24 6" /><path d="M28 1.500l-1.500 7-5-3.700z" /><path d="M20.500 10.500c3 2 5 1 8 3-1 3-2 5-5 8-2-3-5-2-7.500-5z" fill="currentColor" fill-opacity="0.35" />
   {:else if kind === 'arrows'}
     <path d="M7 27L24 6M11 28L27 10M5 22L20 4" /><path d="M24 6l-4 0M24 6l0 4M27 10l-4 0M27 10l0 4M20 4l-4 0M20 4l0 4" />
+  {:else if kind === 'heart'}
+    <path d="M16 6l7 7-7 15-7-15z" fill="currentColor" fill-opacity="0.35" /><path d="M9 13h14M16 6l-2.500 7L16 28l2.500-15z" /><path d="M16 1v2M6 5l1.500 1.500M26 5l-1.500 1.500M3 13h2M27 13h2" />
   {:else if kind === 'wand'}
     <path d="M6 27L21 12" /><path d="M23 4l1.5 3.5L28 9l-3.5 1.5L23 14l-1.5-3.5L18 9l3.5-1.5z" />
   {:else if kind === 'staff'}

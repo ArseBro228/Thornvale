@@ -1219,10 +1219,12 @@ export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, 
 export const gather = (times = 1) => act('gather', { p_times: times });
 export const gatherStop = () => act('gather_stop');
 /** v0.16.2: with an aim (a rarity above the pattern's own) the job goes through craft_start(). */
-export const craft = (recipe: string, times = 1, aim: string | null = null, temper: string | null = null) =>
-  temper ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper }) /* v0.36.4 */ : aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
+export const craft = (recipe: string, times = 1, aim: string | null = null, temper: string | null = null, heart: string | null = null) =>
+  heart ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper, p_heart: heart }) /* v0.37.6 */ : temper ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper }) /* v0.36.4 */ : aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
 /** v0.36.4: gives a piece you have its temper, or another one, at one of the three gear workshops. */
 export const temperItem = (id: number, temper: string, station: string) => act<string>('temper_item', { p_inv: id, p_temper: temper, p_station: station });
+/** v0.37.6: sets a heart into a piece you have, at the same workshops. */
+export const heartItem = (id: number, heart: string, station: string) => act<string>('heart_item', { p_inv: id, p_heart: heart, p_station: station });
 export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
 /** v0.17.4: one sale for everything picked at the Junk Dealer: bag items, any amount of each material and consumable. */
 export async function sellBulk(items: number[], res: Record<string, number>, cons: Record<string, number>) {

@@ -1,9 +1,10 @@
 <script lang="ts">
-  import Metal from './Metal.svelte';
+  import MatMark from './MatMark.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
+  import { resTint } from '../lib/hearts';
   // The Resource Bag (v0.6.2): raw and worked materials, apart from the item bag. Sold to the Junk Dealer (v0.9.2).
   import { atJunk, game, openItemDb, sellResource, throwBack } from '../lib/game.svelte';
   import { RESOURCE_KIND, tierFull, type ResourceKind, tierName, TIER_LEVELS } from '../lib/types';
@@ -22,7 +23,7 @@
       .map(([id, n]) => ({ r: game.resources[id], id, n }))
       .filter((x) => x.r)
       .filter((x) => !q.trim() || x.r.name.toLowerCase().includes(q.trim().toLowerCase()))
-      .filter((x) => !tier || x.r.tier === tier)
+      .filter((x) => !tier || (x.r.tier === tier && x.r.kind !== 'heart'))
       .sort((a, b) =>
         rsort === 'tier' ? b.r.tier - a.r.tier || a.r.sort - b.r.sort
         : rsort === 'amount' ? b.n - a.n
@@ -65,9 +66,9 @@
         <span class="small muted label">{RESOURCE_KIND[k]}</span>
         <div class="items">
           {#each held.filter((x) => x.r.kind === k) as x (x.id)}
-            <span class="res" title="{tierFull(x.r.tier)} · {x.r.value} gold each at the Junk Dealer">
-              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
-              {x.r.name} <span class="small t"><Metal t={x.r.tier} coin /></span> <strong>{x.n}</strong>
+            <span class="res" title="{x.r.kind === 'heart' ? '' : `${tierFull(x.r.tier)} · `}{x.r.value} gold each at the Junk Dealer">
+              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={22} />
+              {x.r.name} <span class="small t"><MatMark r={x.r} /></span> <strong>{x.n}</strong>
               {#if atCurios}
                 <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1</button>
                 {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={async () => { if (await confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}

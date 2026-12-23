@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import { plural } from '../lib/i18n/index.svelte';
   import Tabs from './Tabs.svelte';
@@ -11,6 +12,7 @@
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { onMount } from 'svelte';
+  import { resTint } from '../lib/hearts';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sell, sellBulk, sellResource, serverNow } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
@@ -287,8 +289,8 @@
         <div class="mats">
           {#each matsShown as x (x.id)}
             <span class="mat">
-              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r.kind]} size={22} />
-              {x.r.name} <span class="small"><Metal t={x.r.tier} coin /></span> <strong>{x.n}</strong>
+              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={22} />
+              {x.r.name} <span class="small"><MatMark r={x.r} /></span> <strong>{x.n}</strong>
               <input type="number" class="qty" min="0" max={x.n} placeholder="0" value={resPick[x.id] ?? ''} aria-label="How many {x.r.name} to sell"
                 oninput={(e) => (resPick[x.id] = clampQty(Number(e.currentTarget.value), x.n))} />
               <button class="link small" onclick={() => (resPick[x.id] = x.n)}>all</button>

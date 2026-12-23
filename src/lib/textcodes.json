@@ -1477,6 +1477,14 @@
    "kind": "err",
    "text": "You have only {0} gold"
   },
+  "e_heart_none": {
+   "kind": "err",
+   "text": "{0} takes no heart"
+  },
+  "e_heart_same": {
+   "kind": "err",
+   "text": "{0} has that heart already"
+  },
   "e_hero_follows_one_specialization": {
    "kind": "err",
    "text": "A hero follows one specialization now"
@@ -4468,6 +4476,14 @@
   "l_harmony_wheel": {
    "kind": "log",
    "text": "The wheel turns: +{0}%."
+  },
+  "l_heart": {
+   "kind": "log",
+   "text": "{0} in your weapon flares up: {1}{2}{3}."
+  },
+  "l_heart_opens": {
+   "kind": "log",
+   "text": "{0} in your weapon flares up: {1}{2}{3}. {4} is left {5}."
   },
   "l_held_up_by": {
    "kind": "log",

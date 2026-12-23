@@ -4,11 +4,11 @@
   import { trData } from '../lib/i18n/index.svelte';
   import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, bench, canMake, dur, failP, maxOf, missP, pct as pc, resBound, secsOf } from '../lib/bench.svelte';
   import { rarityName, type Recipe } from '../lib/types';
-  let { r, aim, onaim, temper = null, working, blocked = null }: {
-    r: Recipe; aim: string; onaim: (a: string) => void; temper?: string | null; /** A job is running. */ working: boolean; /** Why nothing can be made, when it is not the materials. */ blocked?: string | null;
+  let { r, aim, onaim, temper = null, heart = null, working, blocked = null }: {
+    r: Recipe; aim: string; onaim: (a: string) => void; temper?: string | null; heart?: string | null; /** A job is running. */ working: boolean; /** Why nothing can be made, when it is not the materials. */ blocked?: string | null;
   } = $props();
-  const n = $derived(canMake(r, aim, temper));
-  const cap = $derived(blocked ? 0 : maxOf(r, aim, temper));
+  const n = $derived(canMake(r, aim, temper, heart));
+  const cap = $derived(blocked ? 0 : maxOf(r, aim, temper, heart));
   let want = $state(1);
   $effect(() => { if (bench.order?.recipe === r.id) want = bench.order.n; });   // v0.37.1: as many as the town order still needs
   const q = $derived(Math.max(1, Math.min(Math.max(1, cap), want)));
@@ -29,8 +29,8 @@
       oninput={(e) => { const v = +(e.currentTarget as HTMLInputElement).value; want = Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1; }}
       onchange={(e) => ((e.currentTarget as HTMLInputElement).value = String(q))} aria-label="Quantity of {rName}" />
   </label>
-  <button class="primary" disabled={game.busy || cap < 1 || working} title={blocked ?? `${q} ${q === 1 ? 'piece' : 'pieces'} · about ${dur(secsOf(r) * q)}`} onclick={() => craft(r.id, q, aim || null, temper)}>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}</button>
-  <button disabled={game.busy || cap < 1 || working} title={blocked ?? (cap < 1 ? (n > 0 ? 'No room for what this makes' : 'You lack the materials') : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r, aim) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${dur(secsOf(r) * cap)}`)} onclick={() => craft(r.id, cap, aim || null, temper)}>Craft max{cap > 0 ? ` (${cap.toLocaleString()})` : ''}</button>
+  <button class="primary" disabled={game.busy || cap < 1 || working} title={blocked ?? `${q} ${q === 1 ? 'piece' : 'pieces'} · about ${dur(secsOf(r) * q)}`} onclick={() => craft(r.id, q, aim || null, temper, heart)}>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}</button>
+  <button disabled={game.busy || cap < 1 || working} title={blocked ?? (cap < 1 ? (n > 0 ? 'No room for what this makes' : 'You lack the materials') : `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r, aim) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${dur(secsOf(r) * cap)}`)} onclick={() => craft(r.id, cap, aim || null, temper, heart)}>Craft max{cap > 0 ? ` (${cap.toLocaleString()})` : ''}</button>
 </div>
 
 <style>

@@ -330,6 +330,9 @@ const ITEM_NAME = /^(Thornblessed )?((?:Crude|Fine|Superior|Masterwork) )?(.+?)(
 // too ("Heavy Crossbow"), so the whole name is looked up first.
 const TEMPERED = /^(Lively|Honest|Pure|Heavy|True|Angry|Barbed|Hungry|Swift|Living|Light|Stout|Springy|Patient|Stubborn|Warm|Wild|Pale|Deep|Kind|Patched|Nimble|Weathered|Padded|Scaly|Hot|Bristly|Sated|Towering|Faithful|Merciless|Moonlit|Radiant|Proud|Steadfast|Primal|Shrouded|Titanic|Crisp|Dreaming|Bright|Noble|Thorny|Hollow|Glowing|Final|Shaggy|Stealthy|Soaring|Massive|Fiery|Tidal|Ghostly|Unbroken|Homely|Airy|Snug|Smooth|Restful|Starry|Stately|Chilly|Dusky|Silent|Lofty|Sunny|Devoted|Kingly|Ancient|Flowing|Shaded|Endless) (.+)$/;
 
+// v0.37.6: a piece with a heart has it after its name ("Iron Sword of Rime", "Crown of Thorns and Rime"); heart_word() on the server.
+const HEARTED = /^(.+) (?:of|and) (Embers|Rime|Thunder|Rot|Night|Prisms)$/;
+
 export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 6) return s;
   const hit = CONTENT?.[s] || UI[s];
@@ -371,12 +374,15 @@ export function trServer(s: string, depth = 0): string {
   }
   // An item's full name from the server (inv_name): "Thornblessed Fine Rusty Sword +3".
   const item = out === s ? ITEM_NAME.exec(s) : null;
-  const nature = item && !CONTENT?.[item[3]] ? TEMPERED.exec(item[3]) : null;
-  const plain = nature ? nature[2] : item?.[3];
-  if (item && plain && (item[1] || item[2] || item[4] || nature) && CONTENT?.[plain]) {
+  const heart = item && !CONTENT?.[item[3]] ? HEARTED.exec(item[3]) : null;
+  const body = heart ? heart[1] : item?.[3];
+  const nature = body && !CONTENT?.[body] ? TEMPERED.exec(body) : null;
+  const plain = nature ? nature[2] : body;
+  if (item && plain && (item[1] || item[2] || item[4] || nature || heart) && CONTENT?.[plain]) {
     const w = (x?: string) => (x ? (UI?.[x.trim()] || x.trim()) : '');
     out = [w(item[1]), w(item[2]), CONTENT[plain], item[4]?.trim() ?? ''].filter(Boolean).join(' ');
     if (nature) { const n = UI[`${nature[1]} temper`] || nature[1]; out += ` · ${n[0].toLowerCase()}${n.slice(1)}`; }
+    if (heart) { const n = UI[`Heart of ${heart[2]}`] || heart[2]; out += ` · ${n[0].toLowerCase()}${n.slice(1)}`; }
   }
   if (out === s) out = trPieces(s, depth);
   if (serverCache.size > 5000) serverCache.clear();

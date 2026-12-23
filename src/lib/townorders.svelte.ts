@@ -87,7 +87,7 @@ export function orderName(o: TownOrder): string {
 export function toldFirst(o: TownOrder): string | null {
   if (o.kind !== 'item') return null;
   const base = o.rarity ?? game.itemBrief[o.what]?.rarity ?? 'trash';
-  const rare = o.take.map((id) => game.me?.inventory.find((e) => e.id === id)).find((e) => e && ((e.rarity && e.rarity !== base) || (e.temper && !o.temper)));
+  const rare = o.take.map((id) => game.me?.inventory.find((e) => e.id === id)).find((e) => e && ((e.rarity && e.rarity !== base) || (e.temper && !o.temper) || e.heart));
   if (!rare) return null;
   return rare.rarity && rare.rarity !== base
     ? __t('This hands in a piece that is {0}. They pay the same for a plain one. Hand it in?', [rarityName(rare.rarity)])

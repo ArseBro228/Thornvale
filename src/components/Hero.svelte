@@ -5,6 +5,7 @@
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
+  import { heartSaved } from '../lib/hearts';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { allocate, atJunk, dismantle, equip, game, lockItem, resText, sell, sellMany } from '../lib/game.svelte';
   import { prefs } from '../lib/prefs.svelte';
@@ -412,7 +413,7 @@
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>
       {#if e.item.tool_kind}{@const up = upLevel(e)}<div class="small" title="Power multiplies what the tool's tier gives: quality and Smith upgrades raise it. Rarity adds the work lines below."><span class="muted">Tool power</span> ×{toolPower(e.quality, up).toFixed(2)} <span class="muted">({e.quality ?? 'normal'} quality{#if up > 0}, +{up} upgrades +{Math.round(toolUpBonus(up) * 100)}%{/if})</span></div>{/if}
-      {#if e.temper}<div class="small"><TemperMark {e} /></div>{/if}
+      {#if e.temper || e.heart}<div class="small"><TemperMark {e} /></div>{/if}
       {#each bonusList(e) as b (b)}<div class="small bonus" class:grand={grandLine(b)}>{b}</div>{/each}
       {#if e.curse}<div class="small cursed" class:bargain={e.curse.bargain} title={e.curse.blurb}>{e.curse.bargain ? '⚖' : '☠'} {e.curse.name}: {curseList(e).join(', ')}. Lift it at the Enhancement Center ({e.curse_lift?.toLocaleString()}g).</div>{/if}
       {#if e.max_durability && e.item.slot !== 'arrows'}
@@ -420,7 +421,7 @@
           Durability {e.durability}/{e.max_durability}{broken(e) ? ' · broken, gives nothing' : ''}
         </div>
       {/if}
-      {#if !e.equipped && Object.keys(e.salvage ?? {}).length}<div class="small muted">🔨 Dismantles into {resText(e.salvage)}</div>{/if}
+      {#if !e.equipped && Object.keys(e.salvage ?? {}).length}<div class="small muted">🔨 Dismantles into {resText(e.salvage)}{heartSaved(e)}</div>{/if}
       {#if e.item.flavor && prefs.flavor}<div class="muted small"><em>{e.item.flavor}</em></div>{/if}
     </div>
   {/snippet}
