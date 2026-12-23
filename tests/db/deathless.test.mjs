@@ -52,7 +52,7 @@ test('the class is complete: skills, two kit skills, two trees, a weapon in the 
   assert.deepEqual(await sql(`select name from public.skills k where ${mine} and cardinality(public.skill_tags(k)) = 0`), []);
   assert.equal(await one(`select count(*)::int from public.quests where reward_class = 'deathless'`), 0, 'no trainer gives it to you');
   assert.equal(await one(`select count(*)::int from public.city_spots a where a.npc = 'bard' and not exists (select 1 from public.city_spots b where b.city = a.city and b.npc = 'deathless')`), 0);
-  assert.equal(await one(`select count(*)::int from public.shop_stock where item_id like 'shop\\_gravespade%'`), 10);
+  assert.equal(await one(`select count(*)::int from public.shop_stock where item_id like 'shop\\_gravespade%'`), 15);
   assert.deepEqual(await sql(`select distinct t.armor_type from public.item_templates t where t.id like 'shop\\_shroud%'`), [{ armor_type: 'medium' }]);
 });
 

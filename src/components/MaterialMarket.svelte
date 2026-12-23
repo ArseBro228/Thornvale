@@ -137,7 +137,7 @@
     <ItemIcon kind={RESOURCE_GLYPH[l.kind] ?? 'ore'} tint={RESOURCE_TINT[l.kind]} size={40} />
     <div class="ttl">
       <span class="nm">{n.toLocaleString()} × {l.name}</span>
-      <span class="meta"><Metal t={l.tier} /> · {RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind} · lv {TIER_LEVELS[l.tier - 1] ?? '60+'}</span>
+      <span class="meta"><Metal t={l.tier} /> · {RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind} · lv {TIER_LEVELS[l.tier - 1] ?? '90+'}</span>
     </div>
   </div>
   {/if}

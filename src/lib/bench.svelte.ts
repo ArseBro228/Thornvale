@@ -77,7 +77,10 @@ export function loadQuality(): void {
   const key = JSON.stringify(me().trainings ?? {}) + me().inventory.filter((e) => e.equipped).map((e) => `${e.id}+${e.upgrade ?? 0}`).join(',');
   if (key === qseen) return;
   qseen = key;
-  void supabase.rpc('profession_sheet').then(({ data }) => { qsheet = (data as ProfSheet | null)?.quality ?? null; });
+  void supabase.rpc('profession_sheet').then(({ data, error }) => {
+    if (error) qseen = ''; // the next look at a bench asks again
+    else qsheet = (data as ProfSheet | null)?.quality ?? null;
+  });
 }
 export const hasQ = (r: Recipe): boolean => bagBound(r) && !!r.prof && !!qsheet?.[r.prof] && game.itemBrief[r.out_id]?.slot !== 'tome';
 export const qOf = (r: Recipe): number => craftQuality(qsheet?.[r.prof ?? ''], r.prof_level ?? 0) + (own(r)?.quality ?? 0);

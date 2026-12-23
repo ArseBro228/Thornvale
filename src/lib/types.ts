@@ -40,12 +40,12 @@ export const TOOL_INFO: Record<string, { name: string; prof: string; does: strin
 export const CAMP_KINDS = ['bedroll', 'tent', 'spit', 'cauldron', 'oven', 'wards', 'hearth'] as const;
 export type CampKind = (typeof CAMP_KINDS)[number];
 export const CAMP_INFO: Record<CampKind, { name: string; icon: string; does: (tier: number) => string }> = {
-  bedroll: { name: 'Bedroll', icon: '🛏', does: (t) => __t('Healing at your camp ×{0}.', [(1.5 + 0.055 * (Math.max(1, t) - 1)).toFixed(2)]) },
-  tent: { name: 'Tent', icon: '⛺', does: (t) => __t('Weather adds no gloom at your camp; the night there takes {0}% less.', [3 * t]) },
-  spit: { name: 'Roasting spit', icon: '🍖', does: (t) => __t('Roast and fry at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * t)]) },
-  cauldron: { name: 'Camp cauldron', icon: '🍲', does: (t) => __t('Boil, stew and brew at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * t)]) },
-  oven: { name: 'Clay oven', icon: '🍞', does: (t) => __t('Bake at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * t)]) },
-  wards: { name: 'Ward stakes', icon: '🪧', does: (t) => __t('The dark finds you at your camp {0}% less often.', [Math.min(75, 7.5 * t)]) },
+  bedroll: { name: 'Bedroll', icon: '🛏', does: (t) => __t('Healing at your camp ×{0}.', [(1.5 + 0.055 * (Math.max(1, tierPow(t)) - 1)).toFixed(2)]) },
+  tent: { name: 'Tent', icon: '⛺', does: (t) => __t('Weather adds no gloom at your camp; the night there takes {0}% less.', [3 * tierPow(t)]) },
+  spit: { name: 'Roasting spit', icon: '🍖', does: (t) => __t('Roast and fry at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * tierPow(t))]) },
+  cauldron: { name: 'Camp cauldron', icon: '🍲', does: (t) => __t('Boil, stew and brew at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * tierPow(t))]) },
+  oven: { name: 'Clay oven', icon: '🍞', does: (t) => __t('Bake at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * tierPow(t))]) },
+  wards: { name: 'Ward stakes', icon: '🪧', does: (t) => __t('The dark finds you at your camp {0}% less often.', [Math.min(75, 7.5 * tierPow(t))]) },
   hearth: { name: 'Hearth-Stone', icon: '🪨', does: () => __t('No gloom at all at your camp.') },
 };
 /** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
@@ -260,7 +260,9 @@ export type BonusKey =
   | 'combo:dmg' | 'hi:dmg' | 'lo:dmg' | 'broke:dmg' | 'night:dmg' | 'state:dmg' | 'day:taken' | 'hurt:taken' | 'full:taken'
   | 'start:shield' | 'ans:pow' | 'combo:mana' | 'kill:heal' | 'broke:heal'
   // v0.36.4: lines only a temper gives (temper.ts)
-  | 'def_pct' | 'mana_pct' | 'living' | 'res_physical' | 'undead:dmg' | 'hurt:dmg' | 'first:taken' | 'combo:crack';
+  | 'def_pct' | 'mana_pct' | 'living' | 'res_physical' | 'undead:dmg' | 'hurt:dmg' | 'first:taken' | 'combo:crack'
+  // v0.36.8: the natures of the eight new tiers
+  | 'lo:taken' | 'night:taken' | 'late:dmg' | 'late:taken' | 'stun:dmg' | 'ramp:dmg' | 'near:taken' | 'far:dmg' | 'far:taken';
 
 export type BonusGroup = 'Attributes' | 'Offence' | 'Defence' | 'Magic' | 'Living' | 'Resistances' | 'Fortune' | 'Summons' | 'Work';
 /** Every line gear can carry (rolled, enchanted or from runes): short label, group, and the full sentence for item cards.
@@ -314,6 +316,15 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   'kill:heal': { label: 'Health for every kill', group: 'Living', text: '' },
   'broke:heal': { label: 'Health for a broken Poise', group: 'Living', text: '' },
   'undead:dmg': { label: 'Damage to undead', group: 'Living', text: '' },
+  'lo:taken': { label: 'Damage from nearly beaten foes', group: 'Living', text: '' },
+  'night:taken': { label: 'Damage taken at night', group: 'Living', text: '' },
+  'late:dmg': { label: 'Damage late in a fight', group: 'Living', text: '' },
+  'late:taken': { label: 'Damage taken late in a fight', group: 'Living', text: '' },
+  'stun:dmg': { label: 'Damage to stunned foes', group: 'Living', text: '' },
+  'ramp:dmg': { label: 'Damage that grows every turn', group: 'Living', text: '' },
+  'near:taken': { label: 'Damage taken up close', group: 'Living', text: '' },
+  'far:dmg': { label: 'Damage from afar', group: 'Living', text: '' },
+  'far:taken': { label: 'Damage taken from afar', group: 'Living', text: '' },
   'hurt:dmg': { label: 'Damage when hurt', group: 'Living', text: '' },
   'first:taken': { label: 'Damage of the first blow', group: 'Living', text: '' },
   'combo:crack': { label: 'Poise cracked by combos', group: 'Living', text: '' },
@@ -695,7 +706,7 @@ export const craftAim = (steps: number, above: number) => (steps <= 0 ? 1 : soft
 export const craftAimCost = (steps: number) => 1 + 0.5 * Math.max(0, steps);
 export const RARITY_ORDER = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
 export const craftSecs = (kind: string, tier: number, level: number, speed = 0) =>
-  Math.max(3, Math.round(((kind === 'material' ? 4 + 2 * tier : kind === 'medicine' || kind === 'ammo' ? 6 + 3 * tier : 12 + 8 * tier) / (1 + 0.01 * level + speed)) * 10) / 10);
+  Math.max(3, Math.round(((kind === 'material' ? 4 + 2 * tierPow(tier) : kind === 'medicine' || kind === 'ammo' ? 6 + 3 * tierPow(tier) : 12 + 8 * tierPow(tier)) / (1 + 0.01 * level + speed)) * 10) / 10);
 /** Mirrors training_cost() in 0107. */
 export const trainingCost = (base: number, rank: number) => Math.round(base * Math.pow(1.8, Math.max(0, rank - 1)));
 const tp = (v: number) => `${Math.round(v * 1000) / 10}%`;
@@ -781,11 +792,29 @@ export const GATHER_INFO: Record<GatherKind, { name: string; icon: string; tool:
 export const RESOURCE_KIND: Record<ResourceKind, string> = trObj({
   ore: 'Ore', gem: 'Gems', wood: 'Wood', herb: 'Herbs', hide: 'Hides', ingot: 'Ingots', cutgem: 'Cut gems', plank: 'Planks', leather: 'Leather', essence: 'Essence', food: 'Ingredients', oath: 'Oath materials', charter: 'Charter relics',
 });
-export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-39', '40-49', '50-59', '60+'];
-/** v0.36.2: every tier carries the name of its metal. Mirrors tier_name() in 0272. */
-export const TIER_NAME: Record<number, string> = trObj({ 1: 'Copper', 2: 'Iron', 3: 'Silver', 4: 'Blackiron', 5: 'Starsilver', 6: 'Emberite', 7: 'Thornheart', 8: 'Duskiron', 9: 'Skyforge', 10: 'Heartstone' });
-export const METAL_COLOR = ['#c97c49', '#9aa1a7', '#dbe3e8', '#565a68', '#a4c2ea', '#dc5430', '#6f9d59', '#8a70bd', '#67b4d6', '#da4a6c'];
-export const tierName = (tier: number) => TIER_NAME[Math.min(10, Math.max(1, Math.round(tier) || 1))];
+/** v0.36.8: 18 tiers. One every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100. */
+export const TIERS = 18;
+export const TIER_LEVEL = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90];
+export const TIER_LEVELS = ['1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60-64', '65-69', '70-74', '75-79', '80-89', '90+'];
+const inTiers = (tier: number) => Math.min(TIERS, Math.max(1, Math.round(tier) || 1));
+/** Every tier carries the name of its metal. Mirrors tier_name() in 0277. */
+export const TIER_NAME: Record<number, string> = trObj({
+  1: 'Copper', 2: 'Iron', 3: 'Silver', 4: 'Blackiron', 5: 'Starsilver', 6: 'Emberite', 7: 'Thornheart', 8: 'Rimesteel', 9: 'Duskiron', 10: 'Moonsteel', 11: 'Skyforge', 12: 'Sunbrass', 13: 'Heartstone',
+  14: 'Kingsgold', 15: 'Vaelsteel', 16: 'Godmarrow', 17: 'Gloomsilver', 18: 'Worldsteel',
+});
+export const METAL_COLOR = ['#c97c49', '#9aa1a7', '#dbe3e8', '#565a68', '#a4c2ea', '#dc5430', '#6f9d59', '#a3e0e0', '#8a70bd', '#b3b2ea', '#67b4d6', '#dc9638', '#da4a6c', '#f3d259', '#35a98a', '#efe2c4', '#61729c', '#c462de'];
+export const tierName = (tier: number) => TIER_NAME[inTiers(tier)];
+/** The number at the end of a material's id: 8, 9 and 10 were taken before there were 18 tiers, so the ids do not climb in order. Mirrors mat_no() and no_tier() in 0277. */
+const MAT_NO = [1, 2, 3, 4, 5, 6, 7, 11, 8, 12, 9, 13, 10, 14, 15, 16, 17, 18];
+export const matNo = (tier: number) => MAT_NO[inTiers(tier) - 1];
+export const matId = (kind: string, tier: number) => `${kind}_${matNo(tier)}`;
+/** What the pot gets from a place of the tier: the food of the new tiers is that of the one below. Mirrors food_tier() in 0277. */
+export const foodTier = (tier: number) => [1, 2, 3, 4, 5, 6, 7, 7, 9, 9, 11, 11, 13, 13, 13, 13, 13, 13][inTiers(tier) - 1];
+/** How strong a tier is on the old scale of ten, for every formula that counts with tiers. Mirrors tier_pow() in 0277. */
+const TIER_POW = [1, 2, 3, 4, 5, 6, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12, 13];
+export const tierPow = (tier: number) => (tier >= 1 && tier <= TIERS ? TIER_POW[Math.round(tier) - 1] : tier || 0);
+/** The hero level a piece asks for: item level 75 and more asks for 70. Mirrors wear_level() in 0277. */
+export const wearLevel = (minLevel: number) => Math.min(MAX_LEVEL, minLevel);
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
  *  Mirrors battle_begin_turn() and party_round() in 0089. */
 export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) => (hoarder ? 20 : (phases ?? 1) > 1 ? 120 : 80) + PACK_TURNS * packN;
@@ -793,20 +822,20 @@ export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) =>
 export const PACK_TURNS = 10;
 export const PACK = { flank: 0.35, flankLed: 0.6, hp: 0.6, pay: 0.6, minLevel: 4 };
 export const PACK_NAME: Record<string, string> = trObj({ canine: 'hunting pack', vermin: 'swarm', outlaw: 'gang', undead: 'risen host', flock: 'flock', band: 'band' });
-/** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0272 (tiers 8-10 from 40, 50, 60). */
-export const levelTier = (lv: number) => 1 + [5, 10, 15, 20, 25, 30, 40, 50, 60].filter((x) => lv >= x).length;
+/** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0277. */
+export const levelTier = (lv: number) => Math.max(1, TIER_LEVEL.filter((x) => lv >= x).length);
 /** v0.21.1: the level cap. Mirrors max_level() in 0147. */
 export const MAX_LEVEL = 70;
 /** An item's tier comes from its level. Tools carry their own tier. */
 /** v0.36.4: what the Junk Dealer pays for a plain one from a shop or a monster: half its value (junk_pay of 0274). */
 export const plainValue = (t: { value?: number; rarity?: string | null; slot?: string }): number =>
   Math.max(1, Math.round((t.value ?? 0) * (t.rarity === 'trash' ? 0.5 : 1) * (['mount', 'tome', 'arrows'].includes(t.slot ?? '') ? 1 : 0.5)));
-/** v0.36.4: how many bars, planks or hides a sword of the tier takes, and how many hides a beast of the tier leaves on average (tier_bulk, spoil_units of 0274). */
-export const tierBulk = (tier: number): number => [2, 3, 3, 3, 4, 5, 6, 8, 10, 13][Math.min(10, Math.max(1, tier)) - 1];
-export const spoilUnits = (tier: number, kind?: string): number => Math.min(4, 1.6 + 0.4 * tier) * (kind === 'boss' ? 5 : kind === 'aggressive' ? 2 : 1);
+/** v0.36.4: how many bars, planks or hides a sword of the tier takes, and how many hides a beast of the tier leaves on average (tier_bulk, spoil_units of 0277). */
+export const tierBulk = (tier: number): number => [2, 3, 3, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18][inTiers(tier) - 1];
+export const spoilUnits = (tier: number, kind?: string): number => Math.min(4, 1.6 + 0.4 * tierPow(tier)) * (kind === 'boss' ? 5 : kind === 'aggressive' ? 2 : 1);
 export const itemTier = (t: { min_level?: number | null; tool_tier?: number | null }) => t.tool_tier ?? levelTier(Math.max(1, t.min_level ?? 1));
 /** "Silver tier (lv 10-14)". */
-export const tierFull = (tier: number) => `${tierName(tier)} tier (lv ${TIER_LEVELS[tier - 1] ?? '60+'})`;
+export const tierFull = (tier: number) => `${tierName(tier)} tier (lv ${TIER_LEVELS[tier - 1] ?? '90+'})`;
 
 /** A land on the world map (v0.4.1). Places inside it are Zones; long roads join lands. */
 export interface Region {

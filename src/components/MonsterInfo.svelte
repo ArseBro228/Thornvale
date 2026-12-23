@@ -12,7 +12,7 @@
   import VariantTag from './VariantTag.svelte';
   import { screen } from '../lib/screen.svelte';
   import { variants, loadVariants, variantOdds, variantLine, times } from '../lib/variants.svelte';
-  import { xpGap, dropGap, dungeonMult, DMG_INFO, itemTier, levelTier, profLevel, rarityName, resistList, SLOT_LABEL, spoilUnits, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
+  import { xpGap, dropGap, dungeonMult, DMG_INFO, itemTier, levelTier, matId, tierPow, profLevel, rarityName, resistList, SLOT_LABEL, spoilUnits, turnLimit, PACK, PACK_NAME, PACK_TURNS, type Monster } from '../lib/types';
 
   let { monster, onclose, onfight, onauto }: { monster: Monster; onclose: () => void; onfight?: () => void; onauto?: () => void } = $props();
 
@@ -102,9 +102,9 @@
     const lessons = game.trainings.filter((x) => x.kind === 'prof' && x.master === 'skinning' && x.effect === 'gather_extra').reduce((a, x) => a + x.per_rank * (me.trainings?.[x.id] ?? 0), 0);
     const u = spoilUnits(t, k), lo = Math.floor(u), hi = Math.ceil(u);
     return [
-      beast ? { id: `hide_${t}`, n: lo === hi ? `${lo}` : `${lo}–${hi}`, p: Math.min(1, 0.35 + 0.003 * profLevel(me.profs?.skinning) + 0.02 * knife + lessons) }
-        : { id: `gem_${t}`, n: k === 'boss' ? '4' : k === 'aggressive' ? '2' : '1', p: 0.25 },
-      magical ? { id: `essence_${t}`, n: String((k === 'boss' ? 5 : k === 'aggressive' ? 2 : 1) * (t >= 6 ? 2 : 1)), p: 1 } : { id: `essence_${t}`, n: '1', p: 0.15 },
+      beast ? { id: matId('hide', t), n: lo === hi ? `${lo}` : `${lo}–${hi}`, p: Math.min(1, 0.35 + 0.003 * profLevel(me.profs?.skinning) + 0.02 * tierPow(knife) + lessons) }
+        : { id: matId('gem', t), n: k === 'boss' ? '4' : k === 'aggressive' ? '2' : '1', p: 0.25 },
+      magical ? { id: matId('essence', t), n: String((k === 'boss' ? 5 : k === 'aggressive' ? 2 : 1) * (t >= 6 ? 2 : 1)), p: 1 } : { id: matId('essence', t), n: '1', p: 0.15 },
     ].filter((x) => game.resources[x.id]);
   });
   const pct = (p: number) => (p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2)) + '%';

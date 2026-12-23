@@ -36,7 +36,7 @@
   import WarBoard from './WarBoard.svelte';
   import SidePicker from './SidePicker.svelte';
   import { trData } from '../lib/i18n/index.svelte';
-  import { modsText, CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, categoryText, missingReqs, toolPower, toolUpBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { modsText, CLASSES, DMG_INFO, MAX_LEVEL, elWord, className, DMG_TYPES, GRIP_TEXT, rarityName, gripKey, gearSpikes, handGrip, SLOTS, SLOT_LABEL, STAT_NAMES, STAT_BLURB, itemTier, categoryText, missingReqs, wearLevel, toolPower, toolUpBonus, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -128,7 +128,7 @@
   });
   let usableOnly = $state(false);
   let openId = $state<number | null>(null);
-  const usable = (e: InventoryEntry) => e.item.min_level <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome';
+  const usable = (e: InventoryEntry) => wearLevel(e.item.min_level) <= c.level && missingReqs(e.item, me.stats, me.profs).length === 0 && e.item.slot !== 'tome';
   // v0.9.9: shared toolbar: category, type, search and sort ('By category' groups the list).
   const bagView = new ItemView<InventoryEntry>('bag', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'newest');
   const groups = $derived(bagView.apply(bag.filter((e) => !usableOnly || usable(e)), game.weaponTypes));
@@ -407,7 +407,7 @@
   {#snippet itemInfo(e: InventoryEntry)}
     <div class="grow">
       <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · <Metal t={itemTier(e.item)} /> · lv {e.item.min_level}</span>
+      <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · <Metal t={itemTier(e.item)} /> · lv {e.item.min_level}{#if e.item.min_level > MAX_LEVEL} · worn from level {MAX_LEVEL}{/if}</span>
       {#if !e.equipped && e.item.slot !== 'tome'}<ReqTag item={e.item} />{/if}
       {#if categoryText(e.item, game.weaponTypes)}<div class="small cat">{categoryText(e.item, game.weaponTypes)}</div>{/if}
       <div class="muted small">{baseStats(e)}</div>

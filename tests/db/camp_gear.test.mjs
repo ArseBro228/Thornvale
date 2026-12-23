@@ -17,10 +17,10 @@ const camper = async (name, zone) => {
   return p;
 };
 
-test('every kind of camp gear can be crafted, tiers 1-10, and the Toolmaker sells tier 1', async () => {
+test('every kind of camp gear can be crafted, tiers 1-18, and the Toolmaker sells tier 1', async () => {
   const [r] = await sql(`select count(*)::int n, count(distinct prof)::int profs, count(*) filter (where station = 'general')::int gen
                            from public.recipes where id like 'r\\_camp\\_%'`);
-  assert.deepEqual(r, { n: 60, profs: 4, gen: 60 });
+  assert.deepEqual(r, { n: 108, profs: 4, gen: 108 });
   const shop = await sql(`select item_id from public.shop_stock where npc = 'toolmaker' and item_id like 'camp\\_%' order by item_id`);
   assert.equal(shop.length, 6);
   assert.match((await sql(`select pg_get_functiondef('public.dungeon_floor_cleared(uuid, text)'::regprocedure) s`))[0].s, /hearth_find/);
@@ -68,9 +68,10 @@ test('bedroll heals faster, tent and Hearth-Stone hold the night back, for guest
   const parts = async (gear) => (await sql(`select regen, tick from public.camp_parts(3, true, 1.5, $1::jsonb)`, [JSON.stringify(gear)]))[0];
   const none = await parts({});
   const bed = await parts({ bedroll: 10 });
+  const [{ x }] = await sql(`select public.ct('camp_bed_base') + public.ct('camp_bed_tier') * (public.tier_pow(10) - 1) x`);
   const tent = await parts({ tent: 10 });
   const hearth = await parts({ hearth: 1 });
-  assert.ok(Math.abs(Number(bed.regen) - Number(none.regen) * 1.995) < 0.001, `${none.regen} -> ${bed.regen}`);
+  assert.ok(Math.abs(Number(bed.regen) - Number(none.regen) * Number(x)) < 0.001, `${none.regen} -> ${bed.regen}`);
   assert.ok(Number(tent.tick) < Number(none.tick) * 0.7, `${none.tick} -> ${tent.tick}`);
   assert.equal(Number(hearth.tick), 0);
 

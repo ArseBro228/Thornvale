@@ -9,7 +9,7 @@
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { grandPart, grandText, magicKind, type Grand } from '../lib/magic';
-  import { BONUS_GROUPS, BONUS_INFO, RARITY_ORDER, describeBonus, groupLabel, type BonusKey, type ItemTemplate } from '../lib/types';
+  import { BONUS_GROUPS, BONUS_INFO, RARITY_ORDER, describeBonus, groupLabel, matId, type BonusKey, type ItemTemplate } from '../lib/types';
   import { game, refresh, toast } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
 
@@ -71,7 +71,7 @@
     else if (info && picks.length < info.lines) picks = [...picks, k];
   }
   function costOk(c: { essence: number; cutgem: number; gold: number }, tier: number) {
-    return have(`essence_${tier}`) >= c.essence && have(`cutgem_${tier}`) >= c.cutgem && me.character.gold >= c.gold;
+    return have(matId('essence', tier)) >= c.essence && have(matId('cutgem', tier)) >= c.cutgem && me.character.gold >= c.gold;
   }
   const targetCost = (i: EnchItem) => ({
     essence: i.cost_target_line.essence * Math.max(1, picks.length),
@@ -152,7 +152,7 @@
             {#if mode === 'random'}
               <p class="small muted">{info.lines} random stat{info.lines > 1 ? 's' : ''}, each rolled 50-100% of its best.</p>
               <div class="cost small">
-                <span class:bad={have(`essence_${i.tier}`) < i.cost_random.essence}>{i.cost_random.essence} × {resName(`essence_${i.tier}`)} ({have(`essence_${i.tier}`)})</span>
+                <span class:bad={have(matId('essence', i.tier)) < i.cost_random.essence}>{i.cost_random.essence} × {resName(matId('essence', i.tier))} ({have(matId('essence', i.tier))})</span>
                 <span class:bad={me.character.gold < i.cost_random.gold}>{i.cost_random.gold} gold</span>
               </div>
               <button class="primary" disabled={game.busy || !costOk(i.cost_random, i.tier)} onclick={() => enchantRandom(i)}>✧ Enchant at random</button>
@@ -174,8 +174,8 @@
                 {/each}
               </div>
               <div class="cost small">
-                <span class:bad={have(`essence_${i.tier}`) < cost.essence}>{cost.essence} × {resName(`essence_${i.tier}`)} ({have(`essence_${i.tier}`)})</span>
-                <span class:bad={have(`cutgem_${i.tier}`) < cost.cutgem}>{cost.cutgem} × {resName(`cutgem_${i.tier}`)} ({have(`cutgem_${i.tier}`)})</span>
+                <span class:bad={have(matId('essence', i.tier)) < cost.essence}>{cost.essence} × {resName(matId('essence', i.tier))} ({have(matId('essence', i.tier))})</span>
+                <span class:bad={have(matId('cutgem', i.tier)) < cost.cutgem}>{cost.cutgem} × {resName(matId('cutgem', i.tier))} ({have(matId('cutgem', i.tier))})</span>
                 <span class:bad={me.character.gold < cost.gold}>{cost.gold.toLocaleString()} gold</span>
               </div>
               <button class="primary" disabled={game.busy || !grand || !costOk(cost, i.tier)} onclick={() => enchantGrand(i)}>★ {grand ? __t('Lay on {0}', [grandName(grand)]) : __t('Pick one')}</button>
@@ -193,14 +193,14 @@
               {#each picks.filter((k) => BONUS_INFO[k as BonusKey]?.group === 'Living') as k (k)}<p class="small lv">{STAT[k]}: {describeBonus(k as BonusKey, i.max[k])}</p>{/each}
               {@const tc = targetCost(i)}
               <div class="cost small">
-                <span class:bad={have(`essence_${i.tier}`) < tc.essence}>{tc.essence} × {resName(`essence_${i.tier}`)} ({have(`essence_${i.tier}`)})</span>
-                <span class:bad={have(`cutgem_${i.tier}`) < tc.cutgem}>{tc.cutgem} × {resName(`cutgem_${i.tier}`)} ({have(`cutgem_${i.tier}`)})</span>
+                <span class:bad={have(matId('essence', i.tier)) < tc.essence}>{tc.essence} × {resName(matId('essence', i.tier))} ({have(matId('essence', i.tier))})</span>
+                <span class:bad={have(matId('cutgem', i.tier)) < tc.cutgem}>{tc.cutgem} × {resName(matId('cutgem', i.tier))} ({have(matId('cutgem', i.tier))})</span>
                 <span class:bad={me.character.gold < tc.gold}>{tc.gold} gold</span>
               </div>
               <button class="primary" disabled={game.busy || !picks.length || !costOk(tc, i.tier)} onclick={() => enchantTarget(i)}>✧ Enchant {picks.map((k) => STAT[k]).join(', ') || '…'}</button>
             {/if}
             {#if !i.equipped && !i.locked}
-              <button class="link small dis" disabled={game.busy} onclick={() => disenchant(i)}>Disenchant into {i.disenchant} × {resName(`essence_${i.tier}`)}</button>
+              <button class="link small dis" disabled={game.busy} onclick={() => disenchant(i)}>Disenchant into {i.disenchant} × {resName(matId('essence', i.tier))}</button>
             {/if}
           </div>
         {/if}

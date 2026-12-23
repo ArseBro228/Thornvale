@@ -13,7 +13,7 @@
     loadCampInfo, loadCampsHere, OPEN_TO, type CampRung, type MyCamp,
   } from '../lib/clime.svelte';
   import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { CAMP_INFO, PROF_LABEL, type CampKind, tierName } from '../lib/types';
+  import { CAMP_INFO, PROF_LABEL, type CampKind, tierName, TIERS } from '../lib/types';
 
   let now = $state(Date.now());
   onMount(() => {
@@ -107,7 +107,7 @@
   </div>
 
   <!-- Upgrades: every kind of gear -->
-  <h4>Camp upgrades<Info>Each kind of gear comes in all ten tiers, from Copper to Heartstone. The Toolmaker in every city sells the Copper one; the General Workshop makes every tier (one tier above your best). Pack the best one: it leaves your bag and works at your camp. Only the tier counts.</Info></h4>
+  <h4>Camp upgrades<Info>Each kind of gear comes in all 18 tiers, from Copper to Worldsteel. The Toolmaker in every city sells the Copper one; the General Workshop makes every tier (one tier above your best). Pack the best one: it leaves your bag and works at your camp. Only the tier counts.</Info></h4>
   {#each info?.ladder ?? [] as r (r.kind)}
     {@const ci = CAMP_INFO[r.kind as CampKind]}
     {@const packed = packedOf(r.kind)}
@@ -138,7 +138,7 @@
           {#if workshop && at === workshop.id}<button class="small primary" disabled={game.busy || !enough(rc) || rc.my_level < rc.prof_level} onclick={() => craftNext(rc)}>Craft</button>
           {:else if workshop}<button class="small" disabled={game.busy} onclick={() => walkTo(workshop)}>Walk to the General Workshop</button>{/if}
         </div>
-      {:else if r.have >= 10}<div class="small good how">Heartstone: the best there is.</div>{/if}
+      {:else if r.have >= TIERS}<div class="small good how">Worldsteel: the best there is.</div>{/if}
       {/if}
     </div>
   {/each}

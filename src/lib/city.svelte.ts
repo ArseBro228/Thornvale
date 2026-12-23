@@ -331,9 +331,15 @@ export const SHOPKEEPERS: Record<ShopNpc, { name: string; hello: string }> = {
 let shopLoad: Promise<void> | null = null;
 export function loadShops() {
   shopLoad ??= (async () => {
-    const { data, error } = await supabase.from('shop_stock').select('*, item:item_templates(*)').order('sort');
-    if (!error) city.shop = (data ?? []) as ShopItem[];
-    else shopLoad = null;
+    // v0.36.8: with 18 tiers the shelves hold more than the 1,000 rows one request gives.
+    const rows: ShopItem[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from('shop_stock').select('*, item:item_templates(*)').order('sort').order('npc').order('item_id').range(from, from + 999);
+      if (error) { shopLoad = null; return; }
+      rows.push(...((data ?? []) as ShopItem[]));
+      if ((data ?? []).length < 1000) break;
+    }
+    city.shop = rows;
   })();
   return shopLoad;
 }

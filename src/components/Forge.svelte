@@ -11,7 +11,7 @@
   import { baseStatList } from '../lib/itemtext';
   import { familyName, matColor, matName, natureName, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type BodyFamily } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
-  import { PROF_LABEL, profLevel, rarityName, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
+  import { MAX_LEVEL, PROF_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import ForgeArt from './ForgeArt.svelte';
@@ -25,7 +25,7 @@
 
   const SLOTS = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
   const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
-  /** One line of patterns: the same piece in ten tiers ("shop_heavy_head_1" to "_10"). */
+  /** One line of patterns: the same piece in 18 tiers ("shop_heavy_head_1" to "_18"). */
   const lineOf = (r: Recipe) => r.id.replace(/_\d+$/, '');
   interface Kind { key: string; cat: string; catLabel: string; label: string; order: number; lines: string[]; t: ItemTemplate }
   const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station && r.kind === kind && game.itemBrief[r.out_id]));
@@ -59,7 +59,7 @@
   const line = $derived(K && K.lines.includes(p.line?.[K.key] ?? '') ? p.line![K.key] : K?.lines[0]);
   const ofLine = $derived(mine.filter((r) => lineOf(r) === line).sort((a, b) => a.tier - b.tier));
   /** The best tier the hero can wear (and their own workshop can make), until one is picked. */
-  const start = $derived(Math.max(1, ...ofLine.filter((r) => (game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level && !above(r)).map((r) => r.tier)));
+  const start = $derived(Math.max(1, ...ofLine.filter((r) => wearLevel(game.itemBrief[r.out_id]?.min_level ?? 1) <= me.character.level && !above(r)).map((r) => r.tier)));
   const r = $derived(ofLine.find((x) => x.tier === (p.tier ?? start)) ?? ofLine[0]);
   const brief = $derived(r ? game.itemBrief[r.out_id] : undefined);
 
@@ -118,7 +118,7 @@
       <ForgeArt picture={pictureOf(brief)} body={matColor(bodyMat, r.tier)} temper={temper ? matColor(temper.family, temper.tier) : null} wood={matColor('plank', r.tier)} label={r.name} />
       <div class="about">
       <h4>{r.name}</h4>
-      <div class="small"><Metal t={r.tier} /> <span class:bad={brief.min_level > me.character.level} class:muted={brief.min_level <= me.character.level}>lv {brief.min_level}</span> <span class="muted">· {rarityName(brief.rarity)}+</span></div>
+      <div class="small"><Metal t={r.tier} /> <span class:bad={wearLevel(brief.min_level) > me.character.level} class:muted={wearLevel(brief.min_level) <= me.character.level}>lv {brief.min_level}</span> {#if brief.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} <span class="muted">· {rarityName(brief.rarity)}+</span></div>
       <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, brief, game.weaponTypes)}{:else if temperFam}<span class="muted">Without a temper: as plain as a piece from a shop.</span>{/if}</p>
       <button class="link small" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide details ▴' : 'All details ▾'}</button>

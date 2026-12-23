@@ -1686,6 +1686,10 @@
    "battle_conclude"
   ],
   [
+   "Below the last stones of this floor lies something older: {0} × {1}.",
+   "deep_hoard"
+  ],
+  [
    "bites",
    "battle_monster_strike_v0170"
   ],
