@@ -440,6 +440,16 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Lines: `strike:<element>` on weapons (`heart_strike()` in fights with monsters, `heart_strike_p()` in the ring), `res_<element>` and `dmg_<element>` on armor and shields. The strike is a part of the blow that has just landed, critical hits included, and goes through the foe's resistance.
 - `heart_luck()` puts hearts into gear of bosses and dungeon chests. A new source of boss gear should call it.
 
+## Shapes (v0.38.0)
+
+- A weapon or shield of the workshops is made after a pattern (its tier) in one of several shapes: an Iron Sword, an Iron Sabre, an Iron Falchion. `scripts/shapes/data.mjs` is the one place to change them: `node scripts/shapes/gen.mjs` writes the tables `shapes` and `shape_words` (into the migration) and `src/lib/shapesdata.ts`.
+- A shape becomes a template of its own the first time somebody makes it (`shape_template()`): id `<pattern>~<shape>`, `base_id` = the pattern, `shape` = the shape. Name and numbers come from `shape_numbers()`, on the client from `shaped()` in `src/lib/shapes.ts`; `tests/db/shapes.test.mjs` compares the lists. The rules for ids with a `~` are the same as for reforged pieces (see below). `recipes_price()` ends with `shapes_refresh()`, so the shapes follow when their patterns change.
+- `k` is what is left of attack, spell power and armor, `speed` and `mods` are added. Every shape needs a plus and a minus. The lines in `mods` grow with the quality of the piece, attack speed does not. The themes in data.mjs keep them near each other: about 0 to 2% less plain damage for a line that only counts now and then.
+- `craft_start(..., p_shape)` passes the shape on in `tv.shape`, the same way as the temper (`tv.temper`) and the heart; `craft_job.shape` keeps it until `craft_finish()`.
+- Names are not stored for the translators one by one: "Bronze {0}" and "Sabre" are two texts of the content, `lib/i18n` makes "Bronze Sabre" from them.
+- Drawings: `src/lib/shapeart.ts`, one for each shape, made with the tools of `artkit.ts`. After changing one run `scripts/shapes/fit.mjs`, it brings the big ones back onto the canvas.
+- A new shape: add it in data.mjs at the end of its family (the order says which skill it asks for), draw it, run gen and fit, add its Ukrainian name in data.mjs. The table is filled by a migration, so a later one has to insert it.
+
 ## Reforging (v0.37.8)
 
 - `reforge_item(inv, station, keep)` takes a piece of the bag one tier up; `reforge_look(inv, keep)` says what comes out and what it costs. Both go through `reforge_plan()`, so the page and the work cannot disagree.

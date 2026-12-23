@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.38.0 — Sabres, Flails and Harps (2026-12-23)
+
+- One pattern, many weapons: everything the workshops make as a weapon or a shield now comes in several shapes. A sword can be a sabre, a battle axe, a falchion, a broadsword or a cutlass. There are 104 new shapes, each with its own name and its own drawing.
+- Every shape gives something and takes something. A sabre is quicker but hits less hard, a flail strikes twice more often, a buckler helps you dodge but has less armor. None is simply the best one.
+- You pick the shape in the forge window, right under the kind of piece you make. The materials, the fee, the level and the attributes you need stay the same.
+- The plain shape is always open. The others open with your skill in the trade: at 5, 15, 25, 40 and 55.
+- A temper, a heart, enchantments and runes work on every shape. Reforging keeps the shape, and a town order takes the piece in any shape.
+- New in the guide, under Gathering & crafting: Shapes, with a picture of every one.
+
 ## v0.37.9 — Robbery at Sea (2026-12-23)
 
 - Other players' ships are on the chart now, with the name and level of the captain, and the Ship tab says how strong each one is beside yours. Drop anchor in the same water, and you can attack.
@@ -12,6 +21,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - In the outer ocean and the dark water every ship may be attacked, also one whose crew is asleep. Drop anchor in home waters or in a harbour before you go to bed.
 - A beaten ship is left alone for two hours. Your own guild and party cannot be attacked, and against captains far below your level there is nothing to win.
 - New page in the guide, under World & travel: Robbery at sea.
+
 ## v0.37.8 — Reforging (2026-12-23)
 
 - Reforging: take a piece you love one tier up. It keeps its rarity, quality, bonuses, enchantments, runes, temper, heart and the +N of the smith. It never fails, and you can do it again up to the last tier.

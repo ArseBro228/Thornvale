@@ -406,7 +406,7 @@ export function modsText(mods: Record<string, number> | null | undefined, q = 1)
   return Object.entries(mods ?? {}).filter(([, v]) => Number(v)).map(([k, v]) => {
     const info = BONUS_INFO[k as BonusKey];
     const val = `${Math.round(Number(v) * q * 1000) / 10}%`;
-    return info ? info.text.replace('{0}', val) : `+${val} ${k}`;
+    return info?.text ? info.text.replace('{0}', val) : describeBonus(k as BonusKey, Math.round(Number(v) * q * 10000) / 10000).replace('+-', '−');   // v0.38.0: a shape can give any line
   });
 }
 

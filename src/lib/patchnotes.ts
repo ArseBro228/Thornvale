@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.38.0',
+    date: '2026-12-23',
+    title: 'Sabres, Flails and Harps',
+    changes: [
+      "One pattern, many weapons: everything the workshops make as a weapon or a shield now comes in several shapes. A sword can be a sabre, a battle axe, a falchion, a broadsword or a cutlass. There are 104 new shapes, each with its own name and its own drawing.",
+      "Every shape gives something and takes something. A sabre is quicker but hits less hard, a flail strikes twice more often, a buckler helps you dodge but has less armor. None is simply the best one.",
+      "You pick the shape in the forge window, right under the kind of piece you make. The materials, the fee, the level and the attributes you need stay the same.",
+      "The plain shape is always open. The others open with your skill in the trade: at 5, 15, 25, 40 and 55.",
+      "A temper, a heart, enchantments and runes work on every shape. Reforging keeps the shape, and a town order takes the piece in any shape.",
+      "New in the guide, under Gathering & crafting: Shapes, with a picture of every one.",
+    ],
+  },
+  {
     version: '0.37.9',
     date: '2026-12-23',
     title: 'Robbery at Sea',

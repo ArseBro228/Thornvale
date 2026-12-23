@@ -13,6 +13,7 @@ import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
 import type { Oath } from './oath';
 import { applySigils } from './types';
+import { shaped, shapeIn } from './shapes';
 import { tuneSkill } from './skilltune';
 import { knowSpecs } from './skillfacts';
 import { HIDDEN_CLASSES } from './classinfo';
@@ -1220,8 +1221,8 @@ export const buyItem = (id: string, count = 1) => act('buy_item', { p_item: id, 
 export const gather = (times = 1) => act('gather', { p_times: times });
 export const gatherStop = () => act('gather_stop');
 /** v0.16.2: with an aim (a rarity above the pattern's own) the job goes through craft_start(). */
-export const craft = (recipe: string, times = 1, aim: string | null = null, temper: string | null = null, heart: string | null = null) =>
-  heart ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper, p_heart: heart }) /* v0.37.6 */ : temper ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper }) /* v0.36.4 */ : aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
+export const craft = (recipe: string, times = 1, aim: string | null = null, temper: string | null = null, heart: string | null = null, shape: string | null = null) =>
+  shape ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper, p_heart: heart, p_shape: shape }) /* v0.38.0 */ : heart ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper, p_heart: heart }) /* v0.37.6 */ : temper ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim, p_temper: temper }) /* v0.36.4 */ : aim ? act('craft_start', { p_recipe: recipe, p_times: times, p_aim: aim }) : act('craft', { p_recipe: recipe, p_times: times });
 /** v0.36.4: gives a piece you have its temper, or another one, at one of the three gear workshops. */
 export const temperItem = (id: number, temper: string, station: string) => act<string>('temper_item', { p_inv: id, p_temper: temper, p_station: station });
 /** v0.37.6: sets a heart into a piece you have, at the same workshops. */
@@ -1492,9 +1493,10 @@ export function atJunk(): boolean {
   return !!c.city_spot?.endsWith('_junk') && !!game.zones.find((z) => z.id === c.location)?.city;
 }
 
-/** v0.37.8: the short data of any piece by its id, also of a reforged one: 'sun_diadem~28' is the Sun-Eaten Diadem at item level 28. */
+/** v0.37.8: the short data of any piece by its id, also of a reforged one: 'sun_diadem~28' is the Sun-Eaten Diadem at item level 28. v0.38.0: 'shop_slash1_3~sabre' is a Steel Sabre. */
 export function briefOf(id: string): ItemTemplate | undefined {
-  const [base, level] = id.split('~'), t = game.itemBrief[base];
+  const [base, level] = id.split('~'), t = game.itemBrief[base], s = shapeIn(id);
+  if (t && s) return shaped(t, s);
   return t && level ? { ...t, id, min_level: Number(level) } : t;
 }
 
@@ -1503,7 +1505,9 @@ const fullItems = new Map<string, Promise<ItemTemplate | null>>();
 export function fullItem(id: string): Promise<ItemTemplate | null> {
   let p = fullItems.get(id);
   if (!p) {
-    p = (async () => {
+    const s = shapeIn(id);
+    // v0.38.0: a shape nobody has made yet is not in the table: its numbers come from the pattern
+    p = s ? fullItem(id.split('~')[0]).then((b) => (b ? shaped(b, s) : null)) : (async () => {
       const { data, error } = await supabase.from('item_templates').select('*').eq('id', id).maybeSingle();
       if (error || !data) { fullItems.delete(id); return null; }
       return data as ItemTemplate;

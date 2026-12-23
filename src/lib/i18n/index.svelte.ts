@@ -13,6 +13,7 @@ import { supabase, setResponseHook } from '../supabase';
 import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
 import phrases from '../serverphrases.json';
+import { SHAPES, WORDS } from '../shapesdata';
 
 export type Lang = string;
 export interface LangInfo { code: string; name: string; native: string; published: boolean; rev: number }
@@ -49,6 +50,13 @@ let CONTENT: Dict | null = null;
 
 const placeholders = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join();
 
+/** v0.38.0: a shape of gear is named by two texts: "Bronze {0}" and "Sabre" are translated, "Bronze Sabre" comes from them. */
+function shapeNames(c: Dict): Dict {
+  const out: Dict = {};
+  for (const s of SHAPES) for (const w of WORDS[s.mat]) if (c[s.name] && c[`${w} {0}`]) out[`${w} ${s.name}`] = c[`${w} {0}`].replace('{0}', c[s.name]);
+  return out;
+}
+
 /** Makes the dictionary active. Code translations become ui entries for today's English templates. */
 function apply(d: Cached) {
   const ui: Dict = { ...d.ui };
@@ -65,7 +73,7 @@ function apply(d: Cached) {
     if (/\s$/.test(k) && !/\s$/.test(ui[k])) ui[k] += /\s+$/.exec(k)![0];
   }
   UI = ui;
-  CONTENT = d.content ?? {};
+  CONTENT = { ...shapeNames(d.content ?? {}), ...d.content };
   buildMatcher(ui);
   i18n.rev = d.rev;
   setResponseHook(translateData);
