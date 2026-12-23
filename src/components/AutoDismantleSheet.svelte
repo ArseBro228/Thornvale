@@ -5,7 +5,6 @@
   // shows live what would go and what stays. Everything saves at once with a short Undo, except a
   // rule being edited, which goes live on "Save rule".
   import { dismantle, game, lockItem, resText } from '../lib/game.svelte';
-  import { itemGlyph } from '../lib/icons';
   import {
     asSimple, explain, fromSimple, KEEP_WHY, LADDER, RARS, ruleSentence, salv, saveSalvage, SIMPLE_BELOW, undoSalvage, type SimpleCfg,
   } from '../lib/autosalv.svelte';
@@ -242,7 +241,7 @@
               {#each shown as x (x.v.id)}
                 {@const e = x.e!}
                 <li class:go={!!x.v.rule}>
-                  <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
+                  <ItemIcon e={e} size={26} />
                   <span class="nm {e.rarity ?? e.item.rarity}">{e.name ?? e.item.name}</span>
                   <span class="fate small">{#if x.v.rule}🔨 <span class="muted">by</span> {x.v.rule}{:else}✓ <span class="muted">{why(x.v.keep)}</span>{/if}</span>
                   {#if x.v.rule}<button class="lk" title="Lock it so nothing can dismantle or sell it" aria-label="Lock {e.name ?? e.item.name}" disabled={game.busy} onclick={() => lock(e.id)}>🔒</button>{/if}

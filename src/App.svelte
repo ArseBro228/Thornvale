@@ -4,6 +4,8 @@
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
   import TradeWindow from './components/TradeWindow.svelte';
+  import HeroLook from './components/HeroLook.svelte';
+  import { seen } from './lib/herolook.svelte';
   import AskWindow from './components/AskWindow.svelte';
   import AutoDismantleSheet from './components/AutoDismantleSheet.svelte';
   import { salv } from './lib/autosalv.svelte';
@@ -416,6 +418,7 @@
   <StoryScene />
   <DialogueWindow />
   <TradeWindow />
+  {#if seen.hero}{#key seen.hero.id}<HeroLook />{/key}{/if}
   <PvpArena />
   <SeaBattle />
   <SecretFound />

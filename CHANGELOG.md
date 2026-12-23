@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.39.0 — In Full Dress (2026-12-23)
+
+- Your hero wears what you made. The Hero tab shows your hero, of your race, in the real drawing of every piece: the wolf helm, the winged cuirass, the feather mantle, the belt with the flasks, the hammer in hand. A heart glows on the piece it sits in.
+- Every item is drawn now, all 5,600 of them, the finds from monsters and the named pieces too. The form comes from the shape or the name, the color from the tier, the trim from the temper. Better tiers are engraved, then gilded, and the best ones shine.
+- The bag is a grid of drawn pieces. A green ▲ marks what is better than your own gear and worse in nothing, and a small light marks what is new. If you like the list more, one button brings it back.
+- Tap a piece and your hero tries it on at once. The card beside it compares it with what you wear and has everything you can do with it. Two quick taps put a piece on, and with a mouse you can drag it to its place.
+- Look at other heroes. “See the hero” shows anybody in full gear: from the list of heroes in a place, from your friends, your party, your guild, the chat and the duel ladder. A tap on a piece compares it with yours. Nobody sees your bag, your gold or your tools.
+- The same drawings are everywhere now: in shops, at the auction, in the trade window, in the mail, on the ground, in the summary of Auto-Battle and in the Item database.
+- The setting “Compact bag” is gone. The two buttons above the bag do its work.
+- The guide has it all under Gear, Your gear screen.
+
 ## v0.38.9 — The Whole Night's Work (2026-12-23)
 
 - Fixed: a long night of gathering in a dark land is worked out to the end. Until today a hero whose player was away was carried to the hearth after the second ambush, paid gold for it, and nobody said what had been gathered. Now you get the finds of the whole night. If the dark does take your strength, the journal first tells you what you gathered, and it costs nothing while you are away.

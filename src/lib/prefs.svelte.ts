@@ -1,8 +1,8 @@
 // v0.6.8: player preferences from the Settings menu, kept in this browser.
 const KEY = 'tv-prefs';
 interface Prefs {
-  /** Bag rows show one line until tapped. */
-  compactBag: boolean;
+  /** v0.39.0: the bag as drawn tiles, or one line for every piece. */
+  bagLook: 'grid' | 'list';
   /** Show the italic flavor text under items. */
   flavor: boolean;
   /** Ask before selling one item. */
@@ -14,7 +14,7 @@ interface Prefs {
   /** v0.22.17: text size for the whole game (the root font size is scaled, app.css). */
   textSize: 'normal' | 'large' | 'xlarge';
 }
-const DEFAULTS: Prefs = { compactBag: true, flavor: true, confirmSell: false, confirmDismantle: true, chatHidden: false, textSize: 'normal' };
+const DEFAULTS: Prefs = { bagLook: 'grid', flavor: true, confirmSell: false, confirmDismantle: true, chatHidden: false, textSize: 'normal' };
 
 function load(): Prefs {
   try {

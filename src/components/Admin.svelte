@@ -6,7 +6,6 @@
   import { openSides, loadSides, sideName } from '../lib/sides.svelte';
   import AdminItemPicker from './AdminItemPicker.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { trObj, dateLocale } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
@@ -382,7 +381,7 @@
           {#each hero.inventory.filter((e) => !invQ.trim() || e.name.toLowerCase().includes(invQ.trim().toLowerCase()) || e.item.slot.includes(invQ.trim().toLowerCase())) as e (e.id)}
             <li class="spread">
               <span class="inv">
-                <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={28} />
+                <ItemIcon e={e} size={28} />
                 <span style="color:var(--{e.rarity ?? e.item.rarity})">{e.name}</span>
                 <span class="muted small">
                   {e.item.slot}{e.equipped ? ', equipped' : ''}{e.max_durability ? `, ${e.durability}/${e.max_durability}` : ''}{bonusText(e) ? ` · ${bonusText(e)}` : ''}

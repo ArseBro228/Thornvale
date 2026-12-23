@@ -4,9 +4,10 @@
   import { CATEGORIES, RARITY_ORDER, SORT_MODES, itemCat, type SortMode } from '../lib/itemsort';
   import { FILTER_FLAGS, FILTER_STATS, type ItemView } from '../lib/itemview.svelte';
   import { missingReqs, rarityName, SLOT_LABEL } from '../lib/types';
+  import type { Snippet } from 'svelte';
   import SlotIcon from './SlotIcon.svelte';
 
-  let { view, items, placeholder = 'Search', modes }: { view: ItemView<T>; items: T[]; placeholder?: string; modes?: SortMode[] } = $props();
+  let { view, items, placeholder = 'Search', modes, extra }: { view: ItemView<T>; items: T[]; placeholder?: string; modes?: SortMode[]; /** more switches at the end of the row */ extra?: Snippet } = $props();
 
   const counts = $derived.by(() => {
     const n: Record<string, number> = {};
@@ -93,6 +94,7 @@
     <select class="small" aria-label="Sort" value={view.sort} onchange={(e) => view.setSort((e.target as HTMLSelectElement).value as SortMode)}>
       {#each sortList as m (m.id)}<option value={m.id}>{m.label}</option>{/each}
     </select>
+    {#if extra}{@render extra()}{/if}
   </div>
   {#if open}
     <div class="adv small">

@@ -5,6 +5,7 @@
   // v0.19.7: friends list, friend requests and the block list.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
+  import { lookAt } from '../lib/herolook.svelte';
   import { className, type ClassId } from '../lib/types';
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { trade, tradeWith } from '../lib/trade.svelte';
@@ -86,6 +87,7 @@
           </button>
           {#if picked === f.id}
             <div class="acts">
+              <button onclick={() => lookAt(f.name)}>👤 See the hero</button>
               <button disabled={game.busy} onclick={() => inviteFriend(f)}>⚔ Invite to party</button>
               <button onclick={() => { mail.composeTo = f.name; mail.social = 'mail'; }}>✉ Mail</button>
               <button disabled={game.busy || !here(f) || !!trade.current} title={here(f) ? 'Swap items and gold; both of you confirm' : 'You must be in the same place to trade'}

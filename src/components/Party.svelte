@@ -2,6 +2,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
+  import { lookAt } from '../lib/herolook.svelte';
   import { PARTY_MAX, className } from '../lib/types';
   import { CROWD, PARTY, partyHp, partyShare } from '../lib/bigparty';
   import Meter from './Meter.svelte';
@@ -68,7 +69,7 @@
             <div class="spread small">
               <span class="nm">
                 {#if m.id === party.leader_id}<span class="crown" title="Party leader">♛</span>{/if}
-                <strong>{m.name}</strong>
+                <button class="hname" title="See the hero" onclick={() => lookAt(m.name)}><strong>{m.name}</strong></button>
                 <span class="muted">{className(m.class)} {m.level}</span>
                 {#if game.online.includes(m.name)}<span class="dot" title="Online"></span>{/if}
               </span>

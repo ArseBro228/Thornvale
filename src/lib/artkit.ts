@@ -112,3 +112,31 @@ export const crescent = (x: number, y: number, r: number, m: 'b' | 't' = 'b', de
   return [f(m, `M${a} ${y}A${r} ${r} 0 0 0 ${b} ${y}Q${q(depth * 1.5)} ${a} ${y}Z`), f(`${m}-` as Role, `M${x} ${num(y + r)}A${r} ${r} 0 0 0 ${b} ${y}Q${num(x + r * 0.5)} ${num(y + r * depth * 0.75)} ${x} ${num(y + r * depth * 0.75)}Z`),
     f(`${m}+` as Role, `M${a} ${y}A${r} ${r} 0 0 0 ${num(x - r * 0.7)} ${num(y + r * 0.714)}Q${num(x - r * 0.86)} ${num(y + r * 0.4)} ${a} ${y}Z`)];
 };
+
+// ---- v0.39.0: a drawing as SVG text with its colors worked out, for pictures of a piece on its own (lib/gearlook.ts) and on the mannequin (lib/dollart.ts)
+const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+/** p of a, the rest b. Both as #rrggbb. */
+export const mixed = (a: string, b: string, p: number): string => { const y = rgb(b); return `#${rgb(a).map((v, i) => Math.round(v * p + y[i] * (1 - p)).toString(16).padStart(2, '0')).join('')}`; };
+/** The three colors of a piece: body, trim, and the rest (wood, the metal of a ring). */
+export interface Ink { b: string; t: string; w: string; /** the body is metal, not cloth or leather */ metal?: boolean }
+/** Every role in these colors, as ForgeArt.svelte has them. */
+export const palette = (i: Ink): Record<Role, string> => ({
+  b: i.b, 'b+': mixed(i.b, '#ffffff', 0.58), 'b-': mixed(i.b, '#000000', 0.7), 'b--': mixed(i.b, '#0b0807', 0.46), t: i.t, 't+': mixed(i.t, '#ffffff', 0.5), 't-': mixed(i.t, '#000000', 0.74),
+  w: i.w, 'w+': mixed(i.w, '#ffffff', 0.72), 'w-': mixed(i.w, '#000000', 0.62), k: '#120d0a', c: '#e9dcc0', 'c-': '#b8a988',
+});
+/** How ornate a drawing is: 0 plain, 1 engraved, 2 engraved with a gilded edge, 3 the same, and it shines. */
+export type Rich = 0 | 1 | 2 | 3;
+/** Scrollwork for the body of fine gear, 76 by 76: small studs for engraved pieces, curls with a leaf for gilded ones. */
+const STUDS = 'M19 11L27 19L19 27L11 19ZM57 49L65 57L57 65L49 57Z';
+const CURLS = 'M6 30C6 12 30 8 32 22C33 32 20 34 19 26M32 22C34 34 26 40 16 40M44 68C44 50 68 46 70 60C71 70 58 72 57 64M70 60C72 72 64 78 54 78M50 16Q58 8 66 16Q58 24 50 16ZM12 58Q20 50 28 58Q20 66 12 58Z';
+const GILT = '#f2cf7c';
+/** uid: a name for the patterns of this drawing, unique on the page. rim: the width of the dark (or gilded) line around the whole piece, 0 for none. */
+export function inked(p: Picture, ink: Ink, o: { rich?: number; uid?: string; tilt?: boolean; rim?: number; /** false: without the engraving */ fine?: boolean } = {}): string {
+  const c = palette(ink), rich = o.rich ?? 0, id = o.uid ?? 'x', rim = o.rim ?? 7, body = p.shapes.filter((s) => s.fill === 'b');
+  const path = (s: Stroke, how: string) => `<path d="${s.d}"${s.turn ? ` transform="${s.turn}"` : ''} ${how}/>`;
+  const around = (color: string, w: number, op = 1) => `<g fill="none" stroke="${color}" stroke-linejoin="round" stroke-linecap="round"${op < 1 ? ` opacity="${op}"` : ''}>${p.shapes.map((s) => (s.fill ? (/^(b|w|t|c|b--|c-)$/.test(s.fill) ? path(s, `stroke-width="${w}"`) : '') : path(s, `stroke-width="${(s.width ?? 0) + w}"`))).join('')}</g>`;
+  const glow = mixed(ink.t, '#ffffff', 0.55);
+  return `<g transform="${p.fit ? `translate(${p.fit[0]} ${p.fit[1]}) scale(${p.fit[2]}) ` : ''}${o.tilt === false ? '' : `rotate(${p.tilt} 200 200)`}">${rich > 2 ? around(glow, rim * 5, 0.16) + around(glow, rim * 3, 0.22) : ''}${rim ? around(rich > 1 ? '#1c130b' : mixed(ink.b, '#0b0807', 0.22), rich > 1 ? rim * 1.9 : rim) + (rich > 1 ? around(GILT, rim) : '') : ''}${
+    p.shapes.map((s) => path(s, s.fill ? `fill="${c[s.fill]}"` : `fill="none" stroke="${c[s.line!]}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"`)).join('')}${
+    rich && body.length && o.fine !== false ? `<defs><pattern id="${id}p" width="76" height="76" patternUnits="userSpaceOnUse"><path d="${rich > 1 ? CURLS : STUDS}" fill="none" stroke="${rich > 1 ? GILT : c['b+']}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></pattern><clipPath id="${id}c">${body.map((s) => path(s, '')).join('')}</clipPath></defs><rect x="-60" y="-60" width="520" height="520" fill="url(#${id}p)" clip-path="url(#${id}c)" opacity="${rich > 1 ? 0.42 : 0.45}"/>` : ''}</g>`;
+}

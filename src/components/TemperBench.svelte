@@ -6,7 +6,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { have } from '../lib/bench.svelte';
   import { ownAt } from '../lib/homes.svelte';
-  import { pictureOf } from '../lib/forgeart';
+  import { dressed, pictureFor } from '../lib/gearlook';
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText } from '../lib/hearts';
   import { artColors, familyName, isJewel, isKit, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
@@ -77,14 +77,15 @@
   <div class="list">
     {#each shown as x (x.id)}
       <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => (pickedId = x.id)}>
-        <ForgeArt picture={pictureOf(x.item)} body={art(x).body} temper={art(x).trim} heart={heartOf(x.heart)?.color} wood={art(x).wood} size={44} anvil={false} />
+        <ForgeArt picture={pictureFor(x.item)} body={art(x).body} temper={art(x).trim} heart={heartOf(x.heart)?.color} wood={art(x).wood} size={44} anvil={false} />
         <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted">{#if x.temper || x.heart}<TemperMark e={x} />{:else if jewel}no second stone{:else if x.item.slot === 'tool'}a plain handle{:else if kit}no lining{:else}no temper{/if}</span></span>
       </button>
     {/each}
   </div>
   {#if e && fam}
+    {@const look = dressed({ ...e, temper: m?.id ?? e.temper, heart: h?.id ?? e.heart })}
     <div class="wrap"><div class="bench">
-      <div class="art"><ForgeArt picture={pictureOf(e.item)} body={art(e).body} temper={art(e, m ?? temperOf(e.temper)).trim} heart={(h ?? heartOf(e.heart))?.color} wood={art(e, m ?? temperOf(e.temper)).wood} label={e.name} /><div class="about"><strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}</div></div>
+      <div class="art"><ForgeArt picture={pictureFor(e.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} rich={look.rich} label={e.name} /><div class="about"><strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}</div></div>
       <div class="side">
         <h5>{jewel ? __t('Set a second stone into it') : tool ? __t('Give it a new handle') : kit ? __t('Line it with leather') : __t('Temper it with {0}', [familyName(fam)])}</h5>
         <Swatches gem label={jewel ? __t('Second stone') : tool ? __t('Handle') : kit ? __t('Lining') : __t('Temper')} {list} value={m?.id ?? e.temper ?? ''} onpick={(id) => (choice[fam!] = id)} />

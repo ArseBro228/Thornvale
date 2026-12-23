@@ -5,7 +5,6 @@
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { acceptTrade, answerTrade, cancelTrade, setGoods, setOffer, trade, type TradeGood } from '../lib/trade.svelte';
@@ -126,7 +125,7 @@
               <span class="muted">of {(me?.character.gold ?? 0).toLocaleString()}</span></div>
             <ul class="items">
               {#each bag.filter((e) => draft.has(e.id)) as e (e.id)}
-                <li><ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
+                <li><ItemIcon e={e} size={26} />
                   <span class={e.rarity ?? e.item.rarity}>{e.name ?? e.item.name}</span>
                   <button class="link small" onclick={() => toggle(e.id)} aria-label="Take back">✕</button></li>
               {:else}<li class="muted small">No items yet. Pick some below.</li>{/each}
@@ -137,7 +136,7 @@
               <div class="grid">
                 {#each shown as e (e.id)}
                   <button class="cell {e.rarity ?? e.item.rarity}" class:on={draft.has(e.id)} onclick={() => toggle(e.id)} title="{e.name ?? e.item.name} · {e.value}g">
-                    <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={30} />
+                    <ItemIcon e={e} size={30} />
                     <span class="nm">{e.name ?? e.item.name}</span>
                   </button>
                 {/each}
@@ -175,7 +174,7 @@
             <ul class="items">
               {#each t.their_items as e (e.id)}
                 <li class="theirs">
-                  <div class="row1"><ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
+                  <div class="row1"><ItemIcon e={e} size={26} />
                     <span class={e.rarity ?? e.item.rarity}>{e.name ?? e.item.name}</span>
                     <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · {e.value}g</span>
                     <button class="link small" onclick={() => (cmp = cmp === e.id ? null : e.id)}>{cmp === e.id ? 'hide' : '⇄ compare'}</button></div>

@@ -6,9 +6,8 @@
   import { errText } from '../lib/logtext.svelte';
   import { have } from '../lib/bench.svelte';
   import { ownAt } from '../lib/homes.svelte';
-  import { pictureOf } from '../lib/forgeart';
+  import { dressed, pictureFor } from '../lib/gearlook';
   import { heartOf } from '../lib/hearts';
-  import { itemGlyph } from '../lib/icons';
   import { itemNums, numRows, numText } from '../lib/itemnums';
   import { artColors, matColor, temperFamily, temperOf } from '../lib/temper';
   import { itemTier, PROF_LABEL, profLevel, wearLevel, type InventoryEntry, type ItemTemplate, type Station } from '../lib/types';
@@ -76,8 +75,9 @@
 </script>
 
 {#snippet art(x: InventoryEntry)}
-  {#if temperFamily(x.item)}<ForgeArt picture={pictureOf(x.item)} body={artColors(x.item, itemTier(x.item)).body} temper={artColors(x.item, itemTier(x.item), temperOf(x.temper)).trim} heart={heartOf(x.heart)?.color} wood={artColors(x.item, itemTier(x.item), temperOf(x.temper)).wood} label={x.name} />
-  {:else}<ItemIcon kind={itemGlyph(x.item, game.weaponTypes)} rarity={x.rarity ?? x.item.rarity} size={84} />{/if}
+  {@const look = dressed(x)}
+  {#if temperFamily(x.item)}<ForgeArt picture={pictureFor(x.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} label={x.name} rich={look.rich} />
+  {:else}<ItemIcon e={x} size={84} />{/if}
 {/snippet}
 
 <p class="small muted">Reforging takes a piece one tier up. It never fails, and everything on the piece stays: rarity, quality, bonuses, enchantments, runes, temper and heart.</p>
@@ -88,7 +88,7 @@
   <div class="list">
     {#each pieces as x (x.id)}
       <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => (pickedId = x.id)}>
-        <ItemIcon kind={itemGlyph(x.item, game.weaponTypes)} rarity={x.rarity ?? x.item.rarity} size={36} />
+        <ItemIcon e={x} size={36} />
         <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted"><Metal t={itemTier(x.item)} /> · lv {x.item.min_level}</span></span>
       </button>
     {/each}

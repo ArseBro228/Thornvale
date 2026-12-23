@@ -10,7 +10,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { partMoved } from '../lib/homes.svelte';
   import { resTint } from '../lib/hearts';
-  import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
+  import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { RESOURCE_KIND, SLOT_LABEL, itemTier, type InventoryEntry } from '../lib/types';
@@ -90,7 +90,7 @@
           {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
           {#each g.items as e (e.id)}
             <div class="line">
-              <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={26} />
+              <ItemIcon e={e} size={26} />
               <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openItem === e.id} onclick={() => (openItem = openItem === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name}{e.upgrade ? ` +${e.upgrade}` : ''} <span class="muted">{openItem === e.id ? '▴' : '▾'}</span></button>
               <span class="small muted"><span class="slot">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span> <Metal t={itemTier(e.item)} coin /></span>
               <button class="small" disabled={game.busy || (side === 'chest' ? bagRoom : chestRoom) < 1} onclick={() => void move([e.id])}>{side === 'chest' ? 'Take' : 'Put in'}</button>

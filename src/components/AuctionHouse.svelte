@@ -16,7 +16,6 @@
   import MaterialMarket from './MaterialMarket.svelte';
   import AuctionScope from './AuctionScope.svelte';
   import SlotIcon from './SlotIcon.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { game, serverNow } from '../lib/game.svelte';
   import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
   import { baseStatList, bonusList, grandLine } from '../lib/itemtext';
@@ -167,7 +166,7 @@
 {#snippet card(e: InventoryEntry)}
   {@const r = rarityOf(e)}
   <div class="top">
-    <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={r} size={46} />
+    <ItemIcon e={e} rarity={r} size={46} />
     <div class="ttl">
       <span class="nm {r}" class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
       <span class="meta">
@@ -342,7 +341,7 @@
       <div class="bag">
         {#each g.items as e (e.id)}
           <button class="bagitem {rarityOf(e)}" class:on={e.id === sellId} onclick={() => pick(e)} title={e.name}>
-            <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={rarityOf(e)} size={36} />
+            <ItemIcon e={e} rarity={rarityOf(e)} size={36} />
             <span class="bn {rarityOf(e)}">{e.name ?? e.item.name}</span>
             <span class="small muted">{e.value}g</span>
           </button>

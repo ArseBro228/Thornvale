@@ -8,6 +8,7 @@
   import { fullItem, game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { above, bench, canAim, aimChoices, aimCost, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
+  import { richOf } from '../lib/gearlook';
   import { pictureOf } from '../lib/forgeart';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
@@ -164,7 +165,7 @@
 {#if K && r && brief}
   <div class="wrap"><div class="forge">
     <section class="stage" style:--c={matColor(bodyMat, r.tier)} style:--t={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
-      <ForgeArt picture={pictureOf(brief)} body={art.body} temper={art.trim} heart={heart?.color} wood={art.wood} label={name} />
+      <ForgeArt picture={pictureOf(brief)} body={art.body} temper={art.trim} heart={heart?.color} wood={art.wood} label={name} rich={richOf(r.tier)} />
       <div class="about">
       <h4>{name}</h4>
       <div class="small"><Metal t={r.tier} /> {#if !forAll}<span class:bad={wearLevel(brief.min_level) > me.character.level} class:muted={wearLevel(brief.min_level) <= me.character.level}>lv {brief.min_level}</span>{/if} {#if brief.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(brief.rarity)}+</span>{/if}</div>

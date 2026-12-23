@@ -5,7 +5,6 @@
   // v0.19.8: mail. Inbox, writing a letter or a parcel, and what is still on the road.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { __t, trData, U } from '../lib/i18n/index.svelte';
   import { friends } from '../lib/friends.svelte';
   import { rarityName } from '../lib/types';
@@ -142,7 +141,7 @@
                   <div class="parcel">
                     {#if m.gold}<div>💰 <strong class="gold">{m.gold.toLocaleString()} gold</strong></div>{/if}
                     {#each m.items as e (e.id)}
-                      <div class="it"><ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={24} />
+                      <div class="it"><ItemIcon e={e} size={24} />
                         <span class={e.rarity ?? e.item.rarity}>{e.name ?? e.item.name}</span>
                         <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)}</span></div>
                     {/each}
@@ -202,7 +201,7 @@
               {#each bag as e (e.id)}
                 <button type="button" class="cell {e.rarity ?? e.item.rarity}" class:on={items.has(e.id)} onclick={() => toggleItem(e.id)}
                   disabled={!items.has(e.id) && stacksLeft <= 0} title="{e.name ?? e.item.name} · {e.value}g">
-                  <ItemIcon kind={itemGlyph(e.item, game.weaponTypes)} rarity={e.rarity ?? e.item.rarity} size={28} />
+                  <ItemIcon e={e} size={28} />
                   <span class="nm">{e.name ?? e.item.name}</span>
                 </button>
               {/each}

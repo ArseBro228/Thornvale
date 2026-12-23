@@ -7,6 +7,7 @@
   import { dateLocale, __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
+  import { lookAt } from '../lib/herolook.svelte';
   import { city, loadCity, walkTo } from '../lib/city.svelte';
   import {
     RANK_NAMES,
@@ -315,7 +316,7 @@
           <div class="item">
             <span class="on" class:yes={online.has(m.name)} title={online.has(m.name) ? 'Online' : 'Offline'}></span>
             <div class="grow">
-              <strong>{m.name}</strong>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
+              <button class="hname" title="See the hero" onclick={() => lookAt(m.name)}><strong>{m.name}</strong></button>{#if m.id === c.id}<span class="muted small">&nbsp;(you)</span>{/if}
               <div class="muted small">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]} {#if m.side}· {sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if}</div>
             </div>
             {#if (rank === 'leader' && m.id !== c.id) || canKick(m)}

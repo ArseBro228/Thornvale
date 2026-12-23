@@ -108,7 +108,7 @@
     </div>
     <div class="card">
       <div class="row headrow">
-        {#if current.kind === 'consumable'}<BrewIcon k={{ id: current.id }} size={44} />{:else}<ItemIcon kind={ic.kind} tint={ic.tint} rarity={current.rarity} size={40} />{/if}
+        {#if current.kind === 'consumable'}<BrewIcon k={{ id: current.id }} size={44} />{:else}<ItemIcon of={game.itemBrief[current.id]} kind={ic.kind} tint={ic.tint} rarity={current.rarity} size={56} />{/if}
         <div>
           <h3 class={current.kind === 'item' ? current.rarity : ''}>{current.name}</h3>
           <div class="small muted">{current.sub}</div>
@@ -140,7 +140,7 @@
       {#each shown as e (e.key)}
         {@const ic = icon(e)}
         <button class="entry" onclick={() => go(e.key)}>
-          {#if e.kind === 'consumable'}<BrewIcon k={{ id: e.id }} size={30} />{:else}<ItemIcon kind={ic.kind} tint={ic.tint} rarity={e.rarity} size={28} />{/if}
+          {#if e.kind === 'consumable'}<BrewIcon k={{ id: e.id }} size={30} />{:else}<ItemIcon of={game.itemBrief[e.id]} kind={ic.kind} tint={ic.tint} rarity={e.rarity} size={32} />{/if}
           <span class="grow"><span class={e.kind === 'item' ? e.rarity : ''}>{e.name}</span><br /><span class="small muted">{e.sub}</span></span>
           <span class="small muted src">{[...new Set(e.sources.map((l) => l.icon).filter((i) => i !== '⚖' && i !== '🎪'))].join(' ')}</span>
         </button>

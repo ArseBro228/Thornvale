@@ -2,7 +2,6 @@
   // v0.13.1: the admin "Give item" picker: an icon grid with search, slot chips, filters and sorting.
   import ItemIcon from './ItemIcon.svelte';
   import SlotIcon from './SlotIcon.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { game } from '../lib/game.svelte';
   import { ARMOR_INFO, PROF_LABEL, rarityName, type ItemTemplate } from '../lib/types';
 
@@ -147,7 +146,7 @@
   <div class="grid">
     {#each shown.slice(0, limit) as t (t.id)}
       <button class="cell" class:sel={value === t.id} onclick={() => (value = t.id)} title="{t.name} · {kindName(t)} · {reqLine(t)}">
-        <ItemIcon kind={itemGlyph(t, game.weaponTypes)} rarity={t.rarity} size={34} />
+        <ItemIcon of={t} size={34} />
         <span class="nm {t.rarity}">{t.name}</span>
         <span class="lv muted">lv {t.min_level}</span>
       </button>
@@ -158,7 +157,7 @@
 
   {#if picked}
     <div class="pick">
-      <ItemIcon kind={itemGlyph(picked, game.weaponTypes)} rarity={picked.rarity} size={44} />
+      <ItemIcon of={picked} size={44} />
       <div class="grow">
         <div><strong class={picked.rarity}>{picked.name}</strong> <span class="muted small">{rarityName(picked.rarity)} · {kindName(picked)} · {picked.value.toLocaleString()}g · <code>{picked.id}</code></span></div>
         <div class="small">{statLine(picked) || 'no base stats'}</div>

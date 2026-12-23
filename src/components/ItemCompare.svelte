@@ -3,7 +3,6 @@
   // stat by stat, with what you wear in that slot.
   import { __t } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
-  import { itemGlyph } from '../lib/icons';
   import { itemNums, numRows, numText } from '../lib/itemnums';
   import { PROF_LABEL, SLOT_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
@@ -59,11 +58,11 @@
         <span class="hd">This</span>
         <span class="hd">
           {#if worn.length > 1}
-            <select bind:value={against} aria-label="Compare with">
+            <select value={vs?.id} onchange={(ev) => (against = Number(ev.currentTarget.value))} aria-label="Compare with">
               {#each worn as w (w.id)}<option value={w.id}>{w.name ?? w.item.name}</option>{/each}
             </select>
           {:else}
-            <span class="wn"><ItemIcon kind={itemGlyph(vs.item, game.weaponTypes)} rarity={vs.rarity ?? vs.item.rarity} size={18} /> {vs.name ?? vs.item.name}</span>
+            <span class="wn"><ItemIcon e={vs} size={18} /> {vs.name ?? vs.item.name}</span>
           {/if}
         </span>
         <span class="hd">±</span>

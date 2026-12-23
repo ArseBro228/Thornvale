@@ -1,6 +1,7 @@
 // v0.36.4: the temper of a piece. Its body says how strong it is (the tier), the temper what it is like: a metal, a wood, a leather or (v0.37.4) a cloth of any tier,
 // each with a nature of its own. For jewelry (v0.38.3) it is a second stone, a cut gem, for a tool (v0.38.5) the wood of its handle, for a belt or a backpack its lining. Mirrors the
 // table tempers and the functions temper_*() of 0273_temper.sql, 0277, 0282, 0291 and 0293; tests/db/temper.test.mjs compares them.
+import { mixed } from './artkit';
 import { __t, trObj } from './i18n/index.svelte';
 import { BONUS_INFO, describeBonus, itemTier, METAL_COLOR, tierName, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType, type WORK_KEYS } from './types';
 
@@ -176,7 +177,7 @@ export function artColors(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor
   const body = matColor(bodyFamily(t), tier), trim = m ? matColor(m.family, m.tier) : null, wood = matColor('plank', tier);
   if (isJewel(t)) return { body, wood: matColor('ingot', tier), trim };
   // Of a tool the temper is the handle itself; its bands are brass with a touch of it, because some tools have no wooden part.
-  if (t.slot === 'tool') return { body, wood: trim ?? matColor('plank', 2), trim: trim ? `color-mix(in srgb, ${trim} 55%, #ffd27a)` : '#cf9b48' };
+  if (t.slot === 'tool') return { body, wood: trim ?? matColor('plank', 2), trim: trim ? mixed(trim, '#ffd27a', 0.55) : '#cf9b48' };
   if (t.slot === 'camp') return { body, wood: matColor('plank', 2), trim: '#e0833a' };   // the fire of a camp
   if (t.slot === 'arrows') return { body, wood, trim: FLETCHING[t.atk_type ?? ''] ?? '#c25b45' };
   if (isKit(t)) return { body, wood, trim: trim ?? '#d2a856' };

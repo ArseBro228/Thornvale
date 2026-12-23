@@ -16,7 +16,7 @@
 </script>
 
 <article class="order" class:special={o.slot === 3} class:ready class:done={o.done}>
-  <ItemIcon kind={icon} tint={res ? RESOURCE_TINT[res.kind] : undefined} rarity={o.rarity ?? game.itemBrief[o.what]?.rarity ?? 'common'} size={34} />
+  <ItemIcon e={o.kind === 'item' && game.itemBrief[o.what] ? { item: game.itemBrief[o.what], temper: o.temper, rarity: o.rarity } : undefined} kind={icon} tint={res ? RESOURCE_TINT[res.kind] : undefined} rarity={o.rarity ?? game.itemBrief[o.what]?.rarity ?? 'common'} size={38} />
   <div class="what">
     <div class="name"><strong>{o.qty} × {orderName(o)}</strong> <span class="small"><Metal t={o.tier} /></span></div>
     {#if temper || o.rarity || o.quality}

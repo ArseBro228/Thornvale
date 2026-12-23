@@ -19,7 +19,6 @@
   const pwMismatch = $derived(password2 !== '' && password !== password2);
 
   $effect(() => {
-    void prefs.compactBag;
     void prefs.flavor;
     void prefs.confirmSell;
     void prefs.confirmDismantle;
@@ -60,7 +59,6 @@
           <button class:on={prefs.textSize === 'xlarge'} onclick={() => (prefs.textSize = 'xlarge')} style="font-size: 1.15rem">Biggest</button>
         </div>
       </div>
-      <label class="opt"><input type="checkbox" bind:checked={prefs.compactBag} /> <span>Compact bag: one line per item, tap an item for details</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmSell} /> <span>Ask before selling a single item</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmDismantle} /> <span>Ask before dismantling a single item</span></label>
