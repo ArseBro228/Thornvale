@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.37.3',
+    date: '2026-12-23',
+    title: 'Open Doors',
+    changes: [
+      "Your house can have guests. You decide who may come in: nobody, your friends, your guild or everybody. Guests see your rooms, your trophies and the guest book, never your chest.",
+      "Every guest can leave one line in the guest book.",
+      "Guest room, the sixth kind of room: a guest who sleeps there gets full health and mana and learns up to 16% more for 12 hours. It takes up to 8 guests a day.",
+      "Home Street has a second page, Other houses: the houses of your friends and your guild, and the ten finest houses of the city. Size, rooms, trophies and guests make a house fine.",
+      "Your workshop can be open to others, for free or for a part of the city's fee. They bring their own materials and work with the bonuses of your workshop, and the gold waits in your till.",
+      "Craftsmen's Row shows which workshops of other heroes are open to you, with grade and price. A masterwork workshop can now serve a whole guild.",
+      "Guilds can build Home Street in their own cities. A fifth of the gold paid for houses and rooms there goes to the city. If the city falls, houses and workshops move to the nearest city of the world and nobody loses anything.",
+      "Your items and materials are together under The chest now.",
+      "The guide has a new page under Cities: Guests and other houses.",
+    ],
+  },
+  {
     version: '0.37.2',
     date: '2026-12-23',
     title: 'Ships of Your Own',

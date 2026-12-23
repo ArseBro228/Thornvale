@@ -1,11 +1,13 @@
 <script lang="ts">
-  // v0.36.5: Home Street. Without a house: the cottage for sale and how a house grows. With one: the bed, the chest (items, materials), the rooms (v0.37.0), the next size, the sale.
+  // v0.36.5: Home Street. Without a house: the cottage for sale and how a house grows. With one: the bed, the chest (items, materials), the rooms (v0.37.0), the guests (v0.37.3), the next size, the sale. Beside it: the houses of others.
   import { onMount } from 'svelte';
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import Metal from './Metal.svelte';
+  import GuestBook from './GuestBook.svelte';
   import HomeRooms from './HomeRooms.svelte';
+  import HomeVisit from './HomeVisit.svelte';
   import HouseArt from './HouseArt.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
@@ -13,7 +15,7 @@
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow, toast } from '../lib/game.svelte';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
-  import { buildHome, buyHome, homes, loadHomes, longTime, partMoved, pct, rested, restText, secsTo, sellHome, sleepHome, storeHome, takeHome } from '../lib/homes.svelte';
+  import { buildHome, buyHome, DOOR_ORDER, DOORS, homes, loadHomes, partMoved, pct, rested, restText, secsTo, sellHome, setDoor, sleepHome, storeHome, takeHome, type Door } from '../lib/homes.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -41,12 +43,16 @@
   $effect(() => { if (home?.ready_at && buildLeft === 0 && asked !== home.ready_at) { asked = home.ready_at; setTimeout(() => void loadHomes(), 1200); } });
   const rest = $derived(rested(now));
 
-  type View = 'items' | 'goods' | 'rooms' | 'grow';
-  let view = $state<View>((localStorage.getItem('tv-home-view') as View) || 'items');
+  /** The own house, or the doors of others. */
+  let side_ = $state<'own' | 'others'>('own');
+  const guestRoom = $derived(home?.more.rooms.find((r) => r.kind === 'guests' && r.level > 0) ?? null);
+  type View = 'chest' | 'rooms' | 'guests' | 'grow';
+  const seen = localStorage.getItem('tv-home-view') as View | null;
+  let view = $state<View>(seen && ['rooms', 'guests', 'grow'].includes(seen) ? seen : 'chest');
   function show(v: string) { view = v as View; localStorage.setItem('tv-home-view', v); }
 
   // ---- items ----
-  let side = $state<'chest' | 'bag'>('chest');
+  let side = $state<'chest' | 'bag' | 'goods'>('chest');
   const bag = $derived(me.inventory.filter((e) => !e.equipped));
   const chestView = new ItemView<InventoryEntry>('homechest', fromEntry);
   const bagView = new ItemView<InventoryEntry>('homebag', fromEntry);
@@ -65,7 +71,7 @@
 
   // ---- materials ----
   const goodsUsed = $derived(Object.values(home?.goods ?? {}).reduce((a, b) => a + b, 0));
-  /** 1.3k for the tab, where every letter counts; the whole number stands in its title and beside the list. */
+  /** 1.3k on the button, where every letter counts; the whole number stands in its title and beside the list. */
   const short = (n: number) => (n < 1000 ? `${n}` : `${Math.floor(n / 100) / 10}k`);
   const resUsed = $derived(Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0));
   let kind = $state('all');
@@ -125,6 +131,11 @@
 <div class="homes stack">
 {#if !st}
   <div class="panel"><p class="muted small">Petra looks for the right key…</p></div>
+{:else}
+  <Tabs label="Home Street" value={side_} onpick={(v) => (side_ = v as typeof side_)} tabs={[{ id: 'own', label: home ? __t('Your house') : __t('Buy a house') }, { id: 'others', label: __t('Other houses') }]} />
+{/if}
+{#if !st}{:else if side_ === 'others'}
+  <HomeVisit {st} />
 {:else if !home}
   <div class="panel stack">
     <h3>A house of your own<Info><p>One house in every city, as many cities as you like. Each further house costs twice as much as the one before.</p><p>A house has no upkeep. If you sell it, half of the gold you put into it comes back.</p></Info></h3>
@@ -148,7 +159,7 @@
     <div class="deed own">
       <HouseArt size={home.size} width={104} near building={buildLeft > 0} />
       <div class="dtext stack">
-        <div><strong class="big">{now_!.name}</strong> <span class="muted small">{cityName}</span></div>
+        <div><strong class="big">{now_!.name}</strong> <span class="muted small">{cityName}</span> <span class="fine small" title="How fine the house is">✦ {home.renown}</span></div>
         {#if buildLeft > 0}
           {@const z = st.sizes[home.size]}
           <div class="small">The builders are at work: {z?.name ?? ''} in {fmtDur(buildLeft)}.</div>
@@ -161,16 +172,19 @@
       </div>
     </div>
     <Tabs label="Your house" value={view} onpick={show} tabs={[
-      { id: 'items', label: __t('Items'), count: `${home.items.length}/${chest.items}`, full: chestRoom <= 0 },
-      { id: 'goods', label: __t('Materials'), count: `${short(goodsUsed)}/${short(chest.goods)}`, title: `${goodsUsed.toLocaleString()} / ${chest.goods.toLocaleString()}`, full: goodsUsed >= chest.goods },
+      { id: 'chest', label: __t('The chest'), count: chestRoom <= 0 || goodsUsed >= chest.goods ? __t('full') : undefined, full: true },
       { id: 'rooms', label: __t('Rooms'), dot: ripe > 0 },
+      { id: 'guests', label: __t('Guests') },
       { id: 'grow', label: __t('Upgrade') }]} />
 
-    {#if view === 'items'}
+    {#if view === 'chest'}
       <div class="sides" role="group" aria-label="Chest or bag">
         <button class="side" class:on={side === 'chest'} aria-pressed={side === 'chest'} onclick={() => { side = 'chest'; openItem = null; }}>In the chest <span class="muted small">{home.items.length}/{chest.items}</span></button>
         <button class="side" class:on={side === 'bag'} aria-pressed={side === 'bag'} onclick={() => { side = 'bag'; openItem = null; }}>In your bag <span class="muted small">{me.bag?.used ?? bag.length}/{me.bag?.capacity ?? '?'}</span></button>
+        <button class="side" class:on={side === 'goods'} aria-pressed={side === 'goods'} onclick={() => { side = 'goods'; openItem = null; }}>Materials <span class="muted small" title="{goodsUsed.toLocaleString()} / {chest.goods.toLocaleString()}">{short(goodsUsed)}/{short(chest.goods)}</span></button>
       </div>
+    {/if}
+    {#if view === 'chest' && side !== 'goods'}
       {#if list.length}
         <ItemTools view={iview} items={list} placeholder={side === 'chest' ? 'Search the chest' : 'Search your bag'} />
         <div class="row small">
@@ -195,7 +209,7 @@
       {:else}
         <p class="small muted">{side === 'chest' ? 'No items in the chest yet. Open "In your bag" to put some in.' : 'Your bag is empty.'}</p>
       {/if}
-    {:else if view === 'goods'}
+    {:else if view === 'chest'}
       {#if goods.length}
         <div class="row small filters">
           <select bind:value={kind} aria-label="Material kind"><option value="all">Every kind</option>{#each kinds as k (k)}<option value={k}>{RESOURCE_KIND[k] ?? k}</option>{/each}</select>
@@ -222,6 +236,15 @@
       {:else}<p class="small muted">No materials in the chest or in your Resource Bag.</p>{/if}
     {:else if view === 'rooms'}
       <HomeRooms {st} />
+    {:else if view === 'guests'}
+      <div class="row small door">
+        <label>Who may come in <select value={home.door} disabled={game.busy} onchange={(e) => void setDoor(e.currentTarget.value as Door)}>{#each DOOR_ORDER as d (d)}<option value={d}>{DOORS[d]}</option>{/each}</select></label>
+        <Info><p>Guests see your rooms, your trophies and the guest book, never your chest. Heroes you have blocked stay outside.</p><p>✦ says how fine a house is: its size, its rooms, the trophies on the wall and the guests. The ten finest open houses of the city are listed under Other houses.</p></Info>
+      </div>
+      <p class="small muted note">{guestRoom ? __t('Guests can sleep in your Guest room.') : __t('With a Guest room (under Rooms) guests can sleep here and are Rested afterwards.')}</p>
+      <h3>📖 Guest book</h3>
+      {#if home.book.length}<GuestBook lines={home.book} owner />
+      {:else}<p class="small muted note">Nobody has written anything yet.</p>{/if}
     {:else}
       {#if buildLeft > 0}
         <p class="small">You can plan the next step when the builders are done.</p>
@@ -255,7 +278,7 @@
     {/if}
   </div>
 {/if}
-{#if st?.homes.length}
+{#if st?.homes.length && side_ === 'own'}
   <div class="panel">
     <h3>Your other houses</h3>
     {#each st.homes as h (h.city)}
@@ -281,8 +304,8 @@
   .size { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0.55rem; border: 1px solid var(--line); border-radius: 10px; }
   .size.mine { border-color: var(--good); }
   .sinfo { display: flex; flex-direction: column; min-width: 0; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .side { padding: 0.45rem 0.6rem; border-radius: 10px; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+  .side { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; line-height: 1.25; padding: 0.4rem 0.3rem; border-radius: 10px; min-width: 0; }
   .side.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
   .list { max-height: 26rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
   .ghead { margin: 0; padding: 0.35rem 0.5rem 0.15rem; }
@@ -294,6 +317,9 @@
   .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
   .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }
   .nums { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .door { align-items: center; gap: 0.4rem 0.9rem; flex-wrap: wrap; }
+  .fine { color: var(--accent); }
+  .note { margin: 0; }
   .filters { gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .filters input { flex: 1; min-width: 8rem; }
   @container (max-width: 30rem) {

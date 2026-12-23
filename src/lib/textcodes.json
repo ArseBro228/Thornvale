@@ -357,6 +357,10 @@
    "kind": "err",
    "text": "Bonus {0} must be a number"
   },
+  "e_book_length": {
+   "kind": "err",
+   "text": "A line in the guest book has 1 to 140 characters"
+  },
   "e_border_route": {
    "kind": "err",
    "text": "This route crosses {0} border(s): the writs cost {1} gold"
@@ -973,6 +977,18 @@
    "kind": "err",
    "text": "You don't have that much gold"
   },
+  "e_door_choice": {
+   "kind": "err",
+   "text": "Unknown choice"
+  },
+  "e_door_closed": {
+   "kind": "err",
+   "text": "This door is closed"
+  },
+  "e_door_own": {
+   "kind": "err",
+   "text": "This is your own house"
+  },
   "e_dungeon_stair_barred": {
    "kind": "err",
    "text": "The stair down is barred. Beat {0} on the floor above first."
@@ -1256,6 +1272,10 @@
   "e_group_auto_battle_works": {
    "kind": "err",
    "text": "Group Auto-Battle works on regular monsters only"
+  },
+  "e_guest_full": {
+   "kind": "err",
+   "text": "Every bed in the Guest room is taken today"
   },
   "e_guest_heroes_cannot_be": {
    "kind": "err",
@@ -3448,6 +3468,10 @@
   "e_tide_spring": {
    "kind": "err",
    "text": "It is high tide and low tide already"
+  },
+  "e_till_empty": {
+   "kind": "err",
+   "text": "There is no gold in the till"
   },
   "e_toll_rank": {
    "kind": "err",
