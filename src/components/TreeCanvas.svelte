@@ -6,6 +6,7 @@
   import { CREST_DEFS } from '../lib/crests';
   import { GROW_RING, gateLink, goldVine, lightOf, nodeColor, openFog, type TreeMap, type TreePicture } from '../lib/treeart';
   import { paintWood, type Wood } from '../lib/crowns';
+  import { WIDE } from '../lib/treespace';
 
   let {
     map, picture, wood = null, graft = null, own, open, route, off, lit, grown, selected, startId, backdrop, big = $bindable(false), onpick,
@@ -30,14 +31,18 @@
   let zoom = $state(0.5);
   let wide = $state(1000);
   const web = $derived(map.view === 'web');
-  const ZMIN = 0.06, ZMAX = 2;
+  const ZMIN = $derived(web ? 0.035 : 0.06), ZMAX = $derived(web ? 1.5 : 2);
   const box = $derived(map.box);
+  /** The zoom the shared tree opens with: names can be read, and a phone still shows your crest with the circles around it. */
+  const near = $derived(wide < 600 ? 0.345 : 0.42);
 
   // Names and crests keep a readable size when the tree gets small; small things disappear.
-  const crest = $derived(Math.min(web ? 2.2 : 1.35, Math.max(1, (web ? 21 : 24) / (88 * zoom))));
+  const crest = $derived(Math.min(web ? 2.2 * WIDE : 1.35, Math.max(1, (web ? 21 : 24) / (88 * zoom))));
   const names = $derived(Math.max(17, 12.5 / zoom));
   const crestNames = $derived(Math.max(30, (wide < 600 ? 12 : 15) / zoom));
-  const lod = $derived(`${zoom < (web ? 0.27 : 0.2) ? 'far' : zoom < (web ? 0.5 : 0.42) ? 'mid' : 'near'}${wide < 700 && zoom < 0.17 ? ' tiny' : ''}`);
+  // v0.36.3: the shared tree is spread out (treeart.ts); from far away its nodes grow a little into the free space, so they stay easy to see.
+  const node = $derived(web ? Math.min(1.45, Math.max(1, 0.3 / zoom)) : 1);
+  const lod = $derived(`${zoom < 0.2 ? 'far' : zoom < (web ? 0.34 : 0.42) ? 'mid' : 'near'}${wide < 700 && zoom < (web ? 0.105 : 0.17) ? ' tiny' : ''}`);
 
   // ------------------------------------------------------------------ what changes while you play
   const fogOpen = $derived(web ? openFog(map, startId ? [startId, ...own] : own) : new Set<number>());
@@ -95,14 +100,14 @@
   $effect(() => { void [own, open, route, off, lit, selected, startId, grown]; dress(); });
   $effect(() => { void fogOpen; lift(); });
 
-  // The wood is painted once and only stretched after that.
+  // The wood is painted once and only stretched after that. A look at the shared tree takes the canvas away: the new one is painted again.
   let canvas = $state<HTMLCanvasElement>();
-  let painted = '';
+  let painted: { on: HTMLCanvasElement; key: string } | null = null;
   $effect(() => {
     if (!canvas || !wood) return;
     const key = JSON.stringify(wood);
-    if (painted === key) return;
-    painted = key;
+    if (painted?.on === canvas && painted.key === key) return;
+    painted = { on: canvas, key };
     const k = matchMedia('(hover: none)').matches ? 0.5 : 0.85, cv = canvas, w = wood;
     cv.width = Math.round(box.w * k); cv.height = Math.round(box.h * k);
     const ctx = cv.getContext('2d');
@@ -138,7 +143,14 @@
     scroller.scrollLeft = x * z + sheet.offsetLeft;
     scroller.scrollTop = y * z + sheet.offsetTop;
   }
-  const fitZoom = () => (scroller ? Math.max(ZMIN, Math.min(1.1, Math.min(scroller.clientWidth / box.w, scroller.clientHeight / box.h) * 0.99)) : 0.3);
+  /** What "Whole tree" shows: the shared tree without the land that still lies in the fog, so that the rest is bigger. */
+  const inView = $derived.by(() => {
+    if (!web) return box;
+    let [l, t, r, b] = [0, 0, 0, 0];
+    for (const p of map.nodes) if (map.sec[p.id] < 0 || fogOpen.has(map.sec[p.id])) { const { x, y } = map.at[p.id]; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+    return { x: l - 160, y: t - 160, w: r - l + 320, h: b - t + 320 };
+  });
+  const fitZoom = () => (scroller ? Math.max(ZMIN, Math.min(1.1, Math.min(scroller.clientWidth / inView.w, scroller.clientHeight / inView.h) * 0.99)) : 0.3);
   function look(x: number, y: number, z: number, smooth = false) {
     draw();
     const same = Math.abs(z - zoom) < 0.001;
@@ -147,11 +159,11 @@
     scroller.scrollTo({ left: (x - box.x) * z + sheet.offsetLeft - scroller.clientWidth / 2, top: (y - box.y) * z + sheet.offsetTop - scroller.clientHeight / 2,
       behavior: smooth && same && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
   }
-  export function whole() { look(box.x + box.w / 2, box.y + box.h / 2, fitZoom()); }
+  export function whole() { look(inView.x + inView.w / 2, inView.y + inView.h / 2, fitZoom()); }
   export function centreOn(id: string | null | undefined, z?: number) {
     const p = id ? map.at[id] : null;
     if (!p) return whole();
-    look(p.x, p.y, z ?? Math.max(zoom, 0.5), true);
+    look(p.x, p.y, z ?? Math.max(zoom, web ? near : 0.5), true);
   }
   // First look at a tree: the shared one from your crest, a branch as a whole.
   let shown = '';
@@ -159,7 +171,7 @@
     const key = `${map.view}:${map.nodes.length}:${startId ?? ''}`;
     if (!scroller || !sheet || !map.nodes.length || shown === key) return;
     shown = key;
-    void tick().then(() => { const p = web && startId ? map.at[startId] : null; if (p) look(p.x, p.y, wide < 600 ? 0.4 : 0.5); else whole(); });
+    void tick().then(() => { const p = web && startId ? map.at[startId] : null; if (p) look(p.x, p.y, near); else whole(); });
   });
   let wasBig = false;
   $effect(() => {
@@ -242,7 +254,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
   <div class="scroller" class:grabbing bind:this={scroller} bind:clientWidth={wide} tabindex="0" role="region" aria-label="Skill tree: drag to move, wheel or pinch to zoom, + and − keys"
     onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onkeydown={onKey} onclick={onClick}>
-    <div class="sheet {lod}" bind:this={sheet} style="width:{box.w * zoom}px; height:{box.h * zoom}px; --cs:{crest.toFixed(3)}; --ls:{names.toFixed(1)}px; --cl:{crestNames.toFixed(1)}px">
+    <div class="sheet {lod}" bind:this={sheet} style="width:{box.w * zoom}px; height:{box.h * zoom}px; --cs:{crest.toFixed(3)}; --ns:{node.toFixed(3)}; --ls:{names.toFixed(1)}px; --cl:{crestNames.toFixed(1)}px">
       {#if wood}<canvas class="wood" class:hush={!!lit} bind:this={canvas} aria-hidden="true"></canvas>{/if}
       <svg viewBox="{box.x} {box.y} {box.w} {box.h}" role="group" aria-label="Skill tree">
         <defs>{@html CREST_DEFS}{@html picture.defs}</defs>
@@ -258,7 +270,7 @@
     <button class="z" onclick={() => zoomBy(1 / 1.4, undefined, undefined, 0)} aria-label="Zoom out" title="Zoom out (−)">−</button>
     <button class="z" onclick={() => zoomBy(1.4, undefined, undefined, 0)} aria-label="Zoom in" title="Zoom in (+)">+</button>
     <button onclick={whole} title="See the whole tree (0)">Whole tree</button>
-    <button onclick={() => centreOn(startId, 0.55)} title="Back to your start">My start</button>
+    <button onclick={() => centreOn(startId, web ? near : 0.55)} title="Back to your start">My start</button>
     {#if selected && map.at[selected]}<button class="z wide" onclick={() => centreOn(selected)}>Selected</button>{/if}
     <button onclick={() => (big = !big)} title={big ? 'Back to the page (Esc)' : 'Full screen'}>{big ? 'Close' : 'Full screen'}</button>
   </div>
@@ -281,7 +293,9 @@
   .keys button:hover { border-color: var(--accent); }
 
   /* The painted nodes. Colours of a node come from --c. */
-  .sheet :global(.n) { cursor: pointer; outline: none; }
+  .sheet :global(.n) { cursor: pointer; outline: none; transform: translate(var(--x), var(--y)) scale(var(--ns)); }
+  .sheet :global(.k-start) { transform: translate(var(--x), var(--y)); }
+  .sheet :global(.cap) { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--ns)); }
   .sheet :global(.n .hit) { fill: transparent; }
   .sheet :global(.gl) { fill: none; stroke: #d9c9a4; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .sheet :global(.rim) { fill: none; stroke: url(#tr-bronze); }
