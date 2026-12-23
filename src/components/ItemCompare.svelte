@@ -4,7 +4,8 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { itemGlyph } from '../lib/icons';
-  import { BONUS_INFO, PROF_LABEL, SLOT_LABEL, STAT_NAMES, profLevel, rarityName, type InventoryEntry } from '../lib/types';
+  import { itemNums, numRows, numText } from '../lib/itemnums';
+  import { PROF_LABEL, SLOT_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
 
   let { e, compare = false }: { e: InventoryEntry; compare?: boolean } = $props();
@@ -14,7 +15,8 @@
   /** Every requirement, met or not. */
   const reqs = $derived.by(() => {
     const t = e.item, s = me.stats, out: { label: string; ok: boolean }[] = [];
-    if ((t.min_level ?? 1) > 1) out.push({ label: __t('Level {0}', [t.min_level]), ok: c.level >= t.min_level });
+    const lv = wearLevel(t.min_level ?? 1); // item level 75 and more asks for 70
+    if (lv > 1) out.push({ label: __t('Level {0}', [lv]), ok: c.level >= lv });
     if (t.req_str) out.push({ label: __t('{0} Strength', [t.req_str]), ok: s.str >= t.req_str });
     if (t.req_agi) out.push({ label: __t('{0} Agility', [t.req_agi]), ok: s.agi >= t.req_agi });
     if (t.req_int) out.push({ label: __t('{0} Intellect', [t.req_int]), ok: s.intellect >= t.req_int });
@@ -25,29 +27,6 @@
   });
   const canWear = $derived(reqs.every((r) => r.ok));
 
-  type Row = { key: string; label: string; pct?: boolean; /** less is better (damage taken) */ low?: boolean };
-  const ROWS: Row[] = [
-    { key: 'atk', label: 'Attack' }, { key: 'def', label: 'Armor' }, { key: 'spell_power', label: 'Spell power', pct: true },
-    { key: 'str', label: STAT_NAMES.str }, { key: 'agi', label: STAT_NAMES.agi }, { key: 'intellect', label: STAT_NAMES.intellect },
-    { key: 'vit', label: STAT_NAMES.vit }, { key: 'speed', label: 'Attack speed' }, { key: 'hp_pct', label: 'Max HP', pct: true },
-    { key: 'crit', label: 'Critical hit', pct: true }, { key: 'dodge', label: 'Dodge', pct: true }, { key: 'double', label: 'Double strike', pct: true },
-    { key: 'lifesteal', label: 'Lifesteal', pct: true }, { key: 'spikes', label: 'Spikes', pct: true }, { key: 'capacity', label: 'Bag slots' },
-    { key: 'res_capacity', label: 'Resource capacity' },
-    { key: 'summon_dmg', label: 'Summon damage', pct: true }, { key: 'summon_hp', label: 'Summon health', pct: true },
-    { key: 'ally_dmg', label: 'Companion damage', pct: true }, { key: 'ally_hp', label: 'Companion health', pct: true },
-    ...Object.entries(BONUS_INFO).filter(([, b]) => b.group === 'Living').map(([key, b]) => ({ key, label: b.label, pct: true, low: key.endsWith(':taken') })),
-  ];
-  /** Numbers an item gives: base stats after quality, plus its rolled bonuses. */
-  function nums(x: InventoryEntry): Record<string, number> {
-    const t = x.item as unknown as Record<string, number>, q = x.quality_mult ?? 1, o: Record<string, number> = {};
-    for (const k of ['atk', 'def', 'str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve', 'capacity', 'res_capacity']) if (t[k]) o[k] = Math.round(Number(t[k]) * q);
-    if (t.speed) o.speed = Number(t.speed);
-    if (t.spell_power) o.spell_power = Number(t.spell_power);
-    for (const [k, v] of Object.entries((x.item.mods ?? {}) as Record<string, number>)) o[k] = Number(v) * q;
-    if (t.spikes) o.spikes = Number(t.spikes) * q;
-    for (const [k, v] of Object.entries(x.bonus ?? {})) o[k] = (o[k] ?? 0) + Number(v);
-    return o;
-  }
   /** What you wear in the place this item would go (both rings, both hands...). */
   const worn = $derived.by(() => {
     const s = e.item.slot;
@@ -57,10 +36,9 @@
   });
   let against = $state<number | null>(null);
   const vs = $derived(worn.find((w) => w.id === against) ?? worn[0] ?? null);
-  const a = $derived(nums(e));
-  const b = $derived(vs ? nums(vs) : {});
-  const rows = $derived(ROWS.filter((r) => (a[r.key] ?? 0) !== 0 || (b[r.key] ?? 0) !== 0));
-  const fmt = (r: Row, v: number) => (v === 0 ? '–' : r.pct ? `${Math.round(v * 1000) / 10}%` : r.key === 'speed' ? String(Math.round(v * 100) / 100) : String(Math.round(v)));
+  const a = $derived(itemNums(e));
+  const b = $derived(vs ? itemNums(vs) : {});
+  const rows = $derived(numRows(a, b));
 </script>
 
 {#if reqs.length}
@@ -90,11 +68,11 @@
         </span>
         <span class="hd">±</span>
         {#each rows as r (r.key)}
-          {@const d = (a[r.key] ?? 0) - (b[r.key] ?? 0)}
+          {@const d = (a[r.key] ?? 0) - (b[r.key] ?? 0)}{@const same = Math.abs(d) < 1e-6}
           <span class="lb">{r.label}</span>
-          <span>{fmt(r, a[r.key] ?? 0)}</span>
-          <span class="muted">{fmt(r, b[r.key] ?? 0)}</span>
-          <span class:good={r.low ? d < 0 : d > 0} class:bad={r.low ? d > 0 : d < 0}>{d === 0 ? '=' : `${d > 0 ? '▲' : '▼'} ${fmt(r, Math.abs(d))}`}</span>
+          <span>{numText(r, a[r.key] ?? 0)}</span>
+          <span class="muted">{numText(r, b[r.key] ?? 0)}</span>
+          <span class:good={!same && (r.low ? d < 0 : d > 0)} class:bad={!same && (r.low ? d > 0 : d < 0)}>{same ? '=' : `${d > 0 ? '▲' : '▼'} ${numText(r, Math.abs(d))}`}</span>
         {/each}
       </div>
       <p class="small muted">Worn: {rarityName(vs.rarity ?? vs.item.rarity)} {SLOT_LABEL[vs.item.slot] ?? vs.item.slot}{vs.max_durability ? `, durability ${vs.durability}/${vs.max_durability}` : ''}.</p>

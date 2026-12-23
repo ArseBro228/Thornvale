@@ -4220,6 +4220,10 @@
    "battle_use_skill_core"
   ],
   [
+   "You reforge {0}. It is {1} now, of tier {2}.",
+   "reforge_item"
+  ],
+  [
    "You reset your skill tree, masteries and specializations ({0} gold).",
    "reset_perks"
   ],

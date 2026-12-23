@@ -560,6 +560,7 @@ async function fetchRows<T>(table: string, order: string[], columns = '*', eq?: 
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     let q = supabase.from(table).select(columns);
+    if (table === 'item_templates') q = q.not('id', 'like', '%~%'); // v0.37.7: a reforged piece ('sun_diadem~28') always comes with its own data
     if (eq) q = q.eq(eq[0], eq[1]);
     for (const o of order) q = q.order(o);
     const { data, error } = await q.range(from, from + 999);
@@ -1225,6 +1226,8 @@ export const craft = (recipe: string, times = 1, aim: string | null = null, temp
 export const temperItem = (id: number, temper: string, station: string) => act<string>('temper_item', { p_inv: id, p_temper: temper, p_station: station });
 /** v0.37.6: sets a heart into a piece you have, at the same workshops. */
 export const heartItem = (id: number, heart: string, station: string) => act<string>('heart_item', { p_inv: id, p_heart: heart, p_station: station });
+/** v0.37.7: takes a piece one tier up, at the gear workshops (jewelry at the Jewelry Workshop). keep = false leaves its +N behind. */
+export const reforgeItem = (id: number, station: string, keep: boolean) => act<string>('reforge_item', { p_inv: id, p_station: station, p_keep: keep });
 export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
 /** v0.17.4: one sale for everything picked at the Junk Dealer: bag items, any amount of each material and consumable. */
 export async function sellBulk(items: number[], res: Record<string, number>, cons: Record<string, number>) {
@@ -1487,6 +1490,12 @@ export function atJunk(): boolean {
   const c = game.me?.character;
   if (!c || c.action) return false;
   return !!c.city_spot?.endsWith('_junk') && !!game.zones.find((z) => z.id === c.location)?.city;
+}
+
+/** v0.37.7: the short data of any piece by its id, also of a reforged one: 'sun_diadem~28' is the Sun-Eaten Diadem at item level 28. */
+export function briefOf(id: string): ItemTemplate | undefined {
+  const [base, level] = id.split('~'), t = game.itemBrief[base];
+  return t && level ? { ...t, id, min_level: Number(level) } : t;
 }
 
 /** v0.15.4: the whole template of one item (game.itemBrief holds only the columns lists need). Cached. */

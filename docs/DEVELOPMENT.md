@@ -416,3 +416,13 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - A piece keeps `inventory.heart` and, in `heart_bonus`, what the heart added to `bonus`. Never write `heart` alone: call `heart_sync()` after it, as `temper_sync()` for tempers. It takes the old lines out and puts the new ones in, so it can be called again after the item level of a piece changed.
 - Lines: `strike:<element>` on weapons (`heart_strike()` in fights with monsters, `heart_strike_p()` in the ring), `res_<element>` and `dmg_<element>` on armor and shields. The strike is a part of the blow that has just landed, critical hits included, and goes through the foe's resistance.
 - `heart_luck()` puts hearts into gear of bosses and dungeon chests. A new source of boss gear should call it.
+
+## Reforging (v0.37.7)
+
+- `reforge_item(inv, station, keep)` takes a piece of the bag one tier up; `reforge_look(inv, keep)` says what comes out and what it costs. Both go through `reforge_plan()`, so the page and the work cannot disagree.
+- A piece made after a pattern gets the next pattern of its family as `item_id`. A named piece gets a template of its own, made the first time somebody asks: id `<piece>~<item level>`, `item_templates.base_id` = the piece. `reforged_template()` always starts from the piece itself, so nothing is rounded twice.
+- Templates with a `base_id` are the same piece at another level, nobody's loot. Whatever picks templates by a rule (level, slot, chance) must say `base_id is null`; `junk_refresh()`, `lab_setup_one()` and `tr_content_rows()` do. The client never loads them: queries over the whole table leave out ids with a `~`. A bag row brings its own template, `fullItem(id)` fetches one, `briefOf(id)` works it out for lists.
+- Numbers: `reforge_grow(was, usual, next)`. A piece becomes a usual named piece of the new level (`named_item_fit()`), up to a tenth better or worse if it was so before, and nothing goes down. Keep the end of a tenth: small numbers of level 1 pieces are far from usual only through rounding.
+- `reforge_piece()` moves the lines of `bonus`: own and enchanted lines grow with `ench_max()` of the line, runes stay, temper and heart are counted anew. A new kind of line on `inventory` that lies inside `bonus` must be taken out and put back there.
+- `inventory.reforged` is the id the piece had before its first reforging. `junk_pay()` pays for that one, otherwise every rare find would turn materials into gold; town orders take reforged pieces last.
+- `src/lib/itemnums.ts` holds the numbers of a piece for tables that compare two (item cards, the Reforge page).

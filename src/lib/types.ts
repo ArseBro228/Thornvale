@@ -428,6 +428,8 @@ export interface InventoryEntry {
   /** v0.37.6: the heart in it (hearts.ts), and what of `bonus` comes from it. */
   heart?: string | null;
   heart_bonus?: Partial<Record<BonusKey, number>> | null;
+  /** v0.37.7: what it was called before it was reforged for the first time. */
+  reforged?: string | null;
   durability: number | null;
   max_durability: number | null;
   enchanted: boolean;

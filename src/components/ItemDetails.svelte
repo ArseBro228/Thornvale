@@ -111,6 +111,7 @@
       <span class="tag">Item level {t.min_level}</span>{#if t.min_level > MAX_LEVEL}<span class="tag">worn from level {MAX_LEVEL}</span>{/if}
       {#if entry && entry.quality && entry.quality !== 'normal'}<span class="tag">{entry.quality} make</span>{/if}
       {#if entry?.maker}<span class="tag maker">{__t('made by {0}', [entry.maker])}</span>{/if}
+      {#if entry?.reforged}<span class="tag">{entry.reforged === t.name ? __t('reforged') : __t('reforged from {0}', [entry.reforged])}</span>{/if}
       {#if (entry?.upgrade ?? 0) > 0}<span class="tag">Upgraded +{entry!.upgrade}</span>{/if}
     </div>
     {#if baseStatList(e).length || bonusList(e).length || e.temper || e.heart}
