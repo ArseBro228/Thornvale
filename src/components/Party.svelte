@@ -3,6 +3,7 @@
   import Info from './Info.svelte';
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
   import { PARTY_MAX, className } from '../lib/types';
+  import { CROWD, PARTY, partyHp, partyShare } from '../lib/bigparty';
   import Meter from './Meter.svelte';
   import GroupAuto from './GroupAuto.svelte';
 
@@ -14,6 +15,9 @@
   const party = $derived(st?.party ?? null);
   const leader = $derived(!!party && party.leader_id === me.character.id);
   const full = $derived(!!party && party.members.length >= PARTY_MAX);
+  const n = $derived(party?.members.length ?? 1);
+  /** v0.38.4: a big party is a dense list that scrolls. */
+  const many = $derived(n >= CROWD);
   const zoneName = (id: string) => game.zones.find((z) => z.id === id)?.name ?? '???';
   let name = $state('');
   let open = $state(false);
@@ -40,7 +44,7 @@
 {#if st && (form || party || st.invites.length || st.auto?.run)}
   <div class="panel stack party" class:slim={!party && !open && !st.invites.length}>
     <div class="spread">
-      <h3>Party{party ? ` (${party.members.length}/${PARTY_MAX})` : ''}{#if party}<Info>{#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if} The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold. {#if leader}<strong>👥⟳</strong> next to a regular monster starts Group Auto-Battle: the party keeps fighting it by itself, each hero in their own role.{/if}</Info>{/if}</h3>
+      <h3>Party{party ? ` (${party.members.length}/${PARTY_MAX})` : ''}{#if party}<Info>{#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if} The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold. <strong>Past four heroes</strong> every further one gives the monster +150% HP and harder blows, and takes 5% off everybody's XP, gold, materials and finds. {#if leader}<strong>👥⟳</strong> next to a regular monster starts Group Auto-Battle: the party keeps fighting it by itself, each hero in their own role.{/if}</Info>{/if}</h3>
       {#if !party && form}<button class="link small" onclick={() => (open = !open)}>{open ? 'Hide' : 'Form a party'}</button>{/if}
     </div>
 
@@ -53,7 +57,10 @@
     {/each}
 
     {#if party}
-      <div class="members">
+      {#if n > PARTY.full}
+        <p class="small muted">{__t('With {0} heroes in a fight each gets {1}% of the usual XP, gold and spoils, and a monster has {2} times its health.', [n, Math.round(partyShare(n) * 100), Math.round(partyHp(n))])}</p>
+      {/if}
+      <div class="members" class:many>
         {#each party.members as m (m.id)}
           {@const isMe = m.id === me.character.id}
           {@const w = where(m)}
@@ -67,9 +74,9 @@
               </span>
               <span class="where" class:here={w === 'here'}>{w}</span>
             </div>
-            <Meter value={m.hp} max={m.max_hp} kind={isMe ? 'hp' : 'ally'} size="md" floaters={false} />
+            <Meter value={m.hp} max={m.max_hp} kind={isMe ? 'hp' : 'ally'} size={many ? 'xs' : 'md'} floaters={false} />
             {#if leader && !isMe}
-              <button class="link small kick" disabled={game.busy} onclick={() => partyKick(m.id)}>remove</button>
+              <button class="link small kick" disabled={game.busy} onclick={() => partyKick(m.id)} title={many ? __t('Remove {0} from the party', [m.name]) : undefined} aria-label={many ? __t('Remove {0} from the party', [m.name]) : undefined}>{many ? '✕' : __t('remove')}</button>
             {/if}
           </div>
         {/each}
@@ -102,6 +109,12 @@
   .members { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0.5rem; }
   .member { min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
   .member.me { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .members.many { grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr)); gap: 0.3rem; max-height: 19rem; overflow-y: auto; }
+  .many .member { padding: 0.3rem 0.45rem 0.4rem; border-radius: 8px; gap: 0.2rem; }
+  .many .member .spread { gap: 0.3rem; }
+  .many .member:has(.kick) { padding-right: 1.9rem; }
+  .many .where { max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; }
+  .many .kick { position: absolute; top: 0; right: 0; bottom: 0; width: 1.8rem; min-height: 0; padding: 0; text-align: center; text-decoration: none; }
   .nm { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .crown { color: var(--accent); margin-right: 0.15rem; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 0.25rem; vertical-align: middle; }

@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.38.4',
+    date: '2026-12-23',
+    title: 'Warbands',
+    changes: [
+      "A party can have 20 heroes now instead of 4. The same is true for a fight in which you call for help.",
+      "Up to four heroes nothing changes. From the fifth hero on everybody gets less: 5% less XP, gold, materials, runes, food and chance to find an item for each further hero. That is 95% each with 5 heroes, 81% with 8, 74% with 10 and 44% with 20. In a big party a boss no longer has something for everybody.",
+      "Monsters grow faster than a big party does. Every hero past the fourth gives them one and a half times their own health more, their blows get 5% harder, and from 6 heroes on they strike once for every two of you. When heroes fall, the strikes get fewer again.",
+      "So a big party is for foes that four heroes cannot beat, not for quick gold. In simulated fights against a level 80 lord of Whalefall, 4 heroes of level 70 won 1 of 6, and 20 heroes won all 4.",
+      "The fight window shows big parties as small tiles with a health bar each. On a phone they fold into one line. If you have skills that help one hero, tap a tile to pick whom they help.",
+      "The party panel shows what everybody gets with the heroes you have, and keeps a long list short.",
+      "Group Auto-Battle works with 20 heroes too. Groups of more than six fight on the server's own clock, up to a minute after the rest is over, and the time is made up for.",
+      "The game asks the server for much less while a party fights, so party fights run smoother for everybody.",
+      "The guide has a table of big parties under Party & PvP.",
+    ],
+  },
+  {
     version: '0.38.3',
     date: '2026-12-23',
     title: 'Signets, Lockets and a Wooden Hedgehog',

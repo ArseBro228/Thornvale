@@ -32,6 +32,7 @@
     mountMul,
     OFFLINE_HOURS,
     resistList,
+    PARTY_MAX,
     xpGap,
     type Battle,
     type Monster,
@@ -200,6 +201,7 @@
   let helpAsked = $state<number | null>(null);
   const canCall = $derived(
     !!me.battle && me.battle.status === 'active' && me.battle.mode === 'manual' && helpAsked !== me.battle.id &&
+      (game.party?.fight?.heroes.length ?? 1) < PARTY_MAX &&
       !(me.battle as { settlement_id?: number | null }).settlement_id && !c.location.startsWith('sea_') && !(me.battle.ambush && !!(me.character as { road_from?: string | null }).road_from),
   );
   async function askHelp() {
@@ -270,7 +272,7 @@
 {#if (me.battle || (game.lastBattle && game.lastBattle.mode === 'manual')) && !fightHidden}
   <div class="fight-backdrop" role="presentation">
     <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1">
-      {#if me.battle}<div class="fight-bar">{#if canCall}<button class="small" disabled={game.busy} onclick={askHelp} title="Heroes standing in this area can join you. The monster grows with each hero; everyone gets full XP and 75% gold.">📣 Call for help</button>{:else if helpAsked === me.battle.id}<span class="small muted">📣 Help called: heroes here can join</span>{/if}<button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
+      {#if me.battle}<div class="fight-bar">{#if canCall}<button class="small" disabled={game.busy} onclick={askHelp} title="Heroes standing in this area can join you. The monster grows with each hero; everyone gets full XP and 75% gold, a little less with more than four heroes.">📣 Call for help</button>{:else if helpAsked === me.battle.id}<span class="small muted">📣 Help called: heroes here can join</span>{/if}<button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
       {#if me.battle}<Fight battle={me.battle} />{:else if game.lastBattle}<Fight battle={game.lastBattle} />{/if}
     </div>
   </div>

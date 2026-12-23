@@ -1,4 +1,4 @@
-import { joinPartyFight, logLength, withFullLog } from './logjoin';
+import { joinParty, joinPartyFight, logLength, withFullLog } from './logjoin';
 import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { emailLink, supabase } from './supabase';
@@ -1296,19 +1296,33 @@ export async function sendChat(body: string) {
 
 let partyTimer: ReturnType<typeof setTimeout> | undefined;
 let partyMissing = false;
+/** v0.38.4: a database that does not know the stamp yet (the site is a few minutes ahead of it after an update). */
+let partyNoStamp = false;
 
 /** Fetches party, invites and the party fight, and keeps `me.battle` in step with it. */
 export async function refreshParty() {
   if (partyMissing || !game.me) return;
   // v0.17.7: name the party fight we show and how many of its log lines we have, so the poll
   // carries only the new lines. If they cannot be glued on, ask once more in full.
-  const had = game.party?.fight ?? null;
-  const since = had ? { p_fight: had.id, p_since: logLength(had) } : {};
-  let { data, error } = await supabase.rpc('party_state', since);
+  // v0.38.4: and the stamp of what we show: "same" comes back when nothing happened since.
+  const old = game.party;
+  const had = old?.fight ?? null;
+  let { data, error } = await supabase.rpc('party_state', {
+    ...(had ? { p_fight: had.id, p_since: logLength(had) } : {}),
+    ...(partyNoStamp ? {} : { p_stamp: old?.stamp ?? '' }),
+  });
+  if (error && !partyNoStamp && (error.code === 'PGRST202' || errorCode(error) === 'e_play_args')) {
+    partyNoStamp = true;
+    return refreshParty();
+  }
   let p = data as PartyState | null;
+  if (p?.same) return;
   const joined = !error && p?.fight ? joinPartyFight(had, p.fight, game.me?.battle) : undefined;
-  if (p && joined) p.fight = joined;
-  else if (joined === null) {
+  const party = !error && p ? joinParty(old?.party, p) : undefined;
+  if (p && joined !== null && !(party === null && p.party)) {
+    if (joined) p.fight = joined;
+    p.party = party ?? null;
+  } else if (p) {
     ({ data, error } = await supabase.rpc('party_state'));
     p = data as PartyState | null;
   }
@@ -1353,7 +1367,9 @@ function startPartyPoll() {
     const grouped = !!game.party?.party || (game.party?.invites.length ?? 0) > 0;
     // In a party the heartbeat comes every 10 s (a safety net for a lost nudge).
     setHot('party', grouped ? 10 : 0);
-    if (fighting && offParty && !partyTimer) partyTimer = setTimeout(() => void look(), 2000);
+    // v0.38.4: a big party looks a little less often, every hero of it is looking.
+    const pause = (game.party?.fight?.heroes.length ?? 0) > 8 ? 3000 : 2000;
+    if (fighting && offParty && !partyTimer) partyTimer = setTimeout(() => void look(), pause);
   };
   offParty = onPulse('party', () => void look());
 }

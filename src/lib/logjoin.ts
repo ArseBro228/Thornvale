@@ -1,6 +1,6 @@
 // v0.17.7: the server sends only the new lines of a fight log. These helpers glue them onto the
 // lines the client already has. Kept free of Svelte and Supabase so they are easy to test.
-import type { Battle, BattleLine, PartyFight } from './types';
+import type { Battle, BattleLine, PartyFight, PartyState } from './types';
 
 type WithLog = { id: number; log: BattleLine[]; log_from?: number };
 
@@ -44,3 +44,15 @@ export function joinPartyFight(prev: PartyFight | null | undefined, next: PartyF
 
 /** How many log lines the client has for a fight, to send as p_since. */
 export const logLength = (x: { log?: BattleLine[] } | null | undefined) => x?.log?.length ?? 0;
+
+/**
+ * v0.38.4: while a fight is on the server leaves the members of the party out ("keep") when nobody joined or left.
+ * They are the ones we had, with the health they have in the fight. Null when we do not have them.
+ */
+export function joinParty(prev: PartyState['party'] | undefined, next: PartyState): PartyState['party'] | null {
+  const p = next.party;
+  if (!p?.keep) return p;
+  if (!prev || prev.id !== p.id) return null;
+  const at = new Map((next.fight?.heroes ?? []).filter((h) => h.status === 'active').map((h) => [h.character_id, h]));
+  return { ...prev, members: prev.members.map((m) => (at.has(m.id) ? { ...m, hp: at.get(m.id)!.hp, max_hp: at.get(m.id)!.max_hp } : m)) };
+}

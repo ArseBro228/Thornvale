@@ -177,9 +177,9 @@ test('a plain state refresh works the stat sheet out once', async () => {
   console.log(`sync with nothing due: ${ms.toFixed(0)} ms`);
   assert.ok(ms < 150, `${ms} ms`);
   // The remembered numbers never leak into the next statement.
-  const [{ on, val }] = await sql(`select current_setting('tv.cs_on', true) as on, current_setting('tv.pb_val', true) as val`);
+  const [{ on, val, sheet }] = await sql(`select current_setting('tv.cs_on', true) as on, public.stats_recall('pb', $1) as val, public.stats_recall('cs', $1) as sheet`, [p.heroId]);
   assert.equal(on, '0');
-  assert.equal(val, '');
+  assert.deepEqual([val, sheet], [null, null]);
 });
 
 test('remembered bonuses match fresh ones', async () => {

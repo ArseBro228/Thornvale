@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { plural } from '../lib/i18n/index.svelte';
+  import { __t, plural } from '../lib/i18n/index.svelte';
   import { partyLine } from '../lib/logtext.svelte';
   // v0.16.7 Group Auto-Battle: my role and strategy, and the party's run (status, shares, last fight).
   import { game, groupAutoStop, serverNow, setGroupStyle } from '../lib/game.svelte';
   import { DEFAULT_GROUP_STYLE, GROUP_END, GROUP_ROLES, className, type GroupStyle } from '../lib/types';
+  import { CROWD } from '../lib/bigparty';
   import Meter from './Meter.svelte';
 
   const me = $derived(game.me!);
@@ -44,13 +45,13 @@
       <div class="run" class:ended={run.status !== 'active'}>
         <div class="spread">
           <strong>{run.status === 'active' ? '⟳ Group Auto-Battle' : 'Group Auto-Battle is over'} · {run.monster_name}</strong>
-          {#if on}<span class="tm">{left > 0 ? `next fight in ${left}s` : 'fighting…'}</span>{/if}
+          {#if on}<span class="tm" title={run.members.length > 6 ? __t('Groups of more than 6 fight on the server\'s own clock, up to a minute later') : undefined}>{left > 0 ? `next fight in ${left}s` : 'fighting…'}</span>{/if}
         </div>
         <p class="small muted">
           {run.won}/{run.fights} fights won{run.lost ? ` · ${run.lost} lost` : ''} · rest until everyone has {run.rest_at}% HP{run.keep_going ? ' · keeps going after a defeat' : ''}
           {#if run.status !== 'active'} · ended: {GROUP_END[run.end_reason ?? ''] ?? run.end_reason}{/if}
         </p>
-        <div class="shares">
+        <div class="shares" class:many={run.members.length >= CROWD}>
           {#each run.members as m (m.id)}
             {@const r = role(m.role)}
             <div class="share" class:out={!m.active && run.status === 'active'}>
@@ -58,7 +59,7 @@
                 <span class="nm"><span title={r.name}>{r.icon}</span> <strong>{m.name}</strong> <span class="muted">{className(m.class)} {m.level}</span></span>
                 <span class="muted">{!m.active && run.status === 'active' ? GROUP_END[m.end_reason ?? ''] ?? 'out' : r.name}</span>
               </div>
-              <Meter value={m.hp} max={m.max_hp} kind={m.id === me.character.id ? 'hp' : 'ally'} size="md" floaters={false} />
+              <Meter value={m.hp} max={m.max_hp} kind={m.id === me.character.id ? 'hp' : 'ally'} size={run.members.length >= CROWD ? 'xs' : 'md'} floaters={false} />
               <div class="small gain">+{m.xp.toLocaleString()} XP · +{m.gold.toLocaleString()} gold · {m.items} {plural(m.items, 'drop', 'drops')}</div>
             </div>
           {/each}
@@ -108,7 +109,7 @@
       </label>
       <label class="check small"><input type="checkbox" checked={style.potions} onchange={(e) => save({ potions: e.currentTarget.checked })} /> Drink mana potions from my belt when mana is low</label>
       <label class="check small"><input type="checkbox" checked={style.join} onchange={(e) => save({ join: e.currentTarget.checked })} /> Join when my party leader starts Group Auto-Battle</label>
-      <p class="muted small">Changes count from the next fight. Everyone gets the same share whatever their role: XP, 75% of the gold and their own roll for drops, times 0.95 for each hero in the group.</p>
+      <p class="muted small">Changes count from the next fight. Everyone gets the same share whatever their role: XP, 75% of the gold and their own roll for drops, times 0.95 for each hero in the group. Past four heroes there is less to find on the monsters too.</p>
     {/if}
   </div>
 {/if}
@@ -120,6 +121,7 @@
   .run p { margin: 0; }
   .tm { font-size: max(0.78rem, var(--fs-min)); color: var(--accent); white-space: nowrap; }
   .shares { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0.4rem; }
+  .shares.many { grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr)); gap: 0.3rem; max-height: 19rem; overflow-y: auto; }
   .share { min-width: 0; display: grid; gap: 0.2rem; padding: 0.35rem 0.5rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
   .share.out { opacity: 0.55; }
   .nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
