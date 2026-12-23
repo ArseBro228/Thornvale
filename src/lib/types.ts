@@ -1176,11 +1176,11 @@ export function consumableText(k: Partial<KitItem>): string {
   const pc = (v?: number) => Math.round(Number(v ?? 0) * 100);
   if (Number(k.heal_pct)) p.push(__t('+{0}% HP', [pc(k.heal_pct)]));
   if (Number(k.mana_pct)) p.push(__t('+{0}% mana', [pc(k.mana_pct)]));
+  if (Number(k.bomb_mult)) p.push(__t('thrown: {0}% of your attack as {1} damage', [pc(k.bomb_mult), elWord(k.bomb_type ?? 'fire')]));
   if (Number(k.atk_pct)) p.push(__t('+{0}% attack', [pc(k.atk_pct)]));
   if (Number(k.ward_pct)) p.push(__t('+{0}% all resistances', [pc(k.ward_pct)]));
   if (Number(k.crit_pct)) p.push(__t('+{0}% crit', [pc(k.crit_pct)]));
   if (Number(k.buff_turns) && (Number(k.atk_pct) || Number(k.ward_pct) || Number(k.crit_pct))) p.push(__t('for {0} turns', [k.buff_turns]));
-  if (Number(k.bomb_mult)) p.push(__t('thrown: {0}% of your attack as {1} damage', [pc(k.bomb_mult), elWord(k.bomb_type ?? 'fire')]));
   return p.join(', ');
 }
 

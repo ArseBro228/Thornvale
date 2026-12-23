@@ -366,7 +366,7 @@ select pg_temp.patch('public.order_catalog(text)', $a$     where p_prof = 'cooki
 -- ---------------------------------------------------------------------------------------------------------------
 select public.brews_refresh();
 -- ---- Ukrainian (written by scripts/l10n0295/gen.mjs) ----
--- Interface, patch notes and journal lines (55)
+-- Interface, patch notes and journal lines (56)
 with t(k, uk, src) as (values
   ('What do you brew?', 'Що варитимете?', 'What do you brew?'),
   ('Form', 'Форма', 'Form'),
@@ -422,7 +422,8 @@ with t(k, uk, src) as (values
   ('The Herb Garden has the same window as the workshops: pick the brew, its form and its herb, and see the bottle and its numbers before you make it.', 'Трав''яний сад має таке саме вікно, як майстерні: оберіть вариво, його форму й траву та побачте пляшку і її числа ще до того, як варити.', 'The Herb Garden has the same window as the workshops: pick the brew, its form and its herb, and see the bottle and its numbers before you make it.'),
   ('Bandages, potions, oils and flasks have pictures of their own everywhere: in the pouch, in a fight, at the Apothecary, at the Junk Dealer''s and in the item database.', 'Бинти, зілля, олії та фляги всюди мають власні малюнки: у торбинці, у бою, в Аптеці, у Лахмітника й у базі предметів.', 'Bandages, potions, oils and flasks have pictures of their own everywhere: in the pouch, in a fight, at the Apothecary, at the Junk Dealer''s and in the item database.'),
   ('In a fight a weak boost no longer ends a strong one of the same kind: the stronger one stays. If something could only do less than what is already working, the game tells you and you keep it.', 'У бою слабке підсилення більше не перериває сильного такого самого: лишається сильніше. Якщо річ дала б менше, ніж уже діє, гра скаже про це, і річ лишиться у вас.', 'In a fight a weak boost no longer ends a strong one of the same kind: the stronger one stays. If something could only do less than what is already working, the game tells you and you keep it.'),
-  ('The guide shows all forms and herbs under Gathering & crafting.', 'Посібник показує всі форми й трави в розділі «Збиральництво й ремесла».', 'The guide shows all forms and herbs under Gathering & crafting.')
+  ('The guide shows all forms and herbs under Gathering & crafting.', 'Посібник показує всі форми й трави в розділі «Збиральництво й ремесла».', 'The guide shows all forms and herbs under Gathering & crafting.'),
+  ('Fixed: in the Kitchen you can see again which way of cooking is chosen.', 'Виправлено: на Кухні знову видно, який спосіб приготування обрано.', 'Fixed: in the Kitchen you can see again which way of cooking is chosen.')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'

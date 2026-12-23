@@ -134,7 +134,7 @@
       {:else}
         <p class="small muted">Empty. Click ingredients to add them.</p>
       {/each}
-      {#if herbs.length}
+      {#if herbs.length && Object.keys(all).length}
         <div class="small">Extra herb<Info>One herb can go into a pot, on top of its ingredients. It adds a little of its own nature: what it gives stands in the preview. It counts as no ingredient, changes neither the taste nor the discovery, and one is enough for the whole pot.</Info></div>
         <div class="methods" role="group" aria-label="Extra herb">
           <button class="chip" class:on={!herb} aria-pressed={!herb} onclick={() => (herb = '')}>None</button>
@@ -259,6 +259,8 @@
   .potrow button { min-width: 1.8rem; padding: 0.1rem 0.3rem; }
   .ing.on { outline: 1px solid var(--accent, #c9a46a); }
   .methods { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .methods .chip { min-height: 34px; padding: 0 0.7rem; border-radius: 999px; font-size: 0.85rem; }
+  .methods .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .q { font-size: 0.75rem; border: 1px solid var(--line, #444); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.3rem; white-space: nowrap; }
   .q1 { color: #8fd18f; border-color: #4f7f4f; }
   .q2 { color: #7fb4ff; border-color: #3f6aa8; }

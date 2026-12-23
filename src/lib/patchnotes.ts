@@ -22,6 +22,7 @@ export const PATCH_NOTES: PatchNote[] = [
       "Bandages, potions, oils and flasks have pictures of their own everywhere: in the pouch, in a fight, at the Apothecary, at the Junk Dealer's and in the item database.",
       "In a fight a weak boost no longer ends a strong one of the same kind: the stronger one stays. If something could only do less than what is already working, the game tells you and you keep it.",
       "The guide shows all forms and herbs under Gathering & crafting.",
+      "Fixed: in the Kitchen you can see again which way of cooking is chosen.",
     ],
   },
   {

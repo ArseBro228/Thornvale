@@ -66,6 +66,7 @@ export const UI = [
   ['In a fight a weak boost no longer ends a strong one of the same kind: the stronger one stays. If something could only do less than what is already working, the game tells you and you keep it.',
     'У бою слабке підсилення більше не перериває сильного такого самого: лишається сильніше. Якщо річ дала б менше, ніж уже діє, гра скаже про це, і річ лишиться у вас.'],
   ['The guide shows all forms and herbs under Gathering & crafting.', 'Посібник показує всі форми й трави в розділі «Збиральництво й ремесла».'],
+  ['Fixed: in the Kitchen you can see again which way of cooking is chosen.', 'Виправлено: на Кухні знову видно, який спосіб приготування обрано.'],
 ];
 export const CODE = [
   ['e_brew_herb', 'До варива можна додати лише траву', 'Only a herb can go into a brew'],
