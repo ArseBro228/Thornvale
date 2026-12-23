@@ -33,31 +33,33 @@ const near = (a, b, m = '') => assert.ok(Math.abs(Number(a) - b) < 1e-6, `${m} $
 test('the client has the same natures, families, units, fees and numbers', async () => {
   const src = readFileSync(new URL('../../src/lib/temper.ts', import.meta.url), 'utf8');
   const client = [...src.matchAll(/^ {2}(\{ id: '\w+', family: .*\}),$/gm)].map((m) => Function(`return ${m[1]}`)());
-  const server = await sql(`select id, family, tier, word, w_key, w_lo::float, w_hi::float, a_key, a_lo::float, a_hi::float, s_key, s_lo::float, s_hi::float from public.tempers order by family, tier`);
+  const server = await sql(`select id, family, tier, word, w_key, w_lo::float, w_hi::float, a_key, a_lo::float, a_hi::float, s_key, s_lo::float, s_hi::float, work from public.tempers order by family, tier`);
   const line = (k, lo, hi) => (k ? [k, lo, hi] : undefined);
   const key = (x) => x.sort((a, b) => a.id.localeCompare(b.id));
-  assert.deepEqual(key(client), key(server.map((r) => JSON.parse(JSON.stringify({ id: r.id, family: r.family, tier: r.tier, word: r.word, w: line(r.w_key, r.w_lo, r.w_hi), a: line(r.a_key, r.a_lo, r.a_hi), s: line(r.s_key, r.s_lo, r.s_hi) })))));
+  assert.deepEqual(key(client), key(server.map((r) => JSON.parse(JSON.stringify({ id: r.id, family: r.family, tier: r.tier, word: r.word, w: line(r.w_key, r.w_lo, r.w_hi), a: line(r.a_key, r.a_lo, r.a_hi), s: line(r.s_key, r.s_lo, r.s_hi), work: r.work ?? undefined })))));
   const wooden = JSON.parse(/WOODEN = (\[.*?\])/.exec(src)[1].replace(/'/g, '"')), fee = JSON.parse(/FEE = (\[.*?\])/.exec(src)[1]);
   const pows = JSON.parse(/TIER_POW = (\[[\d., ]+\])/.exec(readFileSync(new URL('../../src/lib/types.ts', import.meta.url), 'utf8'))[1]);
   const big = (s) => ['weapon', 'shield', 'chest', 'legs'].includes(s), starts = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90];
-  const rows = await sql(`select t.id, t.slot, t.wtype, t.armor_type, t.min_level, w.hands, public.temper_family(t) fam, public.temper_units(t) units, public.temper_fee(t) fee,
+  const rows = await sql(`select t.id, t.slot, t.wtype, t.armor_type, t.min_level, t.tool_tier, w.hands, public.temper_family(t) fam, public.temper_units(t) units, public.temper_fee(t) fee,
       public.temper_line(x.id, t) line, x.id temper from public.item_templates t left join public.weapon_types w on w.id = t.wtype left join public.tempers x on x.family = public.temper_family(t)
-     where (t.id like 'shop\\_%' or t.id like 'craft\\_%') and (t.slot in ('weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact'))`);
+     where (t.id like 'shop\\_%' or t.id like 'craft\\_%' or t.slot in ('tool', 'camp', 'arrows')) and (t.slot in ('weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'tool', 'belt', 'backpack', 'camp', 'arrows'))`);
+  const base = Function(`return ${/WORK_BASE: .*? = (\{ w_speed.*?\});/.exec(src)[1]}`)();
+  assert.ok(rows.filter((r) => r.slot === 'tool').length > 2000);
   const jewel = (s) => ['ring', 'necklace', 'artifact'].includes(s);
   assert.ok(rows.filter((r) => jewel(r.slot)).length > 2000);
   assert.ok(rows.length > 2000, `${rows.length}`);
   const by = Object.fromEntries(client.map((c) => [c.id, c]));
   for (const r of rows) {
-    const fam = r.slot === 'weapon' ? (!r.wtype ? null : wooden.includes(r.wtype) ? 'plank' : r.wtype === 'grimoire' ? 'leather' : 'ingot') : r.slot === 'shield' ? 'ingot' : r.armor_type === 'heavy' ? 'ingot' : ['light', 'medium'].includes(r.armor_type) ? 'leather' : r.armor_type === 'robe' ? 'cloth' : jewel(r.slot) ? 'cutgem' : null;
-    const tier = 1 + starts.filter((x) => r.min_level >= x).length;
+    const fam = r.slot === 'weapon' ? (!r.wtype ? null : wooden.includes(r.wtype) ? 'plank' : r.wtype === 'grimoire' ? 'leather' : 'ingot') : r.slot === 'shield' ? 'ingot' : r.armor_type === 'heavy' ? 'ingot' : ['light', 'medium'].includes(r.armor_type) ? 'leather' : r.armor_type === 'robe' ? 'cloth' : jewel(r.slot) ? 'cutgem' : r.slot === 'tool' ? 'plank' : ['belt', 'backpack'].includes(r.slot) ? 'leather' : null;
+    const tier = r.tool_tier ?? 1 + starts.filter((x) => r.min_level >= x).length;
     assert.equal(r.fam, fam, r.id);
-    assert.equal(r.units, Math.ceil(pows[tier - 1] * (big(r.slot) ? 2 : jewel(r.slot) ? 0.5 : 1)), r.id);
+    assert.equal(r.units, Math.ceil(pows[tier - 1] * (big(r.slot) ? 2 : jewel(r.slot) || r.slot === 'tool' ? 0.5 : 1)), r.id);
     assert.equal(r.fee, Math.ceil(fee[tier - 1] * (big(r.slot) ? 1 : 0.5)), r.id);
     if (!r.temper) continue;
     const m = by[r.temper], l = r.slot === 'weapon' ? m.w : r.slot === 'shield' ? m.s ?? m.a : m.a;
-    const x = r.slot === 'weapon' ? (r.hands === 2 ? 1 : 0.6) : big(r.slot) ? 1 : r.slot === 'ring' ? 0.4 : jewel(r.slot) ? 0.6 : 0.5;
-    const want = l ? { [l[0]]: Math.round((l[1] + ((l[2] - l[1]) * (pows[tier - 1] - 1)) / 9) * x * 10000) / 10000 } : {};
-    assert.deepEqual(Object.keys(r.line), Object.keys(want), `${r.id} ${r.temper}`);
+    const x = r.slot === 'weapon' ? (r.hands === 2 ? 1 : 0.6) : big(r.slot) ? 1 : r.slot === 'ring' ? 0.4 : jewel(r.slot) ? 0.6 : ['belt', 'backpack'].includes(r.slot) ? 0.35 : 0.5;
+    const want = r.slot === 'tool' ? Object.fromEntries(Object.entries(m.work).map(([k, part]) => [k, Math.round((base[k][0] + base[k][1] * pows[tier - 1]) * part * 1000 + 1e-6) / 1000])) : l ? { [l[0]]: Math.round((l[1] + ((l[2] - l[1]) * (pows[tier - 1] - 1)) / 9) * x * 10000) / 10000 } : {};
+    assert.deepEqual(Object.keys(r.line).sort(), Object.keys(want).sort(), `${r.id} ${r.temper}`);
     for (const k in want) assert.ok(Math.abs(r.line[k] - want[k]) < 0.00011, `${r.id} ${r.temper} ${k}: ${r.line[k]} is not ${want[k]}`);
   }
 });

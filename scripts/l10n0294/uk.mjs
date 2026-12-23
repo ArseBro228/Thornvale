@@ -1,6 +1,12 @@
 // v0.38.6 The Sunless Coast, Ukrainian: the interface, the guide, the patch notes and the journal.
 /** [English, Ukrainian] */
 export const UI = [
+  ["It stays longer.",
+    "Він лишається довше."],
+  ["A fight of a big party may take more turns: 5 for each hero past the fourth, on top of the usual 80 or 120.",
+    "Бій великого загону може тривати більше ходів: ще 5 за кожного героя після четвертого, понад звичні 80 чи 120."],
+  ["Monsters stay longer for big parties: 5 turns more for every hero past the fourth. Until now a party of twelve could run out of turns before a lord fell.",
+    "Чудовиська довше лишаються в бою з великим загоном: ще 5 ходів за кожного героя після четвертого. Досі загонові з дванадцяти героїв могло не вистачити ходів, щоб здолати володаря."],
   ["While the lamp of this land burns, the dark takes nothing. When it goes out, the dark wears you down here, also while you are away: you keep what you gathered and wake up by the nearest hearth.",
     "Поки горить лампа цієї землі, темрява не забирає нічого. Коли лампа згасне, темрява виснажуватиме вас тут, навіть коли вас немає у грі: зібране лишиться у вас, а прокинетеся ви біля найближчого вогнища."],
   ["The long breath",

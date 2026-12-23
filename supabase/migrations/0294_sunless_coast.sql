@@ -172,6 +172,17 @@ select pg_temp.patch('public.giant_act(public.party_fights)', '{"blow":null,"bt"
 select pg_temp.patch('public.giant_act(public.party_fights)', $a$  heavy := (gi ->> 'bt')::int = g.turn;$a$, $b$  if (gi ->> 'sn')::int = g.turn or (gi ->> 'st')::int = g.turn then g := public.giant_light(g, nm, soft); return g; end if;   /* the Sunless Coast */
   heavy := (gi ->> 'bt')::int = g.turn;$b$);
 
+-- A big party has more work with one monster than four heroes have, and each of them has more of it: it gets more turns. Mirror: PARTY.turns in src/lib/bigparty.ts.
+insert into public.combat_tune (key, val, note) values ('party_turns', 5, 'turns more before a monster slinks away, for every hero past party_full') on conflict (key) do nothing;
+create or replace function public.party_turns(p_group bigint) returns int language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  if p_group is null then return 0; end if;
+  return (select public.ct('party_turns') * greatest(0, count(*) - public.ct('party_full')) from public.battles b where b.group_id = p_group)::int;
+end $$;
+revoke all on function public.party_turns(bigint) from public, anon, authenticated;
+select pg_temp.patch('public.party_monster_turn(public.party_fights)', $a$+ public.pack_turns() * coalesce((g.m_state ->> 'pack_n')::int, 0)$a$, $b$+ public.party_turns(g.id) + public.pack_turns() * coalesce((g.m_state ->> 'pack_n')::int, 0)$b$);
+select pg_temp.patch('public.battle_begin_turn(public.battles)', $a$+ public.pack_turns() * coalesce((b.m_state ->> 'pack_n')::int, 0)$a$, $b$+ public.party_turns(b.group_id) + public.pack_turns() * coalesce((b.m_state ->> 'pack_n')::int, 0)$b$);
+
 -- One of five heroes has to stand over the flame.
 create or replace function public.gi_flame(g public.party_fights) returns int language plpgsql stable security definer set search_path to 'public' as $$
 begin
@@ -2001,8 +2012,11 @@ begin
   end loop;
 end $$;
 -- ---- Ukrainian (written by scripts/l10n0294/gen.mjs) ----
--- Interface, patch notes and journal lines (65)
+-- Interface, patch notes and journal lines (68)
 with t(k, uk, src) as (values
+  ('It stays longer.', 'Він лишається довше.', 'It stays longer.'),
+  ('A fight of a big party may take more turns: 5 for each hero past the fourth, on top of the usual 80 or 120.', 'Бій великого загону може тривати більше ходів: ще 5 за кожного героя після четвертого, понад звичні 80 чи 120.', 'A fight of a big party may take more turns: 5 for each hero past the fourth, on top of the usual 80 or 120.'),
+  ('Monsters stay longer for big parties: 5 turns more for every hero past the fourth. Until now a party of twelve could run out of turns before a lord fell.', 'Чудовиська довше лишаються в бою з великим загоном: ще 5 ходів за кожного героя після четвертого. Досі загонові з дванадцяти героїв могло не вистачити ходів, щоб здолати володаря.', 'Monsters stay longer for big parties: 5 turns more for every hero past the fourth. Until now a party of twelve could run out of turns before a lord fell.'),
   ('While the lamp of this land burns, the dark takes nothing. When it goes out, the dark wears you down here, also while you are away: you keep what you gathered and wake up by the nearest hearth.', 'Поки горить лампа цієї землі, темрява не забирає нічого. Коли лампа згасне, темрява виснажуватиме вас тут, навіть коли вас немає у грі: зібране лишиться у вас, а прокинетеся ви біля найближчого вогнища.', 'While the lamp of this land burns, the dark takes nothing. When it goes out, the dark wears you down here, also while you are away: you keep what you gathered and wake up by the nearest hearth.'),
   ('The long breath', 'Довгий вдих', 'The long breath'),
   ('The hungry eye', 'Голодне око', 'The hungry eye'),

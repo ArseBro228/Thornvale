@@ -36,16 +36,17 @@ export const TOOL_INFO: Record<string, { name: string; prof: string; does: strin
   fishrod: { name: 'Fishing rod', prof: 'Fishing', does: 'fishing' },
   cookpot: { name: 'Chef\'s pot', prof: 'Cooking', does: 'cooking' },
 };
+const r1 = (v: number) => Math.round(v * 10) / 10;
 /** v0.32.6: camp gear, packed in the Camp kit (equip slot camp_<kind>); tier = tool_tier. Mirrors 0234. */
 export const CAMP_KINDS = ['bedroll', 'tent', 'spit', 'cauldron', 'oven', 'wards', 'hearth'] as const;
 export type CampKind = (typeof CAMP_KINDS)[number];
-export const CAMP_INFO: Record<CampKind, { name: string; icon: string; does: (tier: number) => string }> = {
-  bedroll: { name: 'Bedroll', icon: '🛏', does: (t) => __t('Healing at your camp ×{0}.', [(1.5 + 0.055 * (Math.max(1, tierPow(t)) - 1)).toFixed(2)]) },
-  tent: { name: 'Tent', icon: '⛺', does: (t) => __t('Weather adds no gloom at your camp; the night there takes {0}% less.', [3 * tierPow(t)]) },
-  spit: { name: 'Roasting spit', icon: '🍖', does: (t) => __t('Roast and fry at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * tierPow(t))]) },
-  cauldron: { name: 'Camp cauldron', icon: '🍲', does: (t) => __t('Boil, stew and brew at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * tierPow(t))]) },
-  oven: { name: 'Clay oven', icon: '🍞', does: (t) => __t('Bake at your camp like in a Kitchen ({0}% of its quality bonus).', [Math.min(100, 50 + 5 * tierPow(t))]) },
-  wards: { name: 'Ward stakes', icon: '🪧', does: (t) => __t('The dark finds you at your camp {0}% less often.', [Math.min(75, 7.5 * tierPow(t))]) },
+export const CAMP_INFO: Record<CampKind, { name: string; icon: string; /** k: what the shape of the piece leaves of it (v0.38.5). */ does: (tier: number, k?: number) => string }> = {
+  bedroll: { name: 'Bedroll', icon: '🛏', does: (t, k = 1) => __t('Healing at your camp ×{0}.', [(1 + (0.5 + 0.055 * (Math.max(1, tierPow(t)) - 1)) * k).toFixed(2)]) },
+  tent: { name: 'Tent', icon: '⛺', does: (t, k = 1) => __t('Weather adds no gloom at your camp; the night there takes {0}% less.', [r1(3 * tierPow(t) * k)]) },
+  spit: { name: 'Roasting spit', icon: '🍖', does: (t, k = 1) => __t('Roast and fry at your camp like in a Kitchen ({0}% of its quality bonus).', [r1(Math.min(100, 50 + 5 * tierPow(t)) * k)]) },
+  cauldron: { name: 'Camp cauldron', icon: '🍲', does: (t, k = 1) => __t('Boil, stew and brew at your camp like in a Kitchen ({0}% of its quality bonus).', [r1(Math.min(100, 50 + 5 * tierPow(t)) * k)]) },
+  oven: { name: 'Clay oven', icon: '🍞', does: (t, k = 1) => __t('Bake at your camp like in a Kitchen ({0}% of its quality bonus).', [r1(Math.min(100, 50 + 5 * tierPow(t)) * k)]) },
+  wards: { name: 'Ward stakes', icon: '🪧', does: (t, k = 1) => __t('The dark finds you at your camp {0}% less often.', [r1(Math.min(75, 7.5 * tierPow(t) * k))]) },
   hearth: { name: 'Hearth-Stone', icon: '🪨', does: () => __t('No gloom at all at your camp.') },
 };
 /** Which places a template slot may go in. Mirrors equip_slots_for() in 0039. */
@@ -243,6 +244,8 @@ export interface ItemTemplate {
   belt_uses?: number;
   belt_carry?: number;
   flavor: string | null;
+  /** v0.38.0: the shape it is made in (shapes.ts). */
+  shape?: string | null;
 }
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
@@ -405,8 +408,9 @@ export const MINION_KEYS = ['summon_dmg', 'summon_hp', 'summon_def', 'summon_lee
 export function modsText(mods: Record<string, number> | null | undefined, q = 1): string[] {
   return Object.entries(mods ?? {}).filter(([, v]) => Number(v)).map(([k, v]) => {
     const info = BONUS_INFO[k as BonusKey];
-    const val = `${Math.round(Number(v) * q * 1000) / 10}%`;
-    return info?.text ? info.text.replace('{0}', val) : describeBonus(k as BonusKey, Math.round(Number(v) * q * 10000) / 10000).replace('+-', '−');   // v0.38.0: a shape can give any line
+    const x = Number(v) * (k.startsWith('c_') || (Number(v) < 0 && k.startsWith('w_')) ? 1 : q);   // v0.38.5: camp gear has no quality, and a good tool takes no more than a bad one
+    const val = `${Math.round(x * 1000) / 10}%`;
+    return info?.text && Number(v) > 0 ? info.text.replace('{0}', val) : describeBonus(k as BonusKey, Math.round(x * 10000) / 10000).replace('+-', '−');   // v0.38.0: a shape can give any line
   });
 }
 
@@ -448,9 +452,19 @@ export interface InventoryEntry {
   upgrade?: number;
 }
 
+const p0 = (v: number) => Math.round(Math.abs(v) * 1000) / 10;
+/** v0.38.5: what the shape of a piece of camp gear does for the whole camp (never rolled, only in the shapes). */
+const CAMP_LINE: Record<string, (p: number, less: boolean) => string> = {
+  c_dark: (p, less) => (less ? __t('{0}% more gloom at your camp', [p]) : __t('{0}% less gloom at your camp', [p])),
+  c_rest: (p, less) => (less ? __t('{0}% less healing at your camp', [p]) : __t('{0}% more healing at your camp', [p])),
+  c_ward: (p, less) => (less ? __t('the dark finds you at your camp {0}% sooner', [p]) : __t('the dark finds you at your camp {0}% later', [p])),
+  c_fire: (p, less) => (less ? __t('logs burn {0}% shorter', [p]) : __t('logs burn {0}% longer', [p])),
+};
 export function describeBonus(k: BonusKey, v: number): string {
   if (isMagic(k)) return describeMagic(k, v);
   if (isWhen(k)) return describeWhen(k, v);
+  if (k in CAMP_LINE) return CAMP_LINE[k](p0(v), v < 0);
+  if (v < 0 && k.startsWith('w_')) return `${BONUS_INFO[k].label} −${p0(v)}%`;   // v0.38.5: what the shape of a tool costs
   const p = (x: number) => `${Math.abs(x) < 0.01 ? Math.round(x * 10000) / 100 : Math.round(x * 1000) / 10}%`;
   switch (k) {
     case 'str': return __t('+{0} Strength', [v]);

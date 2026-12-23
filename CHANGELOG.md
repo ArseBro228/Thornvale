@@ -13,7 +13,19 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - The shipwrights build the Frigate now, from Sailing 60: 24 guns, 5,000 in the hold, and faster than anything else on the water.
 - The boards of Ribharbour and Wickhaven show other giants every day, and now also ask for the lords. In Wickhaven you are paid for feeding the lamps, too.
 - Fixed: eleven lords on Whalefall had as much health as the Undying Heart and left its pieces. Now they have pieces of their own part of the body, and only the Heart is that strong.
+- Monsters stay longer for big parties: 5 turns more for every hero past the fourth. Until now a party of twelve could run out of turns before a lord fell.
 - New page in the guide: The Sunless Coast, under World & travel.
+
+## v0.38.5 — Mattocks, Money Belts and a Samovar (2026-12-23)
+
+- Tools, belts, backpacks, camp gear and arrows have shapes now: 66 new ones, each with its own name and its own drawing. With that, everything the workshops make to wear or to use can be made in several shapes.
+- Tools: a Light Pick is faster but brings less, a Mattock brings more but is slow, a Prospector's Hammer finds more gems. Every one of the 13 kinds of tools has three such shapes, from a Hatchet and a Fly Rod to an Alembic and a Tuning Fork.
+- A tool takes a handle: any wood, each of the 18 with a nature of its own. It gives one to three work lines, such as speed, yield or learning, so old planks stay useful.
+- Belts and backpacks: a Flask Belt gives more uses in a fight, a Pack Basket has more space for resources, a Money Belt brings gold, a Tool Belt makes all your work faster. They take a lining: any leather, with its own nature.
+- Camp gear: a Hammock, a Yurt, a Grill, a Samovar, a Bread Oven, a Scarecrow and six more. Many of them change the whole camp: how fast you heal, how long the logs burn, how late the dark finds you.
+- Arrows: Flight Arrows are good from afar, Whistling Arrows in the first turns, Blunt Arrows against a foe whose Poise is broken, Forked and Hooked Arrows against the wounded and the bleeding. They hit less hard, and what they give works with a bow in your hands.
+- The General Workshop has the same window as the other workshops: pick the piece, its shape, its tier and its handle or lining, and see it before you make it. For tools, belts and backpacks you already have there is the new tab Handle and lining.
+- Fixed: a tool or a piece of camp gear that you take apart gives back the material of its own tier. Until now even the best ones gave copper.
 
 ## v0.38.4 — Warbands (2026-12-23)
 

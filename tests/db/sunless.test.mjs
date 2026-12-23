@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { useDb, Player, sql, clime } from './helpers.mjs';
+import { PARTY, moreTurns } from '../../src/lib/bigparty.ts';
 import { flamesNeed, starePart, GIANT } from '../../src/lib/giants.ts';
 
 useDb();
@@ -168,6 +169,21 @@ test('the hungry eye: it strikes whoever hurt it the most, by their share', asyn
   assert.ok((await group(a)).log.some((l) => l.k === 'l_gi_blind'));
   const [, second] = await eye(4000, 6000, 'skip');
   assert.ok(second > 0);
+});
+
+test('a monster stays longer for a big party', async () => {
+  assert.equal(PARTY.turns, Number(await one(`select public.ct('party_turns')`)));
+  assert.deepEqual([1, 4, 5, 12, 20].map(moreTurns), [0, 0, 5, 40, 80]);
+  const m = await giantAt('snuff'), ps = [];
+  for (let i = 0; i < 6; i++) ps.push(await hero(`Longfight${'abcdef'[i]}`, m.zone_id));
+  await party(...ps);
+  await ps[0].call('party_start_fight', { p_monster: m.id });
+  const g = await group(ps[0]);
+  assert.equal(await one(`select public.party_turns($1)`, [g.id]), 10);
+  assert.equal(await one(`select public.party_turns(null)`), 0);
+  const at = async (turn) => { await stage(g, turn, {}); for (const p of ps) await p.call('fight_action', { p_action: 'skip' }); return (await group(ps[0])).status; };
+  assert.equal(await at(85), 'active');
+  assert.equal(await at(90), 'fled');
 });
 
 test('Group Auto-Battle shelters the light with as many as it takes, not with everybody', async () => {

@@ -13,6 +13,7 @@
   import { RESOURCE_GLYPH, RESOURCE_TINT, itemGlyph } from '../lib/icons';
   import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
   import { __t } from '../lib/i18n/index.svelte';
+  import { shapeIn } from '../lib/shapes';
   import {
     ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
     elWord, modsText, tierName, plainValue,
@@ -126,7 +127,7 @@
         ◆ As <strong class={aimed}>{rarityName(aimed)}</strong> ({steps} {steps === 1 ? 'step' : 'steps'} above the pattern's {rarityName(t.rarity)}): base stats <strong>+{steps * 10}%</strong> (shown above, at normal make){#if nb[1] > 0}, plus <strong>{nb[0] === nb[1] ? nb[0] : `${nb[0]} to ${nb[1]}`} random {nb[1] === 1 ? 'bonus' : 'bonuses'}</strong> rolled when it is made{#if aimed === 'legendary'}{' '}(25% stronger than usual){:else if aimed === 'mythical'}{' '}(50% stronger than usual){/if}{/if}.{#if aimed !== 'mythical'}{' '}It can still come out rarer.{/if}
       </div>
     {/if}
-    {#each modsText(t.mods, entry?.quality_mult ?? 1) as m (m)}<div class="small mod">☠ {m}</div>{/each}
+    {#each modsText(t.mods, entry?.quality_mult ?? 1) as m (m)}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power))} spell damage</div>{/if}
     {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${elWord(t.atk_type)} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
     {#if wt}
@@ -137,7 +138,7 @@
     {#if tool && entry}
       <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {entry.quality} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
     {/if}
-    {#if campInfo}<div class="small"><span class="muted">{campInfo.icon} {campInfo.name}:</span> {campInfo.does(t.tool_tier ?? 1)} {__t('Pack it into your Camp kit (one of each kind): it leaves your bag and works at your camp, for everyone at your fire. Only the tier counts.')}</div>{/if}
+    {#if campInfo}<div class="small"><span class="muted">{campInfo.icon} {campInfo.name}:</span> {campInfo.does(t.tool_tier ?? 1, shapeIn(t.id)?.k)} {__t('Pack it into your Camp kit (one of each kind): it leaves your bag and works at your camp, for everyone at your fire. Quality does not count.')}</div>{/if}
     {#if t.slot === 'tome'}<div class="small">Spent when you learn one of the strongest skills.</div>{/if}
     {#if t.slot !== 'tome' && t.slot !== 'arrows' && t.slot !== 'camp'}
       <ItemCompare {e} compare={cmp && canCompare} />

@@ -583,8 +583,8 @@ async function loadContent() {
     content<Subclass>('subclasses', ['sort']),
     content<Perk>('perks'),
     // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
-    keptRows<ItemTemplate>('item_briefs', 'item_templates', () =>
-      fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, tool_kind, tool_tier, spikes, min_level, rarity, made_value')).then((data) => ({ data })),
+    keptRows<ItemTemplate>('item_briefs_2', 'item_templates', () =>   // another name whenever the columns change
+      fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value')).then((data) => ({ data })),
     content<ZonePath>('zone_paths', ['a', 'b']),
     content<Skill>('skills'),
     // World map (v0.4.1). Missing tables just mean an older server: the map stays empty.

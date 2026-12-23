@@ -9,7 +9,7 @@
   import { onMount } from 'svelte';
   import { game, heroHp, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { CAMP_LOG_MIN, CAMP_MAX_H, CAMP_WOOD, campFeed, campLeave, campMake, campOpen, campPack, campUnpack, camps, campSit, campStrike, loadCampsHere, logsHeld, OPEN_TO, type MyCamp, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
+  import { CAMP_WOOD, campFeed, campLeave, campMake, campOpen, campPack, campUnpack, camps, campSit, campStrike, loadCampsHere, logsHeld, OPEN_TO, type MyCamp, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
 
   let view = $state<'now' | 'year' | 'weather' | 'dark'>('now');
   let now = $state(serverNow());
@@ -50,7 +50,6 @@
   const kit = $derived(c?.camp_kit ?? []);
   const kitKinds = $derived(CAMP_KINDS.filter((k) => kit.some((x) => x.kind === k)));
   const gearHere = $derived(Object.entries(c?.camp_gear ?? {}).filter(([k]) => k in CAMP_INFO) as [CampKind, number][]);
-  const toFull = $derived(camp ? Math.max(0, Math.floor((CAMP_MAX_H * 3600 - (camp.lit ? left(camp.lit_until) : 0)) / (CAMP_LOG_MIN * 60))) : 0);
 </script>
 
 <div class="backdrop" role="presentation" onclick={close}>

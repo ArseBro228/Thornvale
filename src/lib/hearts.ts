@@ -1,7 +1,7 @@
 // The six hearts: rare finds of the lands, without a tier. One goes into one piece of gear and gives it an element. Mirrors the table hearts and
 // the function heart_line() of 0285_hearts.sql and 0291_jewels.sql; tests/db/hearts.test.mjs compares them.
 import { __t, trObj } from './i18n/index.svelte';
-import { temperFamily } from './temper';
+import { isKit, temperFamily } from './temper';
 import { describeBonus, itemTier, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
 
 export type Element = 'fire' | 'frost' | 'lightning' | 'poison' | 'shadow' | 'arcane';
@@ -28,8 +28,8 @@ export const heartOf = (id: string | null | undefined): Heart | null => (id ? BY
 
 const big = (slot: string) => ['chest', 'legs', 'shield'].includes(slot);
 type Piece = Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type' | 'min_level'>;
-/** The same pieces that take a temper: weapons, shields, armor and jewelry. */
-export const takesHeart = (t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type'>): boolean => temperFamily(t) !== null;
+/** Weapons, shields, armor and jewelry; not the tools, belts and backpacks (v0.38.5), which take a temper too. */
+export const takesHeart = (t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type'>): boolean => temperFamily(t) !== null && !isKit(t);
 /** The lines a heart gives this piece, and how much. */
 export function heartLines(h: Heart | null, t: Piece, types: Record<string, WeaponType>): [BonusKey, number][] {
   if (!h || !takesHeart(t)) return [];

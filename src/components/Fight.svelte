@@ -50,7 +50,7 @@
   import { STATE_TEXT, planWords } from '../lib/combotext';
   import { comboBook, loadComboBook } from '../lib/combobook.svelte';
   import { answerChip, answerWhen } from '../lib/answers';
-  import { CROWD, harderBlows, partyShare, strikesNow } from '../lib/bigparty';
+  import { CROWD, harderBlows, moreTurns, partyShare, strikesNow } from '../lib/bigparty';
 
   let { battle }: { battle: Battle } = $props();
 
@@ -214,7 +214,7 @@
   const pack = $derived(active ? (ms.pack ?? []) : []);
   const coming = $derived(pack.filter((p) => !p.in).sort((a, b) => (a.arrive ?? 99) - (b.arrive ?? 99)));
   const packLed = $derived((ms.traits ?? []).includes('pack_leader'));
-  const turnMax = $derived(turnLimit(phases, ms.pack_n ?? 0, !pf && (ms.traits ?? []).includes('hoarder')));
+  const turnMax = $derived(turnLimit(phases, ms.pack_n ?? 0, !pf && (ms.traits ?? []).includes('hoarder')) + moreTurns(pf?.heroes.length ?? 1));
   const turnsLeft = $derived(Math.max(0, turnMax - turnNow));
   const phase = $derived(ms.phase ?? 1);
   const every = $derived(ms.every ?? 0);
