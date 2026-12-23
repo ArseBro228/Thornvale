@@ -1,4 +1,4 @@
-// v0.36.5 "A Door of Your Own": houses in cities (chest, bed, five sizes) and workshops for rent (no fee for the work).
+// v0.36.5 "A Door of Your Own": houses in cities (chest, bed, five sizes) and workshops that a hero builds (no fee for the work).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, Player, GameError, sql } from './helpers.mjs';
@@ -9,7 +9,7 @@ const CITY = 'rimeholt';
 const code = (e) => { assert.ok(e instanceof GameError, String(e)); return JSON.parse(e.details ?? '{}').k; };
 const fails = (promise, k) => assert.rejects(promise, (e) => { assert.equal(code(e), k, e.message); return true; });
 
-/** A hero with gold, standing at `spot` ('homes', 'rents' or a spot id) of a city. */
+/** A hero with gold, standing at `spot` ('homes', 'plots' or a spot id) of a city. */
 async function hero(name, spot = 'homes', { gold = 1000000, city = CITY } = {}) {
   const p = await Player.create(name);
   await p.moveTo(city);
@@ -30,6 +30,9 @@ async function item(p, id, equipped = false) {
   return Number(r.id);
 }
 const anItem = async (slot = 'chest') => (await sql(`select id from public.item_templates where slot = $1 order by min_level, id limit 1`, [slot]))[0].id;
+/** A finished workshop, without the building. */
+const ownShop = (p, station, grade = 1) => sql(`insert into public.home_shops (owner_id, city, station, grade) values ($1, $2, $3, $4)
+  on conflict (owner_id, city, station) do update set grade = excluded.grade, ready_at = null`, [p.heroId, CITY, station, grade]);
 const gold = async (p) => Number((await p.hero()).gold);
 const state = (p) => p.call('homes_state');
 const endJob = async (p) => {
@@ -40,7 +43,7 @@ const endJob = async (p) => {
 };
 
 test('every city of the world has a Home Street and a Craftsmen\'s Row, the isle and guild cities do not', async () => {
-  const rows = await sql(`select z.id, z.settlement, count(*) filter (where s.kind = 'homes')::int h, count(*) filter (where s.kind = 'rents')::int r
+  const rows = await sql(`select z.id, z.settlement, count(*) filter (where s.kind = 'homes')::int h, count(*) filter (where s.kind = 'plots')::int r
                             from public.zones z join public.city_spots s on s.city = z.id where z.city group by 1, 2`);
   assert.ok(rows.length >= 25);
   for (const r of rows) {
@@ -60,7 +63,6 @@ test('a hero buys a cottage: gold goes, the next one in another city costs twice
   assert.equal(await gold(p), 17000);
   s = await state(p);
   assert.equal(s.home.size, 1);
-  assert.equal(s.half, true);
   assert.equal(s.price, 6000);
   await fails(p.call('home_buy'), 'e_home_have');
   await p.moveTo('ashcross'); await stand(p, 'homes', 'ashcross');
@@ -242,70 +244,114 @@ test('the XP of a won fight is a tenth higher for a rested hero', async () => {
   assert.equal(b, Math.round(a * 1.1));
 });
 
-test('rent: a day, a week for six, a month for 24, half with a house here, and at most 60 days ahead', async () => {
-  const p = await hero('Tenant', 'rents');
+test('a workshop is built from boards and materials, in as many trips as it takes, and costs no gold', async () => {
+  const p = await hero('Builder', 'plots');
   const g0 = await gold(p);
-  await p.call('shop_rent', { p_station: 'melee', p_days: 1 });
-  assert.equal(await gold(p), g0 - 90);
-  await p.call('shop_rent', { p_station: 'melee', p_days: 7 });
-  assert.equal(await gold(p), g0 - 90 - 540);
-  let s = await state(p);
-  assert.equal(s.at, 'rents');
-  assert.deepEqual(s.shops.map((x) => [x.station, x.grade, x.open]), [['melee', 1, true]]);
-  const days = (new Date(s.shops[0].paid_until) - Date.now()) / 86400000;
-  assert.ok(Math.abs(days - 8) < 0.01, String(days));
-  await p.call('shop_rent', { p_station: 'melee', p_days: 30 });
-  assert.equal(await gold(p), g0 - 90 - 540 - 2160);
-  await fails(p.call('shop_rent', { p_station: 'melee', p_days: 30 }), 'e_shop_ahead');
-  await fails(p.call('shop_rent', { p_station: 'melee', p_days: 2 }), 'e_shop_unknown');
-  await fails(p.call('shop_rent', { p_station: 'bakery', p_days: 1 }), 'e_shop_unknown');
-  await stand(p, 'homes'); await p.call('home_buy');
-  s = await state(p);
-  assert.equal(s.grades[0].rent, 45);
-  await stand(p, 'rents');
-  const g1 = await gold(p);
-  await p.call('shop_rent', { p_station: 'arcane', p_days: 1 });
-  assert.equal(await gold(p), g1 - 45);
+  const st = await state(p);
+  assert.equal(st.at, 'plots');
+  assert.deepEqual(st.shops, []);
+  assert.deepEqual(Object.keys(st.shop_mats).sort(), ['alchemy', 'arcane', 'general', 'jewelry', 'melee', 'ranged']);
+  for (const [k, list] of Object.entries(st.shop_mats)) {
+    assert.equal(list.length, st.grades.length, k);
+    for (const m of list) {
+      assert.ok(Object.keys(m).some((x) => x.startsWith('plank_')), 'boards everywhere');
+      assert.equal((await sql(`select count(*)::int n from public.resources where id = any($1)`, [Object.keys(m)]))[0].n, Object.keys(m).length);
+    }
+  }
+  assert.deepEqual(st.shop_mats.melee[0], { plank_2: 40, ingot_2: 20 });
+  await fails(p.call('shop_build', { p_station: 'bakery' }), 'e_shop_unknown');
+  await fails(p.call('shop_build', { p_station: 'melee' }), 'e_shop_nothing');
+  assert.deepEqual((await state(p)).shops, [], 'nothing brought, no building site');
+  // the first trip brings a part
+  await give(p, { plank_2: 25, ingot_2: 50 });
+  assert.deepEqual(await p.call('shop_build', { p_station: 'melee' }), { brought: 45, missing: 15, started: false });
+  assert.deepEqual(await bag(p), { ingot_2: 30 });
+  let s = (await state(p)).shops[0];
+  assert.deepEqual([s.grade, s.ready_at, s.brought], [0, null, { plank_2: 25, ingot_2: 20 }]);
+  await fails(p.call('shop_build', { p_station: 'melee' }), 'e_shop_nothing');
+  // the second one the rest: the builders start
+  await give(p, { plank_2: 100 });
+  assert.deepEqual(await p.call('shop_build', { p_station: 'melee' }), { brought: 15, missing: 0, started: true });
+  assert.deepEqual(await bag(p), { ingot_2: 30, plank_2: 85 });
+  s = (await state(p)).shops[0];
+  assert.equal(s.grade, 0); assert.ok(s.ready_at); assert.deepEqual(s.brought, {});
+  await fails(p.call('shop_build', { p_station: 'melee' }), 'e_home_building');
+  await sql(`update public.home_shops set ready_at = now() - interval '1 second' where owner_id = $1`, [p.heroId]);
+  s = (await state(p)).shops[0];
+  assert.deepEqual([s.grade, s.ready_at], [1, null]);
+  assert.equal(await gold(p), g0);
+  // it stands only in this city
+  await sql(`update public.characters set location = 'mossy_hollow', city_spot = null where id = $1`, [p.heroId]);
+  const away = await state(p);
+  assert.deepEqual(away.shops, []);
+  assert.deepEqual(away.elsewhere.map((x) => [x.city, x.station, x.grade]), [[CITY, 'melee', 1]]);
 });
 
-test('the work in a rented workshop costs no gold, comes out better and faster', async () => {
-  const p = await hero('Smithy', 'rents');
+test('the builders take what is missing from the chest of the house in the same city', async () => {
+  const p = await hero('Hoarder', 'homes');
+  await p.call('home_buy');
+  await give(p, { plank_2: 60, leather_2: 20 });
+  await p.call('home_store', { p_items: [], p_goods: { plank_2: 50, leather_2: 20 } });
+  await stand(p, 'plots');
+  assert.equal((await p.call('shop_build', { p_station: 'ranged' })).started, true);
+  assert.deepEqual(await bag(p), {});
+  assert.deepEqual((await state(p)).home.goods, { plank_2: 20 });
+});
+
+test('materials come back from a site where the builders have not started, as far as there is room', async () => {
+  const p = await hero('Doubter', 'plots');
+  await fails(p.call('shop_unbuild', { p_station: 'alchemy' }), 'e_shop_site_empty');
+  await give(p, { plank_2: 30, herb_2: 10 });
+  const alchemy = async () => (await sql(`select coalesce(sum(xp), 0)::int xp from public.character_proficiencies where character_id = $1 and prof_id = 'alchemy'`, [p.heroId]))[0].xp;
+  const xp0 = await alchemy();
+  await p.call('shop_build', { p_station: 'alchemy' });
+  assert.deepEqual(await bag(p), {});
+  const [{ cap }] = await sql(`select public.res_cap($1)::int cap`, [p.heroId]);
+  await give(p, { wood_1: cap });
+  await fails(p.call('shop_unbuild', { p_station: 'alchemy' }), 'e_resource_bag_full');
+  await give(p, { wood_1: cap - 15 });
+  assert.equal(await p.call('shop_unbuild', { p_station: 'alchemy' }), 15);
+  assert.equal((await state(p)).shops.length, 1);
+  await give(p, { wood_1: 1 });
+  assert.equal(await p.call('shop_unbuild', { p_station: 'alchemy' }), 25);
+  assert.deepEqual(await bag(p), { wood_1: 1, plank_2: 30, herb_2: 10 });
+  assert.deepEqual((await state(p)).shops, []);
+  assert.equal(await alchemy(), xp0, 'herbs that come back teach nothing');
+});
+
+test('the work in an own workshop costs no gold, comes out better and faster', async () => {
+  const p = await hero('Smithy', 'plots');
   const [r] = await sql(`select * from public.recipes where station = 'melee' and kind = 'weapon' and tier = 1 and gold > 0 order by id limit 1`);
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, $2, public.prof_xp_for(30)) on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId, r.prof]);
   await give(p, Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, v * 20])));
-  await fails(p.call('craft', { p_recipe: r.id, p_times: 1 }), 'e_shop_closed');
-  await p.call('shop_rent', { p_station: 'melee', p_days: 1 });
+  await fails(p.call('craft', { p_recipe: r.id, p_times: 1 }), 'e_shop_none');
+  await ownShop(p, 'melee');
   const g0 = await gold(p);
   await p.call('craft', { p_recipe: r.id, p_times: 3 });
-  let h = await p.hero();
-  assert.equal(h.craft_job.shop, 1);
+  const h = await p.hero();
   const [{ city, own }] = await sql(`select public.craft_secs($1, $2, public.prof_level($3, $4), public.tool_work_n($3, $4, 'speed')) city,
                                             public.craft_secs($1, $2, public.prof_level($3, $4), public.tool_work_n($3, $4, 'speed') + 0.05) own`, [r.kind, r.tier, p.heroId, r.prof]);
   assert.equal(Number(h.craft_job.secs), Number(own));
   assert.ok(Number(own) < Number(city));
-  // the rent runs out while the work goes on: it is still finished, and still free
-  await sql(`update public.home_shops set paid_until = now() - interval '1 minute' where owner_id = $1`, [p.heroId]);
   const last = await endJob(p);
   assert.equal(last.error, undefined);
   assert.equal(last.n, 3);
   assert.equal(await gold(p), g0);
-  await fails(p.call('craft', { p_recipe: r.id, p_times: 1 }), 'e_shop_closed');
   // in the city's own workshop the same piece costs its fee
   await sql(`update public.characters set city_spot = (select id from public.city_spots where city = $2 and station = 'melee') where id = $1`, [p.heroId, CITY]);
   await p.call('craft', { p_recipe: r.id, p_times: 1 });
-  assert.equal((await p.hero()).craft_job.shop, undefined);
   await endJob(p);
   assert.ok(await gold(p) < g0);
 });
 
 test('a tool gives no fee back where none was paid, and the quality bonus of the grade is added', async () => {
-  const p = await hero('Toolman', 'rents');
+  const p = await hero('Toolman', 'plots');
   const [r] = await sql(`select * from public.recipes where station = 'melee' and kind = 'weapon' and tier = 1 and gold > 0 and prof = 'smithing' order by id limit 1`);
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'smithing', public.prof_xp_for(30)) on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId]);
   const [tool] = await sql(`select id from public.item_templates where tool_kind = public.prof_tool('smithing') and tool_tier = 5 limit 1`);
   await sql(`insert into public.inventory (character_id, item_id, equipped, equip_slot) values ($1, $2, true, 'tool_' || public.prof_tool('smithing'))`, [p.heroId, tool.id]);
   await give(p, Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, v * 20])));
-  await p.call('shop_rent', { p_station: 'melee', p_days: 1 });
+  await ownShop(p, 'melee');
   const g0 = await gold(p);
   // notes the bonus every piece is rolled with
   await sql(`create table public.zz_bonus (v numeric)`);
@@ -319,8 +365,8 @@ test('a tool gives no fee back where none was paid, and the quality bonus of the
   assert.equal(Number(lo), Number(want)); assert.equal(Number(hi), Number(want));
 });
 
-test('a temper: free in a rented workshop, with a fee in the city\'s, and only for pieces the workshop is good enough for', async () => {
-  const p = await hero('Quencher', 'rents');
+test('a temper: free in an own workshop, with a fee in the city\'s, and only for pieces the workshop is good enough for', async () => {
+  const p = await hero('Quencher', 'plots');
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'smithing', public.prof_xp_for(60)) on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId]);
   await give(p, { ingot_1: 60, ingot_2: 60, ingot_4: 60 });
   const piece = async (tier) => {
@@ -329,8 +375,8 @@ test('a temper: free in a rented workshop, with a fee in the city\'s, and only f
   };
   const low = await piece(2), high = await piece(4);
   const temper = (inv, res) => p.call('temper_item', { p_inv: inv, p_temper: res, p_station: 'melee' });
-  await fails(temper(low, 'ingot_1'), 'e_shop_closed');
-  await p.call('shop_rent', { p_station: 'melee', p_days: 1 });
+  await fails(temper(low, 'ingot_1'), 'e_shop_none');
+  await ownShop(p, 'melee');
   const g0 = await gold(p);
   await temper(low, 'ingot_1');
   assert.equal(await gold(p), g0);
@@ -348,31 +394,33 @@ test('a temper: free in a rented workshop, with a fee in the city\'s, and only f
   assert.ok(await gold(p) < g0);
 });
 
-test('grades: patterns above the grade are refused, the next grade costs gold, materials and the difference in rent', async () => {
-  const p = await hero('Climber', 'rents');
+test('grades: patterns above the grade are refused, and the workshop works at its old grade until the builders are done', async () => {
+  const p = await hero('Climber', 'plots');
   const [r] = await sql(`select * from public.recipes where station = 'melee' and kind = 'weapon' and tier = 4 order by id limit 1`);
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, $2, public.prof_xp_for(100)) on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId, r.prof]);
-  await give(p, { ...Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, v * 3])), plank_3: 30, ingot_3: 20 });
-  await fails(p.call('shop_upgrade', { p_station: 'melee' }), 'e_shop_closed');
-  await p.call('shop_rent', { p_station: 'melee', p_days: 7 });
-  await fails(p.call('craft', { p_recipe: r.id, p_times: 1 }), 'e_shop_grade');
+  await ownShop(p, 'melee');
   const s = await state(p);
   assert.deepEqual(s.grades.map((g) => g.tier), [3, 5, 7, 9, 10]);
-  assert.equal(s.shops[0].up_rent, 7 * 90);
+  await give(p, s.shop_mats.melee[1]);
   const g0 = await gold(p);
-  assert.equal(await p.call('shop_upgrade', { p_station: 'melee' }), 2);
-  assert.equal(await gold(p), g0 - 4000 - 630);
+  assert.equal((await p.call('shop_build', { p_station: 'melee' })).started, true);
+  await give(p, Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, v * 3])));
+  await fails(p.call('craft', { p_recipe: r.id, p_times: 1 }), 'e_shop_grade');
+  await sql(`update public.home_shops set ready_at = now() - interval '1 second' where owner_id = $1`, [p.heroId]);
   await p.call('craft', { p_recipe: r.id, p_times: 1 });
-  assert.equal((await p.hero()).craft_job.shop, 2);
+  await endJob(p);
+  assert.equal(await gold(p), g0);
+  await ownShop(p, 'melee', 5);
+  await fails(p.call('shop_build', { p_station: 'melee' }), 'e_shop_best');
 });
 
 test('what heroes own is closed to direct reading and writing, and the helpers cannot be called', async () => {
-  const [r] = await sql(`select ${['homes', 'home_items', 'home_goods', 'home_shops', 'home_sizes', 'home_shop_grades'].map((t) => `has_table_privilege('authenticated', 'public.${t}', 'select, insert, update, delete')`).join(' or ')} as open`);
+  const [r] = await sql(`select ${['homes', 'home_items', 'home_goods', 'home_shops', 'home_sizes', 'home_shop_grades', 'home_shop_mats'].map((t) => `has_table_privilege('authenticated', 'public.${t}', 'select, insert, update, delete')`).join(' or ')} as open`);
   assert.equal(r.open, false);
   const open = await sql(`select p.oid::regprocedure::text f from pg_proc p where p.pronamespace = 'public'::regnamespace
-     and p.proname in ('home_pay', 'home_mine', 'home_require', 'home_size', 'home_price', 'rested_x', 'own_shop_grade', 'shop_rent_cost', 'shop_up_rent', 'shop_tier', 'meal_edge', 'station_name')
+     and p.proname in ('home_pay', 'home_mine', 'home_require', 'home_size', 'home_price', 'rested_x', 'own_shop_grade', 'home_spend', 'shop_grade', 'shop_tier', 'meal_edge', 'station_name')
      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`);
   assert.deepEqual(open, []);
-  const anon = await sql(`select p.proname f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(home_|homes_|shop_(rent|up))' and has_function_privilege('anon', p.oid, 'execute')`);
+  const anon = await sql(`select p.proname f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(home_|homes_|shop_(build|unbuild))' and has_function_privilege('anon', p.oid, 'execute')`);
   assert.deepEqual(anon, []);
 });

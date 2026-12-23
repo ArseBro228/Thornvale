@@ -1800,7 +1800,7 @@
         <li><strong>Two materials</strong>: the <strong>body</strong> of a piece says how strong it is, that is its tier. Its <strong>temper</strong> says what it is like: a second material with a nature of its own. Any tier works with any body, so Copper and Silver stay useful at level 60.</li>
         <li><strong>What takes what</strong>: metal weapons, shields and heavy armor are tempered with metal; bows, crossbows, staves, wands, totems, quarterstaves, lutes, quills and decks of cards with wood; light and medium armor and grimoires with leather. Robes, jewelry and tools take no temper yet.</li>
         <li><strong>When</strong>: while the piece is made, in the forge window, or later in the <strong>Temper</strong> tab of the Melee, Ranged and Arcane Workshop. A piece from a shop or from a monster can be tempered too, and every one of the three benches takes every piece.</li>
-        <li><strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier's metal is worth. In a workshop that you rent there is no fee.</li>
+        <li><strong>Price</strong>: 2 units of the material for every tier of the piece for a weapon, a shield, chest or legs, 1 unit for the smaller pieces. While you craft it costs no extra gold and only pieces that come out use it. A finished piece also costs a fee: a tenth of what an equal amount of its own tier's metal is worth. In your own workshop there is no fee.</li>
         <li><strong>Skill</strong>: Smithing for metal, Woodworking for wood, Leatherworking for leather, at the level the material's own tier asks for: 0, 5, 10, 20, 30, 40, 50, 60, 70, 80. It teaches a little of that trade.</li>
         <li>What a temper gives <strong>grows with the tier of the piece</strong>, not with its own. One-handed weapons get 60% of what two-handed ones do, small pieces of armor half of what chest and legs do.</li>
         <li>A piece has one temper. A new one takes the place of the old. Dismantling gives half of the temper's material back, and auto-dismantle never touches a tempered piece.</li>
@@ -1821,7 +1821,7 @@
             <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>
           </ul>
           Weapons and armor are made in the <strong>forge window</strong>: pick the piece, its body (the tier) and its temper, and see it before you make it. Everything else stands in a list with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
-        <li><strong>No fee:</strong> rent a workshop of your own on Craftsmen's Row (see Cities, Your own workshop). It is worth it when you craft a lot.</li>
+        <li><strong>No fee:</strong> build a workshop of your own on Craftsmen's Row (see Cities, Your own workshop). It is worth it when you craft a lot.</li>
         <li><strong>Alchemy</strong> (Herb Garden, in the Workshops district): brew every salve, draught and mana potion, the Apothecary's oils, charms and flasks, and 8 brews no shop sells: Thornmend Wrap, Greater Healing Draught, Phoenix Draught, Primal Draught, Ironbark Tonic, Venom Phial, Shadowflask and Elixir of Might. Magical brews take essence. You can also <strong>transmute</strong> 3 herbs into 1 of the next tier.</li>
         <li>Alchemy is tied to <strong>Herbalism</strong>: every brew has a chance of an extra one, +0.5% per Herbalism level and +0.25% per Alchemy level (slower past 60%). Gathering herbs also teaches a little Alchemy. Better recipes need higher Alchemy.</li>
       </ul>
@@ -2031,20 +2031,21 @@
     <section data-tab="city" class:off={tab !== 'city'}>
       <h2>🔑 Your own workshop</h2>
       <ul>
-        <li>On <strong>Craftsmen's Row</strong>, next to Home Street, Jory Tenpenny rents out six workshops: Melee, Ranged, Arcane, Jewelry, General and Alchemy. While the rent is paid, <strong>you pay no fee for the work</strong> there, tempering included, however much you make. You still need the materials and the skill.</li>
-        <li>Pay for a day, a week (the price of 6 days) or 30 days (the price of 24), up to 60 days ahead. With a house in the same city the rent is <strong>half</strong>.</li>
-        <li>If the rent runs out, the workshop closes. It keeps its grade: pay again and it opens as you left it. Work you have begun is finished in any case.</li>
-        <li>A workshop starts bare. Each grade takes gold and materials once, raises the rent and makes the workshop better:
+        <li>On <strong>Craftsmen's Row</strong>, next to Home Street, there are six building plots: Melee, Ranged, Arcane, Jewelry, General and Alchemy. Jory Tenpenny's builders put a workshop up for you. It costs <strong>no gold</strong>, only planks and materials, and it has no upkeep.</li>
+        <li>In your own workshop <strong>you pay no fee for the work</strong>, tempering included, however much you make. You still need the materials and the skill.</li>
+        <li>Bring the materials in as many trips as you like: they wait on the building site, and you can take them back until the builders start. When everything is there, they start by themselves. With a house in the same city they take what is missing from its chest.</li>
+        <li>Each grade takes more and makes the workshop better. You can use the workshop while the builders improve it:
           <div class="scroll"><table class="grid">
-            <thead><tr><th>Grade</th><th class="n">Rent a day</th><th class="n">To improve</th><th>Patterns up to</th><th class="n">Quality bonus</th><th class="n">Faster</th></tr></thead>
+            <thead><tr><th>Grade</th><th class="n">Planks</th><th class="n">Materials</th><th>Of tier</th><th class="n">Building</th><th>Patterns up to</th><th class="n">Quality bonus</th><th class="n">Faster</th></tr></thead>
             <tbody>
-              <tr><td>Bare workshop</td><td class="n">90</td><td class="n">free</td><td>Silver</td><td class="n">+4%</td><td class="n">5%</td></tr>
-              <tr><td>Good workshop</td><td class="n">180</td><td class="n">4,000</td><td>Starsilver</td><td class="n">+8%</td><td class="n">10%</td></tr>
-              <tr><td>Fine workshop</td><td class="n">300</td><td class="n">15,000</td><td>Thornheart</td><td class="n">+12%</td><td class="n">15%</td></tr>
-              <tr><td>Great workshop</td><td class="n">600</td><td class="n">50,000</td><td>Skyforge</td><td class="n">+16%</td><td class="n">20%</td></tr>
-              <tr><td>Masterwork workshop</td><td class="n">900</td><td class="n">150,000</td><td>Heartstone</td><td class="n">+20%</td><td class="n">25%</td></tr>
+              <tr><td>Plain workshop</td><td class="n">40</td><td class="n">20</td><td>Iron</td><td class="n">10 min</td><td>Silver</td><td class="n">+4%</td><td class="n">5%</td></tr>
+              <tr><td>Good workshop</td><td class="n">80</td><td class="n">40</td><td>Silver</td><td class="n">30 min</td><td>Starsilver</td><td class="n">+8%</td><td class="n">10%</td></tr>
+              <tr><td>Fine workshop</td><td class="n">140</td><td class="n">70</td><td>Starsilver</td><td class="n">2 hours</td><td>Thornheart</td><td class="n">+12%</td><td class="n">15%</td></tr>
+              <tr><td>Great workshop</td><td class="n">220</td><td class="n">110</td><td>Thornheart</td><td class="n">6 hours</td><td>Skyforge</td><td class="n">+16%</td><td class="n">20%</td></tr>
+              <tr><td>Masterwork workshop</td><td class="n">360</td><td class="n">180</td><td>Skyforge</td><td class="n">12 hours</td><td>Heartstone</td><td class="n">+20%</td><td class="n">25%</td></tr>
             </tbody>
           </table></div></li>
+        <li>Besides the planks a Melee Workshop takes ingots and a Ranged Workshop leather. The others take two materials: Arcane leather and essences, Jewelry ingots and gems, General ingots and leather, Alchemy ingots and herbs. Jory shows you the exact numbers.</li>
         <li>The city's own workshops stay as they are: they make everything, for a fee.</li>
       </ul>
     </section>

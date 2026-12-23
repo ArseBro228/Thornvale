@@ -2876,6 +2876,10 @@
    "city_build_finish"
   ],
   [
+   "The builders start on your {0} in {1}. It is going to be a {2}.",
+   "shop_build"
+  ],
+  [
    "The builders start on your house in {0}. It is going to be a {1}.",
    "home_upgrade"
   ],
@@ -3992,10 +3996,6 @@
    "journey_leg"
   ],
   [
-   "You pay {0} gold of rent for your {1} in {2} (days: {3}).",
-   "shop_rent"
-  ],
-  [
    "You pay {0} gold toll on the roads of {1}.",
    "journey_leg_v0211"
   ],
@@ -4270,10 +4270,6 @@
   [
    "Your {0} hits again",
    "battle_use_skill_core"
-  ],
-  [
-   "Your {0} in {1} is a {2} now.",
-   "shop_upgrade"
   ],
   [
    "Your {0} saved you {1} gold.",

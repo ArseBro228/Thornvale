@@ -1,107 +1,119 @@
 <script lang="ts">
-  // v0.36.5: Craftsmen's Row: six workshops for rent. The open one is the same bench as the city's, without a fee and with the bonuses of its grade.
+  // v0.36.5: Craftsmen's Row: six building plots. A finished workshop is the same bench as the city's, without a fee and with the bonuses of its grade.
   import { onMount } from 'svelte';
   import Info from './Info.svelte';
+  import ItemIcon from './ItemIcon.svelte';
   import Metal from './Metal.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
   import Workshop from './Workshop.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
-  import { homes, improveShop, loadHomes, longTime, pct, rentShop, secsTo, SHOP_KINDS, SHOP_ORDER } from '../lib/homes.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import { buildShop, homes, loadHomes, pct, secsTo, SHOP_KINDS, SHOP_ORDER, unbuildShop, type ShopGrade } from '../lib/homes.svelte';
+  import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import type { Station } from '../lib/types';
 
   onMount(() => { void loadHomes(); });
   const me = $derived(game.me!);
   const st = $derived(homes.state?.city === me.character.location ? homes.state : null);
-  const gold = $derived(me.character.gold);
   let now = $state(serverNow());
   $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
 
-  const saved = localStorage.getItem('tv-rent-shop') as Station | null;
+  const saved = localStorage.getItem('tv-own-shop') as Station | null;
   let picked = $state<Station | null>(saved && SHOP_ORDER.includes(saved) ? saved : null);
-  function pick(s: Station) { picked = s; localStorage.setItem('tv-rent-shop', s); }
+  function pick(s: Station) { picked = s; localStorage.setItem('tv-own-shop', s); }
   const shopOf = (s: Station) => st?.shops.find((x) => x.station === s) ?? null;
-  /** The one you last looked at, else one you rent, else the first. */
-  const cur = $derived<Station>(picked ?? st?.shops.find((x) => x.open)?.station ?? st?.shops[0]?.station ?? SHOP_ORDER[0]);
+  /** The one you last looked at, else one that stands, else the first. */
+  const cur = $derived<Station>(picked ?? st?.shops.find((x) => x.grade > 0)?.station ?? st?.shops[0]?.station ?? SHOP_ORDER[0]);
   const shop = $derived(shopOf(cur));
-  const left = $derived(shop ? secsTo(shop.paid_until, now) : 0);
-  const open = $derived(left > 0);
-  const grade = $derived(st ? st.grades[(shop?.grade ?? 1) - 1] : null);
-  const next = $derived(st && shop ? (st.grades[shop.grade] ?? null) : null);
+  const grade = $derived<ShopGrade | null>(st?.grades[(shop?.grade ?? 0) - 1] ?? null);
+  const next = $derived<ShopGrade | null>(st?.grades[shop?.grade ?? 0] ?? null);
+  const buildLeft = $derived(secsTo(shop?.ready_at, now));
+  // The builders are done: ask the server once.
+  let asked = '';
+  $effect(() => {
+    const done = st?.shops.find((x) => x.ready_at && secsTo(x.ready_at, now) === 0)?.ready_at;
+    if (done && asked !== done) { asked = done; setTimeout(() => void loadHomes(), 1200); }
+  });
+
   const have = (id: string) => (me.resources?.[id] ?? 0) + (st?.home?.goods[id] ?? 0);
-  const upGold = $derived((next?.gold ?? 0) + (open ? (shop?.up_rent ?? 0) : 0));
-  const canUp = $derived(!!next && open && gold >= upGold && Object.entries(next.mats).every(([id, n]) => have(id) >= n));
-  // A job that was begun while the rent was paid goes on after it: the bench stays on the screen until it is done.
-  const working = $derived(me.character.action === 'craft' && !!me.character.craft_job?.shop);
+  /** What the next grade takes: needed, already on the site, still missing, and how much of that the hero can bring now. */
+  const needs = $derived(Object.entries(st?.shop_mats[cur]?.[shop?.grade ?? 0] ?? {}).map(([id, n]) => {
+    const there = shop?.brought[id] ?? 0;
+    return { id, n, there, bring: Math.min(n - there, have(id)), r: game.resources[id] };
+  }).sort((a, b) => (a.r?.sort ?? 0) - (b.r?.sort ?? 0)));
+  const all = $derived(needs.every((x) => x.there + x.bring >= x.n));
+  const some = $derived(needs.some((x) => x.bring > 0));
+  const waiting = $derived(needs.reduce((a, x) => a + x.there, 0));
   const busy = $derived(game.busy || !!me.character.action);
-  async function improve() {
-    if (next && (await confirm(__t('Pay {0} gold and the materials for a better workshop? From now on the rent is {1} gold a day.', [upGold.toLocaleString(), next.rent.toLocaleString()])))) void improveShop(cur);
-  }
-  async function pay(days: 1 | 7 | 30) {
-    const cost = days === 1 ? grade!.rent : days === 7 ? grade!.week : grade!.month;
-    if (cost >= 1000 && !(await confirm(__t('Pay {0} gold of rent?', [cost.toLocaleString()])))) return;
-    void rentShop(cur, days);
+  async function build() {
+    if (all && next && !(await confirm(__t('Let the builders start? They use up the materials, and it takes {0}.', [fmtDur(next.secs)])))) return;
+    void buildShop(cur);
   }
 </script>
 
+{#snippet facts(g: ShopGrade)}
+  <span>Patterns up to <Metal t={g.tier} /></span>
+  <span>Quality bonus <strong>+{pct(g.quality)}</strong></span>
+  <span>Work {pct(g.speed)} faster</span>
+{/snippet}
+
 <div class="row-of stack">
-{#if !st || !grade}
-  <div class="panel"><p class="muted small">Jory looks for the rent book…</p></div>
+{#if !st}
+  <div class="panel"><p class="muted small">Jory looks for the drawings…</p></div>
 {:else}
   <div class="panel stack">
-    <h3>Workshops for rent<Info><p>Pay the rent and the bench is yours: nobody asks a fee for the work, however much you make. The city's own workshops stay as they are.</p><p>If the rent runs out, the workshop closes, but it keeps its grade. Pay again and it opens as you left it. Work that has begun is finished.</p><p>A house in the same city halves the rent. A week costs six days, a month twenty-four.</p></Info></h3>
-    <p class="story">“Six doors, six benches, no questions. Pay on time and we will be friends.”</p>
-    <div class="shops" role="tablist" aria-label="Workshops for rent">
+    <h3>Your own workshops<Info><p>Bring planks and materials and the builders put a workshop up. It costs no gold, it stays yours, and nobody asks a fee for the work in it, however much you make. The city's own workshops stay as they are.</p><p>You can bring the materials in many trips. They wait on the building site, and you can take them back until the builders start.</p><p>Materials are taken from your Resource Bag first, then from the chest of your house in this city.</p></Info></h3>
+    <p class="story">“Bring me boards and I give you walls. The plot costs nothing, the city has plenty.”</p>
+    <div class="shops" role="tablist" aria-label="Your own workshops">
       {#each SHOP_ORDER as s (s)}
         {@const x = shopOf(s)}
-        {@const l = x ? secsTo(x.paid_until, now) : 0}
-        <button role="tab" class="shop" class:on={cur === s} class:lit={l > 0} aria-selected={cur === s} onclick={() => pick(s)}>
+        {@const l = secsTo(x?.ready_at, now)}
+        <button role="tab" class="shop" class:on={cur === s} class:lit={!!x?.grade} aria-selected={cur === s} onclick={() => pick(s)}>
           <PlaceIcon name={SHOP_KINDS[s].icon} size={26} />
           <span class="st"><strong>{SHOP_KINDS[s].short}</strong>
-            <span class="small {l > 0 ? 'good' : x ? 'bad' : 'muted'}">{l > 0 ? __t('{0} left', [longTime(l)]) : x ? 'closed: rent not paid' : 'for rent'}</span></span>
+            <span class="small {x?.grade ? 'good' : 'muted'}">{l > 0 ? __t('ready in {0}', [fmtDur(l)]) : x?.grade ? st.grades[x.grade - 1].name : x ? 'building site' : 'empty plot'}</span></span>
         </button>
       {/each}
     </div>
     <div class="deal stack">
       <div class="spread">
-        <span><strong class="big">{SHOP_KINDS[cur].name}</strong> <span class="muted small">{shop ? grade.name : SHOP_KINDS[cur].makes}</span></span>
-        {#if shop}<span class="pips" title="Grade {shop.grade} of {st.grades.length}" aria-label="Grade {shop.grade} of {st.grades.length}">{#each st.grades as g (g.grade)}<i class:f={g.grade <= shop.grade}></i>{/each}</span>{/if}
+        <span><strong class="big">{SHOP_KINDS[cur].name}</strong> <span class="muted small">{grade ? grade.name : SHOP_KINDS[cur].makes}</span></span>
+        {#if grade}<span class="pips" title="Grade {grade.grade} of {st.grades.length}" aria-label="Grade {grade.grade} of {st.grades.length}">{#each st.grades as g (g.grade)}<i class:f={g.grade <= grade.grade}></i>{/each}</span>{/if}
       </div>
-      <div class="facts small">
-        <span>Fee for the work: <strong class="good">none</strong></span>
-        <span>Patterns up to <Metal t={grade.tier} /></span>
-        <span>Quality bonus <strong>+{pct(grade.quality)}</strong></span>
-        <span>Work {pct(grade.speed)} faster</span>
-      </div>
-      <div class="row pay">
-        <button class:primary={!open} disabled={busy || gold < grade.rent} onclick={() => pay(1)}>1 day · {grade.rent.toLocaleString()}g</button>
-        <button disabled={busy || gold < grade.week} onclick={() => pay(7)}>7 days · {grade.week.toLocaleString()}g</button>
-        <button disabled={busy || gold < grade.month} onclick={() => pay(30)}>30 days · {grade.month.toLocaleString()}g</button>
-        <span class="small {open ? 'good' : 'muted'}">{open ? __t('Paid for {0}', [longTime(left)]) : shop ? 'The door is locked until you pay.' : ''}</span>
-      </div>
-      <p class="small muted note">{st.half ? 'Half the rent: you have a house in this city.' : 'With a house in this city you would pay half the rent.'}</p>
-      {#if next}
-        <div class="next stack">
-          <div class="facts small"><strong>{next.name}</strong><span>Patterns up to <Metal t={next.tier} /></span><span>Quality bonus <strong>+{pct(next.quality)}</strong></span><span>Work {pct(next.speed)} faster</span><span>Rent {next.rent.toLocaleString()} gold a day</span></div>
-          <div class="cost small">
-            <span class:bad={gold < upGold} class:good={gold >= upGold}>{upGold.toLocaleString()} gold</span>
-            {#each Object.entries(next.mats) as [id, n] (id)}<span class:bad={have(id) < n} class:good={have(id) >= n}>{n} × {game.resources[id]?.name ?? id} <span class="muted">({have(id).toLocaleString()})</span></span>{/each}
-            <Info>You pay this once. {open && shop!.up_rent ? `It includes ${shop!.up_rent.toLocaleString()} gold: the higher rent for the days you have already paid.` : 'The rent must be paid to improve a workshop.'} Materials are taken from your Resource Bag first, then from the chest of your house here.</Info>
-            <button disabled={busy || !canUp} onclick={improve}>Improve</button>
+      {#if grade}<div class="facts small"><span>Fee for the work: <strong class="good">none</strong></span>{@render facts(grade)}</div>{/if}
+      {#if buildLeft > 0 && next}
+        <div class="small">The builders are at work: {next.name} in {fmtDur(buildLeft)}.</div>
+        <div class="bar thin"><div style="width:{Math.min(100, 100 - (buildLeft / Math.max(1, next.secs)) * 100)}%;background:var(--good)"></div></div>
+      {:else if next}
+        <div class="next stack" class:first={!grade}>
+          <div class="facts small"><strong>{next.name}</strong>{#if !grade}<span>Fee for the work: <strong class="good">none</strong></span>{/if}{@render facts(next)}<span>Building time {fmtDur(next.secs)}</span></div>
+          <div class="needs">
+            {#each needs as x (x.id)}
+              <div class="need small" class:done={x.there >= x.n}>
+                <ItemIcon kind={RESOURCE_GLYPH[x.r?.kind] ?? 'ore'} tint={RESOURCE_TINT[x.r?.kind]} size={22} />
+                <span class="grow">{x.r?.name ?? x.id}</span>
+                <span class="nums"><strong class={x.there >= x.n ? 'good' : ''}>{x.there}/{x.n}</strong>{#if x.there < x.n}<span class={x.there + x.bring >= x.n ? 'good' : 'bad'}>you have {have(x.id).toLocaleString()}</span>{/if}</span>
+              </div>
+            {/each}
+          </div>
+          <div class="row">
+            <button class:primary={all || !grade} disabled={busy || !some} onclick={build}>{all ? 'Build' : 'Bring what I have'}</button>
+            {#if waiting}<button disabled={busy} onclick={() => void unbuildShop(cur)}>Take back</button>{/if}
+            <span class="small muted">No gold, no upkeep.</span>
           </div>
         </div>
       {/if}
     </div>
   </div>
-  {#if open || working}
+  {#if grade}
     <Workshop npc={null} station={cur} />
   {/if}
   {#if st.elsewhere.length}
     <div class="panel">
       <h3>Your workshops in other cities</h3>
       {#each st.elsewhere as x (`${x.city}:${x.station}`)}
-        <div class="line small"><span class="grow">{game.zones.find((z) => z.id === x.city)?.name ?? x.city} · {SHOP_KINDS[x.station].name} <span class="muted">{st.grades[x.grade - 1]?.name}</span></span><span class={secsTo(x.paid_until, now) > 0 ? 'good' : 'bad'}>{secsTo(x.paid_until, now) > 0 ? __t('{0} left', [longTime(secsTo(x.paid_until, now))]) : 'closed: rent not paid'}</span></div>
+        <div class="line small"><span class="grow">{game.zones.find((z) => z.id === x.city)?.name ?? x.city} · {SHOP_KINDS[x.station].name}</span><span class="muted">{x.grade ? st.grades[x.grade - 1]?.name : 'building site'}</span></div>
       {/each}
     </div>
   {/if}
@@ -122,9 +134,12 @@
   .pips { display: inline-flex; gap: 0.25rem; }
   .pips i { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid var(--accent); }
   .pips i.f { background: var(--accent); }
-  .facts, .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; }
-  .pay { align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-  .note { margin: 0.3rem 0 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; }
+  .next.first { padding-top: 0; border-top: 0; }
+  .needs { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.3rem 1rem; }
+  .need { display: flex; align-items: center; gap: 0.5rem; }
+  .need.done { opacity: 0.75; }
+  .nums { display: inline-flex; gap: 0.5rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .next { --gap: 0.35rem; padding-top: 0.55rem; border-top: 1px dashed var(--line); }
   .line { display: flex; gap: 0.6rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }

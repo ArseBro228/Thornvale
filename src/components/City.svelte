@@ -151,7 +151,7 @@
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
   $effect(() => localStorage.setItem('tv-ec-tab', cityView.ec));
-  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'rents';
+  type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
@@ -163,7 +163,7 @@
     : s.kind === 'embassy' ? __t('the envoy of the merchants\' league')
     : s.kind === 'kitchen' ? __t('Cook Ambrose Tallow')
     : s.kind === 'homes' ? __t('Petra Lockett, who has all the keys')
-    : s.kind === 'rents' ? __t('Jory Tenpenny, who keeps the rent book')
+    : s.kind === 'plots' ? __t('Jory Tenpenny, the master builder')
     : s.kind === 'court' ? ((s.npc as string | null) === 'ashcross' ? __t('The Speaker of the Council') : __t('The Herald of the Crown'))
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
@@ -568,7 +568,7 @@
     <Kitchen />
   {:else if shown === 'homes'}
     <HomeStreet />
-  {:else if shown === 'rents'}
+  {:else if shown === 'plots'}
     <CraftRow />
   {:else if shown === 'court'}
     <RoyalCourt />

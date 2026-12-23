@@ -2701,21 +2701,25 @@
    "kind": "err",
    "text": "The passage to {0} costs {1} gold"
   },
-  "e_shop_ahead": {
-   "kind": "err",
-   "text": "The rent can be paid {0} days ahead at most"
-  },
   "e_shop_best": {
    "kind": "err",
    "text": "This workshop is as good as they get"
   },
-  "e_shop_closed": {
-   "kind": "err",
-   "text": "Pay the rent of this workshop first"
-  },
   "e_shop_grade": {
    "kind": "err",
    "text": "Your workshop is not good enough for this pattern yet"
+  },
+  "e_shop_none": {
+   "kind": "err",
+   "text": "You have no workshop of this kind here"
+  },
+  "e_shop_nothing": {
+   "kind": "err",
+   "text": "You have none of the materials that are still missing"
+  },
+  "e_shop_site_empty": {
+   "kind": "err",
+   "text": "There are no materials on this site"
   },
   "e_shop_unknown": {
    "kind": "err",

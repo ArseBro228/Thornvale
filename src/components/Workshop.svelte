@@ -62,7 +62,7 @@
   const NPC_STATION: Record<string, Station> = { tilda: 'general', brann: 'melee', ysolde: 'ranged', orrin: 'arcane', linnea: 'jewelry', herbalist: 'alchemy' };
   const station = $derived<Station>(at ?? NPC_STATION[npc ?? 'tilda'] ?? 'general');
   const S = $derived(STATIONS[station]);
-  /** v0.36.5: a workshop the hero rents: nobody's quote hangs there. */
+  /** v0.36.5: the hero's own workshop: nobody's quote hangs there. */
   const own = $derived(ownAt(station));
   const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station));
   const kinds = $derived(S.kinds.filter((k) => mine.some((r) => r.kind === k)));

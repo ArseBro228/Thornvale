@@ -130,7 +130,7 @@
         <ul class="gets small">
           <li>A chest for {st.sizes[0].items} items and {st.sizes[0].goods.toLocaleString()} materials. It frees your bag and stays in {cityName}.</li>
           <li>A bed: full health and mana at once, then +{pct(st.sizes[0].rested)} XP from fights, gathering and crafting for {st.rested_hours} hours.</li>
-          <li>Half the rent for workshops on Craftsmen's Row in {cityName}.</li>
+          <li>Builders in {cityName} take materials straight from the chest, for your own workshop too.</li>
         </ul>
         <div class="row"><button class="primary" disabled={game.busy || gold < st.price} onclick={buy}>Buy for {st.price.toLocaleString()} gold</button>{#if gold < st.price}<span class="small bad">You have {gold.toLocaleString()}.</span>{/if}</div>
       </div>
