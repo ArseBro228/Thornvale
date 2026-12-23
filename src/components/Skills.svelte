@@ -11,6 +11,7 @@
   import AnswerPick from './AnswerPick.svelte';
   import EchoBook from './EchoBook.svelte';
   import MixBook from './MixBook.svelte';
+  import OathBook from './OathBook.svelte';
   import { echoGreatSlots, echoSlots, isEcho, isGreat, plainEcho } from '../lib/echoes';
 
   let { echoes = false }: { /** v0.35.0: the Echo book of a Mimic instead of the skills */ echoes?: boolean } = $props();
@@ -278,6 +279,7 @@
       </div>
     {/if}
     {#if c.class === 'artificer'}<MixBook />{/if}
+    {#if c.class === 'oathsworn'}<OathBook />{/if}
     <AnswerPick />
 
     <div class="panel filt">

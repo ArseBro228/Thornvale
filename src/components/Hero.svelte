@@ -157,7 +157,7 @@
 
   const statIds: StatId[] = ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'];
   // v0.13.6: the attribute your weapon strikes with, and the soft cap.
-  const scaleStat = $derived(({ str: 'str', dex: 'dex', int: 'intellect' } as Record<string, StatId>)[me.stats.scale ?? '']);
+  const scaleStat = $derived(({ str: 'str', dex: 'dex', int: 'intellect', agi: 'agi', resolve: 'resolve' } as Record<string, StatId>)[me.stats.scale ?? '']);
   const cap = $derived(me.stats.cap ?? 0);
   const p1 = (x: number | undefined) => `${Math.round((x ?? 0) * 1000) / 10}%`;
   const newSheet = $derived(me.stats.cap !== undefined);

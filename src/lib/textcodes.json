@@ -1893,6 +1893,34 @@
    "kind": "err",
    "text": "Numbers must be 0 or more"
   },
+  "e_oath_broken": {
+   "kind": "err",
+   "text": "You broke this oath in this fight. Swear another one first"
+  },
+  "e_oath_none": {
+   "kind": "err",
+   "text": "You did not bring this oath"
+  },
+  "e_oath_on": {
+   "kind": "err",
+   "text": "You are under this oath already"
+  },
+  "e_oath_one": {
+   "kind": "err",
+   "text": "You are under an oath already"
+  },
+  "e_oath_shame": {
+   "kind": "err",
+   "text": "Nobody believes you yet: {0} turns"
+  },
+  "e_oath_unknown": {
+   "kind": "err",
+   "text": "You do not know this oath yet"
+  },
+  "e_oaths_three": {
+   "kind": "err",
+   "text": "Three oaths, and no more"
+  },
   "e_one_brand_per_skill": {
    "kind": "err",
    "text": "A skill can take only one Sigil that changes its damage type"
@@ -3669,6 +3697,10 @@
    "kind": "log",
    "text": "{0}: {1} for {2} turns."
   },
+  "l_forbidden": {
+   "kind": "log",
+   "text": "{0} is forbidden every special move for {1} turns."
+  },
   "l_gathers_its_strength": {
    "kind": "log",
    "text": "{0} gathers its strength."
@@ -3780,6 +3812,22 @@
   "l_not_alone_more_close": {
    "kind": "log",
    "text": "It is not alone: {0} more {1} close by and will answer its call."
+  },
+  "l_oath_broken": {
+   "kind": "log",
+   "text": "{0} Your oath is broken: {1}. It costs you {2} HP."
+  },
+  "l_oath_mends": {
+   "kind": "log",
+   "text": "Your word holds you up (+{0} HP)."
+  },
+  "l_oath_sworn": {
+   "kind": "log",
+   "text": "You swear an oath, {0}: \"{1}\""
+  },
+  "l_oath_word": {
+   "kind": "log",
+   "text": "By your word: every Weight counts double, and nothing can break your oath this turn and the next."
   },
   "l_on": {
    "kind": "log",

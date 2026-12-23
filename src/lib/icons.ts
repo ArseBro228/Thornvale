@@ -32,6 +32,11 @@ export const SKILL_GLYPHS: Record<string, string> = {
   gear: 'M13.5 2h5l.8 3.800 2.600 1.100 3.300-2.100 3.500 3.500-2.100 3.300 1.100 2.600 3.800.8v5l-3.800.8-1.100 2.600 2.100 3.300-3.500 3.500-3.300-2.100-2.600 1.100-.8 3.800h-5l-.8-3.800-2.600-1.100-3.300 2.100-3.500-3.500 2.100-3.300-1.100-2.600L.5 20v-5l3.800-.8 1.100-2.600-2.100-3.300 3.500-3.500 3.300 2.100 2.600-1.100zM16 11.500a6 6 0 100 12 6 6 0 000-12z',
   flask: 'M11 2h10v3h-2v8l9 13a2.800 2.800 0 01-2.400 4H6.400A2.800 2.800 0 014 26l9-13V5h-2zM12.500 19l-4 6h15l-4-6z',
   valve: 'M14.500 2h3v6.200a8 8 0 015.900 5.300H30v3h-6.500a8 8 0 01-6 5.800V30h-3v-7.700a8 8 0 01-6-5.800H2v-3h6.600a8 8 0 015.900-5.300zM16 11.500a4 4 0 100 8 4 4 0 000-8z',
+  quill: 'M28 3C17 4 10 10 8 20l-4 9 2 1 4-8c9-1 16-8 18-19zM12 19c2-5 6-9 11-12-3 5-7 9-11 12z',
+  seal: 'M16 2a10 10 0 100 20 10 10 0 000-20zm0 4a6 6 0 110 12 6 6 0 010-12zM8.500 21.500L5.500 30l5-1.500 3 2.500 2-7zM23.500 21.500l3 8.500-5-1.500-3 2.500-2-7z',
+  brokenseal: 'M15 3A12 12 0 006.500 24l5-7.500-4.500-3 7-4.500zM19.500 4l-3.500 7 5 3.500L14.500 23 12 28.500A12 12 0 0019.500 4z',
+  palm: 'M11 30c-3.500-3-6-8-7-12 0-2 2.200-2.200 3.200-.8L9.500 21V7.500c0-2.800 3.600-2.800 3.600 0V15h1V4.500c0-2.800 3.600-2.800 3.600 0V15h1V6c0-2.800 3.600-2.800 3.600 0v10h1v-5.500c0-2.800 3.600-2.800 3.600 0V22c0 4-2 6-3.400 8z',
+  weight: 'M16 3a5 5 0 00-4.600 7H8L4 29h24l-4-19h-3.400A5 5 0 0016 3zm0 3a2 2 0 110 4 2 2 0 010-4z',
   dagger: 'M27 2l3 3-13 15-3-3zM12 18l2 2-2 2 3 3-2 2-3-3-4 4-2-2 4-4-3-3 2-2 3 3z',
 };
 
@@ -89,6 +94,12 @@ export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill,
   if (fx.machine || fx.fit || fx.work) return 'gear';
   if (fx.mix || fx.brew) return 'flask';
   if (fx.vent || fx.cool || fx.burst) return 'valve';
+  // v0.35.2: what an Oathsworn swears, keeps and breaks.
+  if (fx.breaks) return 'brokenseal';
+  if (fx.forbid) return 'palm';
+  if (fx.swears) return 'quill';
+  if (fx.sworn || (fx.weigh && s.kind === 'support')) return 'seal';
+  if (fx.heavy) return 'weight';
   const text = `${s.name} ${s.id ?? ''}`;
   for (const [re, g] of RULES) if (re.test(text)) return g;
   if (Number(s.heal_pct ?? 0) > 0) return 'cross';
@@ -111,6 +122,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
     switch (wtypes[t.wtype ?? '']?.family ?? t.wtype) {
       case 'bow': return 'bow';
       case 'crossbow': return 'crossbow';
+      case 'vowblade': return 'vowblade';
       case 'wand': return 'wand';
       case 'grimoire': return 'grimoire';
       case 'staff': return 'staff';

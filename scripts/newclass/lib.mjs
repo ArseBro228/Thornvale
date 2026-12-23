@@ -30,6 +30,9 @@ export function describe(sk, res) {
     if (f.exec) say(`${pc(f.emult)} on a foe under ${pc(f.exec)} HP.`, `${pc(f.emult)} по ворогові, у якого менш ніж ${pc(f.exec)} ОЗ.`);
   }
   if (fx.pierce) say('Ignores resistances.', 'Ігнорує опори.');
+  if (fx.heavy) say(`+${pc(fx.heavy)} for each ${res[0]} you carry.`, `+${pc(fx.heavy)} за кожну одиницю ${res[1]}.`);
+  if (fx.breaks) say(`Breaks your own oath on purpose, with no pain and no Shame: +${pc(fx.breaks)} for each ${res[0]}, and all of it is spent.`, `Навмисно порушує вашу клятву, без болю й без Ганьби: +${pc(fx.breaks)} за кожну одиницю ${res[1]}, і вся вона витрачається.`);
+  if (fx.hp_cost) say(`It costs you ${pc(fx.hp_cost)} of your max HP.`, `Це коштує вам ${pc(fx.hp_cost)} макс. ОЗ.`);
   if (fx.scrap) {
     const one = `+${pc(fx.scrap)}`;
     if (fx.all) say(`Blows up every machine of yours: ${one} for each part of each of them.`, `Підриває всі ваші машини: ${one} за кожну деталь кожної з них.`);
@@ -69,6 +72,10 @@ export function describe(sk, res) {
   if (fx.fit) say('Every machine of yours gets a part and is repaired.', 'Кожна ваша машина отримує деталь і повний ремонт.');
   if (fx.wind) say(`Your other skills are ready ${turnsEn(fx.wind)} sooner.`, `Ваші інші вміння готові на ${fx.wind} ${few(fx.wind, 'хід', 'ходи', 'ходів')} раніше.`);
   if (fx.brew) say(`${fx.brew} ${fx.brew === 1 ? 'vial fills' : 'vials fill'} up, the emptiest first.`, `${few(fx.brew, 'Наповнюється', 'Наповнюються', 'Наповнюється')} ${fx.brew} ${few(fx.brew, 'склянка', 'склянки', 'склянок')}, спершу найпорожніші.`);
+  if (fx.forbid) say(`For ${turnsEn(fx.forbid[1])} every special move of the foe costs it ${pc(fx.forbid[0])} of your attack.`, `${forUk(fx.forbid[1])[0].toUpperCase() + forUk(fx.forbid[1]).slice(1)} кожен особливий прийом ворога коштує йому ${pc(fx.forbid[0])} вашої атаки.`);
+  if (fx.weigh) say(`+${fx.weigh} ${res[0]} while an oath is on you.`, `+${fx.weigh} ${res[1]}, якщо діє клятва.`);
+  if (fx.swears) say(`You swear the next oath of your list at once, with ${fx.swears} ${res[0]} on it. If an oath is on you already, it gains the ${res[0]}.`, `Ви одразу складаєте наступну клятву зі свого списку, і на ній уже ${fx.swears} ${res[1]}. Якщо клятва вже діє, ${res[1] === 'Ваги' ? 'Вагу' : res[1]} отримує вона.`);
+  if (fx.absolve) say('Ends your Shame, and every oath you broke in this fight can be sworn again.', 'Знімає з вас Ганьбу, і кожну порушену в цьому бою клятву можна скласти знову.');
   if (fx.steam) say(`+${fx.steam} ${res[0]}.`, `+${fx.steam} ${res[1]}.`);
   if (fx.cool) say(`-${fx.cool} ${res[0]}.`, `-${fx.cool} ${res[1]}.`);
   if (fx.burst) say('The boiler bursts at once, whatever the dial says.', 'Котел вибухає негайно, що б не показував циферблат.');
@@ -155,7 +162,7 @@ export function buildTree(T, specs, mast, graft) {
     say(`${id}_x2`, 'minor', 'Tempered', { [n]: V[n][1] }, null, 32, pt(5), [`${id}_grow`], ring);
     say(`${id}_m2`, 'notable', mast[mb].name, scaled(mast[mb].effects, 0.5), null, 25, pt(6), [`${id}_x2`], { ...ring, mastery: mb });
     say(`${id}_n2`, 'minor', s.name[0], { [n]: r3(V[n][3] / 4) }, null, 25, pt(7), [`${id}_m2`, `${id}_k0`], ring);
-    say(cap, 'keystone', C.cap[0], { [n]: V[n][3] }, null, 35, [x, y], [`${id}_k0`, `${id}_grow`], { ring_fx: C.ring, ring_n: 8 });
+    say(cap, 'keystone', C.cap[0], { [n]: V[n][3] }, s.capLine ?? null, 35, [x, y], [`${id}_k0`, `${id}_grow`], { ring_fx: C.ring, ring_n: 8 });
     say(`${id}_x3`, 'notable', C.high[0][0], plus({ [m]: V[m][2] }, { [n]: V[n][2] }), C.high[1][0], 50, [x, y - 268], [`${id}_grow`]);
     say(`${id}_x4`, 'minor', 'Honed', { [m]: V[m][1] }, null, 55, [x - 66, y - 352], [`${id}_x3`]);
     say(`${id}_x5`, 'minor', 'Unyielding', { [n]: V[n][1] }, null, 60, [x + 66, y - 352], [`${id}_x3`]);

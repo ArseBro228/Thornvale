@@ -23,7 +23,7 @@ export const PHRASES = join(root, 'src', 'lib', 'serverphrases.json');
 const SKIP_FNS = /^(admin_tr_content|tr_content_rows|log_ev|err_ev|log_entry|tc_|pg_temp|minute_tick|rng_|lab_|play(_|$))/;
 
 /** Prose a player reads: has two letters in a row and a space, or is a capitalised word or more. */
-const prose = (s) => /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z]{2,}[ ,.!?:;'’][ A-Za-z]/.test(s) || /^[A-Z][a-z]+[.!]?$/.test(s));
+const prose = (s) => !/^[a-z_]+:[a-z_]+$/.test(s) && /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z]{2,}[ ,.!?:;'’][ A-Za-z]/.test(s) || /^[A-Z][a-z]+[.!]?$/.test(s));
 // SQL / identifier-like strings that slip through.
 // SQL keywords are lowercase here: 'With {0} gone, ...' is a sentence.
 const NOT_SQL = /^(select|insert|update|delete|create|drop|alter|with|begin|grant|revoke)\b/;

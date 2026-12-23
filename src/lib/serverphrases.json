@@ -306,11 +306,11 @@
   ],
   [
    "{0} adds a part to {1}: {2} of {3}.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0351"
   ],
   [
    "{0} adds a part to every machine.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0351"
   ],
   [
    "{0} answers for {1}: {2}! {3}",
@@ -350,7 +350,7 @@
   ],
   [
    "{0} blows up {1}: +{2}% damage.",
-   "pvp_use_skill"
+   "pvp_use_skill_v0351"
   ],
   [
    "{0} bought {1} × {2} from your listing. You get {3} gold ({4} auction cut).",
@@ -363,6 +363,10 @@
   [
    "{0} bought your {1}. You get {2} gold ({3} auction cut).",
    "auction_buy_core"
+  ],
+  [
+   "{0} breaks an oath, {1}. It costs them {2} HP.",
+   "oath_break_p"
   ],
   [
    "{0} broke the last of the garrison.",
@@ -607,6 +611,10 @@
    "pvp_attack"
   ],
   [
+   "{0} is forbidden every skill for {1} turns.",
+   "pvp_use_skill"
+  ],
+  [
    "{0} is now {1}.",
    "guild_set_rank"
   ],
@@ -731,6 +739,14 @@
    "siege_battle"
   ],
   [
+   "{0} needs an oath with 3 Weight on it",
+   "cm_refuse"
+  ],
+  [
+   "{0} needs an oath with 5 Weight on it",
+   "cm_refuse"
+  ],
+  [
    "{0} now leads the guild.",
    "guild_set_rank"
   ],
@@ -852,6 +868,10 @@
    "admin_tr_set"
   ],
   [
+   "{0} says it again, slower: every Weight counts double, and nothing can break the oath for two turns.",
+   "oath_word_p"
+  ],
+  [
    "{0} serves a feast: {1}. It lasts {2} minutes.",
    "cook_feast"
   ],
@@ -899,6 +919,10 @@
   [
    "{0} starts Group Auto-Battle against {1}. You fight as support.",
    "party_auto_start_v0215"
+  ],
+  [
+   "{0} swears an oath, {1}: \"{2}\"",
+   "oath_say_p"
   ],
   [
    "{0} swore the guild to {1}.",
@@ -971,6 +995,10 @@
   [
    "{0} was removed from the party.",
    "party_kick"
+  ],
+  [
+   "{0} was told not to:",
+   "pvp_use_skill"
   ],
   [
    "{0} went in to clear the lair at {1} in {2}.",
@@ -1656,6 +1684,14 @@
    "tool_find_gather"
   ],
   [
+   "Half of it falls on the foe",
+   "oath_break"
+  ],
+  [
+   "Half of the oath of {0} hits",
+   "oath_break_p"
+  ],
+  [
    "healed to {0} HP",
    "admin_heal"
   ],
@@ -1714,6 +1750,14 @@
   [
    "it takes {0}{1} every turn for {2} turns",
    "battle_use_skill_core"
+  ],
+  [
+   "It took too long.",
+   "oath_why"
+  ],
+  [
+   "It was told not to",
+   "battle_monster_strike"
   ],
   [
    "It will be back for the next fight.",
@@ -2607,6 +2651,10 @@
    "sigil_bind"
   ],
   [
+   "Two skills in a row.",
+   "oath_why"
+  ],
+  [
    "Under the gold in the chest lies a well-kept tool: {0}.",
    "tool_find_chest"
   ],
@@ -2895,6 +2943,10 @@
    "cook_core"
   ],
   [
+   "You covered yourself.",
+   "oath_why"
+  ],
+  [
    "You declared a siege on {0} for {1} gold.",
    "siege_declare"
   ],
@@ -2917,6 +2969,10 @@
   [
    "You delivered {0} × {1} to the granary of {2} for {3} gold.",
    "food_deliver"
+  ],
+  [
+   "You did the same thing twice.",
+   "oath_why"
   ],
   [
    "You discover {0}!",
@@ -2971,6 +3027,10 @@
    "pvp_rob"
   ],
   [
+   "You fell back.",
+   "oath_why"
+  ],
+  [
    "You fill {0} × {1} of {2}'s order and earn {3} gold.",
    "order_fill"
   ],
@@ -3015,12 +3075,20 @@
    "refund_perk"
   ],
   [
+   "You have lost too much blood.",
+   "oath_why"
+  ],
+  [
    "You have reached the bottom of {0}. In the last chest: {1} gold and {2}.",
    "dungeon_floor_cleared"
   ],
   [
    "You have reached the bottom of {0}. In the last chest: {1} gold. Your bag was too full for the rest.",
    "dungeon_floor_cleared"
+  ],
+  [
+   "You healed.",
+   "oath_why"
   ],
   [
    "You hire guards for {0} gold. They ride with your load for {1} hours.",
@@ -3161,6 +3229,14 @@
   [
    "You put the work on {0} down before the first piece was done. Nothing was spent.",
    "craft_finish"
+  ],
+  [
+   "You raised a shield.",
+   "oath_why"
+  ],
+  [
+   "You reached for your belt.",
+   "oath_why"
   ],
   [
    "You reached level {0}! +{1} stat points.",
@@ -3331,6 +3407,10 @@
    "party_text"
   ],
   [
+   "You waited.",
+   "oath_why"
+  ],
+  [
    "You wake among the wreckage of the Gull on the shore of Hearthmoor Isle, with a cudgel and your name. Captain Brannoc of the Watch has found you.",
    "create_character"
   ],
@@ -3433,6 +3513,14 @@
   [
    "your lingering",
    "party_text"
+  ],
+  [
+   "Your oath {0} has {1} of 3 stars in the oath book now.",
+   "oath_deed"
+  ],
+  [
+   "Your oath goes with the blow: {0} Weight.",
+   "cm_pre_skill"
   ],
   [
    "Your party defeated {0} (lv {1}) in {2} turns. +{3} XP, +{4} gold.",

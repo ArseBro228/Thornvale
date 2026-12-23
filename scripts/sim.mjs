@@ -30,6 +30,7 @@ const KIT = {
   monk: ['knuckles', 'light', 'dex', 'agi'], necromancer: ['scythe', 'robe', 'intellect', 'resolve'],
   druid: ['totem', 'medium', 'intellect', 'spirit'], bard: ['lute', 'light', 'dex', 'spirit'], mimic: ['chain', 'light', 'agi', 'resolve'],
   artificer: ['crossbow', 'light', 'dex', 'intellect'],
+  oathsworn: ['vowblade', 'heavy', 'resolve', 'str'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 

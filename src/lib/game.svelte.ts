@@ -11,6 +11,7 @@ import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse, stopPulse } f
 import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
+import type { Oath } from './oath';
 import { applySigils } from './types';
 import { tuneSkill } from './skilltune';
 import type {
@@ -65,6 +66,7 @@ let raw_masteries = $state.raw<Mastery[]>([]);
 let raw_sigils = $state.raw<Sigil[]>([]);
 let raw_answers = $state.raw<Answer[]>([]);
 let raw_hides = $state.raw<Hide[]>([]);
+let raw_oaths = $state.raw<Oath[]>([]);
 let raw_grands = $state.raw<Grand[]>([]);
 let raw_words = $state.raw<RuneWord[]>([]);
 let raw_recipes = $state.raw<Recipe[]>([]);
@@ -109,6 +111,9 @@ export const game = $state({
   /** v0.35.0: hides (none on an older server). */
   get hides(): Hide[] { return raw_hides; },
   set hides(v: Hide[]) { raw_hides = v; },
+  /** v0.35.2: the oaths of an Oathsworn (none on an older server). */
+  get oaths(): Oath[] { return raw_oaths; },
+  set oaths(v: Oath[]) { raw_oaths = v; },
   /** v0.34.8: grand enchantments and rune words (none on an older server). */
   get grands(): Grand[] { return raw_grands; },
   set grands(v: Grand[]) { raw_grands = v; },
@@ -556,7 +561,7 @@ async function loadContent() {
   // v0.21.0: every table in one parallel batch (they were fetched in ~10 rounds one after another).
   // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
   void contentRevs(true);
-  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an, gr, rw, hd] = await Promise.all([
+  const [z, m, s, p, items, paths, sk, rg, rd, wt, mt, mm, tr, res, rc, ar, pf, cr, ms, sg, ing, dg, sp, an, gr, rw, hd, oa] = await Promise.all([
     content<Zone>('zones'),
     content<Monster>('monsters', ['level', 'id']),
     content<Subclass>('subclasses', ['sort']),
@@ -598,6 +603,8 @@ async function loadContent() {
     content<RuneWord>('rune_words', ['sort', 'id']),
     // v0.35.0: hides (none on an older server).
     content<Hide>('hides', ['sort']),
+    // v0.35.2: oaths (none on an older server).
+    content<Oath>('oaths', ['class', 'sort']),
   ]);
   game.weaponTypes = Object.fromEntries(((wt.data ?? []) as WeaponType[]).map((w) => [w.id, w]));
   game.monsterTraits = Object.fromEntries(((mt.data ?? []) as MonsterTrait[]).map((t) => [t.id, t]));
@@ -625,6 +632,7 @@ async function loadContent() {
   game.sigils = (sg.data ?? []) as Sigil[];
   game.answers = (an.data ?? []) as Answer[];
   game.hides = (hd.data ?? []) as Hide[];
+  game.oaths = (oa.data ?? []) as Oath[];
   game.grands = (gr.data ?? []) as Grand[];
   game.runeWords = (rw.data ?? []) as RuneWord[];
   setMagic(game.grands, game.runeWords);
@@ -675,6 +683,7 @@ function applyState(s: MyState | null) {
     resource: (id) => game.resources[id]?.name ?? id,
     skill: (id) => __t(game.skills.find((s) => s.id === id)?.name ?? id),
     hide: (id) => game.monsterTraits[id]?.name ?? id,
+    oath: (id) => game.oaths.find((o) => o.id === id)?.name ?? id,
   }, hold > 0);
   // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
   if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer' || p.req_start === 'wanderer')) void reloadSkillContent();
@@ -1145,6 +1154,8 @@ export const learnSkill = (id: string) => act('learn_skill', { p_skill: id });
 export const equipSkill = (id: string, on: boolean) => act('equip_skill', { p_skill: id, p_equip: on });
 /** v0.18.7: the whole list of Sigils in a skill's sockets. */
 export const setAnswer = (id: string) => act('set_answer', { p_answer: id });
+/** v0.35.2: the oaths an Oathsworn brings into a fight, three at most, in the order in which they are sworn. */
+export const setOaths = (ids: string[]) => act('set_oaths', { p_oaths: ids });
 /** v0.35.0: put a hide on or take it off (Ravener). */
 export const wearHide = (trait: string, on: boolean) => act('hide_wear', { p_trait: trait, p_worn: on });
 export const setSkillSigils = (id: string, sigils: string[]) => act('set_skill_sigils', { p_skill: id, p_sigils: sigils });

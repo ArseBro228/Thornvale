@@ -145,6 +145,17 @@ export function describeWhen(key: string, v: number): string {
     case 'hunger:keep': return __t('when an Echo eats your Hunger, {0} of it stays', [w]);
     case 'likeness:need': return __t('full Likeness comes {0} sooner', [w]);
     case 'likeness:copy': return __t('a perfect copy is {0} stronger still', [n]);
+    // v0.35.2: the Oathsworn
+    case 'oath:pow': return __t('every Weight adds {0} more damage', [n]);
+    case 'oath:start': return __t('your first oath starts with {0} Weight', [w]);
+    case 'oath:two': return __t('you can be under two oaths at once: their seals add up, and what breaks one breaks both', []);
+    case 'oath:calm': return __t('every Weight takes {0} more off the blows against you', [n]);
+    case 'oath:mend': return __t('every turn you keep your oath heals {0} of your max HP', [n]);
+    case 'oath:break': return __t('an oath you break hits {0} harder', [n]);
+    case 'oath:keep': return __t('after you break an oath on purpose, {0} Weight stays for the next one', [w]);
+    case 'oath:cover': return __t('an oath you break on purpose gives a shield of {0} of your max HP for each Weight', [n]);
+    case 'oath:pain': return __t('an oath broken by accident hurts you {0} less', [n]);
+    case 'forbid:pow': return __t('your forbidden moves cost the foe {0} more', [n]);
     // v0.35.1: the Artificer
     case 'press:cap': return __t('the boiler holds {0} more Pressure before it bursts', [w]);
     case 'press:keep': return __t('after you let the steam out, {0} Pressure stays', [w]);
@@ -187,5 +198,5 @@ export const whenBad = (key: string, v: number): boolean => key === 'skill:hp' |
 
 const GLYPH: Record<string, string> = { night: '☾', day: '☀', combo: '∞', plain: '✧', ans: '⛨', start: '➶', kill: '☠', broke: '✸', state: '◌', skill: '♥', ally: '✿', solo: '♙', fifth: '♪', first: '⛨', save: '✚',
   stun: '✸', pet: '♞', summon: '♞', bless: '✦', buff: '✦', song: '♪', trick: '♪', ramp: '⌛', long: '⌛', short: '➶', evade: '≈', crit: '✸', low: '⛨', turn: '⛨', shield: '⛨', dot: '☣', blight: '☣', weak: '▽',
-  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗' };
+  heal: '✚', drain: '♥', cost: '◆', exec: '☠', shape: '♞', tree: '✿', bone: '☠', hex: '☠', harmony: '☯', chi: '☯', echo: '◎', clash: '✸', hunger: '☠', likeness: '◐', press: '⚙', mach: '⚙', vial: '⚗', mix: '⚗', oath: '⚖', forbid: '✋' };
 export const whenGlyph = (key: string): string => GLYPH[key.split(':')[0]] ?? (key.endsWith(':taken') ? '⛨' : '⚔');
