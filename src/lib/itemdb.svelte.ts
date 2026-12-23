@@ -61,7 +61,7 @@ const STATION_ICON: Record<string, string> = { jewelry: '💍', alchemy: '⚗' }
 const STATION: Record<string, string> = { general: 'General Workshop', melee: 'Melee Workshop', ranged: 'Ranged Workshop', arcane: 'Arcane Workshop', jewelry: 'Jewelry Workshop', alchemy: 'Herb Garden (alchemy bench)' };
 const QUEST_NPC: Record<string, string> = {
   board: 'the bounty board', captain: 'Captain Brannoc (Watch house)', mag: 'Old Mag (Herb Garden)', wren: 'Sister Wren (Chapel steps)',
-  warden: 'the Warden trainer', arcanist: 'the Arcanist trainer', ranger: 'the Ranger trainer', priest: 'the Priest trainer', monk: 'the Monk trainer', necromancer: 'the Necromancer trainer', druid: 'the Druid trainer', bard: 'the Bard trainer', mimic: 'the Mimic trainer', artificer: 'the Artificer trainer', oathsworn: 'the Oathsworn trainer', twinsoul: 'the Twinsoul trainer', marshal: 'the Marshal trainer', hourkeeper: 'the Hourkeeper trainer', augur: 'the Augur trainer', deathless: 'the gravedigger',
+  warden: 'the Warden trainer', arcanist: 'the Arcanist trainer', ranger: 'the Ranger trainer', priest: 'the Priest trainer', monk: 'the Monk trainer', necromancer: 'the Necromancer trainer', druid: 'the Druid trainer', bard: 'the Bard trainer', mimic: 'the Mimic trainer', artificer: 'the Artificer trainer', oathsworn: 'the Oathsworn trainer', twinsoul: 'the Twinsoul trainer', marshal: 'the Marshal trainer', hourkeeper: 'the Hourkeeper trainer', augur: 'the Augur trainer', deathless: 'the gravedigger', tidecaller: 'Nan Saltmarrow',
 };
 const TOOL_USE: Record<string, string> = {
   pick: 'Worn in its own tool slot, it is your pickaxe in mines: it sets your chance (a tool of the mine\'s tier or better is a fair chance), and every tier adds 10% gathering speed, a 12% chance of one more ore on a find and 1% gem chance.',
@@ -343,6 +343,8 @@ function build(
     }
     // v0.21.7: ingredients for the pot.
     const ing = r.kind === 'food' ? game.ingredients[r.id] : undefined;
+    // v0.35.8: nobody admits to more than this.
+    if (r.id === 'ing_golden_fish') sources.push({ icon: GATHER_INFO.water.icon, head: 'Fishing', text: 'Every old fisherman has had one on the hook. All of them say that they threw it back.' });
     if (ing?.source === 'fishing') {
       const grp = (z: (typeof game.zones)[number]) => (z.water === 'lake' || z.water === 'river' ? 'fresh' : z.water ?? 'fresh');
       const places = game.zones.filter((z) => z.gather === 'water' && z.gather_tier === r.tier && (ing.waters ?? []).includes(grp(z))).sort((a, b) => a.min_level - b.min_level);

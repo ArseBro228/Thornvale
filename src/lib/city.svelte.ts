@@ -30,7 +30,7 @@ export interface Consumable {
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
   // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
   | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
-export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless';
+export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless' | 'tidecaller';
 
 export interface CitySpot {
   id: string;
@@ -171,6 +171,7 @@ export const TRAINERS: Record<TrainerNpc, { name: string; blurb: string }> = {
   hourkeeper: { name: 'Ottilie Late', blurb: 'She has forty clocks and no idea what time it is. She says that the clocks do not know either, they only have opinions.' },
   augur: { name: 'Madame Perhaps', blurb: 'She has already said good evening to you, some time last week. She is right about most things, and very calm about the others.' },
   deathless: { name: 'Old Tolliver', blurb: 'He digs. He does not ask for whom, and he does not look surprised when somebody asks him for a cup of tea afterwards.' },
+  tidecaller: { name: 'Nan Saltmarrow', blurb: 'She lives in a boat that lies upside down, so that it cannot leave without her. There is always tea, and always a wet floor.' },
   artificer: { name: 'Odile Brasswick', blurb: 'She waves before you are close enough to be waved at. Something behind her is hissing. She says it is meant to do that.' },
 };
 

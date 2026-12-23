@@ -401,6 +401,10 @@
    "city_build_cancel"
   ],
   [
+   "{0} calls, and the water comes. It is high tide.",
+   "tide_go_p"
+  ],
+  [
    "{0} challenges you to a fight for {1} gold each! Answer under \"Heroes here\" within 3 minutes.",
    "pvp_challenge"
   ],
@@ -494,6 +498,14 @@
   [
    "{0} filled {1} × {2} of your order.",
    "order_fill"
+  ],
+  [
+   "{0} finds a barrel of rum on the beach.",
+   "beach_take_p"
+  ],
+  [
+   "{0} finds a locked chest on the beach and opens it anyway.",
+   "beach_take_p"
   ],
   [
    "{0} forgets their training for {1} gold. All points are free again.",
@@ -808,6 +820,10 @@
    "cook_core"
   ],
   [
+   "{0} opens the gate, and the Moon pulls. The water stands higher than it is allowed to.",
+   "tide_kit_p"
+  ],
+  [
    "{0} outbid you on {1} at the Junk Dealer in {2}. Your {3} gold is back.",
    "junk_bid"
   ],
@@ -863,6 +879,10 @@
    "chat"
   ],
   [
+   "{0} reads a message from a bottle: hurry up.",
+   "beach_take_p"
+  ],
+  [
    "{0} reads it out: it is written.",
    "omen_act_p"
   ],
@@ -891,6 +911,10 @@
    "{0} rides out of Hearthmoor on a {1}.",
    "buy_mount",
    "chat"
+  ],
+  [
+   "{0} rings a ship's bell, and {1} looks for the ship.",
+   "beach_take_p"
   ],
   [
    "{0} rise to fight for {1} for {2} turns",
@@ -1022,8 +1046,16 @@
    "pvp_do_v0354"
   ],
   [
+   "{0} throws an old net over {1}.",
+   "beach_take_p"
+  ],
+  [
    "{0} throws three cards away and draws another three.",
    "omen_act_p"
+  ],
+  [
+   "{0} throws wet gunpowder at {1}. It burns all the same.",
+   "beach_take_p"
   ],
   [
    "{0} took {1} × {2} from the storehouse for {3}.",
@@ -1104,6 +1136,10 @@
   [
    "{0} was wrong about {1}: {2} does not come true.",
    "omen_judge_p"
+  ],
+  [
+   "{0} waves the water away. It is low tide.",
+   "tide_go_p"
   ],
   [
    "{0} went in to clear the lair at {1} in {2}.",
@@ -1314,6 +1350,10 @@
    "cm_apply_p"
   ],
   [
+   "A boot from the beach, thrown by {0}, hits",
+   "beach_take_p"
+  ],
+  [
    "a city that has that workshop",
    "craft_require"
   ],
@@ -1398,12 +1438,20 @@
    "cm_pre_skill"
   ],
   [
+   "All the Swell goes into the blow: {0}.",
+   "cm_pre_skill"
+  ],
+  [
    "Alpha Wolf",
    "hero_pets"
   ],
   [
    "Ambushes while you gathered: {0}. Fights won: {1}.",
    "gather_fights_note"
+  ],
+  [
+   "An anchor from the beach, thrown by {0}, hits",
+   "beach_take_p"
   ],
   [
    "an officer",
@@ -1953,6 +2001,10 @@
    "oath_why"
   ],
   [
+   "It turns round once. \"Everybody asks for a house first,\" says the small golden fish. \"You did not ask at all. Have the sea. Mind the tide.\" Then it is gone.",
+   "throw_back"
+  ],
+  [
    "It was told not to",
    "battle_monster_strike"
   ],
@@ -2382,6 +2434,10 @@
    "secret_find"
   ],
   [
+   "Something small and golden is in the net. It clears its throat. You decide that you did not hear that.",
+   "golden_fish"
+  ],
+  [
    "Somewhere a spade stops. \"Not in this light,\" says somebody, and goes on digging.",
    "secret_deed"
   ],
@@ -2448,6 +2504,10 @@
   [
    "The {0} leaves a {1} rune behind.",
    "battle_rune_drop"
+  ],
+  [
+   "The anchor comes down",
+   "beach_take"
   ],
   [
    "the apothecary",
@@ -2530,6 +2590,10 @@
   [
    "The boiler of {0} hits",
    "boiler_burst_p"
+  ],
+  [
+   "The boot hits",
+   "beach_take"
   ],
   [
    "The builders finished the {0} in {1}. It is open.",
@@ -2812,6 +2876,10 @@
    "siege_cancel"
   ],
   [
+   "The small golden fish looks at the water, then at you. \"Salt,\" it says. \"It has to be salt.\" It climbs back into the bag.",
+   "throw_back"
+  ],
+  [
    "The smith burns the curse out of your {0} for {1} gold.",
    "lift_curse"
   ],
@@ -2881,6 +2949,22 @@
    "The War of the crown! The capital of {0} is under siege.",
    "siege_declare",
    "chat"
+  ],
+  [
+   "The water comes in around {0}. It is high tide.",
+   "tide_go_p"
+  ],
+  [
+   "The water goes out around {0}. It is low tide.",
+   "tide_go_p"
+  ],
+  [
+   "The wave breaks over the foe",
+   "tide_go"
+  ],
+  [
+   "The wave of {0} breaks and hits",
+   "tide_go_p"
   ],
   [
    "the wild",
@@ -3081,6 +3165,10 @@
   [
    "We won back {0} for our ally {1}. {2}",
    "siege_won"
+  ],
+  [
+   "Wet Gunpowder",
+   "beach_take_p"
   ],
   [
    "What is left of the walls shields the defenders: +{0}% armour.",
@@ -3714,6 +3802,10 @@
   [
    "You tear yourself loose",
    "ghost_kit"
+  ],
+  [
+   "You throw it back: {0}. It swims off and does not look round.",
+   "throw_back"
   ],
   [
    "You took the path of the {0}.",

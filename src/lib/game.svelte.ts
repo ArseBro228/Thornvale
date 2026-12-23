@@ -1377,6 +1377,10 @@ export const chooseRole = (id: string) => act('choose_role', { p_role: id });
 export async function switchRole(id: string) {
   if ((await act<number>('trainer_switch_role', { p_role: id })) !== null) toast('Subclass changed. Choose a specialization again on the Skills tab.');
 }
+/** v0.35.8: one fish goes back into the water it came from. */
+export async function throwBack(res: string) {
+  await act('throw_back', { p_res: res });
+}
 /** v0.35.7: at the crest of a class that is on no list: the old class stays behind. */
 export async function takeCrest(id: string, cls: string, name: string) {
   await act('take_crest', { p_perk: id });

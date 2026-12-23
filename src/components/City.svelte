@@ -164,6 +164,19 @@
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
   const aClass = (id: TrainerNpc) => `${/^(a|o|hour)/.test(id) ? 'an' : 'a'} ${CLASSES[id].name}`;
   // v0.35.7: what the gravedigger tells people who only came to look. He says nothing about a class, because nobody has asked him the right thing yet.
+  // v0.35.8: and what the woman under the upturned boat says.
+  const BOAT = [
+    __t('The small ones go back into the water. Everybody knows that. Nobody does it.'),
+    __t('A pond is no good. A pond never wrote to anybody.'),
+    __t('There was one that shone. I had it with butter. That was forty years ago, and I am still sorry.'),
+    __t('The sea keeps accounts. It is bad at it, but it never throws a page away.'),
+    __t('If it clears its throat, it is not for the pan.'),
+  ];
+  const BOAT_KNOWN = [
+    __t('Follow the wet footprints. They are yours, only from later.'),
+    __t('You will want a trident. Ask for a fork, and mind your face while you say it.'),
+    __t('It goes out and it comes in. That is all I know, and I have been at it for sixty years.'),
+  ];
   const HUT = [
     __t('Third time is the one that counts. The first two, people only trip.'),
     __t('Always the same door. People try another door, and then they wonder.'),
@@ -398,12 +411,12 @@
     </div>
     {#if gcity && mineCity && !walking}<CityWorks city={gcity} />{/if}
   {:else if shown === 'trainer' && trainer && isSecret(trainer) && c.class !== trainer}
-    {@const lines = knows(trainer) ? HUT_KNOWN : HUT}
+    {@const lines = trainer === 'tidecaller' ? (knows(trainer) ? BOAT_KNOWN : BOAT) : knows(trainer) ? HUT_KNOWN : HUT}
     <div class="panel stack">
       <h3>{TRAINERS[trainer].name}</h3>
       <p class="small muted">{TRAINERS[trainer].blurb}</p>
       <p class="story">“{lines[hut % lines.length]}”</p>
-      <div class="row"><button onclick={() => (hut += 1)}>Ask him something else</button></div>
+      <div class="row"><button onclick={() => (hut += 1)}>{trainer === 'tidecaller' ? 'Ask her something else' : 'Ask him something else'}</button></div>
     </div>
   {:else if shown === 'trainer' && trainer}
     {@const t = TRAINERS[trainer]}

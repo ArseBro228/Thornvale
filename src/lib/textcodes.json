@@ -309,6 +309,10 @@
    "kind": "err",
    "text": "The battle for the land is being fought. No new soldiers can be hired now"
   },
+  "e_beach_none": {
+   "kind": "err",
+   "text": "That does not lie on the beach"
+  },
   "e_belongs_subclass": {
    "kind": "err",
    "text": "{0} belongs to the {1} subclass"
@@ -1680,6 +1684,10 @@
   "e_mod_word_length": {
    "kind": "err",
    "text": "Words are 1-40 characters"
+  },
+  "e_moon_thin": {
+   "kind": "err",
+   "text": "The Moon is not full yet"
   },
   "e_must_stand_in_same": {
    "kind": "err",
@@ -3073,6 +3081,22 @@
    "kind": "err",
    "text": "Those are not arrows"
   },
+  "e_throw_what": {
+   "kind": "err",
+   "text": "That did not come out of the water"
+  },
+  "e_throw_where": {
+   "kind": "err",
+   "text": "There is no water here. Go to a place where you can fish"
+  },
+  "e_tide_early": {
+   "kind": "err",
+   "text": "The sea does not like to be called twice in a row"
+  },
+  "e_tide_spring": {
+   "kind": "err",
+   "text": "It is high tide and low tide already"
+  },
   "e_toll_rank": {
    "kind": "err",
    "text": "Only the guild leader and officers can set the caravan toll"
@@ -3613,6 +3637,10 @@
    "kind": "log",
    "text": "The banner goes into the ground. It is not going anywhere."
   },
+  "l_beach_more": {
+   "kind": "log",
+   "text": "Something new lies on the beach."
+  },
   "l_behind_guard_purse_stays": {
    "kind": "log",
    "text": "Behind your guard, your purse stays shut."
@@ -4081,6 +4109,10 @@
    "kind": "log",
    "text": "{0} mends you (+{1} HP)."
   },
+  "l_moon_full": {
+   "kind": "log",
+   "text": "The Moon is full. It looks at you and waits."
+  },
   "l_not_alone_more_close": {
    "kind": "log",
    "text": "It is not alone: {0} more {1} close by and will answer its call."
@@ -4341,6 +4373,38 @@
    "kind": "log",
    "text": "It suffers {0}{1} from a lingering spell{2}."
   },
+  "l_take_anchor": {
+   "kind": "log",
+   "text": "You pick up an anchor. Then you let go of it, in a high arc."
+  },
+  "l_take_barrel": {
+   "kind": "log",
+   "text": "You open the barrel. It is rum. It was rum."
+  },
+  "l_take_bell": {
+   "kind": "log",
+   "text": "You ring the ship's bell. {0} forgets what it was about to do and looks for the ship."
+  },
+  "l_take_boot": {
+   "kind": "log",
+   "text": "One boot. You throw it. The sea laughs and swells a little."
+  },
+  "l_take_bottle": {
+   "kind": "log",
+   "text": "There is a message in the bottle. It says: hurry up. Your skills are ready 2 turns sooner."
+  },
+  "l_take_chest": {
+   "kind": "log",
+   "text": "The chest is locked. You open it anyway. It is full of something blue, and you feel much better."
+  },
+  "l_take_net": {
+   "kind": "log",
+   "text": "You throw the old net. {0} hits softer for 2 turns."
+  },
+  "l_take_powder": {
+   "kind": "log",
+   "text": "The gunpowder is wet. It burns all the same, only slowly."
+  },
   "l_text": {
    "kind": "log",
    "text": "{0}: {1}{2}{3}."
@@ -4348,6 +4412,30 @@
   "l_thorns_tear_for": {
    "kind": "log",
    "text": "Your thorns tear it for {0}."
+  },
+  "l_tide_call_in": {
+   "kind": "log",
+   "text": "You call, and the water comes. It is high tide."
+  },
+  "l_tide_call_out": {
+   "kind": "log",
+   "text": "You wave it away, and the water goes. It is low tide."
+  },
+  "l_tide_heal": {
+   "kind": "log",
+   "text": "It takes your wounds along (+{0} HP)."
+  },
+  "l_tide_in": {
+   "kind": "log",
+   "text": "The water comes in. It is high tide."
+  },
+  "l_tide_out": {
+   "kind": "log",
+   "text": "The water goes out. It is low tide."
+  },
+  "l_tide_spring": {
+   "kind": "log",
+   "text": "You open the gate, and the Moon pulls. The water stands higher than it is allowed to."
   },
   "l_time_up_instinct": {
    "kind": "log",

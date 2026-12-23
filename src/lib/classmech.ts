@@ -3,7 +3,7 @@
 // fight screen, the subclass chooser and the guide.
 
 export interface ClassMech {
-  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck, ghost, breath, coins (+ bone, plague, wild, grove, skald, trick) */
+  /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck, ghost, breath, coins, tide, beach, moon (+ bone, plague, wild, grove, skald, trick) */
   k?: string;
   /** class */
   c?: string;
@@ -90,6 +90,14 @@ export interface ClassMech {
   sc?: number;
   ru?: number;
   rg?: number;
+  /** v0.35.8 Tidecaller: 'l' low tide, 'h' high tide; turns until it turns; the turn of the last call; turns of Spring Tide that are left; what lies on the beach (`bt`: how much of it may be taken) and how much was taken; the Moon */
+  wa?: 'l' | 'h';
+  wl?: number;
+  wc?: number;
+  st?: number;
+  bc?: string[];
+  pk?: number;
+  mo?: number;
 }
 
 export interface MechInfo {
@@ -224,6 +232,16 @@ export const ROLE_MECH: Record<string, MechInfo> = {
     short: 'Every turn outside leaves a Coin on the foe. Step back into your body and collect.',
     long: 'Every turn that you end out of your body leaves a Coin on the foe, 4 at most, and each of them adds 5% damage. Step back into your body yourself and you collect them: 40% of your attack and 4% of your max HP for each, and from 2 Coins on a candle lights again (not in the ring). If the last candle puts you back, the Coins stay where they are. If your body is down, a Coin pays for a turn when the last candle flickers. The Crossing (level 10) takes no turn: you blow out a candle, step out and take the foe with you. It does not strike this turn, and 2 Coins lie on it. You need two candles, and it is ready again 8 turns later.',
   },
+  shorewalker: {
+    name: 'The beach', icon: '🐚', max: 5,
+    short: 'Every low tide leaves two things on the beach. You take one, and it is never a shell.',
+    long: 'When a fight begins and every time the water goes out, two things lie on the beach, and you may take one of them for no turn: an anchor (120% of your attack), a barrel of rum (15% of your max HP), the ship\'s bell (the foe forgets the move it has announced), an old net (it hits 30% softer for 2 turns), a locked chest (25% of your mana), one boot (50% of your attack and 2 Swell), a message in a bottle (your skills are ready 2 turns sooner) or wet gunpowder (burns for 40% of your attack every turn for 3 turns). What you leave there goes with the water. Everything you take adds 3% damage until the fight is over, for 5 things at most. The Sea Steps Back (level 10) takes no turn: the water goes out at once, three things lie there, and you may take two. It is ready again 7 turns later.',
+  },
+  moonherd: {
+    name: 'The Moon', icon: '🌙', max: 6,
+    short: 'The Moon grows every turn. When it is full, you open the gate, and it is high tide and low tide at once.',
+    long: 'The Moon grows by 1 every turn and by 1 more whenever the tide turns, and it is full at 6 (at 3 in the ring). Each step adds 2% damage. With a full Moon you may use Spring Tide (level 10), for no turn: for 3 turns it is high tide and low tide at once, so everything you do fits the tide, and every turn a wave breaks over the foe for 40% of your attack. Then the water goes out, and the Moon is new again.',
+  },
   linebreaker: {
     name: 'The banner', icon: '🚩', max: 5,
     short: 'Plant a banner. Everybody by it fights better, and better every turn. Then pull it out and charge.',
@@ -280,6 +298,14 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
       if (cm.sc) out.push({ icon: '✚', text: `scars: ${cm.sc}`, title: 'Each scar adds 12% damage until the fight is over' });
     }
     if (cm.k === 'coins') out.push({ icon: '🪙', text: `Coins ${cm.n ?? 0}/${4 + (cm.x?.['coin:cap'] ?? 0)}`, title: ROLE_MECH.ferryman.long });
+  } else if (cm.c === 'tidecaller') {
+    // v0.35.8: a Tidecaller: how the water stands, the Swell, and what the subclass has.
+    if (cm.st) out.push({ icon: '🌊', text: 'Spring Tide', title: 'It is high tide and low tide at once' });
+    else if (cm.wa === 'h') out.push({ icon: '🌊', text: 'High tide', title: CLASS_MECH.tidecaller.long });
+    else out.push({ icon: '🏖️', text: 'Low tide', title: CLASS_MECH.tidecaller.long });
+    out.push({ icon: '💧', text: `Swell ${cm.n ?? 0}/${5 + (cm.x?.['swell:cap'] ?? 0)}`, title: 'Breaks over the foe when the water comes in, and heals them when it goes out' });
+    if (cm.k === 'beach' && cm.pk) out.push({ icon: '🐚', text: `from the beach: ${cm.pk}`, title: ROLE_MECH.shorewalker.long });
+    if (cm.k === 'moon') out.push({ icon: '🌙', text: `Moon ${cm.mo ?? 0}/${cm.rg ? 3 : 6}`, title: ROLE_MECH.moonherd.long });
   } else if (cm.c === 'augur') {
     // v0.35.6: an Augur: the Certainty, and how many omens lie there. Whoever fights them knows no more than when they are due.
     out.push({ icon: '👁', text: `Certainty ${cm.n ?? 0}/${5 + (cm.x?.['sure:cap'] ?? 0)}`, title: CLASS_MECH.augur.long });
@@ -372,6 +398,11 @@ export const CLASS_MECH: Record<string, MechInfo> = {
     name: 'Candles', icon: '🕯️', max: 3,
     short: 'Step out of your body and fight as a ghost for as long as your candles burn. A blow that kills you only fells your body.',
     long: 'You start a fight with 3 candles. Once a turn, and for no turn, you step out of your body or back into it. Outside you deal 20% more damage and blows go right through you, but you have no hands: no Defend and no belt. Your health stays in your body, and skills that heal you reach it there. Every turn that you end outside costs a candle, and when the last one goes out, you are back in your body. In your body a candle lights again every 4 turns. A blow that would kill you only fells your body while a candle burns: you fight on until the candles are gone, and a kill gets your body up again with 35% of your max HP. In the ring you have 2 candles, none of them lights again, and half of every blow still finds you outside.',
+  },
+  tidecaller: {
+    name: 'The tide', icon: '🌊', max: 5,
+    short: 'The water comes and goes by itself. Do what fits it, gather Swell, and be there when it turns.',
+    long: 'A fight begins at low tide, and the tide turns every 4 turns (every 2 in the ring). At low tide your attacks and physical skills hit 20% harder. At high tide your spells hit 20% harder, your healing and your shields are 30% stronger, and foes hit you 10% softer. Whatever you do that fits the tide gathers 1 Swell, up to 5. When the water comes in, the Swell breaks over the foe: 25% of your attack for each. When it goes out, it takes your wounds along: 3.5% of your max HP for each, and no bleeding, burning or poison stays on you. Call the tide (key C) turns it at once and takes no turn. You can do that every 4 turns.',
   },
   marshal: {
     name: 'Command', icon: '🚩', max: 5,

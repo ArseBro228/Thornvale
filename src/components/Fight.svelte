@@ -14,7 +14,9 @@
   import { bodyDown, bodyHp, candles, ghostNote, hasGhost, isCross, isTear, outside, stepRefuse } from '../lib/ghosts';
   import { hasSouls, isProvoke, isSide, isAlone, soulLocked, soulNote, soulOf, soulOther, soulRefuse } from '../lib/soul';
   import SoulCard from './SoulCard.svelte';
+  import { callRefuse, finds, hasTide, isShoal, isSpring, moon, moonTop, tideNote } from '../lib/tides';
   import GhostCard from './GhostCard.svelte';
+  import TideCard from './TideCard.svelte';
   import SoulMark from './SoulMark.svelte';
   import { bannerDmg, bannerGuard, bannerTurns, commandNote, focusNow, hasCommand, planFits } from '../lib/command';
   import { hasHours, hourNote } from '../lib/hours';
@@ -178,7 +180,8 @@
   const hours = $derived(active && hasHours(hs.cm));    // v0.35.5: an Hourkeeper has the card with the glass and the strip of time
   const ghost = $derived(active && hasGhost(hs.cm));    // v0.35.7: a Deathless has the card with the candles and the body
   const out = $derived(ghost && outside(hs.cm));
-  const mech = $derived(boiler || oath || souls || cmd || hours || cards || ghost ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
+  const tide = $derived(active && hasTide(hs.cm));      // v0.35.8: a Tidecaller has the card with the shore
+  const mech = $derived(boiler || oath || souls || cmd || hours || cards || ghost || tide ? [] : mechChips(hs.cm, (battle.hero as { role?: string | null }).role ?? game.me?.character.role ?? null, battle.turn));
   // v0.13.9 range rework: what the weapon in hand does at range (absent on an older server).
   const rg = $derived((battle.hero.gear ?? {}) as { far?: number; near?: number; brace?: number; parting?: number });
   const newRange = $derived(rg.parting !== undefined);
@@ -331,11 +334,18 @@
     return x ? __t('+{0}% of attack', [x.n]) + (x.k === 'snuff' ? ', ' + __t('and a candle goes out') : '') : '';
   }
 
-  const kitList = $derived(boiler || oath || souls || cmd || hours || cards || ghost ? kitSkills(level) : []);
+  /** v0.35.8: does the skill fit the tide, and what does the water add to it? */
+  function tideSays(s: Skill): string {
+    const x = tide ? tideNote(hs.cm, s) : null;
+    return !x ? '' : [x.fit ? (x.dmg > 0 ? __t('fits the tide: +{0}% damage', [x.dmg]) : __t('fits the tide')) : '', x.n > 0 ? __t('+{0}% of attack', [x.n]) + (x.all ? ', ' + __t('and all the Swell is gone') : '') : ''].filter(Boolean).join(' · ');
+  }
+
+  const kitList = $derived(boiler || oath || souls || cmd || hours || cards || ghost || tide ? kitSkills(level) : []);
   function kitWhy(s: Skill): string {
     const heavy = needsWeight(hs.cm, s);
     if (isWord(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : heavy ? __t('needs {0} Weight', [heavy]) : '';   // it takes no turn, a daze does not stop it
     if (isSide(s) || isProvoke(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isAlone(hs.cm) ? __t('it takes both of you') : '';
+    if (isShoal(s) || isSpring(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isSpring(s) && (hs.cm?.st || moon(hs.cm) < moonTop(hs.cm)) ? __t('the Moon is not full') : '';
     if (isTear(s) || isCross(s)) return cd(s.id) > 0 ? __t('ready in {0}', [cd(s.id)]) : isCross(s) && candles(hs.cm) < 2 ? __t('needs two burning candles') : !out && candles(hs.cm) < 1 ? __t('no candle burns') : '';
     if (dazed) return __t('you are dazed');
     if (silenced) return __t('skills are sealed');
@@ -365,7 +375,9 @@
     }
     if (k === 'c' && souls) { if (!soulRefuse(hs.cm, battle.turn)) { e.preventDefault(); act('swap'); } return; }
     if (k === 'c' && ghost) { if (!stepRefuse(hs.cm, battle.turn)) { e.preventDefault(); act('swap'); } return; }
-    if (k === 'v' && (boiler || oath || souls || ghost)) { const s = kitList.find((x) => isTear(x) || isCross(x) || isVent(x) || isWord(x) || isSnap(x) || isSide(x) || isProvoke(x)); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
+    if (k === 'c' && tide) { if (!callRefuse(hs.cm, battle.turn)) { e.preventDefault(); act('swap'); } return; }
+    if (tide && 'xfgb'.includes(k)) { const id = finds(hs.cm)['xfgb'.indexOf(k)]; if (id) { e.preventDefault(); act(`take:${id}`); } return; }
+    if (k === 'v' && (boiler || oath || souls || ghost || tide)) { const s = kitList.find((x) => isShoal(x) || isSpring(x) || isTear(x) || isCross(x) || isVent(x) || isWord(x) || isSnap(x) || isSide(x) || isProvoke(x)); if (s && !kitWhy(s)) { e.preventDefault(); act(`skill:${s.id}`); } return; }
     if (k === 's' && !cards) { e.preventDefault(); skillsOpen = !skillsOpen; itemsOpen = false; return; }
     if (k === 'i' && kit) { e.preventDefault(); itemsOpen = !itemsOpen; skillsOpen = false; return; }
     if (k === 'escape') { skillsOpen = false; itemsOpen = false; return; }
@@ -589,6 +601,7 @@
     {#if oath && hs.cm}<OathCard cm={hs.cm} oaths={game.oaths} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} onswear={(id) => act(`swear:${id}`)} />{/if}
     {#if souls && hs.cm}<SoulCard cm={hs.cm} hp={youHp.hp} max={youHp.max} turn={battle.turn} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} onswap={() => act('swap')} />{/if}
     {#if ghost && hs.cm}<GhostCard cm={hs.cm} hp={youHp.hp} max={youHp.max} turn={battle.turn} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} onswap={() => act('swap')} />{/if}
+    {#if tide && hs.cm}<TideCard cm={hs.cm} turn={battle.turn} kit={kitList} why={kitWhy} busy={hold} live={!myTurnDone} ondo={(s) => act(`skill:${s.id}`)} oncall={() => act('swap')} ontake={(id) => act(`take:${id}`)} />{/if}
     {#if cmd && hs.cm}<CommandCard cm={hs.cm} turn={battle.turn} {level} banner={ba} mine={baMine} pets={petName} allies={(pf?.heroes ?? []).filter((h) => h.character_id !== me.character.id && h.status === 'active').map((h) => ({ id: h.character_id, name: h.name }))} focus={ms.fo ?? null} omen={nextMove?.warned ? nextMove.name : heavyNext ? __t('Crushing blow') : null} kit={kitList} {cd} busy={hold} live={!myTurnDone} onact={(a) => act(a)} />{/if}
     {#if hours && hs.cm}<HourCard cm={hs.cm} turn={battle.turn} {level} hp={youHp.hp} max={youHp.max} healPow={me.stats.heal_pow ?? 0} omen={nextMove?.warned ? nextMove.name : heavyNext ? __t('Crushing blow') : null} kit={kitList} {cd} busy={hold} live={!myTurnDone} onact={(a) => act(a)} />{/if}
     {#if cards && hs.cm}<OmenCard cm={hs.cm} turn={battle.turn} {level} {mana} foe={battle.monster_name} {meant} hand={skills} all={deck} kit={kitList} {cd} why={cardWhy} notes={cardNotes} busy={hold} live={!myTurnDone} onplay={(s) => act(`skill:${s.id}${helpSuffix(s, helpAim)}`)} onact={(a) => act(a)} />{/if}
@@ -686,6 +699,7 @@
             {#if souls && !shut && soulSays(sk)}<span class="small cbl" style="--c:{soulOf(sk) === 'n' ? '#8fb0ec' : '#f2bd4d'}">{soulSays(sk)}</span>{/if}
             {#if hourSays(sk)}<span class="small cbl" style="--c:#dcb77f">⧗ {hourSays(sk)}</span>{/if}
             {#if ghostSays(sk)}<span class="small cbl" style="--c:#b7c9a2">👻 {ghostSays(sk)}</span>{/if}
+            {#if tideSays(sk)}<span class="small cbl" style="--c:#6ec3dd">🌊 {tideSays(sk)}</span>{/if}
             {#if commandSays(sk)}<span class="small cbl" style="--c:#e08a92">⚑ {commandSays(sk)}</span>{/if}
             {#if boiler && machNote(sk)}<span class="small cbl" style="--c:#d1935c">{machNote(sk)}</span>{/if}
             {#if copy}<span class="small cbl">🎭 {__t('copies {0}', [copy])}</span>{/if}
@@ -844,7 +858,7 @@
     .fight { display: flex; flex-direction: column; }
     .fight > :global(*) { flex: none; }
     .fight > :global(.blog) { order: 1; flex: 1 1 6.5rem; min-height: 6.5rem; max-height: none; font-size: 0.95rem; }
-    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.ghosts), .fight > :global(.command), .fight > :global(.hours), .fight > :global(.omens), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
+    .fight > .heroes, .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.ghosts), .fight > :global(.tides), .fight > :global(.command), .fight > :global(.hours), .fight > :global(.omens), .fight > .turnline, .fight > :global(.tclock), .fight > .banner.wait, .fight > .actions,
     .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
     .fight > .hint { order: 3; }
     .fight h2 { font-size: 1.2rem; margin: 0; }

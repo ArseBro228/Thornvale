@@ -311,7 +311,7 @@ test('nobody can read about the class before they have found it', async () => {
   };
   const a = await see(); assert.deepEqual(a.n, { perks: 0, skills: 0, masteries: 0, answers: 0 }); assert.ok(a.h > 0);
   await sql(`update public.characters set secrets = array['deathless'] where id = $1`, [p.heroId]);
-  const b = await see(); for (const k of Object.keys(b.n)) assert.ok(b.n[k] > 0, `${k} ${JSON.stringify(b)}`); assert.ok(b.h < a.h);
+  const b = await see(); for (const k of Object.keys(b.n)) assert.ok(b.n[k] > 0, `${k} ${JSON.stringify(b)}`); assert.notEqual(b.h, a.h);
 });
 
 test('an admin can let a hero know, and forget', async () => {

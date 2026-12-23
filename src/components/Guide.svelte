@@ -625,6 +625,40 @@
       </ul>
     </section>
 
+    {#if knows('tidecaller')}
+    <section data-tab="classes" class:off={tab !== 'classes'}>
+      <h2>🌊 The tide, the Swell and what the sea leaves</h2>
+      <ul>
+        <li><strong>The tide.</strong> A Tidecaller starts a fight at low tide, and the tide turns by itself every 4 turns. The card above your actions shows the shore and how long it stays that way.
+          <table><tbody>
+            <tr><th>Low tide</th><td>your attacks and physical skills hit 20% harder</td></tr>
+            <tr><th>High tide</th><td>your spells hit 20% harder, your healing and shields are 30% stronger, and foes hit you 10% softer</td></tr>
+          </tbody></table>
+        </li>
+        <li><strong>Swell.</strong> Whatever you do that fits the tide gathers 1 Swell, 5 at most: an attack that lands at low tide, a spell or a skill that helps you at high tide. The skill list marks what fits with 🌊.</li>
+        <li><strong>When the water comes in</strong>, all the Swell breaks over the foe as a wave: 25% of your attack for each. <strong>When it goes out</strong>, it takes your wounds along: 3.5% of your max HP for each, and bleeding, burning and poison with it. Then you gather it anew.</li>
+        <li><strong>Calling the tide</strong> (key C) turns it at once. It takes no turn, and you can do it every 4 turns.</li>
+        <li><strong>Shorewalker: the beach.</strong> At the start of a fight and whenever the water goes out, two things lie there, and you may take one of them for no turn (keys X, F, G). What you leave goes with the water. Everything you take adds 3% damage until the fight is over, for 5 things at most.
+          <table><tbody>
+            <tr><th>An Anchor</th><td>120% of your attack</td></tr>
+            <tr><th>A Barrel of Rum</th><td>15% of your max HP</td></tr>
+            <tr><th>The Ship's Bell</th><td>the foe forgets the move it has announced; in the ring your rival hits softer in their next turn</td></tr>
+            <tr><th>An Old Net</th><td>the foe hits 30% softer for 2 turns</td></tr>
+            <tr><th>A Locked Chest</th><td>25% of your mana</td></tr>
+            <tr><th>One Boot</th><td>50% of your attack, and 2 Swell</td></tr>
+            <tr><th>A Message in a Bottle</th><td>your skills are ready 2 turns sooner</td></tr>
+            <tr><th>Wet Gunpowder</th><td>burns for 40% of your attack every turn, 3 turns</td></tr>
+          </tbody></table>
+        </li>
+        <li><strong>The Sea Steps Back</strong> (key V, level 10): the water goes out at once and low tide starts anew. Three things lie on the beach, and you may take two. No turn, ready again 7 turns later.</li>
+        <li><strong>Moonherd: the Moon.</strong> It grows by 1 every turn and by 1 more whenever the tide turns. It is full at 6. Each step adds 2% damage.</li>
+        <li><strong>Spring Tide</strong> (key V, level 10) needs a full Moon. For 3 turns it is high tide and low tide at once: everything you do fits the tide, and every turn a wave breaks over the foe for 40% of your attack. Then the water goes out, and the Moon is new again. No turn.</li>
+        <li><strong>In the ring</strong> the tide turns every 2 rounds, and the Moon is full at 3. Everybody sees how your water stands.</li>
+        <li><strong>Auto-Battle</strong> takes what lies on the beach, keeps the rum for when it is needed, and calls the tide when the Swell is full or your wounds are deep.</li>
+      </ul>
+    </section>
+    {/if}
+
     {#if knows('deathless')}
     <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>👻 Candles, the body and the ghost</h2>
@@ -738,6 +772,7 @@
       <p><strong>Vowblade and blindfold.</strong> The vowblade is the Oathsworn's: two-handed, the only weapon that hits with Resolve, and with half of your Strength on top. Reach 2, 5% of its blows stun, 5% slower than most, and it braces against a foe that steps in at 40%. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The blindfold is heavy headgear with Resolve and Vitality, in all ten tiers.</p>
       <p><strong>Twinblade and two-sided hood.</strong> The twinblade is the Twinsoul's: two-handed, one handle with a blade at each end. It hits with Spirit, and with half of your Agility on top. Reach 2, strikes twice 5% more often, +2% dodge. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The hood is light headgear with Spirit and Agility, in all ten tiers.</p>
       <p><strong>Clock hand and nightcap.</strong> The clock hand is the Hourkeeper's: two-handed, the long hand of a tower clock, sharpened at the end. It hits with Intellect. Reach 2, and 4% of its blows strike twice. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The nightcap belongs to the robes and carries Intellect and Vitality, in all ten tiers, at the Armorer.</p>
+      <p><strong>Trident and sou'wester.</strong> The trident is two-handed and hits with Agility, and with half of your Intellect on top. Reach 3, +2% critical chance. The Weaponsmith forges it as a fork and does not ask, and it is crafted by Smithing at the Melee Workshop. The sou'wester belongs to the light armor and carries Agility and Intellect, in all ten tiers, at the Armorer.</p>
       <p><strong>Grave spade and shroud.</strong> The grave spade is two-handed and hits with Vitality, and with half of your Strength on top. Reach 2, +2% critical chance, one blow in twenty stuns, 5% slower than most. The Weaponsmith sells it and does not know who asked for it, and it is crafted by Smithing at the Melee Workshop. The shroud belongs to the medium armor and carries Vitality and Strength, in all ten tiers, at the Armorer. It fits everybody.</p>
       <p><strong>Deck of cards and veil.</strong> The deck is the Augur's: two-handed, playing cards with sharp edges, thrown one at a time. It hits with Spirit, and with half of your Intellect on top. Reach 4 (so it stands in the back row of a party), +3% critical chance. The Curio shop sells it, and it is crafted by Woodworking at the Arcane Workshop. The veil belongs to the robes and carries Spirit and Intellect, in all ten tiers, at the Armorer.</p>
       <p><strong>Banner spear and plumed helm.</strong> The banner spear is the Marshal's: two-handed, a long spear with a flag under the point. It hits with Strength. Reach 2, +2% dodge, 5% slower than most, and it strikes a foe that steps in for half a blow. The Weaponsmith sells it, and it is crafted by Smithing at the Melee Workshop. The helm is heavy headgear with Strength and Spirit, in all ten tiers.</p>
@@ -761,6 +796,7 @@
         <li><strong>Twinsoul:</strong> Spirit for everything: your twinblade hits with it, and it brings mana and stronger heals. Then Vitality, which counts for both of you, and Agility where your armor asks for it. Carry skills of the Day and of the Night in equal parts, so there is always a reason to change. A Kindred changes every three turns or so; a Riven lets the Grudge grow to five, and never forgets that at six nobody will ask.</li>
         <li><strong>Hourkeeper:</strong> Intellect for everything: it is your attack, and every point also makes you 0.3% faster. Then Vitality, because what you take back is a share of what you had. Wear robes. A Remembrancer keeps 4 Sand for the turn in which a heavy blow is announced. A Spendthrift borrows in the first turns, while everybody is still healthy, and keeps 3 Sand to pay.</li>
         <li><strong>Augur:</strong> Spirit for everything: your cards hit with it, and it brings mana and stronger heals. Then Vitality, and Intellect where your robes bring it. Equip at least one Cup, so that there is something to heal you. A Doomreader lays an omen every turn, two turns ahead, and reads them out when two are waiting. A Fatebinder builds the deck out of one suit or evenly out of three, and tosses the coin only with 3 Certainty or more.</li>
+        {#if knows('tidecaller')}<li><strong>Tidecaller:</strong> Agility first, then Intellect where your trident asks for it: it hits with both. Bring blows and spells, half and half, and do what fits the water. Call the tide when your Swell is full, or when you are hurt and it is high. A Shorewalker keeps the bell and the net for the blow that has been announced. A Moonherd calls the tide as often as possible, because the Moon grows with it, and saves the big skills for Spring Tide.</li>{/if}
         {#if knows('deathless')}<li><strong>Deathless:</strong> Vitality for everything: your spade hits with it, and it is your health. Then Strength where your spade and your armor ask for it. Step out when a heavy blow is announced, and step back in before the last candle is gone, so that one is left for the fall. A Revenant lets the body take a beating first and tears loose when there is little of it left. A Ferryman goes out for two turns, comes back for the Coins and lights a candle with them.</li>{/if}
         <li><strong>Marshal:</strong> Strength for everything, then Vitality, and Spirit where your armor brings it. Hire a companion as soon as you can: it hears Strike! for less than you do. A Linebreaker plants the banner in the first turn, defends when a heavy blow is announced, and charges to finish. A Tactician counts the turns to the next special attack and writes the Defend there.</li>
         <li>Fighting bosses? A little Resolve goes a long way: their burns, bleeds, seals and dazes all break on tenacity.</li>
@@ -885,9 +921,9 @@
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>🌳 The Thornweb (passive tree)</h2>
       <ul>
-        <li>Every class shares <strong>one great passive tree, the Thornweb</strong>: 1,193 nodes, on the Skills page under Skill tree. Each class has its <strong>own crest</strong> on the ring. You begin there and can only take nodes that touch one you already own, so you grow outward wherever you like, even deep into another class's land.</li>
+        <li>Every class shares <strong>one great passive tree, the Thornweb</strong>: 1,195 nodes, on the Skills page under Skill tree. Each class has its <strong>own crest</strong> on the ring. You begin there and can only take nodes that touch one you already own, so you grow outward wherever you like, even deep into another class's land.</li>
         <li>You get <strong>1 point every level, plus 1 bonus point every 5 levels</strong> (48 by level 40, 84 by level 70). Every node costs 1 point, a pair of gates costs 3.</li>
-        <li><strong>The ring has sixteen places</strong>, clockwise from the top: Warden, Mimic, Druid, Twinsoul, Necromancer, Artificer, Arcanist, Augur, Priest, Hourkeeper, Bard, the Wild Hollow, Ranger, Oathsworn, Monk, Marshal. Out past the Grave Legion two small nodes lead to nothing. Somebody must have put them there. The Wild Hollow has no crest. Between two places lies a land that mixes both, and around the middle of the tree lie general circles (gold and XP, health, resistances...).</li>
+        <li><strong>The ring has sixteen places</strong>, clockwise from the top: Warden, Mimic, Druid, Twinsoul, Necromancer, Artificer, Arcanist, Augur, Priest, Hourkeeper, Bard, the Wild Hollow, Ranger, Oathsworn, Monk, Marshal. Out past the Grave Legion two small nodes lead to nothing. Somebody must have put them there. Out past the Turning Glass there are wet footprints. The Wild Hollow has no crest. Between two places lies a land that mixes both, and around the middle of the tree lie general circles (gold and XP, health, resistances...).</li>
         <li><strong>Small nodes and named nodes</strong>: path nodes give +4 to an attribute, small gems a small bonus, and the named nodes in the middle of the circles a big one. <strong>Diamond Sigil nodes</strong> unlock Sigils for your skills.</li>
         <li><strong>Circles</strong>: own every node around a named node and the circle wakes one more power. The panel shows how many you have and what the full circle gives.</li>
         <li><strong>Gates</strong> stand in four pairs on opposite sides of the tree (from level 15). Opening a pair costs 3 points and gives you both gates: you can go on growing from the other side. A hero keeps one pair open. To choose another pair, close yours at your trainer.</li>
@@ -1037,7 +1073,7 @@
           <table><tbody>
             <tr><th>Reach 1</th><td>Fists, knuckles, daggers, one-handed swords, axes and maces</td></tr>
             <tr><th>Reach 2</th><td>Two-handed swords, vowblades, twinblades, banner spears, clock hands, grave spades, mauls and warpicks; short spears and quarterstaves; scythes and totems</td></tr>
-            <tr><th>Reach 3</th><td>Halberds, glaives and chain blades</td></tr>
+            <tr><th>Reach 3</th><td>Halberds, glaives, chain blades and tridents</td></tr>
             <tr><th>Reach 4</th><td>Lutes, crossbows and decks of cards</td></tr>
             <tr><th>Reach 5</th><td>Wands and magic staves (spells themselves reach 6)</td></tr>
             <tr><th>Reach 7</th><td>Bows</td></tr>
@@ -1386,7 +1422,7 @@
         <li>A Warden who takes the <strong>Warlord</strong> keystone (Warbringer, level 20) gains <strong>Titan's Grip</strong>: two two-handers at once, (first + second) / 2 x 1.35, 10% slower.</li>
         <li><strong>Arrows</strong> have their own storage, the <strong>quiver</strong> on the Hero tab, so they never take bag space. Buy them at the Fletcher (they go straight to the quiver) or make them at the Ranged Workshop. Pick which kind to shoot, or let the game use your strongest. Each hit uses one; the fight screen shows how many are left. With an empty quiver a bow hits for 60%.</li>
         <li><strong>Brass knuckles and spiked gauntlets</strong> (Monk weapons that any hero can wear) count as <strong>unarmed</strong>: Monk unarmed skills and passives keep working, and your fists hit harder with them. They train the Unarmed proficiency. Sold at the Weaponsmith, made at the Melee Workshop.</li>
-        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2), banner spears (two-handed, Strength, reach 2), clock hands (two-handed, Intellect, reach 2), grave spades (two-handed, Vitality, reach 2) and decks of cards (two-handed, Spirit, reach 4). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
+        <li><strong>Weapon kinds</strong>: slashing (more crits), piercing (ignores part of physical resistance), blunt (can stun, so the monster loses its next attack), polearms (reach, a little dodge, and a free strike on a foe that steps in), quarterstaves, bows (reach 7, long shots; need arrows from your quiver: one per hit; without arrows a bow hits for 60% and reaches 1), wands and staves (arcane bolts plus spell damage), scythes (two-handed, cut with your spell attack and carry summon power), totems (one-handed, spell attack and spell damage, the other hand free), lutes (two-handed, Dexterity, reach 4), chain blades (two-handed, Agility, reach 3), crossbows (two-handed, Dexterity, reach 4, with bolts of their own), vowblades (two-handed, Resolve, reach 2), twinblades (two-handed, Spirit, reach 2), banner spears (two-handed, Strength, reach 2), clock hands (two-handed, Intellect, reach 2), grave spades (two-handed, Vitality, reach 2), tridents (two-handed, Agility, reach 3) and decks of cards (two-handed, Spirit, reach 4). Two-handers hit much harder but swing slower. The Weapon kinds table under Tables &amp; numbers lists every kind with its numbers.</li>
         <li><strong>Armor kinds</strong>: robes (+2% spell damage per piece, little armor), light (+0.6% dodge per piece), medium (+1% max HP per piece) and heavy (35% more armor, but slower attacks and less dodge).</li>
         <li><strong>Requirements</strong>: weapons, shields and armor need Strength, Agility or Intellect to equip, growing with their level. Accessories need none.</li>
         <li><strong>Attributes on gear</strong>: heavy armor carries Strength and Vitality, medium armor Vitality and Dexterity, light armor Dexterity and Agility, robes Intellect and Spirit (and Resolve on the chest). Shields and necklaces carry Resolve.</li>
@@ -1432,7 +1468,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>💰 Where gear comes from and what it costs</h2>
       <ul>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears, clock hands and grave spades too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears, clock hands, grave spades and tridents too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
       </ul>
@@ -1714,7 +1750,7 @@
         <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
           <ul>
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
-            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears, clock hands and grave spades, heavy and medium armor, every shield (spiked ones too).</li>
+            <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears, clock hands, grave spades and tridents, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
             <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, decks of cards, robes (bone circlets too), and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots.</li>
