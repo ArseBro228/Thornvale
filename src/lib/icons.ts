@@ -29,6 +29,11 @@ export const SKILL_GLYPHS: Record<string, string> = {
   wind: 'M3 11h17a4 4 0 10-4-4h-3a7 7 0 117 7H3zM3 17h22a4 4 0 11-4 4h3a1 1 0 101-1H3zM3 23h10v3H3z',
   moon: 'M20 3A13 13 0 1029 21 11 11 0 0120 3z',
   stone: 'M6 22l4-12 8-4 8 6 2 10-8 6H12z',
+  // v0.35.7: a candle, a ghost, a coin and a spade.
+  candle: 'M16 2c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9zM11 18h10v12H11zM13 20v5h2v-5z',
+  ghost: 'M16 3c6 0 10 4 10 10v16l-4-3-3 3-3-3-3 3-3-3-4 3V13C6 7 10 3 16 3zM12 11a2 2.600 0 1 0 .01 0zM20 11a2 2.600 0 1 0 .01 0z',
+  coin: 'M16 3a13 13 0 1 0 .01 0zM16 7a9 9 0 1 1-.01 0zM14 11h4v2h3v3h-7v1h7v5h-3v2h-4v-2h-3v-3h7v-1h-7v-5h3z',
+  spade: 'M12 2h8v3h-2.500v11H23v6c0 4-3 7-7 9-4-2-7-5-7-9v-6h5.500V5H12z',
   gear: 'M13.5 2h5l.8 3.800 2.600 1.100 3.300-2.100 3.500 3.500-2.100 3.300 1.100 2.600 3.800.8v5l-3.800.8-1.100 2.600 2.100 3.300-3.500 3.500-3.300-2.100-2.600 1.100-.8 3.800h-5l-.8-3.800-2.600-1.100-3.300 2.100-3.500-3.500 2.100-3.300-1.100-2.600L.5 20v-5l3.800-.8 1.100-2.600-2.100-3.300 3.500-3.500 3.300 2.100 2.600-1.100zM16 11.500a6 6 0 100 12 6 6 0 000-12z',
   flask: 'M11 2h10v3h-2v8l9 13a2.800 2.800 0 01-2.400 4H6.400A2.800 2.800 0 014 26l9-13V5h-2zM12.500 19l-4 6h15l-4-6z',
   valve: 'M14.500 2h3v6.200a8 8 0 015.900 5.300H30v3h-6.500a8 8 0 01-6 5.800V30h-3v-7.700a8 8 0 01-6-5.800H2v-3h6.600a8 8 0 015.900-5.300zM16 11.500a4 4 0 100 8 4 4 0 000-8z',
@@ -100,6 +105,11 @@ export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill,
   if (fx.swears) return 'quill';
   if (fx.sworn || (fx.weigh && s.kind === 'support')) return 'seal';
   if (fx.heavy) return 'weight';
+  // v0.35.7: what a Deathless lights, leaves and collects.
+  if (fx.wick || fx.snuff) return 'candle';
+  if (fx.coin || fx.toll || fx.cross) return 'coin';
+  if (fx.out || fx.gone || fx.slip || fx.tear) return 'ghost';
+  if (/^(first_shovel|loose_earth|six_feet|mind_the_roots|straight_edges|a_stone_on_top)$/.test(s.id ?? '')) return 'spade';
   const text = `${s.name} ${s.id ?? ''}`;
   for (const [re, g] of RULES) if (re.test(text)) return g;
   if (Number(s.heal_pct ?? 0) > 0) return 'cross';
@@ -126,6 +136,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
       case 'twinblade': return 'twinblade';
       case 'bannerspear': return 'bannerspear';
       case 'clockhand': return 'clockhand';
+      case 'gravespade': return 'gravespade';
       case 'deck': return 'deck';
       case 'wand': return 'wand';
       case 'grimoire': return 'grimoire';

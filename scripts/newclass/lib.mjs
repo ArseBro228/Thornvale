@@ -100,6 +100,14 @@ export function describe(sk, res) {
   if (fx.omen) say(`As an omen it hits ${pc(fx.omen)} harder.`, `Як прикмета б'є на ${pc(fx.omen)} сильніше.`);
   if (fx.draw) say(`You draw ${fx.draw === 1 ? 'one more card' : `${fx.draw} more cards`} at once.`, `Ви одразу берете ще ${fx.draw === 1 ? 'одну карту' : `${fx.draw} ${few(fx.draw, 'карту', 'карти', 'карт')}`}.`);
   if (fx.plain) say('You have this card only while your deck is thin.', 'Ця карта у вас лише доти, доки колода тонка.');
+  if (fx.out) say(`+${pc(fx.out)} while you are out of your body.`, `+${pc(fx.out)}, поки ви поза своїм тілом.`);
+  if (fx.toll) say(`+${pc(fx.toll)} for each ${res[0]} on the foe.`, `+${pc(fx.toll)} за кожну Монету на ворогові.`);
+  if (fx.gone) say(`Up to +${pc(fx.gone)}, the more health your body has lost.`, `До +${pc(fx.gone)}: що більше здоров'я втратило ваше тіло, то сильніше.`);
+  if (fx.snuff) say(`If you have more than one candle, one goes out for it: +${pc(fx.snuff)}.`, `Якщо у вас більше ніж одна свічка, одна з них гасне: +${pc(fx.snuff)}.`);
+  if (fx.wick) say(fx.wick === 1 ? 'Lights one of your candles again.' : `Lights ${fx.wick} of your candles again.`, fx.wick === 1 ? 'Знову запалює одну вашу свічку.' : `Знову запалює ваші свічки: ${fx.wick}.`);
+  if (fx.coin) say(`Leaves ${fx.coin === 1 ? 'a Coin' : `${fx.coin} Coins`} on the foe.`, `Лишає на ворогові ${fx.coin === 1 ? 'Монету' : `${fx.coin} ${few(fx.coin, 'Монету', 'Монети', 'Монет')}`}.`);
+  if (fx.breath) say(`+${fx.breath} Breath.`, `+${fx.breath} Подиху.`);
+  if (fx.slip) say('Then you step out of your body, if a candle burns.', 'Потім ви виходите з тіла, якщо горить хоч одна свічка.');
   if (fx.sure) say(`+${fx.sure} ${res[0]}.`, `+${fx.sure} ${res[1]}.`);
   if (fx.sand) say(`+${fx.sand} ${res[0]}.`, `+${fx.sand} ${res[1]}.`);
   if (fx.cmd) say(`+${fx.cmd} ${res[0]}.`, `+${fx.cmd} ${res[1]}.`);

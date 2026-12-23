@@ -6,6 +6,7 @@
   import { dateLocale } from '../lib/i18n/index.svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
+  import { className, type ClassId } from '../lib/types';
 
   // v0.34.0: `part` picks what to show: things to give, or what to change on the hero.
   let { charId, onchange, part }: { charId: string; onchange: () => void ; part: 'give' | 'hero' } = $props();
@@ -22,6 +23,9 @@
     runes: { id: number; kind: string; name: string; glyph: string; rank: number; refine: number; socketed_in: number | null }[];
     horses: { id: number; name: string; equipped: boolean; train: Record<string, number> }[];
     profs: { id: string; name: string; kind: string; xp: number; level: number }[];
+    /** v0.35.7: the classes on no list, and which of them this hero has found (none on an older server). */
+    hidden?: string[];
+    secrets?: string[];
   }
 
   let more = $state<More | null>(null);
@@ -184,6 +188,20 @@
     </div>
     {/if}
   </div>
+
+  {#if part === 'hero' && more.hidden?.length}
+    <div class="tool stack">
+      <h3>Classes on no list</h3>
+      {#each more.hidden as id (id)}
+        {@const has = !!more.secrets?.includes(id)}
+        <div class="row small">
+          <strong>{className(id as ClassId)}</strong> <span class="muted">{has ? 'found' : 'not found'}</span>
+          <button disabled={game.busy} onclick={() => run('admin_secret', { p_id: id, p_on: !has }, has ? 'Forgotten.' : 'The crest stands on the tree now.')}>{has ? 'Forget it' : 'Let them know'}</button>
+        </div>
+      {/each}
+      <p class="small muted">The hero sees the crest on the skill tree and can take the class there. It is not told to the others: only a hero who finds a class in play is named as the first.</p>
+    </div>
+  {/if}
 
   {#if part === 'hero' && more.horses.length}
     <div class="tool stack">

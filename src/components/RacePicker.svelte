@@ -20,7 +20,7 @@
     { name: 'Agility', does: 'Dodge, attack speed and double strikes. A chain blade also strikes with it.', who: 'Mimic, Ranger, Monk' },
     { name: 'Intellect', does: 'Spell attack: magic skills, staves, wands, grimoires, scythes, totems and clock hands. An Hourkeeper is faster with it.', who: 'Arcanist, Priest, Necromancer, Druid, Hourkeeper' },
     { name: 'Spirit', does: 'Max mana, mana back each turn in a fight, and stronger heals and shields. Attack with a twinblade or a deck of cards.', who: 'Priest, Bard, Twinsoul, Augur, casters' },
-    { name: 'Vitality', does: '+10 max HP a point, some armor, a little healing each turn and poison resistance.', who: 'everyone' },
+    { name: 'Vitality', does: '+10 max HP a point, some armor, a little healing each turn and poison resistance. Attack with a grave spade.', who: 'everyone' },
     { name: 'Resolve', does: 'Resistance to fire, frost, lightning, shadow and arcane, and shaking off bleeds, burns, seals and dazes. Attack with a vowblade.', who: 'Oathsworn; everyone else a little, more against bosses' },
   ];
   let statsOpen = $state(false);

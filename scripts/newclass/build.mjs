@@ -164,7 +164,7 @@ const H = C.MERCENARY;
 out.push(upsert('mercenaries', 'id, name, icon, role, dmg_type, verb, hp_share, atk_share, def_share, heal_pct, taunt, min_level, base_cost, level_cost, blurb, sort, cls',
   [`(${[q(H.id), q(T(H.name)), q(H.icon), q(H.role), q(H.dmg_type), q(H.verb), H.hp_share, H.atk_share, H.def_share, H.heal_pct, H.taunt, H.min_level, H.base_cost, H.level_cost, q(T(H.blurb)), H.sort, q(ID)].join(', ')})`], 'id'));
 
-// ---- the trainer and the first task
+// ---- the trainer and the first task (a hidden class has none: nobody is taught it)
 const N = C.TRAINER;
 head('The trainer stands in every city, and can be built in a new one');
 out.push(`insert into public.city_spots (id, city, name, kind, npc, area, x, y, blurb, sort, station)
@@ -175,7 +175,7 @@ out.push(`insert into public.city_facilities (id, name, kind, npc, area, x, y, b
 select '${ID}', ${q(N.spot[0])}, f.kind, '${ID}', f.area, ${N.fac_at[0]}, ${N.fac_at[1]}, ${q(T(N.fac))}, f.leader, f.cost, f.res, f.inv_pop, f.inv_stab, ${N.fac_at[2]}, f.build_secs, f.needs
   from public.city_facilities f where f.id = 'bard'
 on conflict (id) do update set name = excluded.name, x = excluded.x, y = excluded.y, blurb = excluded.blurb, sort = excluded.sort;`);
-out.push(upsert('quests', 'id, npc, title, intro, min_level, kind, target, need, target_level, reward_gold, reward_xp, repeatable, sort, reward_class',
+if (N.quest) out.push(upsert('quests', 'id, npc, title, intro, min_level, kind, target, need, target_level, reward_gold, reward_xp, repeatable, sort, reward_class',
   [`(${[q(`init_${ID}`), q(ID), q(T(N.quest.title)), q(T(N.quest.intro)), 1, q(N.quest.kind), q(N.quest.target), N.quest.need, 1, 15, 30, true, 1, q(ID)].join(', ')})`], 'id'));
 
 // ---- the weapon and the head piece

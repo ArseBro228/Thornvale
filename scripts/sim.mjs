@@ -35,6 +35,7 @@ const KIT = {
   marshal: ['bannerspear', 'heavy', 'str', 'spirit'],
   hourkeeper: ['clockhand', 'robe', 'intellect', 'vit'],
   augur: ['deck', 'robe', 'spirit', 'vit'],
+  deathless: ['gravespade', 'medium', 'vit', 'str'],
 };
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 
@@ -85,7 +86,7 @@ async function build(cls, L) {
   const [w, armor, a1, a2] = KIT[cls];
   const [{ t }] = await q(`select public.level_tier($1) t`, [L]);
   const ids = [`shop_${w}_${t}`, ...['chest', 'feet', 'hands', 'head', 'legs', 'shoulders'].map((s) => `shop_${armor}_${s}_${t}`)];
-  const jewel = { str: 'might', dex: 'swift', agi: 'swift', intellect: 'sage', spirit: 'sage', resolve: 'might' }[a1];
+  const jewel = { str: 'might', dex: 'swift', agi: 'swift', intellect: 'sage', spirit: 'sage', resolve: 'might', vit: 'might' }[a1];
   // A belt, and a quiver for bows (the best arrows the fletcher sells at this level).
   ids.push(`craft_belt_${t}`);
   // One-handed fist weapons are worn as a pair.

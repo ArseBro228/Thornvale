@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import TreeCanvas from './TreeCanvas.svelte';
@@ -6,7 +7,10 @@
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a small subclass
   // branch. v0.34.7: the wide web, with gates, forks, full circles, growing, cursed and combo nodes, drawn as a painting
   // (treeart.ts, TreeCanvas.svelte). This file knows the rules: what you can learn, the cheapest road, what it all adds up to.
-  import { game, learnPerk, learnRoute, refundPerk } from '../lib/game.svelte';
+  import { game, learnPerk, learnRoute, refundPerk, takeCrest } from '../lib/game.svelte';
+  import { confirm } from '../lib/ask.svelte';
+  import { crest, isSecret } from '../lib/secrets.svelte';
+  import CrestSeal from './CrestSeal.svelte';
   import SpecChooser from './SpecChooser.svelte';
   import { artUrl } from '../lib/art';
   import { mapTree, nodeColor, openFog, paintTree, woodOf } from '../lib/treeart';
@@ -61,8 +65,8 @@
 
   /** Why the hero can never take this node right now, apart from connection and points. */
   function hardBlock(p: Perk): string | null {
-    if (p.kind === 'start') return p.id === myStart ? __t('Your starting point') : __t('Another starting point');
-    if (p.req_start && p.req_start !== cls) return __t("Only for heroes on the Wanderer's Path");
+    if (p.kind === 'start') return p.id === myStart ? __t('Your starting point') : isSecret(p.start_class) ? __t('A crest that is on no list') : __t('Another starting point');
+    if (p.req_start && p.req_start !== cls) return p.req_start === 'wanderer' ? __t("Only for heroes on the Wanderer's Path") : __t('Only for those who began here');
     if (c.level < p.req_level) return __t('Needs level {0}', [p.req_level]);
     if (p.req_subclass && !hasSpec(p.req_subclass)) {
       const name = game.subclasses.find((s) => s.id === p.req_subclass)?.name ?? '';
@@ -122,6 +126,30 @@
   }
 
   let selected = $state<string | null>(null);
+  // v0.35.7: the crest of a class that is on no list. The hero walks to a node beside it and may take the class there.
+  const sealed = (p: Perk) => view === 'web' && p.kind === 'start' && p.id !== myStart && isSecret(p.start_class);
+  /** The cheapest node beside a crest, and its price; 0 when the hero stands there already. */
+  function doorTo(p: Perk): { id: string; name: string; price: number } | null {
+    let best: { id: string; name: string; price: number } | null = null;
+    for (const id of neighbours[p.id] ?? []) {
+      const q = byId[id], price = !q || q.req_start ? null : owns(q) ? 0 : priceOf(id);
+      if (price !== null && (!best || price < best.price)) best = { id, name: nameOf(q), price };
+    }
+    return best;
+  }
+  async function take(p: Perk) {
+    const name = startName(p);
+    if (!(await confirm(__t('Leave your class and become {0}? Your class skills are forgotten and their skill points come back. All your attribute points and passive points come back too, and your tree begins again at this crest. Level, gear and gold stay. It costs nothing, and a trainer will take you back for the usual price.', [name])))) return;
+    await takeCrest(p.id, p.start_class!, name);
+  }
+  // The window that tells of a new crest sends the hero here.
+  $effect(() => {
+    const p = crest.show ? game.perks.find((x) => x.class === 'web' && x.start_class === crest.show) : null;
+    if (!p || !canvas) return;
+    crest.show = null;
+    view = 'web';
+    void tick().then(() => go(p.id));
+  });
   const sel = $derived(selected ? byId[selected] ?? null : null);
   const selRoad = $derived(sel ? road(sel) : null);
   /** Nodes with a name of their own on the way, so that nobody buys a curse by surprise. */
@@ -233,7 +261,7 @@
   }
   function kindName(p: Perk): string {
     switch (p.kind) {
-      case 'start': return view === 'web' ? (closed(p) ? __t('Class still to come') : __t('Starting point')) : __t('Subclass root');
+      case 'start': return view === 'web' ? (sealed(p) ? __t('A class that is on no list') : closed(p) ? __t('Class still to come') : __t('Starting point')) : __t('Subclass root');
       case 'travel': return __t('Path node');
       case 'minor': return __t('Small node');
       case 'notable': return p.mastery ? __t('Mastery (works while you own it; Class Masters can strengthen it)') : __t('Named node');
@@ -350,7 +378,8 @@
               {@render effects(Object.entries(circle.m.ring_fx!) as [PerkEffect, number][])}
             </div>
           {/if}
-          {#if sel.kind === 'start' && view === 'web'}<p class="small">{sel.id === myStart ? 'Every node you learn grows from here.' : closed(sel) ? 'This crest stays closed until the update that brings the class. Its land is open to everyone already.' : 'The start of another class. You can reach its land, but not walk through its crest.'}</p>{/if}
+          {#if sealed(sel)}<CrestSeal cls={sel.start_class!} door={doorTo(sel)} {points} busy={game.busy || !!c.action || me.battle?.status === 'active'} ongo={go} ontake={() => take(sel)} />
+          {:else if sel.kind === 'start' && view === 'web'}<p class="small">{sel.id === myStart ? 'Every node you learn grows from here.' : closed(sel) ? 'This crest stays closed until the update that brings the class. Its land is open to everyone already.' : 'The start of another class. You can reach its land, but not walk through its crest.'}</p>{/if}
           {#if sel.flavor}<p class="small muted"><em>{sel.flavor}</em></p>{/if}
           {#if why && !owns(sel) && sel.kind !== 'start'}<p class="small warn">{why}.</p>{/if}
           {#if !why}

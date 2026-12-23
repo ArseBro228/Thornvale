@@ -30,7 +30,7 @@ const path = async (to, from = 'w_start_warden') => one(`
   ) select array_agg(id order by n desc) from w where id <> $2`, [to, from]);
 
 test('the ring has sixteen places, and everything on it is joined up', async () => {
-  const starts = await sql(`select start_class, round(degrees(atan2(y, x)) + 450)::int % 360 a from public.perks where class = 'web' and kind = 'start' and start_class <> 'wanderer' order by a`);
+  const starts = await sql(`select start_class, round(degrees(atan2(y, x)) + 450)::int % 360 a from public.perks where class = 'web' and kind = 'start' and start_class <> 'wanderer' and start_class <> all (public.hidden_classes()) order by a`);
   assert.deepEqual(starts.map((s) => s.start_class), ['warden', 'mimic', 'druid', 'twinsoul', 'necromancer', 'artificer', 'arcanist', 'augur', 'priest', 'hourkeeper', 'bard', 'ranger', 'oathsworn', 'monk', 'marshal']);
   const kinds = Object.fromEntries((await sql(`select kind, count(*)::int n from public.perks where class = 'web' group by 1`)).map((r) => [r.kind, r.n]));
   assert.deepEqual([kinds.gate, kinds.fork, kinds.grow, kinds.curse, kinds.combo, kinds.sigil], [8, 16, 6, 5, 5, 16]);

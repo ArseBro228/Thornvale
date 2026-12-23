@@ -729,6 +729,14 @@
    "kind": "err",
    "text": "Create a hero to chat"
   },
+  "e_crest_far": {
+   "kind": "err",
+   "text": "Walk there first: learn a node next to it"
+  },
+  "e_crest_none": {
+   "kind": "err",
+   "text": "There is nothing here"
+  },
   "e_crown_besieged": {
    "kind": "err",
    "text": "The crown cannot be given up while the capital is besieged"
@@ -1129,6 +1137,30 @@
    "kind": "err",
    "text": "You gave ground a moment ago. You can fall back again in {0} round{1}"
   },
+  "e_ghost_dark": {
+   "kind": "err",
+   "text": "No candle burns"
+  },
+  "e_ghost_done": {
+   "kind": "err",
+   "text": "You have been through that door once this turn"
+  },
+  "e_ghost_down": {
+   "kind": "err",
+   "text": "Your body is down. There is nothing to step back into"
+  },
+  "e_ghost_hands": {
+   "kind": "err",
+   "text": "You have no hands out here. Step back into your body first"
+  },
+  "e_ghost_stay": {
+   "kind": "err",
+   "text": "You cannot leave your body lying here"
+  },
+  "e_ghost_two": {
+   "kind": "err",
+   "text": "You need two burning candles for that"
+  },
   "e_give_1_20_at": {
    "kind": "err",
    "text": "Give 1 to 20 at a time"
@@ -1384,6 +1416,10 @@
   "e_hour_sand": {
    "kind": "err",
    "text": "That needs {0} Sand"
+  },
+  "e_in_fight_finish_first": {
+   "kind": "err",
+   "text": "You are in a fight. Finish it first"
   },
   "e_in_fight_try_again": {
    "kind": "err",
@@ -3697,6 +3733,18 @@
    "kind": "log",
    "text": "Thorns on {0} tear the foe for {1}."
   },
+  "l_coin_burn": {
+   "kind": "log",
+   "text": "The last candle flickers. You pay it with a Coin ({0} left)."
+  },
+  "l_coin_leave": {
+   "kind": "log",
+   "text": "One Coin more for the way over ({0})."
+  },
+  "l_coin_take": {
+   "kind": "log",
+   "text": "You collect what you are owed: Coins {0}, and +{1} HP."
+  },
   "l_combo": {
    "kind": "log",
    "text": "Combo: {0}! {1} cashes in {2} for +{3}% damage."
@@ -3856,6 +3904,54 @@
   "l_gathers_itself_for_crushing": {
    "kind": "log",
    "text": "{0} gathers itself for a crushing blow. Defend!"
+  },
+  "l_ghost_breath": {
+   "kind": "log",
+   "text": "Enough Breath for one more life. Your body gets up with {0} HP and a new scar."
+  },
+  "l_ghost_cross": {
+   "kind": "log",
+   "text": "A candle goes out. For a moment {0} is over there with you, and does not know what to do with its hands."
+  },
+  "l_ghost_dark": {
+   "kind": "log",
+   "text": "The last candle goes out. You are back in your body."
+  },
+  "l_ghost_end": {
+   "kind": "log",
+   "text": "The last candle goes out."
+  },
+  "l_ghost_fell": {
+   "kind": "log",
+   "text": "Your body falls. You do not."
+  },
+  "l_ghost_held": {
+   "kind": "log",
+   "text": "The last candle goes out. Somebody pulls you to your feet: you are back in your body, with 1 HP."
+  },
+  "l_ghost_in": {
+   "kind": "log",
+   "text": "You step back into your body. It has gone cold in the meantime."
+  },
+  "l_ghost_kill": {
+   "kind": "log",
+   "text": "Something leaves, and you take its place in the queue: your body gets up with {0} HP."
+  },
+  "l_ghost_light": {
+   "kind": "log",
+   "text": "A candle burns again ({0} of {1})."
+  },
+  "l_ghost_mend": {
+   "kind": "log",
+   "text": "Your body takes a deep breath without you (+{0} HP)."
+  },
+  "l_ghost_out": {
+   "kind": "log",
+   "text": "You step out of your body. It stays where it is and looks surprised."
+  },
+  "l_ghost_through": {
+   "kind": "log",
+   "text": "{0} strikes, and the blow goes right through you."
   },
   "l_grace_healing_did_not": {
    "kind": "log",

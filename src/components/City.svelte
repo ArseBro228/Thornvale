@@ -80,6 +80,7 @@
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import { artSlug } from '../lib/art';
+  import { isSecret, knows } from '../lib/secrets.svelte';
   import { CLASSES, itemTier, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
@@ -161,7 +162,21 @@
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
-  const aClass = (id: TrainerNpc) => `${id === 'arcanist' ? 'an' : 'a'} ${CLASSES[id].name}`;
+  const aClass = (id: TrainerNpc) => `${/^(a|o|hour)/.test(id) ? 'an' : 'a'} ${CLASSES[id].name}`;
+  // v0.35.7: what the gravedigger tells people who only came to look. He says nothing about a class, because nobody has asked him the right thing yet.
+  const HUT = [
+    __t('Third time is the one that counts. The first two, people only trip.'),
+    __t('Always the same door. People try another door, and then they wonder.'),
+    __t('Nobody has ever come back at noon. It is the light.'),
+    __t('With friends you get home. That is something else.'),
+    __t('The ones who came back still had all their bandages. I count such things.'),
+  ];
+  const HUT_KNOWN = [
+    __t('It begins where the path ends. You have seen it, so why do you ask me?'),
+    __t('You will need a spade. The Weaponsmith has some. He does not know who orders them.'),
+    __t('Take your time. That is what it is for, afterwards.'),
+  ];
+  let hut = $state(new Date().getMinutes() % 5);
   const questNpcs = $derived<QuestNpc[]>(
     town ? (spot?.kind === 'quests' && spot.npc ? [spot.npc as QuestNpc] : []) : ['captain', 'mag', 'wren', 'board'],
   );
@@ -382,6 +397,14 @@
       {/if}
     </div>
     {#if gcity && mineCity && !walking}<CityWorks city={gcity} />{/if}
+  {:else if shown === 'trainer' && trainer && isSecret(trainer) && c.class !== trainer}
+    {@const lines = knows(trainer) ? HUT_KNOWN : HUT}
+    <div class="panel stack">
+      <h3>{TRAINERS[trainer].name}</h3>
+      <p class="small muted">{TRAINERS[trainer].blurb}</p>
+      <p class="story">“{lines[hut % lines.length]}”</p>
+      <div class="row"><button onclick={() => (hut += 1)}>Ask him something else</button></div>
+    </div>
   {:else if shown === 'trainer' && trainer}
     {@const t = TRAINERS[trainer]}
     {@const mine = c.class === trainer}

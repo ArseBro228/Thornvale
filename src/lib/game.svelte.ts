@@ -15,6 +15,7 @@ import type { Oath } from './oath';
 import { applySigils } from './types';
 import { tuneSkill } from './skilltune';
 import { knowSpecs } from './skillfacts';
+import { HIDDEN_CLASSES } from './classinfo';
 import type {
   Dungeon,
   ItemTemplate,
@@ -649,17 +650,20 @@ export async function reloadSpots() {
   if (rows) game.spots = rows.map((x) => ({ ...x, dx: Number(x.dx), dy: Number(x.dy) }));
 }
 
-/** v0.9.3: refetch skills, passives and masteries (the Wanderer's Path appears at level 25). */
+/** v0.9.3: refetch skills, passives and masteries (the Wanderer's Path appears at level 25; v0.35.7: a class that is on no list appears when it is found). */
 export async function reloadSkillContent() {
-  const [p, sk, ms] = await Promise.all([
+  const had = game.perks.some((x) => x.class === 'wanderer');
+  const [p, sk, ms, an] = await Promise.all([
     allRows<Perk>('perks'),
     allRows<Skill>('skills'),
     supabase.from('masteries').select('*').order('sort'),
+    supabase.from('answers').select('*').order('class').order('sort'),
   ]);
+  if (an.data) game.answers = an.data as Answer[];
   if (p.data) game.perks = p.data as Perk[];
   if (sk.data) game.skills = sk.data as Skill[];
   if (ms.data) game.masteries = ms.data as Mastery[];
-  if ((p.data ?? []).some((x: Perk) => x.class === 'wanderer')) toast("A hidden path opens before you: the Wanderer's Path. Look in Skills.");
+  if (!had && (p.data ?? []).some((x: Perk) => x.class === 'wanderer')) toast("A hidden path opens before you: the Wanderer's Path. Look in Skills.");
 }
 
 // v0.14.9: a long night of auto-combat is replayed by the server in short steps. The hero is on the
@@ -674,6 +678,8 @@ let replayBackoffUntil = 0;
 /** True while the background replay of offline auto-combat is running. */
 export const isReplaying = () => replaying;
 
+/** v0.35.7: the hidden classes the last look at the tree was for. */
+let told = '';
 function applyState(s: MyState | null) {
   const prevBattle = game.me?.battle?.id;
   const wasOpen = wandererOpen();
@@ -689,6 +695,11 @@ function applyState(s: MyState | null) {
   }, hold > 0);
   // v0.9.3: Wanderer content is hidden by the server until level 25; fetch it once it opens.
   if (!wasOpen && wandererOpen() && !game.perks.some((p) => p.class === 'wanderer' || p.req_start === 'wanderer')) void reloadSkillContent();
+  // v0.35.7: what the server knows this hero has found and the tree on this device does not show yet.
+  else if (s && game.perks.length && [...(s.character.secrets ?? []), s.character.class].join() !== told) {
+    told = [...(s.character.secrets ?? []), s.character.class].join();
+    if (HIDDEN_CLASSES.some((h) => (s.character.class === h || s.character.secrets?.includes(h)) && !game.perks.some((p) => p.start_class === h))) void reloadSkillContent();
+  }
   if (s?.battle?.ambush && s.battle.id !== prevBattle && !s.catching_up) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   game.fetchedAt = Date.now();
   if (s) game.clockSkewMs = new Date(s.server_time).getTime() - Date.now();
@@ -1365,6 +1376,11 @@ export const chooseSubclass = (id: string) => act('choose_subclass', { p_subclas
 export const chooseRole = (id: string) => act('choose_role', { p_role: id });
 export async function switchRole(id: string) {
   if ((await act<number>('trainer_switch_role', { p_role: id })) !== null) toast('Subclass changed. Choose a specialization again on the Skills tab.');
+}
+/** v0.35.7: at the crest of a class that is on no list: the old class stays behind. */
+export async function takeCrest(id: string, cls: string, name: string) {
+  await act('take_crest', { p_perk: id });
+  if (game.me?.character.class === cls) toast(__t('You are {0} now. Nobody has seen it.', [name]));
 }
 export const learnPerk = (id: string) => act('learn_perk', { p_perk: id });
 /** v0.18.6: learn a whole route of nodes in order (the cheapest path to a far node). Stops at the first refusal. */
