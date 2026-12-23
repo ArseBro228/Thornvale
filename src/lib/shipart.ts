@@ -113,6 +113,24 @@ const BEASTS: Record<string, (o: Required<BeastLook>) => string> = {
   lantern_whale({ body, limbs }) {
     return `${limbs > 0.05 ? `<path d="M128 ${20}Q150 -30 138 -62Q112 -72 104 ${limbs > 0.5 ? -100 : -78}Q136 -92 148 -74Q162 -98 196 ${limbs > 0.5 ? -104 : -80}Q188 -74 158 -62Q172 -24 160 20Z" fill="#33415e" stroke="#131a2b" stroke-width="3"/>` : ''}<path d="M-168 20Q-186 -52 -128 -96Q-64 -134 16 -108Q92 -82 134 20Z" fill="#3d4d6e" stroke="#131a2b" stroke-width="4"/><path d="M-168 20Q-178 -16 -164 -46Q-96 -16 -34 -30Q30 -30 92 20Z" fill="#a9b7c4"/><g fill="none" stroke="#5f7189" stroke-width="2.500"><path d="M-150 -26Q-98 2 -40 -8M-146 -8Q-96 14 -44 6M-120 14Q-80 22 -30 16"/></g><path d="M-164 -46Q-96 -16 -34 -30" fill="none" stroke="#131a2b" stroke-width="5"/><path d="M-160 -42Q-98 -14 -44 -26L-54 -34Q-104 -26 -156 -50Z" fill="#ffd98a"/><circle cx="-112" cy="-34" r="26" fill="#ffd36b" opacity=".3"/><circle cx="-112" cy="-33" r="8" fill="#fff3c4"/><ellipse cx="-62" cy="-52" rx="7" ry="6" fill="#ffd36b"/><path d="M-64 -57v10" stroke="#131a2b" stroke-width="3.500"/><g fill="#7d8ea6"><circle cx="-108" cy="-82" r="4"/><circle cx="-88" cy="-94" r="3"/><circle cx="-124" cy="-68" r="3"/><circle cx="14" cy="-86" r="4"/><circle cx="34" cy="-74" r="3"/></g><path d="M-26 -118q-10 -28 -30 -32M-22 -118q0 -30 -4 -42M-18 -118q12 -26 30 -30" fill="none" stroke="#dcecf0" stroke-width="4" stroke-linecap="round"/><path d="M-18 14Q-2 -10 26 -8Q22 18 -4 28Z" fill="#33415e" stroke="#131a2b" stroke-width="3"/>${wounds(body, -50, 92, -84, -36)}`;
   },
+  leviathan({ body, limbs, held }) {
+    // An open mouth with a sea behind it. The lighthouse it swallowed still burns, deep in its throat; the fins on its back go one after the other.
+    const n = Math.ceil(limbs * 4 - 0.001), jaw = held ? 16 : 0;
+    const fin = (x: number, y: number, h: number) => `<path d="M${x - 24} ${y + 14}Q${x - 6} ${y - h * 0.5} ${x + 22} ${y - h}Q${x + 20} ${y - h * 0.4} ${x + 34} ${y + 18}Z" fill="#4c6f78" stroke="#101d24" stroke-width="3"/><path d="M${x - 8} ${y + 8}Q${x + 4} ${y - h * 0.4} ${x + 18} ${y - h * 0.82}M${x + 8} ${y + 10}Q${x + 14} ${y - h * 0.3} ${x + 20} ${y - h * 0.7}" fill="none" stroke="#7fa3a4" stroke-width="2.500"/>`;
+    const spots: [number, number, number][] = [[4, -186, 52], [72, -174, 46], [132, -138, 38], [182, -88, 30]];
+    const teeth = (x0: number, y0: number, x1: number, y1: number, k: number, len: number) => Array.from({ length: k }, (_, i) => {
+      const t = (i + 0.5) / k, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, l = len * (1 - t * 0.45);
+      return `<path d="M${(x - 8).toFixed(0)} ${y.toFixed(0)}L${(x - 3).toFixed(0)} ${(y + l).toFixed(0)}L${(x + 8).toFixed(0)} ${y.toFixed(0)}Z"/>`;
+    }).join('');
+    return `${spots.slice(0, n).map(([x, y, h]) => fin(x, y, h)).join('')}<path d="M-196 ${-128 + jaw}Q-150 -196 -50 -204Q90 -208 170 -120Q214 -66 226 26H-216Q-214 8 -196 2Z" fill="#2c4a55" stroke="#101d24" stroke-width="5"/>
+      <path d="M-50 -204Q90 -208 170 -120Q214 -66 226 26H150Q150 -110 -50 -204Z" fill="#1d343e"/><path d="M-196 ${-128 + jaw}Q-110 ${-120 + jaw} -44 -64Q-18 -34 -44 -14Q-120 0 -204 8Z" fill="#3d0f18" stroke="#101d24" stroke-width="4"/>
+      <path d="M-120 ${-104 + jaw}Q-60 -76 -40 -48Q-34 -26 -66 -14L-130 -6Q-96 -50 -120 ${-104 + jaw}Z" fill="#1c060b"/><circle cx="-72" cy="-52" r="30" fill="#ffd36b" opacity=".28"/><path d="M-78 -12L-75 -46H-69L-66 -12Z" fill="#e8e0c8"/><path d="M-77 -24h10M-76 -36h8" stroke="#a33a26" stroke-width="5"/><rect x="-77" y="-55" width="10" height="9" fill="#fff3c4"/><path d="M-79 -55L-72 -62L-65 -55Z" fill="#7a3a26"/><path d="M-78 -51L-196 -66V-34Z" fill="#ffe9a3" opacity=".3"/>
+      <g fill="#f3ead2" stroke="#6b5f45" stroke-width="1.5">${teeth(-192, -126 + jaw, -56, -72, 7, 34)}${teeth(-200, 7, -64, -10, 7, -27)}</g>
+      <path d="M-206 10Q-150 -8 -100 2T-40 -8L-44 24H-214Z" fill="#8fc1c0" opacity=".75"/>
+      <ellipse cx="-66" cy="-146" rx="17" ry="12" fill="#ffd36b"/><ellipse cx="-71" cy="-146" rx="4.500" ry="11" fill="#150808"/><path d="M-94 -168L-42 -154" stroke="#101d24" stroke-width="8" stroke-linecap="round"/>
+      <g fill="#c9c4ac" opacity=".8"><circle cx="24" cy="-150" r="6"/><circle cx="42" cy="-138" r="4"/><circle cx="12" cy="-134" r="4"/><circle cx="96" cy="-96" r="7"/><circle cx="116" cy="-82" r="4"/><circle cx="70" cy="-60" r="5"/><circle cx="146" cy="-40" r="5"/></g>
+      <path d="M36 -204v-34M36 -230h26M52 -201l8 -29" stroke="#5b3d22" stroke-width="5"/><path d="M38 -230Q58 -226 62 -212L38 -208Z" fill="#b9ad8c"/><path d="M10 -40Q60 -60 120 -30M0 -16Q60 -36 140 -6" fill="none" stroke="#47707a" stroke-width="4"/>${wounds(body, -30, 160, -150, -20)}`;
+  },
 };
 export const beastSvg = (id: string, o: BeastLook = {}): string => (BEASTS[id] ?? BEASTS.kraken)({ body: 1, limbs: 1, held: false, ...o });
 

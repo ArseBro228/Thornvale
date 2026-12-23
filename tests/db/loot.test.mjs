@@ -11,8 +11,8 @@ test('every ordinary monster has one piece only it drops', async () => {
      where m.kind in ('normal', 'aggressive') and m.zone_id not like 'dg\\_%'   -- dungeon monsters (v0.22.10) drop their floor's loot; in the far lands all of one name share a piece
        and (select count(*) from public.monster_loot l where l.monster_id = m.id and l.chance is not null) <> 1`);
   assert.deepEqual(missing, []);
-  const shared = await sql(`select item_id from public.monster_loot where chance is not null and item_id not like 'wf\\_%' and item_id not like 'sl\\_%' group by 1 having count(*) > 1
-    union all select l.item_id from public.monster_loot l join public.monsters m on m.id = l.monster_id where l.chance is not null and (l.item_id like 'wf\\_%' or l.item_id like 'sl\\_%') group by 1 having count(distinct m.name) > 1`);
+  const shared = await sql(`select item_id from public.monster_loot where chance is not null and item_id not like 'wf\\_%' and item_id not like 'sl\\_%' and item_id not like 'we\\_%' group by 1 having count(*) > 1
+    union all select l.item_id from public.monster_loot l join public.monsters m on m.id = l.monster_id where l.chance is not null and (l.item_id like 'wf\\_%' or l.item_id like 'sl\\_%' or l.item_id like 'we\\_%') group by 1 having count(distinct m.name) > 1`);
   assert.deepEqual(shared, []);
   const bossesOwn = await sql(`
     select l.monster_id from public.monster_loot l join public.monsters m on m.id = l.monster_id
@@ -24,7 +24,7 @@ test('every hunting place has items no other place drops', async () => {
   const r = await sql(`
     select z.id from public.zones z
      where exists (select 1 from public.monsters m where m.zone_id = z.id and m.kind in ('normal', 'aggressive'))
-       and z.dungeon is null and z.region is not null and z.id not like 'wp\\_%' and z.id not like 'sp\\_%'   -- (the places of one part of the far lands share theirs)
+       and z.dungeon is null and z.region is not null and z.id not like 'wp\\_%' and z.id not like 'sp\\_%' and z.id not like 'ep\\_%'   -- (the places of one part of the far lands share theirs)
        -- the deck of a corsair ship is no hunting place
        and (select count(*) from public.zone_loot l where l.zone_id = z.id
              and not exists (select 1 from public.zone_loot o where o.item_id = l.item_id and o.zone_id <> z.id)) < 2`);

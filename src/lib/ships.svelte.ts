@@ -15,17 +15,19 @@ export interface Ship {
   id: number; name: string; mine: boolean; owner: string; hull: string; build: string; parts: Parts; state: ShipPlace;
   city: string | null; water: number | null; to_water: number | null; from: [number, number] | null; started_at: string | null; arrives_at: string | null;
   /** when the shipwrights or the pilot are done */ ready_at: string | null; route: number[]; dock_at: string | null; hungry: boolean;
-  hp: number; spec: ShipSpec; sailors: number; rations: number; /** free room in the hold */ room: number; open_to: 'none' | 'friends' | 'all'; guns: Guns | null; /** what the mates do when they are attacked and nobody is awake */ mood: 'run' | 'fight'; /** the hero can board and load it from here */ reach: boolean;
+  hp: number; spec: ShipSpec; sailors: number; rations: number; /** free room in the hold */ room: number; open_to: 'none' | 'friends' | 'all'; /** v0.38.8: the guild that built it (a galleon), and whether the hero may take the helm now */ guild?: { name: string; tag: string } | null; helm?: boolean; guns: Guns | null; /** what the mates do when they are attacked and nobody is awake */ mood: 'run' | 'fight'; /** the hero can board and load it from here */ reach: boolean;
   aboard: { id: string; name: string; level: number; class: string | null }[];
   /** materials the shipyard still waits for, and what the hero has of them (bag and house) */ need?: Record<string, number>; have?: Record<string, number>;
   goods?: Record<string, number>; repair?: { gold: number; mats: Record<string, number> } | null; sailor_price?: number; fetch?: { gold: number; secs: number };
 }
-export type Sight = 'storm' | 'calm' | 'shoal' | 'wreck' | 'sail' | 'beast';
+export type Sight = 'storm' | 'calm' | 'shoal' | 'wreck' | 'sail' | 'beast' | 'maw';
+/** v0.38.8: the Leviathan. It comes up every six hours for two, always in the same water, and has one body for all ships. */
+export interface Leviathan { water: number; up: boolean; killed_at: string | null; /** when it dives */ until: string | null; /** when it comes up again */ next: string; hp: number; hp_max: number; ships: { id: number; name: string; hurt: number; fights: boolean }[] }
 export interface Seen { k: Sight; until: string; /** who it is: a sail or a beast */ foe?: string; lv?: number; name?: string; /** how strong this ship is against it (1 = equal) */ worth?: number | null }
 export interface ShipState {
   licence: boolean; port: string | null; at: 'shipyard' | 'harbour' | null; /** the land on whose beach the hero stands */ landing: string | null;
   sail: { xp: number; level: number; miles: number; storms: number; wrecks: number; fights: number; wins: number; seen: number[] };
-  ships: Ship[]; aboard: number | null; /** somebody else's ship the hero is on */ on: Ship | null; here: Ship[];
+  ships: Ship[]; aboard: number | null; /** somebody else's ship the hero is on */ on: Ship | null; here: Ship[]; /** v0.38.8: the galleon of the hero's guild, when somebody else has the helm */ galleon?: Ship | null; leviathan?: Leviathan | null;
   wind: number; wind_until: string; wind_next: number; night: boolean;
   eyes: number[]; sights: Record<string, Seen>;
   stranded: { city: string; gold: number } | null; writs: Record<string, number> | null;
@@ -132,6 +134,9 @@ export const boardShip = (id: number) => run('ship_board', { p_ship: id });
 export const goAshore = (region: string | null = null) => run('ship_ashore', { p_region: region });
 export const haltShip = (id: number) => run('ship_halt', { p_ship: id });
 export const dockShip = (id: number, city: string) => run('ship_dock', { p_ship: id, p_city: city });
+/** v0.38.8, the galleon of a guild: an officer takes the helm; any member carries the cargo into the store of the guild. */
+export const takeHelm = (id: number) => run('ship_helm', { p_ship: id });
+export const storeHold = (id: number) => run<{ moved: number }>('ship_store', { p_ship: id });
 export const callRescue = () => run('sea_rescue');
 export async function sailShip(id: number, route: number[], dock: string | null) {
   const r = await run<string>('ship_sail', { p_ship: id, p_route: route, p_dock: dock });
@@ -156,6 +161,7 @@ export const SIGHT: Record<Sight, { icon: string; name: string; what: string }> 
   wreck: { icon: '⚓', name: 'A mast above the water', what: 'A wreck. Drop anchor and search it: some gold and materials, once for every hero.' },
   sail: { icon: '🏴', name: 'A strange sail', what: 'Corsairs. In home waters they only watch you, further out they attack.' },
   beast: { icon: '🐙', name: 'Something big under the water', what: 'A sea beast. In dark water it attacks what sails over it.' },
+  maw: { icon: '🌀', name: 'The Maw is open', what: 'The Leviathan. It waits until somebody attacks it, and it has the same body for all the ships that come.' },
 });
 
 /** The point of the map (in miles) where the ship lies or moves right now. */

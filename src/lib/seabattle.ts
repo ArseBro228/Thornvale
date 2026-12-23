@@ -9,7 +9,7 @@ export interface Orders { helm: Helm; guns: Gun; deck: Deck; board: Boarders }
 export const POSTS: Post[] = ['helm', 'guns', 'deck', 'board'];
 export const ORDERS: { helm: Helm[]; guns: Gun[]; deck: Deck[]; board: Boarders[] } = { helm: ['side', 'dodge', 'close', 'away'], guns: ['round', 'chain', 'grape'], deck: ['fix', 'mend', 'brace'], board: ['shoot', 'repel', 'hook', 'board'] };
 /** What they are about to do; against a ship of players: what is in its guns, or that it has none. */
-export type Plan = 'idle' | 'chase' | 'round' | 'chain' | 'grape' | 'boardme' | 'patch' | 'flee' | 'rise' | 'grab' | 'crush' | 'wave' | 'ink' | 'ram' | 'shell' | 'snap' | 'spit' | 'bite' | 'dive' | 'breach' | 'sing';
+export type Plan = 'idle' | 'chase' | 'round' | 'chain' | 'grape' | 'boardme' | 'patch' | 'flee' | 'rise' | 'grab' | 'crush' | 'wave' | 'ink' | 'ram' | 'shell' | 'snap' | 'spit' | 'bite' | 'dive' | 'breach' | 'sing' | /** the Leviathan: it opens the Maw */ 'maw';
 export type End = 'apart' | 'taken' | 'struck' | 'sunk' | 'dead' | 'calmed' | 'fled' | 'gone' | 'lost';
 
 /** How a battle stands (the letters are explained at sea_play in the migration). */
@@ -62,7 +62,7 @@ export function answer(st: SeaStand, o: Orders, sk: Skills = {}): Hurt {
     : p === 'boardme' ? (d === 0 ? [['crew', repel ? Math.round(11 * (0.45 - (sk.board ?? 0))) : 11, 'body']] : []) : p === 'grab' ? (d <= 1 && st.fs > 15 ? [['hull', 14, 'sea']] : [])
     : p === 'crush' ? (d === 0 && st.fs > 15 ? [['hull', 26, 'body']] : []) : p === 'wave' ? [['hull', 9, 'sea'], ['sails', 10, 'sea'], ['crew', 5, 'sea']] : p === 'ink' ? [['hull', 9, 'body']]
     : p === 'ram' ? (d <= 1 ? [['hull', 23, 'sea']] : []) : p === 'snap' ? [['crew', repel ? 5 : 10, 'body']] : p === 'spit' ? [['sails', 22, 'sea'], ['hull', 5, 'sea']] : p === 'bite' ? [['hull', 17, 'body'], ['crew', 5, 'body']]
-    : p === 'breach' ? [['hull', 18, 'sea'], ['sails', 12, 'sea']] : p === 'sing' ? [['crew', 5, 'body']] : [];
+    : p === 'breach' ? [['hull', 18, 'sea'], ['sails', 12, 'sea']] : p === 'sing' ? [['crew', 5, 'body']] : p === 'maw' ? (d <= 1 ? [['hull', 34, 'sea'], ['crew', 6, 'sea']] : []) : [];
   for (const [part, n, how] of hits) {
     out[part] += Math.max(1, n * st.might * (o.deck === 'brace' ? 0.65 * (1 - (sk.deck ?? 0) * (p === 'sing' ? 0.4 : 1)) : 1)
       * (how === 'body' ? 1 : o.helm === 'dodge' ? 0.55 * (1 - (sk.helm ?? 0)) : o.helm === 'side' || (o.helm === 'close' && st.d === 0) || (st.held && (o.helm === 'away' || o.helm === 'close')) ? 1.22 : 1)

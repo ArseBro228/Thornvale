@@ -4,6 +4,7 @@
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import QtyInput from './QtyInput.svelte';
+  import GalleonActs from './GalleonActs.svelte';
   import ShipHead from './ShipHead.svelte';
   import ShipHold from './ShipHold.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -24,6 +25,8 @@
   });
   const here = $derived((st?.ships ?? []).filter((s) => s.state === 'docked' && s.city === c.location));
   const friends = $derived([...(st?.on ? [st.on] : []), ...(st?.here ?? [])].filter((s) => s.state === 'docked'));
+  /** The galleon of the guild, when it lies somewhere else and somebody else has the helm. */
+  const galleon = $derived(st?.galleon && !friends.some((s) => s.id === st.galleon!.id) ? st.galleon : null);
   const away = $derived((st?.ships ?? []).filter((s) => !here.includes(s)));
 
   /** Rations the full crew eats in an hour under way. */
@@ -66,6 +69,7 @@
         <button class="primary" disabled={game.busy || !!c.action} onclick={() => plan(s)}>⛵ Open the chart and set sail</button>
         {#if s.aboard.length}<span class="small muted">Aboard: {s.aboard.map((a) => a.name).join(', ')}</span>{/if}
       </div>
+      <GalleonActs ship={s} />
       {#if !s.sailors}<p class="small warn">A ship without sailors goes at half its speed.</p>{/if}
       <Fold id="harbour-hold" plain title="The hold" note={`${(s.spec.hold - s.room).toLocaleString()}/${s.spec.hold.toLocaleString()}`}><ShipHold ship={s} /></Fold>
     </div>
@@ -84,9 +88,14 @@
           {:else}<button class="primary" disabled={game.busy || !!c.action || s.aboard.length >= s.spec.heroes} onclick={() => void boardShip(s.id)}>Go aboard</button>{/if}
           <span class="small muted">{s.aboard.length}/{s.spec.heroes} heroes{#if s.aboard.length}: {s.aboard.map((a) => a.name).join(', ')}{/if}</span>
         </div>
+        <GalleonActs ship={s} />
         <Fold id="harbour-help" plain title="Bring materials for the voyage"><ShipHold ship={s} /></Fold>
       </div>
     {/each}
+  {/if}
+
+  {#if galleon}
+    <div class="panel stack"><h3>{__t('The galleon of your guild')}</h3><ShipHead ship={galleon} {now} width={96} /><GalleonActs ship={galleon} /></div>
   {/if}
 
   {#if away.length}

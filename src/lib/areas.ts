@@ -4,6 +4,7 @@
 // between a hunting place and its lair is free.
 import { artSlug, artUrl } from './art';
 import { englishOf } from './i18n/index.svelte';
+import { END_ART } from './endart';
 import { SUN_ART } from './sunart';
 import { WHALE_ART } from './whaleart';
 import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
@@ -494,7 +495,7 @@ const NAMED: Record<string, string> = {
 const HOME = /^(Brass-Bound|Burrow|Vault|Lode-Mad|Heart-Brood|Brood|Larder|Tunnel) /;
 export const monsterFamily = (name: string): string | null => {
   const bare = name.replace(HOME, '');
-  return NAMED[name] ?? WHALE_ART[name] ?? SUN_ART[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? OUTER.find(([, re]) => re.test(bare))?.[0] ?? null;
+  return NAMED[name] ?? WHALE_ART[name] ?? SUN_ART[name] ?? END_ART[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? OUTER.find(([, re]) => re.test(bare))?.[0] ?? null;
 };
 export const mobArt = (shown: string): string | null => {
   const name = englishOf(shown);

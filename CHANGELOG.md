@@ -8,6 +8,20 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Fixed: founding a settlement where there is no land, on open water or in a dungeon, tells you why it cannot be done.
 - Fixed: the line that says what a piece with a heart comes apart into is translated.
 
+## v0.38.8 — Worldsend (2026-12-23)
+
+- Worldsend is open, the last of the far lands: 130 lands for levels 91 to 100. The world has broken to pieces there, and 42 chains hold them together. You get there with a ship that can take the edge of the world. Brink is its harbour city, and every house in it is tied to the next one.
+- The wind decides who gets over a chain. Behind you it makes the way shorter, in your face longer, and while it blows across nobody can walk. The map shows which chains are shut and for how long, and plans your route around them.
+- When the wind blows in over the edge of the world, there is twice as much to gather in the outermost lands. They are marked 🌬️.
+- 44 new kinds of giants, and a lord in every land. They know two new tricks. One chains two heroes together: exactly one of them must Defend. The other breaks the ground: at least half of the party must Defend to hold it. Group Auto-Battle knows both.
+- The Last Titan, level 100, stands behind the last chain and knows all seven tricks. Come with eight heroes or more.
+- The materials for gear of item level 90 lie there and nowhere else. The guardians under the dungeons no longer lie on them: on every floor they now hide those of level 70.
+- A guild can build a Galleon now: 32 guns, 20,000 in the hold and room for eight heroes. The treasury pays, everybody brings materials, an officer takes the helm, and in every harbour the cargo can go into the store of the guild.
+- The Leviathan comes up at the edge of the world every six hours and stays for two. All ships fight the same beast, no ship can kill it alone, and every ship that wounds it gets a share.
+- 75 new pieces of item level 90: one for every kind of beast, one for every part of the land, six that the Last Titan keeps, and five that lie between the teeth of the Leviathan.
+- The board in Brink pays for giants, for lords, and for walking over the chains.
+- New pages in the guide under World & travel: Worldsend, A galleon for the guild and The Leviathan.
+
 ## v0.38.7 — Cordials, Squibs and a Pinch of Frostleaf (2026-12-23)
 
 - Everything of the alchemy bench can be made in five forms now. A Healing Draught can be a Healing Dram, a Healing Cordial, Healing Bitters or a Healing Decoction, a Firepot a Fire Squib or a Fire Cask. That makes 132 new brews, and each of the 20 new forms has its own drawing.

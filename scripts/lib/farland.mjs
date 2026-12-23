@@ -1,4 +1,4 @@
-// The generator behind the far lands of levels 81 and more (scripts/sunless/gen.mjs, later the lands of levels 91 to 100). scripts/whalefall/gen.mjs is its older brother and stays as it was
+// The generator behind the far lands of levels 81 and more (scripts/sunless/gen.mjs, scripts/worldsend/gen.mjs). scripts/whalefall/gen.mjs is its older brother and stays as it was
 // when 0288 was written.
 //
 // A land gives its names (fauna.mjs, items.mjs) and a few settings; farland() works out who lives where, the roads and the landings, and hands back the rows as SQL between the
@@ -22,8 +22,9 @@ export const arr = (a) => `{${a.join(',')}}`;
 export const strip = (s) => s.replace(/^The /, '');
 export const slug = (s) => strip(s).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
-/** land: { id (as in FAR_LANDS), region, place (prefixes of the ids), cap (highest level), vermin(level), last (who has the pieces of the lord of the highest level), lordTricks(level, own tricks),
- *  FAMS, KIN, OWN_KIN, DISTRICTS, PORT, VILLAGES, ITEMS, DIG, LANDINGS, spots (url of spots.txt) } */
+/** land: { id (as in FAR_LANDS), region, place (prefixes of the ids), cap (highest level), vermin(level), last (who has the pieces of the lord of the highest level), more (others who have pieces of that rarity), lordTricks(level, own tricks),
+ *  FAMS, KIN, OWN_KIN, DISTRICTS, PORT, VILLAGES, ITEMS, DIG, LANDINGS, spots (url of spots.txt),
+ *  chains: the districts are pieces that hang together by chains (at most `max` from one to the next, and `gaps` between points that are no neighbours), and what lies at the rim is known } */
 export async function farland(land) {
   const { FAMS, DISTRICTS, PORT, VILLAGES, ITEMS, DIG } = land;
   const db = new pg.Client({ connectionString: process.env.TEST_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54329/postgres' });
@@ -60,7 +61,7 @@ export async function farland(land) {
   if (new Set(lands.map((l) => l.n)).size !== P.length || lands.length !== P.length) problems.push(`${lands.length} lands for ${P.length} points: missing ${P.map((_, i) => i).filter((i) => !lands.some((l) => l.n === i))}`);
   lands.sort((a, b) => a.n - b.n);
   for (const m of new Set(mons.filter((m) => m.kind !== 'boss').map((m) => m.name))) if (usedName.has(m.toLowerCase())) problems.push('monster name taken: ' + m);
-  const small = new Set(Object.values(FAMS).map((f) => f.vermin[0])), kinds = new Set([...small, ...Object.values(FAMS).flatMap((f) => f.giants.map((g) => g[0])), ...DISTRICTS.map((d) => d.id), land.last]);
+  const small = new Set(Object.values(FAMS).map((f) => f.vermin[0])), kinds = new Set([...small, ...Object.values(FAMS).flatMap((f) => f.giants.map((g) => g[0])), ...DISTRICTS.map((d) => d.id), land.last, ...(land.more ?? [])]);
   for (const [who, name] of ITEMS) { if (!kinds.has(who)) problems.push('nobody has it: ' + name); if (usedItem.has(name.toLowerCase())) problems.push('item name taken: ' + name); usedItem.add(name.toLowerCase()); }
   for (const k of kinds) if (!ITEMS.some(([who]) => who === k)) problems.push('has nothing: ' + k);
 
@@ -71,6 +72,27 @@ export async function farland(land) {
   const long = (i, k) => { const p = cells[i].poly[k], o = cells[i].poly[(k + 1) % cells[i].poly.length]; return Math.hypot(p[0] - o[0], p[1] - o[1]); };
   const edges = [];
   P.forEach((_, i) => cells[i].across.forEach((j, k) => { if (j > i && j < P.length && long(i, k) >= 0.4) edges.push({ a: i, b: j, d: Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) }); }));
+  if (land.chains) {
+    // A way from one piece to another is a chain. It has a direction (0 to 7, as the wind has), and those that are kept lead in directions as different as possible: some wind or other lets somebody across.
+    const part = new Map(lands.map((l) => [l.n, l.part])), dir = (a, b) => ((Math.round(Math.atan2(P[b][1] - P[a][1], P[b][0] - P[a][0]) / (Math.PI / 4)) % 8) + 8) % 8;
+    for (const [a, b] of land.chains.gaps) edges.push({ a: Math.min(a, b), b: Math.max(a, b), d: Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), gap: true });
+    const pairs = new Map();
+    for (const e of edges) if (e.gap || part.get(e.a) !== part.get(e.b)) {
+      e.chain = dir(e.a, e.b);
+      const k = [part.get(e.a), part.get(e.b)].sort().join('|');
+      pairs.set(k, [...(pairs.get(k) ?? []), e]);
+    }
+    for (const all of pairs.values()) {
+      const kept = all.filter((e) => e.gap);
+      while (kept.length < land.chains.max && kept.length < all.length) kept.push(all.filter((e) => !kept.includes(e)).map((e) => ({ e, v: kept.filter((o) => o.chain % 4 === e.chain % 4).length * 10 - Math.min(9, ...kept.map((o) => Math.hypot(P[o.a][0] - P[e.a][0], P[o.a][1] - P[e.a][1]))) + e.d / 10 })).sort((x, y) => x.v - y.v)[0].e);
+      for (const e of all) if (!kept.includes(e)) edges.splice(edges.indexOf(e), 1);
+    }
+    for (const d of DISTRICTS) {
+      const own = new Set(d.lands.map((l) => l[0])), seen = [d.lands[0][0]];
+      for (const i of seen) for (const e of edges) if (e.chain == null || e.gap) for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) if (x === i && own.has(y) && !seen.includes(y)) seen.push(y);
+      if (seen.length < own.size) problems.push(`${d.name} is not one piece: ${[...own].filter((i) => !seen.includes(i))} cannot be reached from ${d.lands[0][0]}`);
+    }
+  }
   const near = new Map(P.map((_, i) => [i, []]));
   for (const e of edges) { near.get(e.a).push([e.b, e.d]); near.get(e.b).push([e.a, e.d]); }
   const dist = new Map([[PORT.land, 0]]), todo = new Set(P.keys());
@@ -81,7 +103,7 @@ export async function farland(land) {
     for (const [j, d] of near.get(i)) if (dist.get(i) + d < (dist.get(j) ?? 1e9)) dist.set(j, dist.get(i) + d);
   }
   const byN = new Map(lands.map((l) => [l.n, l]));
-  const roads = edges.map((e) => [byN.get(e.a)?.id, byN.get(e.b)?.id, Math.max(600, Math.min(1500, Math.round((300 + e.d * 320) / 60) * 60))]);
+  const roads = edges.map((e) => [byN.get(e.a)?.id, byN.get(e.b)?.id, Math.max(600, Math.min(1500, Math.round((300 + e.d * 320) / 60) * 60)), ...(land.chains ? [e.chain ?? null] : [])]);
 
   // ---- The sea: who can land where ---------------------------------------------------------------------------------------------
   const segs = (poly) => poly.map((p, i) => [p, poly[(i + 1) % poly.length]]);
@@ -94,6 +116,16 @@ export async function farland(land) {
   }
   const shore = [...touch].map(([id, ls]) => [id, [...ls].filter((l) => land.LANDINGS.includes(l.n)).map((l) => l.id)]).sort((a, b) => a[0] - b[0]);
   for (const n of land.LANDINGS) if (![...touch.values()].some((s) => s.has(byN.get(n)))) problems.push('no water before ' + byN.get(n)?.name);
+  // The rim: lands with nothing behind them, and the way that nothing lies.
+  const rim = !land.chains ? [] : lands.flatMap((l) => {
+    let ox = 0, oy = 0;
+    for (const [[x0, y0], [x1, y1]] of segs(cells[l.n].poly)) {
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = mx - l.x, dy = my - l.y, dd = Math.hypot(dx, dy), len = Math.hypot(x1 - x0, y1 - y0);
+      const out = [mx + (dx / dd) * 0.5, my + (dy / dd) * 0.5], w = waters.find((o) => inWater(o, out));
+      if (len >= 0.5 && mx * dx + my * dy > 0 && (w ? w.kind === 4 : Math.hypot(...out) > FAR_RIM - 0.6)) { ox += (dx / dd) * len; oy += (dy / dd) * len; }
+    }
+    return ox || oy ? [[l.id, ((Math.round(Math.atan2(oy, ox) / (Math.PI / 4)) % 8) + 8) % 8]] : [];
+  });
   const wet = new Set([...touch.values()].flatMap((s) => [...s].map((l) => l.n)));
 
   // ---- Digging, cutting, picking, fishing ----------------------------------------------------------------------------------------
@@ -108,12 +140,13 @@ export async function farland(land) {
 
   if (process.argv.includes('--check')) {
     for (const d of DISTRICTS) { console.log(d.name); for (const l of lands.filter((o) => o.part === d.id)) console.log('  ', l.n, l.level, l.name.padEnd(20), 'roads', roads.filter((r) => r.includes(l.id)).length, '| from the port', Math.round(dist.get(l.n)), '|', mons.filter((m) => m.zone === l.place).map((m) => `${m.name} ${m.level} ${m.tricks.map((t) => t.slice(0, 2)).join('')}`).join(', '), wet.has(l.n) ? '~' : ''); }
+    if (land.chains) { console.log('chains', roads.filter((r) => r[3] != null).map((r) => `${byN.get(lands.find((l) => l.id === r[0]).n).name} - ${lands.find((l) => l.id === r[1]).name} (${r[3]})`).join(', ')); console.log('rim', rim.length, rim.map((r) => r.join(' ')).join(', ')); }
     console.log(lands.length, 'lands', mons.length, 'monsters', ITEMS.length, 'items', roads.length, 'roads', touch.size, 'waters', [...touch.keys()].filter((id) => waters.find((w) => w.id === id).kind === 1).length, 'of them were home waters');
     process.exit(0);
   }
-  const rarity = (who) => (who === land.last ? 'legendary' : who === who.toLowerCase() ? 'epic' : small.has(who) ? 'uncommon' : 'rare');
+  const rarity = (who) => (who === land.last || land.more?.includes(who) ? 'legendary' : who === who.toLowerCase() ? 'epic' : small.has(who) ? 'uncommon' : 'rare');
   return {
-    lands, mons, roads, homes, kinds: new Set(mons.filter((m) => m.tricks.length && m.kind === 'normal').map((m) => m.name)).size,
+    lands, mons, roads, homes, rimRows: rows(rim), kinds: new Set(mons.filter((m) => m.tricks.length && m.kind === 'normal').map((m) => m.name)).size,
     spots: existsSync(land.spots) ? `insert into public.place_spots (key, region, dx, dy) values\n${readFileSync(land.spots, 'utf8').trim()}\non conflict (key) do nothing;` : '-- (no spots yet)',
     landRows: rows(lands.map((l) => [l.n, l.id, l.name, l.desc, l.level, l.x, l.y, l.terrain, l.part, l.place, l.placeName, l.placeDesc, l.boss])),
     monRows: rows(mons.map((m) => [m.id, m.zone, m.name, m.level, m.kind, ...ARCH[m.arch], m.dmg, JSON.stringify(RES[m.dmg]), m.flavor, RAGE[m.dmg], arr(m.traits), arr(m.moves), arr(m.tricks), m.kin, m.top ? land.last : m.part])),

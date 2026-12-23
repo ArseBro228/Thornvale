@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { act, game, refresh, serverNow } from './game.svelte';
 import { onPulse } from './pulse';
 import { __t, trObj } from './i18n/index.svelte';
-import { loadShips, myShip } from './ships.svelte';
+import { loadShips, myShip, type Leviathan } from './ships.svelte';
 import type { End, Orders, Plan, Post, SeaStand, Skills } from './seabattle';
 import type { Parts } from './ships';
 
@@ -14,6 +14,7 @@ export interface SeaBattle {
   /** a battle between two ships of players */ duel?: boolean; crime?: boolean; gank?: boolean;
   st: SeaStand; skill: Skills | null; /** what the mates would do */ mates: Orders | null; armed: boolean; guns: string | null;
   posts: Partial<Record<Post, { id: string; name: string; ready: boolean; awake: boolean }>>; orders: Partial<Orders>; ready: boolean;
+  /** the beast that all ships fight at the same time */ leviathan?: Leviathan | null;
   turn_ends_at: string | null; fight: number | null; /** the hero is in the fight on their deck */ fighting: boolean;
   loot: { res?: Record<string, number>; gold?: number; gone?: number; men?: number; xp?: number; sailing?: number; on?: boolean; port?: string | null }; started_at: string; ended_at: string | null;
 }
@@ -86,6 +87,7 @@ export const PLAN: Record<Exclude<Plan, 'idle'>, { icon: string; says: string; h
   dive: { icon: '⤵', says: 'It dives, and comes up beside you.', help: 'The next volley will hit mostly water. Patch what you can then.' },
   breach: { icon: '🐋', says: 'It is about to leap out of the water.', help: 'Hull and sails both. Weave.' },
   sing: { icon: '🎵', says: 'It begins to sing.', help: 'Next turn half of the deck will stand and listen. Patch now, not then.' },
+  maw: { icon: '🌀', says: 'The Maw opens, and the sea begins to run into it.', help: 'Be two steps away when it does. Whoever is nearer goes in and comes out between two teeth, and everybody is drawn one step closer.' },
 });
 export const END: Record<Exclude<End, 'apart'>, { title: string; text: string; good: boolean | null }> = trObj({
   taken: { title: 'The ship is yours', text: 'Your boarders took the deck. The whole cargo goes into your hold, and a prize crew sails her home to be sold.', good: true },
@@ -96,6 +98,13 @@ export const END: Record<Exclude<End, 'apart'>, { title: string; text: string; g
   fled: { title: 'You got away', text: 'No loot, and nothing worse either.', good: null },
   gone: { title: 'They got away', text: 'And their cargo with them.', good: null },
   lost: { title: 'You are beaten', text: 'Fishermen tow what is left of the ship to the nearest port. It is never lost, but part of the cargo is.', good: false },
+});
+/** The same with the Leviathan, which has one body for all the ships that come. */
+export const MAW_END: Partial<Record<End, { title: string; text: string; good: boolean | null }>> = trObj({
+  dead: { title: 'The Leviathan is dead', text: 'It takes a while until the sea believes it. Then two islands come up, and a lighthouse.', good: true },
+  fled: { title: 'You got away from it', text: 'The wounds it has stay. If the ships finish it before it dives, you get a share of it too.', good: null },
+  gone: { title: 'It dives', text: 'It closes its mouth and sinks. In six hours it will be hungry again, and whole.', good: null },
+  lost: { title: 'You are beaten', text: 'Fishermen tow what is left of the ship to the nearest port. The wounds the Leviathan has stay: if the others finish it, you get a share of it too.', good: false },
 });
 /** The same between two ships of players: what is in their guns, and how it ended. */
 export const DUEL_PLAN: Record<'round' | 'chain' | 'grape' | 'idle', { icon: string; says: string; help: string }> = trObj({

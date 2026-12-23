@@ -300,7 +300,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   must leave them out with `public.isle_land(region)` (contracts, trade news and road bandits already do). Robbery there is a crime, as in the kingdoms.
 - **Port cities** stand inside a coast land. The land's `entry` is still its hunting place, so the land stays open to everybody, and the port is one more
   walk away. Their buildings are copied from Varrow Landing: a new kind of city building must be added to the six ports too.
-- **Far lands** (71 to 100): `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database. A far land without rows in `regions` is a drawing only; Whalefall has them since v0.38.2 (see below).
+- **Far lands** (71 to 100): `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database. A far land without rows in `regions` is a drawing only; all three have them now: Whalefall since v0.38.2, the Sunless Coast since v0.38.6, Worldsend since v0.38.8 (see below).
 - The migration is made in three steps, on a database that has every migration before it:
   `node scripts/islegen.mjs > supabase/migrations/0276_islands.sql`; run it; `npx tsx scripts/placegen.ts --shore --rows > scripts/lib/islespots.txt`, then the
   first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
@@ -344,8 +344,8 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 
 ## Giants (v0.38.2)
 
-- **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`; on the Sunless Coast also `snuff` and `stare`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes (see "Big parties" for more than four).
-- **State** is `m_state.gi` (the letters are explained above `gi_set()` in 0288). `giant_plan()` at the start of a turn says what comes (`turn % 6`: 2 grip, 3 the long breath, 4 the blow is announced, 5 it falls, 0 the hungry eye, 1 the sweep, not in turn 1), `giant_act()` at the end of the turn does it, `giant_free()` after every blow looks whether the held hero is torn loose, `gi_rises()` whether it gets up again. A held hero has `h_state.grip` and `daze`.
+- **A monster with anything in `monsters.tricks`** (`grip`, `blow`, `sweep`; on the Sunless Coast also `snuff` and `stare`, in Worldsend `chain` and `ledge`) is a giant. It is always fought as a `party_fights` row, also by one hero and without a party (`party_id` null); `start_fight` and `start_auto` refuse it. `group_hp()` and `group_strikes()` count at least `giant_min` (3) heroes (see "Big parties" for more than four).
+- **State** is `m_state.gi` (the letters are explained above `gi_set()` in 0288). `giant_plan()` at the start of a turn says what comes (`turn % 6`: 2 grip, 3 the long breath or the chain, 4 the blow is announced, 5 it falls, 0 the hungry eye or the breaking ground, 1 the sweep, not in turn 1), `giant_act()` at the end of the turn does it, `giant_free()` after every blow looks whether the held hero is torn loose, `gi_rises()` whether it gets up again. A held hero has `h_state.grip` and `daze`.
 - A new way to hurt a monster must pass the damage to `gi_hit()`, or it does not count for tearing loose and for "two must finish it".
 - **Numbers** are in `combat_tune` (`giant_*`) with a mirror in `src/lib/giants.ts`; `tests/db/whalefall.test.mjs` compares them. Tuned with simulated Group Auto-Battle of level-70 heroes in plain shop gear: alone 4 of 64 won, pairs about 60%, three heroes 65 to 100%, four nearly always; the Undying Heart needs four with a healer. No player has tried them yet.
 - Rules that pick a monster for a hero who is alone (ambushes, night, lairs) must leave giants out: `cardinality(tricks) = 0`.
@@ -386,6 +386,32 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **The migration** is written by `scripts/sunless/gen.mjs` (its head has the steps) from `engine.sql`, `body.sql`, `fauna.mjs` and `items.mjs` through `scripts/lib/farland.mjs`, which the next far land can use too; `node scripts/l10n0294/gen.mjs` appends the Ukrainian. Edit these, not the file.
 - `tests/db/sunless.test.mjs` covers all of it, and the numbers the client has.
 
+## Worldsend (v0.38.8)
+
+- **130 lands** with `continent = 'worldsend'` and ids `we_*` (hunting grounds `ep_*`), built like the two other far lands. The waters around it are the edge of the world (kind 4, level 70). The city is `brink`.
+- **Chains** are roads with `region_roads.chain`: the direction from `a` to `b` in eighths of a turn, counted like the wind (0 = right, 2 = down). `sea_wind(t)` changes every 5,400 seconds. `chain_course(chain, wind)` says 1 with the wind, -1 against it, 0 across; `chain_wait(chain, t)` is the time until it no longer blows across, `chain_turns` (3) winds at most, and `chain_pace(chain, t)` is 0.75 or 1.25. `journey_leg_untolled()` adds both. From `b` to `a` the direction is `(chain + 4) % 8`. Nothing is stored and no job runs.
+- **The edge:** `regions.rim` is the direction out of the world. While the wind blows in over it (`rim_open()`), `beat_rich()` doubles what is gathered there, as the open ground of Whalefall does.
+- **The client** gets the next five winds in `clime_map()` and works out the rest itself: `src/lib/chains.ts` is the mirror, and the route finder in `WorldMap.svelte` counts the waiting at the hour when the hero would be at the chain.
+- **Two more tricks of giants:** `chain` (turn 3: one pair for every five heroes, exactly one of the two must Defend: `giant_chain()`, `giant_break()`) and `ledge` (turn 6: at least half of the heroes who stand must Defend: `gi_stand()`). `gi_duty(fight, hero)` tells Group Auto-Battle who holds and who strikes. `GIANT.chain` and `GIANT.ledge` in `src/lib/giants.ts` are the mirror.
+- **What is found:** tier 18 (`foe_tier()`), named pieces `we_*`; the pieces of the Leviathan are in `maw_pieces`.
+- **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 88 won, pairs about a quarter, three heroes 4 to 6 of 9, four nearly always, at level 100 only with gear of item level 90. The Last Titan (gear 90): eight heroes won twice, after 100 and 128 of their 140 turns, twelve after about 80; four ran out of turns while it had 4% left. No player has tried it yet.
+- **The migration** is written by `scripts/worldsend/gen.mjs` (its head has the steps) from `engine.sql`, `galleon.sql`, `leviathan.sql`, `body.sql`, `fauna.mjs` and `items.mjs`; `npx tsx scripts/l10n0296/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- `tests/db/worldsend.test.mjs` covers this section and the next two.
+
+## The galleon of a guild (v0.38.8)
+
+- **A galleon is a ship with `ships.guild_id`**, one for each guild. `owner_id` is whoever has the helm, so every rule that asks for the captain works as before. It must never be null: `galleon_on_leave` and `galleon_on_death` hand the helm on (`galleon_heir()`: the leader, then officers) when the captain leaves the guild or is deleted. When a guild is dissolved the ship stays with its captain as an ordinary ship.
+- `ship_friend(ship, hero)` decides who may board, bring materials and use the hold; for a galleon that is the guild and nobody else, whatever `open_to` says.
+- `galleon_pay()` takes the gold for the keel from the treasury (officer or leader), `ship_helm()` changes the captain, `ship_store()` moves the hold into `guild_resources`. A galleon does not count towards the three ships of a captain.
+
+## The Leviathan (v0.38.8)
+
+- **When:** `leviathan_no(t)` is the number of the block of six hours while it is up (the first two hours), else null. The row in `leviathans` is made when somebody looks (`leviathan_get()`) or by the minute job, which also tells the world chat (`leviathan_tick()`).
+- **One body:** every ship has its own row in `sea_battles` with `foe = 'leviathan'` and `st.lev`. `leviathan_step()` stands between `sea_step()` and `sea_play()`: it puts the health of `leviathans.hp` in before the turn and takes the damage out of it after the turn, under a lock. `leviathan_ships.hurt` is what each ship has done.
+- **The share** is `hurt` against `maw_full` (a tenth of its health is a full share). Ships that are still fighting get it at the end of their battle; for all others `leviathan_owed()` pays as soon as somebody aboard, or the captain, looks at the game (`ship_settle_hero()`).
+- **`maw`** is its own plan in `sea_play()`, with a mirror in `answer()`: within one step it hits hard, then everybody is one step closer. Without orders the mates always turn round.
+- **Numbers:** 3,500 health, might 2.6. In a simulation with the best orders each turn a good frigate did about 800 before it had to leave, a good galleon 1,100 to 1,700, one lucky ship 2,800. No player has tried it yet.
+
 ## Tiers of gear and materials (v0.36.8)
 
 There are 18 tiers. `tier` is always the rank by level: a new one every five levels up to 70, then item levels 75, 80 and 90, which a hero of level 70 wears with skill 90, 95 and 100.
@@ -393,7 +419,7 @@ There are 18 tiers. `tier` is always the rank by level: a new one every five lev
 - **The number at the end of an id is not the tier.** Tiers 8, 9 and 10 of the old ten are ranks 9, 11 and 13 now, but their ids stayed (`ingot_8` is Duskiron, tier 9). The new ones end in 11 to 18. Never cut a tier out of an id: read `resources.tier` or `level_tier(min_level)`. To build an id use `mat_no(tier)` (client: `matNo()`, `matId()`).
 - **Formulas use `tier_pow(tier)`** (client: `tierPow()`), the old scale of ten with halves in between. Times, yields and bonuses were tuned with it.
 - Other helpers, each with a mirror in `src/lib/types.ts` or `src/lib/profbonus.ts`: `tier_level()`, `tier_name()`, `prof_need()` (skill), `wear_level()` (never above 70), `food_tier()`, `material_worth()`, `tier_bulk()`. `tests/db/eighteen_tiers.test.mjs` compares both sides.
-- Item levels above 70 are sold nowhere. Those of level 75 lie on Whalefall, those of 80 on the Sunless Coast. `deep_hoard()` leaves the raw materials of 90 on the seventh floor of dungeons of level 65 and more until their land opens. Then move them there.
+- Item levels above 70 are sold nowhere. Those of level 75 lie on Whalefall, those of 80 on the Sunless Coast, those of 90 in Worldsend. `deep_hoard()` leaves those of level 70 on every floor of dungeons of level 65 and more.
 - The names of the eight new tiers and their gear stand in `scripts/tiers18/words.mjs`; `node scripts/tiers18/gen.mjs` prints the second half of the migration.
 
 ## The first hours (v0.34.2)

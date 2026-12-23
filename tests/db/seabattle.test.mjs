@@ -66,7 +66,7 @@ test('guns: ingots and gold, more for a bigger ship, and half of the old metal c
 
 test('the Brig can be built, and the Sly build hides most of the cargo from whoever wins', async () => {
   const h = Object.fromEntries((await sql(`select id, open, guns from public.ship_hulls`)).map((x) => [x.id, x]));
-  assert.deepEqual([h.brig.open, h.frigate.open, h.galleon.open, h.skiff.guns, h.cutter.guns, h.brig.guns, h.frigate.guns], [true, true, false, 2, 4, 10, 24]);
+  assert.deepEqual([h.brig.open, h.frigate.open, h.galleon.open, h.skiff.guns, h.cutter.guns, h.brig.guns, h.frigate.guns], [true, true, true, 2, 4, 10, 24]);
   await always(null);
   for (const [build, left] of [['even', 750], ['sly', 900]]) {
     const p = await captain(build === 'sly' ? 'Slyboots' : 'Honesta', { build, goods: { ore_6: 1000 } });
@@ -113,7 +113,7 @@ test('a turn: every order and every plan leaves numbers that make sense, and a b
         plans := plans || (st ->> 'plan');
         o := jsonb_build_object('helm', (array['close', 'side', 'dodge', 'away'])[1 + floor(random() * 3.4)], 'guns', (array['round', 'chain', 'grape'])[1 + floor(random() * 3)], 'deck', (array['fix', 'mend', 'brace'])[1 + floor(random() * 3)], 'board', (array['shoot', 'repel', 'hook', 'board'])[1 + floor(random() * 3.1)]);
         st := public.sea_play(st, o);
-        foreach k in array array['mh', 'ms', 'mc', 'fh', 'fs', 'fc'] loop if (st ->> k)::numeric < 0 or (st ->> k)::numeric > 200 or st ->> k is null then bad := bad || (k || '=' || coalesce(st ->> k, 'null')); end if; end loop;
+        foreach k in array array['mh', 'ms', 'mc', 'fh', 'fs', 'fc'] loop if (st ->> k)::numeric < 0 or (st ->> k)::numeric > greatest(200, f.hull, f.crew) or st ->> k is null then bad := bad || (k || '=' || coalesce(st ->> k, 'null')); end if; end loop;
         if (st ->> 'd')::int not between 0 and 3 then bad := bad || ('d=' || (st ->> 'd')); end if;
         if (st ->> 'mh')::numeric > 100 or (st ->> 'ms')::numeric > 100 or (st ->> 'fh')::numeric > f.hull then bad := bad || 'too much'::text; end if;
         if st ->> 'end' is null and st ->> 'plan' is null then bad := bad || 'no plan'::text; end if;
@@ -303,7 +303,7 @@ test('only what the players may call is open to them, and nobody reads the battl
   assert.equal((await p.call('ship_state')).ships[0].mood, 'fight');
   await fails(p.call('ship_mood', { p_ship: p.ship, p_mood: 'sulk' }), 'e_ship_unknown');
   const cat = await p.call('ship_catalog');
-  assert.deepEqual([cat.guns.length, cat.gun_natures.length, cat.foes.length], [3, 18, 7]);
+  assert.deepEqual([cat.guns.length, cat.gun_natures.length, cat.foes.length], [3, 18, 8]);
 });
 
 test('the window says what will happen: the same rules and sums as the server', async () => {
@@ -311,7 +311,7 @@ test('the window says what will happen: the same rules and sums as the server', 
   await sql(`create or replace function public.rnd() returns double precision language sql volatile as $$ select 0.5::double precision $$`);
   let seed = 7;
   const r = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; }, pick = (a) => a[r(a.length)];
-  const plans = ['chase', 'round', 'chain', 'grape', 'boardme', 'patch', 'rise', 'grab', 'crush', 'wave', 'ink', 'ram', 'shell', 'snap', 'spit', 'bite', 'dive', 'breach', 'sing'];
+  const plans = ['chase', 'round', 'chain', 'grape', 'boardme', 'patch', 'rise', 'grab', 'crush', 'wave', 'ink', 'ram', 'shell', 'snap', 'spit', 'bite', 'dive', 'breach', 'sing', 'maw'];
   const metals = [{}, { dmg: 0.06 }, { clear: 1, dmg: 0.02 }, { round: 0.12 }, { far: 0.14 }, { first: 0.5 }, { chain: 0.16 }, { grape: 0.16 }, { side: 0.15 }, { near: 0.12 }, { blind: 0.08 }];
   let refused = 0, seen = 0;
   for (let i = 0; i < 240; i++) {
@@ -336,7 +336,7 @@ test('the window says what will happen: the same rules and sums as the server', 
     const h = answer(st, o, st.sk);
     near(say('l_sea_lost_hull'), h.hull, 'hull'); near(say('l_sea_lost_sails'), h.sails, 'sails'); near(say('l_sea_lost_crew'), h.crew, 'crew');
     near(say('l_sea_fix', 'l_sea_mend'), mended(st, o.deck, st.sk), 'the deck');
-    if (!['chase', 'rise', 'dive', 'grab', 'ram', 'flee'].includes(plan)) assert.equal(v.d, distanceAfter(st, o), 'the distance');
+    if (!['chase', 'rise', 'dive', 'grab', 'ram', 'flee', 'maw'].includes(plan)) assert.equal(v.d, distanceAfter(st, o), 'the distance');
   }
   assert.ok(refused > 200 && seen > 200, `${refused} refused, ${seen} compared`);
 });
